@@ -216,6 +216,24 @@ impl<'a> AgcIoSpace<'a> {
             // #               BIT 7           DESCENT- ; CREW DESIRED SPEEDING UP RATE OF D'CENT
             io::CHANNEL_NAVKEYIN => 0,
 
+            // # CHANNELS 20-25  CDU/delta counters. These exist in Block II IO
+            // # space but the LM (Luminary) never touches them: its IMU/PIPA
+            // # data path is the unprogrammed erasable counters CDUX/Y/Z
+            // # (Erasable[0][0o32-0o34]) and PIPAX/Y/Z (0o35-0o41), which are
+            // # only fed by external pulse sources (yaAGC SocketAPI
+            // # UnprogrammedIncrement; nothing in standalone/no-client mode).
+            // # yaAGC answers every read of 0o20-0o25 with the raw
+            // # InputChannel cell, reset 0 and write-through
+            // # (agc_engine.c:557-566 ReadIO, :569-600 WriteIO,
+            // # agc_engine_init.c:254 reset-to-0). Differential run of
+            // # Luminary131 on yaAGC (32768 steps, COREDUMP) shows ch0o20-25
+            // # all 000000, so an io_mem passthrough is value-identical here.
+            // # Keeping this an explicit arm (instead of the unknown-channel
+            // # catch-all below) both documents the oracle semantics and
+            // # silences bogus "Unknown IO Channel" error spam for a ROM
+            // # that does exercise them (e.g. channel tests).
+            0o20..=0o25 => self.io_mem[channel_idx],
+
             // # NOTE: ALL BITS IN CHANNELS 30-33 ARE INVERTED AS SENSED BY THE  PROGRAM, SO THAT A VALUE OF ZERO MEANS
             // # THAT THE INDICATED SIGNAL IS PRESENT.
             //

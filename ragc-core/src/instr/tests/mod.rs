@@ -25,13 +25,4 @@ pub fn validate_cpu_state(cpu: &mut AgcCpu, expect_pc: u16) {
     assert_eq!(cpu.read(cpu::REG_PC), expect_pc);
 }
 
-// ad/logic tests have never compiled since the fork's memory-map rework
-// (they were gated behind the broken `std` feature) and their expectations
-// predate the current CPU semantics. Kept gated until someone revalidates
-// them against yaAGC; issue #4 un-gated only the MP/read_dp vectors it
-// verified.
-#[cfg(feature = "std")]
-mod ad;
 mod arith;
-#[cfg(feature = "std")]
-mod logic;

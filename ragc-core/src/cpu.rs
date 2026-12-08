@@ -967,45 +967,6 @@ mod cpu_tests {
         }
     }
 
-    // Legacy test from the pre-memory-map-rework era (was gated behind the
-    // never-compiling `std` feature). Expectations predate current step
-    // semantics; gated pending revalidation (issue #4).
-    #[cfg(feature = "std")]
-    #[test]
-    fn cpu_test_tc_trap_reset_light() {
-        let mut cpu = init_agc();
-        let dur = std::time::Duration::from_secs(5);
-        std::thread::sleep(dur);
-        std::println!("Restarting AGC. Should indicate a RESTART light");
-        cpu.restart();
-        std::thread::sleep(dur);
-    }
-
-    // Legacy test from the pre-memory-map-rework era (was gated behind the
-    // never-compiling `std` feature). Expectations predate current step
-    // semantics; gated pending revalidation (issue #4).
-    #[cfg(feature = "std")]
-    #[test]
-    fn cpu_test_ruptlock_restart() {
-        let mut cpu = init_agc();
-
-        cpu.write(0o04000, 0o04001);
-        for i in 1..40 {
-            cpu.write(0o04000 + i, 0o24000);
-        }
-        cpu.write(0o04000 + 40, 0o04001);
-        cpu.restart();
-
-        cpu.is_irupt = true;
-        for _i in 0..12923 {
-            cpu.step();
-            assert_eq!(cpu.is_irupt, true);
-        }
-
-        cpu.step();
-        assert_eq!(0o4000, cpu.read(cpu::REG_PC));
-        assert_eq!(cpu.is_irupt, false);
-    }
 }
 
 #[cfg(test)]

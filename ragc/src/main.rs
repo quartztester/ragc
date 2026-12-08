@@ -21,6 +21,11 @@ fn fetch_config<'a>() -> clap::ArgMatches<'a> {
     let c = clap::App::new("Rust Apollo Guidance Computer (RAGC)")
         .version("0.1")
         .about(about)
+        .arg(clap::Arg::with_name("downlink-port")
+            .long("downlink-port")
+            .value_name("PORT")
+            .help("TCP port for the DOWNRUPT digital-downlink telemetry stream (yaDSKY-style clients); also RAGC_DOWNRUPT_PORT, default 19637")
+            .global(true))
         .subcommand(
             clap::SubCommand::with_name("retread50")
                 .help("Run AGC with RETREAD50 ROM and Configuration")
@@ -130,7 +135,26 @@ fn main() {
     let (rupt_tx, _rupt_rx) = q1.split();
 
     let mut dsky = ragc_periph::dsky::DskyDisplay::new();
-    let mut downrupt = ragc_periph::downrupt::DownruptPeriph::new();
+    // Telemetry listener port: --downlink-port / RAGC_DOWNRUPT_PORT,
+    // default 19637 (issue #8).
+    let port_arg = matches
+        .value_of("downlink-port")
+        .map(|s| s.to_string())
+        .or_else(|| std::env::var("RAGC_DOWNRUPT_PORT").ok())
+        .unwrap_or_else(|| "19637".to_string());
+    let port: u16 = match port_arg.parse() {
+        Ok(p) => p,
+        Err(_) => {
+            error!("Invalid downlink port: {:?}", port_arg);
+            return;
+        }
+    };
+    let mut downrupt =
+        ragc_periph::downrupt::DownruptPeriph::new_with_addr(&format!("127.0.0.1:{}", port));
+    match downrupt.local_addr() {
+        Some(a) => info!("DOWNRUPT telemetry listening on {}", a),
+        None => {}
+    }
 
     let mm = mem::AgcMemoryMap::new(&rope, &mut downrupt, &mut dsky, rupt_tx);
     let mut _cpu = cpu::AgcCpu::new(mm);

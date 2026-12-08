@@ -21,9 +21,11 @@ impl <'a>AgcInterrupt for AgcCpu<'a> {
     }
 
     fn edrupt(&mut self, inst: &AgcInst) -> u16 {
-        // Enter the interrupt/restart sequence: inhibit interrupts and
-        // block nested servicing until RESUME (yaAGC sets InIsr = 1).
-        self.gint = false;
+        // EDRUPT blocks nested servicing until RESUME via InIsr (yaAGC
+        // sets InIsr = 1 at agc_engine.c:2538). INTMASK/AllowInterrupt is
+        // NOT touched: agc_engine.c:2491 force-accepts EDRUPT past the
+        // INTMASK/InIsr gates (`|| ExtendedOpcode == 0107`) but never
+        // modifies the flip-flop; only RELINT/INHINT/GOJAM do.
 
         // ZRUPT (location 0o15) := Z. By the time execute() runs, the PC
         // has already advanced past EDRUPT, so read(REG_PC) is exactly
@@ -37,18 +39,14 @@ impl <'a>AgcInterrupt for AgcCpu<'a> {
         self.write(REG_IR, inst.inst_data & 0o77777);
         self.idx_val = 0;
 
-        // Vector selection (agc_engine.c:2496-2523): a pending, unmasked
-        // RUPT wins at its priority vector; otherwise EDRUPT falls back to
-        // taking the next instruction from address 0.
-        let mut target: u16 = 0;
-        for i in 0..10 {
-            let mask = 1u16 << i;
-            if self.rupt & mask != 0 {
-                self.rupt ^= mask;
-                target = (0x800 + (i * 4)) as u16;
-                break;
-            }
-        }
+        // Vector selection (agc_engine.c:2496-2523): a pending request
+        // wins at its priority vector 0o4000+4*i (scan bits 1..=10, bit 0
+        // is not an interrupt); otherwise EDRUPT falls back to address 0.
+        // Same arbiter as ordinary RUPT delivery.
+        let target: u16 = match self.take_rupt_request() {
+            Some(vector) => vector,
+            None => 0,
+        };
         self.update_pc(target);
         self.is_irupt = true;
 
@@ -57,13 +55,16 @@ impl <'a>AgcInterrupt for AgcCpu<'a> {
     }
 
     fn resume(&mut self, _inst: &AgcInst) -> u16 {
+        // yaAGC Resume (agc_engine.c:2874-2882): PC = ZRUPT - 1, InIsr = 0,
+        // and the replaced instruction re-executes from BRUPT (its
+        // SubstituteInstruction flag). INTMASK/AllowInterrupt is
+        // deliberately NOT touched here: only RELINT/INHINT/GOJAM own that
+        // flip-flop (agc_engine.c:2604/2612/2255).
         let val = self.read(REG_PC_SHADOW) - 1;
         self.write(REG_PC, val);
         self.ir = self.read(REG_IR);
         self.idx_val = 0;
 
-        // Re-enable interrupts
-        self.gint = true;
         self.is_irupt = false;
 
         2

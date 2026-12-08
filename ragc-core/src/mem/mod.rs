@@ -5,7 +5,7 @@ mod ram;
 mod regs;
 mod rom;
 mod special;
-mod timer;
+pub mod timer;
 
 
 pub use io::AgcIoSpace;

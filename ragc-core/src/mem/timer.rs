@@ -263,6 +263,14 @@ impl AgcTimers {
         0
     }
 
+    /// Seed the packed 28-bit TIME1/TIME2 counter directly (TIME2 is the top
+    /// 14 bits, TIME1 the bottom 15). Needed by differential harnesses that
+    /// must place an exact TIME2 bit pattern into the register file, which
+    /// `set_time_value` cannot express through its u16 argument.
+    pub fn set_timer1_packed(&mut self, value: u32) {
+        self.timer1 = value & 0o1_7777_7777_77; // 28 bits
+    }
+
     pub fn set_time_value(&mut self, timer_id: TimerType, value: u16) {
         match timer_id {
             TimerType::TIME1 => {

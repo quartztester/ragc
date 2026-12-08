@@ -1,0 +1,9 @@
+[package]
+name = "agc-sw-support"
+version = "0.1.0"
+edition = "2021"
+license = "AGPL-3.0-or-later"
+description = "Shared support for the PAL-to-Rust rewrite of AGC Block II software (comanche055-rs, luminary099-rs)"
+
+[dependencies]
+ragc-core = { path = "../ragc-core" }

@@ -1,0 +1,14 @@
+[package]
+name = "luminary099-rs"
+version = "0.1.0"
+edition = "2021"
+license = "AGPL-3.0-or-later"
+description = "Rust rewrite of the Luminary 099 AGC software + differential harness vs ragc under real ROMs"
+
+[dependencies]
+ragc-core = { path = "../ragc-core" }
+agc-sw-support = { path = "../agc-sw-support" }
+
+[dev-dependencies]
+ragc-ropes = { path = "../ragc-ropes" }
+heapless = "0.7.7"

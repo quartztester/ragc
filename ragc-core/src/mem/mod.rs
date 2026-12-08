@@ -127,6 +127,12 @@ impl<'a> AgcMemoryMap<'a> {
         };
     }
 
+    /// Hardware alarm monitors latch bits into input channels (CH77)
+    /// bypassing write-clear semantics. See AgcIoSpace::latch_bits.
+    pub fn latch_io_bits(&mut self, idx: usize, mask: u16) {
+        self.io.latch_bits(idx, mask);
+    }
+
     pub fn read_io(&mut self, idx: usize) -> u16 {
         match idx {
             consts::io::CHANNEL_L => self.regs.read(0, consts::cpu::REG_L),

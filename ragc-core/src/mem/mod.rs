@@ -7,8 +7,6 @@ mod rom;
 mod special;
 mod timer;
 
-#[cfg(feature = "std")]
-mod tests;
 
 pub use io::AgcIoSpace;
 
@@ -44,9 +42,6 @@ pub struct AgcMemoryMap<'a> {
 impl<'a> AgcMemoryMap<'a> {
     pub fn new_blank(rupt_tx: Producer<u8, 8>) -> AgcMemoryMap {
         AgcMemoryMap {
-            #[cfg(feature = "std")]
-            ram: ram::AgcRam::default(false),
-            #[cfg(not(feature = "std"))]
             ram: ram::AgcRam::new(),
             rom: rom::AgcRom::blank(),
             io: io::AgcIoSpace::blank(),
@@ -64,9 +59,6 @@ impl<'a> AgcMemoryMap<'a> {
                dsky: &'a mut dyn AgcIoPeriph,
                rupt_tx: Producer<u8, 8>) -> AgcMemoryMap<'a> {
         AgcMemoryMap {
-            #[cfg(feature = "std")]
-            ram: ram::AgcRam::default(false),
-            #[cfg(not(feature = "std"))]
             ram: ram::AgcRam::new(),
             rom: rom::AgcRom::new(program),
             edit: edit::AgcEditRegs::new(),

@@ -106,7 +106,7 @@ virtualagc:
 
 Per-instruction diffing, probe-ROM workflow, and gotchas (yaAGC's `step`
 counts are octal; symtab naming) live in
-[doc/VALIDATION.md](doc/VALIDATION.md).
+[docs/VALIDATION.md](docs/VALIDATION.md).
 
 ## How it works
 

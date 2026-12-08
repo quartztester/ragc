@@ -4,6 +4,7 @@ use crate::disasm::disasm;
 use crate::instr::{AgcArith, AgcControlFlow, AgcInterrupt, AgcIo, AgcLoadStore, AgcLogic};
 use crate::instr::{AgcInst, AgcMnem};
 use crate::mem::AgcMemoryMap;
+use crate::consts::io;
 use crate::utils::{overflow_correction, s15_add, sign_extend};
 pub use crate::consts::cpu::*;
 
@@ -100,9 +101,12 @@ impl <'a>AgcUnprogInstr for AgcCpu<'a> {
         self.is_irupt = false;
         self.gint = true;
 
-        // Generate Restart light and a bunch of other stuff mentioned in the
-        // memo. Again, this section is to handle the generation of signals.
-        // TODO: Restart Light Generation.
+        // The RESTART lamp is raised by restart() below via the DSKY
+        // channel-0163 overlay, matching yaAGC: the alarm GOJAM sets the
+        // RestartLight flip-flop (agc_engine.c:2293-2298) which
+        // UpdateChannel163 mirrors into ch163 bit 0200 (:1703-1705).
+        // Every AgcUnprogSeq::GOJ in this engine originates from an alarm
+        // monitor, so GOJ == alarm GOJAM here.
 
         // Internal RAGC stuff:
         // Reset the NIGHT WATCHMAN, TC TRAP monitors
@@ -616,6 +620,9 @@ impl <'a>AgcCpu<'a> {
                 self.ruptlock_count += cycles as i32;
                 if self.ruptlock_count > RUPT_LOCK_COUNT {
                     debug!("RUPTLOCK Restart. Sending GOJ");
+                    // yaAGC asserts the RUPT LOCK latch in CH77 on trip
+                    // (agc_engine.c:2125), outside the write-clear path.
+                    self.mem.latch_io_bits(io::CHANNEL_CH77, io::CH77_RUPT_LOCK);
                     self.set_unprog_seq(AgcUnprogSeq::GOJ);
                 }
             }
@@ -627,6 +634,9 @@ impl <'a>AgcCpu<'a> {
                 self.ruptlock_count -= cycles as i32;
                 if self.ruptlock_count < -RUPT_LOCK_COUNT {
                     debug!("RUPTLOCK Restart. Sending GOJ");
+                    // yaAGC asserts the RUPT LOCK latch (NoRupt variant
+                    // shares the bit, agc_engine.c:2119-2125).
+                    self.mem.latch_io_bits(io::CHANNEL_CH77, io::CH77_RUPT_LOCK);
                     self.set_unprog_seq(AgcUnprogSeq::GOJ);
                 }
             }
@@ -645,6 +655,9 @@ impl <'a>AgcCpu<'a> {
             if self.nightwatch == 0 {
                 // Send GOJAM unprogram to restart the AGC.
                 debug!("NIGHT WATCHMAN Restart. Sending GOJ");
+                // yaAGC asserts the NIGHT WATCHMAN latch in CH77 on trip
+                // (agc_engine.c:2072-2076), outside the write-clear path.
+                self.mem.latch_io_bits(io::CHANNEL_CH77, io::CH77_NIGHT_WATCHMAN);
                 self.set_unprog_seq(AgcUnprogSeq::GOJ);
             }
 
@@ -656,11 +669,20 @@ impl <'a>AgcCpu<'a> {
         if self.tc_count >= TCMONITOR_COUNT {
             self.tc_count = 0;
 
+            // yaAGC asserts the TC TRAP latch in CH77 on trip
+            // (agc_engine.c:2143-2144), outside the write-clear path, so
+            // it survives the alarm GOJAM until software writes CH77.
+            self.mem.latch_io_bits(io::CHANNEL_CH77, io::CH77_TC_TRAP);
+
             // Send GOJAM unprogram to restart the AGC.
             debug!("TC TRAP Restart. Sending GOJ");
             self.set_unprog_seq(AgcUnprogSeq::GOJ);
         } else if self.non_tc_count >= TCMONITOR_COUNT {
             self.non_tc_count = 0;
+
+            // yaAGC: the "no TC at all" variant shares the TC TRAP latch
+            // (agc_engine.c:2134-2144).
+            self.mem.latch_io_bits(io::CHANNEL_CH77, io::CH77_TC_TRAP);
 
             // Send GOJAM unprogram to restart the AGC.
             debug!("TC TRAP Restart. Sending GOJ");

@@ -118,6 +118,12 @@ impl<'a> DskyDisplay<'a> {
     /// This function is to set additional flags that is being controlled via
     /// CHANNEL_DSALMOUT
     pub fn set_dsalmout_flags(&mut self, flags: u16) {
+        // CH11 bit 10 (CAUTION RESET) resets the RESTART light flip-flop
+        // on every write, independent of the packet-dedup below (yaAGC
+        // CpuWriteIO, agc_engine.c:650-657).
+        if flags & 0o001000 != 0 {
+            self.output_flags &= !0o000200;
+        }
         if self.last_dsalmout != flags {
             //debug!("DSKY: Setting CHANNEL_DSALMOUT Flags: {}", flags);
             self.last_dsalmout = flags;
@@ -125,7 +131,11 @@ impl<'a> DskyDisplay<'a> {
                 .enqueue((0o11, flags))
                 .unwrap();
 
-            self.output_flags = (self.output_flags & 0o77607) | (flags & 0o00170);
+            // Bits 3-6 mirror into ch163 (TEMP/KEY REL/V&N FLASH/OPER ERR).
+            // Bit 7 of CH11 is SPARE and must NOT reach ch163 bit 0200:
+            // there RESTART is driven only by the hardware RestartLight
+            // flip-flop (yaAGC UpdateChannel163, agc_engine.c:1703-1705).
+            self.output_flags = (self.output_flags & 0o77607) | (flags & 0o00160);
             match self.flash_tx.enqueue(self.output_flags) {
                 Err(_x) => {
                     //warn!("Unable to push to DSKY Flashing queue");

@@ -10,7 +10,7 @@ mod heapless;
 pub use crate::heapless::*;
 
 #[cfg(feature = "vagc-periph")]
-mod vagc;
+pub mod vagc;
 
 #[cfg(feature = "vagc-periph")]
 pub use vagc::*;

@@ -69,6 +69,27 @@ peripherials to allow for interaction and simulation:
 implementation to allow for display and input. `ragc` by defaults connects to
 the default port of the `yaDSKY2` application and handles proper indicator,
 display, and keypress events.
+  - **Digital downlink telemetry** - Every write the AGC makes to the downlink
+output channels `0o34` (DNT M1) and `0o35` (DNT M2) is streamed as a 4-byte
+yaAGC IO packet to a single TCP client. One `0o34` packet plus one `0o35`
+packet is one downlink word pair, paced by the DOWNRUPT interrupt (`0o4040`).
+The packet layout matches yaAGC's `FormIoPacket` (`yaAGC/agc_utilities.c`), so
+yaDSKY/yaTelemetry-style clients can decode the stream.
+
+The listener address is configurable with `--downlink-port` or the
+`RAGC_DOWNRUPT_PORT` environment variable, defaulting to port `19637` on
+`127.0.0.1`. `ragc-periph`'s `DownruptPeriph::new_with_addr` binds a
+caller-chosen address and `local_addr` reports what was bound.
+
+```bash
+# stream telemetry to a client
+cargo run --release -- luminary131 --downlink-port 19637
+```
+
+LUMINARY131 emits downlink frames from a cold start with no keypress. ROMs
+whose downlink only runs while a program is active, RETREAD50 among them,
+stay silent until that program runs. `cargo test -p ragc-periph --all-features`
+covers the framing and rhythm in `luminary131_downlink_frames_over_tcp`.
 
 # Resources
 
@@ -139,7 +160,7 @@ one of the programs within LUMINARY/COLOSSUS
  - Reshape the codebase into a more library format. (i.e. - ragc-core, ragc-dsky, etc)
 to reduce the amount of std libraries needed for the ragc-core
  - Revisit the DOWNRUPT and implement the interface to allow for integration
-with any existing open source tools.
+with any existing open source tools. (Done: see "Supporting Peripherials")
  - Many other bugs that I can't think of as of this writing.
 
 # License

@@ -13,7 +13,13 @@ pub struct DownruptPeriph {
 
 fn downrupt_thread(rx: Receiver<[u8; 4]>, addr: &str) {
     // accept connections and process them serially
-    let listener = TcpListener::bind(addr).unwrap();
+    let listener = match TcpListener::bind(addr) {
+        Ok(l) => l,
+        Err(e) => {
+            log::warn!("Downrupt: Unable to bind {} ({}). Running without downlink.", addr, e);
+            return;
+        }
+    };
     for stream in listener.incoming() {
         match stream {
             Ok(mut xa) => loop {
@@ -103,11 +109,11 @@ impl AgcIoPeriph for DownruptPeriph {
             },
             ragc_core::consts::io::CHANNEL_CHAN34 => {
                 let packet = generate_yaagc_packet(channel_idx, value);
-                self.tx.send(packet).unwrap();
+                let _ = self.tx.send(packet);
             }
             ragc_core::consts::io::CHANNEL_CHAN35 => {
                 let packet = generate_yaagc_packet(channel_idx, value);
-                self.tx.send(packet).unwrap();
+                let _ = self.tx.send(packet);
             }
             _ => {}
         }

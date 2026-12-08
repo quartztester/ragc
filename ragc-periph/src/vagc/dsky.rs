@@ -85,14 +85,14 @@ fn flashing_thread(flash_rx: Receiver<u16>, dsky_tx: Sender<[u8; 4]>) {
             if channel_value & 0o00040 == 0o00040 {
                 value &= !0o00040;
             }
-            dsky_tx.send(generate_yaagc_packet(0o0163, value)).unwrap();
+            let _ = dsky_tx.send(generate_yaagc_packet(0o0163, value));
         } else {
             if channel_value != 0o00000 {
                 let mut value = channel_value & !0o00160;
                 if channel_value & 0o00040 == 0o00040 {
                     value |= 0o00040;
                 }
-                dsky_tx.send(generate_yaagc_packet(0o0163, value)).unwrap();
+                let _ = dsky_tx.send(generate_yaagc_packet(0o0163, value));
             }
         }
 
@@ -102,7 +102,16 @@ fn flashing_thread(flash_rx: Receiver<u16>, dsky_tx: Sender<[u8; 4]>) {
 
 fn dsky_network_thread(keypress_tx: Sender<u16>, dsky_rx: Receiver<[u8; 4]>) {
     // accept connections and process them serially
-    let listener = TcpListener::bind("127.0.0.1:19697").unwrap();
+    // If the port is unavailable (e.g. yaAGC is running on this host with its
+    // own DSKY server), continue without the network DSKY instead of killing
+    // the whole emulator through the send().unwrap() chain downstream.
+    let listener = match TcpListener::bind("127.0.0.1:19697") {
+        Ok(l) => l,
+        Err(e) => {
+            log::warn!("DSKY: Unable to bind 127.0.0.1:19697 ({}). Running without network DSKY.", e);
+            return;
+        }
+    };
     for stream in listener.incoming() {
         println!("Connecting to new stream");
         match stream {
@@ -191,11 +200,11 @@ impl DskyDisplay {
                 } else {
                     self.output_flags &= 0o77377;
                 }
-                self.flash_tx.send(self.output_flags).unwrap();
+                let _ = self.flash_tx.send(self.output_flags);
             }
             0o163 => {
                 self.output_flags = value;
-                self.flash_tx.send(self.output_flags).unwrap();
+                let _ = self.flash_tx.send(self.output_flags);
             }
             _ => {}
         }
@@ -221,12 +230,12 @@ impl DskyDisplay {
         if self.last_dsalmout != flags {
             debug!("DSKY: Setting CHANNEL_DSALMOUT Flags: {:o}", flags);
             self.last_dsalmout = flags;
-            self.dsky_tx
-                .send(generate_yaagc_packet(0o11, flags))
-                .unwrap();
+            let _ = self
+                .dsky_tx
+                .send(generate_yaagc_packet(0o11, flags));
 
             self.output_flags = (self.output_flags & 0o77607) | (flags & 0o00170);
-            self.flash_tx.send(self.output_flags).unwrap();
+            let _ = self.flash_tx.send(self.output_flags);
         }
     }
 
@@ -265,7 +274,7 @@ impl DskyDisplay {
 
         //println!("DSKY: Setting CHANNEL_DSKY Value: {:x}", val);
         self.last_dskyval = val;
-        self.dsky_tx.send(generate_yaagc_packet(0o10, val)).unwrap();
+        let _ = self.dsky_tx.send(generate_yaagc_packet(0o10, val));
 
         let (a, _b, c, d) = self.parse_fields(val);
         match a {

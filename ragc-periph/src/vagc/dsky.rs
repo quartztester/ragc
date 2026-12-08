@@ -2,11 +2,10 @@ use yaagc_protocol::agc::{generate_yaagc_packet, parse_yaagc_packet};
 use crate::utils::{get_7seg, get_7seg_value};
 
 use crossbeam_channel::{unbounded, Receiver, Sender};
-use log::{debug, warn};
+use log::{debug, info, warn};
 
 use std::io::{Read, Write};
 use std::net::{TcpListener, TcpStream};
-use std::println;
 
 pub struct DskyDisplay {
     digit: [u8; 15],
@@ -48,7 +47,7 @@ fn handle_stream_input(stream: &mut TcpStream, keypress_tx: &Sender<u16>) {
             }
         }
     }
-    println!("Stream Input: Disconnecting from stream session");
+    info!("Stream Input: Disconnecting from stream session");
 }
 
 fn handle_steam_output(stream: &mut TcpStream, dsky_rx: &Receiver<[u8; 4]>) {
@@ -67,7 +66,7 @@ fn handle_steam_output(stream: &mut TcpStream, dsky_rx: &Receiver<[u8; 4]>) {
             }
         }
     }
-    println!("Stream Output: Disconnecting from stream session");
+    info!("Stream Output: Disconnecting from stream session");
 }
 
 fn flashing_thread(flash_rx: Receiver<u16>, dsky_tx: Sender<[u8; 4]>) {
@@ -113,7 +112,7 @@ fn dsky_network_thread(keypress_tx: Sender<u16>, dsky_rx: Receiver<[u8; 4]>) {
         }
     };
     for stream in listener.incoming() {
-        println!("Connecting to new stream");
+        info!("Connecting to new stream");
         match stream {
             Ok(mut xa) => {
                 match xa.try_clone() {
@@ -129,7 +128,7 @@ fn dsky_network_thread(keypress_tx: Sender<u16>, dsky_rx: Receiver<[u8; 4]>) {
             }
             _ => {}
         };
-        println!("Disconnecting");
+        info!("Disconnecting");
     }
 }
 

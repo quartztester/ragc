@@ -190,6 +190,12 @@ impl <'a>AgcCpu<'a> {
         self.ir = self.read(val as usize);
     }
 
+    /// Access to the interval-timer module (harness/test support: seeding
+    /// TIME1/TIME2/TIME5 with exact bit patterns before stepping).
+    pub fn fetch_timers(&mut self) -> &mut crate::mem::timer::AgcTimers {
+        self.mem.fetch_timers()
+    }
+
     pub fn set_unprog_seq(&mut self, unprog_type: AgcUnprogSeq) {
         debug!("Setting UnprogSeq: {:?}", unprog_type);
         match self.unprog.push_back(unprog_type) {

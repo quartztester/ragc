@@ -1,5 +1,8 @@
 [workspace]
 members = [
+    "agc-sw-support",
+    "comanche055-rs",
+    "luminary099-rs",
     "ragc",
     "ragc-core",
     "ragc-periph",

@@ -75,7 +75,12 @@ fn flashing_thread(flash_rx: Receiver<u16>, dsky_tx: Sender<[u8; 4]>) {
 
     loop {
         while !flash_rx.is_empty() {
-            channel_value = flash_rx.recv().unwrap();
+            // Graceful exit instead of unwrap: when the owning DskyDisplay is
+            // dropped, recv() errors and this thread must simply stop.
+            match flash_rx.recv() {
+                Ok(v) => channel_value = v,
+                Err(_) => return,
+            }
         }
 
         let elapsed = start_time.elapsed().unwrap().as_millis();
@@ -108,6 +113,12 @@ fn dsky_network_thread(keypress_tx: Sender<u16>, dsky_rx: Receiver<[u8; 4]>) {
         Ok(l) => l,
         Err(e) => {
             log::warn!("DSKY: Unable to bind 127.0.0.1:19697 ({}). Running without network DSKY.", e);
+            // Keep this thread (and with it keypress_tx and dsky_rx) alive so
+            // the send()/recv() paths downstream never observe a disconnected
+            // channel and panic on unwrap. Draining dsky_rx means senders keep
+            // succeeding while the emulator runs; the thread exits once the
+            // last DskyDisplay (the only Sender owner) is dropped. (issue #16)
+            while dsky_rx.recv().is_ok() {}
             return;
         }
     };
@@ -434,7 +445,6 @@ mod dsky_unittests {
     #[test]
     fn test_dsky_display_flashing_yaagc() {
         let mut dsky = super::DskyDisplay::new();
-        std::thread::sleep(std::time::Duration::new(5, 0));
         dsky_display_digit_index(
             &mut dsky,
             10,
@@ -448,12 +458,15 @@ mod dsky_unittests {
             AGC_SEG_TABLE.get(7).unwrap(),
         );
         let mut val = 0o00000;
-        loop {
+        // Bounded loop: the previous `loop {}` ran forever and hung every
+        // full-suite run (issue #16). A few flash cycles exercise the same
+        // send path (dsky_tx -> network thread) without blocking CI.
+        for _ in 0..3 {
             val ^= 0o01771;
             dsky.dsky_tx
                 .send(super::generate_yaagc_packet(0o0163, val))
                 .unwrap();
-            std::thread::sleep(std::time::Duration::new(1, 0));
+            std::thread::sleep(std::time::Duration::from_millis(200));
         }
     }
 

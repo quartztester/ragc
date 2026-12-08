@@ -129,7 +129,11 @@ impl AgcTimers {
         if self.time6_enable {
             // If the timer is enabled, start processing the increment or decrement
             // of the counter
-            if self.scaler % 2 == 0o00000 {
+            // TIME6 counts on odd scaler ticks while enabled
+            // (yaAGC virtualagc agc_engine.c:2189:
+            // `InputChannel[ChanSCALER1] & 01) == 01`, i.e. every 2nd
+            // scaler tick, 0.3125 ms after TIME1/TIME3).
+            if self.scaler % 2 == 0o1 {
                 // For every two scaler counts, handle a TIME6 DINC instruction
                 // to handle.
                 if self.timer6 == 0o77777 || self.timer6 == 0o00000 {
@@ -453,6 +457,76 @@ mod timer_modules_tests {
                 timers.read(0, consts::timer::MM_TIME6),
                 0,
                 "TIME6 is not disabled when expected to be"
+            );
+        }
+    }
+
+    #[test]
+    ///
+    /// Pin the timer rates and scaler phases against the trusted oracle,
+    /// yaAGC (virtualagc fork, yaAGC/agc_engine.c):
+    ///   - SCALER_OVERFLOW = 80, SCALER_DIVIDER = 3 (agc_engine.c:1850-1851),
+    ///     accumulated once per machine cycle (agc_engine.c:1933): one scaler
+    ///     tick every 80/3 MCT = 1/3200 s (comment at agc_engine.c:1998-2003).
+    ///   - TIME1 (+ TIME2 carry) and TIME3 update when SCALER1 & 037 == 020
+    ///     (agc_engine.c:2156-2167), TIME5 when & 037 == 000
+    ///     (agc_engine.c:2169-2174), TIME4 when & 037 == 010
+    ///     (agc_engine.c:2181-2185): all 10 ms period, phase offsets
+    ///     5 ms / 0 ms / 2.5 ms ahead of TIME3.
+    ///   - TIME6 DINC-counts on every 2nd (odd) scaler tick while CH13
+    ///     bit 15 is set (agc_engine.c:2187-2199).
+    ///   - CounterPINC semantics (+1, skip -0, overflow at 037777,
+    ///     agc_engine.c:1190-1215) are pinned by timer_reset_test,
+    ///     test_time1_overflow_increment and test_time3/4/5_overflow.
+    ///
+    fn timer_phases_and_rates_match_yaagc() {
+        let mut timers = super::AgcTimers::new();
+        let mut unprog = heapless::Deque::new();
+        timers.set_time6_enable(true);
+        timers.write(0, consts::timer::MM_TIME6, 0o70);
+
+        for mct in 1..=1706 {
+            timers.pump_mcts(1, &mut unprog);
+            // One scaler tick per 80/3 MCT, carry preserved across calls.
+            let ticks = (mct as u32 * 3 / 80) as u16;
+            let t1_expect = if ticks >= 16 { (ticks - 16) / 32 + 1 } else { 0 };
+            let t4_expect = if ticks >= 8 { (ticks - 8) / 32 + 1 } else { 0 };
+            let t5_expect = ticks / 32;
+            let t6_expect = 0o70 - (ticks + 1) / 2;
+            assert_eq!(
+                timers.read(0, consts::timer::MM_TIME1),
+                t1_expect,
+                "TIME1 wrong at MCT={} ticks={}",
+                mct,
+                ticks
+            );
+            assert_eq!(
+                timers.read(0, consts::timer::MM_TIME3),
+                t1_expect,
+                "TIME3 wrong at MCT={} ticks={}",
+                mct,
+                ticks
+            );
+            assert_eq!(
+                timers.read(0, consts::timer::MM_TIME4),
+                t4_expect,
+                "TIME4 wrong at MCT={} ticks={}",
+                mct,
+                ticks
+            );
+            assert_eq!(
+                timers.read(0, consts::timer::MM_TIME5),
+                t5_expect,
+                "TIME5 wrong at MCT={} ticks={}",
+                mct,
+                ticks
+            );
+            assert_eq!(
+                timers.read(0, consts::timer::MM_TIME6),
+                t6_expect,
+                "TIME6 wrong at MCT={} ticks={}",
+                mct,
+                ticks
             );
         }
     }

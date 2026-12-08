@@ -3,6 +3,7 @@ mod ad_tests {
     use crate::cpu;
     use crate::instr::tests::init_agc;
     use crate::instr::tests::validate_cpu_state;
+    use std::{print, println};
 
     #[test]
     fn ad_add() {

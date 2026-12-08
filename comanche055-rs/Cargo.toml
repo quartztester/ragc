@@ -1,0 +1,10 @@
+[package]
+name = "comanche055-rs"
+version = "0.1.0"
+edition = "2021"
+license = "AGPL-3.0-or-later"
+description = "Rust rewrite of the Comanche 55 AGC software (CMFDDI for Block II, Apollo 11 era)"
+
+[dependencies]
+ragc-core = { path = "../ragc-core" }
+agc-sw-support = { path = "../agc-sw-support" }

@@ -150,6 +150,15 @@ virtualagc module dumps, and `VALIDATION.ROM`, assembled with
 `yaYUL --simulation` and byte-reproducible (md5 above).
 `scripts/fetch_roms.sh` documents provenance.
 
+## Software rewrite
+
+The AGC *software* itself is being ported PAL-to-Rust in this workspace:
+`comanche055-rs`, `luminary099-rs`, and the shared `agc-sw-support` crate.
+Conventions and the differential-test pattern (Rust port vs the original
+assembly running under a real rope on this emulator) are in
+[docs/SOFTWARE_REWRITE.md](docs/SOFTWARE_REWRITE.md). Pilot routine:
+`LODSAMPT`, the V16 N65 UPTIME sampler — 16/16 vectors byte-exact.
+
 ## Resources
 
 - [VirtualAGC / ibiblio.org/apollo](https://www.ibiblio.org/apollo) — yaAGC,

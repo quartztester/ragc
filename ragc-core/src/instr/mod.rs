@@ -127,7 +127,6 @@ impl AgcInst {
     }
 }
 
-#[cfg(feature = "std")]
 #[cfg(test)]
 pub mod tests;
 

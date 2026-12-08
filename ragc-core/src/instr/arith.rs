@@ -184,6 +184,13 @@ impl<'a> AgcArith for AgcCpu<'a> {
             }
             _ => {
                 let v = self.read_s15(k as usize);
+                // AUG is +1 on non-negative values; a 0o37777 operand
+                // positive-overflows the sum and raises a timer interrupt
+                // request, same pinch-hit as INCR (agc_engine.c:1346-1360,
+                // agc_engine.c:3299).
+                if v == 0o37777 {
+                    self.timer_incr_rupt(k as usize);
+                }
                 let newv = match v & 0o40000 {
                     0o40000 => v - 1,
                     0o00000 => v + 1,
@@ -271,6 +278,16 @@ impl<'a> AgcArith for AgcCpu<'a> {
         let k = inst.get_kaddr_ram();
         let val: u32 = self.read(k) as u32;
         trace!("INCR: {:x}: {:x}", k, val);
+
+        // yaAGC InterruptRequests() pinch-hit (agc_engine.c:1346-1360,
+        // called from the INCR case at agc_engine.c:2783): a +1 whose
+        // uncorrected sum is positive-overflowed (ValueOverflowed != P0,
+        // agc_engine.c:1026-1037) raises a request on TIME5/TIME3/TIME4.
+        // ragc timer registers hold 15-bit values without a bit-15 sign,
+        // so on the increment path that condition is exactly val==0o37777.
+        if val == 0o37777 {
+            self.timer_incr_rupt(k);
+        }
 
         let kval = match k {
             REG_A | REG_Q => match val {

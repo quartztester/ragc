@@ -18,3 +18,7 @@ default = []
 std = []
 heapless-periph = ["heapless"]
 vagc-periph = ["crossbeam-channel", "log"]
+
+[dev-dependencies]
+ragc-ropes = { path = "../ragc-ropes" }
+heapless = "0.7"

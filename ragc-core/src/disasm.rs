@@ -93,7 +93,13 @@ fn disasm_extended(mut i: AgcInst) -> Result<AgcInst, &'static str> {
             i.mnem = AgcMnem::DCS;
         }
         5 => {
-            i.mnem = AgcMnem::INDEX;
+            // yaAGC parity (agc_engine.c:2852-2856): plain INDEX 17 is the
+            // Resume sequence, same as EXTEND-prefixed INDEX 17.
+            if i.inst_data & 0o07777 == 0o00017 {
+                i.mnem = AgcMnem::RESUME;
+            } else {
+                i.mnem = AgcMnem::INDEX;
+            }
         }
         6 => {
             let exb: u8 = ((i.inst_data & 0x0C00) >> 10) as u8;

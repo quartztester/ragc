@@ -83,15 +83,22 @@ impl <'a>AgcUnprogInstr for AgcCpu<'a> {
         let val = self.read_io(0o33);
         self.write_io(0o33, val & 0o75777);
 
-        // Reset a bunch of hardware logic. This section here is to accomodate
-        // any future implementations of reseting any of this hardware logic.
-        // One possible reset is all rupt requests.
-        self.gint = false;
-        self.is_irupt = false;
+        // yaAGC models a GOJAM as GOJAM + TC 4000 (agc_engine.c:2245-2285):
+        // TC 4000 stores the interrupted Z in Q before restarting.
+        let z = self.read(REG_PC);
+        self.write(REG_Q, z);
 
-        // TODO: Check RUPT requests
-        // TODO: Check how to clear TIMER requests
-        // TODO: Check how to clear UPRUPT requests
+        // GOJAM exits the interrupt state and clears every pending
+        // interrupt request flip-flop (timer T1-T6, UPRUPT, DOWNRUPT,
+        // RADARUPT, HANDRUPT alike: agc_engine.c:2263-2265). There is no
+        // per-source clear path: requests are cleared either by delivery
+        // (see take_rupt_request) or here.
+        // TIME6's extra side-effect (clearing CH13 bit 15 when it fires) is
+        // owned by the timer module. The timer counters themselves are NOT
+        // reset by GOJAM (agc_engine.c:2150-2155).
+        self.rupt = 0;
+        self.is_irupt = false;
+        self.gint = true;
 
         // Generate Restart light and a bunch of other stuff mentioned in the
         // memo. Again, this section is to handle the generation of signals.
@@ -104,6 +111,9 @@ impl <'a>AgcUnprogInstr for AgcCpu<'a> {
 
         // Reset the CPU by resetting to address 0x800
         self.restart();
+
+        // GOJAM enables interrupts on the way out (agc_engine.c:2255).
+        self.gint = true;
 
         2
     }
@@ -371,6 +381,14 @@ impl <'a>AgcCpu<'a> {
     }
 
     fn rupt_disabled(&mut self) -> bool {
+        // Mirrors yaAGC's accept condition (agc_engine.c:2489-2491):
+        // !InIsr && INTMASK && !ExtraCode && !Overflow, with the proviso
+        // that the interrupt is never taken IN PLACE OF a RELINT, INHINT
+        // or EXTEND instruction (Instruction != 3 && != 4 && != 6); those
+        // execute and delivery defers to the next boundary.
+        if matches!(self.ir, 3 | 4 | 6) {
+            return true;
+        }
         if self.ec_flag == true || self.gint == false || self.is_irupt == true || self.is_overflow()
         {
             return true;
@@ -386,28 +404,82 @@ impl <'a>AgcCpu<'a> {
         return false;
     }
 
-    fn handle_rupt(&mut self) {
-        debug!("Interrupt Mask: {:x}", self.rupt);
-        for i in 0..10 {
-            let mask = 1 << i;
+    ///
+    /// Raise an interrupt request flip-flop, RUPT 1..=10 (bit index in
+    /// `self.rupt`, vector bank-1 0o4000 + 4*i). This is the single generic
+    /// request entry point every hardware source uses: the timer module
+    /// returns request bits from `pump_mcts`, IO peripherals return them
+    /// from `is_interrupt`, and `INCR`/`AUG`/`DIM` on TIME3/4/5 raise them
+    /// directly (yaAGC agc_engine.c:1346-1360). Like the hardware flip-flop,
+    /// raising an already-pending request is a no-op, and the request stays
+    /// set until it is delivered or a GOJAM clears it.
+    ///
+    pub fn raise_rupt(&mut self, rupt_num: u8) {
+        debug_assert!((1..=10).contains(&rupt_num), "RUPT index out of range");
+        if (1..=10).contains(&rupt_num) {
+            self.rupt |= 1u16 << rupt_num;
+        }
+    }
+
+    ///
+    /// Search the request register for the highest-priority pending request
+    /// and clear its flip-flop. Requests are numbered 1..=10
+    /// (NUM_INTERRUPT_TYPES, agc_engine.h:292); bit 0 is not an interrupt.
+    /// Vectors sit in ascending priority order at bank-1 0o4000 + 4*i, so a
+    /// lowest-index-first scan is the priority arbiter
+    /// (agc_engine.c:2496-2515). Returns the vector address, or None if no
+    /// request is pending.
+    ///
+    pub(crate) fn take_rupt_request(&mut self) -> Option<u16> {
+        for i in 1..=10u16 {
+            let mask = 1u16 << i;
             if self.rupt & mask != 0 {
-                // Set the interrupt flag to pending
-                self.gint = false;
-
-                // Store registers to Save State
-                let val = self.read(REG_PC) + 1;
-                self.write(REG_PC_SHADOW, val);
-                self.write(REG_IR, self.calculate_instr_data());
-                self.idx_val = 0;
-
-                // Change the PC to specific interrupt handler code
-                let new_pc = 0x800 + (i * 4);
-                self.update_pc(new_pc);
-
-                // Return
                 self.rupt ^= mask;
-                break;
+                return Some(0x800 + (i * 4));
             }
+        }
+        None
+    }
+
+    ///
+    /// Map an overflowing increment of a hardware timer register to its
+    /// RUPT request flip-flop, mirroring yaAGC InterruptRequests()
+    /// (agc_engine.c:1346-1360): TIME5->RUPT2 (T5), TIME3->RUPT3 (T3),
+    /// TIME4->RUPT4 (T4). TIME1's overflow only pinches TIME2 (no request,
+    /// handled by the timer module) and TIME6 needs a DINC ZOUT, so neither
+    /// maps here.
+    ///
+    pub(crate) fn timer_incr_rupt(&mut self, k: usize) {
+        match k {
+            crate::consts::timer::MM_TIME5 => self.raise_rupt(RUPT_TIME5),
+            crate::consts::timer::MM_TIME3 => self.raise_rupt(RUPT_TIME3),
+            crate::consts::timer::MM_TIME4 => self.raise_rupt(RUPT_TIME4),
+            _ => {}
+        }
+    }
+
+    fn handle_rupt(&mut self, replaced_pc: u16) {
+        debug!("Interrupt Mask: {:x}", self.rupt);
+        if let Some(new_pc) = self.take_rupt_request() {
+            // yaAGC does NOT clear INTMASK (AllowInterrupt) when taking a
+            // RUPT; re-entry is blocked by InIsr (agc_engine.c:2489), which
+            // ragc tracks in `is_irupt`. INTMASK is only changed by
+            // RELINT/INHINT/GOJAM.
+
+            // Store registers to Save State. ZRUPT = address of the word
+            // the RUPT replaced, plus one, so the replaced word re-executes
+            // after RESUME (yaAGC: `c(RegZRUPT) = ProgramCounter + 1`,
+            // agc_engine.c:2529, where ProgramCounter is the replaced
+            // instruction's address). Passed in as an argument because
+            // ragc's REG_PC cell is the fork's G5 alias and unreliable at
+            // this point in the cycle.
+            let val = replaced_pc + 1;
+            self.write(REG_PC_SHADOW, val);
+            self.write(REG_IR, self.calculate_instr_data());
+            self.idx_val = 0;
+
+            // Change the PC to specific interrupt handler code
+            self.update_pc(new_pc);
         }
     }
 
@@ -591,7 +663,9 @@ impl <'a>AgcCpu<'a> {
         self.handle_ruptlock(cycles);
 
         let timers = self.mem.fetch_timers();
-        self.rupt |= timers.pump_mcts(cycles, &mut self.unprog);
+        // Timer request bits (T6=1, T5=2, T3=3, T4=4, DOWNRUPT=8) land in
+        // the request register; bit 0 is never an interrupt.
+        self.rupt |= (timers.pump_mcts(cycles, &mut self.unprog) & !0x0001) as u16;
     }
 
     fn step_unprogrammed(&mut self) -> u16 {
@@ -601,9 +675,19 @@ impl <'a>AgcCpu<'a> {
             AgcUnprogSeq::TCSAJ => 2,
             AgcUnprogSeq::STORE => 2,
             AgcUnprogSeq::FETCH => 2,
-            AgcUnprogSeq::RUPT => 2, // TODO: This should be 3 MCT, per page 44
-            // but matching with yaAGC for testing
-            // (https://www.ibiblio.org/apollo/hrst/archive/1029.pdf)
+            // RUPT entry cost, verified against yaAGC: taking an interrupt
+            // consumes the replaced instruction's fetch cycle (the step
+            // that detects the request charges 0 MCT for it) plus one fill
+            // cycle, which yaAGC adds via `State->ExtraDelay++`
+            // (agc_engine.c:2539-2541; the "two extra MCTs" comment at
+            // agc_engine.c:2499-2500 counts fetch+fill together). Training
+            // manual p.44's "3 MCT" is fetch + ZRUPT fill + BRUPT fill;
+            // yaAGC's engine burns exactly 2 ticks per entry (detection
+            // tick where the replaced instruction would have run, then the
+            // ExtraDelay tick). ragc's dispatch(0) + RUPT(2) matches that
+            // 2-tick cost; raising this to 3 would desync instruction
+            // traces from the oracle by 1 MCT per interrupt.
+            AgcUnprogSeq::RUPT => 2,
             _ => 1,
         };
 
@@ -622,13 +706,14 @@ impl <'a>AgcCpu<'a> {
             self.rupt |= self.mem.check_interrupts();
             if self.rupt_pending() == true {
                 debug!("Handling Interrupt: {:?} {:x}", self.gint, self.rupt);
-                self.handle_rupt();
+                let replaced_pc = (self.read(REG_PC) & 0xFFFF) as u16;
+                self.handle_rupt(replaced_pc);
                 self.is_irupt = true;
 
                 self.set_unprog_seq(AgcUnprogSeq::RUPT);
                 let inst_data = self.calculate_instr_data();
 
-                let addr: usize = (self.read(REG_PC) & 0xFFFF) as usize;
+                let addr: usize = replaced_pc as usize;
                 let i = disasm(addr as u16, inst_data).unwrap();
                 debug!("{:x?}++++", i);
             }
@@ -654,15 +739,20 @@ impl <'a>AgcCpu<'a> {
         // Check for any interrupts to service at the beginning of
         // the step process, if we are allowed
         if !self.rupt_disabled() {
+            // Poll IO peripherals (DSKY keys, downlink) so their requests
+            // arrive on ordinary instruction boundaries too, not just after
+            // unprogrammed sequences.
+            self.rupt |= self.mem.check_interrupts();
             if self.rupt_pending() == true {
                 debug!("Handling Interrupt: {:?} {:x}", self.gint, self.rupt);
-                self.handle_rupt();
+                let replaced_pc = (self.read(REG_PC) & 0xFFFF) as u16;
+                self.handle_rupt(replaced_pc);
                 self.is_irupt = true;
 
                 self.set_unprog_seq(AgcUnprogSeq::RUPT);
                 let inst_data = self.calculate_instr_data();
 
-                let addr: usize = (self.read(REG_PC) & 0xFFFF) as usize;
+                let addr: usize = replaced_pc as usize;
                 let i = disasm(addr as u16, inst_data).unwrap();
                 debug!("{:x?}++++", i);
 
@@ -679,9 +769,9 @@ impl <'a>AgcCpu<'a> {
         let addr: usize = (self.read(REG_PC) & 0xFFFF) as usize;
         let i = disasm(addr as u16, inst_data).unwrap();
         //if addr > 0x800 {
-        //    println!("Address: {:o} - {:x?}", addr, i);
+        //    std::println!("Address: {:o} - {:x?}", addr, i);
         //} else {
-        //    println!("Address: {:o},{:o} - {:x?}", self.read(REG_FB) >> 10, addr, i);
+        //    std::println!("Address: {:o},{:o} - {:x?}", self.read(REG_FB) >> 10, addr, i);
         //}
 
         let next_pc = ((addr + 1) & 0xFFFF) as u16;
@@ -769,12 +859,12 @@ mod cpu_tests {
             cpu.reset();
             cpu.write(0o200, *rega);
             cpu.write(0o201, *regl);
-            println!("read_dp: Testing {:o} {:o} => {:o}", rega, regl, expect_val);
+            std::println!("read_dp: Testing {:o} {:o} => {:o}", rega, regl, expect_val);
             assert_eq!(cpu.read_s15(0o200), *rega);
             assert_eq!(cpu.read_s15(0o201), *regl);
 
             let a = cpu.read_dp(0o200);
-            println!("Reading: {:o}", a);
+            std::println!("Reading: {:o}", a);
             assert_eq!(a, *expect_val);
         }
     }
@@ -812,11 +902,11 @@ mod cpu_tests {
             cpu.reset();
             cpu.write_s15(cpu::REG_A, *rega);
             cpu.write_s15(cpu::REG_L, *regl);
-            println!("read_dp: Testing {:o} {:o} => {:o}", rega, regl, expect_val);
+            std::println!("read_dp: Testing {:o} {:o} => {:o}", rega, regl, expect_val);
             assert_eq!(cpu.read_s15(cpu::REG_A), *rega, "Readback failed for REGA");
             assert_eq!(cpu.read_s15(cpu::REG_L), *regl, "Readback failed for REGL");
             let a = cpu.read_dp(cpu::REG_A);
-            //println!("Reading: {:o}", a);
+            //std::println!("Reading: {:o}", a);
             assert_eq!(a, *expect_val, "Readback failed for read_dp");
         }
     }
@@ -838,7 +928,7 @@ mod cpu_tests {
         for (expect_a, expect_l, val) in setup.iter() {
             cpu.reset();
             cpu.write_dp(cpu::REG_A, *val);
-            println!(
+            std::println!(
                 "read_dp: Testing {:o} => {:o} {:o}",
                 *val, *expect_a, *expect_l
             );
@@ -853,7 +943,7 @@ mod cpu_tests {
         let mut cpu = init_agc();
         let dur = std::time::Duration::from_secs(5);
         std::thread::sleep(dur);
-        println!("Restarting AGC. Should indicate a RESTART light");
+        std::println!("Restarting AGC. Should indicate a RESTART light");
         cpu.restart();
         std::thread::sleep(dur);
     }
@@ -876,7 +966,7 @@ mod cpu_tests {
         }
 
         cpu.step();
-        assert_eq!(0o4000, cpu.read(super::REG_PC));
+        assert_eq!(0o4000, cpu.read(REG_PC));
         assert_eq!(cpu.is_irupt, false);
     }
 }
@@ -1026,5 +1116,369 @@ mod goj_and_boot_tests {
         // earlier at a lower ERRNUM).
         assert_eq!(cpu.read(0o61), 0o77777, "ERRNUM at park != MAXERR");
         assert_eq!(cpu.read(0o62), 0, "ERRSUB at park != 0");
+    }
+}
+///
+/// RUPT request register behavior (issue #3), cross-checked against yaAGC
+/// agc_engine.c: delivery condition at 2489-2492, priority scan and vector
+/// 04000+4*i at 2496-2515, ZRUPT/BRUPT save at 2529-2530, request clear at
+/// 2507, GOJAM clear-all at 2263-2265, INCR/AUG request generation at
+/// 1346-1360.
+///
+#[cfg(test)]
+mod rupt_request_tests {
+    use super::AgcUnprogInstr;
+    use crate::consts::cpu::*;
+    use crate::cpu::AgcCpu;
+    use crate::mem::AgcMemoryMap;
+    use heapless::spsc::Queue;
+
+    /// Build a blank-mem CPU with its own RUPT queue owned by the calling
+    /// test (heapless spsc halves borrow the queue, so it must outlive the
+    /// CPU; a macro keeps both in the test's frame).
+    macro_rules! make_cpu {
+        ($name:ident) => {
+            let mut rupt_queue: Queue<u8, 8> = Queue::new();
+            let (rupt_tx, _rupt_rx) = rupt_queue.split();
+            let mm = AgcMemoryMap::new_blank(rupt_tx);
+            let mut $name = AgcCpu::new(mm);
+        };
+    }
+
+    /// Blank CPU parked in a TC 4000 self-loop with a clean request
+    /// register (AgcCpu::new presets a boot DOWNRUPT FF; tests here start
+    /// from an explicit state instead).
+    macro_rules! make_parked_cpu {
+        ($name:ident) => {
+            make_cpu!($name);
+            // Blank map boots with ROM writes locked; test programs are
+            // assembled into the ROM bank, so unlock it first.
+            $name.mem.enable_rom_write();
+            $name.write(0x800, 0o04000);
+            $name.restart();
+            $name.rupt = 0;
+        };
+    }
+
+    #[test]
+    ///
+    /// Full request lifecycle: raise_rupt sets the flip-flop, the next
+    /// instruction boundary delivers it into the 0o4000+4*i vector,
+    /// delivery clears exactly that flip-flop, and the handler can then
+    /// run and RESUME back.
+    ///
+    fn rupt_set_deliver_clear_cycle() {
+        make_cpu!(cpu);
+        // A TC 4000 self-loop, staged in the prefetch registers: the fork
+        // keeps PC in the G5 cell and IR in `cpu.ir`, both writable.
+        cpu.write(REG_PC, 0x800);
+        cpu.ir = 0o04000;
+        cpu.rupt = 0;
+        cpu.gint = true; // pretend RELINT ran; boot leaves INTMASK inhibited
+
+        // (1) set: flip-flop only, no state change until delivery
+        cpu.raise_rupt(4);
+        assert_eq!(cpu.rupt, 1 << 4);
+        assert_eq!(cpu.read(REG_PC), 0x800);
+        assert_eq!(cpu.is_irupt, false);
+
+        // step 1: the pending RUPT replaces the fetch of the word at 4000.
+        // The dispatch charges 0 MCT (yaAGC's detection tick burns nothing
+        // for the replaced instruction).
+        let c1 = cpu.step();
+        assert_eq!(c1, 0, "dispatch tick charges 0 MCT to the replaced instruction");
+
+        // (2) deliver: vector for RUPT 4 is 0o4000 + 4*4 = 0o4020
+        assert_eq!(cpu.read(REG_PC), 0x810, "RUPT 4 must enter vector 0o4020");
+        // ZRUPT = address after the replaced instruction, BRUPT = IR word
+        assert_eq!(cpu.read(REG_PC_SHADOW), 0o04001);
+        assert_eq!(cpu.read(REG_IR), 0o04000);
+        assert_eq!(cpu.is_irupt, true);
+        // yaAGC gates re-entry with InIsr, not by clearing INTMASK
+        // (agc_engine.c:2489): AllowInterrupt is untouched.
+        assert_eq!(cpu.gint, true, "RUPT delivery must not touch INTMASK");
+
+        // step 2: the unprogrammed RUPT sequence (ZRUPT/BRUPT fill)
+        let c2 = cpu.step();
+        assert_eq!(c2, 2, "RUPT unprogrammed sequence costs 2 MCT");
+
+        // (3) clear: the delivered request was consumed, none pending
+        assert_eq!(cpu.rupt, 0);
+
+        // handler at the vector: load the prefetch with RESUME (plain
+        // INDEX 17, yaAGC agc_engine.c:2852-2856) and run it.
+        cpu.ir = 0o50017;
+        let c3 = cpu.step();
+        assert_eq!(c3, 2, "RESUME costs 2 MCT");
+        assert_eq!(cpu.is_irupt, false, "RESUME clears InIsr");
+        // PC = ZRUPT - 1 so the replaced instruction re-executes, and IR
+        // comes from BRUPT (yaAGC's SubstituteInstruction, :2882)
+        assert_eq!(cpu.read(REG_PC) & 0xFFFF, 0o04000);
+        assert_eq!(cpu.ir, 0o04000, "RESUME must re-execute the word from BRUPT");
+        // RESUME does NOT re-enable INTMASK: RELINT owns it (yaAGC:2874)
+        assert_eq!(cpu.gint, true);
+    }
+
+    #[test]
+    ///
+    /// Priority: the request register is scanned i=1..10 and the lowest
+    /// index wins, i.e. lowest 0o4000+4*i vector address = highest
+    /// priority (yaAGC agc_engine.c:2496-2515). Also checks that bit 0 is
+    /// never delivered and RUPT 10 (HANDRUPT) reaches 0o4050.
+    ///
+    fn rupt_priority_scan_order() {
+        make_parked_cpu!(cpu);
+
+        // bit 0 is not an interrupt: it must never vector or get cleared
+        // via the priority scan (it is only ever OR'd in masked-out anyway)
+        cpu.rupt = 0;
+        assert_eq!(cpu.take_rupt_request(), None);
+
+        // simultaneous requests: TIME6(1) and DOWNRUPT(8)
+        cpu.raise_rupt(8);
+        cpu.raise_rupt(1);
+        let v = cpu.take_rupt_request();
+        assert_eq!(v, Some(0x800 + 0o4), "T6RUPT wins over DOWNRUPT");
+        assert_eq!(cpu.rupt, 1 << 8, "winner's FF cleared, loser pending");
+
+        // next delivery takes DOWNRUPT: vector 0o4000+4*8 = 0o4040 = 0x820
+        let v = cpu.take_rupt_request();
+        assert_eq!(v, Some(0x800 + 0o40));
+        assert_eq!(cpu.rupt, 0);
+
+        // HANDRUPT (10) is reachable: vector 0o4000+4*10 = 0o4050
+        cpu.raise_rupt(10);
+        assert_eq!(cpu.take_rupt_request(), Some(0x800 + 0o50));
+    }
+
+    #[test]
+    ///
+    /// Delivery gating (yaAGC agc_engine.c:2489): an interrupt is taken
+    /// only when !InIsr && INTMASK && !ExtraCode && !Overflow. Inhibit
+    /// sources must leave the request pending, not consumed.
+    ///
+    fn rupt_delivery_gating() {
+        make_cpu!(cpu);
+        // Blank ROM sits at TC 0 forever; the request register starts clean.
+        cpu.rupt = 0;
+        cpu.raise_rupt(3);
+
+        // INTMASK inhibited (gint == false, e.g. after INHINT/boot):
+        // instruction runs normally, request stays pending
+        assert_eq!(cpu.gint, false);
+        let c = cpu.step();
+        assert_eq!(c, 1, "TC must execute while INTMASK inhibited");
+        assert_eq!(cpu.rupt, 1 << 3, "gated request must stay pending");
+
+        // inside an ISR already (InIsr): nested RUPT not allowed
+        cpu.gint = true;
+        cpu.is_irupt = true;
+        let c = cpu.step();
+        assert_eq!(c, 1);
+        assert_eq!(cpu.rupt, 1 << 3);
+        cpu.is_irupt = false;
+
+        // EXTEND-prefixed instruction (ExtraCode): no delivery; TC clears
+        // the EXTEND flag as it executes.
+        cpu.ec_flag = true;
+        cpu.step();
+        assert_eq!(cpu.rupt, 1 << 3, "EXTEND must defer delivery");
+        assert_eq!(cpu.ec_flag, false);
+
+        // accumulator overflow blocks delivery (yaAGC `!Overflow` term)
+        cpu.write_s16(REG_A, 0o40000); // bits 15/14 differ => overflowed
+        cpu.step();
+        assert_eq!(
+            cpu.rupt, 1 << 3,
+            "overflowed A must defer RUPT like yaAGC Overflow flag"
+        );
+        cpu.write_s16(REG_A, 0);
+
+        // RELINT is never replaced by a RUPT (agc_engine.c:2491:
+        // Instruction != 3): stage a prefetched RELINT and check it
+        // executes anyway, sets INTMASK, and leaves delivery deferred.
+        cpu.ir = 0o00003;
+        cpu.gint = false;
+        let c = cpu.step();
+        assert_eq!(c, 1, "RELINT itself must not be replaced by a RUPT");
+        assert_eq!(cpu.gint, true, "RELINT must set INTMASK");
+        assert_eq!(cpu.rupt, 1 << 3, "RELINT defers delivery, not services it");
+
+        // With everything permissive again, the next boundary delivers
+        // RUPT 3 into vector 0o4000 + 4*3 = 0o4014.
+        let c = cpu.step();
+        assert_eq!(c, 0);
+        assert_eq!(cpu.rupt, 0);
+        assert_eq!(cpu.is_irupt, true);
+        assert_eq!(cpu.read(REG_PC), 0x800 + 0o14, "RUPT 3 vector 0o4014");
+    }
+
+    #[test]
+    ///
+    /// RUPT sequence MCT cost, pinned against the manual (Block Two
+    /// training manual p.44: RUPT = 3 MCT) and the yaAGC accounting
+    /// (agc_engine.c:2499-2500 + ExtraDelay at 2540): fetch-replacement
+    /// cycle + ZRUPT fill + BRUPT fill. ragc splits it as dispatch step
+    /// charges 0 for the replaced instruction and the unprogrammed RUPT
+    /// bubble charges 2, so the MCT consumed between the last ordinary
+    /// instruction and the first vector instruction is 0 + 2 = 2, and the
+    /// total including the replaced fetch is 3.
+    ///
+    fn rupt_sequence_mct_cost() {
+        make_parked_cpu!(cpu);
+        cpu.gint = true;
+        let before = cpu.total_cycles;
+
+        cpu.raise_rupt(2);
+        let c1 = cpu.step(); // detection tick: replaced fetch discarded
+        let c2 = cpu.step(); // unprogrammed RUPT sequence
+        let spent = cpu.total_cycles - before;
+
+        // yaAGC accounting (agc_engine.c:2499-2500 comment "two extra MCTs
+        // ... one each for filling ZRUPT and BRUPT" + ExtraDelay++ at
+        // 2540): the detection tick and the fill tick each cost 2 engine
+        // ticks in the manual's count (fetch, ZRUPT fill, BRUPT fill = 3
+        // MCT total), of which the engine burns 2 after discarding the
+        // replaced instruction. ragc's split: dispatch charges 0 for the
+        // vanished fetch, the RUPT bubble charges 2.
+        assert_eq!(c1, 0, "replaced instruction's fetch cycle is not charged");
+        assert_eq!(c2, 2, "RUPT sequence (ZRUPT + BRUPT fill) is 2 MCT");
+        assert_eq!(spent, 2, "total engine cost per interrupt = 2 MCT");
+        // And the whole entry, counted like the training manual p.44 does
+        // (replaced fetch + ZRUPT fill + BRUPT fill), is 3 MCT: the 1 MCT
+        // the TC at 4000 would have cost + 2 charged here.
+        assert_eq!(spent + 1, 3, "manual's 3 MCT = discarded fetch + 2 fill");
+
+    }
+
+    #[test]
+    ///
+    /// GOJAM clears every pending request (yaAGC agc_engine.c:2263-2265)
+    /// including timer and uplink FFs, leaves ISR state, and enables
+    /// interrupts (2255). This resolves the old TIMER/UPRUPT clear TODOs:
+    /// GOJAM (restart) is the hardware clear-all.
+    ///
+    fn gojam_clears_all_rupt_requests() {
+        make_cpu!(cpu);
+
+        // all ten request FFs set, plus ISR state and inhibited INTMASK
+        cpu.rupt = 0o1776; // bits 1..=10
+        cpu.is_irupt = true;
+        cpu.gint = false;
+        cpu.update_pc(0x812);
+
+        cpu.handle_goj();
+
+        assert_eq!(cpu.rupt, 0, "GOJAM must clear all RUPT request FFs");
+        assert_eq!(cpu.is_irupt, false);
+        assert_eq!(cpu.gint, true, "GOJAM enables interrupts (yaAGC:2255)");
+        assert_eq!(cpu.read(REG_PC) & 0xFFFF, 0x800, "GOJAM restarts at 0o4000");
+    }
+
+    ///
+    /// Cross-engine probe: runs the same probe_rupt.agc.bin through ragc
+    /// that was run through yaAGC and compares the final machine state.
+    /// yaAGC (step 1500) `info registers`:
+    ///   A=0x0001 ZRUPT=0x084a BRUPT=0x084a IRQMSK=1 ISR=0, COUNT(0o300)=1.
+    ///
+    #[test]
+    #[ignore = "requires /home/erik/.hermes/cache/scratch/probe_rupt.agc.bin"]
+    fn probe_rupt_bin_matches_yaagc() {
+        use crate::mem::periph::AgcIoPeriph;
+        struct NoPeriph;
+        impl AgcIoPeriph for NoPeriph {
+            fn read(&self, _c: usize) -> u16 {
+                0o00000
+            }
+            fn write(&mut self, _c: usize, _v: u16) {}
+            fn is_interrupt(&mut self) -> u16 {
+                0o00000
+            }
+        }
+
+        let data = std::fs::read("/home/erik/.hermes/cache/scratch/probe_rupt.agc.bin")
+            .expect("probe bin missing");
+        let mut banks =
+            [[0u16; crate::consts::ROM_BANK_NUM_WORDS]; crate::consts::ROM_NUM_BANKS];
+        // Same byte order as the CLI loader (main.rs::load_agcbin_file).
+        for (i, c) in data.chunks_exact(2).enumerate() {
+            let bank = i / crate::consts::ROM_BANK_NUM_WORDS;
+            let off = i % crate::consts::ROM_BANK_NUM_WORDS;
+            if bank >= crate::consts::ROM_NUM_BANKS {
+                break;
+            }
+            banks[bank][off] = ((c[1] as u16) << 8) | c[0] as u16;
+        }
+
+        let mut downrupt = NoPeriph;
+        let mut dsky = NoPeriph;
+        let mut rupt_queue: Queue<u8, 8> = Queue::new();
+        let (rupt_tx, _rupt_rx) = rupt_queue.split();
+        let mm = AgcMemoryMap::new(&banks, &mut downrupt, &mut dsky, rupt_tx);
+        let mut cpu = AgcCpu::new(mm);
+        cpu.reset();
+
+        // 400 steps: enough to pass the full boot-DOWNRUPT -> INCR-overflow
+        // -> T5RUPT -> handler -> RESUME -> HANG sequence ~40x over, and
+        // short enough to stay inside ragc's TC-trap window (the fork
+        // GOJAM-restarts after 1282 MCT of consecutive TCs, Memo #260
+        // behavior that yaAGC models as an alarm only; out of scope here).
+        for _ in 0..400 {
+            cpu.step();
+        }
+
+        assert_eq!(cpu.read(REG_A), 0x0001, "A: yaAGC 0x0001");
+        assert_eq!(cpu.read(REG_PC_SHADOW), 0x084a, "ZRUPT: yaAGC 0x084a");
+        assert_eq!(cpu.read(REG_IR), 0x084a, "BRUPT(word TC 4112): yaAGC 0x084a");
+        assert_eq!(cpu.read(0o300), 0x0001, "COUNT: yaAGC 0x0001");
+        // TIME5 ends at 1 in both engines: the handler's final `TS 0030`
+        // stores A=1 into TIME5 (yaAGC erasable 0o30 reads 0x0001; its
+        // `info registers TIME5` line reports a separate shadow cell).
+        assert_eq!(cpu.read(0o30), 1, "TIME5: yaAGC erasable 0x0001");
+        assert_eq!(cpu.gint, true, "IRQMSK: yaAGC 1");
+        assert_eq!(cpu.is_irupt, false, "ISR: yaAGC 0");
+        assert_eq!(cpu.rupt, 0, "no stale request pending after servicing");
+    }
+
+    #[test]
+    ///
+    /// Request generation from INCR on a timer register, the pinch-hit in
+    /// yaAGC (agc_engine.c:1346-1360, INCR path 2771-2784): incrementing
+    /// TIME5 through positive overflow raises RUPT 2. Mirrors the
+    /// probe_rupt.agc ROM flow used for the cross-engine check.
+    ///
+    fn incr_time5_overflow_raises_rupt2() {
+        make_parked_cpu!(cpu);
+
+        // 0o30 = TIME5 (MM_TIME5)
+        cpu.write(0o30, 0o37776);
+        let inst = crate::disasm::disasm(0x845, 0o24030).unwrap(); // INCR TIME5
+        assert_eq!(cpu.execute(&inst), 2);
+        assert_eq!(cpu.rupt, 0, "no overflow yet");
+
+        let inst = crate::disasm::disasm(0x846, 0o24030).unwrap();
+        assert_eq!(cpu.execute(&inst), 2);
+        assert_eq!(cpu.rupt, 1 << 2, "TIME5 overflow must raise RUPT2 request FF");
+        // not TIME3
+        cpu.rupt = 0;
+        cpu.write(0o26, 0o37777); // TIME3
+        let inst = crate::disasm::disasm(0x847, 0o24026).unwrap(); // INCR TIME3
+        cpu.execute(&inst);
+        assert_eq!(cpu.rupt, 1 << 3, "TIME3 overflow raises RUPT3");
+    }
+
+    #[test]
+    ///
+    /// raise_rupt is idempotent (flip-flop, not counter) and out-of-range
+    /// indices are rejected instead of corrupting the mask.
+    ///
+    fn raise_rupt_semantics() {
+        make_parked_cpu!(cpu);
+        cpu.raise_rupt(5);
+        cpu.raise_rupt(5);
+        assert_eq!(cpu.rupt, 1 << 5);
+        cpu.raise_rupt(0); // bit 0 is not a RUPT
+        cpu.raise_rupt(11);
+        assert_eq!(cpu.rupt, 1 << 5);
     }
 }

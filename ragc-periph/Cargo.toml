@@ -8,10 +8,10 @@ license = "MIT OR Apache-2.0"
 [dependencies]
 ragc-core = { path = "../ragc-core" }
 yaagc-protocol = { path = "../yaagc-protocol" }
-heapless = { optional = true }
-defmt = { optional = true }
-crossbeam-channel = { optional = true }
-log = { optional = true }
+heapless = { version = "0.7", optional = true }
+defmt = { version = "0.3", optional = true }
+crossbeam-channel = { version = "0.5", optional = true }
+log = { version = "0.4", optional = true }
 
 [features]
 default = []

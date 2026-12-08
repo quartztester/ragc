@@ -335,6 +335,12 @@ impl<'a> AgcIoSpace<'a> {
                     Option::None => { 0o77777 }
                 }
             },
+            // # CHANNEL 77    Restart Monitor Alarm Box latch register. yaAGC
+            // # reads it as a raw InputCell (ReadIO, agc_engine.c:557-565):
+            // # no clear-on-read, no other special bits. The latches are set
+            // # directly by the alarm monitors (:2075 :2125 :2144) and reset
+            // # only by a CPU write (CpuWriteIO, :641-649).
+            io::CHANNEL_CH77 => self.io_mem[io::CHANNEL_CH77],
             0o163 => {
                 match &self.dsky {
                     Option::Some(x) => {
@@ -382,10 +388,27 @@ impl<'a> AgcIoSpace<'a> {
             io::CHANNEL_CHAN32 => {
                 warn!("Attempting to write to IO CHAN32 which is only an input");
             }
+            // Restart Monitor Alarm Box: any CPU write resets every alarm
+            // latch to 0 (yaAGC CpuWriteIO, agc_engine.c:641-649). The value
+            // written is ignored. yaAGC additionally re-forces the NIGHT
+            // WATCHMAN bit for 1.28s after a trip (NightWatchmanTripped,
+            // :647-648); ragc's night-watchman monitor has no tripped-window
+            // state, so that nuance is not modeled.
+            io::CHANNEL_CH77 => {
+                self.io_mem[io::CHANNEL_CH77] = 0;
+            }
             _ => {
                 self.io_mem[channel_idx] = val;
             }
         }
+    }
+
+    /// Set latch bits in a channel bypassing the normal write semantics.
+    /// yaAGC hardware alarm monitors assert CH77 bits with a direct
+    /// `InputChannel[077] |= ...` (agc_engine.c:2075 :2125 :2144), which
+    /// deliberately bypasses CpuWriteIO because writes CLEAR the latch.
+    pub fn latch_bits(&mut self, channel_idx: usize, mask: u16) {
+        self.io_mem[channel_idx] |= mask;
     }
 
     pub fn check_interrupt(&mut self) -> u16 {

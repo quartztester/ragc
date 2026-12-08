@@ -49,6 +49,14 @@ pub mod io {
     pub const CHANNEL_CHAN33: usize = 0o33;
     pub const CHANNEL_CHAN34: usize = 0o34; // DOWNLIST WORD1
     pub const CHANNEL_CHAN35: usize = 0o35; // DOWNLIST WORD2
+
+    // Channel 077 is the Restart Monitor Alarm Box latch register.
+    // yaAGC bit definitions, agc_engine.h:278-281. CH77_PARITY_FAIL (0o1)
+    // is intentionally not modeled: ragc has no parity-failure path.
+    pub const CHANNEL_CH77: usize = 0o77;
+    pub const CH77_TC_TRAP: u16 = 0o00004;
+    pub const CH77_RUPT_LOCK: u16 = 0o00010;
+    pub const CH77_NIGHT_WATCHMAN: u16 = 0o00020;
 }
 
 pub mod cpu {

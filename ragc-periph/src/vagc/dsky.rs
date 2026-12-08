@@ -15,6 +15,10 @@ pub struct DskyDisplay {
     proceed: u16,
     output_flags: u16,
     keypress: Receiver<u16>,
+    /// Clone of the network thread's keypress sender. Keeping it lets keys be
+    /// injected in-process (tests) without a TCP client on port 19697, which
+    /// is the flakiness source pinned by issue #16.
+    keypress_tx: Sender<u16>,
     keypress_val: u16,
     dsky_tx: Sender<[u8; 4]>,
     flash_tx: Sender<u16>,
@@ -150,6 +154,7 @@ impl DskyDisplay {
         let (flash_tx, flash_rx) = unbounded();
 
         let flash_dsky_tx = dsky_tx.clone();
+        let injected_keypress_tx = keypress_tx.clone();
         std::thread::spawn(move || flashing_thread(flash_rx, flash_dsky_tx));
         std::thread::spawn(move || dsky_network_thread(keypress_tx, dsky_rx));
 
@@ -159,6 +164,7 @@ impl DskyDisplay {
             verb: 0,
             prog: 0,
             keypress: keypress_rx,
+            keypress_tx: injected_keypress_tx,
             keypress_val: 0,
             proceed: 0o20000,
             dsky_tx: dsky_tx,
@@ -408,6 +414,7 @@ impl ragc_core::mem::periph::AgcIoPeriph for DskyDisplay {
 #[cfg(test)]
 mod dsky_unittests {
     use super::DskyDisplay;
+    use ragc_core::mem::periph::AgcIoPeriph;
 
     const AGC_SEG_TABLE: [u8; 11] = [
         // 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, Blank
@@ -511,5 +518,30 @@ mod dsky_unittests {
                 std::thread::sleep(dur);
             }
         }
+    }
+
+    /// In-process DSKY keypress mock: inject key words exactly as
+    /// `handle_stream_input` produces them from yaAGC 0o15 (key) and
+    /// 0o32 (proceed) packets, then assert the interrupt line the CPU
+    /// samples via `IoMemory::check_interrupt` (which ORs periph
+    /// `is_interrupt()` into the downrupt word). No TCP client, no fixed
+    /// port 19697 — deterministic, unlike the network tests (issue #16).
+    #[test]
+    fn test_dsky_keypress_mock_downrupt() {
+        let mut dsky = super::DskyDisplay::new();
+        assert_eq!(dsky.is_interrupt(), 0);
+
+        // Key word like the one forwarded for a 0o15 keypress packet.
+        dsky.keypress_tx.send(0o00011).unwrap();
+        assert_eq!(dsky.is_interrupt(), 1 << ragc_core::consts::cpu::RUPT_KEY1);
+        assert_eq!(dsky.read_keypress(), 0o11);
+        // The pending key is consumed: the interrupt must not re-fire.
+        assert_eq!(dsky.is_interrupt(), 0);
+
+        // Proceed keys (0o32 path) carry the 0o40000 tag and update the
+        // proceed flag instead of the key register.
+        dsky.keypress_tx.send(0o40004).unwrap();
+        assert_eq!(dsky.is_interrupt(), 1 << ragc_core::consts::cpu::RUPT_KEY1);
+        assert_eq!(dsky.read_proceed_flag(), 0o00004);
     }
 }

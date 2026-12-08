@@ -3,12 +3,6 @@
 #[cfg(feature = "std")]
 extern crate std;
 
-#[cfg(feature = "heapless-periph")]
-mod heapless;
-
-#[cfg(feature = "heapless-periph")]
-pub use crate::heapless::*;
-
 #[cfg(feature = "vagc-periph")]
 pub mod vagc;
 

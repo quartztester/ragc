@@ -18,8 +18,8 @@
 use ragc_core::cpu::AgcCpu;
 use ragc_core::mem::periph::AgcIoPeriph;
 use ragc_core::mem::AgcMemoryMap;
-// The heapless-periph feature exports a same-named DownruptPeriph, so with
-// --all-features the vagc one must be addressed by full path.
+// Address the vagc downrupt by full path so the import is unambiguous
+// regardless of which periph feature sets are enabled.
 use ragc_periph::vagc::downrupt::DownruptPeriph;
 use std::io::Read;
 use std::net::TcpStream;

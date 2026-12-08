@@ -443,6 +443,7 @@ impl <'a>AgcCpu<'a> {
             AgcMnem::DIM => self.dim(&inst),
             AgcMnem::DXCH => self.dxch(&inst),
             AgcMnem::DV => self.dv(&inst),
+            AgcMnem::EDRUPT => self.edrupt(&inst),
             AgcMnem::EXTEND => {
                 self.ec_flag = true;
                 self.idx_val = 0x0;

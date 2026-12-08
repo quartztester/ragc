@@ -3,7 +3,7 @@ extern crate clap;
 use crossbeam_channel::bounded;
 use ctrlc;
 use env_logger;
-use log::error;
+use log::{error, info};
 
 use ragc_core::{cpu, mem};
 use ragc_ropes;
@@ -137,6 +137,12 @@ fn main() {
 
     _cpu.reset();
     let mut last_timestamp = std::time::Instant::now();
+    let mut total_cycles: i64 = 0;
+    let mut last_logged: i64 = 0;
+    // RAGC_TURBO=1 runs the CPU as fast as the host allows (useful for
+    // ROM validation / CI); by default the CPU is paced at the real AGC
+    // rate of 85,470 MCT/s.
+    let turbo = std::env::var("RAGC_TURBO").is_ok();
     loop {
         // Check to see if we received a ctrlc signal. If we have, we need to
         // exit out of the loop and exit the application.
@@ -144,15 +150,30 @@ fn main() {
             break;
         }
 
-        if last_timestamp.elapsed().as_millis() == 0 {
+        if !turbo && last_timestamp.elapsed().as_millis() == 0 {
             std::thread::sleep(std::time::Duration::new(0, 5000000));
             continue;
         }
 
         let mut cycle_counter = 0;
-        let expected_cycles = ((last_timestamp.elapsed().as_micros() as f64) / 11.7) as i64;
+        let expected_cycles = if turbo {
+            4_096
+        } else {
+            ((last_timestamp.elapsed().as_micros() as f64) / 11.7) as i64
+        };
         while cycle_counter < expected_cycles {
             cycle_counter += _cpu.step() as i64;
+        }
+        total_cycles += cycle_counter;
+        // Log the program counter periodically so runs can be observed
+        // (and regression-checked) without per-instruction tracing.
+        if total_cycles - last_logged >= 4096 {
+            last_logged = total_cycles;
+            info!(
+                "MCT: {} Z: {:05o}",
+                total_cycles,
+                _cpu.read(ragc_core::consts::cpu::REG_PC)
+            );
         }
         last_timestamp = std::time::Instant::now();
     }

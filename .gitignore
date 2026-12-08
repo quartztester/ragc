@@ -3,3 +3,5 @@ debug/
 **/*.rs.bk
 Cargo.lock
 .ragcstate
+ragc-ropes/res/*.ROM
+

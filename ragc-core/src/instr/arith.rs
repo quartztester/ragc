@@ -59,14 +59,25 @@ fn convert_to_dp(upper: u16, lower: u16) -> u32 {
     }
 }
 
-#[cfg(feature = "std")]
 #[cfg(test)]
 mod convert_test {
+    use std::println;
+
     #[test]
     fn test_convert() {
         println!("{:o}", super::convert_to_dp(0o37777, 0o40000));
         println!("{:o}", super::convert_to_dp(0o40000, 0o37777));
         println!("{:o}", super::convert_to_dp(0o60000, 0o40000)); // 3000000000
+
+        // Positive and negative zeros. When the upper word of a DP pair is
+        // +/-0, the overall sign follows the lower word (the DV convention
+        // that yaAGC's SpToDecent uses, agc_engine.c:1075-1084). The result
+        // here is sign-extended into the 31-bit one's complement form
+        // convert_to_dp produces, so -0 reads as 0o17777777777.
+        assert_eq!(super::convert_to_dp(0o77777, 0o00000), 0o00000000000);
+        assert_eq!(super::convert_to_dp(0o00000, 0o00000), 0o00000000000);
+        assert_eq!(super::convert_to_dp(0o77777, 0o77777), 0o17777777777);
+        assert_eq!(super::convert_to_dp(0o00000, 0o77777), 0o17777777777);
     }
 
     #[test]

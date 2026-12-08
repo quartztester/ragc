@@ -69,19 +69,19 @@ impl <'a>AgcUnprogInstr for AgcCpu<'a> {
 
         // Within Memo #340, the following is listed on what GOJAM actions should
         // be performed.
-        self.write_io(5, 0); // PYJETS
-        self.write_io(6, 0); // ROLLJETS
-        self.write_io(10, 0); // DSKY
-        self.write_io(11, 0); // DSALMOUT
-        self.write_io(12, 0); // 12
-        self.write_io(13, 0); // 13
-        self.write_io(13, 0); // 14
-        self.write_io(34, 0); // DOWNWORD1
-        self.write_io(34, 0); // DOWNWORD2
+        self.write_io(0o5, 0); // PYJETS
+        self.write_io(0o6, 0); // ROLLJETS
+        self.write_io(0o10, 0); // DSKY
+        self.write_io(0o11, 0); // DSALMOUT
+        self.write_io(0o12, 0); // 12
+        self.write_io(0o13, 0); // 13
+        self.write_io(0o14, 0); // 14
+        self.write_io(0o34, 0); // DOWNWORD1
+        self.write_io(0o35, 0); // DOWNWORD2
 
         // Clearing Bit 11 of Channel 33
-        let val = self.read_io(33);
-        self.write_io(33, val & 0o75777);
+        let val = self.read_io(0o33);
+        self.write_io(0o33, val & 0o75777);
 
         // Reset a bunch of hardware logic. This section here is to accomodate
         // any future implementations of reseting any of this hardware logic.
@@ -627,8 +627,6 @@ impl <'a>AgcCpu<'a> {
                 self.set_unprog_seq(AgcUnprogSeq::RUPT);
                 let inst_data = self.calculate_instr_data();
 
-                self.print_state();
-
                 let addr: usize = (self.read(REG_PC) & 0xFFFF) as usize;
                 let i = disasm(addr as u16, inst_data).unwrap();
                 debug!("{:x?}++++", i);
@@ -654,8 +652,6 @@ impl <'a>AgcCpu<'a> {
     fn step_programmed(&mut self) -> u16 {
         // Check for any interrupts to service at the beginning of
         // the step process, if we are allowed
-        self.print_state();
-
         if !self.rupt_disabled() {
             if self.rupt_pending() == true {
                 debug!("Handling Interrupt: {:?} {:x}", self.gint, self.rupt);
@@ -881,5 +877,153 @@ mod cpu_tests {
         cpu.step();
         assert_eq!(0o4000, cpu.read(super::REG_PC));
         assert_eq!(cpu.is_irupt, false);
+    }
+}
+
+#[cfg(test)]
+mod goj_and_boot_tests {
+    use super::AgcUnprogInstr;
+    use crate::consts::cpu::REG_PC;
+    use crate::cpu::AgcCpu;
+    use crate::mem::periph::AgcIoPeriph;
+    use crate::mem::AgcMemoryMap;
+    use heapless::spsc::Queue;
+
+    struct NoPeriph;
+    impl AgcIoPeriph for NoPeriph {
+        fn read(&self, _channel_idx: usize) -> u16 {
+            0o00000
+        }
+        fn write(&mut self, _channel_idx: usize, _value: u16) {}
+        fn is_interrupt(&mut self) -> u16 {
+            0o00000
+        }
+    }
+
+    ///
+    /// GOJ (restart) must reset the IO channels listed in Memo #340 using
+    /// their octal channel numbers. Before the fix, the channel numbers were
+    /// written as decimal literals, so e.g. channel 0o12 was never cleared
+    /// and reading channel 33 decimal (0o41, nonexistent) flooded the log
+    /// with "Unknown IO Channel: 41" on every GOJ.
+    ///
+    #[test]
+    fn goj_clears_io_channels_octal() {
+        let mut rupt_queue: Queue<u8, 8> = Queue::new();
+        let (rupt_tx, _rupt_rx) = rupt_queue.split();
+
+        let mm = AgcMemoryMap::new_blank(rupt_tx);
+        let mut cpu = AgcCpu::new(mm);
+
+        cpu.write_io(0o11, 0o177777); // DSALMOUT
+        cpu.write_io(0o12, 0o177777); // CHAN12
+        cpu.write_io(0o14, 0o177777); // CHAN14
+
+        cpu.handle_goj();
+
+        assert_eq!(cpu.read_io(0o11), 0o00000, "DSALMOUT not cleared by GOJ");
+        assert_eq!(cpu.read_io(0o12), 0o00000, "CHAN12 not cleared by GOJ");
+        assert_eq!(cpu.read_io(0o14), 0o00000, "CHAN14 not cleared by GOJ");
+        assert_eq!(cpu.read(REG_PC), 0x800, "GOJ must restart at 0x800");
+    }
+
+    ///
+    /// The Validation ROM must boot and make real progress: the PC visits
+    /// many distinct addresses and eventually parks in the ERRORDSP
+    /// PRONWAIT checkpoint loop, which polls the PRO key via
+    /// EXTEND READ CH32. Note ragc's linear address map is not the AGC
+    /// octal map (ROM words are big-endian with parity in bit 0 and the
+    /// fixed-module banks are reordered), so the PRONWAIT location is
+    /// located by scanning ROM for its word signature:
+    /// CS NEWJOB / EXTEND / READ CH32.
+    /// Regression test for issue #1, where a dead (all-zero) ROM image
+    /// pinned Z to 0 with a `TC 0` self-loop.
+    ///
+    #[test]
+    fn validation_rom_boots_to_pronwait() {
+        let mut rupt_queue: Queue<u8, 8> = Queue::new();
+        let (rupt_tx, _rupt_rx) = rupt_queue.split();
+
+        let mut downrupt = NoPeriph;
+        let mut dsky = NoPeriph;
+        let mm = AgcMemoryMap::new(
+            ragc_ropes::VALIDATION_ROPE,
+            &mut downrupt,
+            &mut dsky,
+            rupt_tx,
+        );
+        let mut cpu = AgcCpu::new(mm);
+        cpu.reset();
+
+        // Locate all copies of the PRONWAIT loop: CS NEWJOB / EXTEND / READ CH32
+        let mut pronwaits = [0u16; 8];
+        let mut n_pronwait = 0usize;
+        let mut z = 0x800usize;
+        while z < 0xFFF - 2 && n_pronwait < pronwaits.len() {
+            if cpu.read(z) == 0o40067
+                && cpu.read(z + 1) == 0o00006
+                && cpu.read(z + 2) == 0o00032
+            {
+                pronwaits[n_pronwait] = z as u16;
+                n_pronwait += 1;
+            }
+            z += 1;
+        }
+        if n_pronwait == 0 {
+            panic!("PRONWAIT signature not found in ROM image");
+        }
+
+        // Bitset of visited PC values (16-bit address space)
+        let mut seen = [0u64; 1024];
+        let mut unique: u32 = 0;
+        let mut pronwait_streak: u32 = 0;
+        let mut parked_at: u64 = 0;
+        let mut steps: u64 = 0;
+        while steps < 40_000_000 {
+            cpu.step();
+            steps += 1;
+            let z = cpu.read(REG_PC) & 0xFFFF;
+            if (seen[(z >> 6) as usize] & (1u64 << (z & 63))) == 0 {
+                seen[(z >> 6) as usize] |= 1u64 << (z & 63);
+                unique += 1;
+            }
+            // PRONWAIT loop is 6 instructions long; a long run of samples
+            // inside the loop region means the checkpoint display is parked
+            // waiting for the PRO key (correct headless behavior). The
+            // streak resets on timer RUPTs servicing the DSKY display,
+            // hence the modest threshold.
+            if pronwaits[..n_pronwait]
+                .iter()
+                .any(|p| z >= *p && z <= *p + 7)
+            {
+                pronwait_streak += 1;
+                if pronwait_streak > 150 {
+                    parked_at = steps;
+                    break;
+                }
+            } else {
+                pronwait_streak = 0;
+            }
+        }
+
+        assert!(
+            parked_at > 0,
+            "Validation suite never parked in the ERRORDSP PRONWAIT loop (steps={}, unique Z={}, pronwait copies={:?})",
+            steps,
+            unique,
+            &pronwaits[..n_pronwait]
+        );
+        assert!(
+            unique >= 100,
+            "Validation suite made too little progress: unique Z={}",
+            unique
+        );
+        // The suite's final act (Validation.agc, after test 65) is
+        // `CA MAXERR / TS ERRNUM / CA ZEROES / TS ERRSUB / TC ERRORDSP`,
+        // i.e. park in ERRORDSP with ERRNUM = 77777 = every test ran and
+        // none failed (a failing test would have parked in ERRORDSP
+        // earlier at a lower ERRNUM).
+        assert_eq!(cpu.read(0o61), 0o77777, "ERRNUM at park != MAXERR");
+        assert_eq!(cpu.read(0o62), 0, "ERRSUB at park != 0");
     }
 }

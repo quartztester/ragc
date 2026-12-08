@@ -1,0 +1,8 @@
+[workspace]
+members = [
+    "ragc",
+    "ragc-core",
+    "ragc-periph",
+    "ragc-ropes",
+    "yaagc-protocol",
+]

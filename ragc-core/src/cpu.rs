@@ -5,7 +5,7 @@ use crate::instr::{AgcArith, AgcControlFlow, AgcInterrupt, AgcIo, AgcLoadStore, 
 use crate::instr::{AgcInst, AgcMnem};
 use crate::mem::AgcMemoryMap;
 use crate::utils::{overflow_correction, s15_add, sign_extend};
-use crate::consts::cpu::*;
+pub use crate::consts::cpu::*;
 
 #[derive(Debug)]
 #[allow(dead_code)]
@@ -323,6 +323,22 @@ impl <'a>AgcCpu<'a> {
     pub fn read_dp(&mut self, idx: usize) -> u32 {
         let upper: u32 = self.read_s15(idx) as u32;
         let lower: u32 = self.read_s15(idx + 1) as u32;
+
+        // yaAGC SpToDecent (agc_engine.c:1075-1084): when the upper word is
+        // +/-0 the overall sign is taken from the lower word (the DV
+        // convention), not from the upper word's sign. Without this guard,
+        // an upper of -0 (0o77777) with a non-negative lower falls into the
+        // mixed-sign correction below and (-0, +0) wrongly yields -0; yaAGC
+        // yields +0 there. Exhaustively verified against a verbatim port of
+        // SpToDecent over all 2^30 (upper, lower) pairs: this was the only
+        // differing case.
+        if upper == 0o77777 || upper == 0o00000 {
+            if lower & 0o40000 == 0o40000 {
+                return 0o3777740000 | (lower & 0o37777);
+            } else {
+                return lower & 0o37777;
+            }
+        }
 
         match (upper & 0o40000) == (lower & 0o40000) {
             true => (upper << 14) | (lower & 0o37777),
@@ -812,11 +828,11 @@ impl <'a>AgcCpu<'a> {
     }
 }
 
-#[cfg(feature = "std")]
 #[cfg(test)]
 mod cpu_tests {
     use crate::cpu;
     use crate::instr::tests::init_agc;
+    use std::println;
 
     ///
     /// ## READ_DP() Unit test - RAM Address
@@ -841,18 +857,27 @@ mod cpu_tests {
             // Testing Standard Negative / Negative Signs
             (0o77777, 0o77777, 0o3777777777),
             (0o67777, 0o77777, 0o3377777777),
-            // TODO: Testing Negative Upper and Positive Lower values and their
-            // double negative counterpart
-            //(0o67776, 0o00000, 0o3377777777),
-            //(0o67777, 0o77777, 0o3377777777),
-            //(0o70000, 0o40000, 0o3400000000),  // TODO: Validate this somehow
-            //(0o67777, 0o00000, 0o3400000000),  // TODO: Validate this somehow
+            // Testing Negative Upper and Positive Lower values and their
+            // double negative counterpart. All expectations below were
+            // cross-verified against a verbatim port of yaAGC SpToDecent
+            // (agc_engine.c:1069-1127), exhaustively compared against
+            // read_dp over all 2^30 (upper, lower) pairs. The previously
+            // commented-out claims of 0o3377777777 for (0o67776, 0o00000)
+            // and 0o3400000000 for (0o67777, 0o00000) were wrong: yaAGC
+            // yields 0o3377737777 and 0o3377777777 respectively (a zero
+            // lower word simply adopts the upper's sign).
+            (0o67776, 0o00000, 0o3377737777),
+            (0o67777, 0o00000, 0o3377777777),
+            (0o70000, 0o40000, 0o3400000000),
 
-            // TODO: Positive and negative zeros
-            //(0o77777, 0o00000, 0o0),          // Should be positive zero
-            //(0o00000, 0o00000, 0o0),          // Should be positive zero
-            //(0o77777, 0o77777, 0o3777777777), // Should be negative zero
-            //(0o00000, 0o77777, 0o3777777777), // Should be negative zero
+            // Positive and negative zeros. yaAGC SpToDecent follows the DV
+            // convention: when the upper word is +/-0, the overall sign is
+            // the sign of the lower word. So (-0, +0) reads as +0. ragc's
+            // read_dp previously returned -0 for that pair; fixed.
+            (0o77777, 0o00000, 0o0),
+            (0o00000, 0o00000, 0o0),
+            (0o77777, 0o77777, 0o3777777777),
+            (0o00000, 0o77777, 0o3777777777),
         ];
 
         for (rega, regl, expect_val) in setup.iter() {
@@ -891,11 +916,15 @@ mod cpu_tests {
             (0o77777, 0o77777, 0o3777777777),
             (0o67777, 0o77777, 0o3377777777),
             // Testing Negative Upper and Positive Lower values and their
-            // double negative counterpart
-            //(0o67777, 0o00000, 0o3377777777),
-            //(0o67777, 0o77777, 0o3377777777),
-            //(0o70000, 0o40000, 0o3400000000), // TODO: Validate this somehow
-            //(0o67777, 0o00001, 0o3400000000), // TODO: Validate this somehow
+            // double negative counterpart, plus the +/- zero combinations.
+            // Expectations cross-verified against a verbatim port of yaAGC
+            // SpToDecent (agc_engine.c:1069-1127); see cpu_read_dp_ram_tests
+            // for details.
+            (0o67777, 0o00000, 0o3377777777),
+            (0o70000, 0o40000, 0o3400000000),
+            (0o67777, 0o00001, 0o3400000000),
+            (0o77777, 0o00000, 0o0),
+            (0o00000, 0o77777, 0o3777777777),
         ];
 
         for (rega, regl, expect_val) in setup.iter() {
@@ -938,6 +967,10 @@ mod cpu_tests {
         }
     }
 
+    // Legacy test from the pre-memory-map-rework era (was gated behind the
+    // never-compiling `std` feature). Expectations predate current step
+    // semantics; gated pending revalidation (issue #4).
+    #[cfg(feature = "std")]
     #[test]
     fn cpu_test_tc_trap_reset_light() {
         let mut cpu = init_agc();
@@ -948,6 +981,10 @@ mod cpu_tests {
         std::thread::sleep(dur);
     }
 
+    // Legacy test from the pre-memory-map-rework era (was gated behind the
+    // never-compiling `std` feature). Expectations predate current step
+    // semantics; gated pending revalidation (issue #4).
+    #[cfg(feature = "std")]
     #[test]
     fn cpu_test_ruptlock_restart() {
         let mut cpu = init_agc();
@@ -966,7 +1003,7 @@ mod cpu_tests {
         }
 
         cpu.step();
-        assert_eq!(0o4000, cpu.read(REG_PC));
+        assert_eq!(0o4000, cpu.read(cpu::REG_PC));
         assert_eq!(cpu.is_irupt, false);
     }
 }

@@ -930,6 +930,40 @@ PORTED = {
     "PROCKEY1": "PINBALL_GAME__BUTTONS_AND_LIGHTS.agc",
     "VALMIS": "IMU_PERFORMANCE_TESTS_2.agc",
     "JOBWAKE2": "EXECUTIVE.agc",
+    # sw-47 real-logic batch 18 (sweep49): PINBALL b40/b41 superbank + b2
+    # fixed + IMU_MODE b7 + P20-P25 b24/b2 + EXECUTIVE b2 + ALARM b2.
+    # ENTPAS0 (CS VD1 feeds final TS, unarmable); 11DSPIN (TS-first raw-A
+    # arms skip CAF, armed TS2 fed RAW Q (XCH Q) skips the TC: land cell
+    # 0o3446, XCH's oc(A) Q park survives instead of 0o3446); PIPUSE (TS
+    # stores land in ragc SPECIAL-reg window 0o32..0o60 = INVISIBLE, port
+    # models live A/Z only); R24LEM1 (ts get_kaddr_ram 11-bit mask moves
+    # 0o3733-5 stores to the visible 0o1733-5 era slots, 0o37xx window
+    # cells read through to bank ROM); JOBSLEEP (armed TS skips only the
+    # CAF, TS FBANK cell re-encodes w & 0x7C00, TCF raw-lands 0o2777);
+    # PROGLARM (LXCH L-side via se/oc ports, L NOT raw-exempt like A/Q;
+    # DSPTAB+11D = 0o1035 decimal-truth word); NVSBCOM (AD Q RAW operand,
+    # armed TS skips the LXCH: MONSAVE2 untouched, 3 steps); RRTRKF
+    # (EXTEND is its own step, EXT BZF arms on step 6, 6-step legs both
+    # ways; MASK engine form; 13,7,2 = live ROM cell 0o4615 word 0o10102).
+    # COMANCHE: ENTPAS0/11DSPIN/PIPUSE/JOBSLEEP/NVSBCOM SHARED-VERBATIM;
+    # PROGLARM DIFFERS (CM omits the LXCH word); R24LEM1/RRTRKF
+    # COMANCHE-ABSENT (full-section diff). CULLS: LODNNTAB/SFRUTMIX/
+    # FAIL-/CHKVISFZ/ENDNMTST/LONGGYRO/NEWLIST (multi-INDEX-fold #19/#20
+    # class), DSPFMEM/PFAILOK/ABLOAD/NVSUBSY1/XCHSLEEP/P32-P72A/DOWNFLAG/
+    # DECDSP/DSPA (mid-body unconditional TC = dead tail), 1-NETMIN (EXT
+    # MP fold), INTERPRETX/RVQ/EXIT/RIGHT-/GENSCL/POWRSERS/ACOSSHR (live
+    # INTPRET pool). KEEP-CULLED honored (+XMIN/2EBANK/E134567B
+    # self-check DEFER chain; USPRCADR/LOOPRATE/ISWCALL/SWCALL/STMIN/
+    # SOPTION/DSPCOM3/NVCOM/SENDID/DO1-NET+/DSP2DEC/SGNCOM/ABCLOAD/
+    # CGOTO/TIX stay out; NEWLIST/NOUN land on culled SENDID/NVCOM).
+    "ENTPAS0": "PINBALL_GAME__BUTTONS_AND_LIGHTS.agc",
+    "11DSPIN": "PINBALL_GAME__BUTTONS_AND_LIGHTS.agc",
+    "NVSBCOM": "PINBALL_GAME__BUTTONS_AND_LIGHTS.agc",
+    "PIPUSE": "IMU_MODE_SWITCHING_ROUTINES.agc",
+    "R24LEM1": "P20-P25.agc",
+    "RRTRKF": "P20-P25.agc",
+    "JOBSLEEP": "EXECUTIVE.agc",
+    "PROGLARM": "ALARM_AND_ABORT.agc",
     # sw-39 real-logic batch 8 (sweep39): TJET_LAW b17 + Q,R-AXES b17 tail +
     # P-AXIS b16. ZONE2,3 (CS ZONE3LIM / AD TTOAXIS / EXT BZMF ZONE3,3 land /
     # CAE TTOAXIS / TCF RETURNTJ); Z123COMP (TS ROTSENSE through the 11-bit
@@ -975,6 +1009,7 @@ PORTED = {
 # Port fn / differential-test names that don't follow the label verbatim
 # (digit-prefixed label, or several labels sharing one #[test]).
 FN_OVERRIDES = {
+    "11DSPIN": "dspin11",
     "1/PIPA": "onepipa",
     "1/ACCONT": "onepccont",
     "1/ACCSET": "oneaccset",
@@ -1143,6 +1178,15 @@ LABEL_TEST = {
     "WHATOUT": "whatout_diff",
     "UPDATVB": "updatvb_diff",
     "0EBANK": "zeroebank_diff",
+    # sw-47 real-logic batch 18: one #[test] per root, `<fn>_diff` naming.
+    "ENTPAS0": "entpas0_diff",
+    "11DSPIN": "dspin11_diff",
+    "NVSBCOM": "nvsbcom_diff",
+    "PIPUSE": "pipuse_diff",
+    "R24LEM1": "r24lem1_diff",
+    "RRTRKF": "rrtrkf_diff",
+    "JOBSLEEP": "jobsleep_diff",
+    "PROGLARM": "progalarm_diff",
     # sw-39 real-logic batch 8: one #[test] per root, `<fn>_diff` naming.
     "ZONE2,3": "zone23_diff",
     "Z123COMP": "z123comp_diff",
@@ -1509,6 +1553,10 @@ SWEEP36_LABELS = {
 SWEEP42_LABELS = {
     "360-CDU", "ROTORQUE", "SMALLTJU", "CALCPERR", "NBD2", "DRFTSUB2",
 }
+SWEEP49_LABELS = {
+    "ENTPAS0", "11DSPIN", "NVSBCOM", "PIPUSE", "R24LEM1", "RRTRKF",
+    "JOBSLEEP", "PROGLARM",
+}
 SWEEP48_LABELS = {
     "R77IN", "R12", "DVMON", "SURFSTOR", "HLIGHT", "PROCKEY1", "VALMIS",
     "JOBWAKE2",
@@ -1789,6 +1837,7 @@ SHARED_VERBATIM.update({"SKIPSIM", "DSPOUTSB", "OK2DELAY", "TORQUE"})
 SHARED_VERBATIM.update({"COMMFX", "FXFX", "NOEBANK"})
 SHARED_VERBATIM.update({"UPDATVB", "0EBANK"})
 SHARED_VERBATIM.update({"JOBWAKE2"})
+SHARED_VERBATIM.update({"ENTPAS0", "11DSPIN", "PIPUSE", "JOBSLEEP", "NVSBCOM"})
 
 DETAIL_MODULES = [
     "SERVICER.agc",
@@ -1925,6 +1974,8 @@ def main():
             diff = "sweep45_differential.rs"
         if label in SWEEP46_LABELS:
             diff = "sweep46_differential.rs"
+        if label in SWEEP49_LABELS:
+            diff = "sweep49_differential.rs"
         if label in SWEEP48_LABELS:
             diff = "sweep48_differential.rs"
         if label in SWEEP47_LABELS:

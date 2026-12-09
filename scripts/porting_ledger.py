@@ -283,6 +283,22 @@ PORTED = {
     "ENDDPUSH": "INTERPRETER.agc",
     "DPAGREE": "INTERPRETER.agc",
     "TPAGREE": "INTERPRETER.agc",
+    # sw-18 sweep-7 batch (branch sw-18-symtab, sweep18_differential.rs):
+    # roots the sw-17 signature scan could not pin uniquely, located instead
+    # by yaYUL SYMTAB anchoring (scripts/rom_locate.py --symtab: symtab
+    # (bank, win) -> rope cell, opcode-class self-check against the source).
+    # SUBTR @b0:0o3702 was rejected by the initial self-check, then
+    # RE-ADMITTED after the CLASS table learned EXTEND = word 0o6 (cls 0)
+    # and EXTEND-prefixed ops carry their own 15-bit opbits (DCS cls 4):
+    # rope reads 0o6 0o40155 0o64736 0o52155 0o137 = the exact source. ragc quirks mirrored: word 0o6 = EXTEND; tail word
+    # 0o53777 decodes as DXCH k = get_kaddr_ram()-1 = 0o1776 (swaps L <->
+    # C(1777) then A <-> C(1776), not the listing's XCH 0-1); `tc` parks Q
+    # while `tcf` does not; BZMF/TC land Z on the raw k operand.
+    "TPUSH": "INTERPRETER.agc",
+    "ENDTPUSH": "INTERPRETER.agc",
+    "SUBTR": "INTERPRETER.agc",
+    "SIZETST": "PINBALL_GAME__BUTTONS_AND_LIGHTS.agc",
+    "BLANKCHK": "DISPLAY_INTERFACE_ROUTINES.agc",
 }
 
 # Port fn / differential-test names that don't follow the label verbatim
@@ -306,6 +322,12 @@ FN_OVERRIDES = {
     "ENDDPUSH": "endpush",
 }
 LABEL_TEST = {
+    # sw-18 sweep-7 batch: one #[test] per root, `<fn>_diff` naming.
+    "TPUSH": "tpush_diff",
+    "ENDTPUSH": "endtpush_diff",
+    "SIZETST": "sizetst_diff",
+    "SUBTR": "subtr_diff",
+    "BLANKCHK": "blankchk_diff",
     # sw-17 sweep-6 batch: one #[test] per root, `<fn>_diff` naming.
     "DCOMP": "dcomp_diff",
     "ENDDPUSH": "endpush_diff",
@@ -454,6 +476,7 @@ SWEEP15_LABELS = {
     "RRSPTODP", "RIGHT5", "LEFT5", "2ROUND",
 }
 SWEEP17_LABELS = {"DCOMP", "ENDDPUSH", "DPAGREE", "TPAGREE"}
+SWEEP18_LABELS = {"TPUSH", "ENDTPUSH", "SIZETST", "BLANKCHK", "SUBTR"}
 SWEEP16_LABELS = {
     "SETTRKF", "UPACTOFF", "NOATTOFF", "CAGETEST", "CAGETSTQ", "LAMPTEST",
     "G+N,AUTO", "TAGSUB", "CAGESUB2", "ISSWOFF", "ADSUM", "FLAGS",
@@ -482,6 +505,11 @@ SHARED_VERBATIM = {
     # sw-17 sweep-6 (INTERPRETER.agc both programs): all four sections
     # verbatim (DCOMP's only diff is the trailing COUNT* pseudo-op line).
     "DCOMP", "ENDDPUSH", "DPAGREE", "TPAGREE",
+    # sw-18 sweep-7 (sw-18-symtab batch): TPUSH/ENDTPUSH
+    # (INTERPRETER.agc), SIZETST (PINBALL_GAME__BUTTONS_AND_LIGHTS.agc),
+    # BLANKCHK (DISPLAY_INTERFACE_ROUTINES.agc) — all four byte-identical
+    # modulo comments/whitespace across the two programs.
+    "TPUSH", "ENDTPUSH", "SIZETST", "BLANKCHK", "SUBTR",
     # executive batch (WAITLIST.agc vs Comanche055/WAITLIST.agc): all seven
     # sections byte-identical (comment/whitespace-stripped, label-sandwiched;
     # WAITLIST itself is NOT in this batch — Comanche adds an `EXTEND /
@@ -630,6 +658,8 @@ def main():
             diff = "sweep16_differential.rs"
         if label in SWEEP17_LABELS:
             diff = "sweep17_differential.rs"
+        if label in SWEEP18_LABELS:
+            diff = "sweep18_differential.rs"
         test = LABEL_TEST.get(label, f"{fn}_port_matches_rom")
         st = "ported+ROM-diffed"
         if label in SHARED_VERBATIM:

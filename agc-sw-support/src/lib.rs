@@ -8154,3 +8154,231 @@ pub fn negcheck(tju: u16, utime: u16, zero_pool: u16) -> NegcheckOut {
         NegcheckOut { leg, ujetctr: None, tju: None }
     }
 }
+
+// ===========================================================================
+// sw-32 REAL-LOGIC tier batch 3: eight self-contained size-4..8 roots,
+// widened BEYOND bank 0o21 to the DAP banks (0o16 +XMIN, 0o17 CHKMINTJ/
+// MAXJETS), the PINBALL displays bank 0o25 (RADLITES/VLIGHT), the AOTMARK
+// bank 0o7 (VERIFYMK), the executive-verbs superbank 0o43 (ENDSUMS, shared
+// verbatim with Comanche055 EXTENDED_VERBS) and one remaining bank-0o21
+// sibling of the sw-31 CCS family (POSTHRST). Ragc is the reference: EXT
+// BZF/BZMF test the RAW A and never park; `ccs` is the four-band scanner
+// (instr/cf.rs); `ts` clamp arms clamp A to -2/+1 and skip the NEXT word
+// while still storing the pre-clamp `wr15(A)`; the INDEX fold is ONE-SHOT.
+// Landings are raw TC/TCF operand fields at symtab-anchored, SELFCHECK-OK
+// cells (PJETSLEC-6=0o3354, COASTTJ=0o3455, RETURNTJ=0o3521, TJCALC=0o3402,
+// VLIGHT=0o3646, RRTRKF=0o4570, BOTHLITS=0o3624, SELFCHK=0o3363,
+// STSHOSUM=0o3547) or raw PC landings past the root that are NEVER
+// executed (RADLITES -0 own+4=0o3620, POSTHRST neg/-0 own+3/+4).
+// ===========================================================================
+
+/// `+XMIN` @b16:0o3064 (P-AXIS_RCS_AUTOPILOT): `CA TEN / TS TJP / CA ONE /
+/// TS OLDPMIN / TCF PJETSLEC-6`. `CA TEN` reads the FIXED cell 0o4363 LIVE,
+/// `CA ONE` the pool 0o4753 LIVE. Both TS clamp arms are modeled for
+/// literalness: with the live positive constant words they are
+/// structurally UNARMABLE (bit15==bit14 after the CA), so the harness
+/// vector takes the straight-line path; an armed second TS would skip the
+/// TCF and leave PC on own+1 = 0o3355. Returns (TJP store, OLDPMIN store,
+/// final A, Z).
+#[must_use]
+pub fn plus_xmin(ten_word: u16, one_pool: u16) -> (u16, u16, u16, u16) {
+    let (a1, tjp, skip1) = ts_cell(ca_cell(ten_word));
+    let a2 = if skip1 { a1 } else { ca_cell(one_pool) };
+    let (a3, oldpmin, skip2) = ts_cell(a2);
+    (tjp, oldpmin, a3, if skip2 { 0o03355 } else { 0o03354 })
+}
+
+/// `CHKMINTJ` @b17:0o3656 (TJET_LAW): `AD -TJMIN / EXTEND / BZMF COASTTJ /
+/// AD TJMIN / TCF RETURNTJ`. The AD operands 0o3775/0o3774 are IN-WINDOW
+/// ROM constant cells of bank 0o17 (harness feeds the live words). ragc
+/// `bzmf` takes unless the RAW A is in `0 < a < 0x8000` (instr/cf.rs),
+/// lands Z on the 12-bit operand 0o3455 (COASTTJ, ported? no: landed only,
+/// never executed), A unchanged, no park. Fall-through restores the
+/// subtracted minimum and TCFs RETURNTJ @0o3521. Returns (A, Z, steps).
+#[must_use]
+pub fn chkmintj(a_seed: u16, negtjmin: u16, tjmin: u16) -> (u16, u16, u8) {
+    let a1 = ad_cell(a_seed, negtjmin);
+    if !(a1 > 0 && a1 < 0x8000) {
+        return (a1, 0o03455, 3);
+    }
+    (ad_cell(a1, tjmin), 0o03521, 5)
+}
+
+/// `MAXJETS` @b17:0o3373 (TJET_LAW): `CAF TWO / ADS ADRSDIF2 / CAF FOUR /
+/// TCF TJCALC`. `CAF TWO`/`CAF FOUR` read the pool cells 0o4752/0o4751
+/// LIVE. `ADS` (cls-2 exb-3, ragc `ads`) adds through the 11-bit port:
+/// cell 0o1743 = ADRSDIF2 is read se, ones-complement 16-bit added to A,
+/// SUM written back; the CAF FOUR then overwrites A. TCF lands the raw
+/// operand 0o3402 = TJCALC. Returns (ADRSDIF2 after, final A, Z).
+#[must_use]
+pub fn maxjets(two_pool: u16, four_pool: u16, adrsdif2: u16) -> (u16, u16, u16) {
+    let (s, stored) = ads_cell(ca_cell(two_pool), adrsdif2);
+    let _ = s; // overwritten by the CAF FOUR
+    (stored, ca_cell(four_pool), 0o03402)
+}
+
+/// Output of [`radlites`]: CCS-A leg state at the landing.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct RadlitesOut {
+    /// A at the landing (CS ONE result / CCS-arm store / 0).
+    pub a: u16,
+    /// Landed Z (TCF operand cell, or the raw unexecuted PC on -0).
+    pub z: u16,
+    /// Executed instruction count.
+    pub steps: u8,
+}
+
+/// `RADLITES` @b25:0o3612 (P20-P25): `CS BIT5 / AD ITEMP1 / CCS A / CS ONE
+/// / TCF VLIGHT / TCF RRTRKF`. Pool 0o4747/0o4753 LIVE; ITEMP1 cell 0o61.
+/// ragc `ccs` (cf.rs, PC cell reads own+1 mid-step): positive A := a-1,
+/// no skip -> CS ONE runs (A := ~se(ONE)), TCF VLIGHT: Z := 0o3646, 5
+/// steps; zero -> skip CS ONE, TCF VLIGHT runs: Z := 0o3646, 4 steps;
+/// negative -> A := (a^0xFFFF)-1, lands TCF RRTRKF own+3 which runs:
+/// Z := 0o4570, 4 steps; -0 -> A := 0, PC := own+4 = 0o3620 past the root
+/// (NEVER executed, raw PC landing), 3 steps. The zero band is
+/// vector-UNREACHABLE: ragc `ad` (end-around carry) cannot sum nonzero
+/// addends to 0 (0x10000 wraps to 1) and `a1 = ~se(BIT5) != 0` — the arm
+/// is modeled from cf.rs banding but no seed exists (mutation N/A).
+#[must_use]
+pub fn radlites(a_seed: u16, bit5_pool: u16, one_pool: u16, itemp1: u16) -> RadlitesOut {
+    let a2 = ad_cell(cs_cell(bit5_pool), itemp1);
+    let (a3, skip) = ccs4(a2);
+    match skip {
+        0 => RadlitesOut { a: cs_cell(one_pool), z: 0o03646, steps: 5 },
+        1 => RadlitesOut { a: a3, z: 0o03646, steps: 4 },
+        2 => RadlitesOut { a: a3, z: 0o04570, steps: 4 },
+        _ => RadlitesOut { a: a3, z: 0o03620, steps: 3 },
+    }
+}
+
+/// Output of [`vlight`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct VlightOut {
+    /// ITEMP5 store through cell 0o65 (pre-clamp `wr15(A)`).
+    pub itemp5: u16,
+    /// L cell after the `TS L` (pre-clamp `wr15(A)`; L is NOT oc-exempt).
+    pub l: u16,
+    /// Final A.
+    pub a: u16,
+    /// Landed Z (raw TCF operand 0o3624 = BOTHLITS; own+1 = 0o3651 if the
+    /// armed `TS L` skipped the TCF word itself — structurally unreachable
+    /// with the live positive VLITE word, no vector).
+    pub z: u16,
+    /// Executed instruction count.
+    pub steps: u8,
+}
+
+/// `VLIGHT` @b25:0o3646 (P20-P25): `TS ITEMP5 / CA VLITE / TS L / CA BIT8 /
+/// TCF BOTHLITS`. A RAW-A TS-first root: both clamp arms of `TS ITEMP5`
+/// (bands `a & 0xC000` == 0x8000 / 0x4000) are LIVE — an armed TS clamps A
+/// to -2/+1, stores the pre-clamp word, and skips the `CA VLITE` word, so
+/// the `TS L` then scans the CLAMPED value (which never re-arms: -2 has
+/// band 0xC000, +1 band 0x0000). `CA VLITE` reads fixed cell 0o4751 LIVE
+/// (positive -> the second TS arm unarmable on that path, modeled anyway);
+/// `CA BIT8` reads pool 0o4744 LIVE. TCF lands 0o3624 = BOTHLITS.
+#[must_use]
+pub fn vlight(a_seed: u16, vlite: u16, bit8_pool: u16) -> VlightOut {
+    let (a1, itemp5, skip1) = ts_cell(a_seed);
+    if skip1 {
+        // CA VLITE skipped: TS L scans the clamped A (never re-arms:
+        // -2 has band 0xC000, +1 band 0x0000), then CA BIT8 and TCF run.
+        let (a2, l, _s2) = ts_cell(a1);
+        let _ = a2;
+        return VlightOut { itemp5, l, a: ca_cell(bit8_pool), z: 0o03624, steps: 4 };
+    }
+    let a2 = ca_cell(vlite);
+    let (a3, l, skip2) = ts_cell(a2);
+    if skip2 {
+        return VlightOut { itemp5, l, a: a3, z: 0o03624, steps: 4 };
+    }
+    VlightOut { itemp5, l, a: ca_cell(bit8_pool), z: 0o03624, steps: 5 }
+}
+
+/// Output of [`posthrst`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct PosthrstOut {
+    /// A at the landing (CCS-arm store; TS clamp unreachable from the
+    /// positive HALF pool word).
+    pub a: u16,
+    /// Folded TJU cell `(0o55525 + C(AXISCTR)) & 0o1777` (ONE-SHOT fold).
+    pub tju_cell: usize,
+    /// Word stored through that cell.
+    pub tju_store: u16,
+    /// Landed Z.
+    pub z: u16,
+    /// Executed instruction count.
+    pub steps: u8,
+}
+
+/// `POSTHRST` @b21:0o3656 (SPS_BACK-UP_RCS_CONTROL): `CA HALF / NDX
+/// AXISCTR / TS TJU / CCS OLDSENSE / TCF POSCHECK / TCF CTRCHECK`. `CA
+/// HALF` reads pool 0o4736 LIVE; the INDEX fold is ONE-SHOT so only the TS
+/// word folds: store cell = `(0o55525 + C(0o1505)) & 0o1777` (ragc 11-bit
+/// `get_kaddr_ram`). `CCS OLDSENSE` scans the CELL (no fold left), ragc
+/// four bands: positive A := a-1 then TCF POSCHECK (Z := 0o3702, 5 steps);
+/// zero skips TCF POSCHECK, TCF CTRCHECK runs (Z := 0o3705, the ported
+/// CTRCHECK label cell, 5 steps); negative A := (a^0xFFFF)-1, PC := own+3
+/// = 0o3664 (next label, NEVER executed, raw landing, 4 steps); -0 A := 0,
+/// PC := own+4 = 0o3665 (4 steps).
+#[must_use]
+pub fn posthrst(half_pool: u16, axisctr: u16, oldsense: u16) -> PosthrstOut {
+    let a1 = ca_cell(half_pool);
+    let (a2, tju_store, skip) = ts_cell(a1);
+    let tju_cell = (s15_idx(0o55525, axisctr) & 0o1777) as usize;
+    if skip {
+        // Clamp skipped the CCS word: TCF POSCHECK runs with the clamp A.
+        return PosthrstOut { a: a2, tju_cell, tju_store, z: 0o03702, steps: 4 };
+    }
+    let (a3, sk) = ccs4(rd15(oldsense));
+    match sk {
+        0 => PosthrstOut { a: a3, tju_cell, tju_store, z: 0o03702, steps: 5 },
+        1 => PosthrstOut { a: a3, tju_cell, tju_store, z: 0o03705, steps: 5 },
+        2 => PosthrstOut { a: a3, tju_cell, tju_store, z: 0o03664, steps: 4 },
+        _ => PosthrstOut { a: a3, tju_cell, tju_store, z: 0o03665, steps: 4 },
+    }
+}
+
+/// `ENDSUMS` @b43:0o3152 (EXTENDED_VERBS, shared VERBATIM with Comanche055
+/// EXTENDED_VERBS.agc): `CA SKEEP6 / EXTEND / BZF SELFCHK / TC STSHOSUM`.
+/// ragc decodes the EXTEND-prefixed cls-1 word as `BZF` (disasm.rs extb
+/// path — the SAME word without EXTEND is a TCF): taken on RAW A == 0 or
+/// 0xFFFF, lands Z on the 12-bit operand 0o3363 = SELFCHK, A unchanged, no
+/// park, 3 steps. Fall-through: `TC STSHOSUM` parks Q := own+1 = 0o3156
+/// (ragc `tc` ALWAYS parks) and lands Z := 0o3547, 4 steps. Returns
+/// (A, Z, park, steps).
+#[must_use]
+pub fn endsums(skeep6: u16) -> (u16, u16, Option<u16>, u8) {
+    let a = ca_cell(skeep6);
+    if a == 0 || a == 0xFFFF {
+        return (a, 0o03363, None, 3);
+    }
+    (a, 0o03547, Some(0o03156), 4)
+}
+
+/// Output of [`verifymk`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct VerifymkOut {
+    /// A at the landing (CCS-arm store).
+    pub a: u16,
+    /// Landed Z (raw TCF operand cell).
+    pub z: u16,
+    /// Executed instruction count.
+    pub steps: u8,
+}
+
+/// ragc `mask` (logic.rs memory path): A := sign_extend(oc(A) & 0x7FFF &
+/// (C(MARKSTAT) & 0x7FFF)). `read_s15` masks bit 15 and the overflow-
+/// corrected value never sets bit 14 above 0x3FFF, so the AND result is
+/// always in `0..=0o37777`: the CCS NEGATIVE and -0 bands are structurally
+/// UNREACHABLE (branches dropped per the dead-branch rule, mutation N/A).
+/// Positive: A := a-1, no skip, `TCF +2` (operand resolves to 0o2450):
+/// Z := 0o2450, 4 steps. Zero: A := 0, skip the TCF +2 word, `TCF
+/// VACSTOR` @0o2447 runs: Z := 0o2525, 4 steps.
+#[must_use]
+pub fn verifymk(xymark: u16, markstat: u16) -> VerifymkOut {
+    let masked = mask_mem(ca_cell(xymark), markstat);
+    if masked == 0 {
+        return VerifymkOut { a: 0, z: 0o02525, steps: 4 };
+    }
+    VerifymkOut { a: masked - 1, z: 0o02450, steps: 4 }
+}

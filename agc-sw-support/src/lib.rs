@@ -6037,3 +6037,118 @@ pub fn tpagree(a_in: u16, q_seed: u16, l_seed: u16) -> (u16, u16, u16, u16) {
     // (L := old Q; the seeded L value moved nowhere visible to A.)
 }
 
+
+// --- sw-18 sweep-7 batch (branch sw-18-symtab, sweep18_differential.rs) ---
+// Roots resolved by `scripts/rom_locate.py --symtab` (yaYUL symtab anchor +
+// ROM self-check), the batch that motivated the symtab tooling: signature
+// pinning could not disambiguate them. SUBTR (bank 0 win 0o3702) was
+// REJECTED by the self-check: the module-dump rope there reads 0o6 0o40155
+// where the reconstructed .agc assembles EXTEND / DCS MPAC.
+
+/// `TPUSH` @b0:0o3272 (INTERPRETER, FBANK-window bank 0 = rope row 2):
+/// `CA MPAC +2 / TCF ENDTPUSH +2`. The `TCF` lands on the raw operand
+/// 0o6557 (ENDTPUSH+2 in fixed bank 3, directly visible) and — unlike
+/// `TC` — does NOT park Q. Returns (A, Z).
+#[must_use]
+pub fn tpush(m156: u16) -> (u16, u16) {
+    (ca_cell(m156), 0o6557)
+}
+
+/// `ENDTPUSH` @b3:0o6555 (INTERPRETER): `TS MODE / XCH MPAC+2 /
+/// INDEX PUSHLOC / XCH 0-1 / TCF DANZIG`. ragc decodes the tail word
+/// 0o53777 (exb = 1) as DXCH with `k = get_kaddr_ram() - 1` = 0o1776:
+/// swaps L <-> C(0o1777) then A <-> C(0o1776) — NOT the plain
+/// `XCH 0-1` the .agc listing suggests; the ragc-side pair lands on
+/// 1776/1777 (mirror, never patch). A clamped `TS MODE`
+/// (0x4000/0x8000 bands) skips the MPAC+2 XCH. The INDEX is modeled
+/// with C(PUSHLOC) = 0 (non-zero index shifts the tail decode: no test
+/// vector — ponytail: model idx=0 only, extend if a live caller seeds
+/// PUSHLOC). Returns (A, L, c156, c163 MODE, c1776, c1777, Z) with
+/// post-state 15-bit cell views.
+#[must_use]
+pub fn endtpush(
+    a_in: u16,
+    l_in: u16,
+    m156: u16,
+    c1776: u16,
+    c1777: u16,
+) -> (u16, u16, u16, u16, u16, u16, u16) {
+    let (a1, mode, skip) = ts_cell(a_in);
+    let (a2, m156) = if skip {
+        (a1, m156)
+    } else {
+        xch_cell(a1, m156)
+    };
+    // DXCH k = 0o1776: L <-> C(1777), then A <-> C(1776).
+    let l_out = c1777;
+    let a3 = c1776;
+    let c1776 = wr15(a2);
+    let c1777 = wr15(l_in);
+    (a3, l_out, m156, mode, c1776, c1777, 0o6064)
+}
+
+/// `SIZETST` @b0o42:0o3561 (PINBALL_GAME__BUTTONS_AND_LIGHTS, superbank):
+/// `TS MPAC+2 / CCS MPAC+1 / AD ONE / TCF +2 / AD ONE / AD MPAC+2 /
+/// EXTEND / BZMF +2 / TC ALMCYCLE / TC Q`. `one` is the live read of the
+/// constant-pool cell ONE (0o4753). BZMF takes the ALMCYCLE leg when
+/// 0 < A < 0x8000 (TC parks Q := 0o3572, Z = raw operand 0o4145 =
+/// ragc-lands-on-raw-k, into bank-2 visible code); otherwise it lands on
+/// 0o3572 = `TC Q` (Z = 0o2, Q parked 0o3573). A clamped TS skips the
+/// CCS. Returns (A, c156, Z, Q).
+#[must_use]
+pub fn sizetst(a_in: u16, c155: u16, c156: u16, one: u16) -> (u16, u16, u16, u16) {
+    let (a1, m156, skip) = ts_cell(a_in);
+    let a2 = if skip {
+        // CCS skipped: AD ONE @3563, TCF @3564 -> AD MPAC+2 @3566.
+        ad_cell(ad_cell(a1, one), m156)
+    } else {
+        let (ac, armskip) = ccs4_cell(c155);
+        match armskip {
+            // +: AD ONE then TCF->AD m156; -: AD ONE then AD m156 (no TCF)
+            0 | 2 => ad_cell(ad_cell(ac, one), m156),
+            // +0 / -0: land on TCF / AD MPAC+2: only AD m156 runs.
+            _ => ad_cell(ac, m156),
+        }
+    };
+    if a2 > 0 && a2 < 0x8000 {
+        (a2, m156, 0o4145, 0o3572)
+    } else {
+        (a2, m156, 0o2, 0o3573)
+    }
+}
+
+/// `BLANKCHK` @b0o10:0o3133 (DISPLAY_INTERFACE_ROUTINES, FBANK window):
+/// `CA TEMPOR2 / TC BLANKSUB / TCF NVDSP`. The `TCF` is DEAD behind the
+/// unconditional `TC` (ragc TCF would be unconditional anyway). ragc `tc`
+/// parks Q := own+1 = 0o3135 and lands Z on the raw operand 0o4255
+/// (BLANKSUB, bank-2 visible). Returns (A, Z, Q).
+#[must_use]
+pub fn blankchk(tempor2: u16) -> (u16, u16, u16) {
+    (ca_cell(tempor2), 0o4255, 0o3135)
+}
+
+/// `SUBTR` @b0:0o3702 (INTERPRETER, FBANK-window bank 0): `EXTEND /
+/// DCS MPAC / AD HALF / DXCH MPAC / TC ESCAPE2`. Rejected by the
+/// sw-18 initial self-check, then RE-ADMITTED after `rom_locate.py`
+/// learned EXTEND = word 0o6 (cls 0) and EXTEND-prefixed ops carry
+/// their own 15-bit opbits (DCS cls 4). ragc quirks mirrored: `dcs`
+/// reads cells k-1/k+1 = 0o154/0o155 with `k = get_kaddr()`; `dxch`
+/// swaps through `get_kaddr_ram() - 1`; A keeps the raw 16-bit
+/// complement while the L register (cells 0o00..0o17 path) is masked
+/// to 15 bits; `tc` lands Z on the raw operand 0o0137 (erasable!) and
+/// parks Q := own+1 = 0o3707. `half` is the live read of pool cell
+/// HALF (0o4736). Returns (A, L, c154, c155, Z, Q).
+#[must_use]
+pub fn subtr(m154: u16, m155: u16, half: u16) -> (u16, u16, u16, u16, u16, u16) {
+    let se15 = |w: u16| -> u16 {
+        if w & 0o40000 != 0 {
+            w | 0o100000
+        } else {
+            w
+        }
+    };
+    let a1 = !se15(m154);
+    let l1 = wr15(!se15(m155));
+    let a2 = ad_cell(a1, half);
+    (se15(m154), m155, wr15(a2), l1, 0o137, 0o3707)
+}

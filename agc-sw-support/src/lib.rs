@@ -11080,7 +11080,12 @@ pub struct R297Out {
 /// Z := 0o2567 / 0o2570 (0o2567 is the pinned R29NODES head cell — the
 /// engine loads its word as IR and halts there; engine fact). Second
 /// stage neg masks the complemented A; -0 lands on the third CCS with
-/// A := 0 (arms zero ⇒ only NOR29NOW-skipped / R29 legs reachable).
+/// A := 0. With the LUMINARY131 constants (OCT10002 = 0o10002 bits 1+12,
+/// PRIO22 = 0o22000 bits 9+13) any word surviving stage 2's mask also
+/// survives stage 3's, so the third CCS never takes its positive arm and
+/// NOR29NOW 0o2573 is unreachable at runtime (the leg is implemented,
+/// just not vectorable); stage-3 zero ⇒ R29 0o2045, neg/-0 stop legs
+/// ride the pinned R29NODES cell / one word past it.
 #[must_use]
 pub fn r297(flagwrd3: u16, radmodes: u16, nr29rdr: u16, oct10002: u16, prio22: u16) -> R297Out {
     let (a1, arm1) = ccs4(mask_mem(ca_cell(flagwrd3), nr29rdr));

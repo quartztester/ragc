@@ -584,6 +584,32 @@ PORTED = {
     "NEGFIRE": "SPS_BACK-UP_RCS_CONTROL.agc",
     "CTRCHECK": "SPS_BACK-UP_RCS_CONTROL.agc",
     "NEGCHECK": "SPS_BACK-UP_RCS_CONTROL.agc",
+    # sw-32 real-logic batch 3 (branch sw-32-logic3, sweep34_differential.rs):
+    # EIGHT self-contained roots (picker size tier 4..8) WIDENED beyond bank
+    # 0o21: TJET_LAW b17 (CHKMINTJ EXT BZMF legs land COASTTJ 0o3455 raw /
+    # RETURNTJ 0o3521; MAXJETS CAF pool/ADS/CAF straight-line lands TJCALC
+    # 0o3402), P20-P25 b25 (RADLITES ccs-A four bands, -0 raw-PC 0o3620
+    # never executed, zero band vector-unreachable under ragc ad wrap;
+    # VLIGHT RAW-A TS-first with BOTH clamp arms live, TS L scans the
+    # clamped value), SERVICER b33 (USEVF ONE-SHOT INDEX + 12-bit CA fold,
+    # TCF lands WSTOR 0o3432), AOTMARK b7 (VERIFYMK: ragc mask s15-port
+    # caps A at 0o37777 -> ccs neg/-0 bands structurally DEAD), superbank
+    # b43 (ENDSUMS EXT BZF via the disasm extb path: same word decodes TCF
+    # without EXTEND; taken 0o3363 SELFCHK / fall TC parks 0o3156 lands
+    # 0o3547), and SPS_BACK-UP b21 (TJZERO pool CA + raw TCF operand
+    # 0o3657, POSTHRST+1 NDX word never executed; the `+7` words at 0o3771
+    # belong to the next section). KEEP-CULLED honored: +XMIN (sw-30
+    # TCF-computed-leg note) and POSTHRST (sw-31 chain-leg cull) ported
+    # green in the scratch run but were SWAPPED OUT, not admitted.
+    # COMANCHE-ABSENT except ENDSUMS (EXTENDED_VERBS SHARED-VERBATIM).
+    "CHKMINTJ": "TJET_LAW.agc",
+    "MAXJETS": "TJET_LAW.agc",
+    "RADLITES": "P20-P25.agc",
+    "VLIGHT": "P20-P25.agc",
+    "USEVF": "SERVICER.agc",
+    "VERIFYMK": "AOTMARK.agc",
+    "ENDSUMS": "EXTENDED_VERBS.agc",
+    "TJZERO": "SPS_BACK-UP_RCS_CONTROL.agc",
 }
 
 # Port fn / differential-test names that don't follow the label verbatim
@@ -625,6 +651,15 @@ FN_OVERRIDES = {
     "GTSGO+ON": "gtsgo_on",
 }
 LABEL_TEST = {
+    # sw-32 real-logic batch 3: one #[test] per root, `<fn>_diff` naming.
+    "CHKMINTJ": "chkmintj_diff",
+    "MAXJETS": "maxjets_diff",
+    "RADLITES": "radlites_diff",
+    "VLIGHT": "vlight_diff",
+    "USEVF": "usevf_diff",
+    "VERIFYMK": "verifymk_diff",
+    "ENDSUMS": "endsums_diff",
+    "TJZERO": "tjzero_diff",
     # sw-31 real-logic batch 2: one #[test] per root, `<fn>_diff` naming.
     "POSVMAXY": "posvmaxy_diff",
     "LASTNEGY": "lastnegy_diff",
@@ -970,6 +1005,10 @@ SWEEP33_LABELS = {
     "POSVMAXY", "LASTNEGY", "LASTPOSY", "TGOFFNOW", "NEGFIRE", "CTRCHECK",
     "NEGCHECK",
 }
+SWEEP34_LABELS = {
+    "CHKMINTJ", "MAXJETS", "RADLITES", "VLIGHT", "USEVF", "VERIFYMK",
+    "ENDSUMS", "TJZERO",
+}
 SWEEP25_LABELS = {
     "KEEPPRIO", "MARKCOP", "SETPRIO", "MARKFORM", "PRIOPLAY", "NEGDRIVE",
     "POS1CHK", "GUIDSUB", "JOBSLP2", "NOSHIFT", "NORMUNX1", "SETMINDB",
@@ -1087,6 +1126,10 @@ SHARED_VERBATIM.update({
 # ENGOFTSK/FLIP/P20LEMD2/P25LEM2/R61C+L2/SURFJOB/ROLLOVER have no Comanche
 # counterpart label.
 SHARED_VERBATIM.update({"2RNDEND", "TSTLTS2", "TICKTEST", "STARTPIP"})
+# sw-32 batch 3: ENDSUMS verbatim vs Comanche055 EXTENDED_VERBS (full
+# label-to-next-label section, comment/whitespace-stripped); CHKMINTJ/
+# MAXJETS/RADLITES/VLIGHT/USEVF/VERIFYMK/TJZERO COMANCHE-ABSENT.
+SHARED_VERBATIM.update({"ENDSUMS"})
 # sw-21 sweep-4 batch: PRIO12/TCFINDVC/GODSP2 verbatim vs Comanche
 # INTER-BANK_COMMUNICATION/PINBALL_GAME__BUTTONS_AND_LIGHTS/
 # DISPLAY_INTERFACE_ROUTINES (full sections, comment/whitespace-stripped);
@@ -1279,6 +1322,8 @@ def main():
             diff = "sweep32_differential.rs"
         if label in SWEEP33_LABELS:
             diff = "sweep33_differential.rs"
+        if label in SWEEP34_LABELS:
+            diff = "sweep34_differential.rs"
         if label in SWEEP25_LABELS:
             diff = "sweep25_differential.rs"
         if label in SWEEP22_LABELS:

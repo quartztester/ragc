@@ -528,6 +528,36 @@ PORTED = {
     "P70": "P70-P71.agc",
     "P71": "P70-P71.agc",
     "P74": "P34-P35,_P74-P75.agc",
+    # sw-30 real-logic batch (branch sw-30-logic1, sweep32_differential.rs):
+    # EIGHT self-contained SIZE-4..8 arithmetic/logic bodies — the tier
+    # above the exhausted jump/glue shapes: INDEX folds, CA/CS/AD/ADS/TS/
+    # XCH math, CCS-cell scanner, EXT BZMF arms; every landing is a raw
+    # TC/TCF/BZMF operand at a ledger-verified label cell (NEXTCDU,
+    # LVMINLM, ZEROLSTY(+3), POSALPH(+2), GOODARG+1, FUNCT2/DEFUNCT/
+    # NEGFNCT2, RESETRPT). Culled from the size-4..8 SELFCHECK-OK pool
+    # (ledger notes, not ported): live-chain fall-ins (COUNT'EM and
+    # +AZ/-AZ/-EL end on CCS A and fall through to the next label;
+    # BOTHSGN->FIXCLPAS, ADDITIN->NEGUSUM, NEGEDOT tail, ZEROPLUS->
+    # GOODNEG chain, SIGNMPAC fall-in — DEFER with their chains),
+    # INTERPRETER/INTPRET+NOVAC legs (the whole bank-0/1/3 INTERPRETER
+    # pool: ABS, DDV, DMP, DSU, REGUP, VLOAD, LXA, LXC, XSU, RIGHT-,
+    # LEFT-, DOSSHFT, VSHRRND, POLY*, TLOAD, EXIT... — DEFER), the
+    # INDEX/TCF re-decode corners (+XMIN's TCF PJETSLEC-6 computed leg,
+    # ENDSCALE's INDEX-folded TC words, ROOTSTOR's `TCF 2` = C(Q)
+    # register landing — issue #19/#20 class), DEGCOM (TC SHORTMP,
+    # unported INTERPRETER multiply), GLINVERT (TCF lands via EQUALS
+    # RESUME on register cell 0o17, NDCMPTST rule), the AGC
+    # self-check/DEFER chains (CHECKNJ, FXADRS, 2EBANK, BNKOPTN,
+    # COMADRS, NXTBNK, NXTSUPR, BNKCHK, 27TO30, PASTEVB, COMPTST1/
+    # DCOMPTST/DECTEST chain), and label-boundary data words (3990DEC).
+    "COMZERO": "IMU_MODE_SWITCHING_ROUTINES.agc",
+    "COMNEG": "IMU_MODE_SWITCHING_ROUTINES.agc",
+    "LATVNEG": "LANDING_ANALOG_DISPLAYS.agc",
+    "NEGVMAXY": "LANDING_ANALOG_DISPLAYS.agc",
+    "SETNEGU": "TRIM_GIMBAL_CONTROL_SYSTEM.agc",
+    "ZEROHIGH": "TRIM_GIMBAL_CONTROL_SYSTEM.agc",
+    "NEGFNCT1": "TRIM_GIMBAL_CONTROL_SYSTEM.agc",
+    "+EL": "LUNAR_LANDING_GUIDANCE_EQUATIONS.agc",
 }
 
 # Port fn / differential-test names that don't follow the label verbatim
@@ -551,6 +581,8 @@ FN_OVERRIDES = {
     "ENDDPUSH": "endpush",
     # sw-29 sweep-12:
     "CL1/NET+": "cl1_net_plus",
+    # sw-30 real-logic:
+    "+EL": "plus_el",
     # sw-19 sweep-8:
     "TSL&TCQ": "tsl_tcq",
     "CA+ECE": "ca_ece",
@@ -648,6 +680,15 @@ LABEL_TEST = {
     "P70": "p70_diff",
     "P71": "p71_diff",
     "P74": "p74_diff",
+    # sw-30 real-logic:
+    "COMZERO": "comzero_diff",
+    "COMNEG": "comneg_diff",
+    "LATVNEG": "latvneg_diff",
+    "NEGVMAXY": "negvmaxy_diff",
+    "SETNEGU": "setnegu_diff",
+    "ZEROHIGH": "zerohigh_diff",
+    "NEGFNCT1": "negfnct1_diff",
+    "+EL": "plus_el_diff",
     # sw-22 sweep-5 batch: one #[test] per root, `<fn>_diff` naming.
     "360-CDUE": "c360_cdue_diff",
     "ACCHERE": "acchere_diff",
@@ -887,6 +928,10 @@ SWEEP31_LABELS = {
     "CL1/NET+", "DKALT", "DP1OUTSF", "END2DEC", "ENDCHKG", "GOPROG2",
     "LOADLV1", "LRALT", "NVSUBB", "P70", "P71", "P74",
 }
+SWEEP32_LABELS = {
+    "COMZERO", "COMNEG", "LATVNEG", "NEGVMAXY", "SETNEGU", "ZEROHIGH",
+    "NEGFNCT1", "+EL",
+}
 SWEEP25_LABELS = {
     "KEEPPRIO", "MARKCOP", "SETPRIO", "MARKFORM", "PRIOPLAY", "NEGDRIVE",
     "POS1CHK", "GUIDSUB", "JOBSLP2", "NOSHIFT", "NORMUNX1", "SETMINDB",
@@ -1077,6 +1122,13 @@ SHARED_VERBATIM.update({"BADEND"})
 SHARED_VERBATIM.update({
     "DP1OUTSF", "END2DEC", "ENDCHKG", "LOADLV1", "NVSUBB", "P74",
 })
+# sw-30 real-logic batch: COMZERO + COMNEG VERBATIM vs the Comanche055
+# IMU_MODE_SWITCHING_ROUTINES sections (full sections, comment/whitespace-
+# stripped, indented continuation lines kept). LATVNEG, NEGVMAXY (LM
+# LANDING_ANALOG_DISPLAYS), SETNEGU, ZEROHIGH, NEGFNCT1 (LM
+# TRIM_GIMBAL_CONTROL_SYSTEM) and +EL (LM LLGE DAP singles) have no
+# Comanche counterpart label (full-corpus section scan).
+SHARED_VERBATIM.update({"COMZERO", "COMNEG"})
 
 DETAIL_MODULES = [
     "SERVICER.agc",
@@ -1185,6 +1237,8 @@ def main():
             diff = "sweep30_differential.rs"
         if label in SWEEP31_LABELS:
             diff = "sweep31_differential.rs"
+        if label in SWEEP32_LABELS:
+            diff = "sweep32_differential.rs"
         if label in SWEEP25_LABELS:
             diff = "sweep25_differential.rs"
         if label in SWEEP22_LABELS:

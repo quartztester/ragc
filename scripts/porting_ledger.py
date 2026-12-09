@@ -61,12 +61,20 @@ PORTED = {
     "WITCHONE": "DISPLAY_INTERFACE_ROUTINES.agc",
     "XCHTOEND": "DISPLAY_INTERFACE_ROUTINES.agc",
     "XCHNYLOC": "DISPLAY_INTERFACE_ROUTINES.agc",
+    # SINGLE_PRECISION_SUBROUTINES batch (singles_differential.rs) — all
+    # five labels in the module, plus the unlabeled SPT tail leg @0o5041:
+    "SPCOS": "SINGLE_PRECISION_SUBROUTINES.agc",
+    "SPSIN": "SINGLE_PRECISION_SUBROUTINES.agc",
+    "SPT": "SINGLE_PRECISION_SUBROUTINES.agc",
+    "POLLEY": "SINGLE_PRECISION_SUBROUTINES.agc",
+    "ARG90": "SINGLE_PRECISION_SUBROUTINES.agc",
 }
 
 # Differential-test file hosting each label's `<fn>_port_matches_rom`.
 DIFF_FILE_BY_MODULE = {
     "KEYRUPT,_UPRUPT.agc": "keyrupt_differential.rs",
     "DISPLAY_INTERFACE_ROUTINES.agc": "keyrupt_differential.rs",
+    "SINGLE_PRECISION_SUBROUTINES.agc": "singles_differential.rs",
 }
 DEFAULT_DIFF_FILE = "small_roots_differential.rs"
 
@@ -77,6 +85,8 @@ DEFAULT_DIFF_FILE = "small_roots_differential.rs"
 SHARED_VERBATIM = {
     "KEYRUPT1", "UPRUPT", "CLUPLOCK", "UPTEST", "BLANKET", "COPYTOGO",
     "PURRS4", "SKIPADD", "WITCHONE", "XCHTOEND", "XCHNYLOC",
+    # singles batch: whole module byte-identical apart from the COUNT header
+    "SPCOS", "SPSIN", "SPT", "POLLEY", "ARG90",
 }
 SHARED_ALIAS_ONLY = {"KEYCOM", "UPOK", "TMFAIL2", "CLEARMRK"}
 
@@ -178,6 +188,17 @@ def main():
     print("wiring the harnesses: ragc `get_kaddr_ram`")
     print("masks stores to 11 bits and `tc` jumps to the *operand* —")
     print("candidate ragc-core issues, ports mirror ragc as reference.")
+    print()
+    print("From the SINGLE_PRECISION_SUBROUTINES batch: ragc's `ts`")
+    print("overflow clamp+skip arms (real AGC `TS` neither clamps nor")
+    print("skips — candidate ragc-core issue) drive every leg of the")
+    print("SPCOS/SPSIN/SPT chain, and the SPT tail's `AD LIMITS` re-decodes")
+    print("through the same INDEX-offset-into-inst_data quirk; re-decodes")
+    print("landing outside the CS/AD/MASK nibbles are flagged")
+    print("`SptOut::unmodeled` rather than guessed. Pool cells C5/2 (0o5005),")
+    print("C3/2 (0o7742) and C1/2 (0o7722) hold the identical word in the")
+    print("LUMINARY131 rope, so POLLEY pool-constant mutations are not")
+    print("test-distinguishable by design; the SQ leg catches POLLEY.")
     print()
     print("## Detail: SUBROUTINES-family modules (Luminary 131)")
     for mod in DETAIL_MODULES:

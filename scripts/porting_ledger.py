@@ -227,6 +227,26 @@ PORTED = {
     "GOREADAX": "SERVICER.agc",
     "NORMLIZ2": "SERVICER.agc",
     "LRON": "EXTENDED_VERBS.agc",
+    # sw-15 sweep-4 batch (branch sw-15-sweep4, sweep15_differential.rs):
+    # eleven smallest self-contained roots (INTERPRETER + PINBALL leftovers;
+    # P51-P53 surveyed: every small section chains through INTPRET/BANKCALL
+    # live machinery -> DEFER). GETCOMP dropped: its INDEX A leg folds raw
+    # C(A) into the `CA 0` word and ragc re-decodes the folded word across
+    # the opcode nibble (issue #19 class, subsumed). DMPSUB2 deferred:
+    # EXT/MP double-precision pair semantics not yet pinned. UPNEG's
+    # no-clamp arm runs ragc's 12-bit TCF +2 wrap (PC := 0o7572, Q parks
+    # 0o7575) — mirrored, never patched.
+    "UPPOS": "INTERPRETER.agc",
+    "UPNEG": "INTERPRETER.agc",
+    "TSTORE": "INTERPRETER.agc",
+    "VSTORE": "INTERPRETER.agc",
+    "MPACVBUF": "INTERPRETER.agc",
+    "GETINREL": "PINBALL_GAME__BUTTONS_AND_LIGHTS.agc",
+    "SETAUG": "PINBALL_GAME__BUTTONS_AND_LIGHTS.agc",
+    "RRSPTODP": "PINBALL_GAME__BUTTONS_AND_LIGHTS.agc",
+    "RIGHT5": "PINBALL_GAME__BUTTONS_AND_LIGHTS.agc",
+    "LEFT5": "PINBALL_GAME__BUTTONS_AND_LIGHTS.agc",
+    "2ROUND": "PINBALL_GAME__BUTTONS_AND_LIGHTS.agc",
 }
 
 # Port fn / differential-test names that don't follow the label verbatim
@@ -243,10 +263,22 @@ FN_OVERRIDES = {
     "PUSHUP": "interp_pushup",
     "DOSTORE": "interp_dostore",
     "STORE": "interp_store",
+    "2ROUND": "twround",
     "OP/INERT": "op_inert",
     "ALM/END": "almend",
 }
 LABEL_TEST = {
+    "UPPOS": "uppos_diff",
+    "UPNEG": "upneg_diff",
+    "TSTORE": "tstore_diff",
+    "VSTORE": "vstore_diff",
+    "MPACVBUF": "mpacvbuf_diff",
+    "GETINREL": "getinrel_diff",
+    "SETAUG": "setaug_diff",
+    "RRSPTODP": "rrsptodp_diff",
+    "RIGHT5": "right5_diff",
+    "LEFT5": "left5_diff",
+    "2ROUND": "twround_diff",
     "OKTOENT": "oktoent_termate_proceed_ports_match_rom",
     "TERMATE": "oktoent_termate_proceed_ports_match_rom",
     "PROCEED": "oktoent_termate_proceed_ports_match_rom",
@@ -361,6 +393,10 @@ SWEEP14_LABELS = {
     "GOQ", "MONBUSY", "ENDALL", "CLR5", "REQDATX", "GOPERF4", "MARKEND",
     "ROUNDSUB", "VROUND", "GOREADAX", "NORMLIZ2", "LRON",
 }
+SWEEP15_LABELS = {
+    "UPPOS", "UPNEG", "TSTORE", "VSTORE", "MPACVBUF", "GETINREL", "SETAUG",
+    "RRSPTODP", "RIGHT5", "LEFT5", "2ROUND",
+}
 DEFAULT_DIFF_FILE = "small_roots_differential.rs"
 
 # Comanche 055 cross-check of the PAL section (whitespace/comment-stripped):
@@ -422,6 +458,14 @@ SHARED_VERBATIM.update({
 SHARED_VERBATIM.update({
     "SETOVF2", "ARGZERO2", "FIXROOT", "TCQBNK00", "SVCT3", "RELINTQ",
     "SETNADD", "FALTON", "FALTOF", "RELDSPON", "FLASHON", "FLASHOFF",
+})
+# sw-15 sweep-4 batch: all INTERPRETER leaves (UPPOS/UPNEG/TSTORE/VSTORE/
+# MPACVBUF) and PINBALL GETINREL/SETAUG/RIGHT5/LEFT5/2ROUND are
+# byte-identical to Comanche055 (comment/whitespace-stripped); RRSPTODP is
+# Luminary-only (no Comanche section).
+SHARED_VERBATIM.update({
+    "UPPOS", "UPNEG", "TSTORE", "VSTORE", "MPACVBUF", "GETINREL", "SETAUG",
+    "RIGHT5", "LEFT5", "2ROUND",
 })
 
 DETAIL_MODULES = [
@@ -509,6 +553,8 @@ def main():
             diff = "sweep13_differential.rs"
         if label in SWEEP14_LABELS:
             diff = "sweep14_differential.rs"
+        if label in SWEEP15_LABELS:
+            diff = "sweep15_differential.rs"
         test = LABEL_TEST.get(label, f"{fn}_port_matches_rom")
         st = "ported+ROM-diffed"
         if label in SHARED_VERBATIM:

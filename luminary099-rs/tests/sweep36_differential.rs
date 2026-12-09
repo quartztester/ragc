@@ -56,7 +56,7 @@ fn pin(c: &mut AgcCpu<'static>, cell: usize, want: u16) {
 }
 
 #[test]
-fn plusaz_vs_plus_az() {
+fn plus_az_diff() {
     // +AZ @b11:0o2364 — CA AZEACH / ADS AZINCR1 / CA L / MASK BIT1 / CCS A
     let words = [0o32402u16, 0o27445, 0o30001, 0o74753, 0o10000];
     let mut chk = win(0o11, 0o2364, &words);
@@ -83,7 +83,7 @@ fn plusaz_vs_plus_az() {
 }
 
 #[test]
-fn minusaz_vs_minus_az() {
+fn minus_az_diff() {
     // -AZ @b11:0o2357 — CS AZEACH / ADS AZINCR1 / CA L / MASK BIT5 / CCS A
     let words = [0o42402u16, 0o27445, 0o30001, 0o74747, 0o10000];
     let mut chk = win(0o11, 0o2357, &words);
@@ -110,7 +110,7 @@ fn minusaz_vs_minus_az() {
 }
 
 #[test]
-fn minusel_vs_minus_el() {
+fn minus_el_diff() {
     // -EL @b11:0o2371 — CS ELEACH / ADS ELINCR1 / CA L / MASK BIT2 / CCS A
     let words = [0o42403u16, 0o27446, 0o30001, 0o74752, 0o10000];
     let mut chk = win(0o11, 0o2371, &words);
@@ -136,7 +136,7 @@ fn minusel_vs_minus_el() {
 }
 
 #[test]
-fn setmaxdb_vs_setmaxdb() {
+fn setmaxdb_diff() {
     // SETMAXDB @b20:0o2130 — CAF WIDEDB / TS DB / EXTEND / QXCH RUPTREG1
     let words = [0o32152u16, 0o55343, 0o6, 0o22070];
     let mut chk = win(0o20, 0o2130, &words);
@@ -162,7 +162,7 @@ fn setmaxdb_vs_setmaxdb() {
 }
 
 #[test]
-fn tsnexts_vs_tsnexts() {
+fn tsnexts_diff() {
     // TSNEXTS @b17:0o2226 — TS NEXTU / CS 00314OCT(0o5764 fixed) / MASK
     // POLYTEMP / TS NEXTV
     let words = [0o55473u16, 0o45764, 0o71740, 0o55474];
@@ -196,7 +196,7 @@ fn tsnexts_vs_tsnexts() {
 }
 
 #[test]
-fn skippaxs_vs_skippaxs() {
+fn skippaxs_diff() {
     // SKIPPAXS @b16:0o2734 — CS RCSFLAGS / MASK BIT12 / ADS RCSFLAGS / TCF QRAXIS
     let words = [0o41262u16, 0o74740, 0o27262, 0o13630];
     let mut chk = win(0o16, 0o2734, &words);
@@ -220,7 +220,7 @@ fn skippaxs_vs_skippaxs() {
 }
 
 #[test]
-fn dataout_vs_dataout() {
+fn dataout_diff() {
     // DATAOUT @b21:0o2224 — TS ALTM(special cell, invisible) / CAF BIT3 /
     // EXTEND / WOR CH14 / TCF TASKOVER
     let words = [0o54060u16, 0o34751, 0o6, 0o5014, 0o15261];
@@ -245,7 +245,7 @@ fn dataout_vs_dataout() {
 }
 
 #[test]
-fn xmkrupt_vs_xmkrupt() {
+fn xmkrupt_diff() {
     // XMKRUPT @b7:0o2415 — CAF ZERO / TS RUPTREG1 / CAF BIT10 / TCF +4
     let words = [0o34755u16, 0o54070, 0o34742, 0o12424];
     let mut chk = win(0o7, 0o2415, &words);

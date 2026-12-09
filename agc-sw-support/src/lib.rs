@@ -8331,10 +8331,12 @@ pub fn verifymk(xymark: u16, markstat: u16) -> VerifymkOut {
 /// probe-proven) adds C(0o131) into the CA inst_data BEFORE decode; the
 /// CA k-mask is 12 bits, so the load cell is `(0o31533 + C(0o131)) &
 /// 0o7777` — erasable LRWVFZ + VSELECT* offset (the "appropriate constant
-/// weight" vector entry). TCF lands the raw operand 0o3432 = the ported-
-/// range WSTOR label cell (never executed). Returns (A, Z, steps).
+/// weight" vector entry). TCF lands the raw operand 0o3432 = the symtab-
+/// anchored WSTOR label cell (never executed). `lrwvfz_entry` is the live
+/// word at the harness-computed fold cell (same split the sw-31 harness
+/// uses). Returns (A, Z, steps).
 #[must_use]
-pub fn usevf(vselect: u16, lrwvfz_entry: u16) -> (u16, u16, u8) {
+pub fn usevf(lrwvfz_entry: u16) -> (u16, u16, u8) {
     (ca_cell(lrwvfz_entry), 0o03432, 3)
 }
 

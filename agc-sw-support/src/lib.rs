@@ -8350,3 +8350,306 @@ pub fn tjzero(zero_pool: u16) -> (u16, u16) {
     (ca_cell(zero_pool), 0o03657)
 }
 
+// ===========================================================================
+// sw-33 REAL-LOGIC tier batch 4: eight self-contained roots (picker size
+// tier 4..8) in the TJET_LAW DAP bank 0o17 (RUFLAW1/SMALRATE/RUFLAW2 — the
+// TC-RUFSETUP subroutine CHAIN family, whose ragc `tc Q` is a TWO-STEP hop:
+// step 1 parks Q := own+1 and lands PC on cell 2, step 2 decodes cell 2
+// (the Q register) as a fresh TC and lands on the return address with
+// Q := 3), the P20-P25 light banks 0o25 (LITIT/ONLITES, twins of RADLITES/
+// VLIGHT: ragc `qxch` swaps Q<->cell through wr15, ONE-SHOT INDEX fold on
+// the CS word, ragc `mask` via the s15 port), and AOTMARK b7 (GETMKS/
+// ENDMARKS/SURFEND, siblings of VERIFYMK: pool CAF, MASK, straight-line,
+// INHINT, TC-WAITLIST park). Landings are raw TC/TCF/BZMF operand fields
+// at symtab-anchored SELFCHECK-OK cells (SMALRATE 0o3707 ported here,
+// RUFSETUP 0o3745, RUFLAW12 0o3671, FULLTIME 0o3520, LITIT 0o3634 ported
+// here) or pinned-never-executed NDX landings (TRKFLON+1 0o4602,
+// WAITLIST-word 0o5203, TJZERO class). Ragc quirks mirrored, never
+// patched: `ts` self-store (TS A) ALWAYS leaves A = the raw pre-clamp
+// value — only the skip is observable; SURFEND/RUFLAW2 clamp arms arm
+// only where the mask/AD bands permit (dead arms documented, no vectors);
+// `tc` parks Q := own+1 even through the chain hop; pool/ROM operands
+// read LIVE.
+// ===========================================================================
+
+/// Output of [`surfend`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct SurfendOut {
+    /// A after the TS (unclamped — no arm vector exists, see docs).
+    pub a: u16,
+    /// MARKSTAT store through cell 0o1307 (`wr15` of the AD result).
+    pub markstat: u16,
+}
+
+/// `SURFEND` @b7:0o2640 (AOTMARK): `CS BIT14 / MASK MARKSTAT / AD BIT14 /
+/// TS MARKSTAT`. Straight-line bit-set: the ragc `mask` s15 port ANDs
+/// `oc(~se(BIT14)) & 0x7FFF` (bit13 of that pattern is 0 — BIT14's own
+/// bit) into C(MARKSTAT), so the masked A is `< 0o4000` or `>= 0o140000`
+/// after sign-extension and `+ BIT14` can never land in the TS clamp
+/// bands `0o40000..0o77777` / `0o100000..0o137777`: the armed TS skip is
+/// STRUCTURALLY UNREACHABLE (branch dropped, no vector, mutation N/A —
+/// probe-proven across 7 seeds). Z falls through to 0o2644 (the SURFAGAN
+/// `CA CURSOR` word, fetched never — the root stops at 4 steps).
+#[must_use]
+pub fn surfend(bit14_pool: u16, markstat: u16) -> SurfendOut {
+    let a1 = cs_cell(bit14_pool);
+    let a2 = mask_mem(a1, markstat);
+    let a3 = ad_cell(a2, bit14_pool);
+    let (a, markstat_stored, _skip) = ts_cell(a3); // skip structurally dead
+    SurfendOut { a, markstat: markstat_stored }
+}
+
+/// Output of [`getmks`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct GetmksOut {
+    /// XYMARK store (wr15 of the pool-ZERO load).
+    pub xymark: u16,
+    /// MARKCNTR store.
+    pub markcntr: u16,
+    /// MARKSTAT store: `LOW9 & C(MARKSTAT)` through the mask s15 port.
+    pub markstat: u16,
+    /// Final A: the MKVB54* window-ROM word (cell 0o2620, LIVE).
+    pub a: u16,
+}
+
+/// `GETMKS` @b7:0o2202 (AOTMARK): `CAF ZERO / TS XYMARK / TS MARKCNTR /
+/// CAF LOW9 / MASK MARKSTAT / TS MARKSTAT / CAF MKVB54*`. Straight-line
+/// 7-word init: the pool CAF reads 0o4755 LIVE; `CAF LOW9` word 0o35004
+/// loads the fixed-bank-2 cell 0o5004 (bit11-is-address, LIVE 0o777); the
+/// MASK keeps only the low 9 bits of MARKSTAT; the final CAF loads the
+/// bank-7 window ROM cell 0o2620. Z = 0o2211 after 7 steps (the PASTIT
+/// `TC BANKCALL` word, never fetched).
+#[must_use]
+pub fn getmks(zero_pool: u16, low9: u16, markstat: u16, mkvb54: u16) -> GetmksOut {
+    let a0 = ca_cell(zero_pool);
+    let masked = mask_mem(ca_cell(low9), markstat);
+    GetmksOut {
+        xymark: wr15(a0),
+        markcntr: wr15(a0),
+        markstat: wr15(masked),
+        a: ca_cell(mkvb54),
+    }
+}
+
+/// `ENDMARKS` @b7:0o2317 (AOTMARK): `CAF FIVE / INHINT / TC WAITLIST`
+/// (the `EBANK= XYMARK` + 2CADR tail words are never fetched). The pool
+/// CAF reads FIVE 0o4756 LIVE; ragc `inhint` (instr/intrpt.rs) just
+/// clears `gint` in 1 step; ragc `tc` parks Q := own+1 = 0o2322 and lands
+/// the raw 12-bit operand 0o5203 (the fixed-bank word there is pinned
+/// live and NEVER executed). Returns (A, Z, park).
+#[must_use]
+pub fn endmarks(five_pool: u16) -> (u16, u16, u16) {
+    (ca_cell(five_pool), 0o05203, 0o02322)
+}
+
+/// Output of [`litit`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct LititOut {
+    /// ITEMP6 after the QXCH: `wr15(old Q)` (ragc `qxch` store port).
+    pub itemp6: u16,
+    /// Q after the QXCH (before the TC destroys it): `se(live ITEMP6)`.
+    pub q_mid: u16,
+    /// Landed Z (raw operand TRKFLON+1, NEVER executed).
+    pub z: u16,
+    /// TC park: Q := own+1 = 0o3637.
+    pub park: u16,
+}
+
+/// `LITIT` @b25:0o3634 (P20-P25): `EXTEND / QXCH ITEMP6 / TC TRKFLON +1`
+/// (the trailing `TC ITEMP6` word is another entry's tail, never fetched
+/// from here). ragc `qxch` swaps Q with the 11-bit-kaddr cell: ITEMP6
+/// (cell 0o66) receives `wr15(Q)`, Q receives the raw cell word; then the
+/// TC overwrites Q with its park own+1 = 0o3637 and lands 0o4602 — the
+/// +1 word INSIDE the fixed-bank TRKFLON (`AD` word, pinned, NEVER
+/// executed; the caller resumes there in real AGC — here it is a
+/// TJZERO-class landing). 3 steps.
+#[must_use]
+pub fn litit(itemp6: u16, q_seed: u16) -> LititOut {
+    LititOut { itemp6: wr15(q_seed), q_mid: rd15(itemp6), z: 0o04602, park: 0o03637 }
+}
+
+/// Output of [`onlites`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct OnlitesOut {
+    /// FLGWRD11 store through cell 0o107 (`wr15` of the masked word).
+    pub flgwrds11: u16,
+    /// Final A: the L register load (`CA L`, k=1 raw read).
+    pub a: u16,
+}
+
+/// `ONLITES` @b25:0o3640 (P20-P25): `INDEX ITEMP5 / CS HFLSHBIT / MASK
+/// FLGWRD11 / TS FLGWRD11 / CA L / TCF LITIT`. ONE-SHOT INDEX fold (the
+/// sw-31 probe-proven rule): only the CS word folds
+/// `(0o44753 + C(0o65))` before decode, so the load cell is
+/// `0o4753 + C(ITEMP5)` — pool ROM 0o4753..0o4756 (ONE, -0, ZERO, FIVE
+/// words, harness reads them LIVE). The MASK result is sign-extended
+/// (bit15 == bit14), so the TS clamp bands 0x4000/0x8000 are
+/// structurally UNREACHABLE (no vector, mutation N/A). `CA L` loads the L
+/// register (k = 1); TCF lands the in-batch-ported LITIT label 0o3634,
+/// NEVER executed. 6 steps.
+#[must_use]
+pub fn onlites(fold_word: u16, flgwrds11: u16, l_seed: u16) -> OnlitesOut {
+    let a1 = cs_cell(fold_word);
+    let a2 = mask_mem(a1, flgwrds11);
+    let (_a3, store, _skip) = ts_cell(a2); // skip structurally dead
+    OnlitesOut { flgwrds11: store, a: ca_cell(l_seed) }
+}
+
+/// Output of [`ruflaw1`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Ruflaw1Out {
+    /// A after the ADS (sum), unchanged by the branch.
+    pub a: u16,
+    /// EDOT store through the 11-bit kaddr_ram port (cell 0o1427).
+    pub edot: u16,
+    /// Landed Z: 0o3707 SMALRATE (ported here) or 0o3745 RUFSETUP.
+    pub z: u16,
+    /// Q park (`Some` only on the TC fall leg).
+    pub park: Option<u16>,
+    /// Executed instruction count.
+    pub steps: u8,
+}
+
+/// `RUFLAW1` @b17:0o3663 (TJET_LAW): `CS RUFRATE / ADS EDOT / EXTEND /
+/// BZMF SMALRATE / TC RUFSETUP` (the `CAE EDOT` tail is never fetched).
+/// CS loads `~se(C(0o3776))` (in-window ROM, LIVE); ADS adds the 11-bit
+/// cell 0o1427 (EDOT) and stores `wr15(sum)` back. ragc `bzmf` takes
+/// unless RAW A is `0 < a < 0x8000` (instr/cf.rs): taken lands Z := 0o3707
+/// (SMALRATE, ported this batch), 4 steps, no park — reachable both by a
+/// big-EDOT overflow and by the -0 sum (`EDOT := 0o4476`, the very
+/// RUFRATE word). Fall-through: `TC RUFSETUP` parks own+1 = 0o3670,
+/// lands 0o3745 (RUFSETUP cell, SELFCHECK-OK, NEVER executed from this
+/// root), 5 steps.
+#[must_use]
+pub fn ruflaw1(rufrate: u16, edot: u16) -> Ruflaw1Out {
+    let (a, edot_store) = ads_cell(cs_cell(rufrate), edot);
+    if !(a > 0 && a < 0x8000) {
+        return Ruflaw1Out { a, edot: edot_store, z: 0o03707, park: None, steps: 4 };
+    }
+    Ruflaw1Out { a, edot: edot_store, z: 0o03745, park: Some(0o03670), steps: 5 }
+}
+
+/// Output of [`smalrate`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct SmalrateOut {
+    /// A at the landing: the `CS EDOT` result.
+    pub a: u16,
+    /// ADRSDIF2 store (cell 0o1743 through the 11-bit port).
+    pub adrsdif2: u16,
+    /// NUMBERT store from the RUFSETUP chain (pool FOUR).
+    pub numbert: u16,
+    /// FIREFCT store (pool NEGMAX, `wr15` of its se() load).
+    pub firefct: u16,
+    /// Landed Z (raw TCF operand 0o3671 = RUFLAW12, SELFCHECK-OK).
+    pub z: u16,
+    /// Q at the landing: 3 — the ragc `tc Q` hop decodes cell 2 as a
+    /// fresh TC which parks Q := 2+1.
+    pub q: u16,
+    /// Executed instruction count (TC Q hop = 2 steps; INDEX/CCS arms).
+    pub steps: u8,
+}
+
+/// `SMALRATE` @b17:0o3707 (TJET_LAW): `TC RUFSETUP+2 / CCS ROTSENSE / CAF
+/// ONE / TCF +2 / CAF NEGONE / ADS ADRSDIF2 / CS EDOT / TCF RUFLAW12`.
+/// The TC opens the RUFSETUP subroutine at its `+2` pseudo-label (CAF
+/// FOUR), the chain's `TC Q` returns to 0o3710 — via the ragc TWO-STEP
+/// cell-2 hop that leaves Q := 3. `ccs4` bands on `se(C(0o1737))`
+/// (instr/cf.rs): positive — no skip, `CAF ONE` overwrites the
+/// decremented A, 13 steps; zero — skips only CAF ONE, TCF still runs
+/// (sw-27 rule), 12 steps; negative — skips CAF ONE *and* the TCF, so
+/// `CAF NEGONE` (pool cell 0o7752 LIVE) runs, 12 steps; -0 — skips three,
+/// lands on the ADS with A := 0, 11 steps. The ADS store hits
+/// `wr15(sum)`; `CS EDOT` leaves the final A. TCF lands the raw operand
+/// 0o3671 = RUFLAW12 (SELFCHECK-OK, pinned, NEVER executed).
+#[must_use]
+pub fn smalrate(
+    rot: u16,
+    adrsdif2: u16,
+    edot: u16,
+    one_pool: u16,
+    four_pool: u16,
+    negmax_pool: u16,
+    negone_pool: u16,
+) -> SmalrateOut {
+    let numbert = wr15(ca_cell(four_pool));
+    let firefct = wr15(ca_cell(negmax_pool));
+    let (a_ccs, skip) = ccs4(rd15(rot));
+    let a_ads = match skip {
+        0 => ca_cell(one_pool),            // CAF ONE runs after the decrement
+        2 => ca_cell(negone_pool),         // negative arm skipped the TCF too
+        _ => a_ccs,                        // zero/-0 arm: A := 0
+    };
+    let (_a2, adrs_store) = ads_cell(a_ads, adrsdif2);
+    let steps = match skip {
+        0 => 13,
+        1 | 2 => 12,
+        _ => 11,
+    };
+    SmalrateOut {
+        a: cs_cell(edot),
+        adrsdif2: adrs_store,
+        numbert,
+        firefct,
+        z: 0o03671,
+        q: 3,
+        steps,
+    }
+}
+
+/// Output of [`ruflaw2`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Ruflaw2Out {
+    /// ROTSENSE after the chain's `CS`+`TS` flip (wr15 of ~se(seed)).
+    pub rotsense: u16,
+    /// NUMBERT store (pool FOUR).
+    pub numbert: u16,
+    /// FIREFCT store (pool NEGMAX).
+    pub firefct: u16,
+    /// Final A: the raw pre-clamp AD result — ragc `ts` self-stores
+    /// `write_s16(REG_A, a)` AFTER the clamp write, so TS A ALWAYS leaves
+    /// A unchanged; only the skip is observable.
+    pub a: u16,
+    /// Landed Z: 0o3671 RUFLAW12, or 0o3520 FULLTIME on the armed leg.
+    pub z: u16,
+    /// Q at the landing: 3 (the TC Q hop's second decode parks 2+1).
+    pub q: u16,
+    /// Executed instruction count (13 on BOTH legs — the armed TS skips
+    /// the first TCF, the second TCF runs, sw-27 rule).
+    pub steps: u8,
+}
+
+/// `RUFLAW2` @b17:0o3717 (TJET_LAW): `TC RUFSETUP / CAF RUFRATE / AD EDOT
+/// / TS A / TCF RUFLAW12 / TCF FULLTIME`. Full-subroutine entry: the
+/// chain flips ROTSENSE, sets NUMBERT/FIREFCT and returns through the
+/// two-step cell-2 hop (Q := 3). `CAF RUFRATE` loads the in-window ROM
+/// word (LIVE); the AD adds `se(EDOT)` — the sum lands in the TS clamp
+/// band 0x4000 only for `se(EDOT)` addends that keep it below 0o100000
+/// (EDOT = 0o37776 arms); the -2/0x8000 band is STRUCTURALLY UNREACHABLE
+/// through the rd15 port — documented, no vector. The armed TS skips
+/// `TCF RUFLAW12` so `TCF FULLTIME` runs: Z := 0o3520 (SELFCHECK-OK
+/// landing, pinned, NEVER executed); unarmed: Z := 0o3671. 13 steps
+/// either way.
+#[must_use]
+pub fn ruflaw2(
+    rot: u16,
+    edot: u16,
+    rufrate: u16,
+    four_pool: u16,
+    negmax_pool: u16,
+) -> Ruflaw2Out {
+    let rotsense = wr15(cs_cell(rd15(rot)));
+    let numbert = wr15(ca_cell(four_pool));
+    let firefct = wr15(ca_cell(negmax_pool));
+    let a2 = ad_cell(ca_cell(rufrate), edot);
+    let (_clamped, _stored, skip) = ts_cell(a2); // TS A: self-store restores a2
+    Ruflaw2Out {
+        rotsense,
+        numbert,
+        firefct,
+        a: a2,
+        z: if skip { 0o03520 } else { 0o03671 },
+        q: 3,
+        steps: 13,
+    }
+}
+

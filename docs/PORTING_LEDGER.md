@@ -94,9 +94,17 @@ Comanche 055 section after comment/whitespace stripping.
 | `GOANIDLE` | DISPLAY_INTERFACE_ROUTINES.agc | `agc-sw-support::goanidle` | `perfchek_goanidle_ports_match_rom` (display_differential.rs) | ported+ROM-diffed · shared (verbatim w/ Comanche055) |
 | `GODSP2` | DISPLAY_INTERFACE_ROUTINES.agc | `agc-sw-support::godsp2` | `godsp2_diff` (sweep21_differential.rs) | ported+ROM-diffed · shared (verbatim w/ Comanche055) |
 | `GOESTIMS` | IMU_PERFORMANCE_TESTS_2.agc | `agc-sw-support::goestims` | `goestims_diff` (sweep19_differential.rs) | ported+ROM-diffed |
+| `GOMARK3` | DISPLAY_INTERFACE_ROUTINES.agc | `agc-sw-support::gomark3` | `gomark3_diff` (sweep27_differential.rs) | ported+ROM-diffed · shared (verbatim w/ Comanche055) |
+| `GOMARK3R` | DISPLAY_INTERFACE_ROUTINES.agc | `agc-sw-support::gomark3r` | `gomark3r_diff` (sweep27_differential.rs) | ported+ROM-diffed · shared (verbatim w/ Comanche055) |
+| `GOMARK4` | DISPLAY_INTERFACE_ROUTINES.agc | `agc-sw-support::gomark4` | `gomark4_diff` (sweep27_differential.rs) | ported+ROM-diffed · shared (verbatim w/ Comanche055) |
+| `GOMARKF` | DISPLAY_INTERFACE_ROUTINES.agc | `agc-sw-support::gomarkf` | `gomarkf_diff` (sweep27_differential.rs) | ported+ROM-diffed · shared (verbatim w/ Comanche055) |
+| `GOMARKFR` | DISPLAY_INTERFACE_ROUTINES.agc | `agc-sw-support::gomarkfr` | `gomarkfr_diff` (sweep27_differential.rs) | ported+ROM-diffed · shared (verbatim w/ Comanche055) |
+| `GOMARKR` | DISPLAY_INTERFACE_ROUTINES.agc | `agc-sw-support::gomarkr` | `gomarkr_diff` (sweep27_differential.rs) | ported+ROM-diffed · shared (verbatim w/ Comanche055) |
 | `GOMARS` | DISPLAY_INTERFACE_ROUTINES.agc | `agc-sw-support::gomars` | `gomars_diff` (sweep22_differential.rs) | ported+ROM-diffed · shared (verbatim w/ Comanche055) |
 | `GOODMANU` | KALCMANU_STEERING.agc | `agc-sw-support::goodmanu` | `goodmanu_diff` (sweep19_differential.rs) | ported+ROM-diffed |
+| `GOPERF2` | DISPLAY_INTERFACE_ROUTINES.agc | `agc-sw-support::goperf2` | `goperf2_diff` (sweep27_differential.rs) | ported+ROM-diffed · shared (verbatim w/ Comanche055) |
 | `GOPERF4` | DISPLAY_INTERFACE_ROUTINES.agc | `agc-sw-support::goperf4` | `goperf4_diff` (sweep14_differential.rs) | ported+ROM-diffed |
+| `GOPERFS` | DISPLAY_INTERFACE_ROUTINES.agc | `agc-sw-support::goperfs` | `goperfs_diff` (sweep27_differential.rs) | ported+ROM-diffed · shared (verbatim w/ Comanche055) |
 | `GOPIN` | EXTENDED_VERBS.agc | `agc-sw-support::gopin` | `almend_gopin_match_rom` (verbs_differential.rs) | ported+ROM-diffed · shared (verbatim w/ Comanche055) |
 | `GOQ` | PINBALL_GAME__BUTTONS_AND_LIGHTS.agc | `agc-sw-support::goq` | `goq_diff` (sweep14_differential.rs) | ported+ROM-diffed |
 | `GOREADAX` | SERVICER.agc | `agc-sw-support::goreadax` | `goreadax_diff` (sweep14_differential.rs) | ported+ROM-diffed |
@@ -177,6 +185,10 @@ Comanche 055 section after comment/whitespace stripping.
 | `R61C+L2` | P20-P25.agc | `agc-sw-support::r61c_l2` | `r61c_l2_diff` (sweep20_differential.rs) | ported+ROM-diffed |
 | `RDRUSECK` | EXTENDED_VERBS.agc | `agc-sw-support::rdruseck` | `rdruseck_matches_rom` (verbs_differential.rs) | ported+ROM-diffed |
 | `READACCS` | SERVICER.agc | `agc-sw-support::readaccs` | `t_readaccs` (servicer_differential.rs) | ported+ROM-diffed |
+| `REFLASH` | DISPLAY_INTERFACE_ROUTINES.agc | `agc-sw-support::reflash` | `reflash_diff` (sweep27_differential.rs) | ported+ROM-diffed · shared (verbatim w/ Comanche055) |
+| `REFLASHR` | DISPLAY_INTERFACE_ROUTINES.agc | `agc-sw-support::reflashr` | `reflashr_diff` (sweep27_differential.rs) | ported+ROM-diffed |
+| `REGODSP` | DISPLAY_INTERFACE_ROUTINES.agc | `agc-sw-support::regodsp` | `regodsp_diff` (sweep27_differential.rs) | ported+ROM-diffed · shared (verbatim w/ Comanche055) |
+| `REGODSPR` | DISPLAY_INTERFACE_ROUTINES.agc | `agc-sw-support::regodspr` | `regodspr_diff` (sweep27_differential.rs) | ported+ROM-diffed · shared (verbatim w/ Comanche055) |
 | `RELDSPON` | PINBALL_GAME__BUTTONS_AND_LIGHTS.agc | `agc-sw-support::reldspon` | `reldspon_diff` (sweep13_differential.rs) | ported+ROM-diffed · shared (verbatim w/ Comanche055) |
 | `RELINTQ` | DISPLAY_INTERFACE_ROUTINES.agc | `agc-sw-support::relintq` | `relintq_diff` (sweep13_differential.rs) | ported+ROM-diffed · shared (verbatim w/ Comanche055) |
 | `REPIP1` | SERVICER.agc | `agc-sw-support::repip1` | `t_repip1` (servicer_differential.rs) | ported+ROM-diffed · shared (verbatim w/ Comanche055) |
@@ -409,15 +421,15 @@ From the sw-12 batch (branch sw-12-sweep): yaYUL emits `DXCH X` with operand X+1
 | `CLEARMRK` ✓ | `CLOCPLAY` | `COPIES` | `COPIES2` | `COPYNORM` | `COPYPACS` ✓ | `COPYTOGO` ✓ | `ENDIT` |
 | `ENDMARK` | `ENDOUT` ✓ | `ERASER` | `EXDSPRET` | `FLASHSUB` | `GENMARK` | `GOANIDLE` ✓ | `GODSP` |
 | `GODSP2` ✓ | `GODSPR` | `GODSPR1` | `GODSPR2` | `GODSPRET` | `GODSPRS` | `GODSPRS1` | `GOFLASH` |
-| `GOFLASH2` | `GOFLASHR` | `GOGOMARK` | `GOMARK` | `GOMARK2` | `GOMARK2R` | `GOMARK3` | `GOMARK3R` |
-| `GOMARK4` | `GOMARKF` | `GOMARKFR` | `GOMARKR` | `GOMARS` ✓ | `GOPERF1` | `GOPERF1R` | `GOPERF2` |
-| `GOPERF2R` | `GOPERF4` ✓ | `GOPERF4R` | `GOPERFRS` | `GOPERFS` | `GOSLEEPS` | `HIPRIO` | `IDLERET1` |
+| `GOFLASH2` | `GOFLASHR` | `GOGOMARK` | `GOMARK` | `GOMARK2` | `GOMARK2R` | `GOMARK3` ✓ | `GOMARK3R` ✓ |
+| `GOMARK4` ✓ | `GOMARKF` ✓ | `GOMARKFR` ✓ | `GOMARKR` ✓ | `GOMARS` ✓ | `GOPERF1` | `GOPERF1R` | `GOPERF2` ✓ |
+| `GOPERF2R` | `GOPERF4` ✓ | `GOPERF4R` | `GOPERFRS` | `GOPERFS` ✓ | `GOSLEEPS` | `HIPRIO` | `IDLERET1` |
 | `IFLEGAL` | `IMMEDRET` ✓ | `INITDSP` | `ISITN00` ✓ | `ISITPRIO` ✓ | `JOBXCHS` | `KEEPPRIO` ✓ | `KLEENEX` |
 | `LINUSCHR` ✓ | `LOADITIS` ✓ | `MAKEMARK` | `MAKEPLAY` | `MAKEPRIO` | `MARKCOP` ✓ | `MARKEND` ✓ | `MARKFORM` ✓ |
 | `MARKOVER` ✓ | `MARKPERF` | `MARKPLAY` | `MARKRET` ✓ | `MARKWAKE` | `MARSLEEP` ✓ | `NORMBNCH` | `NORMRET` ✓ |
 | `NORMWAKE` | `NV50DSP` ✓ | `NVDSP` | `NVDSP1` ✓ | `OKTOCOPY` | `OKTOENT` ✓ | `OKTOPLAY` | `PERFCHEK` ✓ |
 | `PLAYJUM1` | `PRIOBORT` | `PRIODSP` | `PRIODSPR` | `PRIOPLAY` ✓ | `PROCEED` ✓ | `PURRS4` ✓ | `REDOPRIO` |
-| `REFLASH` | `REFLASHR` | `REGODSP` | `REGODSPR` | `RESTSLEP` | `SAVELOCR` | `SAVELOCS` | `SETMARK` ✓ |
+| `REFLASH` ✓ | `REFLASHR` ✓ | `REGODSP` ✓ | `REGODSPR` ✓ | `RESTSLEP` | `SAVELOCR` | `SAVELOCS` | `SETMARK` ✓ |
 | `SETNORM` ✓ | `SETPRIO` ✓ | `SKIPADD` ✓ | `TERMATE` ✓ | `TIMECHEK` ✓ | `UNSETR1` ✓ | `V50PASTE` ✓ | `VACDSP` |
 | `WAKEPLAY` | `WITCHONE` ✓ | `XCHNYLOC` ✓ | `XCHSLEEP` | `XCHTOEND` ✓ |
 
@@ -438,7 +450,7 @@ From the sw-12 batch (branch sw-12-sweep): yaYUL emits `DXCH X` with operand X+1
 | CONTROLLED_CONSTANTS.agc | 0 | unported |
 | DAPIDLER_PROGRAM.agc | 20 | unported |
 | DAP_INTERFACE_SUBROUTINES.agc | 7 | partial (1 verified) |
-| DISPLAY_INTERFACE_ROUTINES.agc | 117 | partial (44 verified) |
+| DISPLAY_INTERFACE_ROUTINES.agc | 117 | partial (56 verified) |
 | DOWN-TELEMETRY_PROGRAM.agc | 23 | partial (1 verified) |
 | DOWNLINK_LISTS.agc | 0 | unported |
 | ERASABLE_ASSIGNMENTS.agc | 0 | unported |

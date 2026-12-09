@@ -20,12 +20,17 @@ Comanche 055 section after comment/whitespace stripping.
 |---|---|---|---|---|
 | `1STOR2ND` | DISPLAY_INTERFACE_ROUTINES.agc | `agc-sw-support::stor2nd` | `stor2nd_port_matches_rom` (display_differential.rs) | ported+ROM-diffed · shared (verbatim w/ Comanche055) |
 | `ARG90` | SINGLE_PRECISION_SUBROUTINES.agc | `agc-sw-support::arg90` | `arg90_port_matches_rom` (singles_differential.rs) | ported+ROM-diffed · shared (verbatim w/ Comanche055) |
+| `BIBIBIAS` | SERVICER.agc | `agc-sw-support::bibibias` | `t_bibibias` (servicer_differential.rs) | ported+ROM-diffed |
 | `BLANKET` | DISPLAY_INTERFACE_ROUTINES.agc | `agc-sw-support::blanket` | `blanket_port_matches_rom` (keyrupt_differential.rs) | ported+ROM-diffed · shared (verbatim w/ Comanche055) |
 | `CLEARMRK` | DISPLAY_INTERFACE_ROUTINES.agc | `agc-sw-support::clearmrk` | `clearmrk_port_matches_rom` (keyrupt_differential.rs) | ported+ROM-diffed · shared (symbolic alias names only) |
 | `CLUPLOCK` | KEYRUPT,_UPRUPT.agc | `agc-sw-support::cluplock` | `cluplock_port_matches_rom` (keyrupt_differential.rs) | ported+ROM-diffed · shared (verbatim w/ Comanche055) |
 | `COPYPACS` | DISPLAY_INTERFACE_ROUTINES.agc | `agc-sw-support::copypacs` | `copypacs_port_matches_rom` (keyrupt_differential.rs) | ported+ROM-diffed |
 | `COPYTOGO` | DISPLAY_INTERFACE_ROUTINES.agc | `agc-sw-support::copytogo` | `copytogo_port_matches_rom` (keyrupt_differential.rs) | ported+ROM-diffed · shared (verbatim w/ Comanche055) |
+| `DODELVZ` | SERVICER.agc | `agc-sw-support::dodelvz` | `t_dodelvz` (servicer_differential.rs) | ported+ROM-diffed |
 | `ENDOUT` | DISPLAY_INTERFACE_ROUTINES.agc | `agc-sw-support::endout` | `endout_port_matches_rom` (keyrupt_differential.rs) | ported+ROM-diffed · shared (verbatim w/ Comanche055) |
+| `GNUFAZE5` | SERVICER.agc | `agc-sw-support::gnufaze5` | `t_gnufaze5` (servicer_differential.rs) | ported+ROM-diffed |
+| `GNURVST` | SERVICER.agc | `agc-sw-support::gnurvst` | `t_gnurvst` (servicer_differential.rs) | ported+ROM-diffed |
+| `GNUTFAZ5` | SERVICER.agc | `agc-sw-support::gnutfaz5` | `t_gnutfaz5` (servicer_differential.rs) | ported+ROM-diffed |
 | `GOANIDLE` | DISPLAY_INTERFACE_ROUTINES.agc | `agc-sw-support::goanidle` | `perfchek_goanidle_ports_match_rom` (display_differential.rs) | ported+ROM-diffed · shared (verbatim w/ Comanche055) |
 | `IMMEDRET` | DISPLAY_INTERFACE_ROUTINES.agc | `agc-sw-support::immedret` | `unsetr1_immedret_ports_match_rom` (display_differential.rs) | ported+ROM-diffed · shared (verbatim w/ Comanche055) |
 | `ISITN00` | DISPLAY_INTERFACE_ROUTINES.agc | `agc-sw-support::isitn00` | `isitn00_port_matches_rom` (keyrupt_differential.rs) | ported+ROM-diffed · shared (verbatim w/ Comanche055) |
@@ -49,9 +54,16 @@ Comanche 055 section after comment/whitespace stripping.
 | `OKTOENT` | DISPLAY_INTERFACE_ROUTINES.agc | `agc-sw-support::oktoent` | `oktoent_termate_proceed_ports_match_rom` (display_differential.rs) | ported+ROM-diffed · shared (verbatim w/ Comanche055) |
 | `ONULLAGE` | BURN,_BABY,_BURN_--_MASTER_IGNITION_ROUTINE.agc | `agc-sw-support::onullage` | `onullage_port_matches_rom` (small_roots_differential.rs) | ported+ROM-diffed |
 | `PERFCHEK` | DISPLAY_INTERFACE_ROUTINES.agc | `agc-sw-support::perfchek` | `perfchek_goanidle_ports_match_rom` (display_differential.rs) | ported+ROM-diffed · shared (verbatim w/ Comanche055) |
+| `PIPASR` | SERVICER.agc | `agc-sw-support::pipasr` | `t_pipasr_plain` (servicer_differential.rs) | ported+ROM-diffed |
 | `POLLEY` | SINGLE_PRECISION_SUBROUTINES.agc | `agc-sw-support::polley` | `polley_port_matches_rom` (singles_differential.rs) | ported+ROM-diffed · shared (verbatim w/ Comanche055) |
 | `PROCEED` | DISPLAY_INTERFACE_ROUTINES.agc | `agc-sw-support::proceed` | `oktoent_termate_proceed_ports_match_rom` (display_differential.rs) | ported+ROM-diffed · shared (verbatim w/ Comanche055) |
 | `PURRS4` | DISPLAY_INTERFACE_ROUTINES.agc | `agc-sw-support::purrs4` | `purrs4_port_matches_rom` (keyrupt_differential.rs) | ported+ROM-diffed · shared (verbatim w/ Comanche055) |
+| `QUIKFAZ5` | SERVICER.agc | `agc-sw-support::quikfaz5` | `t_quikfaz5` (servicer_differential.rs) | ported+ROM-diffed |
+| `R29NODES` | SERVICER.agc | `agc-sw-support::r29nodes` | `t_r29nodes` (servicer_differential.rs) | ported+ROM-diffed |
+| `READACCS` | SERVICER.agc | `agc-sw-support::readaccs` | `t_readaccs` (servicer_differential.rs) | ported+ROM-diffed |
+| `REPIP1` | SERVICER.agc | `agc-sw-support::repip1` | `t_repip1` (servicer_differential.rs) | ported+ROM-diffed · shared (verbatim w/ Comanche055) |
+| `REPIP3` | SERVICER.agc | `agc-sw-support::repip3` | `t_repip3` (servicer_differential.rs) | ported+ROM-diffed · shared (verbatim w/ Comanche055) |
+| `REPIP4` | SERVICER.agc | `agc-sw-support::repip4` | `t_repip4_plain` (servicer_differential.rs) | ported+ROM-diffed |
 | `REST` | DISPLAY_INTERFACE_ROUTINES.agc | `agc-sw-support::rest` | `marsleep_isitprio_rest_ports_match_rom` (display_differential.rs) | ported+ROM-diffed · shared (verbatim w/ Comanche055) |
 | `SETEBANK` | PINBALL_GAME__BUTTONS_AND_LIGHTS.agc | `agc-sw-support::setebank` | `setebank_port_matches_rom` (small_roots_differential.rs) | ported+ROM-diffed |
 | `SETNCADR` | PINBALL_GAME__BUTTONS_AND_LIGHTS.agc | `agc-sw-support::setncadr` | `setncadr_port_matches_rom` (small_roots_differential.rs) | ported+ROM-diffed |
@@ -62,6 +74,7 @@ Comanche 055 section after comment/whitespace stripping.
 | `TERMATE` | DISPLAY_INTERFACE_ROUTINES.agc | `agc-sw-support::termate` | `oktoent_termate_proceed_ports_match_rom` (display_differential.rs) | ported+ROM-diffed · shared (verbatim w/ Comanche055) |
 | `TIMECHEK` | DISPLAY_INTERFACE_ROUTINES.agc | `agc-sw-support::timechek` | `timechek_port_matches_rom` (keyrupt_differential.rs) | ported+ROM-diffed · shared (verbatim w/ Comanche055) |
 | `TMFAIL2` | KEYRUPT,_UPRUPT.agc | `agc-sw-support::tmfail2` | `tmfail2_port_matches_rom` (keyrupt_differential.rs) | ported+ROM-diffed · shared (symbolic alias names only) |
+| `TMPTOSPT` | SERVICER.agc | `agc-sw-support::tmptospt` | `t_tmptospt` (servicer_differential.rs) | ported+ROM-diffed |
 | `UNSETR1` | DISPLAY_INTERFACE_ROUTINES.agc | `agc-sw-support::unsetr1` | `unsetr1_immedret_ports_match_rom` (display_differential.rs) | ported+ROM-diffed · shared (verbatim w/ Comanche055) |
 | `UPOK` | KEYRUPT,_UPRUPT.agc | `agc-sw-support::upok` | `upok_port_matches_rom` (keyrupt_differential.rs) | ported+ROM-diffed · shared (symbolic alias names only) |
 | `UPRUPT` | KEYRUPT,_UPRUPT.agc | `agc-sw-support::uprupt` | `uprupt_port_matches_rom` (keyrupt_differential.rs) | ported+ROM-diffed · shared (verbatim w/ Comanche055) |
@@ -117,7 +130,41 @@ adjacent `PROCEED` body @0o3413, and V50PASTE's PAL `CAF V50N00`
 assembles to `CA 0o3501` in the rope. All quirks are mirrored,
 never patched in ragc-core.
 
+From the SERVICER batch (SERVICER.agc): `XCH`/`LXCH` mask the E-field
+via `get_kaddr_ram`, so `XCH/LXCH EBANK` (0o6003/0o22003) hit the real
+EB cell 0o3 and never fixed-ROM 0o6003; `LXCH` swaps the L reg, not A.
+`XCH` with E >= 0o6000 additionally fires ragc's bank-index/editing
+side effects (bank-index cell 0o6 updated, EDREG-ish cells clobbered,
+a later `LXCH` restoring some of them from editing state that depends
+on seed values), which makes QUIKFAZ5's `TS PHSNAME5` store transient
+— the harness asserts only cells stable under that mechanism.
+ragc `AgcRam` ignores the bank index for erasable writes, so offsets
+alias mod 0o2000 (0o1502 == 0o102); harness vectors avoid alias
+collisions. ragc packs TIME1/TIME2 into one 28-bit register (a TIME1 write
+sets both halves), takes `TCF` as unconditional (GNUTFAZ5's `TCF +4`
+ignores A), and `tc(Q)` overwrites Q with the return PC — QUIKFAZ5's
+parked `TC 0` -> `TC 0o102` chain ends with the Q cell := 0o1,
+asserted as ragc leaves it. The TIME6/WAITLIST handler itself is
+DEFERRED: it requires a live waitlist loop with several timers firing,
+beyond single-entry differential seeding.
+
 ## Detail: SUBROUTINES-family modules (Luminary 131)
+
+### SERVICER.agc — 98 routine labels
+
+| `30KCHK` | `ASCSPOT` | `AVEGOUT` | `AVERTRN` | `AVGEND` | `BIBIBIAS` ✓ | `CALCRVG` | `CONTSERV` |
+| `COPYCYC` | `COPYCYC1` | `COPYCYC2` | `COPYCYCL` | `DECCNTR` | `DODELVZ` ✓ | `DVCNTSET` | `DVMON` |
+| `ENDLRH` | `ENDPOS` | `GETABVAL` | `GNUFAZE5` ✓ | `GNURVST` ✓ | `GNUTFAZ5` ✓ | `GOREADAX` | `GOSERV` |
+| `GRP2OFF` | `HBAD` | `HFAIL` | `HIGATASK` | `HIGATCHK` | `HIGATJOB` | `HITEST` | `HSTILBAD` |
+| `LOTHRUST` | `LRHJOB` | `LRHTASK` | `LRPOSALM` | `LRRESTRT` | `LRVJOB` | `MAKEACCS` | `MASSMON` |
+| `MOONSPOT` | `MUNRETRN` | `MUNRVG` | `NODVMON1` | `NODVMON2` | `NOLITE` | `NOR29NOW` | `NOREASON` |
+| `NORLITE` | `NORMLIZ1` | `NORMLIZ2` | `NORMLIZE` | `OCT10002` | `P1CHK` | `P2CHK` | `PIPASR` ✓ |
+| `PIPSDONE` | `POS1CHK` | `POS2CHK` | `POSALARM` | `POSGOOD` | `POSTST` | `POSUPDAT` | `PREREAD` |
+| `QUIKFAZ5` ✓ | `R12` | `R297` | `R29NODES` ✓ | `RDGIMS` | `READACCS` ✓ | `READV` | `REDO5.5` |
+| `REPIP1` ✓ | `REPIP3` ✓ | `REPIP4` ✓ | `REREPOS` | `RUPDATED` | `RVBOTH` | `SERVEXIT` | `SERVICER` |
+| `SERVIDLE` | `SETPOS` | `SETPOS1` | `SETPOS2` | `TMPTOSPT` ✓ | `UPDATCHK` | `USEGTS` | `USEJETS` |
+| `USEVF` | `VALTCHK` | `VBAD` | `VELUPDAT` | `VFAIL` | `VMEASCHK` | `VSTILBAD` | `VUPDAT` |
+| `VUPDATED` | `WSTOR` |
 
 ### SINGLE_PRECISION_SUBROUTINES.agc — 4 routine labels
 
@@ -128,57 +175,57 @@ never patched in ragc-core.
 | `ACCEPTUP` | `CLUPLOCK` ✓ | `KEYCOM` ✓ | `KEYRUPT1` ✓ | `TMFAIL2` ✓ | `UPOK` ✓ | `UPRPT1` | `UPRUPT` ✓ |
 | `UPTEST` ✓ |
 
-### DISPLAY_INTERFACE_ROUTINES.agc — 113 routine labels
+### DISPLAY_INTERFACE_ROUTINES.agc — 117 routine labels
 
 | `1STOR2ND` ✓ | `ASKIFNRM` | `BLANKCHK` | `BLANKET` ✓ | `BOTHJOBS` | `CHKPRIO` | `CLEANDSP` | `CLEANEND` |
-| `CLEARMRK` ✓ | `CLOCPLAY` | `COPIES` | `COPYNORM` | `COPYPACS` ✓ | `COPYTOGO` ✓ | `ENDIT` | `ENDMARK` |
-| `ENDOUT` ✓ | `ERASER` | `EXDSPRET` | `FLASHSUB` | `GENMARK` | `GOANIDLE` ✓ | `GODSP` | `GODSP2` |
-| `GODSPR` | `GODSPR1` | `GODSPR2` | `GODSPRET` | `GODSPRS` | `GOFLASH` | `GOFLASH2` | `GOFLASHR` |
-| `GOGOMARK` | `GOMARK` | `GOMARK2` | `GOMARK2R` | `GOMARK3` | `GOMARK3R` | `GOMARK4` | `GOMARKF` |
-| `GOMARKFR` | `GOMARKR` | `GOMARS` | `GOPERF1` | `GOPERF1R` | `GOPERF2` | `GOPERF2R` | `GOPERF4` |
-| `GOPERF4R` | `GOPERFRS` | `GOPERFS` | `GOSLEEPS` | `HIPRIO` | `IDLERET1` | `IFLEGAL` | `IMMEDRET` ✓ |
-| `INITDSP` | `ISITN00` ✓ | `ISITPRIO` ✓ | `JOBXCHS` | `KEEPPRIO` | `KLEENEX` | `LINUSCHR` ✓ | `LOADITIS` ✓ |
-| `MAKEMARK` | `MAKEPLAY` | `MAKEPRIO` | `MARKCOP` | `MARKEND` | `MARKFORM` | `MARKOVER` ✓ | `MARKPERF` |
-| `MARKRET` ✓ | `MARKWAKE` | `MARSLEEP` ✓ | `NORMBNCH` | `NORMRET` ✓ | `NORMWAKE` | `NV50DSP` ✓ | `NVDSP` |
-| `NVDSP1` ✓ | `OKTOCOPY` | `OKTOENT` ✓ | `OKTOPLAY` | `PERFCHEK` ✓ | `PLAYJUM1` | `PRIOBORT` | `PRIODSP` |
-| `PRIODSPR` | `PRIOPLAY` | `PROCEED` ✓ | `PURRS4` ✓ | `REDOPRIO` | `REFLASH` | `REFLASHR` | `REGODSP` |
-| `REGODSPR` | `RESTSLEP` | `SAVELOCR` | `SETMARK` | `SETNORM` | `SETPRIO` | `SKIPADD` ✓ | `TERMATE` ✓ |
-| `TIMECHEK` ✓ | `UNSETR1` ✓ | `V50PASTE` ✓ | `VACDSP` | `WAKEPLAY` | `WITCHONE` ✓ | `XCHNYLOC` ✓ | `XCHSLEEP` |
-| `XCHTOEND` ✓ |
+| `CLEARMRK` ✓ | `CLOCPLAY` | `COPIES` | `COPIES2` | `COPYNORM` | `COPYPACS` ✓ | `COPYTOGO` ✓ | `ENDIT` |
+| `ENDMARK` | `ENDOUT` ✓ | `ERASER` | `EXDSPRET` | `FLASHSUB` | `GENMARK` | `GOANIDLE` ✓ | `GODSP` |
+| `GODSP2` | `GODSPR` | `GODSPR1` | `GODSPR2` | `GODSPRET` | `GODSPRS` | `GODSPRS1` | `GOFLASH` |
+| `GOFLASH2` | `GOFLASHR` | `GOGOMARK` | `GOMARK` | `GOMARK2` | `GOMARK2R` | `GOMARK3` | `GOMARK3R` |
+| `GOMARK4` | `GOMARKF` | `GOMARKFR` | `GOMARKR` | `GOMARS` | `GOPERF1` | `GOPERF1R` | `GOPERF2` |
+| `GOPERF2R` | `GOPERF4` | `GOPERF4R` | `GOPERFRS` | `GOPERFS` | `GOSLEEPS` | `HIPRIO` | `IDLERET1` |
+| `IFLEGAL` | `IMMEDRET` ✓ | `INITDSP` | `ISITN00` ✓ | `ISITPRIO` ✓ | `JOBXCHS` | `KEEPPRIO` | `KLEENEX` |
+| `LINUSCHR` ✓ | `LOADITIS` ✓ | `MAKEMARK` | `MAKEPLAY` | `MAKEPRIO` | `MARKCOP` | `MARKEND` | `MARKFORM` |
+| `MARKOVER` ✓ | `MARKPERF` | `MARKPLAY` | `MARKRET` ✓ | `MARKWAKE` | `MARSLEEP` ✓ | `NORMBNCH` | `NORMRET` ✓ |
+| `NORMWAKE` | `NV50DSP` ✓ | `NVDSP` | `NVDSP1` ✓ | `OKTOCOPY` | `OKTOENT` ✓ | `OKTOPLAY` | `PERFCHEK` ✓ |
+| `PLAYJUM1` | `PRIOBORT` | `PRIODSP` | `PRIODSPR` | `PRIOPLAY` | `PROCEED` ✓ | `PURRS4` ✓ | `REDOPRIO` |
+| `REFLASH` | `REFLASHR` | `REGODSP` | `REGODSPR` | `RESTSLEP` | `SAVELOCR` | `SAVELOCS` | `SETMARK` |
+| `SETNORM` | `SETPRIO` | `SKIPADD` ✓ | `TERMATE` ✓ | `TIMECHEK` ✓ | `UNSETR1` ✓ | `V50PASTE` ✓ | `VACDSP` |
+| `WAKEPLAY` | `WITCHONE` ✓ | `XCHNYLOC` ✓ | `XCHSLEEP` | `XCHTOEND` ✓ |
 
 ## Per-module rollup — Luminary 131
 
 | Module | Routine entries | Status |
 |---|---|---|
-| AGC_BLOCK_TWO_SELF-CHECK.agc | 40 | unported |
+| AGC_BLOCK_TWO_SELF-CHECK.agc | 42 | unported |
 | AGS_INITIALIZATION.agc | 7 | unported |
-| ALARM_AND_ABORT.agc | 13 | unported |
-| AOSTASK_AND_AOSJOB.agc | 48 | unported |
-| AOTMARK.agc | 39 | partial (1 verified) |
-| ASCENT_GUIDANCE.agc | 19 | unported |
+| ALARM_AND_ABORT.agc | 25 | unported |
+| AOSTASK_AND_AOSJOB.agc | 50 | unported |
+| AOTMARK.agc | 40 | partial (1 verified) |
+| ASCENT_GUIDANCE.agc | 20 | unported |
 | ASSEMBLY_AND_OPERATION_INFORMATION.agc | 0 | unported |
 | ATTITUDE_MANEUVER_ROUTINE.agc | 7 | unported |
-| BURN,_BABY,_BURN_--_MASTER_IGNITION_ROUTINE.agc | 70 | partial (2 verified) |
+| BURN,_BABY,_BURN_--_MASTER_IGNITION_ROUTINE.agc | 71 | partial (2 verified) |
 | CONIC_SUBROUTINES.agc | 9 | unported |
 | CONTROLLED_CONSTANTS.agc | 0 | unported |
 | DAPIDLER_PROGRAM.agc | 20 | unported |
 | DAP_INTERFACE_SUBROUTINES.agc | 7 | unported |
-| DISPLAY_INTERFACE_ROUTINES.agc | 113 | partial (31 verified) |
+| DISPLAY_INTERFACE_ROUTINES.agc | 117 | partial (31 verified) |
 | DOWN-TELEMETRY_PROGRAM.agc | 23 | unported |
 | DOWNLINK_LISTS.agc | 0 | unported |
 | ERASABLE_ASSIGNMENTS.agc | 0 | unported |
-| EXECUTIVE.agc | 25 | unported |
-| EXTENDED_VERBS.agc | 97 | unported |
-| FINDCDUW_-_GUIDAP_INTERFACE.agc | 16 | unported |
+| EXECUTIVE.agc | 33 | unported |
+| EXTENDED_VERBS.agc | 101 | unported |
+| FINDCDUW_-_GUIDAP_INTERFACE.agc | 17 | unported |
 | FIXED-FIXED_CONSTANT_POOL.agc | 0 | unported |
 | FLAGWORD_ASSIGNMENTS.agc | 0 | unported |
-| FRESH_START_AND_RESTART.agc | 57 | unported |
+| FRESH_START_AND_RESTART.agc | 61 | unported |
 | GIMBAL_LOCK_AVOIDANCE.agc | 0 | unported |
 | GROUND_TRACKING_DETERMINATION_PROGRAM_-_P21.agc | 4 | unported |
 | IMU_COMPENSATION_PACKAGE.agc | 17 | unported |
-| IMU_MODE_SWITCHING_ROUTINES.agc | 65 | partial (1 verified) |
-| IMU_PERFORMANCE_TESTS_2.agc | 30 | unported |
-| IMU_PERFORMANCE_TESTS_4.agc | 9 | unported |
+| IMU_MODE_SWITCHING_ROUTINES.agc | 71 | partial (1 verified) |
+| IMU_PERFORMANCE_TESTS_2.agc | 31 | unported |
+| IMU_PERFORMANCE_TESTS_4.agc | 10 | unported |
 | INFLIGHT_ALIGNMENT_ROUTINES.agc | 2 | unported |
 | INPUT_OUTPUT_CHANNEL_BIT_DESCRIPTIONS.agc | 0 | unported |
 | INTEGRATION_INITIALIZATION.agc | 22 | unported |
@@ -186,45 +233,45 @@ never patched in ragc-core.
 | INTERPRETER.agc | 240 | unported |
 | INTERPRETIVE_CONSTANTS.agc | 0 | unported |
 | INTERRUPT_LEAD_INS.agc | 0 | unported |
-| KALCMANU_STEERING.agc | 13 | unported |
+| KALCMANU_STEERING.agc | 15 | unported |
 | KALMAN_FILTER.agc | 5 | unported |
 | KEYRUPT,_UPRUPT.agc | 9 | partial (7 verified) |
 | LANDING_ANALOG_DISPLAYS.agc | 28 | unported |
 | LATITUDE_LONGITUDE_SUBROUTINES.agc | 4 | unported |
 | LEM_GEOMETRY.agc | 2 | unported |
 | LUNAR_AND_SOLAR_EPHEMERIDES_SUBROUTINES.agc | 0 | unported |
-| LUNAR_LANDING_GUIDANCE_EQUATIONS.agc | 74 | unported |
+| LUNAR_LANDING_GUIDANCE_EQUATIONS.agc | 76 | unported |
 | MAIN.agc | 0 | unported |
 | MEASUREMENT_INCORPORATION.agc | 12 | unported |
 | ORBITAL_INTEGRATION.agc | 16 | unported |
 | P-AXIS_RCS_AUTOPILOT.agc | 45 | unported |
 | P12.agc | 2 | unported |
-| P20-P25.agc | 231 | unported |
+| P20-P25.agc | 236 | unported |
 | P30,P37.agc | 4 | unported |
 | P32-P35,_P72-P75.agc | 21 | unported |
 | P34-P35,_P74-P75.agc | 39 | unported |
-| P40-P47.agc | 54 | unported |
-| P51-P53.agc | 99 | unported |
+| P40-P47.agc | 56 | unported |
+| P51-P53.agc | 100 | unported |
 | P70-P71.agc | 22 | unported |
 | P76.agc | 4 | unported |
-| PHASE_TABLE_MAINTENANCE.agc | 14 | unported |
-| PINBALL_GAME__BUTTONS_AND_LIGHTS.agc | 275 | partial (4 verified) |
+| PHASE_TABLE_MAINTENANCE.agc | 18 | unported |
+| PINBALL_GAME__BUTTONS_AND_LIGHTS.agc | 277 | partial (4 verified) |
 | PINBALL_NOUN_TABLES.agc | 6 | unported |
 | PLANETARY_INERTIAL_ORIENTATION.agc | 2 | unported |
-| POWERED_FLIGHT_SUBROUTINES.agc | 16 | unported |
-| Q,R-AXES_RCS_AUTOPILOT.agc | 49 | partial (1 verified) |
+| POWERED_FLIGHT_SUBROUTINES.agc | 17 | unported |
+| Q,R-AXES_RCS_AUTOPILOT.agc | 50 | partial (1 verified) |
 | R30.agc | 20 | unported |
 | R31.agc | 14 | unported |
 | R60,R62.agc | 26 | unported |
 | R63.agc | 4 | unported |
-| RADAR_LEADIN_ROUTINES.agc | 3 | unported |
+| RADAR_LEADIN_ROUTINES.agc | 4 | unported |
 | RCS_FAILURE_MONITOR.agc | 3 | unported |
 | RESTARTS_ROUTINE.agc | 18 | unported |
 | RESTART_TABLES.agc | 1 | unported |
 | RTB_OP_CODES.agc | 16 | unported |
 | S-BAND_ANTENNA_FOR_LM.agc | 5 | unported |
-| SERVICER.agc | 95 | unported |
-| SERVICE_ROUTINES.agc | 10 | unported |
+| SERVICER.agc | 98 | partial (13 verified) |
+| SERVICE_ROUTINES.agc | 14 | unported |
 | SINGLE_PRECISION_SUBROUTINES.agc | 4 | partial (5 verified) |
 | SPS_BACK-UP_RCS_CONTROL.agc | 12 | partial (1 verified) |
 | SYSTEM_TEST_STANDARD_LEAD_INS.agc | 4 | unported |
@@ -236,17 +283,17 @@ never patched in ragc-core.
 | TIME_OF_FREE_FALL.agc | 5 | unported |
 | TJET_LAW.agc | 28 | unported |
 | TRIM_GIMBAL_CONTROL_SYSTEM.agc | 41 | unported |
-| UPDATE_PROGRAM.agc | 21 | unported |
-| WAITLIST.agc | 25 | unported |
-| **total** | **2495** | |
+| UPDATE_PROGRAM.agc | 22 | unported |
+| WAITLIST.agc | 27 | unported |
+| **total** | **2574** | |
 
 ## Per-module rollup — Comanche 055
 
 | Module | Routine entries | Status |
 |---|---|---|
-| AGC_BLOCK_TWO_SELF-CHECK.agc | 40 | unported |
-| ALARM_AND_ABORT.agc | 10 | unported |
-| ANGLFIND.agc | 2 | unported |
+| AGC_BLOCK_TWO_SELF-CHECK.agc | 42 | unported |
+| ALARM_AND_ABORT.agc | 17 | unported |
+| ANGLFIND.agc | 5 | unported |
 | ASSEMBLY_AND_OPERATION_INFORMATION.agc | 0 | unported |
 | AUTOMATIC_MANEUVERS.agc | 27 | unported |
 | CM_BODY_ATTITUDE.agc | 9 | unported |
@@ -254,20 +301,20 @@ never patched in ragc-core.
 | CONIC_SUBROUTINES.agc | 7 | unported |
 | CONTRACT_AND_APPROVALS.agc | 0 | unported |
 | CSM_GEOMETRY.agc | 4 | unported |
-| DISPLAY_INTERFACE_ROUTINES.agc | 112 | unported |
+| DISPLAY_INTERFACE_ROUTINES.agc | 116 | unported |
 | DOWN-TELEMETRY_PROGRAM.agc | 23 | unported |
 | DOWNLINK_LISTS.agc | 0 | unported |
 | ENTRY_LEXICON.agc | 0 | unported |
 | ERASABLE_ASSIGNMENTS.agc | 0 | unported |
-| EXECUTIVE.agc | 25 | unported |
-| EXTENDED_VERBS.agc | 83 | unported |
+| EXECUTIVE.agc | 33 | unported |
+| EXTENDED_VERBS.agc | 85 | unported |
 | FIXED-FIXED_CONSTANT_POOL.agc | 0 | unported |
-| FRESH_START_AND_RESTART.agc | 55 | unported |
+| FRESH_START_AND_RESTART.agc | 60 | unported |
 | GIMBAL_LOCK_AVOIDANCE.agc | 0 | unported |
 | GROUND_TRACKING_DETERMINATION_PROGRAM_-_P21.agc | 4 | unported |
-| IMU_CALIBRATION_AND_ALIGNMENT.agc | 78 | unported |
+| IMU_CALIBRATION_AND_ALIGNMENT.agc | 81 | unported |
 | IMU_COMPENSATION_PACKAGE.agc | 15 | unported |
-| IMU_MODE_SWITCHING_ROUTINES.agc | 65 | unported |
+| IMU_MODE_SWITCHING_ROUTINES.agc | 71 | unported |
 | INFLIGHT_ALIGNMENT_ROUTINES.agc | 2 | unported |
 | INTEGRATION_INITIALIZATION.agc | 29 | unported |
 | INTER-BANK_COMMUNICATION.agc | 14 | unported |
@@ -275,7 +322,7 @@ never patched in ragc-core.
 | INTERPRETIVE_CONSTANTS.agc | 0 | unported |
 | INTERRUPT_LEAD_INS.agc | 1 | unported |
 | JET_SELECTION_LOGIC.agc | 58 | unported |
-| KALCMANU_STEERING.agc | 19 | unported |
+| KALCMANU_STEERING.agc | 20 | unported |
 | KEYRUPT,_UPRUPT.agc | 9 | unported |
 | LATITUDE_LONGITUDE_SUBROUTINES.agc | 4 | unported |
 | LUNAR_AND_SOLAR_EPHEMERIDES_SUBROUTINES.agc | 0 | unported |
@@ -284,37 +331,37 @@ never patched in ragc-core.
 | MEASUREMENT_INCORPORATION.agc | 12 | unported |
 | MYSUBS.agc | 4 | unported |
 | ORBITAL_INTEGRATION.agc | 16 | unported |
-| P11.agc | 25 | unported |
+| P11.agc | 27 | unported |
 | P20-P25.agc | 154 | unported |
 | P30,P37.agc | 17 | unported |
 | P32-P33,_P72-P73.agc | 16 | unported |
 | P34-P35,_P74-P75.agc | 48 | unported |
 | P37,P70.agc | 30 | unported |
-| P40-P47.agc | 116 | unported |
-| P51-P53.agc | 86 | unported |
+| P40-P47.agc | 119 | unported |
+| P51-P53.agc | 87 | unported |
 | P61-P67.agc | 27 | unported |
 | P76.agc | 5 | unported |
-| PHASE_TABLE_MAINTENANCE.agc | 13 | unported |
-| PINBALL_GAME__BUTTONS_AND_LIGHTS.agc | 267 | unported |
+| PHASE_TABLE_MAINTENANCE.agc | 16 | unported |
+| PINBALL_GAME__BUTTONS_AND_LIGHTS.agc | 268 | unported |
 | PINBALL_NOUN_TABLES.agc | 6 | unported |
 | PLANETARY_INERTIAL_ORIENTATION.agc | 2 | unported |
-| POWERED_FLIGHT_SUBROUTINES.agc | 14 | unported |
+| POWERED_FLIGHT_SUBROUTINES.agc | 15 | unported |
 | R30.agc | 23 | unported |
 | R31.agc | 10 | unported |
 | R60,R62.agc | 20 | unported |
 | RCS-CSM_DAP_EXECUTIVE_PROGRAMS.agc | 1 | unported |
 | RCS-CSM_DIGITAL_AUTOPILOT.agc | 44 | unported |
-| REENTRY_CONTROL.agc | 17 | unported |
+| REENTRY_CONTROL.agc | 18 | unported |
 | RESTARTS_ROUTINE.agc | 18 | unported |
-| RESTART_TABLES.agc | 1 | unported |
-| RTB_OP_CODES.agc | 20 | unported |
+| RESTART_TABLES.agc | 2 | unported |
+| RTB_OP_CODES.agc | 21 | unported |
 | S-BAND_ANTENNA_FOR_CM.agc | 3 | unported |
 | SERVICER207.agc | 24 | unported |
-| SERVICE_ROUTINES.agc | 11 | unported |
+| SERVICE_ROUTINES.agc | 15 | unported |
 | SINGLE_PRECISION_SUBROUTINES.agc | 4 | unported |
 | STABLE_ORBIT_-_P38-P39.agc | 13 | unported |
 | STAR_TABLES.agc | 0 | unported |
-| SXTMARK.agc | 24 | unported |
+| SXTMARK.agc | 26 | unported |
 | SYSTEM_TEST_STANDARD_LEAD_INS.agc | 7 | unported |
 | T4RUPT_PROGRAM.agc | 80 | unported |
 | TAGS_FOR_RELATIVE_SETLOC_AND_BLANK_BANK_CARDS.agc | 0 | unported |
@@ -322,11 +369,11 @@ never patched in ragc-core.
 | TPI_SEARCH.agc | 7 | unported |
 | TVCDAPS.agc | 23 | unported |
 | TVCEXECUTIVE.agc | 8 | unported |
-| TVCINITIALIZE.agc | 10 | unported |
+| TVCINITIALIZE.agc | 11 | unported |
 | TVCMASSPROP.agc | 7 | unported |
 | TVCRESTARTS.agc | 9 | unported |
 | TVCROLLDAP.agc | 34 | unported |
-| TVCSTROKETEST.agc | 5 | unported |
-| UPDATE_PROGRAM.agc | 24 | unported |
-| WAITLIST.agc | 23 | unported |
-| **total** | **2330** | |
+| TVCSTROKETEST.agc | 6 | unported |
+| UPDATE_PROGRAM.agc | 25 | unported |
+| WAITLIST.agc | 25 | unported |
+| **total** | **2396** | |

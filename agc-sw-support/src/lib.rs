@@ -4398,3 +4398,493 @@ pub fn longrtrn(l_in: u16, tsokov: u16, le: [u16; 2], c6: u16, next_ir: u16) -> 
         steps: 3,
     }
 }
+
+// --- EXTENDED_VERBS.agc (SUPERBANK bank 0o43: write_io ch7 0o100 unshifted
+//     + FBANK cell 0o4 := 0o33<<10, so window fetch reads row 35) ------------
+
+/// Result of the EXTENDED VERB guard/helper legs: final raw A, parked Q, the
+/// PC ragc would fetch next (after a TC/TCF/BZF the `z` cell is a live read —
+/// several targets sit outside ragc's memory map and read back as 0), and
+/// executed instruction steps.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct VerbLegOut {
+    pub a: u16,
+    pub q: u16,
+    pub z: u16,
+    pub steps: u8,
+}
+
+/// `CHKPOOH` @b43:0o2121: `CA MODREG / EXTEND / BZF TCQ / TC ALM/END` —
+/// refuse the extended verb unless MODE is registered. ragc `bzf` jumps on
+/// raw A == 0 **or** -0 (0xFFFF), and the TCQ target cell 0o6745 lies beyond
+/// ragc's memory map, so the next fetch reads 0. The data word `OCT 24100`
+/// at 0o2125 doubles as OC24100 for `TESTXACT`'s MASK (live cell read).
+#[must_use]
+pub fn chkpooh(modreg: u16, q_in: u16) -> VerbLegOut {
+    let a = ca_cell(modreg);
+    if a == 0 || a == 0xFFFF {
+        VerbLegOut {
+            a,
+            q: q_in,
+            z: 0o6745,
+            steps: 3,
+        }
+    } else {
+        VerbLegOut {
+            a,
+            q: 0o2125,
+            z: 0o2116,
+            steps: 4,
+        }
+    }
+}
+
+/// `CKMODCAD` @b43:0o2436 (word-identical to Comanche055): `CA MODECADR /
+/// EXTEND / BZF TCQ / TC ALM/END`. Same ragc -0 BZF arm as [`chkpooh`].
+#[must_use]
+pub fn ckmodcad(modecadr: u16, q_in: u16) -> VerbLegOut {
+    let a = ca_cell(modecadr);
+    if a == 0 || a == 0xFFFF {
+        VerbLegOut {
+            a,
+            q: q_in,
+            z: 0o6745,
+            steps: 3,
+        }
+    } else {
+        VerbLegOut {
+            a,
+            q: 0o2442,
+            z: 0o2116,
+            steps: 4,
+        }
+    }
+}
+
+/// `OP/INERT` @b43:0o2203: `CS OCT24 / AD NOUNREG / EXTEND / BZF TCQ /
+/// AD RRIMUDIF / EXTEND / BZF Q+1 / TC ALM/END`. Luminary restructured this
+/// from Comanche's `INCR Q / AD OPIMDIFF` shape. ragc quirk: OCT24 lives at
+/// code cell 0o6007, *beyond* ragc's fixed-window end (0o5777), so the CS
+/// operand reads 0 and A starts at 0o177777 whatever the seed. RRIMUDIF
+/// (0o2213, DEC -52) is a window cell read through the fbank 0o33 superbunk.
+#[must_use]
+pub fn op_inert(oct24: u16, nounreg: u16, rrimudif: u16, q_in: u16) -> VerbLegOut {
+    let a = s16a(cs_cell(oct24), rd15(nounreg));
+    if a == 0 || a == 0xFFFF {
+        return VerbLegOut {
+            a,
+            q: q_in,
+            z: 0o6745,
+            steps: 4,
+        };
+    }
+    let a = s16a(a, rd15(rrimudif));
+    if a == 0 || a == 0xFFFF {
+        return VerbLegOut {
+            a,
+            q: q_in,
+            z: 0o6742,
+            steps: 7,
+        };
+    }
+    VerbLegOut {
+        a,
+        q: 0o2213,
+        z: 0o2116,
+        steps: 8,
+    }
+}
+
+/// Result of [`testxact`]: legs terminate at a TC word, `z` = next fetch.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct TestxactOut {
+    pub a: u16,
+    pub q: u16,
+    pub z: u16,
+    /// C(0o155) after the leg (the 0o155 seed passes through on legs that
+    /// miss the TS; the store itself is always `wr15(a)`).
+    pub cell155: u16,
+    /// C(0o1043) after the leg: the `TS EXTVBACT` store (TS E word 55043
+    /// lands on 0o1043 through ragc's 0o1777 RAM-k mask); seed passes
+    /// through on legs that never reach 0o2105.
+    pub extvbact: u16,
+    pub steps: u8,
+}
+
+/// `TESTXACT` @b43:0o2076, `SETXTACT` @0o2105 (`entry = 5`, A from caller)
+/// and the `CCS NEWJOB` tail @0o2113 (`entry = 0o15`):
+/// `CCS EXTVBACT / TC ALM/END / CA FLAGWRD4 / MASK OC24100 / CCS A /
+/// TC ALM/END / CAF OCT25 / TS EXTVBACT / CA Q / TS MPAC+1 / CS TWO /
+/// TC NVSUB` (+ tail `CCS NEWJOB / TC CHANG1 / TC MPAC+1`).
+/// ragc notes: all CCS skips are own+1+skip, including the -0 -> own+4
+/// re-test arms; `TS EXTVBACT` is a TS **E**-variant word (55043) and ragc
+/// masks store operands with `DATA_MASK_RAM` (0o1777), so it stores to the
+/// live RAM cell 0o1043 (the very cell the head CCS reads). `TS MPAC+1`
+/// (0o155), both stores, clamps and overflow skips are modeled. Cell 0o67
+/// (NEWJOB) CCS reads through the normal RAM path (the real-hardware
+/// nightwatch counter bump has no ragc cell effect).
+#[must_use]
+#[allow(clippy::too_many_arguments)]
+pub fn testxact(
+    a_in: u16,
+    q_in: u16,
+    extvbact: u16,
+    flagwrd4: u16,
+    oc24100: u16,
+    oct25: u16,
+    two: u16,
+    newjob: u16,
+    c155: u16,
+    entry: u8,
+) -> TestxactOut {
+    let mut a = a_in;
+    let mut cell155 = c155;
+    let mut extvbact_cell = extvbact; // C(0o1043), seed passes through
+    let mut steps: u8 = 0;
+    let mut pc: u16 = match entry {
+        0 => {
+            let (na, sk) = ccs4(rd15(extvbact));
+            a = na;
+            steps = 1;
+            0o2077 + u16::from(sk)
+        }
+        5 => 0o2105,
+        _ => 0o2113,
+    };
+    loop {
+        match pc {
+            0o2077 => {
+                return TestxactOut {
+                    a,
+                    q: 0o2100,
+                    z: 0o2116,
+                    cell155,
+                    extvbact: extvbact_cell,
+                    steps: steps + 1,
+                }
+            }
+            0o2100 => {
+                a = ca_cell(flagwrd4);
+                steps += 1;
+                pc = 0o2101;
+            }
+            0o2101 => {
+                a = mask_mem(a, oc24100);
+                steps += 1;
+                pc = 0o2102;
+            }
+            0o2102 => {
+                let (na, sk) = ccs4(a);
+                a = na;
+                steps += 1;
+                pc = 0o2103 + u16::from(sk);
+            }
+            0o2103 => {
+                return TestxactOut {
+                    a,
+                    q: 0o2104,
+                    z: 0o2116,
+                    cell155,
+                    extvbact: extvbact_cell,
+                    steps: steps + 1,
+                }
+            }
+            0o2104 => {
+                a = ca_cell(oct25);
+                steps += 1;
+                pc = 0o2105;
+            }
+            0o2105 => {
+                // TS EXTVBACT: word 55043 is the TS **E** variant; ragc
+                // masks `ts` operands with DATA_MASK_RAM (0o1777), so
+                // 0o5043 lands on cell 0o1043 — the *same* live RAM cell the
+                // head CCS read. Store always lands; clamp arms rewrite A.
+                let (na, st, sk) = ts_cell(a);
+                a = na;
+                extvbact_cell = st;
+                steps += 1;
+                pc = 0o2106 + u16::from(u8::from(sk));
+            }
+            0o2106 => {
+                a = q_in; // CA Q (raw 16-bit register read)
+                steps += 1;
+                pc = 0o2107;
+            }
+            0o2107 => {
+                let (na, st, sk) = ts_cell(a);
+                a = na;
+                cell155 = st;
+                steps += 1;
+                pc = 0o2110 + u16::from(u8::from(sk));
+            }
+            0o2110 => {
+                a = cs_cell(two);
+                steps += 1;
+                pc = 0o2111;
+            }
+            0o2111 => {
+                return TestxactOut {
+                    a,
+                    q: 0o2112,
+                    z: 0o4154,
+                    cell155,
+                    extvbact: extvbact_cell,
+                    steps: steps + 1,
+                }
+            }
+            0o2112 => {
+                return TestxactOut {
+                    a,
+                    q: 0o2113,
+                    z: 0o2113,
+                    cell155,
+                    extvbact: extvbact_cell,
+                    steps: steps + 1,
+                }
+            }
+            0o2113 => {
+                let (na, sk) = ccs4(rd15(newjob));
+                a = na;
+                steps += 1;
+                pc = 0o2114 + u16::from(sk);
+            }
+            0o2114 => {
+                // TC CHANG1 (word 05122: fixed-bank cell, full 12-bit data).
+                return TestxactOut {
+                    a,
+                    q: 0o2115,
+                    z: 0o5122,
+                    cell155,
+                    extvbact: extvbact_cell,
+                    steps: steps + 1,
+                }
+            }
+            0o2115 => {
+                return TestxactOut {
+                    a,
+                    q: 0o2116,
+                    z: 0o155,
+                    cell155,
+                    extvbact: extvbact_cell,
+                    steps: steps + 1,
+                }
+            }
+            // CCS NEWJOB negative / -0 arms land mid ALM/END (0o2116) or
+            // GOPIN (0o2117): boundary, word not executed here.
+            z => {
+                return TestxactOut {
+                    a,
+                    q: q_in,
+                    z,
+                    cell155,
+                    extvbact: extvbact_cell,
+                    steps,
+                }
+            }
+        }
+    }
+}
+
+/// `RDRUSECK` @b43:0o2700 (new in Luminary, no Comanche055 counterpart):
+/// DSKY-redundancy guards on FLAGWRD3/5/7/11 masked against the pool words
+/// NR29FBIT/R77FLBIT 0o4741, V37FLBIT 0o4746, LRBYBIT 0o4735. All CCS skips
+/// are own+1+skip. The `TCF CHECKRR` word 12720 is plain op1-TCF (no EXTEND
+/// arms it). The `BZF ALM/END` word is 12116 — EXTEND-armed, so ragc decodes
+/// it as BZF with 12-bit target 0o2116 (the ALM/END cell itself); a
+/// non-jump falls through to the CHECKRR head 0o2720 (leg stops there, the
+/// CHECKRR root models the body).
+#[must_use]
+#[allow(clippy::too_many_arguments)]
+pub fn rdruseck(
+    q_in: u16,
+    f3: u16,
+    f5: u16,
+    f7: u16,
+    f11: u16,
+    nr29: u16,
+    r77: u16,
+    v37: u16,
+    lrby: u16,
+) -> VerbLegOut {
+    let mut a = cs_cell(f3);
+    let mut steps: u8 = 1;
+    a = mask_mem(a, nr29);
+    steps += 1;
+    let (na, sk) = ccs4(a);
+    a = na;
+    steps += 1;
+    let mut pc = 0o2703 + u16::from(sk);
+    loop {
+        match pc {
+            0o2703 => {
+                return VerbLegOut {
+                    a,
+                    q: 0o2704,
+                    z: 0o2116,
+                    steps: steps + 1,
+                }
+            }
+            0o2704 => {
+                a = ca_cell(f5);
+                steps += 1;
+                pc = 0o2705;
+            }
+            0o2705 => {
+                a = mask_mem(a, r77);
+                steps += 1;
+                pc = 0o2706;
+            }
+            0o2706 => {
+                let (na, sk2) = ccs4(a);
+                a = na;
+                steps += 1;
+                pc = 0o2707 + u16::from(sk2);
+            }
+            0o2707 => {
+                return VerbLegOut {
+                    a,
+                    q: 0o2710,
+                    z: 0o2116,
+                    steps: steps + 1,
+                }
+            }
+            0o2710 => {
+                a = cs_cell(f7);
+                steps += 1;
+                pc = 0o2711;
+            }
+            0o2711 => {
+                a = mask_mem(a, v37);
+                steps += 1;
+                pc = 0o2712;
+            }
+            0o2712 => {
+                let (na, sk3) = ccs4(a);
+                a = na;
+                steps += 1;
+                pc = 0o2713 + u16::from(sk3);
+            }
+            0o2713 => {
+                // TCF CHECKRR parks no Q; z = 0o2720 is the live CHECKRR
+                // head word.
+                return VerbLegOut {
+                    a,
+                    q: q_in,
+                    z: 0o2720,
+                    steps: steps + 1,
+                };
+            }
+            0o2714 => {
+                a = ca_cell(f11);
+                steps += 1;
+                pc = 0o2715;
+            }
+            0o2715 => {
+                a = mask_mem(a, lrby);
+                steps += 1;
+                pc = 0o2716;
+            }
+            0o2716 => {
+                steps += 1; // EXTEND
+                pc = 0o2717;
+            }
+            0o2717 => {
+                steps += 1; // BZF ALM/END (word 12116, target cell 0o2116)
+                return if a == 0 || a == 0xFFFF {
+                    VerbLegOut {
+                        a,
+                        q: q_in,
+                        z: 0o2116,
+                        steps,
+                    }
+                } else {
+                    // Non-jump: fall through and run the CHECKRR body.
+                    VerbLegOut {
+                        a,
+                        q: q_in,
+                        z: 0o2720,
+                        steps,
+                    }
+                };
+            }
+            z => {
+                return VerbLegOut {
+                    a,
+                    q: q_in,
+                    z,
+                    steps,
+                }
+            }
+        }
+    }
+}
+
+/// `CHECKRR` @b43:0o2720: `CS FLAGWRD1 / MASK TRACKBIT / CCS A / TC Q /
+/// TC ALM/END`. The TC Q word's 12-bit data is 0o2 — Z lands on code cell
+/// 0o2 and parks Q on 0o2724. Negative / -0 CCS arms skip past the body into
+/// the VB64 root (`TC TESTXACT` @0o2725 / `CAF PRIO4` @0o2726): boundary
+/// stops, words not executed.
+#[must_use]
+pub fn checkrr(q_in: u16, f1: u16, trackbit: u16) -> VerbLegOut {
+    let mut a = cs_cell(f1);
+    let mut steps: u8 = 1;
+    a = mask_mem(a, trackbit);
+    steps += 1;
+    let (a, sk) = ccs4(a);
+    steps += 1;
+    match sk {
+        0 => VerbLegOut {
+            a,
+            q: 0o2724,
+            z: 0o0002,
+            steps: steps + 1,
+        },
+        1 => VerbLegOut {
+            a,
+            q: 0o2725,
+            z: 0o2116,
+            steps: steps + 1,
+        },
+        2 => VerbLegOut {
+            a,
+            q: q_in,
+            z: 0o2725,
+            steps,
+        },
+        _ => VerbLegOut {
+            a,
+            q: q_in,
+            z: 0o2726,
+            steps,
+        },
+    }
+}
+
+/// `ALM/END` @b43:0o2116 (= `TERMEXTV` = `ENDEXTVB` EQUALS aliases):
+/// `TC FALTON` — word 04364: Z := 0o4364 is a *fixed-window* cell
+/// (FBANK-visible, live read 0o34745), Q parks on the GOPIN word 0o2117.
+/// One step; the FALTON body is bank-0 window code handled elsewhere.
+#[must_use]
+pub fn almend(a_in: u16, q_in: u16) -> VerbLegOut {
+    let _ = q_in;
+    VerbLegOut {
+        a: a_in,
+        q: 0o2117,
+        z: 0o4364,
+        steps: 1,
+    }
+}
+
+/// `GOPIN` @b43:0o2117: `TC POSTJUMP` — word 04635, Z := 0o4635 (the real
+/// fixed-visible POSTJUMP head, live read 0o56002), Q parks on 0o2120
+/// (`OCT 21051` word). One step.
+#[must_use]
+pub fn gopin(a_in: u16, q_in: u16) -> VerbLegOut {
+    let _ = q_in;
+    VerbLegOut {
+        a: a_in,
+        q: 0o2120,
+        z: 0o4635,
+        steps: 1,
+    }
+}

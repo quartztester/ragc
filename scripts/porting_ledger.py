@@ -159,6 +159,20 @@ PORTED = {
     "MUCHTIME": "WAITLIST.agc",
     "LONGRTRN": "WAITLIST.agc",
     "LVWTLIST": "WAITLIST.agc",
+    # EXTENDED_VERBS batch (verbs_differential.rs): superbunk bank-43 DSKY
+    # guard machine. GOEXTVB/VERB69/VERB85/VERB96/VERB67/V16N56 fan-in is
+    # SUBSUMED (entered only through the instruction-decode INDEX MPAC +
+    # TC-word folding, same corner as the INTERPRETER batch). RRZEROK/
+    # IMUZEROK/RWAITK chain behind that subsumed dispatch — DEFER with it.
+    "TESTXACT": "EXTENDED_VERBS.agc",
+    "SETXTACT": "EXTENDED_VERBS.agc",
+    "CHKPOOH": "EXTENDED_VERBS.agc",
+    "CKMODCAD": "EXTENDED_VERBS.agc",
+    "OP/INERT": "EXTENDED_VERBS.agc",
+    "RDRUSECK": "EXTENDED_VERBS.agc",
+    "CHECKRR": "EXTENDED_VERBS.agc",
+    "ALM/END": "EXTENDED_VERBS.agc",
+    "GOPIN": "EXTENDED_VERBS.agc",
 }
 
 # Port fn / differential-test names that don't follow the label verbatim
@@ -174,6 +188,8 @@ FN_OVERRIDES = {
     "PUSHUP": "interp_pushup",
     "DOSTORE": "interp_dostore",
     "STORE": "interp_store",
+    "OP/INERT": "op_inert",
+    "ALM/END": "almend",
 }
 LABEL_TEST = {
     "OKTOENT": "oktoent_termate_proceed_ports_match_rom",
@@ -230,6 +246,15 @@ LABEL_TEST = {
     "LASTTIME": "lasttime_muchtime_longrtrn_ports_match_rom",
     "MUCHTIME": "lasttime_muchtime_longrtrn_ports_match_rom",
     "LONGRTRN": "lasttime_muchtime_longrtrn_ports_match_rom",
+    # EXTENDED_VERBS batch: shared #[test]s.
+    "SETXTACT": "testxact_port_matches_rom",
+    "CHKPOOH": "chkpooh_ckmodcad_match_rom",
+    "CKMODCAD": "chkpooh_ckmodcad_match_rom",
+    "OP/INERT": "op_inert_matches_rom",
+    "RDRUSECK": "rdruseck_matches_rom",
+    "CHECKRR": "checkrr_matches_rom",
+    "ALM/END": "almend_gopin_match_rom",
+    "GOPIN": "almend_gopin_match_rom",
 }
 # REPIP4 additionally has t_repip4_clampchain (skip-threaded TS chain).
 
@@ -242,6 +267,7 @@ DIFF_FILE_BY_MODULE = {
     "WAITLIST.agc": "executive_differential.rs",
     "EXECUTIVE.agc": "executive_differential.rs",
     "INTERPRETER.agc": "interpreter_differential.rs",
+    "EXTENDED_VERBS.agc": "verbs_differential.rs",
 }
 DEFAULT_DIFF_FILE = "small_roots_differential.rs"
 
@@ -284,6 +310,10 @@ SHARED_VERBATIM = {
     "DIRADRES", "PUSHUP", "DOSTORE", "STORE",
 }
 SHARED_ALIAS_ONLY = {"KEYCOM", "UPOK", "TMFAIL2", "CLEARMRK"}
+# EXTENDED_VERBS batch: CKMODCAD verbatim; OP/INERT restructured vs Comanche
+# (INCR Q / AD OPIMDIFF shape); TESTXACT CAF OCT25 vs OCT24; RDRUSECK and
+# CHECKRR are Luminary-only (no Comanche section).
+SHARED_VERBATIM.update({"CKMODCAD", "GOPIN"})
 
 DETAIL_MODULES = [
     "SERVICER.agc",
@@ -392,7 +422,15 @@ def main():
     print("`AD` — XCHTOEND/XCHNYLOC mirror that arm as reference. Found while")
     print("wiring the harnesses: ragc `get_kaddr_ram`")
     print("masks stores to 11 bits and `tc` jumps to the *operand* —")
-    print("candidate ragc-core issues, ports mirror ragc as reference.")
+    print("candidate ragc-core issues, ports mirror ragc as reference. From")
+    print("the EXTENDED_VERBS batch: `TS` E-variant words (55043) still")
+    print("store through the 11-bit RAM mask, landing `TS EXTVBACT` on cell")
+    print("0o1043; `BZF` target is the raw data12, so `BZF ALM/END` (12116)")
+    print("jumps to the ALM/END *cell* 0o2116 while the same opcode-1 word")
+    print("without a preceding EXTEND decodes as TCF; `BZF` also jumps on")
+    print("-0; `TC Q` (word 00002) refetches its instruction from cell 0o2")
+    print("== REG_Q, so ir momentarily holds the *old* Q; ragc `ccs` counts")
+    print("sign-magnitude (0o100000.. never a ones-complement negative).")
     print()
     print("From the SINGLE_PRECISION_SUBROUTINES batch: ragc's `ts`")
     print("overflow clamp+skip arms (real AGC `TS` neither clamps nor")

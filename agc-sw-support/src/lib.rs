@@ -8047,7 +8047,7 @@ pub fn lastposy(latvel: u16, maxvbits: u16) -> (u16, u16, u8) {
 /// = 0 and `a & 0xC000 == 0` — no skip arm, no vector. Returns (A, stored
 /// NEGUQ word, Z).
 #[must_use]
-pub fn tgonown(zero_pool: u16) -> (u16, u16, u16) {
+pub fn tgoffnow(zero_pool: u16) -> (u16, u16, u16) {
     let a = ca_cell(zero_pool);
     let (a2, stored, _skip) = ts_cell(a); // skip structurally unreachable
     (a2, stored, 0o03426)

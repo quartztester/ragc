@@ -10,12 +10,16 @@
 
 /// Re-export of the shared ported routines.
 pub use agc_sw_support::{
-    arg90, blanket, clearmrk, cluplock, copytogo, copypacs, keycom, keyrupt1, polley, purrs4, s15_idx,
-    skipadd, spcos, spt, spt_tail, spsin, tmfail2, upok, uprupt, uptest, witchone, xchtoend,
-    xchnyloc, Arg90Out, BlanketOut, ClearmrkOut, CluplockOut, CopytogoOut, CopypacsOut, KeycomOut,
-    Keyrupt1Out, KilmononOut, LastchgOut, LodsamptOut, MakecadrOut, MarktypeOut, NoullageOut,
-    OnullageOut, PolleyOut, Purrs4Out, SetebankOut, SetncadrOut, SkipaddOut, SptOut,
-    Tmfail2Out, UpokOut, UpruptOut, UptestOut, WitchoneOut, XchtoendOut,
+    arg90, blanket, clearmrk, cluplock, copytogo, copypacs, endout, goanidle, immedret, isitn00,
+    isitprio, keycom, keyrupt1, linuschr, loaditis, markover, markret, marsleep, nv50dsp, nvdsp1,
+    oktoent, perfchek, polley, proceed, purrs4, rest, s15_idx, skipadd, spcos, spt, spt_tail,
+    spsin, stor2nd, termate, timechek, tmfail2, unsetr1, upok, uprupt, uptest, v50paste,
+    witchone, xchtoend, xchnyloc,
+    Arg90Out, BlanketOut, ClearmrkOut, CluplockOut, CopytogoOut, CopypacsOut, EndoutOut,
+    GoanidleOut, Isitn00Out, KeycomOut, Keyrupt1Out, KilmononOut, LastchgOut, LinuschrOut,
+    LodsamptOut, MakecadrOut, MarkoverOut, MarkretOut, MarktypeOut, NoullageOut, NormretOut,
+    OnullageOut, PolleyOut, Purrs4Out, SetebankOut, SetncadrOut, SkipaddOut, SptOut, Stor2ndOut,
+    TimechekOut, Tmfail2Out, Unsetr1Out, UpokOut, UpruptOut, UptestOut, WitchoneOut, XchtoendOut,
     ZaptjOut, ZeroicduOut,
 };
 
@@ -221,4 +225,96 @@ pub mod addr {
     pub const C52_CELL: usize = 0o5005;
     pub const C32_CELL: usize = 0o7742;
     pub const C12_CELL: usize = 0o7722;
+
+    // --- DISPLAY_INTERFACE_ROUTINES.agc, second wave (branch sw-5-display).
+    // Window 0o10 entries pinned from the decoded bank-10 rope
+    // (scripts/dump_bank.py); fixed-visible pool/data cells read live off
+    // the bank-2 fixed map. Tests: tests/display_differential.rs.
+
+    // Label entries (window 0o10).
+    /// `NVDSP1` @0o3120: [64753,44155].
+    pub const NVDSP1: u16 = 0o3120;
+    /// `NV50DSP` @0o3121: [44155].
+    pub const NV50DSP: u16 = 0o3121;
+    /// `PERFCHEK` @0o3136: [34747,70160,10000,13164].
+    pub const PERFCHEK: u16 = 0o3136;
+    /// `GOANIDLE` @0o3142: [34750,70160,10000,13261,40160,74746,10000,
+    /// 13156,50164,30372,54157,13354].
+    pub const GOANIDLE: u16 = 0o3142;
+    /// `ISITN00` @0o3156: [50164,30367,76077,00006,13261,15155].
+    pub const ISITN00: u16 = 0o3156;
+    /// `1STOR2ND` @0o3164: [30160,74737,10000,13142,34737,50164,27067,
+    /// 22007,00006,62441,74740,00006,13204,41066,63542,13121].
+    pub const STOR2ND: u16 = 0o3164;
+    /// `V50PASTE` @0o3204: [33501,13121].
+    pub const V50PASTE: u16 = 0o3204;
+    /// `ISITPRIO` @0o3241: [30100,73267,00006,12576,15155].
+    pub const ISITPRIO: u16 = 0o3241;
+    /// `REST` @0o3246: [11041,15155,13252,15155].
+    pub const REST_ENTRY: u16 = 0o3246;
+    /// `OKTOENT` @0o3312: [34752] + ENDOUT body.
+    pub const OKTOENT: u16 = 0o3312;
+    /// `ENDOUT` @0o3313: [54161,30100,74101,10000,13322,13430,13414].
+    pub const ENDOUT: u16 = 0o3313;
+    /// `TIMECHEK` @0o3322: [40025,61164,10000,40000,67734,64753,63571,
+    /// 00006,62545,13430].
+    pub const TIMECHEK: u16 = 0o3322;
+    /// `MARKRET` @0o3414: [46245,70100,00004,54100,00003,13336].
+    pub const MARKRET: u16 = 0o3414;
+    /// `PROCEED` @0o3412: [34753,13313].
+    pub const PROCEED: u16 = 0o3412;
+    /// `MARKOVER` @0o3422: [37752,54161,30100,74355,10000,13062].
+    pub const MARKOVER: u16 = 0o3422;
+    /// `NORMRET` @0o3430: [30100,73525,10000,13024,30100,73526,10000,
+    /// 13334,31071,74771,10000,13336,30371,00006,13336,35025,00004,5072].
+    pub const NORMRET: u16 = 0o3430;
+    /// `MARSLEEP` @0o3455: [30100,73525,10000,15155,12755].
+    pub const MARSLEEP: u16 = 0o3455;
+    /// `LOADITIS` @0o3462: [50157,30367,76077,40000,60155,00006,13312,13051].
+    pub const LOADITIS: u16 = 0o3462;
+    /// `UNSETR1` @0o3361: [50164,44751,71073,55073,34755,44727].
+    pub const UNSETR1: u16 = 0o3361;
+    /// `IMMEDRET` @0o3370: [50164,60372,14640].
+    pub const IMMEDRET: u16 = 0o3370;
+    /// `TERMATE` @0o3373: [34755,13313].
+    pub const TERMATE: u16 = 0o3373;
+    /// `LINUSCHR` @0o3375: [40160,74736,10000,16742,40157,50164,60372,
+    /// 00006,13407,00002,11011,05155,00002] (through the DSPLOCK tail).
+    pub const LINUSCHR: u16 = 0o3375;
+
+    // Operands / state cells.
+    pub const ONE_CELL: usize = 0o4753;
+    pub const TWO_CELL: usize = 0o4752;
+    pub const SIX_CELL: usize = 0o6245;
+    pub const MINUS1_CELL: usize = 0o7752;
+    pub const OCT60000_CELL: usize = 0o4101;
+    pub const BITS5_11_CELL: usize = 0o3525;
+    pub const BITS4_10_CELL: usize = 0o3526;
+    pub const OCT50_CELL: usize = 0o4771;
+    pub const ITISMASK_CELL: usize = 0o3267;
+    pub const LOW7_CELL: usize = 0o6077;
+    pub const BIT5_CELL: usize = 0o4747;
+    pub const BIT6_CELL: usize = 0o4746;
+    pub const BIT13_CELL: usize = 0o4737;
+    pub const BIT12_CELL: usize = 0o4740;
+    /// BIT14 (pool alias of HALF_CELL).
+    pub const BIT14_CELL: usize = 0o4736;
+    pub const PRIO30_CELL: usize = 0o4355;
+    pub const PRIO15_CELL: usize = 0o5025;
+    pub const OCT37776_CELL: usize = 0o7734;
+    pub const M2SEC_CELL: usize = 0o3571;
+    pub const V50N00_CELL: usize = 0o3501;
+    pub const V97N00_CELL: usize = 0o3542;
+    pub const PRIOTIME: usize = 0o1164;
+    pub const CADRFLSH: usize = 0o372;
+    /// `COPMPAC` = `PLAYTEM3` (MPAC+3).
+    pub const COPMPAC: usize = 0o157;
+    /// `NOUNREG` (MPAC+1; PURRS4's PLAYTEM1 cell).
+    pub const NOUNREG: usize = 0o155;
+    pub const EBANKTEM: usize = 0o1071;
+    pub const NVSAVE: usize = 0o371;
+    pub const NVWORD1: usize = 0o1066;
+    pub const DSPFLG: usize = 0o1067;
+    pub const R1SAVE: usize = 0o1073;
+    pub const DSPLOCK: usize = 0o1011;
 }

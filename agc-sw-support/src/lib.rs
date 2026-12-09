@@ -6926,3 +6926,136 @@ pub fn gomars(bit15_word: u16) -> (u16, u16) {
 pub fn p70a(zero_word: u16) -> (u16, u16) {
     (cs_cell(zero_word), 0o02074)
 }
+
+// --- sw-25 sweep-6 batch (branch sw-23-symtab6, sweep25_differential.rs) ---
+// Twelve smallest selfcheck-passing unported roots of the 1898 SELFCHECK-OK
+// labels (symtab-anchored `scripts/rom_locate.py`, ranked by section size).
+// Skipped by design: the INDEX-fold/EXT-MP re-decode class (issue #19/#20),
+// live NOVAC/INTPRET legs (STARTSIM, GENMARK, SGNAGREE, RRZ2, IMUFINED,
+// STOPCLOK, ...), the P51-P53 chains, ADS re-decode corners. ragc quirks
+// mirrored, never patched: CAF/CA of a pool or in-window ROM cell reads the
+// live cell and loads `se(word)` into A (erasable seeds alias only on
+// writes); every cls-1 word with nonzero exb nibble is an unconditional
+// TCF landing Z on `inst_data & 0o7777` (offset operands `+2`, `X+1`,
+// `X-2` are already resolved into the word by yaYUL); `TS k` stores
+// `wr15(pre-clamp A)` and its overflow arms clamp A and SKIP the following
+// TCF, so the armed path lands Z on own+2 instead.
+// ===========================================================================
+
+/// `KEEPPRIO` @b10:0o2545 (DISPLAY_INTERFACE_ROUTINES, FBANK window;
+/// Comanche055 VERBATIM): `CAF ZERO / TCF PRIOPLAY`. CAF reads the live
+/// ROM-backed pool cell 0o4755 into A; the TCF (word 0o12617, exb 1)
+/// lands Z on 0o2617. 2 steps. Returns (A, Z).
+#[must_use]
+pub fn keepprio(zero_word: u16) -> (u16, u16) {
+    (ca_cell(zero_word), 0o02617)
+}
+
+/// `MARKCOP` @b10:0o2414 (DISPLAY_INTERFACE_ROUTINES, FBANK window;
+/// Comanche055 VERBATIM): `CAF ONE / TCF PRIOPLAY`. CAF reads the live
+/// pool cell 0o4753 (ONE); the TCF (word 0o12617, exb 1) lands Z on
+/// 0o2617. 2 steps. Returns (A, Z).
+#[must_use]
+pub fn markcop(one_word: u16) -> (u16, u16) {
+    (ca_cell(one_word), 0o02617)
+}
+
+/// `SETPRIO` @b10:0o2511 (DISPLAY_INTERFACE_ROUTINES, FBANK window;
+/// Comanche055 VERBATIM): `CAF BITS7+4 / TCF GOFLASH2`. CAF reads the
+/// live fixed cell 0o3524 into A; the TCF (word 0o12501, exb 2) lands Z
+/// on 0o2501. 2 steps. Returns (A, Z).
+#[must_use]
+pub fn setprio(bits74_word: u16) -> (u16, u16) {
+    (ca_cell(bits74_word), 0o02501)
+}
+
+/// `MARKFORM` @b10:0o2340 (DISPLAY_INTERFACE_ROUTINES, FBANK window;
+/// Comanche055 VERBATIM): `CAF MPERFMSK / TCF GOFLASH2`. CAF reads the
+/// live fixed cell 0o3521 into A; the TCF (word 0o12501, exb 2) lands Z
+/// on 0o2501. 2 steps. Returns (A, Z).
+#[must_use]
+pub fn markform(mperfmsk_word: u16) -> (u16, u16) {
+    (ca_cell(mperfmsk_word), 0o02501)
+}
+
+/// `PRIOPLAY` @b10:0o2617 (DISPLAY_INTERFACE_ROUTINES, FBANK window;
+/// Comanche055 VERBATIM): `TS COPINDEX / TCF GOPLAY`. TS stores
+/// `wr15(pre-clamp A)` into erasable 0o164; non-armed A passes through
+/// and the TCF (word 0o13071, exb 1) lands Z on 0o3071; an armed clamp
+/// (A bits 15-14 = 10 -> 0xFFFE, 01 -> 1) SKIPS the TCF, landing Z on
+/// own+2 = 0o2621. 1-2 steps. Returns (A, C(COPINDEX), Z).
+#[must_use]
+pub fn prioplay(a_seed: u16) -> (u16, u16, u16) {
+    let (a, stored, skip) = ts_cell(a_seed);
+    (a, stored, if skip { 0o02621 } else { 0o03071 })
+}
+
+/// `NEGDRIVE` @b21:0o3572 (TRIM_GIMBAL_CONTROL_SYSTEM, FBANK window;
+/// no Comanche055 counterpart): `CA BIT1 / TCF +2`. The CA word 0o34753
+/// reads the live pool cell 0o4753 into A; the TCF (word 0o13575, exb 3)
+/// lands Z on the yaYUL-resolved 0o3575 (own+3 — the second word of
+/// POSDRIVE, skipping its CS BIT1). 2 steps. Returns (A, Z).
+#[must_use]
+pub fn negdrive(bit1_word: u16) -> (u16, u16) {
+    (ca_cell(bit1_word), 0o03575)
+}
+
+/// `POS1CHK` @b33:0o2536 (SERVICER, FBANK window; no Comanche055
+/// counterpart): `CAF BIT6 / TCF +2`. CAF reads the live pool cell
+/// 0o4746 into A; the TCF (word 0o12541, exb 2) lands Z on 0o2541
+/// (own+3, second word of POS2CHK). 2 steps. Returns (A, Z).
+#[must_use]
+pub fn pos1chk(bit6_word: u16) -> (u16, u16) {
+    (ca_cell(bit6_word), 0o02541)
+}
+
+/// `GUIDSUB` @b31:0o2421 (LUNAR_LANDING_GUIDANCE_EQUATIONS, FBANK
+/// window; no Comanche055 counterpart): `TS NGUIDSUB / TCF CALCRGVG`.
+/// TS stores `wr15(pre-clamp A)` into erasable 0o1647; the TCF (word
+/// 0o12753, exb 1) lands Z on 0o2753, or own+2 = 0o2423 when the clamp
+/// skips it. 1-2 steps. Returns (A, C(NGUIDSUB), Z).
+#[must_use]
+pub fn guidsub(a_seed: u16) -> (u16, u16, u16) {
+    let (a, stored, skip) = ts_cell(a_seed);
+    (a, stored, if skip { 0o02423 } else { 0o02753 })
+}
+
+/// `JOBSLP2` @b1:0o3010 (EXECUTIVE, FBANK window; Comanche055 VERBATIM):
+/// `TS BUF+1 / TCF EJSCAN`. TS stores `wr15(pre-clamp A)` into erasable
+/// 0o131; the TCF (word 0o13121, exb 3) lands Z on 0o3121, or own+2 =
+/// 0o3012 when the clamp skips it. 1-2 steps. Returns (A, C(BUF+1), Z).
+#[must_use]
+pub fn jobslp2(a_seed: u16) -> (u16, u16, u16) {
+    let (a, stored, skip) = ts_cell(a_seed);
+    (a, stored, if skip { 0o03012 } else { 0o03121 })
+}
+
+/// `NOSHIFT` @b10:0o3771 (RTB_OP_CODES, FBANK window; Comanche055
+/// VERBATIM): `CAF ZERO / TCF OFFTUNIT-2`. CAF reads the live pool cell
+/// 0o4755 into A; the TCF (word 0o13765, exb 3) lands BACKWARD on the
+/// yaYUL-resolved 0o3765. 2 steps. Returns (A, Z).
+#[must_use]
+pub fn noshift(zero_word: u16) -> (u16, u16) {
+    (ca_cell(zero_word), 0o03765)
+}
+
+/// `NORMUNX1` @b10:0o3725 (RTB_OP_CODES, FBANK window; Comanche055
+/// VERBATIM): `CAF ONE / TCF NORMUNIT+1`. CAF reads the live pool cell
+/// 0o4753 into A; the TCF (word 0o13730, exb 3) lands MID-ROUTINE on
+/// 0o3730 (NORMUNIT sits at 0o3727 — the landing skips its CAF ZERO).
+/// 2 steps. Returns (A, Z).
+#[must_use]
+pub fn normunx1(one_word: u16) -> (u16, u16) {
+    (ca_cell(one_word), 0o03730)
+}
+
+/// `SETMINDB` @b20:0o2141 (DAP_INTERFACE_SUBROUTINES, FBANK window; the
+/// Comanche055 SETMINDB label heads a different routine — DIFFERS):
+/// `CAF NARROWDB / TCF SETMAXDB+1`. CAF reads the live in-window ROM
+/// cell 0o2151 (windowed-ROM cells drop writes — feed the live read)
+/// into A; the TCF (word 0o12131, exb 2) lands on 0o2131, BACKWARD past
+/// the SETMAXDB entry. 2 steps. Returns (A, Z).
+#[must_use]
+pub fn setmindb(narrowdb_word: u16) -> (u16, u16) {
+    (ca_cell(narrowdb_word), 0o02131)
+}

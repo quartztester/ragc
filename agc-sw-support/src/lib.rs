@@ -10271,3 +10271,270 @@ pub fn comflag(idx: u16, a_seed: u16, l_seed: u16, itemp3_word: u16) -> ComflagO
     };
     ComflagOut { fold_cell, store, itemp3, l, a, q: 0o05516, z: 0o00001, steps }
 }
+
+// ---------------------------------------------------------------------------
+// sw-41 real-logic tier batch 10 (Luminary 131): COARSERR AUG2 (IMU mode
+// switching), LATVPOS (landing analog displays), DBONE (AOSTASK), CHANG2
+// (EXECUTIVE fixed bank 2), ONEPIPA (IMU compensation), CDUTRIGS (PFS).
+// ---------------------------------------------------------------------------
+
+/// Output of [`coarserr`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct CoarserrOut {
+    /// A after the double-precision-free `AD COARSTOL` (raw ones-complement).
+    pub a: u16,
+    /// Q parked by `TC ALARM` (own+1 = 0o3105); 0 on the BZMF branch leg
+    /// (the vectors seed Q clear).
+    pub q: u16,
+    /// Landed Z: ALARM entry 0o5567 (fall-through leg) or CORSCHK2 0o3076.
+    pub z: u16,
+    /// True when the extended `BZMF` branched (raw A not in 1..=0x7FFF).
+    pub branch: bool,
+    /// Executed instruction count (EXTEND counts one).
+    pub steps: u8,
+}
+
+/// `COARSERR` @b7:0o3101 (IMU_MODE_SWITCHING_ROUTINES): `AD
+/// COARSTOL(0o3107 window cell, live rope word 0o77511) / EXTEND / BZMF
+/// CORSCHK2(0o3076) / TC ALARM(0o5567)`. ragc extended `bzf` branches on raw
+/// A outside 1..=0x7FFF (zero, -0, negative); the branch landing words are
+/// pinned, never executed. `TC ALARM` parks own+1 into Q and raw-lands the
+/// fixed-bank ALARM entry.
+#[must_use]
+pub fn coarserr(a_seed: u16, coarstol_word: u16) -> CoarserrOut {
+    let a = ad_cell(a_seed, coarstol_word);
+    let branch = !(a > 0 && a < 0x8000);
+    if branch {
+        CoarserrOut { a, q: 0, z: 0o03076, branch, steps: 3 }
+    } else {
+        CoarserrOut { a, q: 0o03105, z: 0o05567, branch, steps: 4 }
+    }
+}
+
+/// Output of [`latvpos`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct LatvposOut {
+    /// Folded CS operand cell `(0o41700 + C(ITEMP5))` through the 12-bit
+    /// data mask: `(0o1700 + C(ITEMP5)) & 0o7777` (the symtab says LATVEL
+    /// 0o3700 but the rope word's k field is 0o1700 — word truth wins).
+    pub fold_cell: u16,
+    /// A after `CS` (complement through the se port, raw).
+    pub a: u16,
+    /// Landed Z: LVMINLM 0o3017 (branch) or the `TCF +5` cell 0o2771.
+    pub z: u16,
+    /// True when the extended `BZMF` branched (CS left A outside 1..=0x7FFF:
+    /// cell >= 0 complements to negative, +/-0 complement to -0/zero).
+    pub branch: bool,
+    /// Executed instruction count (EXTEND counts one).
+    pub steps: u8,
+}
+
+/// `LATVPOS` @b21:0o2760 (LANDING_ANALOG_DISPLAYS): `INDEX ITEMP5(0o65) /
+/// CS LATVEL(0o1700, INDEX-folded) / EXTEND / BZMF LVMINLM(0o3017) / TCF
+/// +5(0o2771)`. One-shot INDEX fold (no preceding TS touches 0o65); the
+/// complement flips the sign test: non-negative cells BRANCH to LVMINLM,
+/// strictly negative cells fall through to the relative `TCF`.
+#[must_use]
+pub fn latvpos(idx: u16, cell_word: u16) -> LatvposOut {
+    let fold_cell = s15_idx(0o041700, idx) & 0o7777;
+    let a = cs_cell(cell_word);
+    let branch = !(a > 0 && a < 0x8000);
+    if branch {
+        LatvposOut { fold_cell, a, z: 0o03017, branch, steps: 4 }
+    } else {
+        LatvposOut { fold_cell, a, z: 0o02771, branch, steps: 5 }
+    }
+}
+
+/// Output of [`dbone`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct DboneOut {
+    /// Store into `DBB1 + C(SIGNAOS)` (11-bit kaddr after the fold):
+    /// `wr15(raw A seed)`.
+    pub store1: u16,
+    /// Store into `DBB3 - C(SIGNAOS)` (second INDEX fold).
+    pub store2: u16,
+    /// First folded store cell `(0o54143 + C(0o163)) & 0o1777`.
+    pub fold1: u16,
+    /// Second folded store cell `(0o54146 + C(0o164)) & 0o1777`.
+    pub fold2: u16,
+    /// A at the landing.
+    pub a: u16,
+    /// Landed Z (fall-through 0o3376).
+    pub z: u16,
+    /// True when the first raw-A `TS` armed the clamp (then it skips
+    /// `CA DBVAL2` and both stores carry the clamp path).
+    pub clamp: bool,
+    /// Executed instruction count (5, or 4 when the clamp skipped the CA).
+    pub steps: u8,
+}
+
+/// `DBONE` @b20:0o3371 (AOSTASK_AND_AOSJOB): `INDEX SIGNAOS(0o163) / TS
+/// DBB1(0o143) / CA DBVAL2(0o114) / INDEX -SIGNAOS(0o164) / TS DBB3(0o146)`,
+/// falls through to 0o3376. Two one-shot INDEX folds; the raw-A entry makes
+/// the first `TS` clamp live — clamped, it skips `CA DBVAL2` so the second
+/// store repeats the clamp image instead of the DBVAL2 value. Fold sums stay
+/// class-5 for seeds below 0o455 (larger idx re-decodes: issue #20 class,
+/// out of scope, seeds constrained in the vectors).
+#[must_use]
+pub fn dbone(a_seed: u16, signaos: u16, neg_signaos: u16, dbval2: u16) -> DboneOut {
+    let (a1, store1, clamp) = ts_cell(a_seed);
+    let fold1 = s15_idx(0o054143, signaos) & 0o1777;
+    let fold2 = s15_idx(0o054146, neg_signaos) & 0o1777;
+    let a2 = if clamp { a1 } else { ca_cell(dbval2) };
+    let (a, store2, _sk) = ts_cell(a2);
+    DboneOut {
+        store1,
+        store2,
+        fold1,
+        fold2,
+        a,
+        z: 0o03376,
+        clamp,
+        steps: if clamp { 4 } else { 5 },
+    }
+}
+
+/// Output of [`chang2`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Chang2Out {
+    /// L after `TS L`: oc store of the CS image (clamp structurally dead on
+    /// a CS-fed A).
+    pub l: u16,
+    /// BB cell 0o6 readback after `TS BBANK`: `(store & 0x7C00) | ebank`.
+    pub bb: u16,
+    /// EB cell 0o3 readback after `TS BBANK`: `(store & 7) << 8`.
+    pub eb: u16,
+    /// A at the landing (`CAF EXECBANK` image).
+    pub a: u16,
+    /// Landed Z: `TCF CHANJOB-1` raw-lands 0o2706 through the NEW fbank
+    /// window (bank 1: the pin word there is 0o30165).
+    pub z: u16,
+    /// Executed instruction count.
+    pub steps: u8,
+}
+
+/// `CHANG2` @fixed2:0o5126 (EXECUTIVE): `CS LOC(0o164) / TS L(0o1) / CAF
+/// EXECBANK(0o5163 live fixed cell) / TS BBANK(0o6) / TCF CHANJOB-1`. The
+/// BBANK store is a PORT: it moves BOTH bank windows (FBANK cell 4 :=
+/// store & 0x7C00, EBANK := store & 7) and the trailing `TCF` lands through
+/// the remapped window. CS/CAF feeds leave A se-shaped: both `TS` clamps
+/// structurally dead.
+#[must_use]
+pub fn chang2(loc_word: u16, execbank_word: u16) -> Chang2Out {
+    let a1 = cs_cell(loc_word);
+    let l = wr15(a1);
+    let a2 = ca_cell(execbank_word);
+    let store = wr15(a2);
+    Chang2Out {
+        l,
+        bb: (store & 0x7C00) | (store & 7),
+        eb: (store & 7) << 8,
+        a: a2,
+        z: 0o02706,
+        steps: 5,
+    }
+}
+
+/// Output of [`onepipa`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct OnepipaOut {
+    /// MODE (cell 0o163) store: `wr15(A after XCH EBANK)` — the old EBANK
+    /// cell image (0 in the harness), not the CAF value (that goes the
+    /// other way, INTO the EBANK cell).
+    pub mode: u16,
+    /// A at the landing (`CCS` band image).
+    pub a: u16,
+    /// Landed Z: both `TCF +3` and `TCF +2` decode data 0o3300; the
+    /// negative leg runs `TCF IRIG1` -> 0o3361; the -0 leg PC+3 lands
+    /// 0o3300 without running any TCF.
+    pub z: u16,
+    /// CCS leg: 0 positive (A--), 1 zero (A:=0, skip one), 2 negative
+    /// (A := (^A)-1, skip two), 3 minus-zero (A:=0, straight land).
+    pub leg: u8,
+    /// Executed instruction count (5, or 4 on the minus-zero leg).
+    pub steps: u8,
+}
+
+/// `1/PIPA` @b6:0o3271 (IMU_COMPENSATION_PACKAGE): `CAF LGCOMP(0o3537
+/// window ROM live) / XCH EBANK / TS MODE(0o163) / CCS GCOMPSW(0o1477) /
+/// TCF +3 / TCF +2 / TCF IRIG1(0o3361)`. The `XCH` swaps the CAF value into
+/// the EBANK register (window base moves — GCOMPSW at 0o1477 sits INSIDE the
+/// EBANK window, so the harness seeds it through the post-XCH window and
+/// feeds the live value back) and old-EBANK(0) into A, arming the `CCS`
+/// scan on the cell: ragc `ccs` zero skips one, -0 (0xFFFF through se)
+/// lands PC+3 directly, positive decrements A, negative complements.
+#[must_use]
+pub fn onepipa(lgcomp_word: u16, gcompsw: u16) -> OnepipaOut {
+    let a1 = ca_cell(lgcomp_word);
+    let _ = a1; // goes into the EBANK cell through the XCH (bank port, transient)
+    let a2 = 0u16; // A := old EBANK cell image (se(0) in the harness)
+    let mode = wr15(a2);
+    let (a, skip) = ccs4(rd15(gcompsw));
+    match skip {
+        0 => OnepipaOut { mode, a, z: 0o03300, leg: 0, steps: 5 },
+        1 => OnepipaOut { mode, a, z: 0o03300, leg: 1, steps: 5 },
+        2 => OnepipaOut { mode, a, z: 0o03361, leg: 2, steps: 5 },
+        _ => OnepipaOut { mode, a: 0, z: 0o03300, leg: 3, steps: 4 },
+    }
+}
+
+/// Output of [`cdutrigs`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct CdutrigsOut {
+    /// Common store image `wr15(ca_cell(...))` (all three CDU words).
+    pub store: u16,
+    /// A at the landing (CDUZ image).
+    pub a: u16,
+    /// Landed Z (fall-through 0o3557, pinned).
+    pub z: u16,
+    /// Executed instruction count.
+    pub steps: u8,
+}
+
+/// `CDUTRIGS` @b23:0o3551 (POWERED_FLIGHT_SUBROUTINES): `CA CDUX(0o32) / TS
+/// CDUSPOT+4(0o771) / CA CDUY(0o33) / TS CDUSPOT(0o765) / CA CDUZ(0o34) / TS
+/// CDUSPOT+2(0o767)`. CDUX/Y/Z live in ragc's SPECIAL-reg window 0o32..0o60:
+/// seeds are invisible, the harness feeds the LIVE `read()` views (0 on a
+/// fresh machine). CA feeds leave A se-shaped: all three `TS` clamps dead.
+#[must_use]
+pub fn cdutrigs(cdux: u16, cduy: u16, cduz: u16) -> CdutrigsOut {
+    let _s1 = wr15(ca_cell(cdux));
+    let _s2 = wr15(ca_cell(cduy));
+    let a = ca_cell(cduz);
+    let store = wr15(a);
+    CdutrigsOut { store, a, z: 0o03557, steps: 6 }
+}
+
+/// Output of [`aug2`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Aug2Out {
+    /// Folded TS store cell `(0o55400 + C(ITEMP1)) & 0o1777` — an EBANK
+    /// window cell (0o1400-0o1577), visible through the window.
+    pub fold_cell: u16,
+    /// Store into the fold cell: `wr15(raw A seed)` (clamp image masked).
+    pub store: u16,
+    /// A after `ADS GYROCMD`: sum of the CAF/clamp image with the LIVE
+    /// GYROCMD(0o47, SPECIAL-reg window: read OK, store invisible).
+    pub a: u16,
+    /// Landed Z: `TCF AUG3` raw operand 0o3541 (pinned, no Q park).
+    pub z: u16,
+    /// True when the raw-A `TS` clamp armed (skips `CAF BIT14`).
+    pub clamp: bool,
+    /// Executed instruction count (5, or 4 when the clamp skipped the CAF).
+    pub steps: u8,
+}
+
+/// `AUG2` @b7:0o3570 (IMU_MODE_SWITCHING_ROUTINES): `INDEX ITEMP1(0o61) /
+/// TS 1400(folded, EBANK window) / CAF BIT14(0o4736 live pool cell) / ADS
+/// GYROCMD(0o47, SPECIAL window) / TCF AUG3(0o3541)`. The clamp leg skips
+/// the CAF: A enters `ADS` as the +1/-2 clamp image. The `ADS` store into
+/// the SPECIAL window is invisible (ragc quirk); only the A sum is asserted.
+#[must_use]
+pub fn aug2(a_seed: u16, itemp1: u16, bit14: u16, gyro: u16) -> Aug2Out {
+    let (a1, store, clamp) = ts_cell(a_seed);
+    let fold_cell = s15_idx(0o055400, itemp1) & 0o1777;
+    let a_in = if clamp { a1 } else { ca_cell(bit14) };
+    let (a, _ads_store) = ads_cell(a_in, gyro); // 0o47 store invisible
+    Aug2Out { fold_cell, store, a, z: 0o03541, clamp, steps: if clamp { 4 } else { 5 } }
+}

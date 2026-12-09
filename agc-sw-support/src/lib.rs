@@ -6807,3 +6807,122 @@ pub fn negshaft(a_seed: u16, degs_word: u16) -> (u16, u16) {
 pub fn brspot1(wchphase: u16) -> u16 {
     s15w_add(0o12362, wchphase) & 0o7777
 }
+
+// ===========================================================================
+// --- sw-22 sweep-5 batch (branch sw-22-symtab5, sweep22_differential.rs) ---
+// Twelve smallest selfcheck-passing unported roots of the 1917 SELFCHECK-OK
+// labels (symtab-anchored `scripts/rom_locate.py`, ranked by section size).
+// Skipped by design: the INDEX-fold roots BRSPOT2/BRSPOT3/BRSPOT4/COMFAIL1/
+// EXITSPOT/FRSTZERO (issue #19/#20 re-decode class), TCNOVAC (live NOVAC
+// leg), the P51-P53 chains, ADS re-decode corners. ragc quirks mirrored,
+// never patched: every cls-1 word with nonzero exb nibble is an
+// unconditional TCF raw-landing on inst_data & 0o7777; `tc` lands on the
+// RAW operand (TC Q -> Z = 0o2, the Q register cell itself) and parks
+// Q := own+1; CAF/CS pool operands read the live 0o47xx ROM-backed cells.
+// ===========================================================================
+
+/// `360-CDUE` @b40:0o2634 (PINBALL_GAME__BUTTONS_AND_LIGHTS, superbank:
+/// rope row 32, fbank 0o30 + superbank flag): bare `TC Q`. ragc `tc`
+/// lands Z on the RAW operand, which for `TC Q` is the Q register CELL
+/// itself (0o2), NOT C(Q); Q is parked own+1 = 0o2635. The next fetch
+/// would read the Q cell as an instruction. 1 step. Returns (Z, Q).
+#[must_use]
+pub fn c360_cdue() -> (u16, u16) {
+    (0o00002, 0o02635)
+}
+
+/// `ACCHERE` @b20:0o3435 (AOSTASK_AND_AOSJOB, FBANK window): bare `TCF
+/// ACCTHERE`. Word 0o13467: cls 1, exb nibble = 1 -> unconditional TCF,
+/// Z lands on inst_data & 0o7777 = 0o3467 (in-window). A and Q keep their
+/// seeds (ragc `tcf` never parks Q). 1 step. Returns Z.
+#[must_use]
+pub fn acchere() -> u16 {
+    0o03467
+}
+
+/// `ADR77770` @fixed 0o5731 (ALARM_AND_ABORT): bare `TCF OCT77770`. Word
+/// 0o15650, exb = 2 -> unconditional TCF, Z := 0o5650, the fixed-visible
+/// OCT77770 constant cell (the landing is the ADDRESS, not the constant).
+/// A and Q keep their seeds. 1 step. Returns Z.
+#[must_use]
+pub fn adr77770() -> u16 {
+    0o05650
+}
+
+/// `DISPNOT` @b36:0o3016 (BURN,_BABY,_BURN_, FBANK window): bare `TCF
+/// ENDOFJOB`. Word 0o15155 (same encoding as ASCTERM3), exb = 2 ->
+/// unconditional TCF, Z := 0o5155 (ENDOFJOB, fixed bank 3 visible). 1
+/// step. Returns Z.
+#[must_use]
+pub fn dispnot() -> u16 {
+    0o05155
+}
+
+/// `ENTERDAT` @b7:0o2073 (AOTMARK, FBANK window): bare `TCF GETDAT`. Word
+/// 0o12063, exb = 1 -> unconditional TCF, Z lands BACKWARD on 0o2063
+/// (GETDAT sits before ENTERDAT in the same window). 1 step. Returns Z.
+#[must_use]
+pub fn enterdat() -> u16 {
+    0o02063
+}
+
+/// `IMUGOOD` @b7:0o3627 (IMU_MODE_SWITCHING_ROUTINES, FBANK window): bare
+/// `TCF GOODEND`. Word 0o13656, exb = 1 -> unconditional TCF, Z := 0o3656.
+/// 1 step. Returns Z.
+#[must_use]
+pub fn imugood() -> u16 {
+    0o03656
+}
+
+/// `SNAPEND` @b5:0o3664 (DOWN-TELEMETRY_PROGRAM, FBANK window): bare `TCF
+/// DNTMEXIT`. Word 0o13713, exb = 1 -> unconditional TCF, Z := 0o3713.
+/// 1 step. Returns Z.
+#[must_use]
+pub fn snapend() -> u16 {
+    0o03713
+}
+
+/// `STARTSW` @b5:0o2451 (FRESH_START_AND_RESTART, FBANK window): bare
+/// `TCF SKIPSIM`. Word 0o12456, exb = 1 -> unconditional TCF, Z := 0o2456.
+/// 1 step. Returns Z.
+#[must_use]
+pub fn startsw() -> u16 {
+    0o02456
+}
+
+/// `TCTSKOVR` @fixed 0o4353 (PINBALL_GAME__BUTTONS_AND_LIGHTS): bare `TC
+/// TASKOVER`. ragc `tc` lands Z on the raw operand 0o5261 (the fixed-bank
+/// TASKOVER entry) and parks Q := own+1 = 0o4354 regardless of the Q seed.
+/// 1 step. Returns (Z, Q).
+#[must_use]
+pub fn tctskovr() -> (u16, u16) {
+    (0o05261, 0o04354)
+}
+
+/// `IMUBAD` @b7:0o3630 (IMU_MODE_SWITCHING_ROUTINES, FBANK window): `CAF
+/// ZERO / TCF BADEND`. The CAF decodes as a plain CA of the live pool word
+/// at ROM-backed cell 0o4755 (feed the live read — erasable seeds alias
+/// only on writes); the TCF (word 0o13653, exb 1) lands Z on 0o3653.
+/// 2 steps. Returns (A, Z).
+#[must_use]
+pub fn imubad(zero_word: u16) -> (u16, u16) {
+    (ca_cell(zero_word), 0o03653)
+}
+
+/// `GOMARS` @b10:0o2331 (DISPLAY_INTERFACE_ROUTINES, FBANK window): `CAF
+/// BIT15 / TCF GOFLASH2`. The CAF reads the live pool word at cell 0o4735
+/// (BIT15) into A; the TCF (word 0o12501, exb 2) lands Z on 0o2501, the
+/// same GOFLASH2 landing as GODSP2. 2 steps. Returns (A, Z).
+#[must_use]
+pub fn gomars(bit15_word: u16) -> (u16, u16) {
+    (ca_cell(bit15_word), 0o02501)
+}
+
+/// `P70A` @b21:0o2070 (P70-P71, FBANK window): `CS ZERO / TCF +3`. The CS
+/// complements the live pool word at cell 0o4755 (ZERO, ROM-backed) into
+/// A; the TCF (word 0o12074, exb 2) lands Z on 0o2074. 2 steps.
+/// Returns (A, Z).
+#[must_use]
+pub fn p70a(zero_word: u16) -> (u16, u16) {
+    (cs_cell(zero_word), 0o02074)
+}

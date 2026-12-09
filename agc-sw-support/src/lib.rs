@@ -9272,3 +9272,353 @@ pub fn zatteror(ebank6_word: u16, eb_seed: u16, cdux: u16, cduy: u16, cduz: u16)
         a: ca_cell(cduz),
     }
 }
+
+// ---------------------------------------------------------------------------
+// sw-36 real-logic tier batch 7 (sweep38): eight self-contained roots —
+// Q,R-AXES b17 (MINQR/MINRTN/TOPSEUDO/MIMRET/FEEDBACK), TRIM-GTS b21
+// (POSDRIVE/NEGATE/GOODARG). PRODUCT b21 CULLED: both `ADS` words are
+// cls-2 EXT-encoded with no EXTEND consumer (the preceding EXTEND is eaten
+// by `MP L`) — suspect EXTEND-sticky re-decode (#19/#20 class), not ported.
+// MANMODE b16 not SELFCHECK-OK. CULLS honored: JETSOFF (FIREP stays culled
+// via its TCF), NOROTAT `TC WRITEP-1` shape, MOREIDLE/CHECKUP/PFLITEDB
+// dead-tail (`TC` mid-root parks Q and jumps the tail away), CALLACCS
+// live-NOVAC.
+// ---------------------------------------------------------------------------
+
+/// ragc `ccs` (`instr::cf::ccs`) on a *cell* operand: ragc reads
+/// `read_s16(k)` = `sign_extend(C(k))` (11-bit `get_kaddr_ram` field, so a
+/// raw cell holding 0o77777 images as -0 = 0xFFFF) and applies the band
+/// table to the READ IMAGE, writing A from the image formula — never from
+/// the old register A. Callers pass `rd15(raw_word)` directly.
+#[inline]
+fn ccs_cell(raw_word: u16) -> (u16, u8) {
+    ccs4(rd15(raw_word))
+}
+
+/// ragc `bzf` raw-A test (`instr::cf::bzf`): taken iff A is +0 or -0.
+#[inline]
+fn bzf_raw(a: u16) -> bool {
+    a == 0 || a == 0xFFFF
+}
+
+/// ragc `bzm f` raw-A test (`instr::cf::bzmf`, k bits 11-10 nonzero so the
+/// error-leg never fires): branch iff A is zero or raw-negative — i.e. NOT
+/// `0 < A < 0x8000`.
+#[inline]
+fn bzmf_raw(a: u16) -> bool {
+    !(a > 0 && a < 0x8000)
+}
+
+/// Output of [`minqr`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct MinqrOut {
+    /// TJV (cell 0o1526) store: `wr15(raw A seed)`.
+    pub tjv: u16,
+    /// RETJADR (cell 0o1477) store: `wr15(A)` after the CA (or clamp).
+    pub retjadr: u16,
+    /// OLDQRMIN (cell 0o1461) store: `wr15(ONE pool image)`.
+    pub oldqrmin: u16,
+    /// A at the landing.
+    pub a: u16,
+    /// Landed Z (fall-through fetch of cell 0o2325, the MINRTN entry).
+    pub z: u16,
+    /// Executed instruction count.
+    pub steps: u8,
+}
+
+/// `MINQR` @b17:0o2320 (Q,R-AXES_RCS_AUTOPILOT): `TS TJV / CA MINADR
+/// (windowed ROM cell 0o2350, LIVE) / TS RETJADR / CAF ONE(0o4753 LIVE) /
+/// TS OLDQRMIN`, falls through to MINRTN @0o2325. Raw-A entry: an armed
+/// first TS clamps A, skips the `CA MINADR`, and every downstream store
+/// rides the clamp. The second/third TS clamp arms are structurally dead
+/// (CA/CAF-fed `se()` images keep bit15==bit14), so Z is always 0o2325.
+#[must_use]
+pub fn minqr(a_seed: u16, minadr_word: u16, one_pool: u16) -> MinqrOut {
+    let (a1, tjv, sk1) = ts_cell(a_seed);
+    let a2 = if sk1 { a1 } else { ca_cell(minadr_word) };
+    let (_a3, retjadr, _sk2) = ts_cell(a2);
+    let a4 = ca_cell(one_pool);
+    let (a5, oldqrmin, _sk3) = ts_cell(a4);
+    MinqrOut {
+        tjv,
+        retjadr,
+        oldqrmin,
+        a: a5,
+        z: 0o02325,
+        steps: 5 - u8::from(sk1),
+    }
+}
+
+/// Output of [`minrtn`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct MinrtnOut {
+    /// AXISCTR (cell 0o1505) store: `wr15(se(DAPBOOLS))` — clamp dead.
+    pub axisctr: u16,
+    /// True when the CSMDOCKD bit survived the MASK (root did NOT BZF).
+    pub docked: bool,
+    /// TJU-fold store cell `(0o55525 + idx) & 0o1777` (INDEX one-shot).
+    pub foldcell: u16,
+    /// Store into the fold cell (`wr15(A)` at the TS); 0 when BZF taken.
+    pub tju_store: u16,
+    /// A at the landing.
+    pub a: u16,
+    /// Landed Z (BZF leg 0o2341 = MIMRET; docked legs fall into 0o2341).
+    pub z: u16,
+    /// Executed instruction count.
+    pub steps: u8,
+}
+
+/// Raw-A entry: the leading `TS AXISCTR` stores `wr15(A_in)` and, when
+/// armed, clamps A and skips the `CA DAPBOOLS` (the MASK still runs on the
+/// clamped A — mask+CSMDOCKD almost always zeroes it, landing BZF). The
+/// `TS` also makes the AXISCTR seed DEAD: both INDEX legs fold the just-
+/// stored `wr15(A_in)` word, never the pre-seeded cell.
+/// `MINRTN` @b17:0o2325 (Q,R-AXES): `TS AXISCTR / CA DAPBOOLS(0o111) / MASK
+/// CSMDOCKD(0o4737 LIVE) / EXTEND / BZF MIMRET / INDEX AXISCTR(one-shot) /
+/// CCS TJU+idx / CAF 60MS(0o4776 LIVE) / TCF +2(0o2337) / CS 60MS /
+/// INDEX AXISCTR / TS TJU+idx`. ragc `ccs` bands on the TJU+idx read image:
+/// +0 skips the `CAF 60MS` (lands the `TCF +2`, stores 0), positive lands
+/// the CAF (stores the 60MS image), negative skips to the `CS 60MS` leg
+/// (stores `wr15(!se(60MS))`), -0 (a raw 0o77777 cell images through
+/// `sign_extend`) skips all three and lands the second INDEX with A := 0.
+/// Every TS clamp after the first is se/pool-fed or band-cleared: dead.
+#[must_use]
+pub fn minrtn(a_in: u16, dap_cell: u16, csmdockd_word: u16, tju_word: u16, ms60_word: u16) -> MinrtnOut {
+    let (a1, axisctr, sk1) = ts_cell(a_in);
+    // the leading TS overwrites the INDEX cell: C(AXISCTR) at the INDEX is
+    // the just-stored word, so the fold offset is `axisctr` itself.
+    let idx = axisctr & 0o1777;
+    let a_c = if sk1 { a1 } else { ca_cell(dap_cell) };
+    let a2 = mask_mem(a_c, csmdockd_word);
+    if bzf_raw(a2) {
+        return MinrtnOut {
+            axisctr,
+            docked: false,
+            foldcell: (0o55525u16.wrapping_add(idx)) & 0o1777,
+            tju_store: 0,
+            a: a2,
+            z: 0o02341,
+            steps: 5 - u8::from(sk1),
+        };
+    }
+    let (_adec, skip) = ccs_cell(tju_word);
+    let (a, steps) = match skip {
+        0 => (ca_cell(ms60_word), 11u8),
+        1 => (0, 10),
+        2 => (cs_cell(ms60_word), 10),
+        _ => (0, 9), // -0: lands the second INDEX directly, A := 0
+    };
+    let (af, store, _sk) = ts_cell(a); // every A band above: clamp dead
+    MinrtnOut {
+        axisctr,
+        docked: true,
+        foldcell: (0o55525u16.wrapping_add(idx)) & 0o1777,
+        tju_store: store,
+        a: af,
+        z: 0o02341,
+        steps,
+    }
+}
+
+/// Output of [`topseudo`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct TopseudoOut {
+    /// RCSFLAGS (cell 0o1262) store after the QRBIT clear-and-mask.
+    pub rcsflags: u16,
+    /// RETJADR (cell 0o1477) store: `wr15(HANDADR window word image)`.
+    pub retjadr: u16,
+    /// A at the landing (ONE pool image).
+    pub a: u16,
+    /// Landed Z (fall-through into 0o2561).
+    pub z: u16,
+    /// Executed instruction count.
+    pub steps: u8,
+}
+
+/// `TOPSEUDO` @b17:0o2553 (Q,R-AXES): `CS QRBIT(0o4741 LIVE) / MASK
+/// RCSFLAGS(0o1262) / TS RCSFLAGS / CA HANDADR(windowed ROM 0o2622, LIVE) /
+/// TS RETJADR / CAF ONE(0o4753 LIVE)`, falls through to 0o2561. Clears bit
+/// 11 of RCSFLAGS the ragc way: complement of the live QRBIT pool word,
+/// `MASK` via the `read_s15` oc port. All TS feeds are se/pool-shaped:
+/// clamp structurally dead, single path.
+#[must_use]
+pub fn topseudo(qrbit_pool: u16, rcsflags: u16, handadr_word: u16, one_pool: u16) -> TopseudoOut {
+    let a1 = cs_cell(qrbit_pool);
+    let a2 = mask_mem(a1, rcsflags);
+    let (a3, rcsflags, _sk1) = ts_cell(a2);
+    let a4 = ca_cell(handadr_word);
+    let (_a5, retjadr, _sk2) = ts_cell(a4);
+    let a6 = ca_cell(one_pool);
+    let _ = a3;
+    TopseudoOut { rcsflags, retjadr, a: a6, z: 0o02561, steps: 6 }
+}
+
+/// Output of [`mimret`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct MimretOut {
+    /// NUMBERT (cell 0o1742) store.
+    pub numbert: u16,
+    /// A at the landing.
+    pub a: u16,
+    /// Landed Z (TCF AFTERTJ 0o2756).
+    pub z: u16,
+    /// Executed instruction count.
+    pub steps: u8,
+}
+
+/// `MIMRET` @b17:0o2341 (Q,R-AXES): `CA DAPBOOLS(0o111) / MASK
+/// AORBTRAN(0o4742 LIVE) / CCS A / CAF ONE(0o4753 LIVE) / AD TWO(0o4752
+/// LIVE) / TS NUMBERT / TCF AFTERTJ`. MASK output is `se()`-shaped (max
+/// 0o3777): the -0/- bands of `ccs4` are unreachable, so the CCS legs are
+/// exactly two — nonzero decrements A (invisible, CAF ONE overwrites) and
+/// zero lands the `CAF ONE` skip. TS clamp dead (pool sums below the 01
+/// band).
+#[must_use]
+pub fn mimret(dap_cell: u16, aorbtran_pool: u16, one_pool: u16, two_pool: u16) -> MimretOut {
+    let a1 = ca_cell(dap_cell);
+    let a2 = mask_mem(a1, aorbtran_pool);
+    let (_adec, skip) = ccs_cell(a2);
+    let a4 = if skip == 0 { ca_cell(one_pool) } else { 0 };
+    let a5 = ad_cell(a4, two_pool);
+    let (a6, numbert, _sk) = ts_cell(a5);
+    MimretOut { numbert, a: a6, z: 0o02756, steps: 7 - u8::from(skip != 0) }
+}
+
+/// Output of [`feedback`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct FeedbackOut {
+    /// NO.UJETS-fold store cell `(0o55522 + idx) & 0o1777` (INDEX one-shot).
+    pub foldcell: u16,
+    /// Store into the fold cell (`wr15(pool image)`).
+    pub store: u16,
+    /// A at the landing.
+    pub a: u16,
+    /// Landed Z (TCF LOOPER 0o3034).
+    pub z: u16,
+    /// Executed instruction count.
+    pub steps: u8,
+}
+
+/// `FEEDBACK` @b17:0o3100 (Q,R-AXES): `CS THREE(fixed cell 0o6250, LIVE) /
+/// AD NUMBERT(0o1742) / EXTEND / BZMF +3(0o3106) / CAF TWO(0o4752 LIVE) /
+/// TCF +2(0o3107) / CAF ONE(0o4753 LIVE) / INDEX AXISCTR(one-shot) /
+/// TS NO.UJETS+idx / TCF LOOPER`. ragc `bzm f` branches on RAW A: fall
+/// (positive) takes the TWO leg through the `TCF +2` hop; zero-or-negative
+/// lands directly on the ONE leg. The folded `TS` store cell passes
+/// through the 11-bit `get_kaddr_ram` mask. TS clamp dead (pool CAF feeds).
+#[must_use]
+pub fn feedback(num_word: u16, idx: u16, three_word: u16, two_pool: u16, one_pool: u16) -> FeedbackOut {
+    let a1 = cs_cell(three_word);
+    let a2 = ad_cell(a1, num_word);
+    let taken = bzmf_raw(a2);
+    let a3 = if taken { ca_cell(one_pool) } else { ca_cell(two_pool) };
+    let (a4, store, _sk) = ts_cell(a3);
+    FeedbackOut {
+        foldcell: (0o55522u16.wrapping_add(idx)) & 0o1777,
+        store,
+        a: a4,
+        z: 0o03034,
+        steps: if taken { 8 } else { 9 },
+    }
+}
+
+/// Output of [`posdrive`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct PosdriveOut {
+    /// XCH-fold swap cell `(0o57501 + idx) & 0o1777` (INDEX one-shot).
+    pub foldcell: u16,
+    /// Store into the fold cell (`wr15(!se(BIT1) image)`).
+    pub store: u16,
+    /// L after the EXT MP (ccs reads the oc image of THIS).
+    pub l: u16,
+    /// A at the landing (ccs image formula / zero).
+    pub a: u16,
+    /// Landed Z (one of the three TCF targets).
+    pub z: u16,
+    /// Executed instruction count.
+    pub steps: u8,
+}
+
+/// `POSDRIVE` @b21:0o3574 (TRIM_GIMBAL_CONTROL_SYSTEM): `CS BIT1(0o4753
+/// LIVE) / TS L / INDEX QRCNTR(one-shot) / XCH NEGUQ+idx / EXTEND / MP L /
+/// CCS L / TCF LOUPE / TCF ZEROLOUP / TCF REVERSAL / TCF ZEROLOUP`. The
+/// XCH swap cell goes through the 11-bit `get_kaddr_ram` mask. ragc `ccs`
+/// on L uses the sign_extend image: positive -> TCF LOUPE 0o3620, +0 -> the second
+/// TCF (skips LOUPE) lands ZEROLOUP 0o3615, negative -> TCF REVERSAL
+/// 0o3607, -0 -> the last TCF lands ZEROLOUP. The image-positive leg is
+/// structurally dead for this operand pair (documented in the test). Every
+/// leg executes exactly one TCF before landing.
+#[must_use]
+pub fn posdrive(bit1_pool: u16, neq_word: u16, idx: u16) -> PosdriveOut {
+    let a1 = cs_cell(bit1_pool);
+    let l1 = wr15(a1); // TS L (write_s16 -> oc port, masked 15-bit here)
+    let foldcell = (0o57501u16.wrapping_add(idx)) & 0o1777;
+    let (a2, store) = xch_cell(a1, neq_word);
+    let (_a3, l2) = mp_pair(a2, l1 & 0o77777); // MP k=1: read_s15(L)
+    let (a4, skip) = ccs_cell(l2); // read_s16(L) = sign_extend(l2)
+    let z = match skip {
+        0 => 0o03620, // TCF LOUPE
+        2 => 0o03607, // TCF REVERSAL
+        _ => 0o03615, // +0/-0: a TCF ZEROLOUP either way
+    };
+    PosdriveOut { foldcell, store, l: l2, a: a4, z, steps: 8 }
+}
+
+/// Output of [`negate`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct NegateOut {
+    /// Cell 0o1741 after the DCS/DXCH pair (complement of its old word).
+    pub k0: u16,
+    /// Cell 0o1742 after the pair.
+    pub k1: u16,
+    /// A at the landing: old C(0o1741) `se` image.
+    pub a: u16,
+    /// L at the landing: old C(0o1742) `se` image.
+    pub l: u16,
+    /// Landed Z (TCF RSTOFGTS 0o3523).
+    pub z: u16,
+    /// Executed instruction count.
+    pub steps: u8,
+}
+
+/// `NEGATE` @b21:0o3322 (TRIM_GIMBAL_CONTROL_SYSTEM): `EXTEND / DCS
+/// K2CNTRAL / DXCH K2CNTRAL / TCF RSTOFGTS`. ragc `dcs`/`dxch` operand
+/// biases (`get_kaddr - 1`, `get_kaddr_ram - 1` with the 11-bit RAM mask)
+/// both land on the pair (0o1741, 0o1742): DCS writes the RAW one's
+/// complements into (A, L); DXCH then swaps (A, L) with the pair, so the
+/// cells keep the complements and the registers keep the originals.
+#[must_use]
+pub fn negate(k0_word: u16, k1_word: u16) -> NegateOut {
+    let (a_dc, l_dc) = dcs_pair(k0_word, k1_word);
+    let (a, l, k0, k1) = dxch_pair(a_dc, l_dc, k0_word, k1_word);
+    NegateOut { k0, k1, a, l, z: 0o03523, steps: 4 }
+}
+
+/// Output of [`goodarg`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct GoodargOut {
+    /// SHFTFLAG (cell 0o1740) store: `wr15(ZERO pool image)`.
+    pub shftflag: u16,
+    /// ININDEX (cell 0o1743) store: `wr15(TWELVE image)`.
+    pub inindex: u16,
+    /// A at the landing (TWELVE image).
+    pub a: u16,
+    /// Landed Z (TCF SCALLOOP 0o3472).
+    pub z: u16,
+    /// Executed instruction count.
+    pub steps: u8,
+}
+
+/// `GOODARG` @b21:0o3457 (TRIM_GIMBAL_CONTROL_SYSTEM): `CAF ZERO(0o4755
+/// LIVE) / TS SHFTFLAG / CAF TWELVE(fixed cell 0o5741, LIVE — ragc reads
+/// the full 12-bit `get_data_bits` field, the unbanked-fixed cell) /
+/// TS ININDEX / TCF SCALLOOP`. Single path: pool/fixed images keep
+/// bit15==bit14, both TS clamps structurally dead.
+#[must_use]
+pub fn goodarg(zero_pool: u16, twelve_word: u16) -> GoodargOut {
+    let (a1, shftflag, _sk1) = ts_cell(ca_cell(zero_pool));
+    let a2 = ca_cell(twelve_word);
+    let (a3, inindex, _sk2) = ts_cell(a2);
+    let _ = a1;
+    GoodargOut { shftflag, inindex, a: a3, z: 0o03472, steps: 5 }
+}

@@ -8864,3 +8864,411 @@ pub fn xmkrupt(zero_pool: u16, bit10_pool: u16) -> XmkruptOut {
     let a0 = ca_cell(zero_pool);
     XmkruptOut { ruptreg1: wr15(a0), a: ca_cell(bit10_pool) }
 }
+
+// ---------------------------------------------------------------------------
+// sw-35 real-logic tier batch 6 (sweep37): eight self-contained roots —
+// TJET_LAW b17 (SETSENSE/SCALEE/ZONE4,4/FORMULA1), P-AXIS b16 (TURNOFFR/
+// RUTH/TSNEXTP), DAP_INTERFACE b20 (ZATTEROR).
+// ---------------------------------------------------------------------------
+
+/// ragc `dv` (`instr::arith::dv`): DP `(A, L)` divided by `read_s15` of the
+/// divisor word. Returns the new (raw-16 A, L-cell) pair, mirroring ragc's
+/// zero-dividend and equal-magnitude special arms, the `convert_to_dp`
+/// one's-complement DP view, and the remainder-sign rules.
+fn dv_pair(a: u16, l: u16, divisor_word: u16) -> (u16, u16) {
+    let zero_list = [0o77777u16, 0u16];
+    let divisor = divisor_word & 0x7FFF;
+    let dividend_upper = overflow_correction(a) & 0x7FFF;
+    let dividend_lower = l & 0x7FFF;
+
+    let divisor_sign = divisor & 0o40000;
+    let dividend_sign = if zero_list.contains(&dividend_upper) {
+        dividend_lower & 0o40000
+    } else {
+        dividend_upper & 0o40000
+    };
+
+    // L after the arms below (write_s15(REG_L, v) masks to 15 bits).
+    let mut lout = l & 0o77777;
+
+    if zero_list.contains(&dividend_upper) && zero_list.contains(&dividend_lower) {
+        let aout = if !zero_list.contains(&divisor) {
+            if dividend_sign ^ divisor_sign == 0 { 0o00000 } else { 0o77777 }
+        } else if dividend_sign ^ divisor_sign == 0 {
+            0o37777
+        } else {
+            0o40000
+        };
+        // write_s15(REG_A, v): sign-extend into the raw 16-bit register.
+        return (sign_extend(aout), lout);
+    }
+
+    fn s15_abs(v: u16) -> u16 {
+        if v & 0o40000 == 0o40000 { !v & 0o77777 } else { v & 0o77777 }
+    }
+    if s15_abs(dividend_upper) == s15_abs(divisor) {
+        if zero_list.contains(&dividend_lower) {
+            let aout = if dividend_sign ^ divisor_sign == 0 { 0o37777 } else { 0o40000 };
+            return (sign_extend(aout), dividend_upper);
+        }
+        // ragc: undefined-behavior warn, A/L unchanged.
+        return (a, lout);
+    }
+
+    // convert_to_dp verbatim (ragc arith.rs): one's-complement DP view.
+    let dividend: u32 = {
+        let (upper, lower) = (dividend_upper, dividend_lower);
+        if zero_list.contains(&upper) {
+            if lower & 0o40000 == 0o40000 { lower as u32 | 0o17777700000 } else { lower as u32 }
+        } else if (upper & 0o40000) == (lower & 0o40000) {
+            (upper as u32) << 14 | (lower & 0o37777) as u32
+        } else {
+            let mut res = if lower & 0o40000 == 0o40000 {
+                let mut val = ragc_core::utils::s15_add(upper, 0o77776) as u32;
+                val <<= 14;
+                val |= ragc_core::utils::s15_add(lower, 0o40000) as u32;
+                val
+            } else {
+                let mut val = ragc_core::utils::s15_add(upper, 0o00001) as u32;
+                val <<= 14;
+                val |= ragc_core::utils::s15_add(lower, 0o37777) as u32;
+                val
+            };
+            if res & 0o4000000000 == 0o4000000000 {
+                res += 1;
+            }
+            res & 0o3777777777
+        }
+    };
+    let cpu_dividend = agc_dp_to_cpu(dividend);
+    let cpu_divisor = agc_sp_to_cpu(divisor);
+    let cpu_quotient = cpu_dividend / cpu_divisor as i32;
+    let cpu_remainder = cpu_dividend % cpu_divisor as i32;
+    let aout = cpu_to_agc_sp(cpu_quotient as i16); // raw write_s16 into A
+    if cpu_remainder != 0 {
+        lout = cpu_to_agc_sp(cpu_remainder as i16) & 0o77777;
+    } else if dividend_sign == 0o40000 {
+        lout = 0o77777;
+    } else {
+        lout = 0;
+    }
+    (aout, lout)
+}
+
+// ragc utils conversions mirrored verbatim (no_std copies of utils.rs).
+fn agc_sp_to_cpu(agc_val: u16) -> i16 {
+    if agc_val & 0o40000 != 0 {
+        -(((!agc_val) & 0o37777) as i16)
+    } else {
+        (agc_val & 0o37777) as i16
+    }
+}
+fn agc_dp_to_cpu(agc_val: u32) -> i32 {
+    if agc_val & 0o2000000000 != 0 {
+        -(((!agc_val) & 0o1777777777) as i32)
+    } else {
+        (agc_val & 0o1777777777) as i32
+    }
+}
+fn cpu_to_agc_sp(cpu_val: i16) -> u16 {
+    if cpu_val <= 0 {
+        !((cpu_val * -1) as u16)
+    } else {
+        cpu_val as u16
+    }
+}
+
+/// Output of [`setsense`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct SetsenseOut {
+    /// ROTSENSE (cell 0o1737) store: `wr15(raw A seed)` whatever the clamp does.
+    pub rotstore: u16,
+    /// A at the landing (the `ccs4` band result).
+    pub a: u16,
+    /// Landed Z (TCF operand or the CCS direct land cell).
+    pub z: u16,
+    /// Executed instruction count.
+    pub steps: u8,
+}
+
+/// `SETSENSE` @b17:0o3330 (TJET_LAW): `TS ROTSENSE / CAE E / EXTEND / MP
+/// BIT5(pool 0o4747 LIVE) / CCS A / TCF RUFLAW2 / TCF SCALEE / TCF RUFLAW1`.
+/// Raw-A entry: an armed clamp stores `wr15(pre-clamp A)`, clamps A and skips
+/// the `CAE E`, so the MP rides the clamped value. `ccs4` on the raw MP A:
+/// positive lands TCF RUFLAW2 (0o3717, ported), zero lands TCF SCALEE
+/// (0o3340, ported this batch), negative lands TCF RUFLAW1 (0o3663, ported),
+/// -0 lands DIRECTLY on 0o3340 (SCALEE entry word 0o34737, pinned, NEVER
+/// fetched).
+#[must_use]
+pub fn setsense(a_seed: u16, e_word: u16, bit5_pool: u16) -> SetsenseOut {
+    let (a1, rotstore, skip) = ts_cell(a_seed);
+    let a2 = if skip { a1 } else { ca_cell(e_word) };
+    let (a3, _l) = mp_pair(a2, bit5_pool);
+    let (a4, cskip) = ccs4(a3);
+    let (z, st) = match cskip {
+        0 => (0o03717u16, 6u8),
+        1 => (0o03340, 6),
+        2 => (0o03663, 6),
+        _ => (0o03340, 5), // -0: direct land on the SCALEE CAF word
+    };
+    SetsenseOut { rotstore, a: a4, z, steps: st - u8::from(skip) }
+}
+
+/// Output of [`scalee`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct ScaleeOut {
+    /// E (cell 0o1751) store: `wr15` of the first MP upper (se-fed, clamp dead).
+    pub e_store: u16,
+    /// A at the landing (second MP upper, se image).
+    pub a: u16,
+    /// L at the landing (second MP lower).
+    pub l: u16,
+    /// Landed Z.
+    pub z: u16,
+    /// Executed instruction count.
+    pub steps: u8,
+}
+
+/// `SCALEE` @b17:0o3340 (TJET_LAW): `CAF BIT13(0o4737 LIVE) / EXTEND / MP
+/// L(cell 1, raw read_s15) / TS E(0o1751) / CAE EDOT(0o1427) / EXTEND / MP
+/// BIT4(0o4750 LIVE) / EXTEND / BZF SCALEDOT / TCF RUFLAW3`. ragc `bzf` tests
+/// the RAW A: an MP upper of +0 (A=0) or -0 (A=0xFFFF) lands Z := 0o3352 raw
+/// (the own+10 word, `LXCH 23427`, SELFCHECK-pinned, NEVER executed); else the
+/// TCF lands Z := 0o3725 (RUFLAW3 `CAF FOUR` word 0o3745, pinned). Every
+/// store is se-fed — TS clamp structurally dead.
+#[must_use]
+pub fn scalee(bit13_pool: u16, l_seed: u16, edot_word: u16, bit4_pool: u16) -> ScaleeOut {
+    let a1 = ca_cell(bit13_pool);
+    let (a2, _l2) = mp_pair(a1, l_seed & 0o77777); // MP k=1: read_s15(L) raw
+    let (_a3, e_store, _sk) = ts_cell(a2); // se-fed: clamp dead
+    let a4 = ca_cell(edot_word);
+    let (a5, l5) = mp_pair(a4, bit4_pool);
+    let taken = a5 == 0 || a5 == 0xFFFF;
+    ScaleeOut {
+        e_store,
+        a: a5,
+        l: l5,
+        z: if taken { 0o03352 } else { 0o03725 },
+        steps: if taken { 9 } else { 10 },
+    }
+}
+
+/// Output of [`zone44`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Zone44Out {
+    /// A at the landing (folded sum, raw 16-bit).
+    pub a: u16,
+    /// L from the EXT MP (lower word).
+    pub l: u16,
+    /// Landed Z: BZMF raw land 0o3461 (taken) or fall 0o3425.
+    pub z: u16,
+}
+
+/// `ZONE4,4` @b17:0o3416 (TJET_LAW): `INDEX ADRSDIF1(0o1745) / CAE
+/// 1/ACOAST(0o1572 window) / EXTEND / MP EDOTSQ(0o1736) / AD E(0o1751) /
+/// INDEX ADRSDIF1 / AD COASTDB(0o1602) / EXTEND / BZMF ZONE5(0o3461)`. Both
+/// INDEX folds are ONE-SHOT `s15_add` into inst_data before decode (k field
+/// = low 12 bits; tested idx 0..=2 keeps the class digits). ragc `bzmf`
+/// takes when the raw A is 0, -0 or negative: Z := 0o3461 raw (ZONE5 `TS A`
+/// word 0o54001, pinned, NEVER executed); fall-through lands the own+11
+/// word 0o3427 (BZMF sits at 0o3426, octal numbering). 9 steps both arms.
+#[must_use]
+pub fn zone44(idx: u16, acoast: [u16; 3], edotsq: u16, e_word: u16, coastdb: [u16; 3]) -> Zone44Out {
+    let fold0 = s15_idx(0o31572, idx) & 0o7777; // = 0o1572 + idx for small idx
+    let fold1 = s15_idx(0o61602, idx) & 0o7777; // = 0o1602 + idx
+    let a1 = ca_cell(acoast[(fold0 - 0o1572) as usize]);
+    let (a2, l) = mp_pair(a1, edotsq);
+    let a3 = ad_cell(a2, e_word);
+    let a4 = ad_cell(a3, coastdb[(fold1 - 0o1602) as usize]);
+    let taken = !(a4 > 0 && a4 < 0x8000);
+    Zone44Out { a: a4, l, z: if taken { 0o03461 } else { 0o03427 } }
+}
+
+/// Output of [`formula1`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Formula1Out {
+    /// A at the landing (after the rescale MP).
+    pub a: u16,
+    /// L at the landing.
+    pub l: u16,
+    /// HH (cell 0o1746) after the DXCH: `wr15` of the denominator upper.
+    pub hh: u16,
+    /// HH+1 (cell 0o1747) after the DXCH: `wr15` of the old L.
+    pub hh1: u16,
+}
+
+/// `FORMULA1` @b17:0o3536 (TJET_LAW): `CS -.025AT4 / AD TTOAXIS(0o1741) /
+/// DXCH HH(yaYUL operand 0o1747, ragc pair (0o1746, 0o1747)) / EXTEND / DV
+/// HH(get_kaddr_ram 0o1746) / EXTEND / MP BIT14(0o4736 LIVE) / TCF
+/// CHKMINTJ(0o3656, ported sw-32)`. ragc CS carries an 11-bit field: the
+/// 0o43766 operand decodes to cell 0o3766 = the LIVE FBANK-window ROM word
+/// (write-protected), NOT the erasable 0o1766 — `m025_word` is that live
+/// read. The DXCH stores the (A, L) denominator into the HH pair and picks
+/// up the old HH pair as the dividend; `dv` then divides it by the FRESH HH
+/// upper (ragc reads the cell AFTER the DXCH write — live readback, not the
+/// seed). 8 steps, Z := 0o3656.
+#[must_use]
+pub fn formula1(m025_word: u16, ttoaxis_word: u16, hh0: u16, hh1: u16, l_seed: u16, bit14_pool: u16) -> Formula1Out {
+    let a1 = cs_cell(m025_word);
+    let a2 = ad_cell(a1, ttoaxis_word);
+    // DXCH pair (0o1746, 0o1747): L <-> C(0o1747) then A <-> C(0o1746), all
+    // through `read_s16` = se() ports: the L->cell store is `wr15(se(seed L))`
+    // (ragc `dxch` reads L with read_s16's raw arm then write_s16's oc arm).
+    let (a3, l3) = (rd15(hh0), rd15(hh1));
+    let (hh_new, hh1_new) = (wr15(a2), wr15(rd15(l_seed)));
+    let (a4, l4) = dv_pair(a3, l3, hh_new);
+    let (a5, l5) = mp_pair(a4, bit14_pool);
+    Formula1Out { a: a5, l: l5, hh: hh_new, hh1: hh1_new }
+}
+
+/// Output of [`turnoffr`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct TurnoffrOut {
+    /// NEGUR (cell 0o1503) store: `wr15(raw A)`.
+    pub negur: u16,
+    /// RACCDOT (cell 0o1512): `wr15(A)` when the clamp did NOT skip it,
+    /// else the untouched seed.
+    pub raccdot: u16,
+    /// A at the landing.
+    pub a: u16,
+    /// io channel 12 after the accumulate-style WAND (`n & 0o7777`).
+    pub chan12: u16,
+    /// RGIMTIMR (cell 0o1633) store (se-fed, clamp dead).
+    pub rgimtimr: u16,
+    /// Executed instruction count.
+    pub steps: u8,
+}
+
+/// `TURNOFFR` @b16:0o2724 (P-AXIS_RCS_AUTOPILOT): `TS NEGUR / TS RACCDOT /
+/// CS RGIMBITS(fixed 0o5020 LIVE) / EXTEND / WAND CHAN12(word 0o3012) / CAF
+/// NEGMAX(pool 0o4735 LIVE) / TS RGIMTIMR / TCF CHKRTIMR+3`. An armed raw-A
+/// clamp SKIPS the second TS (RACCDOT keeps its seed, 7 steps vs 8). ragc
+/// `wand` is accumulate-style AND through the 0o7777 io mask: A :=
+/// se(s15(A) & io), io := same. TCF decodes 12-bit 0o2675 (CHKRTIMR+3
+/// `EXTEND` word 0o00006, pinned, NEVER executed). Z := 0o2675.
+#[must_use]
+pub fn turnoffr(a_seed: u16, rgimb_word: u16, io12: u16, negmax_pool: u16, racc_seed: u16) -> TurnoffrOut {
+    let (a1, negur, skip) = ts_cell(a_seed);
+    let raccdot = if skip { racc_seed } else { wr15(a1) };
+    let a3 = cs_cell(rgimb_word);
+    let w = wand15(a3, io12);
+    let a5 = ca_cell(negmax_pool);
+    let (_a6, rgimtimr, _sk) = ts_cell(a5); // se-fed: clamp dead
+    TurnoffrOut { negur, raccdot, a: a5, chan12: w.chan11, rgimtimr, steps: if skip { 7 } else { 8 } }
+}
+
+/// Output of [`ruth`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct RuthOut {
+    /// A at the landing (the tested MASK result).
+    pub a: u16,
+    /// Landed Z.
+    pub z: u16,
+    /// Executed instruction count.
+    pub steps: u8,
+}
+
+/// `RUTH` @b16:0o3120 (P-AXIS_RCS_AUTOPILOT): `CA RCSFLAGS(0o1262) / MASK
+/// PBIT(0o4742 LIVE) / EXTEND / BZF +2 / TCF RATEDAMP / CA RCSFLAGS / MASK
+/// QRBIT(0o4741 LIVE) / EXTEND / BZF RATEDONE / TCF RATEDAMP`. ragc `bzf`
+/// raw-A arms: first bit clear -> Z := 0o3125, falling THROUGH into the
+/// QRBIT re-test (4 steps to that word); PBIT set -> TCF RATEDAMP Z :=
+/// 0o3220 (5 steps). From the QRBIT block: bit clear -> Z := 0o3134
+/// (RATEDONE `CS BIT12` word 0o44740, pinned, 8 steps); else TCF RATEDAMP
+/// Z := 0o3220 (9 steps). The pool bits are single-bit (0o1000 / 0o2000),
+/// so the raw-A -0 arm is structurally dead.
+#[must_use]
+pub fn ruth(rcsflags: u16, pbit_pool: u16, qrbit_pool: u16) -> RuthOut {
+    let a1 = mask_mem(rcsflags, pbit_pool);
+    if a1 != 0 && a1 != 0xFFFF {
+        return RuthOut { a: a1, z: 0o03220, steps: 5 };
+    }
+    let a2 = mask_mem(rcsflags, qrbit_pool);
+    if a2 == 0 || a2 == 0xFFFF {
+        return RuthOut { a: a2, z: 0o03134, steps: 8 };
+    }
+    RuthOut { a: a2, z: 0o03220, steps: 9 }
+}
+
+/// Output of [`tsnextp`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct TsnextpOut {
+    /// NEXTP (cell 0o1472) store: `wr15(raw A seed)`.
+    pub nextp: u16,
+    /// A at the landing (CCS band result or the BZF-branching RAND result).
+    pub a: u16,
+    /// Landed Z.
+    pub z: u16,
+    /// Executed instruction count.
+    pub steps: u8,
+}
+
+/// `TSNEXTP` @b16:0o3014 (P-AXIS_RCS_AUTOPILOT): `TS NEXTP / CA
+/// BIT13(0o4737 LIVE) / EXTEND / RAND CHAN31(word 0o2031) / EXTEND / BZF
+/// MANMODE(0o3027) / CA DAPBOOLS(0o1111) / MASK XOVINHIB(0o4743 LIVE) /
+/// CCS A / TCF PURGENCY(0o3467) / TCF DETENTCK(0o3071)`. ragc `rand` is
+/// accumulate-style AND through the 0o7777 io mask. ragc HARDWIRES the
+/// CHAN31 read to 0o77777 (`AgcIoSpace::read`), so RAND never zeroes A: the
+/// MANMODE landing (0o3027, pinned) is a documented dead arm in ragc.
+/// `ccs4` zero lands TCF DETENTCK, positive/negative land TCF PURGENCY; the
+/// -0 direct land is capped by the single-bit XOVINHIB mask (dead arm).
+#[must_use]
+pub fn tsnextp(a_seed: u16, bit13_pool: u16, io31: u16, dapbools: u16, xov_pool: u16) -> TsnextpOut {
+    let (a1, nextp, skip) = ts_cell(a_seed);
+    let base = if skip { 4u8 } else { 5 };
+    let a2 = if skip { a1 } else { ca_cell(bit13_pool) };
+    let a3 = sign_extend(overflow_correction(a2) & 0x7FFF & (io31 & 0x7FFF));
+    if a3 == 0 || a3 == 0xFFFF {
+        return TsnextpOut { nextp, a: a3, z: 0o03027, steps: base + 1 };
+    }
+    let a4 = ca_cell(dapbools);
+    let a5 = mask_mem(a4, xov_pool);
+    let (a6, cskip) = ccs4(a5);
+    let (z, st) = match cskip {
+        0 => (0o03467u16, 5u8),
+        1 => (0o03071, 5),
+        _ => (0o03467, 5),
+    };
+    TsnextpOut { nextp, a: a6, z, steps: base + st }
+}
+
+/// Output of [`zatteror`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct ZatterorOut {
+    /// EBANK cell 0o3 readback after the XCH: `(written & 7) << 8` port.
+    pub ebank: u16,
+    /// L cell 1 after `TS L`: `wr15` of the old EBANK readback (se-fed,
+    /// clamp structurally dead: EB readbacks are <= 0o700).
+    pub l: u16,
+    /// CDUXD/CDUYD/CDUZD stores (cells 0o1634..0o1636).
+    pub cduxd: u16,
+    pub cduyd: u16,
+    pub cduzd: u16,
+    /// A at the landing (`se(C(CDUZ))`).
+    pub a: u16,
+}
+
+/// `ZATTEROR` @b20:0o2154 (DAP_INTERFACE_SUBROUTINES): `CAF EBANK6(fixed
+/// cell 0o5015 LIVE) / XCH EBANK(word 0o6003 -> 11-bit mask hits EB cell 3)
+/// / TS L / CAE CDUX(0o32) / TS CDUXD / CAE CDUY(0o33) / TS CDUYD / CAE
+/// CDUZ(0o34) / TS CDUZD / TCF STOPRATE+3`. EB cell 3 keeps `(w & 7) << 8`
+/// on readback, so A after the XCH and the L save are the ported old-EBANK
+/// readback, NOT the raw seed; the CDUX trio lives in low erasable (below
+/// 0o2000) so the fresh EBANK does not gate the reads. TCF decodes 0o2171
+/// (STOPRATE+3 `CAF ZERO` word 0o34755, pinned, NEVER executed). 10 steps,
+/// Z := 0o2171.
+#[must_use]
+pub fn zatteror(ebank6_word: u16, eb_seed: u16, cdux: u16, cduy: u16, cduz: u16) -> ZatterorOut {
+    let a1 = ca_cell(ebank6_word);
+    let eb_old = rd15(eb_seed & 0x0700); // REG_EB write resyncs cell 3 to (e&7)<<8
+    let ebank = (wr15(a1) & 0x0700) >> 8; // write REG_EB: ebank := (v & 0x0700) >> 8
+    let (_a2, l, _sk) = ts_cell(eb_old); // <=0o700: clamp dead
+    ZatterorOut {
+        ebank,
+        l,
+        cduxd: wr15(ca_cell(cdux)),
+        cduyd: wr15(ca_cell(cduy)),
+        cduzd: wr15(ca_cell(cduz)),
+        a: ca_cell(cduz),
+    }
+}

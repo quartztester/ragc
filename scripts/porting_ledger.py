@@ -655,6 +655,24 @@ PORTED = {
     "SKIPPAXS": "P-AXIS_RCS_AUTOPILOT.agc",
     "DATAOUT": "LANDING_ANALOG_DISPLAYS.agc",
     "XMKRUPT": "AOTMARK.agc",
+    # sw-34 real-logic batch 6 (sweep37): TJET_LAW b17 sign/scaling roots
+    # SETSENSE (TS ROTSENSE + MP BIT5 into CCS three-TCF fan-out, -0 direct
+    # land), SCALEE (double-MP rescale, raw-A BZF zero/-0 arms), ZONE4,4
+    # (double ONE-SHOT INDEX fold into BZMF), FORMULA1 (11-bit CS field hits
+    # the LIVE window word; DXCH pair (0o1746,0o1747) + fresh-divisor DV
+    # readback); P-AXIS b16 TURNOFFR (raw-A clamp skips 2nd TS, EXTEND WAND
+    # accumulate), TSNEXTP (ragc CHAN31 read hardwired 0o77777 -> MANMODE
+    # dead arm; CCS A fan-out), RUTH (two MASK/EXT/BZF bit tests, fall-
+    # through block); DAP b20 ZATTEROR (CAF EBANK6/XCH EB write+readback
+    # quirk, TS L, CDU trio via ragc SPECIAL reg reads 0).
+    "SETSENSE": "TJET_LAW.agc",
+    "SCALEE": "TJET_LAW.agc",
+    "ZONE4,4": "TJET_LAW.agc",
+    "FORMULA1": "TJET_LAW.agc",
+    "TURNOFFR": "P-AXIS_RCS_AUTOPILOT.agc",
+    "TSNEXTP": "P-AXIS_RCS_AUTOPILOT.agc",
+    "RUTH": "P-AXIS_RCS_AUTOPILOT.agc",
+    "ZATTEROR": "DAP_INTERFACE_SUBROUTINES.agc",
 }
 
 # Port fn / differential-test names that don't follow the label verbatim
@@ -684,6 +702,8 @@ FN_OVERRIDES = {
     "+AZ": "plus_az",
     "-AZ": "minus_az",
     "-EL": "minus_el",
+    # sw-34 real-logic batch 6:
+    "ZONE4,4": "zone44",
     # sw-19 sweep-8:
     "TSL&TCQ": "tsl_tcq",
     "CA+ECE": "ca_ece",
@@ -727,6 +747,15 @@ LABEL_TEST = {
     "SKIPPAXS": "skippaxs_diff",
     "DATAOUT": "dataout_diff",
     "XMKRUPT": "xmkrupt_diff",
+    # sw-34 real-logic batch 6: one #[test] per root, `<fn>_diff` naming.
+    "SETSENSE": "setsense_diff",
+    "SCALEE": "scalee_diff",
+    "ZONE4,4": "zone44_diff",
+    "FORMULA1": "formula1_diff",
+    "TURNOFFR": "turnoffr_diff",
+    "TSNEXTP": "tsnextp_diff",
+    "RUTH": "ruth_diff",
+    "ZATTEROR": "zatteror_diff",
     # sw-31 real-logic batch 2: one #[test] per root, `<fn>_diff` naming.
     "POSVMAXY": "posvmaxy_diff",
     "LASTNEGY": "lastnegy_diff",
@@ -1080,6 +1109,10 @@ SWEEP36_LABELS = {
     "+AZ", "-AZ", "-EL", "SETMAXDB", "TSNEXTS", "SKIPPAXS", "DATAOUT",
     "XMKRUPT",
 }
+SWEEP37_LABELS = {
+    "SETSENSE", "SCALEE", "ZONE4,4", "FORMULA1", "TURNOFFR", "TSNEXTP",
+    "RUTH", "ZATTEROR",
+}
 SWEEP35_LABELS = {
     "RUFLAW1", "SMALRATE", "RUFLAW2", "LITIT", "ONLITES", "GETMKS",
     "ENDMARKS", "SURFEND",
@@ -1401,6 +1434,8 @@ def main():
             diff = "sweep34_differential.rs"
         if label in SWEEP36_LABELS:
             diff = "sweep36_differential.rs"
+        if label in SWEEP37_LABELS:
+            diff = "sweep37_differential.rs"
         if label in SWEEP35_LABELS:
             diff = "sweep35_differential.rs"
         if label in SWEEP25_LABELS:

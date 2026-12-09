@@ -8653,3 +8653,214 @@ pub fn ruflaw2(
     }
 }
 
+
+// ===========================================================================
+// sw-34 REAL-LOGIC tier batch 5: eight self-contained roots across six
+// banks (0o11/0o20/0o17/0o16/0o21/0o7), all SELFCHECK-OK against the .agc
+// opcode classes via `scripts/rom_locate.py --symtab`:
+//   * +AZ/-AZ/-EL  b11 sign/bit scanners (siblings of sw-30 +EL): CA/CS of
+//     an in-window ROM constant, ADS through the 11-bit port, CA L (k=1 reg
+//     load), the standalone cls-7 MASK on a pool BIT cell, and CCS A as the
+//     final word — ragc `ccs` scans RAW A: the single-bit mask image is 0 or
+//     se(bit) < 0o40000, so only the zero (Z := own+2, A := 0) and positive
+//     (A := a-1, Z := own+1) arms are reachable; -0 (own+4) and negative
+//     (own+3) are structurally DEAD (no vector).
+//   * SETMAXDB     b20: CAF of the WIDEDB ROM constant (window cell 0o2152,
+//     LIVE), TS DB (se-fed clamp dead), EXTEND + ragc `qxch` swap:
+//     RUPTREG1(0o70) := wr15(Q), Q := rd15(old cell); Z falls to 0o2134
+//     (CALLACCS `CAF PRIO27` word 0o37720, pinned, NEVER fetched).
+//   * TSNEXTS      b17: raw-A-entry TS NEXTU (the ONLY live clamp arm in
+//     this batch: armed A&0xC000 in {0x4000,0x8000} stores wr15(pre-clamp A)
+//     and skips the CS), MASK POLYTEMP, TS NEXTV (masked se image: clamp
+//     structurally dead). CS operand cell 0o5764 is a FIXED-bank ROM cell
+//     (bit11-is-address) holding 0o314, read LIVE.
+//   * SKIPPAXS     b16: CS RCSFLAGS / MASK pool BIT12 / ADS RCSFLAGS
+//     (read-modify-write ones-complement sum) / TCF QRAXIS 0o3630 (pinned).
+//   * DATAOUT      b21: TS ALTM — ragc routes cell 0o60 to the SPECIAL
+//     peripheral file, so the store is INVISIBLE through the memory map
+//     (mirrored, never patched); raw-A clamp arms SKIP the CAF BIT3
+//     (0o34751 pool 0o4751 LIVE); EXT WOR ch 0o14 through NoPeriph reads 0
+//     (accumulate-style OR into A); TCF TASKOVER 0o5261 (pinned, never run).
+//   * XMKRUPT      b7: CAF ZERO pool 0o4755 / TS RUPTREG1 0o70 (se-fed,
+//     clamp dead) / CAF BIT10 pool 0o4742 / TCF +4 -> 0o2424 (pinned).
+// Culled this batch: JETSOFF b16:0o3446 (entry word is `TC WRITEP-1`; the
+// ragc TC-Q quirk parks the continuation at PC=2 instead of returning to
+// 0o3447, so the root tail is a DEAD mid-call tail — not self-contained).
+// ragc quirks mirrored, never patched: 11-bit get_kaddr_ram stores, pool
+// cells read LIVE, windowed-ROM operand words fed as live seeds,
+// `ts` stores wr15(pre-clamp A), `ccs` raw-A scanner, `qxch` store port,
+// special-cell stores vanish, hex printed next to octal in the harness.
+// ===========================================================================
+
+/// Output of the sw-34 batch-5 sign/bit scanners (`plus_az`, `minus_az`,
+/// `minus_el`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct AzelOut {
+    /// A at the CCS landing (zero arm: 0; positive arm: `bit - 1`).
+    pub a: u16,
+    /// AZINCR1/ELINCR1 store through the 11-bit ADS port (`wr15` of the
+    /// ones-complement sum).
+    pub incr: u16,
+    /// Landed Z after the CCS A word (own + 1 + skip).
+    pub z: u16,
+    /// Skipped instructions reported by the raw-A `ccs4` scanner.
+    pub skip: u8,
+}
+
+/// Shared model: `[CA|CS] <each-word> / ADS <incr> / CA L / MASK <bit pool>
+/// / CCS A` (CCS word 0o10000 scans RAW A). Only zero/positive CCS arms
+/// exist — see the batch header.
+#[must_use]
+fn azel_scan(each_word: u16, is_cs: bool, incr_seed: u16, l_seed: u16, bit_pool: u16, ccs_own: u16) -> AzelOut {
+    let a1 = if is_cs { cs_cell(each_word) } else { ca_cell(each_word) };
+    let (a2, incr) = ads_cell(a1, incr_seed);
+    let _ = a2; // loaded, then overwritten by `CA L`
+    let a3 = ca_cell(l_seed);
+    let a4 = mask_mem(a3, bit_pool);
+    let (a5, skip) = ccs4(a4);
+    AzelOut { a: a5, incr, z: ccs_own + 1 + skip as u16, skip }
+}
+
+/// `+AZ` @b11:0o2364 (LUNAR_LANDING_GUIDANCE_EQUATIONS, azimuth increment
+/// flag-set): `CA AZEACH(0o2402 window, LIVE) / ADS AZINCR1(0o1445) / CA L /
+/// MASK -ELBIT(pool 0o4753 = BIT1, LIVE) / CCS A@0o2370`. Zero arm lands
+/// 0o2372 (mid -EL, pinned NEVER executed), positive arm lands the -EL
+/// label word 0o2371 (in-batch ported, also never executed from here).
+/// 5 steps both legs.
+#[must_use]
+pub fn plus_az(azeach_word: u16, azincr1_seed: u16, l_seed: u16, bit1_pool: u16) -> AzelOut {
+    azel_scan(azeach_word, false, azincr1_seed, l_seed, bit1_pool, 0o02370)
+}
+
+/// `-AZ` @b11:0o2357: `CS AZEACH / ADS AZINCR1 / CA L / MASK +AZBIT(pool
+/// 0o4747 = BIT5, LIVE) / CCS A@0o2363`. Zero arm lands 0o2365, positive arm
+/// the +AZ label word 0o2364 (in-batch ported). 5 steps both legs.
+#[must_use]
+pub fn minus_az(azeach_word: u16, azincr1_seed: u16, l_seed: u16, bit5_pool: u16) -> AzelOut {
+    azel_scan(azeach_word, true, azincr1_seed, l_seed, bit5_pool, 0o02363)
+}
+
+/// `-EL` @b11:0o2371: `CS ELEACH(0o2403 window, LIVE) / ADS ELINCR1(0o1446)
+/// / CA L / MASK +ELBIT(pool 0o4752 = BIT2, LIVE) / CCS A@0o2375`. Zero arm
+/// lands 0o2377, positive arm the +EL label word 0o2376 (sw-30 ported,
+/// pinned). 5 steps both legs.
+#[must_use]
+pub fn minus_el(eleach_word: u16, elincr1_seed: u16, l_seed: u16, bit2_pool: u16) -> AzelOut {
+    azel_scan(eleach_word, true, elincr1_seed, l_seed, bit2_pool, 0o02375)
+}
+
+/// Output of [`setmaxdb`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct SetmaxdbOut {
+    /// DB cell 0o1343 store (`wr15` of the LIVE WIDEDB window word; se-fed
+    /// TS clamp structurally dead).
+    pub db: u16,
+    /// RUPTREG1 (cell 0o70) after the ragc `qxch`: `wr15(old Q)`.
+    pub ruptreg1: u16,
+    /// Q after the swap: `rd15(old RUPTREG1)`.
+    pub q: u16,
+}
+
+/// `SETMAXDB` @b20:0o2130 (DAP_INTERFACE_SUBROUTINES): `CAF WIDEDB(0o2152
+/// window ROM = 0o3434, LIVE) / TS DB / EXTEND / QXCH RUPTREG1`. Z := 0o2134
+/// after 4 steps (the CALLACCS `CAF PRIO27` word 0o37720, pinned, NEVER
+/// fetched). The QXCH operand uses the 11-bit `get_kaddr_ram`: cell 0o70.
+#[must_use]
+pub fn setmaxdb(widedb_word: u16, ruptreg1_seed: u16, q_seed: u16) -> SetmaxdbOut {
+    let a = ca_cell(widedb_word);
+    SetmaxdbOut {
+        db: wr15(a),
+        ruptreg1: wr15(q_seed),
+        q: rd15(ruptreg1_seed),
+    }
+}
+
+/// Output of [`tsnexts`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct TsnextsOut {
+    /// NEXTU cell 0o1473 store: `wr15(raw A seed)` whatever the clamp does.
+    pub nextu: u16,
+    /// NEXTV cell 0o1474 store: `wr15(masked A)`.
+    pub nextv: u16,
+    /// A at the tail.
+    pub a: u16,
+    /// Executed instruction count (3 when the TS clamp skipped the CS).
+    pub steps: u8,
+}
+
+/// `TSNEXTS` @b17:0o2226 (Q,R-AXES_RCS_AUTOPILOT): `TS NEXTU / CS
+/// 00314OCT(fixed-bank cell 0o5764 = 0o314, LIVE bit11-is-address) / MASK
+/// POLYTEMP(0o1740) / TS NEXTV`. Raw-A entry: an armed clamp (A&0xC000 in
+/// {0x4000, 0x8000}) clamps A (0o000001 / 0o177776), stores `wr15(pre-clamp
+/// A)` into NEXTU and SKIPS the CS (3 steps vs 4); the MASK then sees the
+/// clamped A. The second TS is se-fed (mask image) — clamp dead, no vector.
+/// Both legs land Z := 0o2232 (next label `CAF BIT10` word 0o34737, pinned).
+#[must_use]
+pub fn tsnexts(a_seed: u16, oct314_word: u16, polytemp: u16) -> TsnextsOut {
+    let (a1, nextu, skip) = ts_cell(a_seed);
+    let a2 = if skip { a1 } else { cs_cell(oct314_word) };
+    let a3 = mask_mem(a2, polytemp);
+    let (a4, nextv, _skip2) = ts_cell(a3); // se-fed: clamp dead
+    TsnextsOut { nextu, nextv, a: a4, steps: if skip { 3 } else { 4 } }
+}
+
+/// `SKIPPAXS` @b16:0o2734 (P-AXIS_RCS_AUTOPILOT): `CS RCSFLAGS(0o1262) /
+/// MASK BIT12(pool 0o4740 = 0o4000, LIVE) / ADS RCSFLAGS / TCF QRAXIS`. The
+/// ragc `ads` read-modify-writes the ones-complement sum back through the
+/// 11-bit port. TCF lands Z := 0o3630 (QRAXIS `CS PERROR` word 0o41644,
+/// pinned, NEVER executed). 4 steps. Returns (A, RCSFLAGS after, Z).
+#[must_use]
+pub fn skippaxs(rcsflags: u16, bit12_pool: u16) -> (u16, u16, u16) {
+    let a1 = cs_cell(rcsflags);
+    let a2 = mask_mem(a1, bit12_pool);
+    let (a3, stored) = ads_cell(a2, rcsflags);
+    (a3, stored, 0o03630)
+}
+
+/// Output of [`dataout`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct DataoutOut {
+    /// A at the TCF landing: WOR ORs `read_s15(A)` with the (always-zero
+    /// under NoPeriph) CHAN14 read and sign-extends.
+    pub a: u16,
+    /// Executed instruction count (4 when the TS clamp skipped the CAF BIT3).
+    pub steps: u8,
+    /// True when the raw-A TS clamp armed (CAF BIT3 skipped).
+    pub clamped: bool,
+}
+
+/// `DATAOUT` @b21:0o2224 (LANDING_ANALOG_DISPLAYS): `TS ALTM / CAF BIT3(pool
+/// 0o4751 = 0o4, LIVE) / EXTEND / WOR CHAN14(word 0o5014 -> io ch 0o14) /
+/// TCF TASKOVER`. ragc quirks mirrored: cell 0o60 falls in the SPECIAL
+/// peripheral window (0o32..=0o60), so the TS ALTM store is invisible on
+/// re-read; an armed raw-A clamp skips the CAF and WOR ORs the CLAMPED A;
+/// `wor` is accumulate-style (A := se(s15(A) | io), NoPeriph io = 0). TCF
+/// lands Z := 0o5261 (TASKOVER `CCS` word 0o10332, pinned, NEVER executed).
+#[must_use]
+pub fn dataout(a_seed: u16, bit3_pool: u16, io14: u16) -> DataoutOut {
+    let (a1, _altm_store, skip) = ts_cell(a_seed);
+    let a2 = if skip { a1 } else { ca_cell(bit3_pool) };
+    let n = (overflow_correction(a2) & 0x7FFF) | (io14 & 0x7FFF);
+    let a3 = sign_extend(n & 0x7FFF);
+    DataoutOut { a: a3, steps: if skip { 4 } else { 5 }, clamped: skip }
+}
+
+/// Output of [`xmkrupt`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct XmkruptOut {
+    /// RUPTREG1 (cell 0o70) store: `wr15` of the pool-ZERO load (se-fed,
+    /// clamp dead).
+    pub ruptreg1: u16,
+    /// Final A: the pool BIT10 word (cell 0o4742, LIVE).
+    pub a: u16,
+}
+
+/// `XMKRUPT` @b7:0o2415 (AOTMARK): `CAF ZERO(0o4755 LIVE) / TS RUPTREG1 /
+/// CAF BIT10(0o4742 LIVE) / TCF +4`. TCF decodes the 12-bit operand 0o2424
+/// (the next section's `CAF BIT1` word 0o34753, pinned, NEVER executed).
+/// 4 steps. Z := 0o2424.
+#[must_use]
+pub fn xmkrupt(zero_pool: u16, bit10_pool: u16) -> XmkruptOut {
+    let a0 = ca_cell(zero_pool);
+    XmkruptOut { ruptreg1: wr15(a0), a: ca_cell(bit10_pool) }
+}

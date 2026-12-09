@@ -11827,3 +11827,317 @@ pub fn disprate(omegap_cell: u16, omegaq_cell: u16, omegar_cell: u16, ak_cell: u
     DisprateOut { a: a6, z: 0o2456, q: 0, steps: 7, ak_st, ak1_st, ak2_st }
 }
 
+
+// ===========================================================================
+// sw-44 real-logic tier batch 15 (sweep46): GOODEPS1/GOODEPS2/SOMEAOS (b20),
+// 1/ACCSET (b21), COMMFX/FXFX/NOEBANK (b43 superbank), IMUBACK (b37).
+// ===========================================================================
+
+// --- GOODEPS1 (AOSTASK_AND_AOSJOB.agc, b20 @0o2611, 11 words) --------------
+
+/// Result of [`goodeps1`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Goodeps1Out {
+    pub a: u16,
+    pub l: u16,
+    pub z: u16,
+    pub q: u16,
+    pub steps: u8,
+    pub coeffr_cell: u16,
+    pub coeffr_st: u16,
+    pub coeffq_cell: u16,
+    pub coeffq_st: u16,
+}
+
+/// `GOODEPS1` (AOSTASK_AND_AOSJOB.agc, LUMINARY131 b20 @0o2611, 11 words):
+/// `CA EPSILON / EXTEND / MP .35356 / AD .7071 / TS COEFFR / CS POSMAX /
+/// AD EPSILON / EXTEND / MP COEFFR / TS COEFFQ / TCF JACCUV` (raw 12-bit
+/// land 0o2647, JACCUV head pinned, never executed). Comanche-absent.
+/// Quirks: word truth (symtab COEFFR/Q era-vals 0o3227/0o3226 are
+/// flag-polluted): store cells 0o1627/0o1626; the second `MP COEFFR`
+/// (word 0o071627, k 0o1627 < 0o2000) re-reads the erasable cell the first
+/// TS just stored — chain value, not the seed; POSMAX/EPSILON fed live;
+/// EXT MP pairs follow [`mp_pair`]. Vectors never arm the TS clamps.
+#[must_use]
+pub fn goodeps1(eps_cell: u16, mp_cell: u16, w7071_cell: u16, posmax_cell: u16) -> Goodeps1Out {
+    let a1 = ca_cell(eps_cell);
+    let (a2, _l2) = mp_pair(a1, mp_cell);
+    let a3 = ad_cell(a2, w7071_cell);
+    let (a4, coeffr_st, skip1) = ts_cell(a3);
+    let a5 = if skip1 { a4 } else { cs_cell(posmax_cell) };
+    let a6 = ad_cell(a5, eps_cell);
+    let (a7, l7) = mp_pair(a6, coeffr_st); // MP reads the just-stored COEFFR
+    let (a8, coeffq_st, _skip2) = ts_cell(a7);
+    Goodeps1Out {
+        a: a8,
+        l: l7,
+        z: 0o2647,
+        q: 0,
+        steps: if skip1 { 10 } else { 11 },
+        coeffr_cell: 0o1627,
+        coeffr_st,
+        coeffq_cell: 0o1626,
+        coeffq_st,
+    }
+}
+
+// --- GOODEPS2 (AOSTASK_AND_AOSJOB.agc, b20 @0o2635, 10 words) --------------
+
+/// Result of [`goodeps2`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Goodeps2Out {
+    pub a: u16,
+    pub l: u16,
+    pub z: u16,
+    pub q: u16,
+    pub steps: u8,
+    pub coeffr_st: u16,
+    pub coeffq_st: u16,
+}
+
+/// `GOODEPS2` (AOSTASK_AND_AOSJOB.agc, LUMINARY131 b20 @0o2635, 10 words):
+/// `CA EPSILON / EXTEND / MP .35356 / AD -.7071 / TS COEFFQ / CS EPSILON /
+/// AD NEGMAX / EXTEND / MP COEFFQ / TS COEFFR`, falling through to the
+/// JACCUV head 0o2647. Comanche-absent. Word truth: `CA -EPSILON` assembles
+/// the plain EPSILON cell 0o155; NEGMAX pool word reads +1 (ones-complement
+/// guard); second MP re-reads the just-stored COEFFQ cell 0o1626.
+#[must_use]
+pub fn goodeps2(eps_cell: u16, mp_cell: u16, w7071n_cell: u16, negmax_cell: u16) -> Goodeps2Out {
+    let a1 = ca_cell(eps_cell);
+    let (a2, _l2) = mp_pair(a1, mp_cell);
+    let a3 = ad_cell(a2, w7071n_cell);
+    let (a4, coeffq_st, skip1) = ts_cell(a3);
+    let a5 = if skip1 { a4 } else { cs_cell(eps_cell) };
+    let a6 = ad_cell(a5, negmax_cell);
+    let (a7, l7) = mp_pair(a6, coeffq_st);
+    let (a8, coeffr_st, _skip2) = ts_cell(a7);
+    Goodeps2Out {
+        a: a8,
+        l: l7,
+        z: 0o2647,
+        q: 0,
+        steps: if skip1 { 9 } else { 10 },
+        coeffr_st,
+        coeffq_st,
+    }
+}
+
+// --- SOMEAOS (AOSTASK_AND_AOSJOB.agc, b20 @0o3450, 7 words) ----------------
+
+/// Result of [`someaos`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct SomeaosOut {
+    pub a: u16,
+    pub z: u16,
+    pub q: u16,
+    pub steps: u8,
+    pub dbb3_cell: u16,
+    pub dbb3_st: u16,
+    pub dbb4_cell: u16,
+    pub dbb4_st: u16,
+}
+
+/// `SOMEAOS` (AOSTASK_AND_AOSJOB.agc, LUMINARY131 b20 @0o3450, 7 words):
+/// `CA DBVAL3 / INDEX -SIGNAOS / TS DBB3 / AD A / INDEX SIGNAOS / TS DBB4 /
+/// TCF SKIPDB2` (TCF word 0o013462 raw lands 0o3462, SKIPDB2 ported).
+/// Comanche-absent. Quirks: the ONE-SHOT INDEX folds drive both TS store
+/// cells: `s15_add(0o054146, C(0o164)) & 0o1777` and
+/// `s15_add(0o054145, C(0o163)) & 0o1777` — with the -0 seed C(0o163) =
+/// 0o77777 the end-around sum lands the store back on 0o145 (fold of -1 is
+/// a no-op mod 12 bits); a +2 seed moves DBB4 to 0o147. Returned store
+/// cells must be used for the read-back asserts.
+#[must_use]
+pub fn someaos(dbval3_cell: u16, negsign_raw: u16, signaos_raw: u16) -> SomeaosOut {
+    let a1 = ca_cell(dbval3_cell);
+    let (_f1, store1) = idx_fold_cells(0o054146, negsign_raw);
+    let (a2, dbb3_st, _skip1) = ts_cell(a1);
+    let a3 = ad_cell(a2, a2); // AD A: register arm, raw doubling
+    let (_f2, store2) = idx_fold_cells(0o054145, signaos_raw);
+    let (a4, dbb4_st, _skip2) = ts_cell(a3);
+    SomeaosOut {
+        a: a4,
+        z: 0o3462,
+        q: 0,
+        steps: 7,
+        dbb3_cell: store1,
+        dbb3_st,
+        dbb4_cell: store2,
+        dbb4_st,
+    }
+}
+
+// --- 1/ACCSET (AOSTASK_AND_AOSJOB.agc, b21 @0o3645, 5 words) ---------------
+
+/// Result of [`oneaccset`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct OneaccsetOut {
+    pub a: u16,
+    pub z: u16,
+    pub q: u16,
+    pub steps: u8,
+    pub aosq_st: u16,
+    pub aosr_st: u16,
+    pub alphaq_st: u16,
+    pub alphar_st: u16,
+}
+
+/// `1/ACCSET` (AOSTASK_AND_AOSJOB.agc, LUMINARY131 b21 @0o3645, 5 words):
+/// `CAF ZERO / TS AOSQ / TS AOSR / TS ALPHAQ / TS ALPHAR`, falling through
+/// to 1/ACCJOB@0o3652 (TC BANKCALL head pinned). Comanche-absent. Quirks:
+/// CAF pool word reads cell 0o4755 live (zero); word-truth store cells
+/// 0o1536/0o1540/0o1424/0o1425 (symtab era-vals 0o3136/0o3140/0o3024 are
+/// flag-polluted); A = 0 never arms a TS clamp. FN name avoids the leading
+/// digit (FN_OVERRIDES).
+#[must_use]
+pub fn oneaccset(zero_cell: u16) -> OneaccsetOut {
+    let a1 = ca_cell(zero_cell);
+    let aosq_st = ts15(a1);
+    let aosr_st = ts15(a1);
+    let alphaq_st = ts15(a1);
+    let alphar_st = ts15(a1);
+    OneaccsetOut { a: a1, z: 0o3652, q: 0, steps: 5, aosq_st, aosr_st, alphaq_st, alphar_st }
+}
+
+// --- COMMFX (AGC_BLOCK_TWO_SELF-CHECK.agc, b43 @0o3552, 6 words) -----------
+
+/// Result of [`commfx`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct CommfxOut {
+    pub a: u16,
+    pub z: u16,
+    pub q: u16,
+    pub steps: u8,
+    pub skeep7_st: u16,
+    pub skeep1_st: u16,
+    pub skeep3_st: u16,
+    pub skeep5_st: u16,
+}
+
+/// `COMMFX` (AGC_BLOCK_TWO_SELF-CHECK.agc, LUMINARY131 b43 superbank
+/// @0o3552, 6 words): `TS SKEEP7 / CA S+ZERO / TS SKEEP1 / TS SKEEP3 /
+/// CA S+1 / TS SKEEP5`, falling through to COMADRS@0o3560. Comanche-absent.
+/// Quirks: an A -0 seed (0x7FFF, ragc band 0x4000) arms the first TS clamp:
+/// A := +1, `CA S+ZERO` skipped (5 steps, same 0o3560 landing — the clamp
+/// eats the skip slot inside its own step); S+ZERO/S+1 are constant-pool
+/// cells 0o4755/0o4753 fed live (0 and +1).
+#[must_use]
+pub fn commfx(a_in: u16, zero_cell: u16, one_cell: u16) -> CommfxOut {
+    let (a1, skeep7_st, skip) = ts_cell(a_in);
+    let a2 = if skip { a1 } else { ca_cell(zero_cell) };
+    let skeep1_st = ts15(a2);
+    let skeep3_st = ts15(a2);
+    let a4 = ca_cell(one_cell);
+    let skeep5_st = ts15(a4);
+    CommfxOut {
+        a: a4,
+        z: 0o3560,
+        q: 0,
+        steps: if skip { 5 } else { 6 },
+        skeep7_st,
+        skeep1_st,
+        skeep3_st,
+        skeep5_st,
+    }
+}
+
+// --- FXFX (AGC_BLOCK_TWO_SELF-CHECK.agc, b43 @0o3570, 12 words) ------------
+
+/// Result of [`fxfx`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct FxfxOut {
+    pub a: u16,
+    pub z: u16,
+    pub q: u16,
+    pub steps: u8,
+    pub skeep7_st: u16,
+    pub skeep3_st: u16,
+    pub skeep1_st: u16,
+    pub skeep5_st: u16,
+}
+
+/// `FXFX` (AGC_BLOCK_TWO_SELF-CHECK.agc, LUMINARY131 b43 superbank @0o3570,
+/// 12 words): `CS A / TS SKEEP7 / EXTEND / BZF +3 / CA SBIT12 / TC +2 /
+/// CA SBNK03 / TS SKEEP3 / CA S+ZERO / TS SKEEP1 / CA S+1 / TS SKEEP5`,
+/// falling through to FXADRS@0o3604. Comanche-absent. Quirks: the BZF word
+/// 0o013576 has exb nibble 1 in its operand field — with EXTEND latched it
+/// is the extended zero-test (branch on A raw 0 or -0, raw land 0o3576, no
+/// Q park); when the TS clamp eats the EXTEND, the SAME word plain-decodes
+/// as TCF and jumps to 0o3576 UNCONDITIONALLY (9 steps); the nonzero leg
+/// runs CA SBIT12 / TC +2 (op-0 TC parks Q := own+1 = 0o3576, raw land
+/// 0o3577) for 11 steps. All legs land 0o3604.
+#[must_use]
+pub fn fxfx(a_in: u16, sbnk03_cell: u16, sb12_cell: u16, zero_cell: u16, one_cell: u16) -> FxfxOut {
+    let a1 = cs_raw(a_in);
+    let (a2, skeep7_st, skip) = ts_cell(a1);
+    let nonzero_leg = !skip && a2 != 0 && a2 != 0xFFFF;
+    let (skeep3_st, q, steps) = if nonzero_leg {
+        (ts15(ca_cell(sb12_cell)), 0o3576u16, 11u8)
+    } else {
+        (ts15(ca_cell(sbnk03_cell)), 0, if skip { 9 } else { 10 })
+    };
+    let a5 = ca_cell(zero_cell);
+    let skeep1_st = ts15(a5);
+    let a7 = ca_cell(one_cell);
+    let skeep5_st = ts15(a7);
+    FxfxOut { a: a7, z: 0o3604, q, steps, skeep7_st, skeep3_st, skeep1_st, skeep5_st }
+}
+
+// --- NOEBANK (AGC_BLOCK_TWO_SELF-CHECK.agc, b43 @0o3407, 5 words) ----------
+
+/// Result of [`noebank`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct NoebankOut {
+    pub a: u16,
+    pub z: u16,
+    pub q: u16,
+    pub steps: u8,
+    pub skeep2_st: u16,
+    pub skeep7_st: u16,
+    pub skeep3_st: u16,
+}
+
+/// `NOEBANK` (AGC_BLOCK_TWO_SELF-CHECK.agc, LUMINARY131 b43 superbank
+/// @0o3407, 5 words): `TS SKEEP2 / CA ERASCON1 / TS SKEEP7 / CA ERASCON2 /
+/// TS SKEEP3`, falling through to ERASLOOP@0o3414 (INHINT head pinned).
+/// Comanche-absent. Quirks: ERASCON1/ERASCON2 are WINDOWED b43 cells
+/// 0o3257/0o3260 fed live (0o61 / 0o1373); a -0 A seed arms the TS clamp:
+/// A := +1, ERASCON1 read skipped (4 steps, same landing).
+#[must_use]
+pub fn noebank(a_in: u16, erascon1_cell: u16, erascon2_cell: u16) -> NoebankOut {
+    let (a1, skeep2_st, skip) = ts_cell(a_in);
+    let a2 = if skip { a1 } else { ca_cell(erascon1_cell) };
+    let skeep7_st = ts15(a2);
+    let a4 = ca_cell(erascon2_cell);
+    let skeep3_st = ts15(a4);
+    NoebankOut { a: a4, z: 0o3414, q: 0, steps: if skip { 4 } else { 5 }, skeep2_st, skeep7_st, skeep3_st }
+}
+
+// --- IMUBACK (IMU_PERFORMANCE_TESTS_2.agc, b37 @0o2005, 5 words) -----------
+
+/// Result of [`imuback`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct ImubackOut {
+    pub a: u16,
+    pub z: u16,
+    pub q: u16,
+    pub steps: u8,
+    pub ndxctr_st: u16,
+    pub torqndx_st: u16,
+    pub torqndx1_st: u16,
+    pub ovflowck_st: u16,
+}
+
+/// `IMUBACK` (IMU_PERFORMANCE_TESTS_2.agc, LUMINARY131 b37 @0o2005, 5 words):
+/// `CA ZERO / TS NDXCTR / TS TORQNDX / TS TORQNDX+1 / TS OVFLOWCK`, falling
+/// through to NBPOSPL@0o2012. Comanche-absent. Quirks: word-truth store
+/// cells 0o1414/0o1440/0o1441/0o1576 (symtab era-vals 0o2414/0o2440/0o2576
+/// flag-polluted, sw-43 rule); ZERO pool cell fed live.
+#[must_use]
+pub fn imuback(zero_cell: u16) -> ImubackOut {
+    let a1 = ca_cell(zero_cell);
+    let ndxctr_st = ts15(a1);
+    let torqndx_st = ts15(a1);
+    let torqndx1_st = ts15(a1);
+    let ovflowck_st = ts15(a1);
+    ImubackOut { a: a1, z: 0o2012, q: 0, steps: 5, ndxctr_st, torqndx_st, torqndx1_st, ovflowck_st }
+}

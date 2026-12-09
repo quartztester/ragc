@@ -1402,3 +1402,574 @@ pub fn spt(a: u16, cell: &dyn Fn(usize) -> u16) -> SptOut {
 pub fn spt_tail(a: u16, cell: &dyn Fn(usize) -> u16) -> SptOut {
     tail_run(a, cell(TEMK_CELL), 0, false, cell)
 }
+
+// --- DISPLAY_INTERFACE_ROUTINES.agc, second wave (bank 0o10 window) --------
+// All sections below were comment/whitespace-stripped diffed against
+// Comanche055/DISPLAY_INTERFACE_ROUTINES.agc: word-identical (ledger
+// marks them "shared, verbatim"). Landing-PC convention: the port models
+// through the last instruction of the label's own section (or the leg TCF/
+// TC it takes); legs that jump into *other* labels assert the landing PC
+// without executing the target.
+
+/// Result of [`endout`] (also carries the OKTOENT/TERMATE/PROCEED chains).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct EndoutOut {
+    /// word stored into OUTHERE by the entry `TS`.
+    pub outhere: u16,
+    pub a: u16,
+    pub pc: u16,
+    pub steps: u8,
+}
+
+/// `ENDOUT` @0o3313 — shared with Comanche055, word-identical.
+/// Rope (bank 0o10 window): `[54161,30100,74101,10000,13322,13430,13414]`.
+/// `TS OUTHERE / CA FLAGWRD4 / MASK OCT60000 / CCS A /
+///  TCF TIMECHEK / TCF NORMRET / TCF MARKRET`.
+/// Both `TS` overflow arms are modeled: an armed TS skips `CA FLAGWRD4`, so
+/// the MASK runs against the clamped A. The `CCS` -0 arm (PC := TIMECHEK
+/// entry itself, one step short of the `TCF` arm) is structural — with an
+/// unskipped TS the MASK cell `OCT 60000` caps the AND result at `0o6000`,
+/// so A can never be -0 there; it stays modeled for the clamped-TS leg
+/// (clamped `+1` masks to 0, clamped `-2` masks to a negative).
+pub fn endout(a_in: u16, flagwrd4: u16, oct60000: u16) -> EndoutOut {
+    let (a1, outhere, skip) = ts_cell(a_in);
+    let a2 = if skip { a1 } else { ca_cell(flagwrd4) };
+    let a3 = mask_mem(a2, oct60000);
+    let (a4, sc) = ccs4(a3);
+    // CCS@0o3316 pre-advances PC to 0o3317; arm skip counts land the TCFs.
+    let (pc, extra) = match sc {
+        0 => (0o3322, 1), // TCF TIMECHEK
+        1 => (0o3430, 1), // TCF NORMRET
+        2 => (0o3414, 1), // TCF MARKRET
+        _ => (0o3322, 0), // -0: CCS lands the TIMECHEK entry directly
+    };
+    EndoutOut { outhere, a: a4, pc, steps: 4 - skip as u8 + extra }
+}
+
+/// `OKTOENT` @0o3312 — `CAF TWO` then falls into [`endout`]. Shared verbatim.
+pub fn oktoent(two_cell: u16, flagwrd4: u16, oct60000: u16) -> EndoutOut {
+    let mut o = endout(ca_cell(two_cell), flagwrd4, oct60000);
+    o.steps += 1;
+    o
+}
+
+/// `TERMATE` @0o3373 — `CAF ZERO / TCF ENDOUT`, then the ENDOUT chain.
+/// Shared verbatim.
+pub fn termate(zero_cell: u16, flagwrd4: u16, oct60000: u16) -> EndoutOut {
+    let mut o = endout(ca_cell(zero_cell), flagwrd4, oct60000);
+    o.steps += 2;
+    o
+}
+
+/// `PROCEED` @0o3412 — `CAF ONE / TCF ENDOUT`, then the ENDOUT chain.
+/// Shared verbatim.
+pub fn proceed(one_cell: u16, flagwrd4: u16, oct60000: u16) -> EndoutOut {
+    let mut o = endout(ca_cell(one_cell), flagwrd4, oct60000);
+    o.steps += 2;
+    o
+}
+
+/// Result of [`timechek`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct TimechekOut {
+    pub a: u16,
+    pub pc: u16,
+    pub steps: u8,
+}
+
+/// `TIMECHEK` @0o3322 — shared with Comanche055, word-identical.
+/// Rope: `[40025,61164,10000,40000,67734,64753,63571,6,62545,13430]`.
+/// `CS TIME1 / AD PRIOTIME / CCS A / COM / AD OCT37776 / AD ONE /
+///  AD -2SEC / EXTEND / BZMF KEEPPRIO / TCF NORMRET`.
+/// The `CCS` arms enter the arithmetic chain at different words (the
+/// complement trick): pos -> COM, +0 -> AD OCT37776, neg -> AD ONE,
+/// -0 -> AD -2SEC. `BZMF` legs to `KEEPPRIO` @0o2545 or falls to `NORMRET`.
+/// TIME1 is the live timer cell (ragc's timer does not tick over the
+/// handful of steps this chain runs, per the uptime harness precedent).
+pub fn timechek(
+    time1: u16,
+    priotime: u16,
+    oct37776_cell: u16,
+    one_cell: u16,
+    m2sec_cell: u16,
+) -> TimechekOut {
+    let a1 = s16a(cs_cell(time1), rd15(priotime));
+    let (mut a, sc) = ccs4(a1);
+    if sc == 0 {
+        a = !a; // COM @0o3325 (CS cell 0 reads A raw)
+    }
+    if sc <= 1 {
+        a = s16a(a, rd15(oct37776_cell));
+    }
+    if sc <= 2 {
+        a = s16a(a, rd15(one_cell));
+    }
+    a = s16a(a, rd15(m2sec_cell));
+    // ragc bzmf: taken unless 1 <= A(raw) <= 0o77777.
+    let taken = !(a >= 1 && a < 0x8000);
+    // steps: CS,AD,CCS + arm words + EXTEND + BZMF (+TCF when not taken)
+    let steps = match sc {
+        0 => 9,
+        1 => 8,
+        2 => 7,
+        _ => 6,
+    };
+    TimechekOut { a, pc: if taken { 0o2545 } else { 0o3430 }, steps: steps + !taken as u8 }
+}
+
+/// Result of [`markret`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct MarkretOut {
+    pub flagwrd4: u16,
+    pub a: u16,
+    pub pc: u16,
+    pub steps: u8,
+}
+
+/// `MARKRET` @0o3414 — shared with Comanche055, word-identical.
+/// Rope: `[46245,70100,00004,54100,00003,13336]`.
+/// `CS SIX / MASK FLAGWRD4 / INHINT / TS FLAGWRD4 / RELINT / TCF ENDRET`.
+/// The `TS` clamp arms are modeled generically (they'd skip `RELINT`); a
+/// `mask_mem` result is always `<0o40000` or `>=0o140000` in raw terms, so
+/// neither clamp band is actually reachable from this chain — flagged in the
+/// ledger as ragc-conservative.
+pub fn markret(six_cell: u16, flagwrd4_in: u16) -> MarkretOut {
+    let a = cs_cell(six_cell);
+    let a1 = mask_mem(a, flagwrd4_in);
+    let (a2, stored, skip) = ts_cell(a1);
+    MarkretOut { flagwrd4: stored, a: a2, pc: 0o3336, steps: 6 - skip as u8 }
+}
+
+/// Result of [`markover`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct MarkoverOut {
+    pub outhere: u16,
+    pub a: u16,
+    pub pc: u16,
+    pub steps: u8,
+}
+
+/// `MARKOVER` @0o3422 — shared with Comanche055, word-identical.
+/// Rope: `[37752,54161,30100,74355,10000,13062]`.
+/// `CAF MINUS1 / TS OUTHERE / CA FLAGWRD4 / MASK PRIO30 / CCS A /
+///  TCF NORMBNCH`. The +0 arm lands on `NORMRET` @0o3430 (fall-through,
+/// ported separately); the neg/-0 arms would land *inside* NORMRET at
+/// 0o3431/0o3432 (adjacent-label adjacency quirk, modeled, ledger-flagged)
+/// but the positive-pattern PRIO30 cell makes them structurally
+/// unreachable — see the differential note.
+pub fn markover(minus1_cell: u16, flagwrd4: u16, prio30_cell: u16) -> MarkoverOut {
+    let (a1, outhere, skip) = ts_cell(ca_cell(minus1_cell));
+    let a2 = if skip { a1 } else { ca_cell(flagwrd4) };
+    let a3 = mask_mem(a2, prio30_cell);
+    let (a4, sc) = ccs4(a3);
+    let (pc, extra) = match sc {
+        0 => (0o3062, 1), // TCF NORMBNCH
+        1 => (0o3430, 0), // +0: land on NORMRET entry
+        2 => (0o3431, 0), // neg: land mid-NORMRET (unreachable)
+        _ => (0o3432, 0), // -0: land mid-NORMRET (unreachable)
+    };
+    MarkoverOut { outhere, a: a4, pc, steps: 5 - skip as u8 + extra }
+}
+
+/// Result of [`normret`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct NormretOut {
+    pub a: u16,
+    pub pc: u16,
+    pub steps: u8,
+}
+
+/// `NORMRET` @0o3430 — shared with Comanche055, word-identical.
+/// Rope: `[30100,73525,10000,13024,30100,73526,10000,13334,31071,74771,
+/// 10000,13336,30371,00006,13336,35025,00004,5072]` (2CADR tail dead).
+/// Three `MASK`+`CCS` priority tests then `CA NVSAVE / EXTEND / BZF ENDRET`,
+/// else `CAF PRIO15 / INHINT / TC NOVAC`. All MASK cells are positive
+/// patterns so the CCS neg/-0 arms are structurally unreachable (modeled as
+/// sentinel pc 0xFFFF).
+pub fn normret(
+    flagwrd4: u16,
+    bits511_cell: u16,
+    bits410_cell: u16,
+    ebanktem: u16,
+    oct50_cell: u16,
+    nvsave: u16,
+    prio15_cell: u16,
+) -> NormretOut {
+    let (a1, s1) = ccs4(mask_mem(ca_cell(flagwrd4), bits511_cell));
+    if s1 == 0 {
+        return NormretOut { a: a1, pc: 0o3024, steps: 4 }; // TCF MARKWAKE
+    }
+    if s1 > 1 {
+        return NormretOut { a: a1, pc: 0xFFFF, steps: 3 };
+    }
+    let (a2, s2) = ccs4(mask_mem(ca_cell(flagwrd4), bits410_cell));
+    if s2 == 0 {
+        return NormretOut { a: a2, pc: 0o3334, steps: 7 }; // TCF NORMWAKE
+    }
+    if s2 > 1 {
+        return NormretOut { a: a2, pc: 0xFFFF, steps: 6 };
+    }
+    let (a3, s3) = ccs4(mask_mem(ca_cell(ebanktem), oct50_cell));
+    if s3 == 0 {
+        return NormretOut { a: a3, pc: 0o3336, steps: 10 }; // TCF ENDRET
+    }
+    if s3 > 1 {
+        return NormretOut { a: a3, pc: 0xFFFF, steps: 9 };
+    }
+    let a4 = ca_cell(nvsave);
+    if a4 == 0 || a4 == 0xFFFF {
+        return NormretOut { a: a4, pc: 0o3336, steps: 12 }; // EXTEND+BZF ENDRET
+    }
+    // CAF PRIO15 / INHINT / TC NOVAC
+    NormretOut { a: ca_cell(prio15_cell), pc: 0o5072, steps: 15 }
+}
+
+/// `MARSLEEP` @0o3455 — shared with Comanche055, word-identical.
+/// Rope: `[30100,73525,10000,15155,12755]`.
+/// `CA FLAGWRD4 / MASK BITS5+11 / CCS A / TCF ENDOFJOB / TCF GOSLEEPS`.
+/// MASK cell is a positive pattern: neg/-0 CCS arms structurally
+/// unreachable, modeled with sentinel pc.
+pub fn marsleep(flagwrd4: u16, bits511_cell: u16) -> NormretOut {
+    let (a, sc) = ccs4(mask_mem(ca_cell(flagwrd4), bits511_cell));
+    let pc = match sc {
+        0 => 0o5155, // TCF ENDOFJOB
+        1 => 0o2755, // +0: TCF GOSLEEPS
+        _ => 0xFFFF,
+    };
+    NormretOut { a, pc, steps: if sc < 2 { 4 } else { 3 } }
+}
+
+/// `ISITPRIO` @0o3241 — shared with Comanche055, word-identical.
+/// Rope: `[30100,73267,00006,12576,15155]`.
+/// `CA FLAGWRD4 / MASK ITISMASK / EXTEND / BZF PRIOBORT / TCF ENDOFJOB`.
+/// ITISMASK is `OCT 40040` — bit 14 set, so a negative FLAGWRD4 makes the
+/// mask result negative (not zero) and the BZF *not* taken: covered arm.
+/// The -0 mask result needs AND == 0o77777, impossible under the 0o40040
+/// pattern; structurally unreachable.
+pub fn isitprio(flagwrd4: u16, itismask_cell: u16) -> NormretOut {
+    let a = mask_mem(ca_cell(flagwrd4), itismask_cell);
+    let taken = a == 0 || a == 0xFFFF;
+    NormretOut {
+        a,
+        pc: if taken { 0o2576 } else { 0o5155 },
+        steps: if taken { 4 } else { 5 },
+    }
+}
+
+/// `REST` @0o3246 — shared with Comanche055, word-identical.
+/// Rope: `[11041,15155,13252,15155]`. `CCS CADRSTOR / TCF ENDOFJOB /
+/// TCF RESTSLEP / TCF ENDOFJOB`. All four CCS arms reachable (CADRSTOR is
+/// raw seedable): the -0 arm lands on the `RESTSLEP` entry (adjacent label,
+/// one step earlier than the +0 arm's jump — the step count distinguishes).
+pub fn rest(cadrstor: u16) -> NormretOut {
+    let (a, sc) = ccs4(rd15(cadrstor));
+    let (pc, steps) = match sc {
+        0 => (0o5155, 2), // pos: TCF ENDOFJOB
+        1 => (0o3252, 2), // +0: TCF RESTSLEP
+        2 => (0o5155, 2), // neg: TCF ENDOFJOB (+2 word)
+        _ => (0o3252, 1), // -0: lands RESTSLEP entry, nothing runs
+    };
+    NormretOut { a, pc, steps }
+}
+
+/// Result of [`isitn00`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Isitn00Out {
+    pub a: u16,
+    pub cell: usize,
+    pub pc: u16,
+    pub steps: u8,
+}
+
+/// `ISITN00` @0o3156 — shared with Comanche055, word-identical.
+/// Rope: `[50164,30367,76077,00006,13261,15155]`.
+/// `INDEX COPINDEX / CA NVWORD / MASK LOW7 / EXTEND / BZF FLASHSUB /
+/// TCF ENDOFJOB`. ragc mask widths mirrored: `ca`/`cs`/`mask`/`ad` read the
+/// operand via `get_data_bits`/`get_kaddr` (12-bit) -> indexed cell =
+/// `(0o367 + COPINDEX) & 0o7777`; `ts`/`ccs`/`ads`/`lxch` use `get_kaddr_ram`
+/// (11-bit). Seed matrix stays in the band where the indexed sum keeps the
+/// CA opcode nibble (ragc re-decodes the word; same ceiling as the
+/// witchone/copypacs ports).
+pub fn isitn00(copindex: u16, nvword_at: u16, low7_cell: u16) -> Isitn00Out {
+    let cell = (s15_idx(0o30367, copindex) & 0o7777) as usize;
+    let a = mask_mem(ca_cell(nvword_at), low7_cell);
+    let taken = a == 0 || a == 0xFFFF;
+    Isitn00Out {
+        a,
+        cell,
+        pc: if taken { 0o3261 } else { 0o5155 },
+        steps: if taken { 5 } else { 6 },
+    }
+}
+
+/// `PERFCHEK` @0o3136 — shared with Comanche055, word-identical.
+/// Rope: `[34747,70160,10000,13164]`.
+/// `CAF BIT5 / MASK TEMPOR2 / CCS A / TCF 1STOR2ND` — the +0 arm falls
+/// through into `GOANIDLE` @0o3142 (adjacent label, no jump). BIT5 is a
+/// positive pattern: neg/-0 arms structurally unreachable (sentinel).
+pub fn perfchek(tempor2: u16, bit5_cell: u16) -> NormretOut {
+    let (a, sc) = ccs4(mask_mem(ca_cell(bit5_cell), tempor2));
+    let (pc, steps) = match sc {
+        0 => (0o3164, 4), // TCF 1STOR2ND runs
+        1 => (0o3142, 3), // +0: CCS lands GOANIDLE entry, nothing runs
+        _ => (0xFFFF, 3),
+    };
+    NormretOut { a, pc, steps }
+}
+
+/// Result of [`goanidle`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct GoanidleOut {
+    pub a: u16,
+    pub cell: usize,
+    pub copmpac: u16,
+    pub pc: u16,
+    pub steps: u8,
+}
+
+/// `GOANIDLE` @0o3142 — shared with Comanche055, word-identical.
+/// Rope: `[34750,70160,10000,13261,40160,74746,10000,13156,50164,30372,
+/// 54157,13354]`.
+/// `CAF BIT4 / MASK TEMPOR2 / CCS A / TCF FLASHSUB / CS TEMPOR2 / MASK BIT6
+///  / CCS A / TCF ISITN00 / INDEX COPINDEX / CA CADRFLSH / TS COPMPAC /
+/// TCF ENDIT`. An armed `TS COPMPAC` skips `TCF ENDIT`, landing on the
+/// adjacent `ISITN00` entry @0o3156 one step earlier (modeled). Indexed CA
+/// band ceiling as in [`isitn00`]. MASK cells positive: CCS neg/-0 arms
+/// structurally unreachable (sentinel).
+pub fn goanidle(
+    tempor2: u16,
+    bit4_cell: u16,
+    bit6_cell: u16,
+    copindex: u16,
+    cadrflsh_at: u16,
+) -> GoanidleOut {
+    let (a1, s1) = ccs4(mask_mem(ca_cell(bit4_cell), tempor2));
+    if s1 == 0 {
+        return GoanidleOut { a: a1, cell: 0, copmpac: 0, pc: 0o3261, steps: 4 };
+    }
+    if s1 > 1 {
+        return GoanidleOut { a: a1, cell: 0, copmpac: 0, pc: 0xFFFF, steps: 3 };
+    }
+    let (a2, s2) = ccs4(mask_mem(cs_cell(tempor2), bit6_cell));
+    if s2 == 0 {
+        return GoanidleOut { a: a2, cell: 0, copmpac: 0, pc: 0o3156, steps: 7 };
+    }
+    if s2 > 1 {
+        return GoanidleOut { a: a2, cell: 0, copmpac: 0, pc: 0xFFFF, steps: 6 };
+    }
+    let cell = (s15_idx(0o30372, copindex) & 0o7777) as usize;
+    let (a3, stored, skip) = ts_cell(ca_cell(cadrflsh_at));
+    if skip {
+        return GoanidleOut { a: a3, cell, copmpac: stored, pc: 0o3156, steps: 9 };
+    }
+    GoanidleOut { a: a3, cell, copmpac: stored, pc: 0o3354, steps: 10 }
+}
+
+/// Result of [`stor2nd`] (`1STOR2ND`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Stor2ndOut {
+    pub a: u16,
+    /// DSPFLG cell the indexed `ADS` hits (11-bit RAM k, ragc quirk); 0 on
+    /// the leg that never reaches ADS.
+    pub cell: usize,
+    /// new DSPFLG word written by the read-then-write `ADS` (0 = leg never
+    /// reaches ADS).
+    pub dspflg: u16,
+    /// L after the leg: `ZL` (ragc `LXCH`, 11-bit k -> cell 7 = REG_ZERO,
+    /// writes dropped) zeroes L on every leg that reaches it; `u16::MAX`
+    /// sentinel = leg lands before ZL.
+    pub l: u16,
+    pub pc: u16,
+    pub steps: u8,
+}
+
+/// `1STOR2ND` @0o3164 - shared with Comanche055, word-identical.
+/// Rope: `[30160,74737,10000,13142,34737,50164,27067,22007,00006,62441,
+/// 74740,00006,13204,41066,63542,13121]`.
+/// `CA TEMPOR2 / MASK BIT13 / CCS A / TCF GOANIDLE / CAF BIT13 / INDEX
+///  COPINDEX / ADS DSPFLG / ZL / EXTEND / BZMF MARKPERF / MASK BIT12 /
+///  EXTEND / BZF V50PASTE / (CS NVWORD1 / AD V97N00) / TCF NV50DSP`.
+/// Ragc quirks mirrored (never patched):
+/// * `ADS` is a RAM op: k masked `DATA_MASK_RAM = 0o1777` (the PAL 12-bit
+///   operand field is truncated), read-then-write with end-around carry.
+/// * ragc `bzmf` tests the *raw* A: fall-through only for
+///   `0x0000 < A < 0x8000`; the BIT13-overflowed sums and -0 jump to
+///   MARKPERF @0o2441 (9 steps).
+/// * BZF-taken lands on `V50PASTE` @0o3204 (ROM `CA 0o3501` = V50N00, the
+///   PAL `CAF V50N00` assembled as a CA of the constant cell) then `TCF
+///   NV50DSP` @0o3121: 14 steps.
+/// * ragc `tc` (word @0o3121 after landing) is one step past the model;
+///   both continue legs stop at NV50DSP entry @0o3121 (15 steps).
+/// BIT13 is a positive constant: CCS neg/-0 arms structurally
+/// unreachable (sentinel pc 0xFFFF).
+pub fn stor2nd(
+    tempor2: u16,
+    bit13_cell: u16,
+    copindex: u16,
+    dspflg_at: u16,
+    bit12_cell: u16,
+    nvword1: u16,
+    v97n00_cell: u16,
+    v50n00_cell: u16,
+) -> Stor2ndOut {
+    let (a1, sc) = ccs4(mask_mem(ca_cell(tempor2), bit13_cell));
+    if sc == 0 {
+        return Stor2ndOut {
+            a: a1, cell: 0, dspflg: 0, l: u16::MAX, pc: 0o3142, steps: 4,
+        };
+    }
+    if sc > 1 {
+        return Stor2ndOut {
+            a: a1, cell: 0, dspflg: 0, l: u16::MAX, pc: 0xFFFF, steps: 3,
+        };
+    }
+    // ADS (ragc `ads`): RAM op, 11-bit k; A := C(A) + C(k) end-around, the
+    // same word lands back in the cell (overflow-corrected).
+    let cell = (s15_idx(0o27067, copindex) & 0o1777) as usize;
+    let a2 = s16a(ca_cell(bit13_cell), rd15(dspflg_at));
+    let dspflg = wr15(a2);
+    let l = 0u16; // ZL = ragc LXCH -> REG_ZERO: L := 0.
+    if !(0x0000 < a2 && a2 < 0x8000) {
+        return Stor2ndOut { a: a2, cell, dspflg, l, pc: 0o2441, steps: 9 }; // BZMF MARKPERF
+    }
+    let a3 = mask_mem(a2, bit12_cell); // MASK BIT12
+    if a3 == 0 || a3 == 0xFFFF {
+        // BZF V50PASTE: CA V50N00 then TCF NV50DSP (14 steps).
+        return Stor2ndOut {
+            a: ca_cell(v50n00_cell), cell, dspflg, l, pc: 0o3121, steps: 14,
+        };
+    }
+    let a4 = s16a(cs_cell(nvword1), rd15(v97n00_cell)); // CS NVWORD1 / AD V97N00
+    Stor2ndOut { a: a4, cell, dspflg, l, pc: 0o3121, steps: 15 }
+}
+
+/// Result of [`linuschr`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct LinuschrOut {
+    pub a: u16,
+    pub cell: usize,
+    /// Q after the leg (ragc `TC` writes the executing PC+1 into Q — quirk
+    /// mirror; -1 sentinel = leg never runs a TC).
+    pub q: i32,
+    pub pc: u16,
+    pub steps: u8,
+}
+
+/// `LINUSCHR` @0o3375 — shared with Comanche055, word-identical.
+/// Rope: `[40160,74736,10000,16742,40157,50164,60372,00006,13407,00002,
+/// 11011,5155,00002]`.
+/// `CS PLAYTEM4 / MASK BIT14 / CCS A / TCF Q+1 / CS PLAYTEM3 / INDEX
+///  COPINDEX / AD CADRFLSH / EXTEND / BZF +2 / TC Q / CCS DSPLOCK /
+///  TC ENDOFJOB / TC Q`.
+/// ragc quirks mirrored (never patched): the source's `TCF Q+1` decodes to
+/// `TCF 0o6742` (ragc takes the 12-bit data verbatim — landing PC 0o6742
+/// asserted without stepping through the BANK_IDX_REF path); *every* `TC`
+/// (not just `TC Q`) writes executing-PC+1 into Q; the `CCS DSPLOCK` -0
+/// arm lands on the adjacent `PROCEED` entry @0o3412 (word after the
+/// second `TC Q`). Indexed AD cell is 12-bit (`get_kaddr`).
+/// BIT14 positive: CCS neg/-0 arms structurally unreachable (sentinel).
+pub fn linuschr(
+    playtem4: u16,
+    bit14_cell: u16,
+    playtem3: u16,
+    copindex: u16,
+    cadrflsh_at: u16,
+    dsplock: u16,
+) -> LinuschrOut {
+    let (a1, sc) = ccs4(mask_mem(cs_cell(playtem4), bit14_cell));
+    if sc == 0 {
+        return LinuschrOut { a: a1, cell: 0, q: -1, pc: 0o6742, steps: 4 };
+    }
+    if sc > 1 {
+        return LinuschrOut { a: a1, cell: 0, q: -1, pc: 0xFFFF, steps: 3 };
+    }
+    let cell = (s15_idx(0o60372, copindex) & 0o7777) as usize;
+    let a2 = s16a(cs_cell(playtem3), rd15(cadrflsh_at));
+    if !(a2 == 0 || a2 == 0xFFFF) {
+        // BZF not taken -> TC Q @0o3406 (Q := 0o3407), 9 steps.
+        return LinuschrOut { a: a2, cell, q: 0o3407, pc: 0o0002, steps: 9 };
+    }
+    let (a3, sc2) = ccs4(rd15(dsplock));
+    match sc2 {
+        0 => LinuschrOut { a: a3, cell, q: 0o3411, pc: 0o5155, steps: 10 },
+        1 => LinuschrOut { a: a3, cell, q: 0o3412, pc: 0o0002, steps: 10 },
+        // - : lands on PROCEED head @0o3412; -0: ragc's extra skip lands
+        // mid-PROCEED @0o3413 (adjacent-label over-skip, quirk mirrored).
+        2 => LinuschrOut { a: a3, cell, q: -1, pc: 0o3412, steps: 9 },
+        _ => LinuschrOut { a: a3, cell, q: -1, pc: 0o3413, steps: 9 },
+    }
+}
+
+/// `LOADITIS` @0o3462 — shared with Comanche055, word-identical.
+/// Rope: `[50157,30367,76077,40000,60155,00006,13312,13051]`.
+/// `INDEX COPMPAC / CA NVWORD / MASK LOW7 / COM / AD NOUNREG / EXTEND /
+///  BZF OKTOENT / TCF PINBRNCH`. Indexed band ceiling as in [`isitn00`].
+pub fn loaditis(copmpac: u16, nvword_at: u16, low7_cell: u16, nounreg: u16) -> Isitn00Out {
+    let cell = (s15_idx(0o30367, copmpac) & 0o7777) as usize;
+    let a = s16a(!mask_mem(ca_cell(nvword_at), low7_cell), rd15(nounreg));
+    let taken = a == 0 || a == 0xFFFF;
+    Isitn00Out {
+        a,
+        cell,
+        pc: if taken { 0o3312 } else { 0o3051 },
+        steps: if taken { 7 } else { 8 },
+    }
+}
+
+/// `NVDSP1` @0o3120 — shared with Comanche055, word-identical.
+/// Rope: `[64753,44155]`. `AD ONE / TC NVMONOPT`.
+pub fn nvdsp1(a_in: u16, one_cell: u16) -> NormretOut {
+    NormretOut { a: s16a(a_in, rd15(one_cell)), pc: 0o4155, steps: 2 }
+}
+
+/// `NV50DSP` @0o3121 — shared with Comanche055, word-identical.
+/// Rope: `[44155]`. `TC NVMONOPT` (1 word; the DOWNFLAG legs below belong
+/// to the NVDSP chain, not this label's ported path).
+pub fn nv50dsp(a_in: u16) -> NormretOut {
+    NormretOut { a: a_in, pc: 0o4155, steps: 1 }
+}
+
+/// `V50PASTE` @0o3204 — shared with Comanche055, word-identical.
+/// Rope: `[33501,13121]`. `CAF V50N00 / TCF NV50DSP` then the NV50DSP leg
+/// (`TC NVMONOPT`), full chain.
+pub fn v50paste(v50n00_cell: u16) -> NormretOut {
+    NormretOut { a: ca_cell(v50n00_cell), pc: 0o4155, steps: 3 }
+}
+
+/// Result of [`unsetr1`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Unsetr1Out {
+    pub a: u16,
+    pub r1save: u16,
+    pub pc: u16,
+    pub steps: u8,
+}
+
+/// `UNSETR1` @0o3361 — shared with Comanche055, word-identical.
+/// Rope: `[50164,44751,71073,55073,34755,44727]`.
+/// `INDEX COPINDEX / CS BIT3 / MASK R1SAVE / TS R1SAVE / CAF ZERO /
+/// Literal ragc semantics: the `INDEX` applies only to the
+/// *next* instruction, so the complement operand is the indexed pool cell
+/// `(0o4751 + COPINDEX) & 0o7777` (`cs` reads via `get_data_bits`, 12-bit
+/// — fixed pool operand), while MASK/TS hit R1SAVE @0o1073 plain (plain
+/// 0o1073 RAM, unindexed).
+/// A masked complement value re-sign-extends to >= 0o140000 raw, so both TS
+/// clamp bands are structurally unreachable (modeled: an armed clamp would
+/// skip `CAF ZERO`, one step shorter). Indexed band ceiling as in
+/// [`isitn00`].
+pub fn unsetr1(bit3_at: u16, r1save: u16, copindex: u16, zero_cell: u16) -> Unsetr1Out {
+    let a1 = mask_mem(cs_cell(bit3_at), r1save);
+    let (a2, stored, skip) = ts_cell(a1);
+    let _ = copindex; // cell probe happens harness-side: s15_idx(0o44751, idx)
+    // CAF ZERO is the final A change unless an armed TS clamp skipped it.
+    let a = if skip { a2 } else { ca_cell(zero_cell) };
+    Unsetr1Out { a, r1save: stored, pc: 0o4727, steps: 6 - skip as u8 }
+}
+
+/// `IMMEDRET` @0o3370 — shared with Comanche055, word-identical.
+/// Rope: `[50164,60372,14640]`. `INDEX COPINDEX / AD CADRFLSH /
+///  TCF BANKJUMP`. Indexed band ceiling as in [`isitn00`].
+pub fn immedret(a_in: u16, copindex: u16, cadrflsh_at: u16) -> Isitn00Out {
+    let cell = (s15_idx(0o60372, copindex) & 0o7777) as usize;
+    Isitn00Out { a: s16a(a_in, rd15(cadrflsh_at)), cell, pc: 0o4640, steps: 3 }
+}

@@ -68,12 +68,56 @@ PORTED = {
     "SPT": "SINGLE_PRECISION_SUBROUTINES.agc",
     "POLLEY": "SINGLE_PRECISION_SUBROUTINES.agc",
     "ARG90": "SINGLE_PRECISION_SUBROUTINES.agc",
+    # DISPLAY_INTERFACE second wave (display_differential.rs): the tail of
+    # the module's NV/MARK/PRIORITY chains plus the 1STOR2ND entry.
+    "ENDOUT": "DISPLAY_INTERFACE_ROUTINES.agc",
+    "OKTOENT": "DISPLAY_INTERFACE_ROUTINES.agc",
+    "TERMATE": "DISPLAY_INTERFACE_ROUTINES.agc",
+    "PROCEED": "DISPLAY_INTERFACE_ROUTINES.agc",
+    "TIMECHEK": "DISPLAY_INTERFACE_ROUTINES.agc",
+    "MARKRET": "DISPLAY_INTERFACE_ROUTINES.agc",
+    "MARKOVER": "DISPLAY_INTERFACE_ROUTINES.agc",
+    "NORMRET": "DISPLAY_INTERFACE_ROUTINES.agc",
+    "MARSLEEP": "DISPLAY_INTERFACE_ROUTINES.agc",
+    "ISITPRIO": "DISPLAY_INTERFACE_ROUTINES.agc",
+    "REST": "DISPLAY_INTERFACE_ROUTINES.agc",
+    "ISITN00": "DISPLAY_INTERFACE_ROUTINES.agc",
+    "PERFCHEK": "DISPLAY_INTERFACE_ROUTINES.agc",
+    "GOANIDLE": "DISPLAY_INTERFACE_ROUTINES.agc",
+    "1STOR2ND": "DISPLAY_INTERFACE_ROUTINES.agc",
+    "LINUSCHR": "DISPLAY_INTERFACE_ROUTINES.agc",
+    "LOADITIS": "DISPLAY_INTERFACE_ROUTINES.agc",
+    "NVDSP1": "DISPLAY_INTERFACE_ROUTINES.agc",
+    "NV50DSP": "DISPLAY_INTERFACE_ROUTINES.agc",
+    "V50PASTE": "DISPLAY_INTERFACE_ROUTINES.agc",
+    "UNSETR1": "DISPLAY_INTERFACE_ROUTINES.agc",
+    "IMMEDRET": "DISPLAY_INTERFACE_ROUTINES.agc",
+}
+
+# Port fn / differential-test names that don't follow the label verbatim
+# (digit-prefixed label, or several labels sharing one #[test]).
+FN_OVERRIDES = {"1STOR2ND": "stor2nd"}
+LABEL_TEST = {
+    "OKTOENT": "oktoent_termate_proceed_ports_match_rom",
+    "TERMATE": "oktoent_termate_proceed_ports_match_rom",
+    "PROCEED": "oktoent_termate_proceed_ports_match_rom",
+    "MARSLEEP": "marsleep_isitprio_rest_ports_match_rom",
+    "ISITPRIO": "marsleep_isitprio_rest_ports_match_rom",
+    "REST": "marsleep_isitprio_rest_ports_match_rom",
+    "PERFCHEK": "perfchek_goanidle_ports_match_rom",
+    "GOANIDLE": "perfchek_goanidle_ports_match_rom",
+    "NVDSP1": "nvdsp_family_ports_match_rom",
+    "NV50DSP": "nvdsp_family_ports_match_rom",
+    "V50PASTE": "nvdsp_family_ports_match_rom",
+    "UNSETR1": "unsetr1_immedret_ports_match_rom",
+    "IMMEDRET": "unsetr1_immedret_ports_match_rom",
+    "1STOR2ND": "stor2nd_port_matches_rom",
 }
 
 # Differential-test file hosting each label's `<fn>_port_matches_rom`.
 DIFF_FILE_BY_MODULE = {
     "KEYRUPT,_UPRUPT.agc": "keyrupt_differential.rs",
-    "DISPLAY_INTERFACE_ROUTINES.agc": "keyrupt_differential.rs",
+    "DISPLAY_INTERFACE_ROUTINES.agc": "keyrupt_differential.rs",  # first wave
     "SINGLE_PRECISION_SUBROUTINES.agc": "singles_differential.rs",
 }
 DEFAULT_DIFF_FILE = "small_roots_differential.rs"
@@ -87,6 +131,11 @@ SHARED_VERBATIM = {
     "PURRS4", "SKIPADD", "WITCHONE", "XCHTOEND", "XCHNYLOC",
     # singles batch: whole module byte-identical apart from the COUNT header
     "SPCOS", "SPSIN", "SPT", "POLLEY", "ARG90",
+    # display second wave: all 22 sections verbatim (c055_diff_display.py)
+    "ENDOUT", "OKTOENT", "TERMATE", "PROCEED", "TIMECHEK", "MARKRET",
+    "MARKOVER", "NORMRET", "MARSLEEP", "ISITPRIO", "REST", "ISITN00",
+    "PERFCHEK", "GOANIDLE", "1STOR2ND", "LINUSCHR", "LOADITIS", "NVDSP1",
+    "NV50DSP", "V50PASTE", "UNSETR1", "IMMEDRET",
 }
 SHARED_ALIAS_ONLY = {"KEYCOM", "UPOK", "TMFAIL2", "CLEARMRK"}
 
@@ -159,9 +208,12 @@ def main():
     print("| Label | Module | Port fn | Differential test | Status |")
     print("|---|---|---|---|---|")
     for label in sorted(PORTED):
-        fn = label.lower()
+        fn = FN_OVERRIDES.get(label, label.lower())
         mod = PORTED[label]
         diff = DIFF_FILE_BY_MODULE.get(mod, DEFAULT_DIFF_FILE)
+        if mod == "DISPLAY_INTERFACE_ROUTINES.agc" and label in LABEL_TEST:
+            diff = "display_differential.rs"
+        test = LABEL_TEST.get(label, f"{fn}_port_matches_rom")
         st = "ported+ROM-diffed"
         if label in SHARED_VERBATIM:
             st += " · shared (verbatim w/ Comanche055)"
@@ -169,7 +221,7 @@ def main():
             st += " · shared (symbolic alias names only)"
         print(
             f"| `{label}` | {mod} | `agc-sw-support::{fn}` "
-            f"| `{fn}_port_matches_rom` ({diff}) | {st} |"
+            f"| `{test}` ({diff}) | {st} |"
         )
     print()
     print("None of the ports needed a vectors-only downgrade. Ragc-quirk")
@@ -199,6 +251,22 @@ def main():
     print("C3/2 (0o7742) and C1/2 (0o7722) hold the identical word in the")
     print("LUMINARY131 rope, so POLLEY pool-constant mutations are not")
     print("test-distinguishable by design; the SQ leg catches POLLEY.")
+    print()
+    print("From the DISPLAY_INTERFACE second wave: ragc operand masks differ")
+    print("per opcode — `ca`/`cs`/`mask`/`ad` take the 12-bit field while")
+    print("`ccs`/`ts`/`ads`/`lxch` mask 11 bits (`get_kaddr_ram`), so")
+    print("`CCS A` (word 10000) reads the zero register and every `1STOR2ND`")
+    print("vector takes the +0 arm, `ZL` (LXCH 2007) targets cell 7 and just")
+    print("zeroes L, and the indexed `ADS` cell is `(0o1067 + COPINDEX) &")
+    print("0o1777`. ragc `ccs` additionally writes `A := C(A) - 1` on the")
+    print("positive arm (mirrored in `ccs4`); ragc `bzmf` tests the *raw* 16-")
+    print("bit A, so BIT13-overflowed ADS sums and -0 jump to MARKPERF.")
+    print("`tc` writes the executing PC+1 into Q for *every* target (LINUSCHR")
+    print("DSPLOCK legs assert it), ragc takes the source's `TCF Q+1` as")
+    print("`TCF 0o6742` verbatim, the CCS -0 arm over-skips into the")
+    print("adjacent `PROCEED` body @0o3413, and V50PASTE's PAL `CAF V50N00`")
+    print("assembles to `CA 0o3501` in the rope. All quirks are mirrored,")
+    print("never patched in ragc-core.")
     print()
     print("## Detail: SUBROUTINES-family modules (Luminary 131)")
     for mod in DETAIL_MODULES:

@@ -902,6 +902,34 @@ PORTED = {
     "OK2DELAY": "SERVICE_ROUTINES.agc",
     "TORQUE": "IMU_PERFORMANCE_TESTS_2.agc",
     "DISPRATE": "DAPIDLER_PROGRAM.agc",
+    # sw-46 real-logic batch 17 (sweep48): RADAR_LEADIN b25 + SERVICER b33
+    # + AOTMARK b7 + P20-P25 b25 + PINBALL b40 superbank + IMU-PERF b37 +
+    # EXECUTIVE b1. R77IN (exb-nibble BZF +3 raw-lands own TS word, 6/8
+    # step legs, armed CA+TWO leg skips the final TCF, landing 0o2060);
+    # R12 (two MASK/BZF scanner legs, CS-fed MASK keeps raw-0 reachable);
+    # DVMON (CS+AD feeds bzmf raw band, ADS store); SURFSTOR (CAF-fed TS
+    # unarmable, ADS); HLIGHT (TS-first raw-A clamp arms skip CA, TS L
+    # oc-port, HLITE == LRALTBIT same pool cell 0o4747); PROCKEY1
+    # (superbank b40, TC parks Q 0o3521); VALMIS (word-truth DRIFTO
+    # 0o1502 vs symtab 0o2502); JOBWAKE2 (armed TS skips CAF ZERO: LOCCTR
+    # stores clamped A, 3 vs 4 steps). COMANCHE: JOBWAKE2
+    # SHARED-VERBATIM; R77IN/R12/DVMON/SURFSTOR/HLIGHT/PROCKEY1/VALMIS
+    # COMANCHE-ABSENT (full-section diff; CM SERVICER207 is a different
+    # program). CULLS: DSP2DEC/READLO/SGNCOM/ENDIDLE/PUTADD/SFRUTNOR/
+    # GOODRAD/P32-P72A/SHOWSUM/ABCLOAD/DSPALARM/SETPOS1/EXTLOGIC/DSPAB/
+    # DSPABC/R21LEM/WOZERO/+ON (mid-body unconditional TC = dead tail,
+    # another caller's entry); CGOTO/INDEX2/CALL/GOTOGE/XCHX/TIX/EXIT/
+    # INTERPRETX (live INTPRET/NOVAC class). KEEP-CULLED honored
+    # (USPRCADR/LOOPRATE/ISWCALL/SWCALL/STMIN/SOPTION/DSPCOM3/NVCOM/
+    # SENDID/DO1-NET+ stay out).
+    "R77IN": "RADAR_LEADIN_ROUTINES.agc",
+    "R12": "SERVICER.agc",
+    "DVMON": "SERVICER.agc",
+    "SURFSTOR": "AOTMARK.agc",
+    "HLIGHT": "P20-P25.agc",
+    "PROCKEY1": "PINBALL_GAME__BUTTONS_AND_LIGHTS.agc",
+    "VALMIS": "IMU_PERFORMANCE_TESTS_2.agc",
+    "JOBWAKE2": "EXECUTIVE.agc",
     # sw-39 real-logic batch 8 (sweep39): TJET_LAW b17 + Q,R-AXES b17 tail +
     # P-AXIS b16. ZONE2,3 (CS ZONE3LIM / AD TTOAXIS / EXT BZMF ZONE3,3 land /
     # CAE TTOAXIS / TCF RETURNTJ); Z123COMP (TS ROTSENSE through the 11-bit
@@ -1099,6 +1127,15 @@ LABEL_TEST = {
     "FXFX": "fxfx_diff",
     "NOEBANK": "noebank_diff",
     "IMUBACK": "imuback_diff",
+    # sw-46 real-logic batch 17: one #[test] per root, `<fn>_diff` naming.
+    "R77IN": "r77in_diff",
+    "R12": "r12_diff",
+    "DVMON": "dvmon_diff",
+    "SURFSTOR": "surfstor_diff",
+    "HLIGHT": "hlight_diff",
+    "PROCKEY1": "prockey1_diff",
+    "VALMIS": "valmis_diff",
+    "JOBWAKE2": "jobwake2_diff",
     "R59E": "r59e_diff",
     "REMARK": "remark_diff",
     "DODAT": "dodat_diff",
@@ -1472,6 +1509,10 @@ SWEEP36_LABELS = {
 SWEEP42_LABELS = {
     "360-CDU", "ROTORQUE", "SMALLTJU", "CALCPERR", "NBD2", "DRFTSUB2",
 }
+SWEEP48_LABELS = {
+    "R77IN", "R12", "DVMON", "SURFSTOR", "HLIGHT", "PROCKEY1", "VALMIS",
+    "JOBWAKE2",
+}
 SWEEP47_LABELS = {
     "R59E", "REMARK", "DODAT", "TURNOFFQ", "WHATOUT", "UPDATVB", "0EBANK",
 }
@@ -1747,6 +1788,7 @@ SHARED_ALIAS_ONLY.update({"DRFTSUB2"})
 SHARED_VERBATIM.update({"SKIPSIM", "DSPOUTSB", "OK2DELAY", "TORQUE"})
 SHARED_VERBATIM.update({"COMMFX", "FXFX", "NOEBANK"})
 SHARED_VERBATIM.update({"UPDATVB", "0EBANK"})
+SHARED_VERBATIM.update({"JOBWAKE2"})
 
 DETAIL_MODULES = [
     "SERVICER.agc",
@@ -1883,6 +1925,8 @@ def main():
             diff = "sweep45_differential.rs"
         if label in SWEEP46_LABELS:
             diff = "sweep46_differential.rs"
+        if label in SWEEP48_LABELS:
+            diff = "sweep48_differential.rs"
         if label in SWEEP47_LABELS:
             diff = "sweep47_differential.rs"
         if label in SWEEP35_LABELS:

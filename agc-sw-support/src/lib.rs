@@ -12434,3 +12434,226 @@ pub fn zeroebank(zero_pool: u16, erascon3_word: u16, s10bits_word: u16) -> Zeroe
     let (_a6, skeep3_st, _skip2) = ts_cell(a5); // clamp dead
     ZeroebankOut { a: a5, eb_readback, q: 0o3375, z: 0o3414, steps: 7, skeep7_st, skeep3_st }
 }
+
+// ===========================================================================
+// sw-46 real-logic tier batch 17 (sweep48): eight self-contained roots —
+// RADAR_LEADIN b25 (R77IN), SERVICER b33 (R12, DVMON), AOTMARK b7
+// (SURFSTOR), P20-P25 b25 (HLIGHT), PINBALL b40 superbank (PROCKEY1),
+// IMU-PERF b37 (VALMIS), EXECUTIVE b1 (JOBWAKE2). All landing words
+// pinned, NEVER executed. Pool/fixed cells fed LIVE through the window.
+// ===========================================================================
+
+/// Result of [`r77in`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct R77inOut {
+    pub a: u16,
+    pub z: u16,
+    pub steps: u8,
+    pub rtstloc_st: u16,
+}
+
+/// `R77IN` @b25:0o2050 (RADAR_LEADIN_ROUTINES): `CS RTSTLOC(0o1776) / AD
+/// RTSTMAX(0o1774) / EXTEND / BZF +3 / CA RTSTLOC / AD TWO(0o4752 win) /
+/// TS RTSTLOC / TCF ENDOFJOB(0o5155)`. Word truth: RTSTLOC/RTSTMAX cells
+/// 0o1776/0o1774 (symtab era flags 0o2376/0o2374 polluted, sw-43). The
+/// `BZF +3` word 0o012056 carries the exb nibble (operand >= 0o2000,
+/// sw-44 dual-decode): EXTEND-latched it is the extended zero-test, raw A
+/// +0/-0 raw-lands cell 0o2056 (the TS word) with NO Q park, re-entering
+/// the root's own tail (6 steps); otherwise the CA/AD leg runs (8 steps).
+/// TS clamp unarmed on both legs (sums land in 0x0000/0xC000 bands or the
+/// armed CA leg below). TCF raw-lands 0o5155 (Q untouched). Comanche-absent.
+#[must_use]
+pub fn r77in(rtstloc_cell: u16, rtstmax_cell: u16, two_pool: u16) -> R77inOut {
+    let a2 = ad_cell(cs_cell(rtstloc_cell), rtstmax_cell);
+    if bzf_raw(a2) {
+        // Re-enter at 0o2056: TS RTSTLOC (unarmed) then TCF ENDOFJOB.
+        let (a3, rtstloc_st, _skip) = ts_cell(a2);
+        return R77inOut { a: a3, z: 0o5155, steps: 6, rtstloc_st };
+    }
+    let a3 = ca_cell(rtstloc_cell);
+    let a4 = ad_cell(a3, two_pool);
+    let (a5, rtstloc_st, skip) = ts_cell(a4);
+    R77inOut { a: a5, z: if skip { 0o2060 } else { 0o5155 }, steps: 6 + 2 - u8::from(skip), rtstloc_st }
+}
+
+/// Result of [`r12`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct R12Out {
+    pub a: u16,
+    pub z: u16,
+    pub steps: u8,
+}
+
+/// `R12` @b33:0o2506 (SERVICER): `CS FLGWRD11(0o0107) / MASK
+/// NOLRRBIT(0o4742 win) / EXTEND / BZF CONTSERV(0o2545) / CS FLGWRD11 /
+/// MASK NO511BIT(0o4751 win) / EXTEND / BZF UPDATCHK(0o3115)`. Both BZF
+/// words carry the exb nibble (operands >= 0o2000, sw-44): EXTEND-latched
+/// extended zero-test, raw-lands with NO Q park; MASK-fed A can only hit
+/// +0 (pool masks are small positives). MASK is engine-form `a & rd15`
+/// (sw-43). No fall-through arm runs past word 8 (all seeds take one BZF
+/// or fall to HITEST@0o2516). Comanche-absent (CM SERVICER207 differs).
+#[must_use]
+pub fn r12(flgwrd11_cell: u16, nolrr_pool: u16, no511_pool: u16) -> R12Out {
+    let a2 = mask15(cs_cell(flgwrd11_cell), nolrr_pool);
+    if bzf_raw(a2) {
+        return R12Out { a: a2, z: 0o2545, steps: 4 };
+    }
+    let a4 = mask15(cs_cell(flgwrd11_cell), no511_pool);
+    if bzf_raw(a4) {
+        return R12Out { a: a4, z: 0o3115, steps: 8 };
+    }
+    R12Out { a: a4, z: 0o2516, steps: 8 }
+}
+
+/// Result of [`dvmon`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct DvmonOut {
+    pub a: u16,
+    pub z: u16,
+    pub steps: u8,
+    pub flagwrd2_st: Option<u16>,
+}
+
+/// `DVMON` @b33:0o2314 (SERVICER): `CS DVTHRUSH(0o1250) / AD
+/// ABDELV(0o1245) / EXTEND / BZMF LOTHRUST(0o2352) / CS FLAGWRD2(0o0076) /
+/// MASK STEERBIT(0o4741 win) / ADS FLAGWRD2`, falling through to the
+/// DVCNTSET head 0o2323 (pinned, NEVER executed). ragc `bzmf` takes unless
+/// the RAW A sits in `0 < a < 0x8000` (4 steps, Z raw-lands 0o2352, NO Q
+/// park). ADS stores `wr15(sum)`. Comanche-absent (CM SERVICER207 differs).
+#[must_use]
+pub fn dvmon(dvthrush_cell: u16, abdelv_cell: u16, flagwrd2_cell: u16, steerbit_pool: u16) -> DvmonOut {
+    let a2 = ad_cell(cs_cell(dvthrush_cell), abdelv_cell);
+    if !(a2 != 0 && a2 < 0x8000) {
+        return DvmonOut { a: a2, z: 0o2352, steps: 4, flagwrd2_st: None };
+    }
+    let a4 = mask15(cs_cell(flagwrd2_cell), steerbit_pool);
+    let (a5, flagwrd2_st) = ads_cell(a4, flagwrd2_cell);
+    DvmonOut { a: a5, z: 0o2323, steps: 7, flagwrd2_st: Some(flagwrd2_st) }
+}
+
+/// Result of [`surfstor`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct SurfstorOut {
+    pub a: u16,
+    pub z: u16,
+    pub steps: u8,
+    pub ruptreg1_st: u16,
+    pub markstat_st: u16,
+}
+
+/// `SURFSTOR` @b7:0o2520 (AOTMARK): `CAF ZERO(0o4755 win) / TS
+/// RUPTREG1(0o0070) / CS MARKSTAT(0o1307) / MASK PRIO3(0o5015 win) / ADS
+/// MARKSTAT`, falling through to the VACSTOR head 0o2525 (`CAF LOW9` word
+/// 0o035004, pinned, NEVER executed). CAF-fed TS clamp is structurally
+/// UNARMABLE (bit15 == bit14, sw-17); MASK engine-form `a & rd15` (sw-43);
+/// ADS stores `wr15(sum)`. 5 steps, single leg. Comanche-absent.
+#[must_use]
+pub fn surfstor(zero_pool: u16, markstat_cell: u16, prio3_pool: u16) -> SurfstorOut {
+    let a1 = ca_cell(zero_pool);
+    let ruptreg1_st = ts15(a1);
+    let a3 = mask15(cs_cell(markstat_cell), prio3_pool);
+    let (a4, markstat_st) = ads_cell(a3, markstat_cell);
+    SurfstorOut { a: a4, z: 0o2525, steps: 5, ruptreg1_st, markstat_st }
+}
+
+/// Result of [`hlight`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct HlightOut {
+    pub a: u16,
+    pub l: u16,
+    pub z: u16,
+    pub steps: u8,
+    pub itemp5_st: u16,
+}
+
+/// `HLIGHT` @b25:0o3620 (P20-P25): `TS ITEMP5(0o0065) / CA HLITE(0o4747
+/// win) / TS L / CA LRALTBIT(0o4747 win — SAME cell as HLITE)`, falling
+/// through to the BOTHLITS head 0o3624 (`MASK RADMODES` word 0o070110,
+/// pinned, NEVER executed). TS-first raw-A root: arms on the 0x4000/0x8000
+/// bands, clamps A to +1/-2, stores `wr15(pre-clamp A)`, and skips the CA
+/// (3 steps vs 4, sw-45 armed-TS shorter land). `TS L` stores through the
+/// oc port. Comanche-absent (CM has no P20-P25).
+#[must_use]
+pub fn hlight(a_in: u16, hlite_pool: u16) -> HlightOut {
+    let (a1, itemp5_st, skip) = ts_cell(a_in);
+    let a2 = if skip { a1 } else { ca_cell(hlite_pool) };
+    let l = ts15(a2);
+    let a3 = ca_cell(hlite_pool);
+    HlightOut { a: a3, l, z: 0o3624, steps: if skip { 3 } else { 4 }, itemp5_st }
+}
+
+/// Result of [`prockey1`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Prockey1Out {
+    pub a: u16,
+    pub z: u16,
+    pub q: u16,
+    pub steps: u8,
+    pub reqret_st: u16,
+    pub dspcount_st: u16,
+}
+
+/// `PROCKEY1` @b40:0o3514 (PINBALL superbank, FBANK 0o30 + channel-7 bit
+/// 0o100 unshifted): `CAF ZERO(0o4755 win) / TS REQRET(0o1012) / CS
+/// VD1(0o4360 fixed win) / TS DSPCOUNT(0o0776) / TC VBPROC(0o3476)`.
+/// `tc` parks Q := 0o3521 (own+1) and raw-lands Z 0o3476. CS-fed TS clamp
+/// unarmable (sw-30). 5 steps, single leg. Comanche-absent.
+#[must_use]
+pub fn prockey1(zero_pool: u16, vd1_word: u16) -> Prockey1Out {
+    let a1 = ca_cell(zero_pool);
+    let reqret_st = ts15(a1);
+    let a2 = cs_cell(vd1_word);
+    let dspcount_st = ts15(a2);
+    Prockey1Out { a: a2, z: 0o3476, q: 0o3521, steps: 5, reqret_st, dspcount_st }
+}
+
+/// Result of [`valmis`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct ValmisOut {
+    pub a: u16,
+    pub z: u16,
+    pub q: u16,
+    pub steps: u8,
+    pub dsptem2_1_st: u16,
+    pub dsptem2_st: u16,
+}
+
+/// `VALMIS` @b37:0o2263 (IMU_PERFORMANCE_TESTS_2): `CA DRIFTO / TS
+/// DSPTEM2+1 / CA ZERO(0o4755 win) / TS DSPTEM2 / TC SHOW(0o2457)`. Word
+/// truth: DRIFTO cell 0o1502, DSPTEM2 pair 0o1050/0o1047 (symtab era vals
+/// 0o2502/0o1047 flag-polluted, sw-43 rule). `tc` parks Q := 0o2270,
+/// raw-lands Z 0o2457. 5 steps, single leg. Comanche-absent.
+#[must_use]
+pub fn valmis(drifto_cell: u16, zero_pool: u16) -> ValmisOut {
+    let a1 = ca_cell(drifto_cell);
+    let dsptem2_1_st = ts15(a1);
+    let a2 = ca_cell(zero_pool);
+    let dsptem2_st = ts15(a2);
+    ValmisOut { a: a2, z: 0o2457, q: 0o2270, steps: 5, dsptem2_1_st, dsptem2_st }
+}
+
+/// Result of [`jobwake2`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Jobwake2Out {
+    pub a: u16,
+    pub z: u16,
+    pub steps: u8,
+    pub exectem1_st: u16,
+    pub locctr_st: u16,
+}
+
+/// `JOBWAKE2` @b1:0o3024 (EXECUTIVE): `TS EXECTEM1(0o0061) / CAF
+/// ZERO(0o4755 win) / TS LOCCTR(0o0064) / CAF NO.CORES(0o2635 window)`,
+/// falling through to the JOBWAKE4 head 0o3030 (`TS EXECTEM2` word
+/// 0o054062, pinned, NEVER executed). TS-first raw-A root: armed arms skip
+/// the CAF ZERO (sw-45 armed-TS-skips-mid-CAF = one FEWER step: 3 vs 4)
+/// and TS LOCCTR stores the CLAMPED A (1 or 0xFFFE), not zero. SHARED
+/// VERBATIM with Comanche055 EXECUTIVE.agc.
+#[must_use]
+pub fn jobwake2(a_in: u16, zero_pool: u16, nocores_word: u16) -> Jobwake2Out {
+    let (a1, exectem1_st, skip) = ts_cell(a_in);
+    let a2 = if skip { a1 } else { ca_cell(zero_pool) };
+    let locctr_st = ts15(a2);
+    let a3 = ca_cell(nocores_word);
+    Jobwake2Out { a: a3, z: 0o3030, steps: if skip { 3 } else { 4 }, exectem1_st, locctr_st }
+}

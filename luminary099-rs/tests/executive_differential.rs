@@ -609,3 +609,142 @@ fn setloc_port_matches_rom() {
         }
     }
 }
+
+// ===========================================================================
+// sw-12 batch (branch sw-12-sweep): WAITLIST DELAYEX/NOQRSM/NOQBRSM tails +
+// EXECUTIVE SPVAC/SPVACIN/CHANG1. All fixed bank 2; the two EXECUTIVE
+// windowed TCF landings (0o2602/0o2707) are asserted as boundary Z only —
+// the banked FINDVAC2/CHANJOB bodies stay DEFER.
+// ===========================================================================
+
+const DELAYEX_ROPE: [u16; 1] = [0o15257];
+const NOQRSM_ROPE: [u16; 2] = [0o30016, 0o56006];
+const NOQBRSM_ROPE: [u16; 3] = [0o52011, 0o00003, 0o50017];
+const SPVACIN_ROPE: [u16; 4] = [0o52066, 0o35163, 0o56004, 0o12602];
+const SPVAC_ROPE: [u16; 4] = [0o56002, 0o67751, 0o56002, 0o15112];
+const CHANG1_ROPE: [u16; 4] = [0o22002, 0o35163, 0o56006, 0o12707];
+
+#[test]
+fn delayex_port_matches_rom() {
+    let mut c = cpu();
+    pin_rom(&mut c, DELAYEX, &DELAYEX_ROPE);
+    let p = delayex();
+    let mut c = run_n(c, DELAYEX, p.steps);
+    assert_eq!(c.read(REG_Z), p.z, "delayex Z landing");
+    assert_eq!(p.z, TASKOVER - 2, "delayex lands on TASKOVER-2");
+    // tcf never parks Q: Q untouched at the boundary.
+    assert_eq!(c.read(REG_Q), 0, "delayex Q untouched");
+}
+
+#[test]
+fn noqrsm_port_matches_rom() {
+    for bk in [0o000061u16, 0o000002, 0o000000] {
+        for c6s in [0o000041u16, 0o062000] {
+            let mut c = cpu();
+            pin_rom(&mut c, NOQRSM, &NOQRSM_ROPE);
+            c.write(BANKRUPT, bk);
+            c.write(BBANK, c6s);
+            c.write(REG_A, 0o00777);
+            let c6 = c.read(BBANK); // live port view of the seed
+            let b = c.read(BANKRUPT);
+            let p = noqrsm(b, c6);
+            let mut c = run_n(c, NOQRSM, p.steps);
+            let tag = format!("noqrsm bk {} c6 {}", o(bk as usize), o(c6s as usize));
+            assert_eq!(c.read(BBANK), p.bbank, "{}: BBANK", tag);
+            assert_eq!(c.read(REG_A), p.a, "{}: A", tag);
+            assert_eq!(c.read(REG_Z), p.z, "{}: Z", tag);
+        }
+    }
+}
+
+#[test]
+fn noqbrsm_port_matches_rom() {
+    for (a_s, l_s) in [(0o000077u16, 0o000007u16), (0o000000, 0o077777), (0o077776, 0o000001)] {
+        let mut c = cpu();
+        pin_rom(&mut c, NOQBRSM, &NOQBRSM_ROPE);
+        c.write(ARUPT, 0o00410);
+        c.write(ARUPT_1, 0o00411);
+        c.write(ZRUPT, 0o00102);
+        c.write(REG_A, a_s);
+        c.write(REG_L, l_s);
+        let (c10, c11, zr) = (c.read(ARUPT), c.read(ARUPT_1), c.read(ZRUPT));
+        let p = noqbrsm(a_s, l_s, c10, c11, zr);
+        let mut c = run_n(c, NOQBRSM, p.steps);
+        let tag = format!("noqbrsm a {} l {}", o(a_s as usize), o(l_s as usize));
+        assert_eq!(c.read(REG_A), p.a, "{}: A", tag);
+        assert_eq!(c.read(REG_L), p.l, "{}: L", tag);
+        assert_eq!(c.read(ARUPT), p.arupt, "{}: ARUPT", tag);
+        assert_eq!(c.read(ARUPT_1), p.arupt1, "{}: ARUPT+1", tag);
+        assert_eq!(c.read(REG_Z), p.z, "{}: Z (resume)", tag);
+    }
+}
+
+#[test]
+fn spvacin_port_matches_rom() {
+    for (a_s, l_s) in [(0o000777u16, 0o000007u16), (0o000000, 0o000000)] {
+        let mut c = cpu();
+        pin_rom(&mut c, SPVACIN, &SPVACIN_ROPE);
+        c.write(NEWLOC, 0o03501);
+        c.write(NEWLOC + 1, 0o00041);
+        c.write(REG_A, a_s);
+        c.write(REG_L, l_s);
+        c.write(FBANK_CELL, 0);
+        let (c65, c66) = (c.read(NEWLOC), c.read(NEWLOC + 1));
+        let eb = c.read(EB_CELL);
+        let execb = c.read(EXECBANK_CELL);
+        let c4 = c.read(FBANK_CELL);
+        let p = spvacin(a_s, l_s, c65, c66, execb, c4, eb);
+        let mut c = run_n(c, SPVACIN, p.steps);
+        let tag = format!("spvacin a {}", o(a_s as usize));
+        assert_eq!(c.read(NEWLOC), p.newloc, "{}: NEWLOC", tag);
+        assert_eq!(c.read(NEWLOC + 1), p.newloc1, "{}: NEWLOC+1", tag);
+        assert_eq!(c.read(FBANK_CELL), p.fbank, "{}: FBANK", tag);
+        assert_eq!(c.read(BBANK), p.bb_read, "{}: BB readback", tag);
+        assert_eq!(c.read(REG_A), p.a, "{}: A", tag);
+        assert_eq!(c.read(REG_Z), p.z, "{}: FINDVAC2 boundary", tag);
+        // the EXECBANK constant word is exactly the windowed landing.
+        assert_eq!(p.z, 0o2602, "{}: landing == EXECBANK constant", tag);
+    }
+}
+
+#[test]
+fn spvac_port_matches_rom() {
+    for (a_s, q_s) in [(0o000010u16, 0o03501u16), (0o000002, 0o000000), (0o000001, 0o04000)] {
+        let mut c = cpu();
+        pin_rom(&mut c, SPVAC, &SPVAC_ROPE);
+        c.write(REG_A, a_s);
+        c.write(REG_Q, q_s);
+        let neg2 = c.read(NEG2_CELL);
+        let q0 = c.read(REG_Q);
+        let p = spvac(a_s, q0, neg2);
+        let mut c = run_n(c, SPVAC, p.steps);
+        let tag = format!("spvac a {} q {}", o(a_s as usize), o(q_s as usize));
+        assert_eq!(c.read(REG_Q), p.q, "{}: Q (2CADR+1)", tag);
+        assert_eq!(c.read(REG_A), p.a, "{}: A", tag);
+        assert_eq!(c.read(REG_Z), p.z, "{}: SPVACIN boundary", tag);
+    }
+}
+
+#[test]
+fn chang1_port_matches_rom() {
+    for l_s in [0o000007u16, 0o000000, 0o077776] {
+        let mut c = cpu();
+        pin_rom(&mut c, CHANG1, &CHANG1_ROPE);
+        c.write(REG_L, l_s);
+        c.write(REG_Q, 0o03501);
+        c.write(REG_A, 0o00777);
+        c.write(BBANK, 0o000041);
+        let execb = c.read(EXECBANK_CELL);
+        let c6 = c.read(BBANK);
+        let p = chang1(l_s, c.read(REG_Q), execb, c6);
+        let mut c = run_n(c, CHANG1, p.steps);
+        let tag = format!("chang1 l {}", o(l_s as usize));
+        assert_eq!(c.read(REG_Q), p.qcell, "{}: Q cell (LXCH)", tag);
+        assert_eq!(c.read(REG_L), p.l, "{}: L", tag);
+        assert_eq!(c.read(BBANK), p.bbank, "{}: BBANK", tag);
+        assert_eq!(c.read(FBANK_CELL), p.fbank, "{}: FBANK", tag);
+        assert_eq!(c.read(EB_CELL), p.ecell, "{}: EB", tag);
+        assert_eq!(c.read(REG_A), p.a, "{}: A", tag);
+        assert_eq!(c.read(REG_Z), p.z, "{}: CHANJOB boundary", tag);
+    }
+}

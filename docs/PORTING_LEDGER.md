@@ -24,6 +24,7 @@ Comanche 055 section after comment/whitespace stripping.
 | `ARG90` | SINGLE_PRECISION_SUBROUTINES.agc | `agc-sw-support::arg90` | `arg90_port_matches_rom` (singles_differential.rs) | ported+ROM-diffed · shared (verbatim w/ Comanche055) |
 | `BIBIBIAS` | SERVICER.agc | `agc-sw-support::bibibias` | `t_bibibias` (servicer_differential.rs) | ported+ROM-diffed |
 | `BLANKET` | DISPLAY_INTERFACE_ROUTINES.agc | `agc-sw-support::blanket` | `blanket_port_matches_rom` (keyrupt_differential.rs) | ported+ROM-diffed · shared (verbatim w/ Comanche055) |
+| `CHANG1` | EXECUTIVE.agc | `agc-sw-support::chang1` | `chang1_port_matches_rom` (executive_differential.rs) | ported+ROM-diffed · shared (verbatim w/ Comanche055) |
 | `CHECKRR` | EXTENDED_VERBS.agc | `agc-sw-support::checkrr` | `checkrr_matches_rom` (verbs_differential.rs) | ported+ROM-diffed |
 | `CHKPOOH` | EXTENDED_VERBS.agc | `agc-sw-support::chkpooh` | `chkpooh_ckmodcad_match_rom` (verbs_differential.rs) | ported+ROM-diffed |
 | `CKMODCAD` | EXTENDED_VERBS.agc | `agc-sw-support::ckmodcad` | `chkpooh_ckmodcad_match_rom` (verbs_differential.rs) | ported+ROM-diffed · shared (verbatim w/ Comanche055) |
@@ -31,6 +32,7 @@ Comanche 055 section after comment/whitespace stripping.
 | `CLUPLOCK` | KEYRUPT,_UPRUPT.agc | `agc-sw-support::cluplock` | `cluplock_port_matches_rom` (keyrupt_differential.rs) | ported+ROM-diffed · shared (verbatim w/ Comanche055) |
 | `COPYPACS` | DISPLAY_INTERFACE_ROUTINES.agc | `agc-sw-support::copypacs` | `copypacs_port_matches_rom` (keyrupt_differential.rs) | ported+ROM-diffed |
 | `COPYTOGO` | DISPLAY_INTERFACE_ROUTINES.agc | `agc-sw-support::copytogo` | `copytogo_port_matches_rom` (keyrupt_differential.rs) | ported+ROM-diffed · shared (verbatim w/ Comanche055) |
+| `DELAYEX` | WAITLIST.agc | `agc-sw-support::delayex` | `delayex_port_matches_rom` (executive_differential.rs) | ported+ROM-diffed · shared (verbatim w/ Comanche055) |
 | `DIRADRES` | INTERPRETER.agc | `agc-sw-support::interp_diradres` | `diradres_diff` (interpreter_differential.rs) | ported+ROM-diffed · shared (verbatim w/ Comanche055) |
 | `DLOAD` | INTERPRETER.agc | `agc-sw-support::interp_dload` | `dload_diff` (interpreter_differential.rs) | ported+ROM-diffed · shared (verbatim w/ Comanche055) |
 | `DLY2` | WAITLIST.agc | `agc-sw-support::dly2` | `dly2_port_matches_rom` (executive_differential.rs) | ported+ROM-diffed · shared (verbatim w/ Comanche055) |
@@ -41,6 +43,7 @@ Comanche 055 section after comment/whitespace stripping.
 | `ENDOUT` | DISPLAY_INTERFACE_ROUTINES.agc | `agc-sw-support::endout` | `endout_port_matches_rom` (keyrupt_differential.rs) | ported+ROM-diffed · shared (verbatim w/ Comanche055) |
 | `FILLED` | WAITLIST.agc | `agc-sw-support::filled` | `wtabort_filled_ports_match_rom` (waitlist3_differential.rs) | ported+ROM-diffed |
 | `FIXDELAY` | WAITLIST.agc | `agc-sw-support::fixdelay` | `fixdelay_port_matches_rom` (executive_differential.rs) | ported+ROM-diffed · shared (verbatim w/ Comanche055) |
+| `FORCEONE` | EXTENDED_VERBS.agc | `agc-sw-support::forceone` | `forceone_matches_rom` (verbs_differential.rs) | ported+ROM-diffed |
 | `GEADDR` | INTERPRETER.agc | `agc-sw-support::interp_geaddr` | `geaddr_diff` (interpreter_differential.rs) | ported+ROM-diffed · shared (verbatim w/ Comanche055) |
 | `GETCADR` | WAITLIST.agc | `agc-sw-support::getcadr` | `getcadr_port_matches_rom` (executive_differential.rs) | ported+ROM-diffed · shared (verbatim w/ Comanche055) |
 | `GNUFAZE5` | SERVICER.agc | `agc-sw-support::gnufaze5` | `t_gnufaze5` (servicer_differential.rs) | ported+ROM-diffed |
@@ -65,6 +68,7 @@ Comanche 055 section after comment/whitespace stripping.
 | `LONGPOOH` | WAITLIST.agc | `agc-sw-support::longpooh` | `longpooh_waitpooh_ports_match_rom` (executive_differential.rs) | ported+ROM-diffed |
 | `LONGRTRN` | WAITLIST.agc | `agc-sw-support::longrtrn` | `lasttime_muchtime_longrtrn_ports_match_rom` (waitlist3_differential.rs) | ported+ROM-diffed |
 | `LVWTLIST` | WAITLIST.agc | `agc-sw-support::lvwtlist` | `lvwtlist_port_matches_rom` (waitlist3_differential.rs) | ported+ROM-diffed · shared (verbatim w/ Comanche055) |
+| `MAKEACCS` | SERVICER.agc | `agc-sw-support::makeaccs` | `t_makeaccs` (servicer_differential.rs) | ported+ROM-diffed |
 | `MAKECADR` | INTER-BANK_COMMUNICATION.agc | `agc-sw-support::makecadr` | `makecadr_port_matches_rom` (small_roots_differential.rs) | ported+ROM-diffed |
 | `MARKOVER` | DISPLAY_INTERFACE_ROUTINES.agc | `agc-sw-support::markover` | `markover_port_matches_rom` (keyrupt_differential.rs) | ported+ROM-diffed · shared (verbatim w/ Comanche055) |
 | `MARKRET` | DISPLAY_INTERFACE_ROUTINES.agc | `agc-sw-support::markret` | `markret_port_matches_rom` (keyrupt_differential.rs) | ported+ROM-diffed · shared (verbatim w/ Comanche055) |
@@ -73,6 +77,8 @@ Comanche 055 section after comment/whitespace stripping.
 | `MONREQ` | PINBALL_GAME__BUTTONS_AND_LIGHTS.agc | `agc-sw-support::monreq` | `monreq_port_matches_rom` (executive_differential.rs) | ported+ROM-diffed · shared (verbatim w/ Comanche055) |
 | `MUCHTIME` | WAITLIST.agc | `agc-sw-support::muchtime` | `lasttime_muchtime_longrtrn_ports_match_rom` (waitlist3_differential.rs) | ported+ROM-diffed · shared (verbatim w/ Comanche055) |
 | `NETZERO` | INTERPRETER.agc | `agc-sw-support::interp_netzero` | `netzero_diff` (interpreter_differential.rs) | ported+ROM-diffed · shared (verbatim w/ Comanche055) |
+| `NOQBRSM` | WAITLIST.agc | `agc-sw-support::noqbrsm` | `noqbrsm_port_matches_rom` (executive_differential.rs) | ported+ROM-diffed · shared (verbatim w/ Comanche055) |
+| `NOQRSM` | WAITLIST.agc | `agc-sw-support::noqrsm` | `noqrsm_port_matches_rom` (executive_differential.rs) | ported+ROM-diffed · shared (verbatim w/ Comanche055) |
 | `NORMRET` | DISPLAY_INTERFACE_ROUTINES.agc | `agc-sw-support::normret` | `normret_port_matches_rom` (keyrupt_differential.rs) | ported+ROM-diffed · shared (verbatim w/ Comanche055) |
 | `NOULLAGE` | BURN,_BABY,_BURN_--_MASTER_IGNITION_ROUTINE.agc | `agc-sw-support::noullage` | `noullage_port_matches_rom` (small_roots_differential.rs) | ported+ROM-diffed |
 | `NV50DSP` | DISPLAY_INTERFACE_ROUTINES.agc | `agc-sw-support::nv50dsp` | `nvdsp_family_ports_match_rom` (display_differential.rs) | ported+ROM-diffed · shared (verbatim w/ Comanche055) |
@@ -82,6 +88,7 @@ Comanche 055 section after comment/whitespace stripping.
 | `OP/INERT` | EXTENDED_VERBS.agc | `agc-sw-support::op_inert` | `op_inert_matches_rom` (verbs_differential.rs) | ported+ROM-diffed |
 | `PERFCHEK` | DISPLAY_INTERFACE_ROUTINES.agc | `agc-sw-support::perfchek` | `perfchek_goanidle_ports_match_rom` (display_differential.rs) | ported+ROM-diffed · shared (verbatim w/ Comanche055) |
 | `PIPASR` | SERVICER.agc | `agc-sw-support::pipasr` | `t_pipasr_plain` (servicer_differential.rs) | ported+ROM-diffed |
+| `PIPSDONE` | SERVICER.agc | `agc-sw-support::pipsdone` | `t_pipsdone` (servicer_differential.rs) | ported+ROM-diffed |
 | `POLLEY` | SINGLE_PRECISION_SUBROUTINES.agc | `agc-sw-support::polley` | `polley_port_matches_rom` (singles_differential.rs) | ported+ROM-diffed · shared (verbatim w/ Comanche055) |
 | `PROCEED` | DISPLAY_INTERFACE_ROUTINES.agc | `agc-sw-support::proceed` | `oktoent_termate_proceed_ports_match_rom` (display_differential.rs) | ported+ROM-diffed · shared (verbatim w/ Comanche055) |
 | `PURRS4` | DISPLAY_INTERFACE_ROUTINES.agc | `agc-sw-support::purrs4` | `purrs4_port_matches_rom` (keyrupt_differential.rs) | ported+ROM-diffed · shared (verbatim w/ Comanche055) |
@@ -103,6 +110,8 @@ Comanche 055 section after comment/whitespace stripping.
 | `SPCOS` | SINGLE_PRECISION_SUBROUTINES.agc | `agc-sw-support::spcos` | `spcos_port_matches_rom` (singles_differential.rs) | ported+ROM-diffed · shared (verbatim w/ Comanche055) |
 | `SPSIN` | SINGLE_PRECISION_SUBROUTINES.agc | `agc-sw-support::spsin` | `spsin_port_matches_rom` (singles_differential.rs) | ported+ROM-diffed · shared (verbatim w/ Comanche055) |
 | `SPT` | SINGLE_PRECISION_SUBROUTINES.agc | `agc-sw-support::spt` | `spt_port_matches_rom` (singles_differential.rs) | ported+ROM-diffed · shared (verbatim w/ Comanche055) |
+| `SPVAC` | EXECUTIVE.agc | `agc-sw-support::spvac` | `spvac_port_matches_rom` (executive_differential.rs) | ported+ROM-diffed · shared (verbatim w/ Comanche055) |
+| `SPVACIN` | EXECUTIVE.agc | `agc-sw-support::spvacin` | `spvacin_port_matches_rom` (executive_differential.rs) | ported+ROM-diffed · shared (verbatim w/ Comanche055) |
 | `STORE` | INTERPRETER.agc | `agc-sw-support::interp_store` | `store_leg_diff` (interpreter_differential.rs) | ported+ROM-diffed · shared (verbatim w/ Comanche055) |
 | `SUPDXCHZ` | EXECUTIVE.agc | `agc-sw-support::supdxchz` | `supdxchz_port_matches_rom` (executive_differential.rs) | ported+ROM-diffed · shared (verbatim w/ Comanche055) |
 | `SVCT3X` | WAITLIST.agc | `agc-sw-support::svct3x` | `svct3x_port_matches_rom` (executive_differential.rs) | ported+ROM-diffed |
@@ -237,6 +246,8 @@ INDEX-folded re-decode the harness reaches: PUSHUP at 0o6243 (the
 for ADDRWD >= 040000 re-decodes as a jump into the fixed-bank pool
 (machine: pc -> 0o2402). All quirks mirrored, never patched.
 
+
+From the sw-12 batch (branch sw-12-sweep): yaYUL emits `DXCH X` with operand X+1 (ragc `dxch` then uses pair (k-1, k) — NOQBRSM lands as word 0o52011 for ARUPT 0o10, NEWLOC's DXCH as 0o52066 for the 0o65/0o66 pair); ragc `overflow_correction` treats bit 14 as the sign, and `write_s16`/`read_s16` skip all correction for the A/Q register cells only — L and every RAM cell still pass through oc & 0o77777, while register stores take the raw 16-bit value (SPVAC/CHANG1 assert 0xFFFE-style Q cells); an `XCH`/store onto FBANK cell 0o4 re-encodes as `w & 0x7C00` and moves the window (BB cell 0o6 then reads `(w & 0x7C00) | (ebank & 7)`, EB cell 0o3 as `(w & 7) << 8`); `CAF <const>` at 0o35xxx/0o34xxx is the plain live read of the fixed word (EXECBANK 0o5163 = 0o2602, NEG2 0o7751, pool FOUR 0o4751 / FIVE 0o4756 / BIT13 0o4737); ragc `tc` parks Q at the executing pc+1 (PIPSDONE 0o3451) while `tcf` never parks; ragc `tcf` takes the raw 12-bit data, so the windowed targets 0o2602/0o2707/0o2021 are asserted as boundary Z only (FINDVAC2/CHANJOB/MSKDATR1 bodies DEFER). All quirks mirrored, ragc-core never patched.
 ## Detail: SUBROUTINES-family modules (Luminary 131)
 
 ### SERVICER.agc — 98 routine labels
@@ -245,10 +256,10 @@ for ADDRWD >= 040000 re-decodes as a jump into the fixed-bank pool
 | `COPYCYC` | `COPYCYC1` | `COPYCYC2` | `COPYCYCL` | `DECCNTR` | `DODELVZ` ✓ | `DVCNTSET` | `DVMON` |
 | `ENDLRH` | `ENDPOS` | `GETABVAL` | `GNUFAZE5` ✓ | `GNURVST` ✓ | `GNUTFAZ5` ✓ | `GOREADAX` | `GOSERV` |
 | `GRP2OFF` | `HBAD` | `HFAIL` | `HIGATASK` | `HIGATCHK` | `HIGATJOB` | `HITEST` | `HSTILBAD` |
-| `LOTHRUST` | `LRHJOB` | `LRHTASK` | `LRPOSALM` | `LRRESTRT` | `LRVJOB` | `MAKEACCS` | `MASSMON` |
+| `LOTHRUST` | `LRHJOB` | `LRHTASK` | `LRPOSALM` | `LRRESTRT` | `LRVJOB` | `MAKEACCS` ✓ | `MASSMON` |
 | `MOONSPOT` | `MUNRETRN` | `MUNRVG` | `NODVMON1` | `NODVMON2` | `NOLITE` | `NOR29NOW` | `NOREASON` |
 | `NORLITE` | `NORMLIZ1` | `NORMLIZ2` | `NORMLIZE` | `OCT10002` | `P1CHK` | `P2CHK` | `PIPASR` ✓ |
-| `PIPSDONE` | `POS1CHK` | `POS2CHK` | `POSALARM` | `POSGOOD` | `POSTST` | `POSUPDAT` | `PREREAD` |
+| `PIPSDONE` ✓ | `POS1CHK` | `POS2CHK` | `POSALARM` | `POSGOOD` | `POSTST` | `POSUPDAT` | `PREREAD` |
 | `QUIKFAZ5` ✓ | `R12` | `R297` | `R29NODES` ✓ | `RDGIMS` | `READACCS` ✓ | `READV` | `REDO5.5` |
 | `REPIP1` ✓ | `REPIP3` ✓ | `REPIP4` ✓ | `REREPOS` | `RUPDATED` | `RVBOTH` | `SERVEXIT` | `SERVICER` |
 | `SERVIDLE` | `SETPOS` | `SETPOS1` | `SETPOS2` | `TMPTOSPT` ✓ | `UPDATCHK` | `USEGTS` | `USEJETS` |
@@ -303,8 +314,8 @@ for ADDRWD >= 040000 re-decodes as a jump into the fixed-bank pool
 | DOWN-TELEMETRY_PROGRAM.agc | 23 | unported |
 | DOWNLINK_LISTS.agc | 0 | unported |
 | ERASABLE_ASSIGNMENTS.agc | 0 | unported |
-| EXECUTIVE.agc | 33 | partial (4 verified) |
-| EXTENDED_VERBS.agc | 101 | partial (9 verified) |
+| EXECUTIVE.agc | 33 | partial (7 verified) |
+| EXTENDED_VERBS.agc | 101 | partial (10 verified) |
 | FINDCDUW_-_GUIDAP_INTERFACE.agc | 17 | unported |
 | FIXED-FIXED_CONSTANT_POOL.agc | 0 | unported |
 | FLAGWORD_ASSIGNMENTS.agc | 0 | unported |
@@ -359,7 +370,7 @@ for ADDRWD >= 040000 re-decodes as a jump into the fixed-bank pool
 | RESTART_TABLES.agc | 1 | unported |
 | RTB_OP_CODES.agc | 16 | unported |
 | S-BAND_ANTENNA_FOR_LM.agc | 5 | unported |
-| SERVICER.agc | 98 | partial (13 verified) |
+| SERVICER.agc | 98 | partial (15 verified) |
 | SERVICE_ROUTINES.agc | 14 | unported |
 | SINGLE_PRECISION_SUBROUTINES.agc | 4 | partial (5 verified) |
 | SPS_BACK-UP_RCS_CONTROL.agc | 12 | partial (1 verified) |
@@ -373,7 +384,7 @@ for ADDRWD >= 040000 re-decodes as a jump into the fixed-bank pool
 | TJET_LAW.agc | 28 | unported |
 | TRIM_GIMBAL_CONTROL_SYSTEM.agc | 41 | unported |
 | UPDATE_PROGRAM.agc | 22 | unported |
-| WAITLIST.agc | 27 | partial (24 verified) |
+| WAITLIST.agc | 27 | partial (27 verified) |
 | **total** | **2574** | |
 
 ## Per-module rollup — Comanche 055

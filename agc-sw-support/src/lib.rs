@@ -4888,3 +4888,267 @@ pub fn gopin(a_in: u16, q_in: u16) -> VerbLegOut {
         steps: 1,
     }
 }
+
+// ===========================================================================
+// sw-12 batch (branch sw-12-sweep): WAITLIST/EXECUTIVE tails + FORCEONE +
+// PINBALL faze legs. ROM-diffed in executive/verbs/servicer_differential.rs.
+// ===========================================================================
+
+/// Result of [`delayex`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct DelayexOut {
+    pub z: u16,
+    pub steps: u8,
+}
+
+/// `DELAYEX` @fixed 0o5235 (WAITLIST.agc): `TCF TASKOVER -2` — the WAITEXIT
+/// target installed by VARDELAY/SVCT3X. ragc `tcf` never parks Q (only
+/// `tc` does). One step; lands on TASKOVER-2 (0o5257), whose words fall
+/// through into TASKOVER itself.
+#[must_use]
+pub fn delayex() -> DelayexOut {
+    DelayexOut { z: 0o5257, steps: 1 }
+}
+
+/// Result of [`noqrsm`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct NoqrsmOut {
+    /// BB (cell 0o6) readback after `XCH BBANK`.
+    pub bbank: u16,
+    pub a: u16,
+    pub z: u16,
+    pub steps: u8,
+}
+
+/// `NOQRSM` @fixed 0o5272 (WAITLIST.agc): `CA BANKRUPT / XCH BBANK`.
+/// Standalone root (also the tail legs of the RESUME port's chain).
+/// `bank_cell` = live C(0o16); `c6` = the live BB read-back entering XCH
+/// (bank-register port view of the seed). 2 steps.
+#[must_use]
+pub fn noqrsm(bank_cell: u16, c6: u16) -> NoqrsmOut {
+    let a1 = sign_extend(bank_cell); // CA BANKRUPT
+    NoqrsmOut {
+        bbank: bb_port_read(wr15(a1)), // XCH BBANK
+        a: sign_extend(c6),            // A := old live BB word
+        z: 0o5274,
+        steps: 2,
+    }
+}
+
+/// Result of [`noqbrsm`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct NoqbrsmOut {
+    pub a: u16,
+    pub l: u16,
+    pub arupt: u16,
+    pub arupt1: u16,
+    pub z: u16,
+    pub steps: u8,
+}
+
+/// `NOQBRSM` @fixed 0o5274 (WAITLIST.agc): `DXCH ARUPT / RELINT / RESUME`.
+/// Standalone root; ragc `dxch` uses pair (operand-1, operand) = (0o10,
+/// 0o11) with the L block first; `RELINT` is cell-invisible; ragc `resume`
+/// lands Z := C(0o15) - 1. 3 steps (one per instruction).
+#[must_use]
+pub fn noqbrsm(a_in: u16, l_in: u16, c10: u16, c11: u16, zrupt: u16) -> NoqbrsmOut {
+    // ragc `dxch`: L leg first — C(k+1) := write_s16(old read_s16(REG_L))
+    // = oc(se(raw-L-cell)) (the 16-bit L view, not the raw seed word).
+    NoqbrsmOut {
+        a: sign_extend(c10),                  // DXCH: A := se(C(ARUPT))
+        l: wr15(sign_extend(c11)),            //     L := oc(se(C(ARUPT+1)))
+        arupt: wr15(a_in),                    //     C(ARUPT)   := oc(old raw A)
+        arupt1: wr15(sign_extend(l_in)),      //     C(ARUPT+1) := oc(se(old L))
+        z: zrupt.wrapping_sub(1), // RESUME
+        steps: 3,
+    }
+}
+
+/// Result of [`spvacin`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct SpvacinOut {
+    pub newloc: u16,
+    pub newloc1: u16,
+    /// FB cell 0o4 read-back after `XCH FBANK`.
+    pub fbank: u16,
+    /// BB cell 0o6 read-back after the same bank-register update.
+    pub bb_read: u16,
+    pub a: u16,
+    pub z: u16,
+    pub steps: u8,
+}
+
+/// `SPVACIN` @fixed 0o5112 (EXECUTIVE.agc): `DXCH NEWLOC / CAF EXECBANK /
+/// XCH FBANK / TCF FINDVAC2`. `DXCH` word operand 0o66 -> pair (0o65, 0o66)
+/// (yaYUL emits operand+1). `CAF EXECBANK` is a plain CA of the fixed
+/// constant word at 0o5163 (2CADR `0o2602`). `XCH FBANK` moves the bank
+/// register: cell 0o4 re-encodes as `w & 0x7C00`, BB as
+/// `(w & 0x7C00) | (ebank & 7)` with the live EB cell 0o3 as the source of
+/// ebank. Stops at the windowed `TCF FINDVAC2` landing 0o2602 (banked
+/// FINDVAC2 scan DEFER). 4 steps.
+#[must_use]
+pub fn spvacin(
+    a_in: u16,
+    l_in: u16,
+    c65: u16,
+    c66: u16,
+    execb_word: u16,
+    c4: u16,
+    ecell: u16,
+) -> SpvacinOut {
+    let newloc = wr15(a_in); // DXCH pair, A leg (RAM cell: oc & 0o77777)
+    let newloc1 = wr15(sign_extend(l_in)); // L leg: oc of the 16-bit L view
+    let a2 = sign_extend(execb_word); // CAF EXECBANK (live constant)
+    let w = wr15(a2);
+    SpvacinOut {
+        newloc,
+        newloc1,
+        fbank: w & 0x7C00,
+        bb_read: (w & 0x7C00) | ((ecell >> 8) & 7),
+        a: sign_extend(c4), // XCH FBANK: A := old live cell-4 word
+        z: 0o2602,
+        steps: 4,
+    }
+}
+
+/// Result of [`spvac`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct SpvacOut {
+    /// C(Q cell) after the closing `XCH Q`.
+    pub q: u16,
+    pub a: u16,
+    pub z: u16,
+    pub steps: u8,
+}
+
+/// `SPVAC` @fixed 0o5116 (EXECUTIVE.agc): `XCH Q / AD NEG2 / XCH Q /
+/// TCF SPVACIN`. `NEG2` is the fixed constant word at cell 0o7751
+/// (-2 ones-complement, live read). Q becomes the 2CADR pointer bumped
+/// past the `TC SPVAC` word; A resumes as the old Q. Stops at the
+/// SPVACIN landing 0o5112 ([`spvacin`] composes the tail). 4 steps.
+#[must_use]
+pub fn spvac(a_in: u16, q_in: u16, neg2_word: u16) -> SpvacOut {
+    // ragc `xch` on Q (REG cell 0o2): cell := write_s16(2, oc(A)) — the
+    // REG_Q arm is a RAW 16-bit write — and A := raw C(0o2) (read_s16 on
+    // REG_Q skips sign-extension). ragc's `overflow_correction` treats bit
+    // 14 as the sign (mirrored, never patched).
+    let a1 = s16a(q_in, rd15(neg2_word)); // raw A after XCH Q, then AD NEG2
+    SpvacOut {
+        q: overflow_correction(a1), // closing XCH Q: C(0o2) := oc(A) raw
+        a: overflow_correction(a_in), // A := old raw Q seed
+        z: 0o5112,
+        steps: 4,
+    }
+}
+
+/// Result of [`chang1`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Chang1Out {
+    /// C(Q cell) after `LXCH Q` (ragc `lxch` swaps the L reg, not A).
+    pub qcell: u16,
+    pub l: u16,
+    /// BB cell 0o6 read-back after `XCH BBANK`.
+    pub bbank: u16,
+    /// FB cell 0o4 read-back after the same bank update.
+    pub fbank: u16,
+    /// EB cell 0o3 read-back after the same bank update.
+    pub ecell: u16,
+    pub a: u16,
+    pub z: u16,
+    pub steps: u8,
+}
+
+/// `CHANG1` @fixed 0o5122 (EXECUTIVE.agc): `LXCH Q / CAF EXECBANK /
+/// XCH BBANK / TCF CHANJOB`. ragc `lxch` exchanges the L reg (A is left
+/// alone); the `XCH BBANK` store (0o2602) re-encodes cell 0o6 as
+/// `(w & 0x7C00) | (w & 7)`, moves the window (cell 0o4 := `w & 0x7C00`)
+/// and re-encodes EB cell 0o3 as `(w & 7) << 8`. Stops at the windowed
+/// `TCF CHANJOB` landing 0o2707 (CHANJOB body DEFER). 4 steps.
+#[must_use]
+pub fn chang1(l_in: u16, q_in: u16, execb_word: u16, c6: u16) -> Chang1Out {
+    let a2 = sign_extend(execb_word); // CAF EXECBANK
+    let w = wr15(a2);
+    // ragc `lxch` on Q: write_s16(2, read_s16(REG_L)) — REG_Q arm is a raw
+    // write of the sign-extended L view; L := oc(raw C(0o2)).
+    Chang1Out {
+        qcell: sign_extend(l_in), // LXCH Q
+        l: wr15(q_in),
+        bbank: bb_port_read(w), // XCH BBANK
+        fbank: w & 0x7C00,
+        ecell: (w & 7) << 8,
+        a: sign_extend(c6), // A := old live BB word
+        z: 0o2707,
+        steps: 4,
+    }
+}
+
+/// Result of [`forceone`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct ForceoneOut {
+    pub dapdatr1: u16,
+    pub a: u16,
+    pub z: u16,
+    pub steps: u8,
+}
+
+/// `FORCEONE` @bank 0o20 window 0o2034 (EXTENDED_VERBS.agc): `CAF BIT13 /
+/// ADS DAPDATR1 / TCF MSKDATR1`. `CAF BIT13` is the live pool read of cell
+/// 0o4737 (value 0o10000 in the LUMINARY131 rope); `ADS` is ragc
+/// `ads_cell` (end-around-carry sum, cell takes `oc(sum)`). Stops at the
+/// `TCF MSKDATR1` landing 0o2021. 3 steps.
+#[must_use]
+pub fn forceone(bit13_word: u16, dapdatr1: u16) -> ForceoneOut {
+    let a1 = sign_extend(bit13_word); // CAF BIT13
+    let (a2, cell) = ads_cell(a1, dapdatr1); // ADS DAPDATR1
+    ForceoneOut {
+        dapdatr1: cell,
+        a: a2,
+        z: 0o2021,
+        steps: 3,
+    }
+}
+
+/// Result of [`pipsdone`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct PipsdoneOut {
+    pub a: u16,
+    pub q_park: u16,
+    pub z: u16,
+    pub steps: u8,
+}
+
+/// `PIPSDONE` @bank 0o37 window 0o3447 (SERVICER.agc): `CA FIVE /
+/// TC GNUFAZE5`. `FIVE` is the live pool cell 0o4756. ragc `tc` parks the
+/// return at the executing pc+1 = 0o3451. Stops at the GNUFAZE5 landing
+/// 0o3527 (its `CS L / DXCH -PHASE5 / TC Q` body is the existing
+/// [`gnufaze5`] port). 2 steps.
+#[must_use]
+pub fn pipsdone(five_word: u16) -> PipsdoneOut {
+    PipsdoneOut {
+        a: sign_extend(five_word),
+        q_park: 0o3451,
+        z: 0o3527,
+        steps: 2,
+    }
+}
+
+/// Result of [`makeaccs`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct MakeaccsOut {
+    pub a: u16,
+    pub z: u16,
+    pub steps: u8,
+}
+
+/// `MAKEACCS` @bank 0o37 window 0o3513 (SERVICER.agc): `CA FOUR /
+/// TCF GOREADAX`. `FOUR` is the live pool cell 0o4751; ragc `tcf` never
+/// parks Q. Stops at the GOREADAX landing 0o3434 (the READACCS phase-
+/// change head, existing [`readaccs`] port). 2 steps.
+#[must_use]
+pub fn makeaccs(four_word: u16) -> MakeaccsOut {
+    MakeaccsOut {
+        a: sign_extend(four_word),
+        z: 0o3434,
+        steps: 2,
+    }
+}

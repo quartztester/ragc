@@ -421,3 +421,29 @@ fn almend_gopin_match_rom() {
         }
     }
 }
+
+// ---------------------------------------------------------------------------
+// sw-12: FORCEONE @bank 0o20 window 0o2034 (EXTENDED_VERBS.agc). The
+// bank-20 window (no superbunk bit needed: FBANK cell 0o4 = 0o20 << 10)
+// carries the DAP flag helpers; CAF BIT13 is the live pool read of 0o4737.
+// ---------------------------------------------------------------------------
+
+const FORCEONE_ROPE: [u16; 3] = [0o34737, 0o27340, 0o12021];
+
+#[test]
+fn forceone_matches_rom() {
+    for dseed in [0o000001u16, 0o000000, 0o077777, 0o077776, 0o67777] {
+        let mut c = cpu();
+        c.write(0o4, (0o20 << 10) as u16);
+        pin_win(&mut c, FORCEONE, &FORCEONE_ROPE);
+        c.write(DAPDATR1, dseed);
+        let bit13 = c.read(BIT13_CELL);
+        let d = c.read(DAPDATR1);
+        let p = forceone(bit13, d);
+        let mut c = run_n(c, FORCEONE, p.steps);
+        let tag = format!("forceone dseed {}", o(dseed as usize));
+        assert_eq!(c.read(DAPDATR1), p.dapdatr1, "{}: DAPDATR1", tag);
+        assert_eq!(c.read(REG_A), p.a, "{}: A", tag);
+        assert_eq!(c.read(REG_Z), p.z, "{}: MSKDATR1 boundary", tag);
+    }
+}

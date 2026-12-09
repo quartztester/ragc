@@ -14,14 +14,14 @@ use ragc_core::utils::{overflow_correction, sign_extend};
 
 /// `read_s16` from a 15-bit word cell: the word sign-extends 15 -> 16 bits.
 #[inline]
-fn rd15(w15: u16) -> u16 {
+pub fn rd15(w15: u16) -> u16 {
     sign_extend(w15 & 0o77777)
 }
 
 /// `write_s16` into a 15-bit word cell: overflow-correct the 16-bit register
 /// value and drop it through the 15-bit word port.
 #[inline]
-fn wr15(v16: u16) -> u16 {
+pub fn wr15(v16: u16) -> u16 {
     overflow_correction(v16) & 0o77777
 }
 
@@ -357,6 +357,716 @@ pub fn marktype(flagwrd8: u16, bit8_cell: u16, q_in: u16) -> MarktypeOut {
         v => (v + 1) & 0o177777,
     };
     MarktypeOut { q, a: a1 - 1 }
+}
+
+// ---------------------------------------------------------------------------
+// KEYRUPT/UPRUPT + DISPLAY_INTERFACE batch (Luminary 131 pp. 1330-1332 and
+// the DISPLAY ROUTINES pages). One fn per PAL label, literal ports against
+// ragc's implementations (`instr::{cf,ldst,logic,arith,io}`), which is the
+// reference machine. "shared" below means the Comanche 055 transcription of
+// the same routine is word-identical (alias symbol names aside); the diff
+// was run against `agc-tools-virtualagc/Comanche055/`.
+// ---------------------------------------------------------------------------
+
+/// ragc `mask` memory-operand path (`instr::logic::mask`, non-A/Q k):
+/// `n := s15(A) & (cell & 0o77777)`; `A := sign_extend(n & 0o77777)`.
+/// Differs from [`mask15`] whenever the AND result sets bit 14: ragc
+/// re-sign-extends, so bit 15 follows bit 14.
+#[inline]
+fn mask_mem(a: u16, cell: u16) -> u16 {
+    sign_extend(overflow_correction(a) & 0x7FFF & (cell & 0x7FFF))
+}
+
+/// ragc INDEX instruction-word add (`cpu::calculate_instr_data`): the
+/// indexed k is `(word + C(idx_cell))` ones-complement 15-bit (`s15_add`),
+/// then masked by the instruction's own k-field width at the call site.
+#[inline]
+pub fn s15_idx(word: u16, idx: u16) -> u16 {
+    let mut r = word as u32 + idx as u32;
+    if r & 0o100000 != 0 {
+        r += 1;
+    }
+    (r & 0o77777) as u16
+}
+
+/// ragc `ccs` (`instr::cf::ccs`) on the raw 16-bit A: returns the new A and
+/// the number of *following* instructions skipped (PC := own+1+skip, since
+/// `step_programmed` pre-advances PC). zero=+1, -0=+3, positive=+0 (A--),
+/// negative=+2 (A := (A^0xFFFF)-1).
+#[inline]
+fn ccs4(a: u16) -> (u16, u8) {
+    match a {
+        0 => (0, 1),
+        0xFFFF => (0, 3),
+        1..=0o077777 => (a - 1, 0),
+        _ => ((a ^ 0xFFFF) - 1, 2),
+    }
+}
+
+/// TS k onto a plain 15-bit cell (ragc `ts`): store is `wr15(a)` whatever
+/// happens; the overflow arms clamp A and skip the *next* instruction.
+/// Returns (new A, stored word, skipped-next).
+#[inline]
+fn ts_cell(a: u16) -> (u16, u16, bool) {
+    let stored = wr15(a);
+    match ts_ovf(a) {
+        Some(clamped) => (clamped, stored, true),
+        None => (a, stored, false),
+    }
+}
+
+// --- DISPLAY_INTERFACE_ROUTINES.agc (FBANK window row = bank 0o10) ---------
+
+/// Result of [`purrs4`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Purrs4Out {
+    pub option1: u16,
+    pub playtem1: u16,
+    pub a: u16,
+}
+
+/// `PURRS4` — stash OPTION1 and the VERB-04/NOUN-06 mask (shared with
+/// Comanche 055, word-identical): `TS OPTION1 / CA V04N06 / TS PLAYTEM1 /
+/// CA PERF4MSK / TC Q`. Rope: bank 0o10 window @0o2716
+/// `[55143,33503,54155,33504,00002]`. Both `TS` overflow arms are modeled
+/// (an armed `TS OPTION1` skips `CA V04N06`, so PLAYTEM1 gets the clamp).
+pub fn purrs4(a: u16, v04n06: u16, perf4msk: u16) -> Purrs4Out {
+    let (a1, option1, skip1) = ts_cell(a);
+    let a2 = if skip1 { a1 } else { ca_cell(v04n06) };
+    let (a3, playtem1, skip2) = ts_cell(a2);
+    let a4 = if skip2 { a3 } else { ca_cell(perf4msk) };
+    Purrs4Out {
+        option1,
+        playtem1,
+        a: a4,
+    }
+}
+
+/// Result of [`skipadd`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct SkipaddOut {
+    /// `TS NVWORD` store cell `(367 + C(COPINDEX)) & 0o1777` (INDEX add).
+    pub store_cell: u16,
+    pub stored: u16,
+    pub a: u16,
+}
+
+/// `SKIPADD` — stash PLAYTEM1 at the display-entry slot selected by COPINDEX
+/// (shared with Comanche 055, word-identical): `CA PLAYTEM1 / INDEX COPINDEX
+/// / TS NVWORD / TCF RELINTQ`. Rope: bank 0o10 window @0o2751
+/// `[30155,50164,54367,13232]`; the TCF lands on RELINTQ `[00003,00002]`
+/// at 0o3232, so the ROM run ends on `TC Q`.
+pub fn skipadd(playtem1: u16, copindex: u16) -> SkipaddOut {
+    let a = ca_cell(playtem1);
+    let cell = s15_idx(0o54367, copindex) & 0o1777;
+    SkipaddOut {
+        store_cell: cell,
+        stored: ts15(a),
+        a,
+    }
+}
+
+/// Result of [`copypacs`] (also the tail of [`copytogo`]).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct CopypacsOut {
+    /// `TS GENMASK` store cell `(162 + C(COPINDEX)) & 0o1777` — the INDEX
+    /// sits *before* `CAF PRIOOCT`, so this store itself is unindexed only
+    /// when C(COPINDEX) is zero; ragc adds idx to each instruction word
+    /// individually, and here the word after the indexed CA is un-INDEXed,
+    /// giving cell 0o162 exactly.
+    pub genmask_cell: u16,
+    pub genmask: u16,
+    pub tempor2: u16,
+    /// EBANK cell 0o3 read-back after `TS EBANK` (bits 8..10 of wr15 only).
+    pub eb_cell: u16,
+    pub a: u16,
+}
+
+/// `COPYPACS` — copy the PACS entry into GENMASK/TEMPOR2/EBANK (Luminary
+/// form; Comanche 055 uses `CA` where 131 writes `CAF EBANKSAV`, but the
+/// assembled word is the same plain `CA`). Rope: bank 0o10 window @0o2420
+/// `[50164,33532,54162,50164,31067,54160,54003,00002]`.
+///
+/// `prioct_at` / `ebanksav_at` are the live words at the *indexed* cells
+/// `s15_idx(0o33532, C(COPINDEX)) & 0o7777` and `s15_idx(0o31067, idx)
+/// & 0o7777` (CAF PRIOOCT and CA EBANKSAV each consume the INDEX of the
+/// preceding INDEX word; TS words after them are unindexed).
+pub fn copypacs(copindex: u16, prioct_at: u16, ebanksav_at: u16) -> CopypacsOut {
+    let _ = copindex; // consumed by the caller-side cell computation
+    let a = ca_cell(prioct_at);
+    let genmask = ts15(a);
+    let a2 = ca_cell(ebanksav_at);
+    let tempor2 = ts15(a2);
+    CopypacsOut {
+        genmask_cell: 0o162,
+        genmask,
+        tempor2,
+        eb_cell: ts_eb(a2),
+        a: a2,
+    }
+}
+
+/// Result of [`copytogo`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct CopytogoOut {
+    pub mpac2: u16,
+    pub body: CopypacsOut,
+}
+
+/// `COPYTOGO` — `CA MPAC2SAV / TS MPAC+2` then [`copypacs`] (same rope row,
+/// entry 0o2416 `[30165,54156]` + COPYPACS words).
+pub fn copytogo(mpac2sav: u16, copindex: u16, prioct_at: u16, ebanksav_at: u16) -> CopytogoOut {
+    let a = ca_cell(mpac2sav);
+    CopytogoOut {
+        mpac2: ts15(a),
+        body: copypacs(copindex, prioct_at, ebanksav_at),
+    }
+}
+
+/// Result of [`xchtoend`] / [`xchnyloc`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct XchtoendOut {
+    pub a: u16,
+    pub locctr: u16,
+    pub bzmf_taken: bool,
+    /// `TS LOC` store cell `(164 + C(LOCCTR)) & 0o1777`; 0 on the BZMF exit
+    /// and on the ragc INDEX-overflow arm (see [`xchnyloc`]).
+    pub loc_cell: u16,
+    pub loc_stored: u16,
+    /// Instruction executed for the ragc-decoded `TS LOC` word: 5 = real TS
+    /// (store happened), 6 = ragc INDEX-overflow re-decode as AD (no store,
+    /// `a` picked up `+ C(07777 & cell)`), 0 = BZMF exit (word never ran).
+    pub ts_kind: u8,
+    /// Instructions executed up to and including the terminating `TC Q`.
+    pub steps: u8,
+}
+
+/// `XCHTOEND`/`XCHNYLOC` — park a location constant in LOCCTR, and if
+/// positive, relocate it through INDEX into LOC (both shared with Comanche
+/// 055, word-identical). Rope: bank 0o10 window; XCHTOEND @0o3223
+/// `[34217,56064,000006,63232,56064,50064,54164]`, XCHNYLOC @0o3224 (drops
+/// the CAF); the tail is RELINTQ `[00003,00002]` @0o3232 on the BZMF exit.
+pub fn xchtoend(endinst: u16, locctr: u16, tsword_cell: u16) -> XchtoendOut {
+    let mut o = xchnyloc(ca_cell(endinst), locctr, tsword_cell);
+    o.steps += 1; // the CAF ENDINST
+    o
+}
+
+/// `XCHNYLOC` entry into [`xchtoend`] with A live on entry (word-identical
+/// to Comanche 055).
+pub fn xchnyloc(a_in: u16, locctr: u16, tsword_cell: u16) -> XchtoendOut {
+    // XCH LOCCTR: v := read_s16(cell) (sign-extended), cell := wr15(A).
+    let v = rd15(locctr);
+    let locctr1 = wr15(a_in);
+    // EXTEND BZMF on raw A: not-taken iff 0 < A < 0o100001.
+    let taken = !(v != 0 && v < 0x8000);
+    if taken {
+        // EXT/BZMF -> RELINTQ (RELINT, TC Q) => 5 steps from the XCH.
+        return XchtoendOut {
+            a: v,
+            locctr: locctr1,
+            bzmf_taken: true,
+            loc_cell: 0,
+            loc_stored: 0,
+            ts_kind: 0,
+            steps: 5,
+        };
+    }
+    let v2 = rd15(locctr1);
+    // Second XCH: A := C(LOCCTR) = the CAF'd value; C(LOCCTR) := A before
+    // the exchange = the original seed (restored as wr15).
+    let locctr2 = wr15(v);
+    // ragc applies INDEX by adding idx_val into inst_data BEFORE decode, so
+    // a large index shifts the opcode nibble: `TS` (0o54164) + idx stays TS
+    // while nibble 5 survives, then re-decodes as `AD (sum & 0o7777)` in
+    // nibble 6. Mirror ragc as reference (no store on that arm).
+    let sum = 0o54164u16.wrapping_add(locctr2);
+    if (sum >> 12) & 7 == 6 {
+        let a = v2.wrapping_add(rd15(tsword_cell));
+        return XchtoendOut {
+            a,
+            locctr: locctr2,
+            bzmf_taken: false,
+            // loc_cell 0 = the A register cell, which equals loc_stored.
+            loc_cell: 0,
+            loc_stored: a,
+            ts_kind: 6,
+            steps: 8,
+        };
+    }
+    let cell = sum & 0o1777;
+    // se() outputs never arm the ts overflow clamps, so no skip arm here.
+    // XCH, EXT, BZMF, XCH, INDEX, TS, then RELINTQ (RELINT, TC Q) => 8.
+    XchtoendOut {
+        a: v2,
+        locctr: locctr2,
+        bzmf_taken: false,
+        loc_cell: cell,
+        loc_stored: wr15(v2),
+        ts_kind: 5,
+        steps: 8,
+    }
+}
+
+/// Result of [`witchone`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct WitchoneOut {
+    pub a: u16,
+    pub l: u16,
+    /// Channel 0o11 (DSALMOUT) after the WAND write-back.
+    pub ch11: u16,
+    /// `XCH CADRSTOR` cell `(57041 + C(L)) & 0o1777` and stored word.
+    pub xch_cell: u16,
+    pub xch_stored: u16,
+}
+
+/// `WITCHONE` — guard the NVBUSY alarm-out bit before a display store
+/// (shared with Comanche 055, word-identical): `CS BIT5 / EXT / WAND
+/// DSALMOUT / CA FLAGWRD4 / MASK NVBUSMSK / CCS A / CAF ONE / TS L / CAF
+/// ZERO / INDEX L / XCH CADRSTOR / INHINT / TC Q`. Rope: bank 0o10 window
+/// @0o3206 `[44747,000006,003011,30100,73517,10000,34753,54001,34755,50001,57041,000004,000002]`.
+/// All four ragc CCS arms are reachable: the MASK result can be +0, a
+/// positive pattern, a negative pattern (bit 14 survives `mask_mem`'s
+/// re-sign-extend), or -0 (cell pattern 0o77777 AND -0).
+#[allow(clippy::too_many_arguments)]
+pub fn witchone(
+    bit5_cell: u16,
+    ch11_in: u16,
+    flagwrd4: u16,
+    nvbusmsk: u16,
+    one_cell: u16,
+    zero_cell: u16,
+    l_in: u16,
+    cadrstor: u16,
+) -> WitchoneOut {
+    let mut a = cs_cell(bit5_cell);
+    // EXTEND WAND ch11: n := s15(A) & (io & 0x7FFF); A := se(n); io := n.
+    let n = (overflow_correction(a) & 0x7FFF) & (ch11_in & 0x7FFF);
+    let ch11 = n & 0x7FFF; // A := se(n), but `CA FLAGWRD4` clobbers it next
+
+    a = ca_cell(flagwrd4);
+    a = mask_mem(a, nvbusmsk);
+    let (a2, skip) = ccs4(a);
+    a = a2;
+    let mut l = l_in;
+    if skip == 0 {
+        a = ca_cell(one_cell);
+    }
+    if skip < 2 {
+        l = wr15(a); // TS L (cell 0o1, write_s16 register path)
+    }
+    if skip < 3 {
+        a = ca_cell(zero_cell);
+    }
+    let cell = s15_idx(0o57041, l) & 0o1777;
+    let stored = wr15(a);
+    WitchoneOut {
+        a: rd15(cadrstor),
+        l,
+        ch11,
+        xch_cell: cell,
+        xch_stored: stored,
+    }
+}
+
+/// Result of [`blanket`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct BlanketOut {
+    pub mpac6: u16,
+    /// `ADS PLAYTEM4` cell `(26160 + C(OUTHERE)) & 0o1777`.
+    pub store_cell: u16,
+    pub stored: u16,
+    pub a: u16,
+}
+
+/// `BLANKET` — mask the alarm bits out of the display accumulator and sum
+/// back at the OUTHERE-selected slot (word-identical to Comanche 055):
+/// `TS MPAC+6 / CS PLAYTEM4 / MASK MPAC+6 / INDEX MPAC+5 / ADS PLAYTEM4 /
+/// TC Q`. Rope: fixed bank 2 @0o5464 `[54162,40160,70162,50161,26160,00002]`.
+/// `ads_at_idx` is the live word at the indexed store cell.
+pub fn blanket(a_in: u16, playtem4: u16, out_here: u16, ads_at_idx: u16) -> BlanketOut {
+    let (a1, mpac6, skip) = ts_cell(a_in);
+    // CS skipped iff the TS armed; the MASK operand is the cell just stored.
+    let a2 = if skip { a1 } else { cs_cell(playtem4) };
+    let a3 = mask_mem(a2, mpac6);
+    let cell = s15_idx(0o26160, out_here) & 0o1777;
+    let a4 = s16a(a3, rd15(ads_at_idx));
+    BlanketOut {
+        mpac6,
+        store_cell: cell,
+        stored: wr15(a4),
+        a: a4,
+    }
+}
+
+/// Result of [`clearmrk`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct ClearmrkOut {
+    pub extvbact: u16,
+    pub flagwrd4: u16,
+    pub a: u16,
+}
+
+/// `CLEARMRK` — clear the external V/B activity state (Comanche 055 names
+/// the CS operand BIT1 where 131 uses the XDSPBIT alias; same pool cell):
+/// `CAF ZERO / TS EXTVBACT / INHINT / CS XDSPBIT / MASK FLAGWRD4 / TS
+/// FLAGWRD4 / RELINT / TC Q`. Rope: fixed bank 2 @0o5474
+/// `[34755,55043,000004,44753,70100,54100,000003,000002]`.
+pub fn clearmrk(zero_cell: u16, xdspbit: u16, flagwrd4: u16) -> ClearmrkOut {
+    let a0 = ca_cell(zero_cell);
+    let extvbact = ts15(a0); // EXTVBACT cell 0o43; pool ZERO never arms TS
+    let a1 = mask_mem(cs_cell(xdspbit), flagwrd4);
+    ClearmrkOut {
+        extvbact,
+        flagwrd4: ts15(a1),
+        a: a1,
+    }
+}
+
+// --- KEYRUPT, UPRUPT (FBANK window row = bank 4) ---------------------------
+
+/// Result of [`keycom`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct KeycomOut {
+    pub ruptreg4: u16,
+    pub flagwrd5: u16,
+    pub a: u16,
+}
+
+/// `KEYCOM` — record the keystroke RUPT and set the DSKY flag bit (Comanche
+/// 055 says BIT15 where 131 uses the DSKYFBIT alias, same pool cell):
+/// `TS RUPTREG4 / CS FLAGWRD5 / MASK DSKYFBIT / ADS FLAGWRD5` (falls into
+/// ACCEPTUP; the port covers the four KEYCOM instructions, `steps` = 4).
+/// Rope: bank 4 window @0o3262 `[54073,40101,74735,26101]`.
+pub fn keycom(a_in: u16, flagwrd5: u16, dskyfbit: u16) -> KeycomOut {
+    let (a1, ruptreg4, skip) = ts_cell(a_in);
+    let a2 = if skip { a1 } else { cs_cell(flagwrd5) };
+    let a3 = mask_mem(a2, dskyfbit);
+    let sum = s16a(a3, rd15(flagwrd5));
+    KeycomOut {
+        ruptreg4,
+        flagwrd5: wr15(sum),
+        a: sum,
+    }
+}
+
+/// Result of [`tmfail2`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Tmfail2Out {
+    pub flagwrd7: u16,
+    pub a: u16,
+}
+
+/// `TMFAIL2` — set UPLOCKFL to lock out further uplink (Comanche 055 names
+/// the MASK operand BIT4, same cell): `CS FLAGWRD7 / MASK UPLOCBIT / ADS
+/// FLAGWRD7 / TC RESUME`. Rope: bank 4 window @0o3344
+/// `[40103,74750,26103,005270]`; the ROM harness stops with PC = 0o5270
+/// after the TC (RESUME itself consumes seeded RUPT shadow state).
+pub fn tmfail2(flagwrd7: u16, uplocbit: u16) -> Tmfail2Out {
+    let a = mask_mem(cs_cell(flagwrd7), uplocbit);
+    let sum = s16a(a, rd15(flagwrd7));
+    Tmfail2Out {
+        flagwrd7: wr15(sum),
+        a: sum,
+    }
+}
+
+/// Result of [`cluplock`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct CluplockOut {
+    pub flagwrd7: u16,
+    pub a: u16,
+}
+
+/// `CLUPLOCK` — clear UPLOCKFL (Comanche 055 names the alias BIT4):
+/// `CS UPLOCBIT / MASK FLAGWRD7 / TS FLAGWRD7 / TC ACCEPTUP`. Rope: bank 4
+/// window @0o3340 `[44750,70103,54103,003266]`; harness stops at PC =
+/// 0o3266 (ACCEPTUP's NOVAC leg is a deferred routine).
+pub fn cluplock(uplocbit: u16, flagwrd7: u16) -> CluplockOut {
+    let a = mask_mem(cs_cell(uplocbit), flagwrd7);
+    CluplockOut {
+        flagwrd7: wr15(a),
+        a,
+    }
+}
+
+/// Result of [`upok`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct UpokOut {
+    pub a: u16,
+    pub flagwrd7: u16,
+    /// PC after the last executed instruction (RESUME/ACCEPTUP legs stop
+    /// before their next instruction executes).
+    pub pc: u16,
+    pub steps: u8,
+}
+
+/// `UPOK` — accept an uplink word unless it is ERROR RESET or UPLOCKFL is
+/// set (routine identical in Comanche 055): `CS ELRCODE / AD KEYTEMP1 /
+/// EXTEND / BZF CLUPLOCK / CAF UPLOCBIT / MASK FLAGWRD7 / CCS A / TC RESUME
+/// / TC ACCEPTUP`. Rope: bank 4 window @0o3327
+/// `[43356,60073,000006,13340,34750,70103,10000,005270,003266]`.
+/// Legs: BZF-taken (code == ELRCODE) and CCS-zero run CLUPLOCK then stop
+/// after ACCEPTUP's `CAF CHRPRIO` (PC 0o3267, NOVAC deferred); CCS-positive
+/// stops after `TC RESUME` (PC 0o5270). CCS-negative and -0 are
+/// structurally unreachable: the MASK result is 0 or the UPLOCBIT pattern
+/// (bit 4 positive), never negative.
+pub fn upok(
+    elrcode_cell: u16,
+    keytemp1: u16,
+    flagwrd7: u16,
+    uplocbit: u16,
+    chrprio: u16,
+) -> UpokOut {
+    let a = s16a(cs_cell(elrcode_cell), rd15(keytemp1));
+    let clup = || {
+        let a2 = mask_mem(cs_cell(uplocbit), flagwrd7);
+        UpokOut {
+            a: ca_cell(chrprio),
+            flagwrd7: wr15(a2),
+            pc: 0o3267,
+            steps: 9,
+        }
+    };
+    if a == 0 || a == 0xFFFF {
+        return clup(); // EXTEND BZF -> CLUPLOCK
+    }
+    let a1 = mask_mem(ca_cell(uplocbit), flagwrd7);
+    let (a2, skip) = ccs4(a1);
+    match skip {
+        0 => UpokOut {
+            a: a2,
+            flagwrd7,
+            pc: 0o5270,
+            steps: 8,
+        },
+        1 => clup(), // zero: TC ACCEPTUP
+        _ => UpokOut {
+            a: a2,
+            flagwrd7,
+            pc: u16::MAX, // unreachable sentinel (negative/-0 masked A)
+            steps: 0,
+        },
+    }
+}
+
+/// Result of [`uptest`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct UptestOut {
+    pub a: u16,
+    pub pc: u16,
+    pub steps: u8,
+}
+
+/// `UPTEST` — redundancy check helper: `AD KEYTEMP1 / CCS A / TC TMFAIL2 /
+/// (HI10 OCT 77740) / TC TMFAIL2 / TC Q`. Identical in Comanche 055. Rope:
+/// bank 4 window @0o3350 `[60073,10000,003344,077740,003344,000002]`.
+/// ragc CCS arms from the CCS word @0o3351 (PC pre-advanced to own+1):
+/// positive -> `TC TMFAIL2` @3352 (3 steps, PC 0o3344); zero -> skips to
+/// @3353, which is the HI10 *data word*: ragc executes it as `MASK 0o77740`
+/// (slot 7, plain decode), then `TC TMFAIL2` @3354 (4 steps); negative ->
+/// skips to @3354 (3 steps); -0 -> skips to `TC Q` @3355 (3 steps, return).
+pub fn uptest(a_in: u16, keytemp1: u16, hi10_cell: u16) -> UptestOut {
+    let a1 = s16a(a_in, rd15(keytemp1));
+    let (a2, skip) = ccs4(a1);
+    match skip {
+        0 => UptestOut {
+            a: a2,
+            pc: 0o3344,
+            steps: 3,
+        },
+        1 => UptestOut {
+            a: mask_mem(a2, hi10_cell),
+            pc: 0o3344,
+            steps: 4,
+        },
+        2 => UptestOut {
+            a: a2,
+            pc: 0o3344,
+            steps: 3,
+        },
+        _ => UptestOut {
+            a: a2,
+            pc: 0o2,
+            steps: 3,
+        },
+    }
+}
+
+/// Result of [`keyrupt1`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Keyrupt1Out {
+    pub bankrupt: u16,
+    pub qrupt: u16,
+    pub samptime: u16,
+    pub samptime_1: u16,
+    pub q: u16,
+    pub l: u16,
+    pub a: u16,
+    pub steps: u8,
+    /// PC after the last executed instruction (0o3262 = KEYCOM entry).
+    pub pc: u16,
+}
+
+/// `KEYRUPT1` — DSKY keystroke RUPT prologue (Comanche 055 differs only in
+/// the DSKYFBIT/BIT15 alias downstream): `TS BANKRUPT / XCH Q / TS QRUPT /
+/// TC LODSAMPT / CAF LOW5 / EXTEND / RAND MNKEYIN`, falling into KEYCOM.
+/// Rope: bank 4 window @0o3253 `[54016,56002,54012,004400,34346,000006,2015]`.
+/// The head reuses the [`lodsampt`] port; ragc's `tc(Q)` quirk leaves
+/// Q = 0o4404: ragc `tc` writes the executing instruction's own PC+1 into
+/// Q, so LODSAMPT's own `TC Q` @0o4403 overwrites the 0o3257 return cell with
+/// 0o4404. ragc
+/// `ts` arms: an armed `TS BANKRUPT` skips the XCH (Q untouched); an armed
+/// `TS QRUPT` skips only the `TC LODSAMPT` call — `CAF LOW5 / EXTEND /
+/// RAND` still run. L output = L register after the routine; with no
+/// LODSAMPT call L is whatever the caller left (the vectors seed 0).
+#[allow(clippy::too_many_arguments)]
+pub fn keyrupt1(
+    a: u16,
+    q: u16,
+    a_bankrupt: u16,
+    a_qrupt: u16,
+    samptime: u16,
+    samptime_1: u16,
+    time2: u16,
+    time1: u16,
+    low5_cell: u16,
+    mnkeyin: u16,
+) -> Keyrupt1Out {
+    let _ = (a_bankrupt, a_qrupt); // cells are clobbered; live values unused
+    let (a1, bankrupt, skip1) = ts_cell(a);
+    // XCH Q: A := raw C(Q), Q := overflow-corrected A (register write).
+    let (q1, a2) = if skip1 { (q, a1) } else { (overflow_correction(a1), q) };
+    let (a3, qrupt, skip3) = ts_cell(a2);
+    let head = 3 - skip1 as u8;
+    let ac = ca_cell(low5_cell);
+    if skip3 {
+        // `TC LODSAMPT` skipped: CAF LOW5 / EXTEND / RAND still run and the
+        // routine falls into KEYCOM. ragc never leaves this path.
+        // A := se(s15(C(LOW5)) & (io & 0x7FFF)).
+        // ragc rand (k != 2): A := write_s15(A, n & 0o7777) = se of the mask.
+        let a_r = sign_extend((overflow_correction(ac) & (mnkeyin & 0x7FFF)) & 0o7777);
+        let _ = a3;
+        return Keyrupt1Out {
+            bankrupt,
+            qrupt,
+            samptime,
+            samptime_1,
+            q: q1,
+            l: 0,
+            a: a_r,
+            steps: head + 3,
+            pc: 0o3262,
+        };
+    }
+    // Called leg: `TC LODSAMPT` -> fixed 0o4400, and LODSAMPT's own `TC Q`
+    // parks ragc at PC = 2 (its `tc(Q)` quirk overwrites Q with 0o4404).
+    // The CAF LOW5 / RAND tail is NOT ROM-reachable in ragc; the port models
+    // state at the park point.
+    let lo = lodsampt(time2, time1, samptime, samptime_1);
+    let _ = (ac, mnkeyin, a3);
+    Keyrupt1Out {
+        bankrupt,
+        qrupt,
+        samptime: lo.samptime,
+        samptime_1: lo.samptime_1,
+        q: 0o4404,
+        l: lo.l,
+        a: lo.a,
+        steps: head + 5,
+        pc: 0o0002,
+    }
+}
+
+/// Result of [`uprupt`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct UpruptOut {
+    pub bankrupt: u16,
+    pub qrupt: u16,
+    pub samptime: u16,
+    pub samptime_1: u16,
+    pub q: u16,
+    pub l: u16,
+    pub inlink: u16,
+    pub keytemp1: u16,
+    pub ch11: u16,
+    pub a: u16,
+    pub steps: u8,
+    /// PC after the last executed instruction (0o3310 = UPRPT1 entry).
+    pub pc: u16,
+}
+
+/// `UPRUPT` — uplink data RUPT (identical to Comanche 055): the same head
+/// as [`keyrupt1`] (`TS BANKRUPT / XCH Q / TS QRUPT / TC LODSAMPT`), then
+/// `CAF ZERO / XCH INLINK / TS KEYTEMP1 / CAF BIT3 / EXTEND / WOR
+/// DSALMOUT`, falling into UPRPT1 (redundancy check, deferred; its first
+/// word is `CAF LOW5` @0o3310). Rope: bank 4 window @0o3276
+/// `[54016,56002,54012,004400 | 34755,56045,54073,34751,000006,005011]`.
+/// INLINK (special cell 0o45) reads raw and stores `value & 0o7777` in ragc.
+#[allow(clippy::too_many_arguments)]
+pub fn uprupt(
+    a: u16,
+    q: u16,
+    samptime: u16,
+    samptime_1: u16,
+    time2: u16,
+    time1: u16,
+    zero_cell: u16,
+    inlink: u16,
+    bit3_cell: u16,
+    ch11_in: u16,
+) -> UpruptOut {
+    let (a1, bankrupt, skip1) = ts_cell(a);
+    let (q1, a2) = if skip1 { (q, a1) } else { (overflow_correction(a1), q) };
+    let (_, qrupt, skip3) = ts_cell(a2);
+    let head = 3 - skip1 as u8;
+    if !skip3 {
+        // Called leg: LODSAMPT's `TC Q` parks ragc at PC = 2; the CAF ZERO /
+        // XCH INLINK / WOR tail is not ROM-reachable. Model the park point.
+        let lo = lodsampt(time2, time1, samptime, samptime_1);
+        let _ = (zero_cell, inlink, bit3_cell, ch11_in);
+        return UpruptOut {
+            bankrupt,
+            qrupt,
+            samptime: lo.samptime,
+            samptime_1: lo.samptime_1,
+            q: 0o4404,
+            l: lo.l,
+            inlink,
+            keytemp1: 0,
+            ch11: ch11_in,
+            a: lo.a,
+            steps: head + 5,
+            pc: 0o0002,
+        };
+    }
+    // `TC LODSAMPT` skipped: the tail runs in full.
+    let mut steps = head;
+    // CAF ZERO / XCH INLINK / TS KEYTEMP1 / (CAF BIT3 unless armed) / EXT / WOR.
+    steps += 3;
+    let inlink_st = wr15(ca_cell(zero_cell));
+    let (a4, keytemp1, skipk) = ts_cell(rd15(inlink));
+    if !skipk {
+        steps += 1;
+    }
+    let aw = if skipk { a4 } else { ca_cell(bit3_cell) };
+    steps += 2;
+    // EXTEND WOR ch 0o11: n := s15(A) | (io & 0x7FFF); A := se(n); io := n.
+    let n = (overflow_correction(aw) & 0x7FFF) | (ch11_in & 0x7FFF);
+    UpruptOut {
+        bankrupt,
+        qrupt,
+        samptime,
+        samptime_1,
+        q: q1,
+        l: 0,
+        inlink: inlink_st,
+        keytemp1,
+        ch11: n & 0x7FFF,
+        a: sign_extend(n),
+        steps,
+        pc: 0o3310,
+    }
 }
 
 #[cfg(test)]

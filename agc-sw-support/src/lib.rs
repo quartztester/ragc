@@ -7294,3 +7294,128 @@ pub fn regodsp(a_seed: u16, bit14_word: u16) -> (u16, u16, u16) {
 pub fn regodspr(a_seed: u16, bit14_word: u16) -> (u16, u16, u16) {
     ts_caf_tcf(a_seed, bit14_word, 0o02454)
 }
+
+// --- sw-28 symtab sweep-9: size-3 TS/CAF/TCF + CAF/TS/TCF roots -----------
+// Seven DISPLAY_INTERFACE roots stay in the bank 0o10 FBANK window and
+// reuse the sweep-8 `ts_caf_tcf` shape (TS store cell parameterized:
+// PLAYTEM1 0o155 / PLAYTEM4 0o160 / RDES 0o1313). Four roots in other
+// banks invert the order (CAF/CA first, then TS): the CA loads A with
+// `se(live op word)`, whose bit15 == bit14 makes the TS clamp arms
+// structurally unreachable, so all 3 steps always run.
+// Skipped by design: GOPERF4R/WHATEXIT/C33JMP (TC tail jumps away, second
+// word never executes — not self-contained), MARKPERF (standalone MASK
+// re-decode corner), POSCHECK/SETTIME/ENDMODE (INDEX-fold, issue #19
+// class), EXTEND-BZMF/EXTEND-DCA roots (re-decode corners).
+
+/// Shared shape: `CA/CAF <op> / TS <cell> / TCF <land>`. The CA loads A
+/// with `se(live op word)`; the following TS stores `wr15(A)` and its
+/// clamp never arms on a sign-extended value (bit15 == bit14), so the
+/// TCF at own+2 always runs: Z = land. 3 steps. Returns (A, C(cell), Z).
+#[inline]
+fn caf_ts_tcf(op_word: u16, land: u16) -> (u16, u16, u16) {
+    let a = ca_cell(op_word);
+    let (a, stored, _skip) = ts_cell(a);
+    (a, stored, land)
+}
+
+/// `CLOCPLAY` @b10:0o2474 (DISPLAY_INTERFACE_ROUTINES, FBANK window;
+/// Comanche055 VERBATIM): `TS PLAYTEM1 / CAF CLOCKCON / TCF GOFLASH2`
+/// (0o2501). CLOCKCON = windowed cell 0o3544, live. Returns (A,
+/// C(PLAYTEM1), Z).
+#[must_use]
+pub fn clocplay(a_seed: u16, clockcon_word: u16) -> (u16, u16, u16) {
+    ts_caf_tcf(a_seed, clockcon_word, 0o02501)
+}
+
+/// `EXDSPRET` @b10:0o2621 (Comanche055 VERBATIM): `TS PLAYTEM1 / CAF
+/// BIT15+6 / TCF GOFLASH2` (0o2501). BIT15+6 = fixed cell 0o7737, live.
+/// Returns (A, C(PLAYTEM1), Z).
+#[must_use]
+pub fn exdspret(a_seed: u16, bit15p6_word: u16) -> (u16, u16, u16) {
+    ts_caf_tcf(a_seed, bit15p6_word, 0o02501)
+}
+
+/// `GODSPRET` @b10:0o2447 (Comanche055 VERBATIM): `TS PLAYTEM1 / CAF
+/// BIT6 / TCF GOFLASH2` (0o2501). BIT6 = ROM-backed pool cell 0o4746,
+/// read live. Returns (A, C(PLAYTEM1), Z).
+#[must_use]
+pub fn godspret(a_seed: u16, bit6_word: u16) -> (u16, u16, u16) {
+    ts_caf_tcf(a_seed, bit6_word, 0o02501)
+}
+
+/// `PRIODSPR` @b10:0o2505 (Comanche055 VERBATIM): `TS PLAYTEM1 / CAF
+/// BITS7+4 / TCF GODSPRS` (0o2640). BITS7+4 = windowed 0o3524. Returns
+/// (A, C(PLAYTEM1), Z).
+#[must_use]
+pub fn priodspr(a_seed: u16, bits7p4_word: u16) -> (u16, u16, u16) {
+    ts_caf_tcf(a_seed, bits7p4_word, 0o02640)
+}
+
+/// `GOPERF2R` @b10:0o2711 (Comanche055 VERBATIM): `TS PLAYTEM1 / CAF
+/// PERF2MSK / TCF GODSPRS` (0o2640). PERF2MSK = windowed 0o3502. Returns
+/// (A, C(PLAYTEM1), Z).
+#[must_use]
+pub fn goperf2r(a_seed: u16, perf2msk_word: u16) -> (u16, u16, u16) {
+    ts_caf_tcf(a_seed, perf2msk_word, 0o02640)
+}
+
+/// `GOPERFRS` @b10:0o2706 (Comanche055 VERBATIM): `TS PLAYTEM1 / CAF
+/// PERFMASK / TCF GODSPRS` (0o2640). PERFMASK = windowed 0o3476. Returns
+/// (A, C(PLAYTEM1), Z).
+#[must_use]
+pub fn goperfrs(a_seed: u16, perfmasks_word: u16) -> (u16, u16, u16) {
+    ts_caf_tcf(a_seed, perfmasks_word, 0o02640)
+}
+
+/// `GODSPR2` @b10:0o2454 (Comanche055 VERBATIM): `TS PLAYTEM4 / CAF ZERO
+/// / TCF GODSPRS1` (0o2642). PLAYTEM4 = erasable 0o160 (word 0o54160);
+/// ZERO = pool cell 0o4755, live. Returns (A, C(PLAYTEM4), Z).
+#[must_use]
+pub fn godspr2(a_seed: u16, zero_word: u16) -> (u16, u16, u16) {
+    ts_caf_tcf(a_seed, zero_word, 0o02642)
+}
+
+/// `RRTONLY` @b25:0o2252 (P20-P25, FBANK window; no Comanche055
+/// counterpart): `TS RDES / CAF ZERO / TCF RR1AXIS` (0o2257). RDES =
+/// erasable 0o1313 (word 0o55313); ZERO = pool 0o4755. Returns (A,
+/// C(RDES), Z).
+#[must_use]
+pub fn rrtonly(a_seed: u16, zero_word: u16) -> (u16, u16, u16) {
+    ts_caf_tcf(a_seed, zero_word, 0o02257)
+}
+
+/// `NORDSTAL` @b25:0o2467 (P20-P25, FBANK window; no Comanche055
+/// counterpart): `CAF ZERO / TS RADCADR / TCF DESRTRN` (0o2463). ZERO =
+/// pool 0o4755 live; RADCADR = erasable 0o1303. 3 steps, clamp cannot
+/// arm. Returns (A, C(RADCADR), Z).
+#[must_use]
+pub fn nordstal(zero_word: u16) -> (u16, u16, u16) {
+    caf_ts_tcf(zero_word, 0o02463)
+}
+
+/// `RATEDAMP` @b16:0o3220 (P-AXIS_RCS_AUTOPILOT, FBANK window; no
+/// Comanche055 counterpart): `CA ZERO / TS P-RHCCTR / TCF RATERROR`
+/// (0o3232). ZERO = pool 0o4755 live; P-RHCCTR = erasable 0o0043.
+/// Returns (A, C(P-RHCCTR), Z).
+#[must_use]
+pub fn ratedamp(zero_word: u16) -> (u16, u16, u16) {
+    caf_ts_tcf(zero_word, 0o03232)
+}
+
+/// `NORLITE` @b33:0o3532 (SERVICER, FBANK window; no Comanche055
+/// counterpart): `CA LRLCTR / TS LRRCTR / TCF VMEASCHK` (0o3250). LRLCTR
+/// = erasable 0o1670, LRRCTR = 0o1671, both live. Returns (A,
+/// C(LRRCTR), Z).
+#[must_use]
+pub fn norlite(lrlctr_word: u16) -> (u16, u16, u16) {
+    caf_ts_tcf(lrlctr_word, 0o03250)
+}
+
+/// `POOFIZZ` @b4:0o2263 (FRESH_START_AND_RESTART, FBANK window; the
+/// Comanche055 POOFIZZ section is a DIFFERENT routine): `CAF V37QCAD /
+/// TS TEMPFLSH / TCF GOGOPROG` (0o2230). V37QCAD = windowed 0o2370,
+/// live; TEMPFLSH = erasable 0o0374. Returns (A, C(TEMPFLSH), Z).
+#[must_use]
+pub fn poofizz(v37qcad_word: u16) -> (u16, u16, u16) {
+    caf_ts_tcf(v37qcad_word, 0o02230)
+}

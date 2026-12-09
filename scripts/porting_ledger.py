@@ -439,6 +439,19 @@ PORTED = {
     "REFLASHR": "DISPLAY_INTERFACE_ROUTINES.agc",
     "REGODSP": "DISPLAY_INTERFACE_ROUTINES.agc",
     "REGODSPR": "DISPLAY_INTERFACE_ROUTINES.agc",
+    # sw-28 symtab sweep-9 batch: size-3 TS/CAF/TCF + CAF/TS/TCF roots.
+    "CLOCPLAY": "DISPLAY_INTERFACE_ROUTINES.agc",
+    "EXDSPRET": "DISPLAY_INTERFACE_ROUTINES.agc",
+    "GODSPRET": "DISPLAY_INTERFACE_ROUTINES.agc",
+    "PRIODSPR": "DISPLAY_INTERFACE_ROUTINES.agc",
+    "GOPERF2R": "DISPLAY_INTERFACE_ROUTINES.agc",
+    "GOPERFRS": "DISPLAY_INTERFACE_ROUTINES.agc",
+    "GODSPR2": "DISPLAY_INTERFACE_ROUTINES.agc",
+    "RRTONLY": "P20-P25.agc",
+    "NORDSTAL": "P20-P25.agc",
+    "RATEDAMP": "P-AXIS_RCS_AUTOPILOT.agc",
+    "NORLITE": "SERVICER.agc",
+    "POOFIZZ": "FRESH_START_AND_RESTART.agc",
 }
 
 # Port fn / differential-test names that don't follow the label verbatim
@@ -515,6 +528,19 @@ LABEL_TEST = {
     "REFLASHR": "reflashr_diff",
     "REGODSP": "regodsp_diff",
     "REGODSPR": "regodspr_diff",
+    # sw-28 symtab sweep-9 batch.
+    "CLOCPLAY": "clocplay_diff",
+    "EXDSPRET": "exdspret_diff",
+    "GODSPRET": "godspret_diff",
+    "PRIODSPR": "priodspr_diff",
+    "GOPERF2R": "goperf2r_diff",
+    "GOPERFRS": "goperfrs_diff",
+    "GODSPR2": "godspr2_diff",
+    "RRTONLY": "rrtonly_diff",
+    "NORDSTAL": "nordstal_diff",
+    "RATEDAMP": "ratedamp_diff",
+    "NORLITE": "norlite_diff",
+    "POOFIZZ": "poofizz_diff",
     # sw-22 sweep-5 batch: one #[test] per root, `<fn>_diff` naming.
     "360-CDUE": "c360_cdue_diff",
     "ACCHERE": "acchere_diff",
@@ -738,6 +764,10 @@ SWEEP27_LABELS = {
     "GOMARK3", "GOMARK4", "GOMARKF", "GOMARK3R", "GOMARKFR", "GOMARKR",
     "GOPERF2", "GOPERFS", "REFLASH", "REFLASHR", "REGODSP", "REGODSPR",
 }
+SWEEP28_LABELS = {
+    "CLOCPLAY", "EXDSPRET", "GODSPRET", "PRIODSPR", "GOPERF2R", "GOPERFRS",
+    "GODSPR2", "RRTONLY", "NORDSTAL", "RATEDAMP", "NORLITE", "POOFIZZ",
+}
 SWEEP25_LABELS = {
     "KEEPPRIO", "MARKCOP", "SETPRIO", "MARKFORM", "PRIOPLAY", "NEGDRIVE",
     "POS1CHK", "GUIDSUB", "JOBSLP2", "NOSHIFT", "NORMUNX1", "SETMINDB",
@@ -894,6 +924,16 @@ SHARED_VERBATIM.update({
     "GOMARK3", "GOMARK4", "GOMARKF", "GOMARK3R", "GOMARKFR", "GOMARKR",
     "GOPERF2", "GOPERFS", "REFLASH", "REGODSP", "REGODSPR",
 })
+# sw-28 symtab sweep-9 batch: the seven DISPLAY_INTERFACE roots are
+# VERBATIM vs Comanche DISPLAY_INTERFACE_ROUTINES (full sections,
+# comment/whitespace-stripped).  RRTONLY/NORDSTAL (P20-P25), RATEDAMP
+# (P-AXIS_RCS_AUTOPILOT) and NORLITE (SERVICER) have no Comanche
+# counterpart label; POOFIZZ DIFFERS (Comanche: CAF RNDVZBIT / MASK
+# FLAGWRD0 / CCS A / TCF REV37 — different routine, name collision).
+SHARED_VERBATIM.update({
+    "CLOCPLAY", "EXDSPRET", "GODSPRET", "PRIODSPR", "GOPERF2R", "GOPERFRS",
+    "GODSPR2",
+})
 
 DETAIL_MODULES = [
     "SERVICER.agc",
@@ -994,6 +1034,8 @@ def main():
             diff = "sweep26_differential.rs"
         if label in SWEEP27_LABELS:
             diff = "sweep27_differential.rs"
+        if label in SWEEP28_LABELS:
+            diff = "sweep28_differential.rs"
         if label in SWEEP25_LABELS:
             diff = "sweep25_differential.rs"
         if label in SWEEP22_LABELS:

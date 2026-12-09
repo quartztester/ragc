@@ -10,11 +10,12 @@
 
 /// Re-export of the shared ported routines.
 pub use agc_sw_support::{
-    blanket, clearmrk, cluplock, copytogo, copypacs, keycom, keyrupt1, purrs4, s15_idx, skipadd,
-    tmfail2, upok, uprupt, uptest, witchone, xchtoend, xchnyloc, BlanketOut, ClearmrkOut,
-    CluplockOut, CopytogoOut, CopypacsOut, KeycomOut, Keyrupt1Out, KilmononOut, LastchgOut,
-    LodsamptOut, MakecadrOut, MarktypeOut, NoullageOut, OnullageOut, Purrs4Out, SetebankOut,
-    SetncadrOut, SkipaddOut, Tmfail2Out, UpokOut, UpruptOut, UptestOut, WitchoneOut, XchtoendOut,
+    arg90, blanket, clearmrk, cluplock, copytogo, copypacs, keycom, keyrupt1, polley, purrs4, s15_idx,
+    skipadd, spcos, spt, spt_tail, spsin, tmfail2, upok, uprupt, uptest, witchone, xchtoend,
+    xchnyloc, Arg90Out, BlanketOut, ClearmrkOut, CluplockOut, CopytogoOut, CopypacsOut, KeycomOut,
+    Keyrupt1Out, KilmononOut, LastchgOut, LodsamptOut, MakecadrOut, MarktypeOut, NoullageOut,
+    OnullageOut, PolleyOut, Purrs4Out, SetebankOut, SetncadrOut, SkipaddOut, SptOut,
+    Tmfail2Out, UpokOut, UpruptOut, UptestOut, WitchoneOut, XchtoendOut,
     ZaptjOut, ZeroicduOut,
 };
 
@@ -44,6 +45,8 @@ pub mod addr {
     pub const REG_A: usize = 0o00;
     pub const REG_L: usize = 0o01;
     pub const REG_Q: usize = 0o02;
+    /// Z / PC register cell (ragc `REG_PC` = 0o5).
+    pub const REG_Z: usize = 0o05;
 
     // --- Small-root entries in the ragc LUMINARY131 rope, located by
     // instruction-pattern scan of the rope binary itself (word =
@@ -190,4 +193,32 @@ pub mod addr {
     pub const INLINK_CELL: usize = 0o45;
     pub const UPLOCBIT_CELL: usize = 0o4750;
     pub const BIT3_CELL: usize = 0o4751;
+
+    // --- SINGLE_PRECISION_SUBROUTINES.agc (fixed bank 2, entries 0o4000+off;
+    // located by word-signature scan of the rope: SPCOS-head chain
+    // [64736,55075,15036,41075] unique in bank 2, POLLEY arithmetic chain
+    // [000006,7xxxx,54xxx,...] unique). Regenerate: scripts/rom_locate.py.
+    /// `SPCOS` @0o5032 (fixed, bank 2 +0o1032): AD HALF onward.
+    pub const SPCOS: u16 = 0o5032;
+    /// `SPSIN` @0o5033: `TS TEMK / TCF SPT / ...`.
+    pub const SPSIN: u16 = 0o5033;
+    /// `SPT` @0o5036 (`DOUBLE` = `AD 0`, `TS TEMK`, `TCF POLLEY`).
+    pub const SPT: u16 = 0o5036;
+    /// SPT tail leg @0o5041 (`XCH TEMK / INDEX TEMK / AD LIMITS / COM /
+    /// AD TEMK / TS TEMK / TCF POLLEY`) — mid-routine differential entry.
+    pub const SPT_TAIL: u16 = 0o5041;
+    /// `POLLEY` @0o5051:
+    /// [000006,71075,55076,000006,75005,67742,000006,71076,67722,000006,71075,20001,55075,000002].
+    pub const POLLEY: u16 = 0o5051;
+    /// `ARG90` @0o5067: [50000,44734,000002].
+    pub const ARG90: u16 = 0o5067;
+    /// Erasable cells (RAM-visible at the raw index; < 0o1400 = no EBANK).
+    pub const TEMK: usize = 0o1075;
+    pub const SQ_CELL: usize = 0o1076;
+    /// Fixed-bank-2 pool cells: HALF, LIMITS (=NEG1/2), C5/2, C3/2, C1/2.
+    pub const HALF_CELL: usize = 0o4736;
+    pub const LIMITS_CELL: usize = 0o4734;
+    pub const C52_CELL: usize = 0o5005;
+    pub const C32_CELL: usize = 0o7742;
+    pub const C12_CELL: usize = 0o7722;
 }

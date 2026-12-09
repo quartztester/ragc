@@ -1094,3 +1094,311 @@ mod tests {
         assert_eq!(out.l, 0o77777);
     }
 }
+
+// ---------------------------------------------------------------------------
+// SINGLE_PRECISION_SUBROUTINES.agc (Luminary 131 p. 1096): shared single
+// precision sine/cosine chain `SPCOS -> SPSIN -> SPT -> POLLEY -> ARG90`.
+//
+// ragc-parked semantics (ROM is the oracle): ragc's `tc(Q)` parks the
+// machine at cell 0o2 (Z := 2, Q := return PC), so a `TC Q` return from
+// POLLEY never resumes the caller — every differential test compares state
+// at the first `TC Q`. The continuation past that park is ported and
+// ROM-diffed through mid-routine entries (SPT tail leg @0o5041, ARG90
+// @0o5067).
+//
+// Cells (word-signature scan of ragc LUMINARY131, fixed bank 2):
+//   SPCOS @0o5032, SPSIN @0o5033, SPT @0o5036, tail leg @0o5041,
+//   POLLEY @0o5051, ARG90 @0o5067; TEMK = 0o1075, SQ = 0o1076. Pool cells
+//   HALF = 0o4736, LIMITS (=NEG1/2) = 0o4734, C5/2 = 0o5005, C3/2 = 0o7742,
+//   C1/2 = 0o7722. `DOUBLE` assembles to `AD 0` (A := A + A), `COM` to
+//   `CS 0`, and `DDOUBL` to one word 0o20001 = ragc `DAS 1`: the operand
+//   bias (kaddr_ram - 1) lands its double add on cells (0, 1) = (A, L), so
+//   the net effect doubles the (A, L) pair — ragc's interim clamp/L-zero
+//   writes are overwritten by the trailing write_s16 pair, mirrored as dead.
+//
+// Input note: POLLEY never reads the live L or SQ cells (each MP overwrites
+// L, `TS SQ` writes SQ before `MP SQ` reads it), so they are outputs only.
+// ---------------------------------------------------------------------------
+
+/// ragc `mp` + `write_dp` (EXTEND-prefixed multiply): 14-bit-truncated
+/// sign-magnitude product with ragc's zero-result special arms, split back
+/// into (A, L) by `write_dp` (`A := se(upper15)`, `L := lower | signbit`).
+fn mp_pair(a: u16, k_word: u16) -> (u16, u16) {
+    let a15 = overflow_correction(a) & 0x7FFF; // read_s15(REG_A)
+    let a_sign = a15 & 0o40000;
+    let a_mag = if a_sign != 0 { (!a15) & 0o37777 } else { a15 & 0o37777 };
+    let k15 = k_word & 0x7FFF; // read_s15(cell)
+    let k_sign = k15 & 0o40000;
+    let k_mag = if k_sign != 0 { (!k15) & 0o37777 } else { k15 & 0o37777 };
+
+    let mut res = (a_mag as u32 * k_mag as u32) & 0o1777777777;
+    if k_sign != a_sign {
+        match res {
+            0 | 0o1777777777 => {
+                // ragc's check keeps `== 0o77777` although both magnitudes
+                // are 14-bit truncated, so only the a_mag == 0 leg can fire.
+                if (a_mag == 0 || a_mag == 0o77777) && (k_mag != 0 && k_mag != 0o77777) {
+                    res = 0o3777777777;
+                } else {
+                    res = 0;
+                }
+            }
+            _ => res = (!res) & 0o3777777777,
+        }
+    }
+    // write_dp(REG_A, res): upper = (res >> 14) & 0o77777,
+    // lower = (res & 0o37777) | (upper & 0o40000); REG_A via write_s15 is
+    // sign-extended, REG_L via write_s15 keeps the stored 15-bit word.
+    let upper = ((res >> 14) & 0o77777) as u16;
+    let lower = (res as u16 & 0o37777) | (upper & 0o40000);
+    (rd15(upper), lower & 0o77777)
+}
+
+/// ragc `DAS 1` (DDOUBL): operand bias `k := kaddr_ram - 1` lands on cells
+/// (0, 1) = (A, L): res = (A,L) + (A,L) as a sign-magnitude double with the
+/// ragc carry-correction arms, then A := raw 16-bit upper, L := oc(lower).
+fn das_doubl(a: u16, l: u16) -> (u16, u16) {
+    let res_upper = s16a(a, a);
+    let mut res_lower = s16a(rd15(l), rd15(l));
+    let mut upper = res_upper;
+    match res_lower & 0o140000 {
+        0o040000 => {
+            upper = s16a(upper, 0o000001);
+            res_lower = overflow_correction(res_lower);
+        }
+        0o100000 => {
+            upper = s16a(upper, 0o177776);
+            res_lower = overflow_correction(res_lower);
+        }
+        _ => {}
+    }
+    // write_s16(REG_A, upper) / write_s16(REG_L, lower) overwrite the
+    // interim clamp/L-zero writes (k = 0 hits the A and L cells directly).
+    (upper, overflow_correction(res_lower) & 0o77777)
+}
+
+/// Result of [`polley`] (also the parked-state shape of [`spsin`], [`spcos`]
+/// and [`spt`], which all stop on POLLEY's `TC Q`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct PolleyOut {
+    pub a: u16,
+    pub l: u16,
+    /// C(TEMK) after the final `TS TEMK` store.
+    pub temk: u16,
+    /// C(SQ) after the `TS SQ` store.
+    pub sq: u16,
+    /// Instructions executed up to and including the terminating `TC Q`.
+    pub steps: u8,
+}
+
+/// `POLLEY` — single precision sin polynomial `2u(C1/2 + u^2(C3/2 + u^2 C5/2))`
+/// evaluated on `u := C(TEMK)`, result `DDOUBL`ed into TEMK
+/// (`EXTEND MP TEMK / TS SQ / EXTEND MP C5/2 / AD C3/2 / EXTEND MP SQ /
+/// AD C1/2 / EXTEND MP TEMK / DDOUBL / TS TEMK / TC Q`).
+///
+/// ragc ceiling (mirrored, not modeled — differential matrix stays clear):
+/// a final `TS TEMK` on an accumulator in ragc's ts-overflow bands clamps A
+/// and skips `TC Q`, falling through to ARG90 @0o5067. `TS` after each MP
+/// stores `se(upper15)` and can never arm the bands.
+pub fn polley(a: u16, temk: u16, c5_2: u16, c3_2: u16, c1_2: u16) -> PolleyOut {
+    let (a1, _) = mp_pair(a, temk);
+    let sq1 = wr15(a1);
+    let (a2, _) = mp_pair(a1, c5_2);
+    let a3 = s16a(a2, rd15(c3_2));
+    let (a4, _) = mp_pair(a3, sq1);
+    let a5 = s16a(a4, rd15(c1_2));
+    let (a6, l6) = mp_pair(a5, temk);
+    let (a7, l7) = das_doubl(a6, l6);
+    PolleyOut { a: a7, l: l7, sq: sq1, temk: wr15(a7), steps: 14 }
+}
+
+//// Erasable scratch cells (RAM-visible raw index, no EBANK needed).
+pub const TEMK_CELL: usize = 0o1075;
+/// SQ double-precision scratch cell.
+pub const SQ_CELL: usize = 0o1076;
+/// L register cell (used to carry the live L through legs that never touch it).
+pub const REG_L_CELL: usize = 0o0001;
+/// Fixed-bank-2 pool cells used by the singles chain.
+pub const HALF_CELL: usize = 0o4736;
+pub const LIMITS_CELL: usize = 0o4734;
+pub const C52_CELL: usize = 0o5005;
+pub const C32_CELL: usize = 0o7742;
+pub const C12_CELL: usize = 0o7722;
+
+/// Result of [`arg90`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Arg90Out {
+    pub a: u16,
+    /// Re-decoded operand cell the `INDEX A` sum aims at (`& 0o7777`).
+    pub look_cell: u16,
+    /// ragc-decoded opcode nibble of `s15_idx(0o44734, A)`; 4 = CS arm.
+    pub kind: u8,
+    pub steps: u8,
+}
+
+/// `ARG90` @0o5067 — `INDEX A / CS LIMITS / TC Q`. ragc adds the INDEX
+/// offset into inst_data *before* decode, so `CS 4734` re-decodes by the raw
+/// A word: nibble stays 4 (CS of cell `4734 + A`) only while the sum stays
+/// in range. Two-phase use: call once to learn `look_cell`, read that cell,
+/// call again with the live word. Matrix ceiling: nibbles != 4 run other
+/// ragc ops (unmodeled); differential seeds stay in the CS band.
+pub fn arg90(a: u16, look_val: u16) -> Arg90Out {
+    let inst1 = s15_idx(0o44734, a); // INDEX A: idx = raw C(0) = A
+    let kind = ((inst1 >> 12) & 7) as u8;
+    let look_cell = inst1 & 0o7777;
+    let a = if kind == 4 { !rd15(look_val) & 0xFFFF } else { a };
+    Arg90Out { a, look_cell, kind, steps: 3 }
+}
+
+// Full-chain outcome of [`spsin`], [`spcos`], [`spt`] and [`spt_tail`] —
+/// the live state where ragc parks (first `TC Q` executed: POLLEY's or, on a
+/// final-`TS` overflow leg, ARG90's).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct SptOut {
+    pub a: u16,
+    pub l: u16,
+    pub temk: u16,
+    pub sq: u16,
+    /// Instructions executed through the parked `TC Q` inclusive.
+    pub steps: u8,
+    /// Q cell after parking: 0o5067 (POLLEY `TC Q`) or 0o5072 (ARG90 leg).
+    pub park: u16,
+    /// True when SPSIN/SPCOS's head `TS TEMK` armed ragc's ts-overflow skip
+    /// (`TCF SPT` skipped; the fall-through `CS TEMK` complemented the
+    /// just-stored word, whose clamped A was clobbered before it mattered).
+    pub head_skipped: bool,
+    /// Re-decoded operand cell of the tail leg's `INDEX TEMK`-ed word
+    /// (0 for legs that never reach the tail).
+    pub ad_cell: u16,
+    /// ragc-decoded opcode nibble of that re-decode (4 CS / 6 AD / 7 MASK).
+    pub ad_kind: u8,
+    /// True when the tail `AD`/`CS`/`MASK` word re-decoded to a nibble the
+    /// port does not model (ragc's INDEX re-decode into CA/INDEX/jump/
+    /// octal-0..3 space). `a`..`sq` are then meaningless; tests assert
+    /// `false` for every matrix seed. Ceiling: modeling those arms would
+    /// make this port an instruction interpreter.
+    pub unmodeled: bool,
+}
+
+/// Shared SPT body from `AD 0` (`DOUBLE`): `AD 0 / TS TEMK / TCF POLLEY`,
+/// following ragc through every downstream leg.
+fn spt_run(a_entry: u16, head_steps: u8, head_skipped: bool, cell: &dyn Fn(usize) -> u16) -> SptOut {
+    let mut steps = head_steps;
+    let ad = s16a(a_entry, a_entry); // DOUBLE = AD 0 on the raw A
+    steps += 1;
+    let u = wr15(ad);
+    if let Some(cl) = ts_ovf(ad) {
+        // `TS` clamps and skips `TCF POLLEY` — fall straight into the tail.
+        steps += 1;
+        return tail_run(cl, u, steps, head_skipped, cell);
+    }
+    steps += 2; // TS + TCF POLLEY
+    polley_run(ad, u, steps, head_skipped, cell)
+}
+
+/// Tail leg @0o5041 (`XCH TEMK / INDEX TEMK / AD' LIMITS / COM / AD TEMK /
+/// TS TEMK / TCF POLLEY`) entered with the raw A about to be exchanged and
+/// C(TEMK) as the TS/XCH left it. `idx` post-XCH is `wr15(a)`; ragc's fetch
+/// pipeline preloads `ir = read(word+1)`, so the AD word @0o5043 is the one
+/// the armed INDEX re-decodes (measured against the ROM).
+fn tail_run(a_xch: u16, temk: u16, mut steps: u8, head_skipped: bool, cell: &dyn Fn(usize) -> u16) -> SptOut {
+    let mut out = SptOut {
+        a: 0, l: 0, temk: 0, sq: 0, steps: 0, park: 0, head_skipped,
+        ad_cell: 0, ad_kind: 0, unmodeled: false,
+    };
+    let xch_a = rd15(temk);
+    let idx = wr15(a_xch); // C(TEMK) after XCH
+    steps += 1; // XCH
+    let inst = s15_idx(0o64734, idx);
+    out.ad_kind = ((inst >> 12) & 7) as u8;
+    out.ad_cell = inst & 0o7777;
+    steps += 2; // INDEX + the re-decoded word
+    let look = cell(out.ad_cell as usize);
+    let a2 = match out.ad_kind {
+        4 => !rd15(look) & 0xFFFF,
+        // ragc mask (non-register K): A := se(oc(A) & (cell & 0x7FFF)).
+        7 => rd15(overflow_correction(xch_a) & 0x7FFF & (look & 0x7FFF)),
+        6 => s16a(xch_a, rd15(look)),
+        _ => {
+            out.unmodeled = true;
+            out.a = a_xch;
+            out.steps = steps;
+            return out;
+        }
+    };
+    let a3 = !a2 & 0xFFFF; // COM = CS 0 on the raw A
+    steps += 1;
+    let a4 = s16a(a3, rd15(idx)); // AD TEMK (cell holds wr15(a_xch))
+    steps += 1;
+    let u = wr15(a4);
+    if let Some(cl) = ts_ovf(a4) {
+        // `TS` clamps and skips `TCF POLLEY`; then TCF ARG90 + INDEX/CS/TC Q.
+        steps += 5;
+        let (a, l) = arg90_leg(cl, cell(REG_L_CELL), cell);
+        out.a = a;
+        out.l = l;
+        out.temk = u;
+        out.sq = cell(SQ_CELL);
+        out.steps = steps;
+        out.park = 0o5072;
+        return out;
+    }
+    steps += 2; // TS + TCF POLLEY
+    polley_run(a4, u, steps, head_skipped, cell)
+}
+
+/// POLLEY + parked-`TC Q` OR the final-`TS` overflow leg
+/// (`TS` clamps, skips `TC Q`, INDEX/CS/TC park at ARG90).
+fn polley_run(a: u16, u: u16, mut steps: u8, head_skipped: bool, cell: &dyn Fn(usize) -> u16) -> SptOut {
+    let p = polley(a, u, cell(C52_CELL), cell(C32_CELL), cell(C12_CELL));
+    let (a, l, temk, park, add) = match ts_ovf(p.a) {
+        Some(cl) => {
+            let (a, l) = arg90_leg(cl, p.l, cell);
+            (a, l, p.temk, 0o5072u16, 13u8 + 3) // TS + INDEX/CS/TC Q (skipped TC Q never runs)
+        }
+        None => (p.a, p.l, p.temk, 0o5067u16, p.steps),
+    };
+    steps += add;
+    SptOut { a, l, temk, sq: p.sq, steps, park, head_skipped, ad_cell: 0, ad_kind: 0, unmodeled: false }
+}
+
+/// ARG90 continuation (`INDEX A / CS <pool> / TC Q`) for the clamp values
+/// ragc's `ts` arms produce (1 -> CS 0o4735, -2 -> CS 0o4732; both re-decode
+/// into the CS band, so the leg is total for clamp inputs).
+fn arg90_leg(clamped: u16, l: u16, cell: &dyn Fn(usize) -> u16) -> (u16, u16) {
+    let inst = s15_idx(0o44734, clamped);
+    let look = cell((inst & 0o7777) as usize);
+    (!rd15(look) & 0xFFFF, l)
+}
+
+/// `SPSIN` — `TS TEMK / TCF SPT / +SPT body`, ragc ts-overflow head skip
+/// included. `cell(k)` must return the live 15-bit C(k) (0 for RAM cells).
+pub fn spsin(a: u16, cell: &dyn Fn(usize) -> u16) -> SptOut {
+    let (a0, skipped) = match ts_ovf(a) {
+        Some(_) => (!rd15(wr15(a)) & 0xFFFF, true), // skip TCF; CS TEMK runs
+        None => (a, false),
+    };
+    spt_run(a0, 2, skipped, cell)
+}
+
+/// `SPCOS` — `AD HALF` ahead of [`spsin`] (`HALF` = pool BIT14 cell 0o4736).
+pub fn spcos(a: u16, cell: &dyn Fn(usize) -> u16) -> SptOut {
+    let x = s16a(a, rd15(cell(HALF_CELL)));
+    let (a0, skipped) = match ts_ovf(x) {
+        Some(_) => (!rd15(wr15(x)) & 0xFFFF, true),
+        None => (x, false),
+    };
+    spt_run(a0, 3, skipped, cell) // 1 (AD HALF) + head 2
+}
+
+/// `SPT` @0o5036 — shared body entry (label rides the `DOUBLE` pseudo-op,
+/// so the ledger's routine-entry count does not include it).
+pub fn spt(a: u16, cell: &dyn Fn(usize) -> u16) -> SptOut {
+    spt_run(a, 0, false, cell)
+}
+
+/// SPT tail leg @0o5041 — the unlabeled segment between the two
+/// `TCF POLLEY` calls, ROM-diffed via a mid-routine entry.
+pub fn spt_tail(a: u16, cell: &dyn Fn(usize) -> u16) -> SptOut {
+    tail_run(a, cell(TEMK_CELL), 0, false, cell)
+}

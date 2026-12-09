@@ -9622,3 +9622,376 @@ pub fn goodarg(zero_pool: u16, twelve_word: u16) -> GoodargOut {
     let _ = a1;
     GoodargOut { shftflag, inindex, a: a3, z: 0o03472, steps: 5 }
 }
+
+// --- sw-39 real-logic batch 8: TJET_LAW b17 + P-AXIS b16 roots ------------
+
+/// Output of [`zone2_3`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Zone23Out {
+    /// A at the landing.
+    pub a: u16,
+    /// Landed Z (BZMF ZONE3 0o3610 raw, or TCF RETURNTJ 0o3521 raw).
+    pub z: u16,
+    /// Executed instruction count.
+    pub steps: u8,
+}
+
+/// `ZONE2,3` @b17:0o3602 (TJET_LAW): `CS ZONE3LIM(0o1555) / AD TTOAXIS
+/// (0o1741) / EXTEND / BZMF ZONE3(0o3610)`, fall-through `CAE TTOAXIS /
+/// TCF RETURNTJ(0o3521)`. ragc `bzm f` branches on RAW A; both legs land
+/// raw with no Q park (the ZONE3 and RETURNTJ words are pinned, never
+/// executed).
+#[must_use]
+pub fn zone2_3(zone3lim: u16, tto: u16) -> Zone23Out {
+    let a1 = cs_cell(zone3lim);
+    let a2 = ad_cell(a1, tto);
+    if bzmf_raw(a2) {
+        Zone23Out { a: a2, z: 0o03610, steps: 4 }
+    } else {
+        Zone23Out { a: ca_cell(tto), z: 0o03521, steps: 6 }
+    }
+}
+
+/// Output of [`rhcmoved`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct RhcmovedOut {
+    /// RCSFLAGS (0o1262) after the BIT9 ADS read-modify-write.
+    pub rcsflags: u16,
+    /// A at the boundary (MASK DAPBOOLS image).
+    pub a: u16,
+    /// Landed Z (EXT BZF JUSTOUT-1 0o3154 raw, or fall into 0o3232).
+    pub z: u16,
+    /// Executed instruction count.
+    pub steps: u8,
+}
+
+/// `RHCMOVED` @b16:0o3223 (P-AXIS): `CS RCSFLAGS(0o1262) / MASK
+/// BIT9(0o4743 LIVE) / ADS RCSFLAGS / CA OURRCBIT(0o4740 LIVE) / MASK
+/// DAPBOOLS(0o111) / EXTEND / BZF JUSTOUT-1(0o3154)`. The CS/MASK/ADS trio
+/// sets bit 9 of RCSFLAGS the ragc way (complement image, s15 MASK port,
+/// oc-store); the EXT BZF lands raw, no Q park.
+#[must_use]
+pub fn rhcmoved(rcsflags: u16, dapbools: u16, bit9_pool: u16, ourrc_pool: u16) -> RhcmovedOut {
+    let a1 = cs_cell(rcsflags);
+    let a2 = mask_mem(a1, bit9_pool);
+    let (a3, rcsflags) = ads_cell(a2, rcsflags);
+    let a4 = ca_cell(ourrc_pool);
+    let a5 = mask_mem(a4, dapbools);
+    RhcmovedOut {
+        rcsflags,
+        a: a5,
+        z: if bzf_raw(a5) { 0o03154 } else { 0o03232 },
+        steps: 7,
+    }
+}
+
+/// Output of [`qrtime`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct QrtimeOut {
+    /// RCSFLAGS (0o1262) after the QRBIT ADS (unchanged on the BZMF leg).
+    pub rcsflags: u16,
+    /// A at the boundary.
+    pub a: u16,
+    /// Q (0o2553 parked by the `TC +4` only; unchanged 0 on the BZMF leg).
+    pub q: u16,
+    /// Landed Z (BZMF +5 0o2553 raw, or TC +4 0o2556 raw).
+    pub z: u16,
+    /// Executed instruction count.
+    pub steps: u8,
+}
+
+/// `QRTIME` @b17:0o2544 (Q,R-AXES): `CA TCQR(0o1457) / EXTEND / BZMF
+/// +5(0o2553) / CS RCSFLAGS(0o1262) / MASK QRBIT(0o4741 LIVE) / ADS
+/// RCSFLAGS / TC +4(0o2556)`. ragc `bzm f` branches on RAW A; the TC parks
+/// its own+1 (0o2553) into Q and lands the raw operand cell — both landing
+/// words pinned, never executed.
+#[must_use]
+pub fn qrtime(tcqr: u16, rcsflags: u16, qrbit_pool: u16) -> QrtimeOut {
+    let a1 = ca_cell(tcqr);
+    if bzmf_raw(a1) {
+        QrtimeOut { rcsflags, a: a1, q: 0, z: 0o02553, steps: 3 }
+    } else {
+        let a2 = cs_cell(rcsflags);
+        let a3 = mask_mem(a2, qrbit_pool);
+        let (a4, rcsflags) = ads_cell(a3, rcsflags);
+        QrtimeOut { rcsflags, a: a4, q: 0o02553, z: 0o02556, steps: 7 }
+    }
+}
+
+/// Output of [`alteryz`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct AlteryzOut {
+    /// RCSFLAGS (0o1262) TS store after the RXOR inversion.
+    pub rcsflags: u16,
+    /// ROTINDEX (11-bit `get_kaddr_ram` field 0o3743 -> cell 0o1743) ADS store.
+    pub rotindex: u16,
+    /// A at the landing (ROTINDEX sum).
+    pub a: u16,
+    /// L after the LXCH: `rd15(old RCSFLAGS)`.
+    pub l: u16,
+    /// Landed Z (TCF TRYUORV 0o2753 raw).
+    pub z: u16,
+    /// Executed instruction count.
+    pub steps: u8,
+}
+
+/// `ALTERYZ` @b16:0o3002 (P-AXIS): `CA BIT1(0o4753 LIVE) / LXCH
+/// RCSFLAGS(0o1262) / EXTEND / RXOR 1 / TS RCSFLAGS / MASK BIT1(0o4753
+/// LIVE) / AD FOUR(0o4751 LIVE) / ADS ROTINDEX / TCF TRYUORV(0o2753)`.
+/// ragc `rxor` on a non-Q channel: `A := se(oc(A) ^ (io & 0o77777))`; the
+/// LXCH cell store is overwritten by the TS (the clamp stays dead on
+/// se-shaped feeds). The `CA POLYTEMP` word after the TCF is a dead tail.
+#[must_use]
+pub fn alteryz(bit1_pool: u16, four_pool: u16, rcsflags: u16, rotindex: u16) -> AlteryzOut {
+    let a1 = ca_cell(bit1_pool);
+    let l = rd15(rcsflags); // LXCH: L := read_s16(cell), A untouched
+    // ragc RXOR operand 1 is I/O CHANNEL_L (`read_io(0o1)` = the live L reg,
+    // so the swap above feeds the XOR): `A := se(oc(A) ^ (L & 0o77777))`.
+    let n = (overflow_correction(a1) & 0x7FFF) ^ (l & 0x7FFF);
+    let a2 = sign_extend(n & 0x7FFF);
+    let (a3, rcsflags, _sk) = ts_cell(a2); // clamp dead (se-shaped)
+    let a4 = mask_mem(a3, bit1_pool);
+    let a5 = ad_cell(a4, four_pool);
+    let (a, rotindex) = ads_cell(a5, rotindex);
+    AlteryzOut { rcsflags, rotindex, a, l, z: 0o02753, steps: 9 }
+}
+
+/// Output of [`selctsub`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct SelctsubOut {
+    /// POLYTEMP (0o1740) TS store.
+    pub polytemp: u16,
+    /// A at the boundary (ccs image).
+    pub a: u16,
+    /// Q (0o3236 parked by `TC Q` on the zero leg; else unchanged 0).
+    pub q: u16,
+    /// Landed Z.
+    pub z: u16,
+    /// Executed instruction count.
+    pub steps: u8,
+}
+
+/// `SELCTSUB` @b17:0o3225 (Q,R-AXES): `INDEX ROTINDEX(one-shot) / CA
+/// ALLJETS(windowed 0o3257+idx, LIVE) / INDEX NUMBERT(one-shot) / MASK
+/// TYPEPOLY(windowed 0o3263+idx, LIVE) / TS POLYTEMP / MASK CH5MASK(0o1257)
+/// / CCS A / TCF +2(0o3236) / TC Q`. ragc `ccs` on A: positive decrements
+/// and runs the TCF (raw land 0o3236); zero skips it and runs `TC Q` (Q :=
+/// own+1 = 0o3236, Z := raw operand 2); negative skips both (PC 0o3236);
+/// -0 skips three (PC 0o3237). MASK output is se-shaped: the TS clamp is
+/// structurally dead.
+#[must_use]
+pub fn selctsub(alljets_word: u16, typepoly_word: u16, ch5mask: u16) -> SelctsubOut {
+    let a1 = ca_cell(alljets_word);
+    let a2 = mask_mem(a1, typepoly_word);
+    let (a3, polytemp, _sk) = ts_cell(a2); // clamp dead (mask-shaped feed)
+    let a4 = mask_mem(a3, ch5mask);
+    let (a, skip) = ccs4(a4); // CCS A: read_s16(REG_A) = raw A (se-shaped)
+    let (q, z, steps) = match skip {
+        0 => (0, 0o03236, 8u8),        // positive: TCF raw land
+        1 => (0o03236, 0o00002, 8),    // zero: TC Q parks, Z := raw operand
+        2 => (0, 0o03236, 7),          // negative: ccs PC lands 0o3236
+        _ => (0, 0o03237, 7),          // -0: ccs PC lands 0o3237
+    };
+    SelctsubOut { polytemp, a, q, z, steps }
+}
+
+/// Output of [`jtlst`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct JtlstOut {
+    /// C(0o1465) NXT6ADR after both LXCHs.
+    pub nxt6adr: u16,
+    /// C(0o1466) (DXCH T6NEXT A-swap cell).
+    pub t6next_lo: u16,
+    /// C(0o1467) T6NEXT (DXCH L-swap cell).
+    pub t6next: u16,
+    /// C(0o1470) T6FURTHA (DXCH T6FURTHA A-swap cell).
+    pub t6furtha: u16,
+    /// C(0o1471) (DXCH T6FURTHA L-swap cell).
+    pub t6furtha_hi: u16,
+    /// C(0o31) TIME6 TS store.
+    pub time6_store: u16,
+    /// A at the boundary.
+    pub a: u16,
+    /// L at the boundary.
+    pub l: u16,
+    /// Landed Z (BZMF MIDORLST 0o3163 raw, or fall into 0o3152).
+    pub z: u16,
+    /// Executed instruction count.
+    pub steps: u8,
+}
+
+/// `JTLST` @b17:0o3143 (Q,R-AXES): `CS T6FURTHA(0o1470) / AD TIME6(0o31) /
+/// EXTEND / BZMF MIDORLST(0o3163) / LXCH NXT6ADR / DXCH T6NEXT / DXCH
+/// T6FURTHA / TS TIME6 / LXCH NXT6ADR`, falls through to 0o3152. ragc
+/// `dxch` pair bias (`get_kaddr_ram() - 1`): T6NEXT swaps L<->C(0o1467)
+/// then A<->C(0o1466); T6FURTHA swaps L<->C(0o1471) then A<->C(0o1470).
+/// The final TS rides `rd15(old T6FURTHA)` (se-shaped: clamp dead).
+#[must_use]
+pub fn jtlst(t6furtha: u16, time6: u16, nxt6adr: u16, t6next_lo: u16, t6next: u16, t6furtha_hi: u16, l_seed: u16) -> JtlstOut {
+    let a1 = cs_cell(t6furtha);
+    let a2 = ad_cell(a1, time6);
+    if bzmf_raw(a2) {
+        return JtlstOut {
+            nxt6adr, t6next_lo, t6next, t6furtha, t6furtha_hi,
+            time6_store: time6, a: a2, l: l_seed, z: 0o03163, steps: 4,
+        };
+    }
+    // LXCH NXT6ADR: L := read_s16(0o1465); cell := write_s16(L seed).
+    let l1 = rd15(nxt6adr);
+    let c1465_1 = wr15(l_seed);
+    // DXCH T6NEXT (kaddr 0o1466): L<->C(0o1467), A<->C(0o1466).
+    let l2 = wr15(rd15(t6next));
+    let c1467 = wr15(l1);
+    let a3 = rd15(t6next_lo);
+    let c1466 = wr15(a2);
+    // DXCH T6FURTHA (kaddr 0o1470): L<->C(0o1471), A<->C(0o1470).
+    let l3 = wr15(rd15(t6furtha_hi));
+    let c1471 = wr15(l2);
+    let a4 = rd15(t6furtha);
+    let c1470 = wr15(a3);
+    // TS TIME6 (cell 0o31, clamp dead on the se-shaped swap).
+    let (_a5, time6_store, _sk) = ts_cell(a4);
+    // LXCH NXT6ADR again.
+    let l = rd15(c1465_1);
+    JtlstOut {
+        nxt6adr: l3, // final LXCH stores the L3 swap value into 0o1465
+        t6next_lo: c1466,
+        t6next: c1467,
+        t6furtha: c1470,
+        t6furtha_hi: c1471,
+        time6_store,
+        a: a4,
+        l,
+        z: 0o03154,
+        steps: 9,
+    }
+}
+
+/// Output of [`z123comp`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Z123CompOut {
+    /// ROTSENSE (0o1737) TS store.
+    pub rotstore: u16,
+    /// MP operand fold cell `(0o71566 data 0o1566 + idx) & 0o1777`.
+    pub foldcell: u16,
+    /// TTOAXIS (0o1741) TS store.
+    pub ttostore: u16,
+    /// A at the boundary.
+    pub a: u16,
+    /// L after the MP.
+    pub l: u16,
+    /// Landed Z (BZMF +2 0o3574 raw, or TCF FULLTIME 0o3520 raw).
+    pub z: u16,
+    /// Executed instruction count.
+    pub steps: u8,
+}
+
+/// `Z123COMP` @b17:0o3561 (TJET_LAW): `CS ROTSENSE(0o1737) / TS ROTSENSE /
+/// CAE EDOT(0o1427) / EXTEND / INDEX ADRSDIF2(one-shot) / MP 1/ANETX
+/// (0o1566+idx) / TS TTOAXIS / AD -TJMAX(windowed 0o3773, LIVE) / EXTEND /
+/// BZMF +2(0o3574) / TCF FULLTIME(0o3520) / RETURN`. The first TS clamp is
+/// CS-fed (dead); the TTOAXIS TS rides the MP result and CAN arm — an
+/// armed clamp skips the AD (3-word tail: EXT/BZMF land BZMF or TCF). The
+/// BZMF leg lands the TCF word raw and the RETURN is never executed.
+#[must_use]
+pub fn z123comp(rotsense: u16, edot: u16, idx: u16, mp_word: u16, tjmax_word: u16) -> Z123CompOut {
+    let a1 = cs_cell(rotsense);
+    let (a2, rotstore, _sk1) = ts_cell(a1); // CS-fed: clamp dead
+    let a3 = ca_cell(edot);
+    let foldcell = (0o01566u16.wrapping_add(idx)) & 0o1777;
+    let (a4, l) = mp_pair(a3, mp_word);
+    // TS clamp structurally dead: mp_pair returns an `rd15` image (bit15 ==
+    // bit14), so neither overflow band can arm; the AD always runs.
+    let (a5, ttostore, _armed) = ts_cell(a4);
+    let a6 = ad_cell(a5, tjmax_word);
+    if bzmf_raw(a6) {
+        Z123CompOut { rotstore, foldcell, ttostore, a: a6, l, z: 0o03574, steps: 10 }
+    } else {
+        Z123CompOut { rotstore, foldcell, ttostore, a: a6, l, z: 0o03520, steps: 11 }
+    }
+}
+
+/// Output of [`formula2`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Formula2Out {
+    /// C(0o1746) HH low cell after the DAS/DXCH chain.
+    pub hh0: u16,
+    /// C(0o1747) HH high cell after the chain.
+    pub hh1: u16,
+    /// A at the landing.
+    pub a: u16,
+    /// L (DV remainder) at the landing.
+    pub l: u16,
+    /// Landed Z (TCF RETURNTJ 0o3521 raw).
+    pub z: u16,
+    /// Executed instruction count.
+    pub steps: u8,
+}
+
+/// `FORMULA2` @b17:0o3546 (TJET_LAW): `EXTEND / DCA .00375A8(pair
+/// 0o3771,0o3772 windowed LIVE) / DAS HH(k=0o1746 pair) / CAE
+/// TTOAXIS(0o1741) / AD .1AT4(windowed 0o3762, LIVE) / DXCH HH / EXTEND /
+/// DV HH(divisor 0o1746) / EXTEND / MP BIT14(0o4736 LIVE) / TCF
+/// RETURNTJ(0o3521)`. ragc operand biases: DCA pair (get_kaddr-1, +1),
+/// DAS/DXCH/DV pairs through `get_kaddr_ram - 1` -> the (0o1746, 0o1747)
+/// pair. DV reads the divisor AFTER the DXCH wrote the denominator.
+#[must_use]
+pub fn formula2(hh0: u16, hh1: u16, tto: u16, dca0: u16, dca1: u16, at4_word: u16, bit14_pool: u16) -> Formula2Out {
+    // EXT DCA (k = 0o3772-1): L := write_s16(read_s16(0o3772)); A := read_s16(0o3771).
+    let l1 = wr15(rd15(dca1));
+    let a1 = rd15(dca0);
+    // DAS HH (pair 0o1746/0o1747): A/L clamped result, pair holds the DP sum.
+    let (a2, l2, hh0_1, hh1_1) = das_pair(a1, l1, hh0, hh1);
+    let _ = (a2, l2);
+    // CAE TTOAXIS / AD .1AT4.
+    let a3 = ca_cell(tto);
+    let a4 = ad_cell(a3, at4_word);
+    // DXCH HH: L<->C(0o1747), A<->C(0o1746).
+    let l3 = wr15(rd15(hh1_1));
+    let hh1_2 = wr15(rd15(l2)); // L after DAS is the raw 0/clamp write
+    let a5 = rd15(hh0_1);
+    let hh0_2 = wr15(a4);
+    // EXT DV HH: divisor = read_s15(C(0o1746)) — the just-stored denominator.
+    let (a6, l6) = dv_pair(a5, l3, hh0_2);
+    // EXT MP BIT14.
+    let (a7, l7) = mp_pair(a6, bit14_pool);
+    Formula2Out { hh0: hh0_2, hh1: hh1_2, a: a7, l: l7, z: 0o03521, steps: 11 }
+}
+
+/// Output of [`aftertj`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct AftertjOut {
+    /// A at the landing (last MASK/CA image).
+    pub a: u16,
+    /// Landed Z (DOROTAT 0o2772, XTRANS 0o3112 raw, or fall into 0o2756+12).
+    pub z: u16,
+    /// Executed instruction count.
+    pub steps: u8,
+}
+
+/// `AFTERTJ` @b17:0o2756 (Q,R-AXES): `CA FLAGWRD5(0o101) / MASK
+/// SNUFFBIT(0o4737 LIVE) / EXTEND / BZF DOROTAT(0o2772) / CS
+/// FLGWRD10(0o106) / MASK APSFLBIT(0o4737 LIVE) / EXTEND / BZF
+/// DOROTAT(0o2772) / CA DAPBOOLS(0o111) / MASK DRIFTBIT(0o4744 LIVE) /
+/// EXTEND / BZF XTRANS(0o3112)`, falls through to 0o2772 (DOROTAT — the
+/// root's words run 0o2756..=0o2771). Every BZF lands raw (no Q park); the
+/// fall-through word is pinned, never executed.
+#[must_use]
+pub fn aftertj(flagwrd5: u16, flgwrd10: u16, dapbools: u16, mask_pool: u16, drift_pool: u16) -> AftertjOut {
+    let a1 = mask_mem(ca_cell(flagwrd5), mask_pool);
+    if bzf_raw(a1) {
+        return AftertjOut { a: a1, z: 0o02772, steps: 4 };
+    }
+    let a2 = mask_mem(cs_cell(flgwrd10), mask_pool);
+    if bzf_raw(a2) {
+        return AftertjOut { a: a2, z: 0o02772, steps: 8 };
+    }
+    let a3 = mask_mem(ca_cell(dapbools), drift_pool);
+    if bzf_raw(a3) {
+        AftertjOut { a: a3, z: 0o03112, steps: 12 }
+    } else {
+        // all three tests pass through: PC falls into 0o2772, the DOROTAT
+        // word (pinned in the diff test, never executed).
+        AftertjOut { a: a3, z: 0o02772, steps: 12 }
+    }
+}

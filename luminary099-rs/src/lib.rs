@@ -10,9 +10,12 @@
 
 /// Re-export of the shared ported routines.
 pub use agc_sw_support::{
-    kilmonon, lastchg, lodsampt, makecadr, marktype, noullage, onullage, setebank, setncadr,
-    zaptj, zeroicdu, KilmononOut, LastchgOut, LodsamptOut, MakecadrOut, MarktypeOut, NoullageOut,
-    OnullageOut, SetebankOut, SetncadrOut, ZaptjOut, ZeroicduOut,
+    blanket, clearmrk, cluplock, copytogo, copypacs, keycom, keyrupt1, purrs4, s15_idx, skipadd,
+    tmfail2, upok, uprupt, uptest, witchone, xchtoend, xchnyloc, BlanketOut, ClearmrkOut,
+    CluplockOut, CopytogoOut, CopypacsOut, KeycomOut, Keyrupt1Out, KilmononOut, LastchgOut,
+    LodsamptOut, MakecadrOut, MarktypeOut, NoullageOut, OnullageOut, Purrs4Out, SetebankOut,
+    SetncadrOut, SkipaddOut, Tmfail2Out, UpokOut, UpruptOut, UptestOut, WitchoneOut, XchtoendOut,
+    ZaptjOut, ZeroicduOut,
 };
 
 /// Locations of the UPTIME sampler path, located empirically in the
@@ -113,4 +116,78 @@ pub mod addr {
     pub const MARKTYPE_BANK: u16 = 0o7;
     pub const FLAGWRD8: usize = 0o104;
     pub const BIT8_CELL: usize = 0o4744;
+
+    // --- KEYRUPT,UPRUPT.agc + DISPLAY_INTERFACE_ROUTINES.agc batch (branch
+    // sw-3-keyrupt). Entries located by rope word-signature scan and pinned
+    // again at run time by tests/keyrupt_differential.rs. All fixed-bank
+    // entries are 0o4000+off in binsource bank 2; windowed entries need the
+    // FBANK cell (0o4) written to bank<<10 first.
+
+    /// `PURRS4` @0o2716 (window 0o10): [55143,33503,54155,33504,00002].
+    pub const PURRS4: u16 = 0o2716;
+    pub const DISPLAY_BANK: u16 = 0o10;
+    pub const OPTION1: usize = 0o1143;
+    pub const PLAYTEM1: usize = 0o155;
+    /// `SKIPADD` @0o2751 (window 0o10): [30155,50164,54367,13232] + RELINTQ.
+    pub const SKIPADD: u16 = 0o2751;
+    pub const COPINDEX: usize = 0o164; // = LOC
+    pub const NVWORD_BASE: usize = 0o367;
+    /// `COPYTOGO` @0o2416 / `COPYPACS` @0o2420 (window 0o10):
+    /// [30165,54156 | 50164,33532,54162,50164,31067,54160,54003,00002].
+    pub const COPYTOGO: u16 = 0o2416;
+    pub const COPYPACS: u16 = 0o2420;
+    pub const MPAC2SAV: usize = 0o165;
+    pub const MPAC_2: usize = 0o156;
+    pub const GENMASK: usize = 0o162;
+    pub const TEMPOR2: usize = 0o160;
+    /// Indexed `CA EBANKSAV` word base (cell = word + C(COPINDEX)).
+    pub const EBANKSAV_WORD: u16 = 0o31067;
+    /// Indexed `CAF PRIOOCT` word base.
+    pub const PRIOOCT_WORD: u16 = 0o33532;
+    /// `XCHTOEND` @0o3223 / `XCHNYLOC` @0o3224 (window 0o10):
+    /// [34217,56064,000006,63232,56064,50064,54164] + RELINTQ [00003,00002].
+    pub const XCHTOEND: u16 = 0o3223;
+    pub const XCHNYLOC: u16 = 0o3224;
+    pub const LOCCTR: usize = 0o64;
+    /// `WITCHONE` @0o3206 (window 0o10):
+    /// [44747,000006,003011,30100,73517,10000,34753,54001,34755,50001,57041,000004,000002].
+    pub const WITCHONE: u16 = 0o3206;
+    pub const FLAGWRD4: usize = 0o100;
+    pub const CADRSTOR: usize = 0o1041;
+    /// `BLANKET` @0o5464 (fixed, bank 2 +0o1464):
+    /// [54162,40160,70162,50161,26160,00002].
+    pub const BLANKET: u16 = 0o5464;
+    pub const PLAYTEM4: usize = 0o160;
+    pub const OUTHERE: usize = 0o161; // = MPAC + 5
+    /// `CLEARMRK` @0o5474 (fixed, bank 2 +0o1474):
+    /// [34755,55043,000004,44753,70100,54100,000003,000002].
+    pub const CLEARMRK: u16 = 0o5474;
+    pub const EXTVBACT: usize = 0o43;
+
+    /// KEYRUPT/UPRUPT window bank (`BANK 4` per the module adjacency).
+    pub const KEYRUPT_BANK: u16 = 0o4;
+    /// `KEYRUPT1` @0o3253 (window 4): [54016,56002,54012,004400,34346,000006,2015].
+    pub const KEYRUPT1: u16 = 0o3253;
+    pub const BANKRUPT: usize = 0o16;
+    pub const QRUPT: usize = 0o12;
+    /// `KEYCOM` @0o3262 (window 4): [54073,40101,74735,26101].
+    pub const KEYCOM: u16 = 0o3262;
+    pub const RUPTREG4: usize = 0o73;
+    pub const FLAGWRD5: usize = 0o101;
+    /// `ACCEPTUP` @0o3266 (CAF CHRPRIO leg only; NOVAC deferred).
+    pub const ACCEPTUP: u16 = 0o3266;
+    /// `UPOK` @0o3327 (window 4): [43356,60073,000006,13340,34750,70103,10000,005270,003266].
+    pub const UPOK: u16 = 0o3327;
+    /// `CLUPLOCK` @0o3340 (window 4): [44750,70103,54103,003266].
+    pub const CLUPLOCK: u16 = 0o3340;
+    /// `TMFAIL2` @0o3344 (window 4): [40103,74750,26103,005270].
+    pub const TMFAIL2: u16 = 0o3344;
+    /// `UPTEST` @0o3350 (window 4): [60073,10000,003344,077740,003344,000002].
+    pub const UPTEST: u16 = 0o3350;
+    /// `UPRUPT` @0o3276 (window 4):
+    /// [54016,56002,54012,004400,34755,56045,54073,34751,000006,005011].
+    pub const UPRUPT: u16 = 0o3276;
+    pub const INLINK_CELL: usize = 0o45;
+    pub const UPLOCBIT_CELL: usize = 0o4750;
+    pub const BIT3_CELL: usize = 0o4751;
 }

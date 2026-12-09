@@ -26,7 +26,7 @@ PROGS = {"Luminary131": "Luminary131", "Comanche055": "Comanche055"}
 OPS = set("""TC TCF TS Q XCH LXCH DXCH QXCH CA CAF AUG CC CS SU MP DV AD ADS
 BZMF BZF INDEX EXTEND ZL RS DC DCA DCS DXCH RESUME RUS TT TL TLX EXIT
 OCT DEC EBANK FC FLAG VAD VAD1 VAD2 VAM VS VSC VXM VS1 DV1 DV2 DVP MXV
-COMP SETO CLEAR GOPLUS REL SHIFT LEFT RIGHT BN BZ BP BZE BO BID ABS
+COMP SETO CLEAR GOPLUS REL SHIFT LEFT RIGHT BN BZ BP BZE BO BID ABS INHINT
 STORE VLOAD VSTORE OVER PRINT NOV TIME ALV ALARM WAIT CALL FIND WAITD
 """.split())
 PSEUDO = set("EQU CONSTANT DEC OCT EVEN ADR RESERVED TAG BLOCK END".split())
@@ -92,6 +92,22 @@ PORTED = {
     "V50PASTE": "DISPLAY_INTERFACE_ROUTINES.agc",
     "UNSETR1": "DISPLAY_INTERFACE_ROUTINES.agc",
     "IMMEDRET": "DISPLAY_INTERFACE_ROUTINES.agc",
+    # SERVICER batch (servicer_differential.rs): PIPASR family + GNUTARG +
+    # R29 housekeeping roots.  The TIME6/WAITLIST handler itself is deferred
+    # (needs a live multi-timer waitlist loop firing; see test header).
+    "READACCS": "SERVICER.agc",
+    "PIPASR": "SERVICER.agc",
+    "BIBIBIAS": "SERVICER.agc",
+    "REPIP1": "SERVICER.agc",
+    "REPIP3": "SERVICER.agc",
+    "REPIP4": "SERVICER.agc",
+    "DODELVZ": "SERVICER.agc",
+    "GNUTFAZ5": "SERVICER.agc",
+    "GNUFAZE5": "SERVICER.agc",
+    "TMPTOSPT": "SERVICER.agc",
+    "GNURVST": "SERVICER.agc",
+    "QUIKFAZ5": "SERVICER.agc",
+    "R29NODES": "SERVICER.agc",
 }
 
 # Port fn / differential-test names that don't follow the label verbatim
@@ -112,13 +128,29 @@ LABEL_TEST = {
     "UNSETR1": "unsetr1_immedret_ports_match_rom",
     "IMMEDRET": "unsetr1_immedret_ports_match_rom",
     "1STOR2ND": "stor2nd_port_matches_rom",
+    # SERVICER batch: one #[test] per root, `t_<fn>` naming.
+    "READACCS": "t_readaccs",
+    "PIPASR": "t_pipasr_plain",
+    "BIBIBIAS": "t_bibibias",
+    "REPIP1": "t_repip1",
+    "REPIP3": "t_repip3",
+    "REPIP4": "t_repip4_plain",
+    "DODELVZ": "t_dodelvz",
+    "GNUTFAZ5": "t_gnutfaz5",
+    "GNUFAZE5": "t_gnufaze5",
+    "TMPTOSPT": "t_tmptospt",
+    "GNURVST": "t_gnurvst",
+    "QUIKFAZ5": "t_quikfaz5",
+    "R29NODES": "t_r29nodes",
 }
+# REPIP4 additionally has t_repip4_clampchain (skip-threaded TS chain).
 
 # Differential-test file hosting each label's `<fn>_port_matches_rom`.
 DIFF_FILE_BY_MODULE = {
     "KEYRUPT,_UPRUPT.agc": "keyrupt_differential.rs",
     "DISPLAY_INTERFACE_ROUTINES.agc": "keyrupt_differential.rs",  # first wave
     "SINGLE_PRECISION_SUBROUTINES.agc": "singles_differential.rs",
+    "SERVICER.agc": "servicer_differential.rs",
 }
 DEFAULT_DIFF_FILE = "small_roots_differential.rs"
 
@@ -136,10 +168,16 @@ SHARED_VERBATIM = {
     "MARKOVER", "NORMRET", "MARSLEEP", "ISITPRIO", "REST", "ISITN00",
     "PERFCHEK", "GOANIDLE", "1STOR2ND", "LINUSCHR", "LOADITIS", "NVDSP1",
     "NV50DSP", "V50PASTE", "UNSETR1", "IMMEDRET",
+    # SERVICER batch: Luminary131/SERVICER.agc vs Comanche055/SERVICER207.agc
+    # (a *different* program: LM vs CM servicing) — only these two sections
+    # are byte-identical; READACCS/PIPASR/DODELVZ differ, the rest have no
+    # Comanche counterpart.
+    "REPIP1", "REPIP3",
 }
 SHARED_ALIAS_ONLY = {"KEYCOM", "UPOK", "TMFAIL2", "CLEARMRK"}
 
 DETAIL_MODULES = [
+    "SERVICER.agc",
     "SINGLE_PRECISION_SUBROUTINES.agc",
     "KEYRUPT,_UPRUPT.agc",
     "DISPLAY_INTERFACE_ROUTINES.agc",
@@ -267,6 +305,24 @@ def main():
     print("adjacent `PROCEED` body @0o3413, and V50PASTE's PAL `CAF V50N00`")
     print("assembles to `CA 0o3501` in the rope. All quirks are mirrored,")
     print("never patched in ragc-core.")
+    print()
+    print("From the SERVICER batch (SERVICER.agc): `XCH`/`LXCH` mask the E-field")
+    print("via `get_kaddr_ram`, so `XCH/LXCH EBANK` (0o6003/0o22003) hit the real")
+    print("EB cell 0o3 and never fixed-ROM 0o6003; `LXCH` swaps the L reg, not A.")
+    print("`XCH` with E >= 0o6000 additionally fires ragc's bank-index/editing")
+    print("side effects (bank-index cell 0o6 updated, EDREG-ish cells clobbered,")
+    print("a later `LXCH` restoring some of them from editing state that depends")
+    print("on seed values), which makes QUIKFAZ5's `TS PHSNAME5` store transient")
+    print("— the harness asserts only cells stable under that mechanism.")
+    print("ragc `AgcRam` ignores the bank index for erasable writes, so offsets")
+    print("alias mod 0o2000 (0o1502 == 0o102); harness vectors avoid alias")
+    print("collisions. ragc packs TIME1/TIME2 into one 28-bit register (a TIME1 write")
+    print("sets both halves), takes `TCF` as unconditional (GNUTFAZ5's `TCF +4`")
+    print("ignores A), and `tc(Q)` overwrites Q with the return PC — QUIKFAZ5's")
+    print("parked `TC 0` -> `TC 0o102` chain ends with the Q cell := 0o1,")
+    print("asserted as ragc leaves it. The TIME6/WAITLIST handler itself is")
+    print("DEFERRED: it requires a live waitlist loop with several timers firing,")
+    print("beyond single-entry differential seeding.")
     print()
     print("## Detail: SUBROUTINES-family modules (Luminary 131)")
     for mod in DETAIL_MODULES:

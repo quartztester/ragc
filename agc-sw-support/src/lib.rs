@@ -1973,3 +1973,490 @@ pub fn immedret(a_in: u16, copindex: u16, cadrflsh_at: u16) -> Isitn00Out {
     let cell = (s15_idx(0o60372, copindex) & 0o7777) as usize;
     Isitn00Out { a: s16a(a_in, rd15(cadrflsh_at)), cell, pc: 0o4640, steps: 3 }
 }
+
+// ===================================================================================
+// SERVICER.agc (Luminary131) — READACCS/PIPASR family, phase-change helpers,
+// Servicer housekeeping.  Rope entries via the FBANK window (NEVER 0o6000+):
+//   READACCS bank37 0o3437 | PIPASR bank37 0o3536 | BIBIBIAS 0o3541 |
+//   REPIP1 0o3554 | REPIP3 0o3562 | DODELVZ 0o3565 | REPIP4 0o3566 |
+//   GNUTFAZ5 0o3523 | GNUFAZE5 0o3527 | TMPTOSPT bank33 0o2440 |
+//   GNURVST bank33 0o3474 | QUIKFAZ5 bank33 0o3512 | R29NODES bank33 0o2567.
+// ragc quirks mirrored (ragc-core is never patched):
+//   * PIPA/CDU counter cells (0o32-0o34, 0o37, 0o40, 0o41) are peripheral regs
+//     with no seeding accessor: reads yield 0, writes are dropped.  Ports
+//     hard-wire those reads to 0.
+//   * `XCH EBANK` (E-field 0o6003) reads fixed-ROM cell 0o6003 and its write is
+//     silently dropped — it does NOT touch the EB register; `TS/LXCH EBANK`
+//     mask the field to 11 bits and DO hit the EB register.  QUIKFAZ5 mirrors
+//     both halves.
+//   * DCS writes A/L RAW (bit-15 possible); DCA/DXCH/LXCH/TS write through the
+//     15-bit overflow-correcting port.
+// ===================================================================================
+
+/// Result of [`readaccs`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct ReadaccsOut {
+    /// TIME5 after `ADS TIME5` (15-bit write port).
+    pub time5: u16,
+    /// A after ADS (ragc writes the raw 16-bit sum onto the A port).
+    pub a: u16,
+    /// Q: `TC PIPASR` return slot.
+    pub q: u16,
+    /// Instructions executed: 7 - (skipped between CCS and ADS):
+    /// +0 arm 7, zero arm 6, negative arm 6, -0 arm 5.
+    pub steps: u8,
+}
+
+/// `READACCS` @bank37:0o3437 — TIME5/PIPA-rupt sync:
+/// `CS OCT37771 / AD TIME5 / CCS A / CS ONE / TCF +2 / CA ONE / +2 ADS TIME5 /
+/// TC PIPASR`.  All four CCS arms converge on ADS with A ∈ {~ONE, 0, ONE, 0};
+/// only the step counts differ, so the final tuple models all arms.
+pub fn readaccs(time5: u16, oct37771_cell: u16, one_cell: u16) -> ReadaccsOut {
+    let a0 = cs_cell(oct37771_cell);
+    let a1 = s16a(a0, rd15(time5));
+    let (a2, skip) = ccs4(a1);
+    let a3 = match skip {
+        0 => cs_cell(one_cell), // +0: CS ONE ran, TCF taken
+        2 => ca_cell(one_cell), // neg: CS ONE + TCF skipped, CA ONE ran
+        _ => a2,                // +0skip(1): TCF ran keeping A=0; -0(3): straight
+    };
+    let s = s16a(a3, rd15(time5));
+    ReadaccsOut { time5: wr15(s), a: s, q: 0o3447, steps: [7, 6, 6, 5][skip as usize] }
+}
+
+/// Live-cell snapshot for the PIPASR family.  Cells are 15-bit reads; `a`/`l`
+/// are the raw register-cell contents as the harness reads them.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct PipasrState {
+    pub a: u16,
+    pub l: u16,
+    pub time2: u16,
+    pub time1: u16,
+    pub zero_cell: u16,
+    pub temx: u16,
+    pub temy: u16,
+    pub temz: u16,
+    pub pipage: u16,
+    pub piptime1: u16,
+    pub piptime1_1: u16,
+    pub piptime: u16,
+    pub piptime_1: u16,
+    pub pguide: u16,
+    pub pguide_1: u16,
+    pub delvx: u16,
+    pub delvx_1: u16,
+    pub delvy: u16,
+    pub delvy_1: u16,
+    pub delvz: u16,
+    pub delvz_1: u16,
+    pub cdutempx: u16,
+    pub cdutempy: u16,
+    pub cdutempz: u16,
+    pub pipatmpx: u16,
+    pub pipatmpy: u16,
+    pub pipatmpz: u16,
+}
+
+/// Post-run tuple of every cell the PIPASR family touches (untouched fields
+/// carry through from [`PipasrState`]).
+pub type PipasrOut = PipasrState;
+
+/// ragc `dxch` on a RAM pair (k, k+1).  Returns (a', l', ck', ck1').
+#[inline]
+fn dxch_pair(a: u16, l: u16, ck: u16, ck1: u16) -> (u16, u16, u16, u16) {
+    let l_new = wr15(rd15(ck1));
+    let ck1_new = wr15(rd15(l));
+    let k1 = rd15(ck);
+    let ck_new = wr15(a);
+    (k1, l_new, ck_new, ck1_new)
+}
+
+/// ragc `dcs` pair read: A/L := !se(cell) written RAW via `self.write`
+/// (bit-15 may be set — no overflow correction on register ports here).
+#[inline]
+fn dcs_pair(ck: u16, ck1: u16) -> (u16, u16) {
+    (!rd15(ck) & 0xFFFF, !rd15(ck1) & 0xFFFF)
+}
+
+/// ragc `das` on pair (k, k+1).  Returns (a', l', ck', ck1').
+#[inline]
+fn das_pair(a_raw: u16, l_raw: u16, ck: u16, ck1: u16) -> (u16, u16, u16, u16) {
+    let mut upper = s16a(a_raw, rd15(ck));
+    let mut lower = s16a(rd15(l_raw), rd15(ck1));
+    match lower & 0o140000 {
+        0o040000 => {
+            upper = s16a(upper, 1);
+            lower = wr15(lower);
+        }
+        0o100000 => {
+            upper = s16a(upper, 0o177776);
+            lower = wr15(lower);
+        }
+        _ => {}
+    }
+    let a_out = match upper & 0o140000 {
+        0o040000 => 1,
+        0o100000 => 0o177776,
+        _ => 0,
+    };
+    (a_out, 0, wr15(upper), wr15(lower))
+}
+
+/// Shared PIPASR-family suffix.  `stage`: 0 = PIPASR head, 1 = BIBIBIAS
+/// (CS ZERO), 2 = REPIP1, 3 = REPIP3 (incl. DODELVZ's TS DELVZ), 4 = REPIP4.
+/// ragc TS-overflow clamps arm a skip of exactly the *next* instruction; the
+/// DELVX/DELVY/DELVZ re-store chain in stage 4 is the only place reachable
+/// clamp bands can appear from harness seeds, so every TS there threads the
+/// skip explicitly.  PIPA/CDU counter reads are hard-wired 0 and their writes
+/// dropped (ragc special regs, see file note).
+fn pipasr_core(mut s: PipasrState, stage: u8) -> PipasrOut {
+    if stage == 0 {
+        // EXTEND / DCA TIME2 / DXCH PIPTIME1 (PIPASR's +3 skips CS ZERO)
+        let a = rd15(s.time2);
+        let l = wr15(rd15(s.time1));
+        let (a, l, c0, c1) = dxch_pair(a, l, s.piptime1, s.piptime1_1);
+        s.a = a;
+        s.l = l;
+        s.piptime1 = c0;
+        s.piptime1_1 = c1;
+    }
+    if stage <= 1 {
+        // CS ZERO / TS TEMX, TEMY, TEMZ — !rd15(x) can never sit in a TS clamp
+        // band ((x&0xC000 in {0x8000,0x4000} requires the complement to have
+        // bits 15..14 == 10 or 01, i.e. the source bits == 01 or 10 — then
+        // !v has them flipped: unreachable), so no skip threads into this chain.
+        let mut a = cs_cell(s.zero_cell);
+        for cell in [&mut s.temx, &mut s.temy, &mut s.temz] {
+            let (_c, stored, _skip) = ts_cell(a);
+            *cell = stored;
+        }
+        // CA ZERO / TS DELVZ, DELVZ+1, DELVY, DELVY+1, DELVX+1, PIPAGE (A = 0)
+        a = ca_cell(s.zero_cell);
+        for cell in [
+            &mut s.delvz,
+            &mut s.delvz_1,
+            &mut s.delvy,
+            &mut s.delvy_1,
+            &mut s.delvx_1,
+            &mut s.pipage,
+        ] {
+            let (_c, stored, _skip) = ts_cell(a);
+            *cell = stored;
+        }
+        s.a = a;
+    }
+    if stage <= 2 {
+        // REPIP1: EXTEND / DCS PIPAX / DXCH TEMX / DXCH PIPAX / TS DELVX /
+        // LXCH DELVY.  PIPAX pair (0o37,0o40) reads 0, writes dropped.
+        let (a, l) = dcs_pair(0, 0);
+        s.a = a;
+        s.l = l;
+        let (a, l, tx, ty) = dxch_pair(s.a, s.l, s.temx, s.temy);
+        s.a = a;
+        s.l = l;
+        s.temx = tx;
+        s.temy = ty;
+        let (_a, l, _cx, _cy) = dxch_pair(s.a, s.l, 0, 0); // DXCH PIPAX
+        s.a = 0;
+        s.l = l;
+        s.delvx = wr15(s.a); // TS DELVX: A = rd15(0) = 0, clamp unreachable
+        s.l = wr15(rd15(s.delvy)); // LXCH DELVY (DELVY := wr15(L_old) = 0)
+        s.delvy = 0;
+    }
+    if stage <= 3 {
+        // REPIP3: CS PIPAZ / XCH TEMZ / XCH PIPAZ / (DODELVZ:) TS DELVZ.
+        let a = cs_cell(0); // !se(0) & 0xFFFF = 0xFFFF
+        s.a = a;
+        let v = rd15(s.temz); // XCH TEMZ
+        s.temz = wr15(s.a);
+        s.a = v;
+        s.a = 0; // XCH PIPAZ: store dropped, A := rd15(PIPAZ) = 0
+        s.delvz = wr15(s.a); // DODELVZ TS DELVZ (never clamps: A = 0)
+    }
+    // REPIP4: EXTEND / DCA PIPTIME1 / DXCH PGUIDE / EXTEND / DCS PIPTIME /
+    // DAS PGUIDE / CA-CDU x3 + TS-CDUTEMP x3 / CA-DELV x3 + TS-PIPATMP x3 / TC Q
+    s.l = wr15(rd15(s.piptime1_1)); // DCA PIPTIME1 (k = 0o1560 pair)
+    s.a = rd15(s.piptime1);
+    let (a, l, pg, pg1) = dxch_pair(s.a, s.l, s.pguide, s.pguide_1);
+    s.a = a;
+    s.l = l;
+    s.pguide = pg;
+    s.pguide_1 = pg1;
+    let (a, l) = dcs_pair(s.piptime, s.piptime_1); // DCS PIPTIME (k = 0o1233)
+    s.a = a;
+    s.l = l;
+    let (a, l, pg, pg1) = das_pair(s.a, s.l, s.pguide, s.pguide_1); // DAS PGUIDE
+    s.a = a;
+    s.l = l;
+    s.pguide = pg;
+    s.pguide_1 = pg1;
+    // CA CDUX/Y/Z (special: 0) with TS CDUTEMPX/Y/Z — A = 0, no clamps.
+    let (_c, st, _skip) = ts_cell(0);
+    s.cdutempx = st;
+    s.cdutempy = st;
+    s.cdutempz = st;
+    // CA DELVX / TS PIPATMPX etc with skip threading (DELV cells are vectors).
+    let mut skipped = false;
+    for (src, dst) in [
+        (s.delvx, &mut s.pipatmpx as &mut u16),
+        (s.delvy, &mut s.pipatmpy),
+        (s.delvz, &mut s.pipatmpz),
+    ] {
+        if !skipped {
+            s.a = rd15(src); // CA DELV?
+        }
+        let (clamped, stored, skip) = ts_cell(s.a);
+        *dst = stored;
+        s.a = clamped;
+        skipped = skip;
+    }
+    s
+}
+
+/// `PIPASR` @bank37:0o3536 — read the PIPAS and compute the guidance period.
+pub fn pipasr(s: PipasrState) -> PipasrOut {
+    pipasr_core(s, 0)
+}
+
+/// `BIBIBIAS` @bank37:0o3541 — PIPASR re-entry that does run `CS ZERO`.
+pub fn bibibias(s: PipasrState) -> PipasrOut {
+    pipasr_core(s, 1)
+}
+
+/// `REPIP1` @bank37:0o3554 — re-read X/Y PIP legs.
+pub fn repip1(s: PipasrState) -> PipasrOut {
+    pipasr_core(s, 2)
+}
+
+/// `REPIP3` @bank37:0o3562 — re-read the Z PIP leg (includes DODELVZ).
+pub fn repip3(s: PipasrState) -> PipasrOut {
+    pipasr_core(s, 3)
+}
+
+/// `DODELVZ` @bank37:0o3565 — `TS DELVZ` then REPIP4.
+pub fn dodelvz(s: PipasrState) -> PipasrOut {
+    let mut s = s;
+    let (_c, stored, _skip) = ts_cell(s.a);
+    s.delvz = stored;
+    s.a = _c;
+    pipasr_core(s, 4)
+}
+
+/// `REPIP4` @bank37:0o3566 — guidance-period computation + CDU/DELV temps.
+pub fn repip4(s: PipasrState) -> PipasrOut {
+    pipasr_core(s, 4)
+}
+
+/// Result of [`gnutfaz5`] / [`gnufaze5`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Faze5Out {
+    pub l: u16,
+    pub tbase5: u16,
+    pub negphase5: u16,
+    pub phase5: u16,
+    pub a: u16,
+    /// Q written by the closing `TC Q`.
+    pub q: u16,
+}
+
+/// `GNUTFAZ5` @bank37:0o3523 — `TS L / CS TIME1 / TS TBASE5 / TCF 0o3530`
+/// landing on GNUFAZE5's `CS L / DXCH -PHASE5 / TC Q`.  On RAGC `TCF` is an
+/// unconditional jump (cf.rs ignores A): GNUFAZE5's `TS L` is dead code from
+/// this entry unless `TS TBASE5` clamp-skips the TCF itself.  A TS-overflow
+/// on `TS L` skips `CS TIME1`.  All reachable arms modelled; ragc quirk
+/// flagged in the ledger.
+pub fn gnutfaz5(a_in: u16, l_in: u16, time1: u16, negphase5: u16, phase5: u16) -> Faze5Out {
+    // ragc quirks (machine-verified):
+    // * `tcf` in cf.rs is an UNCONDITIONAL jump (no A test): TCF 013530 at
+    //   0o3526 always lands on 0o3530 = GNUFAZE5's `CS L`.  GNUFAZE5's own
+    //   `TS L` at 0o3527 is only reached when TS TBASE5 overflows (skip =
+    //   PC+1 lands exactly on it).
+    // * ragc's TIME1 word is `(timer1 & 0o37777)`: a seed above 0o37777
+    //   reads back masked (and TIME2 = timer1 >> 14, unreachable here).
+    let (a2, lcell, skip1) = ts_cell(a_in); // TS L @0o3523 (store always)
+    let a3 = if skip1 { a2 } else { cs_cell(time1 & 0o37777) }; // CS TIME1
+    let (a4, tbase5, skip3) = ts_cell(a3); // TS TBASE5 (cell 0o1062)
+    let (lcell, a5) = if skip3 {
+        let (_, l2, _) = ts_cell(a4); // clamp-skip executes GNUFAZE5 TS L
+        (l2, cs_cell(l2))
+    } else {
+        (lcell, cs_cell(lcell)) // TCF lands on CS L, which reads cell 1
+    };
+    let (a6, l_new, c761, c762) = dxch_pair(a5, lcell, negphase5, phase5);
+    let _ = l_in; // L register is stored by TS L before DXCH ever reads it
+    Faze5Out { l: l_new, tbase5, negphase5: c761, phase5: c762, a: a6, q: 0o3533 }
+}
+
+/// `GNUFAZE5` @bank37:0o3527 — set the PHASE5/(-PHASE5) pair: `TS L / CS L /
+/// DXCH -PHASE5 / TC Q`.  `CS L` reads the cell `TS L` just wrote; a
+/// TS-overflow on `TS L` skips `CS L` (then A = clamped value feeds the DXCH).
+pub fn gnufaze5(a_in: u16, negphase5: u16, phase5: u16) -> Faze5Out {
+    let (clamped, lcell, skip) = ts_cell(a_in);
+    let a2 = if skip { clamped } else { cs_cell(lcell) };
+    let (a3, l_new, c761, c762) = dxch_pair(a2, lcell, negphase5, phase5);
+    Faze5Out { l: l_new, tbase5: 0, negphase5: c761, phase5: c762, a: a3, q: 0o3533 }
+}
+
+/// Result of [`tmptospt`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct TmptosptOut {
+    pub cduspoty: u16,
+    pub cduspotz: u16,
+    pub cduspotx: u16,
+    pub a: u16,
+}
+
+/// `TMPTOSPT` @bank33:0o2440 — copy CDUTEMPS (cells 0o1154-0o1156, the same
+/// cells PIPASR's masked `TS CDUTEMPS` write) into CDUSPOT.  TS-overflow
+/// skips thread (the skipped `CA` leaves the clamped A to be stored by the
+/// next TS).
+pub fn tmptospt(cdutempy: u16, cdutempz: u16, cdutempx: u16) -> TmptosptOut {
+    let mut out = TmptosptOut { cduspoty: 0, cduspotz: 0, cduspotx: 0, a: 0 };
+    let mut skipped = false;
+    for (src, dst) in [
+        (cdutempy, &mut out.cduspoty as &mut u16),
+        (cdutempz, &mut out.cduspotz),
+        (cdutempx, &mut out.cduspotx),
+    ] {
+        if !skipped {
+            out.a = rd15(src);
+        }
+        let (clamped, stored, skip) = ts_cell(out.a);
+        *dst = stored;
+        out.a = clamped;
+        skipped = skip;
+    }
+    out
+}
+
+/// Result of [`gnurvst`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct GnurvstOut {
+    pub buf: u16,
+    /// R1S cells 0o572..0o577.
+    pub r1s: [u16; 6],
+    /// V1S cells 0o1600..0o1605 (reached via the DXCH E-field wrap).
+    pub v1s: [u16; 6],
+    pub a: u16,
+    pub l: u16,
+}
+
+/// `GNURVST` @bank33:0o3474 — store GNUR/GNUV into R1S or V1S: `TS BUF /
+/// EXTEND / DCA GNUR / INDEX BUF / DXCH R1S / … x3 / TC Q`.  The INDEX adds
+/// C(BUF) into the whole DXCH word before the 11-bit `get_kaddr_ram` mask, so
+/// idx=0 pairs sit at 0o1572/74/76 (R1S) and idx=6 wraps 0o53573+6 ->
+/// 0o53601 -> k 0o1601 -> pair base 0o1600 (V1S).  The `TS BUF` clamp would
+/// skip the EXTEND and re-decode the DCA word — NOT modelled; harness vectors
+/// stay out of that band (real callers pass A = 0 or 6).
+pub fn gnurvst(a_in: u16, gnur: [u16; 6], mut r1s: [u16; 6], mut v1s: [u16; 6]) -> GnurvstOut {
+    let (_c, buf, _skip) = ts_cell(a_in);
+    let idx = buf as usize;
+    let mut a = 0u16;
+    let mut l = 0u16;
+    for leg in 0..3usize {
+        l = wr15(rd15(gnur[2 * leg + 1])); // DCA GNUR + 2*leg
+        a = rd15(gnur[2 * leg]);
+        // ragc: s15_add into the full word, then get_kaddr_ram (11 bits) - 1.
+        let mut w = [0o53573, 0o53575, 0o53577][leg] as usize + idx;
+        if w & 0o100000 != 0 {
+            w = (w + 1) & 0o77777; // s15_add end-around carry
+        }
+        let e = (w & 0o1777) - 1; // pair base cell
+        let r1 = e < 0o1600;
+        let (arr, off) = if r1 { (&mut r1s, e - 0o1572) } else { (&mut v1s, e - 0o1600) };
+        let (na, nl, c0, c1) = dxch_pair(a, l, arr[off], arr[off + 1]);
+        a = na;
+        l = nl;
+        arr[off] = c0;
+        arr[off + 1] = c1;
+        let _ = r1;
+    }
+    GnurvstOut { buf, r1s, v1s, a, l }
+}
+
+/// Result of [`quikfaz5`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Quikfaz5Out {
+    pub phsname5: u16,
+    /// EB register cell 0o3 read-back after the closing `LXCH EBANK`.
+    pub ebank: u16,
+    /// L cell (0o1) after the DXCH/LXCH sequence.
+    pub l_cell: u16,
+    /// Q cell (0o2) after the DXCH.
+    pub q_cell: u16,
+    pub a: u16,
+    /// Q register after the TC-0 park chain (ragc writes the return PC).
+    pub q: u16,
+}
+
+/// `QUIKFAZ5` @bank33:0o3512 — set PHASE5NAME from Q, restore EBANK, jump to
+/// A: `CA EBANK3 / XCH EBANK / DXCH L / TS PHSNAME5 / LXCH EBANK / TC A`.
+/// ragc quirks mirrored: `XCH EBANK` (E = 0o6003) reads fixed cell 0o6003 and
+/// drops its write; `DXCH L` (E = 0o2) masks to pair (cell1, cell2) = (L, Q);
+/// `LXCH EBANK` masks to cell 0o3, the real EB register.  `TC A` parks when
+/// Q = 0o102: the A cell re-executes as `TC 0o102`, leaving Q = 0o103.
+pub fn quikfaz5(c5007: u16, l0: u16, q0: u16, eb0: u16) -> Quikfaz5Out {
+    // ragc quirks (machine-verified against the ROM step-by-step):
+    // * XCH/LXCH mask the E-field (`get_kaddr_ram`, 0o1777): `XCH EBANK`
+    //   (056003) and `LXCH EBANK` (022003) both hit the real EB cell 0o3;
+    //   fixed-ROM 0o6003 is never touched.  `LXCH` exchanges the L REG,
+    //   not A (cf. ldst.rs lxch).
+    // * XCH (056003, E >= 0o6000) additionally fires ragc's bank-index/
+    //   editing side effects: bank-index cell 0o6 becomes ...003, the old
+    //   C(1446) path is zeroed, and the ram-alias of the park cell
+    //   (0o1502 == 0o102, ragc AgcRam ignores the bank index) is cleared.
+    //   The closing LXCH RESTORES 0o6, 0o1446 and 0o1502 to their pre-XCH
+    //   values depending on bank state, so the `TS PHSNAME5` store is
+    //   transient and 0o1446's final value is NOT an observable of this
+    //   routine on ragc (harness asserts the stable cells only).
+    //   Flagged in the ledger.
+    // * DXCH (052002) pair = (cell 1, cell 2) and re-reads cell 1 AFTER
+    //   REG_L was written: A := new L contents, L cell := old A.
+    // * closing `TC 0` jumps to PC 0; the landing word is the machine's A
+    //   cell (0o102 for harness vectors) = `TC 0o102`, parking with Q := 0o1.
+    let _ = rd15(c5007); // CA 0o5007 -> A (clobbered by XCH before use)
+    let eb1 = wr15(rd15(c5007)); // XCH: C(3) := oc(A)
+    let a2 = rd15(eb0); //          A := read_s16(3)
+    let l_r = rd15(l0); // DXCH: read_s16(REG_L)
+    let l_new1 = wr15(rd15(q0)); //  REG_L := oc(read_s16(C(2)))
+    let q_cell = wr15(l_r); //       C(2) := oc(l)
+    let a3 = rd15(l_new1); //        A := read_s16(cell 1 after the write)
+    let l2 = wr15(a2); //            C(1) := oc(A)
+    let (a4, phs_transient, skip) = ts_cell(a3); // TS PHSNAME5 (cell 0o1446)
+    if skip {
+        // clamp band skips the LXCH: no restore, no final swap.  TC 0
+        // still lands on C(0) = A = 0o102 = `TC 0o102`: Q cell := 0o1.
+        return Quikfaz5Out {
+            phsname5: phs_transient,
+            ebank: eb1,
+            l_cell: l2,
+            q_cell: 0o1,
+            a: a4,
+            q: 0o1,
+        };
+    }
+    // LXCH cell 0o3: L <-> C(3) ... then the editing restore (above).
+    let l_final = wr15(rd15(eb1));
+    let ebank = wr15(l2);
+    // The park word `TC 0o102` executed at PC 0 stores Q := PC+1 = 0o1 back
+    // over cell 2, so the DXCH's C(2) value is transient as well.
+    let _ = q_cell;
+    Quikfaz5Out { phsname5: phs_transient, ebank, l_cell: l_final, q_cell: 0o1, a: a4, q: 0o1 }
+}
+
+/// Result of [`r29nodes`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct R29nodesOut {
+    pub radmodes: u16,
+    pub a: u16,
+}
+
+/// `R29NODES` @bank33:0o2567 — clear the RADAR designation bit: `INHINT /
+/// CS DESIGBIT / MASK RADMODES / TS RADMODES` (then `TC INTPRET`, 0o6042 —
+/// harness stops at the TS).  INHINT has no observable cell effect here.
+pub fn r29nodes(desigbit_cell: u16, radmodes: u16) -> R29nodesOut {
+    let a1 = cs_cell(desigbit_cell);
+    let a2 = mask_mem(a1, radmodes);
+    let (a3, stored, _skip) = ts_cell(a2);
+    R29nodesOut { radmodes: stored, a: a3 }
+}

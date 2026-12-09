@@ -498,6 +498,36 @@ PORTED = {
     "CHECKIN": "Q,R-AXES_RCS_AUTOPILOT.agc",
     "NODVMON1": "SERVICER.agc",
     "USEGTS": "SERVICER.agc",
+    # sw-29 symtab sweep-12 batch (branch sw-29-symtab12,
+    # sweep31_differential.rs): twelve SIZE-1 `TC <land>` roots, the
+    # smallest remaining SELFCHECK-OK unported sections — same one-step
+    # shape as sweep-10 (Z = raw operand field, Q parks own+1, A
+    # untouched). Culled from the size-1 pool (ledger notes, not ported):
+    # the `CAF/CA/TS <cell>` fall-in glues whose tail word belongs to the
+    # next label's live chain (2SECDELY, CNTRCHK, COPIES, FLATOUT,
+    # FLATOUT2, FULLTIME, GODSPR1, GOPROG3, IMUSTALL, MARKWAKE,
+    # MMDSPLAY, NEWMODEA, NEEDLES, PLAYJUM1, PREMON1, PRIODSP, RDLONOR,
+    # REQDATZ, SETPOS2, SETUP71, VBAD, ZACCDOT, DOCKED, BORTENT, NVSUB,
+    # DP1OUTSF's L14/OUT tail... — DEFER with their chains, sweep-10
+    # rule), OCT/DEC data-word labels (6SECS, DT/TAU, ELRCODE1, RNDCON,
+    # VNDSPCON), SPT arithmetic fall-throughs (2.0SPT, 2.11SPT), the
+    # INDEX-fold corner Q+10000 (issue #19 class), the AGC self-check
+    # SOPTION1-7/SOPTON10 chain (TC into SELFCHK targets — DEFER),
+    # P57OPT2/R51.2 (P51-P53 live chains), NDCMPTST (`TC L` lands on
+    # register cell 0o1, unseedable next fetch), DOSUBLST/CHECKTAB/
+    # LOOP2/SETTIME4/STCLOK1/STCLOK2 fall-in glues.
+    "CL1/NET+": "AOSTASK_AND_AOSJOB.agc",
+    "DKALT": "P-AXIS_RCS_AUTOPILOT.agc",
+    "DP1OUTSF": "PINBALL_GAME__BUTTONS_AND_LIGHTS.agc",
+    "END2DEC": "PINBALL_GAME__BUTTONS_AND_LIGHTS.agc",
+    "ENDCHKG": "IMU_PERFORMANCE_TESTS_2.agc",
+    "GOPROG2": "FRESH_START_AND_RESTART.agc",
+    "LOADLV1": "PINBALL_GAME__BUTTONS_AND_LIGHTS.agc",
+    "LRALT": "P20-P25.agc",
+    "NVSUBB": "PINBALL_GAME__BUTTONS_AND_LIGHTS.agc",
+    "P70": "P70-P71.agc",
+    "P71": "P70-P71.agc",
+    "P74": "P34-P35,_P74-P75.agc",
 }
 
 # Port fn / differential-test names that don't follow the label verbatim
@@ -519,6 +549,8 @@ FN_OVERRIDES = {
     "ALM/END": "almend",
     "G+N,AUTO": "gnauto",
     "ENDDPUSH": "endpush",
+    # sw-29 sweep-12:
+    "CL1/NET+": "cl1_net_plus",
     # sw-19 sweep-8:
     "TSL&TCQ": "tsl_tcq",
     "CA+ECE": "ca_ece",
@@ -603,6 +635,19 @@ LABEL_TEST = {
     # sw-28 symtab sweep-11 batch.
     "+QMIN": "plus_qmin_diff",
     "-QMIN": "minus_qmin_diff",
+    # sw-29 symtab sweep-12 batch.
+    "CL1/NET+": "cl1_net_plus_diff",
+    "DKALT": "dkalt_diff",
+    "DP1OUTSF": "dp1outsf_diff",
+    "END2DEC": "end2dec_diff",
+    "ENDCHKG": "endchkg_diff",
+    "GOPROG2": "goprog2_diff",
+    "LOADLV1": "loadlv1_diff",
+    "LRALT": "lralt_diff",
+    "NVSUBB": "nvsubb_diff",
+    "P70": "p70_diff",
+    "P71": "p71_diff",
+    "P74": "p74_diff",
     # sw-22 sweep-5 batch: one #[test] per root, `<fn>_diff` naming.
     "360-CDUE": "c360_cdue_diff",
     "ACCHERE": "acchere_diff",
@@ -838,6 +883,10 @@ SWEEP30_LABELS = {
     "BADEND", "DEFUNCT", "FCOMPSET", "IGNITE1", "POS2CHK", "ZERODATA",
     "+QMIN", "-QMIN", "DOWNGTS", "CHECKIN", "NODVMON1", "USEGTS",
 }
+SWEEP31_LABELS = {
+    "CL1/NET+", "DKALT", "DP1OUTSF", "END2DEC", "ENDCHKG", "GOPROG2",
+    "LOADLV1", "LRALT", "NVSUBB", "P70", "P71", "P74",
+}
 SWEEP25_LABELS = {
     "KEEPPRIO", "MARKCOP", "SETPRIO", "MARKFORM", "PRIOPLAY", "NEGDRIVE",
     "POS1CHK", "GUIDSUB", "JOBSLP2", "NOSHIFT", "NORMUNX1", "SETMINDB",
@@ -1019,6 +1068,15 @@ SHARED_VERBATIM.update({
 # comment/whitespace-strip). The other eleven labels are absent from the
 # Comanche055 corpus entirely (full-corpus section scan).
 SHARED_VERBATIM.update({"BADEND"})
+# sw-29 symtab sweep-12 batch: 6 of 12 size-1 TC roots VERBATIM vs the
+# Comanche055 corpus (full sections, comment/whitespace-stripped): the
+# four PINBALL bounces (DP1OUTSF, LOADLV1, NVSUBB, END2DEC), ENDCHKG vs
+# IMU_CALIBRATION_AND_ALIGNMENT, P74 vs P34-P35_P74-P75. CL1/NET+,
+# DKALT, LRALT, P70, P71 have no Comanche counterpart label; GOPROG2
+# DIFFERS (Comanche: EQUALS ENEMA — name collision only).
+SHARED_VERBATIM.update({
+    "DP1OUTSF", "END2DEC", "ENDCHKG", "LOADLV1", "NVSUBB", "P74",
+})
 
 DETAIL_MODULES = [
     "SERVICER.agc",
@@ -1125,6 +1183,8 @@ def main():
             diff = "sweep29_differential.rs"
         if label in SWEEP30_LABELS:
             diff = "sweep30_differential.rs"
+        if label in SWEEP31_LABELS:
+            diff = "sweep31_differential.rs"
         if label in SWEEP25_LABELS:
             diff = "sweep25_differential.rs"
         if label in SWEEP22_LABELS:

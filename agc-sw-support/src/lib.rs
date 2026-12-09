@@ -5348,3 +5348,160 @@ pub fn flashon(bit6_word: u16, chan11: u16) -> DskyLampOut {
 pub fn flashoff(bit6_word: u16, chan11: u16) -> DskyLampOut {
     wand15(cs_cell(bit6_word), chan11)
 }
+
+// --- sw-14 sweep-3 batch (PINBALL/DISPLAY/INTERPRETER/SERVICER/EXTVB) ------
+
+/// `GOQ` @b41:0o3050 (PINBALL): the bare `TC Q` the DISPLACE-computed
+/// `TC GOQ` word lands on (`CAF DISPLACE / AD DECOUNT / TS L` builds it).
+/// ragc parks the executing pc (0o3051) in Q and lands Z on operand 2.
+/// 1 step; A/L unchanged.
+#[must_use]
+pub fn goq(a_in: u16) -> u16 {
+    a_in
+}
+
+/// `MONBUSY` @b41:0o3376 (PINBALL): `TC RELDSPON / TC ENDOFJOB`.
+/// RELDSPON @fixed 0o4374 (`CAF BIT5 / EXTEND / WOR DSALMOUT / TC Q`) ends
+/// on ragc's `TC Q` which parks PC := 2 and never returns: the second word
+/// `TC ENDOFJOB` is DEAD on ragc (mirrored, never patched). The lamp leg is
+/// exactly [`reldspon`]; Q ends at 0o4400 (RELDSPON's parked pc), 5 steps.
+#[must_use]
+pub fn monbusy(bit5_word: u16, chan11: u16) -> DskyLampOut {
+    wor15(ca_cell(bit5_word), chan11)
+}
+
+/// `ENDALL` @b40:0o2263 (PINBALL): `CS DSPCOUNT / TC MORNUM +1`. A takes the
+/// CS image of the live DSPCOUNT cell (0o776); the TC parks Q := 0o2265 and
+/// lands Z on the window word `TS DSPCOUNT` at 0o2313 (executed by the
+/// MORNUM caller, not by this root). 2 steps.
+#[must_use]
+pub fn endall(dspcount: u16) -> u16 {
+    cs_cell(dspcount)
+}
+
+/// Result of [`clr5`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Clr5Out {
+    /// L after the `LXCH Q` swap (ragc LXCH swaps L, never A).
+    pub l: u16,
+    /// Q: the swap's L-seed is immediately overwritten by the TC park.
+    pub q: u16,
+    /// A passthrough.
+    pub a: u16,
+}
+
+/// `CLR5` @b40:0o2525 (PINBALL): `LXCH Q / TC 5BLANK +2`. `LXCH Q` swaps the
+/// L and Q cells; the TC then parks the executing pc 0o2527 over Q and lands
+/// Z on 5BLANK's `CAF ZERO` word at 0o2540 (the comment's point: it enters
+/// 5BLANK *after* its `TC GETINREL`). 2 steps.
+#[must_use]
+pub fn clr5(a_in: u16, q_in: u16) -> Clr5Out {
+    Clr5Out {
+        l: q_in,
+        q: 0o2527,
+        a: a_in,
+    }
+}
+
+/// `REQDATX` @b41:0o2305 (PINBALL): `CAF R1D1 / TCF REQCOM`. A := live
+/// fixed-cell R1D1 (0o4317) image; ragc `tcf` (unconditional, ignores A)
+/// lands Z on REQCOM 0o2312 without executing it. 2 steps. REQDATY/Y/Z and
+/// the REQCOM verb-request chain (BANKCALL) stay with that live chain.
+#[must_use]
+pub fn reqdatx(r1d1_word: u16) -> u16 {
+    ca_cell(r1d1_word)
+}
+
+/// `GOPERF4` @b10:0o2634 (DISPLAY): `TC PURRS4 / TCF GOFLASH2`. PURRS4
+/// @0o2716 ends on ragc's `TC Q` (Z := 2, Q := 0o2723), so the `TCF
+/// GOFLASH2` tail never runs (mirrored quirk). Body is exactly [`purrs4`],
+/// 6 steps; GOFLASH2 joins its MAKEPLAY live chain.
+#[must_use]
+pub fn goperf4(a: u16, v04n06: u16, perf4msk: u16) -> Purrs4Out {
+    purrs4(a, v04n06, perf4msk)
+}
+
+/// `MARKEND` @b10:0o2326 (DISPLAY): `TC CLEARMRK / TCF MARKOVER`. CLEARMRK
+/// @fixed 0o5474 ends on ragc's `TC Q` (Z := 2, Q := 0o5504), so the
+/// `TCF MARKOVER` tail never runs (mirrored quirk). Body is exactly
+/// [`clearmrk`], 9 steps.
+#[must_use]
+pub fn markend(zero_cell: u16, xdspbit: u16, flagwrd4: u16) -> ClearmrkOut {
+    clearmrk(zero_cell, xdspbit, flagwrd4)
+}
+
+/// Result of [`rounds`] / [`vround`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct RoundsOut {
+    /// C(MODE) after the `TS MODE` leg ([`vround`] never touches it: 0 seed
+    /// flows through as the seed the test supplies back).
+    pub mode: u16,
+    /// C(MPAC+2) after the `XCH MPAC +2` swap.
+    pub mpac2: u16,
+    /// L after the closing `TS L`.
+    pub l: u16,
+    /// A at the `TC Q`.
+    pub a: u16,
+}
+
+/// `VROUND` @b7:0o2143 (INTERPRETER): `XCH MPAC +2 / DOUBLE / TS L / TC Q`.
+/// DOUBLE assembles to `AD A` (word 0o60000 — cell 0 is the A register, so
+/// A := A + s15(A) doubles it). ragc XCH store port = `wr15(A)`; the A read
+/// by AD goes through `overflow_correction` (rd15). 4 steps. Real roots:
+/// six `TC VROUND` sites; both roots live in the fixed-high cells
+/// 0o7141-0o7146, which ragc reads *and* fetches fine (only the 0o6000+
+/// BANK_IDX_REF *index-word* path is suspect, issue #19).
+#[must_use]
+pub fn vround(a_in: u16, mpac2: u16) -> RoundsOut {
+    let cell_new = wr15(a_in); // XCH stores the A image into MPAC+2
+    let ad = s16a(mpac2, rd15(mpac2)); // A takes the cell, DOUBLE folds
+    let (a2, l, _skip) = ts_cell(ad); // TS L (vectors stay out of clamp arms)
+    RoundsOut {
+        mode: 0,
+        mpac2: cell_new,
+        l,
+        a: a2,
+    }
+}
+
+/// `ROUNDSUB` @0o7141 (fixed-high INTERPRETER): `CAF ZERO / TS MODE`, then
+/// falls into [`vround`]. CAF reads pool cell 0o4755 live (ragc has no F
+/// flag). Pool cells are ROM-backed on ragc (writes don't stick), so the
+/// cell always holds +0 and the ragc TS clamp-skip arm is unreachable from
+/// the real words — no branch modeled. 6 steps.
+#[must_use]
+pub fn rounds(zero_cell: u16, mpac2: u16) -> RoundsOut {
+    let (a1, mode, _skip) = ts_cell(ca_cell(zero_cell));
+    RoundsOut {
+        mode,
+        ..vround(a1, mpac2)
+    }
+}
+
+/// `GOREADAX` @b37:0o3434 (SERVICER): `TC GNUTFAZ5 / CA 2SECS / TC VARDELAY`.
+/// The GNUTFAZ5 chain (TS L / CS TIME1 / TS TBASE5 / TCF → GNUFAZE5's
+/// CS L / DXCH -PHASE5 / TC Q) ends on ragc's `TC Q` (Z := 2, Q := 0o3533),
+/// so `CA 2SECS / TC VARDELAY` is DEAD on ragc (mirrored). Body is exactly
+/// [`gnutfaz5`], one extra TC step.
+#[must_use]
+pub fn goreadax(a_in: u16, time1: u16, negphase5: u16, phase5: u16) -> Faze5Out {
+    gnutfaz5(a_in, 0, time1, negphase5, phase5)
+}
+
+/// `NORMLIZ2` @b33:0o2420 (SERVICER, job entry via `CADR NORMLIZ2`):
+/// `CA EIGHTEEN / TC COPYCYC +1 / TC ENDOFJOB`. A := live cell 0o2437
+/// (DEC 18 scaled); the TC parks Q := 0o2422 and lands Z on COPYCYC's INHINT
+/// word at 0o2424 (COPYCYC itself stays with the NORMLIZE live chain).
+/// 2 steps.
+#[must_use]
+pub fn normliz2(eighteen_word: u16) -> u16 {
+    ca_cell(eighteen_word)
+}
+
+/// `LRON` @b43:0o2325 (EXTENDED_VERBS, superbunk): the bare `TC TESTXACT`
+/// VB57 entry. ragc lands Z on TESTXACT 0o2076 (its own port takes over
+/// there) with Q parked at 0o2326. 1 step; A/Q/cells unchanged.
+#[must_use]
+pub fn lron(a_in: u16) -> u16 {
+    a_in
+}

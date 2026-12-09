@@ -665,6 +665,35 @@ PORTED = {
     # dead arm; CCS A fan-out), RUTH (two MASK/EXT/BZF bit tests, fall-
     # through block); DAP b20 ZATTEROR (CAF EBANK6/XCH EB write+readback
     # quirk, TS L, CDU trio via ragc SPECIAL reg reads 0).
+    # sw-36 real-logic batch 7 (sweep38): Q,R-AXES DAP b17 + TRIM-GTS b21.
+    # MINQR (TS TJV raw-A clamp skip-CA / CA windowed MINADR / CAF ONE pool);
+    # MINRTN (leading TS AXISCTR makes the INDEX-cell seed DEAD — both folds
+    # ride wr15(A-in); CCS-on-cell bands on the sign_extend image incl the
+    # raw-0o77777 -0 skip3 arm; BZF MIMRET); TOPSEUDO (CS QRBIT/MASK
+    # RCSFLAGS bit-11 clear / CA windowed HANDADR); MIMRET (CCS A two-leg
+    # fan, invisible decrement under CAF ONE); FEEDBACK (CS fixed-cell 0o6250
+    # THREE / raw-A BZMF k-extended encoding 0o63106 / TWO-through-TCF vs
+    # ONE leg / INDEX fold of live AXISCTR through the 11-bit RAM mask);
+    # POSDRIVE (TS L / INDEX-folded XCH via get_kaddr_ram 11 bits / EXT MP L
+    # / CCS-on-L sign_extend-image four-TCF fan-out; L-positive leg
+    # structurally dead for this operand pair); NEGATE (DCS raw complements
+    # into A/L then DXCH swaps pair (0o1741,0o1742) — cells keep the
+    # complements); GOODARG (CAF TWELVE reads the UNBANKED-FIXED cell 0o5741
+    # through the full 12-bit data field). CULLS honored: JETSOFF/FIREP,
+    # NOROTAT (TC WRITEP-1 shape), MOREIDLE/CHECKUP/PFLITEDB (TC dead tails),
+    # CALLACCS (live NOVAC); PRODUCT b21 culled (cls-2 EXT-encoded ADS words
+    # with no EXTEND consumer — #19/#20-class re-decode); MANMODE b16 not
+    # SELFCHECK-OK. COMANCHE-ABSENT: all eight (Q,R-AXES_RCS_AUTOPILOT and
+    # TRIM_GIMBAL_CONTROL_SYSTEM are LM-DAP modules with no Comanche055
+    # counterpart and no cross-module label collisions).
+    "MINQR": "Q,R-AXES_RCS_AUTOPILOT.agc",
+    "MINRTN": "Q,R-AXES_RCS_AUTOPILOT.agc",
+    "TOPSEUDO": "Q,R-AXES_RCS_AUTOPILOT.agc",
+    "MIMRET": "Q,R-AXES_RCS_AUTOPILOT.agc",
+    "FEEDBACK": "Q,R-AXES_RCS_AUTOPILOT.agc",
+    "POSDRIVE": "TRIM_GIMBAL_CONTROL_SYSTEM.agc",
+    "NEGATE": "TRIM_GIMBAL_CONTROL_SYSTEM.agc",
+    "GOODARG": "TRIM_GIMBAL_CONTROL_SYSTEM.agc",
     "SETSENSE": "TJET_LAW.agc",
     "SCALEE": "TJET_LAW.agc",
     "ZONE4,4": "TJET_LAW.agc",
@@ -756,6 +785,15 @@ LABEL_TEST = {
     "TSNEXTP": "tsnextp_diff",
     "RUTH": "ruth_diff",
     "ZATTEROR": "zatteror_diff",
+    # sw-36 real-logic batch 7: one #[test] per root, `<fn>_diff` naming.
+    "MINQR": "minqr_diff",
+    "MINRTN": "minrtn_diff",
+    "TOPSEUDO": "topseudo_diff",
+    "MIMRET": "mimret_diff",
+    "FEEDBACK": "feedback_diff",
+    "POSDRIVE": "posdrive_diff",
+    "NEGATE": "negate_diff",
+    "GOODARG": "goodarg_diff",
     # sw-31 real-logic batch 2: one #[test] per root, `<fn>_diff` naming.
     "POSVMAXY": "posvmaxy_diff",
     "LASTNEGY": "lastnegy_diff",
@@ -1109,6 +1147,10 @@ SWEEP36_LABELS = {
     "+AZ", "-AZ", "-EL", "SETMAXDB", "TSNEXTS", "SKIPPAXS", "DATAOUT",
     "XMKRUPT",
 }
+SWEEP38_LABELS = {
+    "MINQR", "MINRTN", "TOPSEUDO", "MIMRET", "FEEDBACK", "POSDRIVE",
+    "NEGATE", "GOODARG",
+}
 SWEEP37_LABELS = {
     "SETSENSE", "SCALEE", "ZONE4,4", "FORMULA1", "TURNOFFR", "TSNEXTP",
     "RUTH", "ZATTEROR",
@@ -1436,6 +1478,8 @@ def main():
             diff = "sweep36_differential.rs"
         if label in SWEEP37_LABELS:
             diff = "sweep37_differential.rs"
+        if label in SWEEP38_LABELS:
+            diff = "sweep38_differential.rs"
         if label in SWEEP35_LABELS:
             diff = "sweep35_differential.rs"
         if label in SWEEP25_LABELS:

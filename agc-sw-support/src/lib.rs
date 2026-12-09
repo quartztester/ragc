@@ -7788,3 +7788,193 @@ pub fn p71(pc_park: u16) -> (u16, u16) {
 pub fn p74(pc_park: u16) -> (u16, u16) {
     (0o02361, pc_park)
 }
+
+// ===========================================================================
+// sw-30 REAL-LOGIC tier: size-4..8 self-contained arithmetic/logic bodies
+// (INDEX fold, CA/CS/AD/ADS/TS/XCH math, CCS-cell scanner, EXT BZMF arms).
+// Every landing is the raw TC/TCF/BZMF operand field — a ledger-verified
+// label cell (NEXTCDU, LVMINLM, ZEROLSTY(+3), POSALPH(+2), GOODARG+1,
+// FUNCT2/DEFUNCT/NEGFNCT2, C13STALL-via-RESETRPT) — the root never executes
+// past the jump. ragc quirks mirrored, ragc-core NEVER patched:
+// * ragc `cs` complements INTO A (not L): the `CS`-class word of cell 0
+//   (source `COM`) is a full 16-bit ones-complement of A;
+// * `xch`/`ts`/`ccs`/`ads` address through `get_kaddr_ram` (11-bit field),
+//   `ca`/`cs`/`ad` through `get_data_bits` (12-bit): bit11 IS address;
+// * `ccs` on a cell scans C(k), NOT A: positive arm stores C(k)-1 into A,
+//   zero arm A:=0 & own+2, negative arm (C(k)^0xFFFF)-1 & own+3,
+//   -0-cell arm A:=0 & own+4 (PC cell reads own+1 during the step);
+// * EXT BZMF (cls-6 word after EXTEND) falls through only for
+//   0 < A_raw < 0o100000, taking Z := raw 12-bit operand with NO Q park;
+// * `ts` overflow arms clamp A and skip the NEXT word, storing the
+//   PRE-clamp value; a CS/COM-fed TS is structurally UNARMABLE (~x keeps
+//   bit15==bit14, so ~x & 0xC000 is 0x0000 or 0xC000, never 0x4000/0x8000
+//   bands);
+// * pool cells 0o47xx are fixed-bank-2 ROM: harness feeds the LIVE words.
+// ===========================================================================
+
+/// Output of [`comneg`]: final A, the COMMAND-cell store (`None` when the
+/// BZMF arm left early), the landed Z, the TC Q-park (`None` on the BZMF
+/// arm — it does not park) and the executed instruction count.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct ComnegOut {
+    pub a: u16,
+    pub command: Option<u16>,
+    pub z: u16,
+    pub park: Option<u16>,
+    pub steps: u8,
+}
+
+/// `COMZERO` @b7:0o3120 (IMU_MODE_SWITCHING): `CAF ZERO / INDEX CDUIND /
+/// XCH COMMAND / TC NEXTCDU`. The CAF reads pool cell 0o4755 LIVE (ragc
+/// has no F flag: plain CA of the operand word); the INDEX folds
+/// `s15_idx(0o57471, C(0o1474))` into the XCH word before decode (harness
+/// asserts the folded cell live); the XCH swaps A with that cell through
+/// the rd15/wr15 ports; TC lands Z on 0o3051 and parks own+1 = 0o3124.
+/// Returns (stored COMMAND word, final A, Z, parked Q).
+#[must_use]
+pub fn comzero(zero_pool: u16, command_seed: u16) -> (u16, u16, u16, u16) {
+    let a = ca_cell(zero_pool);
+    let stored = wr15(a); // COMMAND := wr15(C(0o4755))
+    let a_new = rd15(command_seed); // A := se(C(folded COMMAND+idx))
+    (stored, a_new, 0o03051, 0o03124)
+}
+
+/// `COMNEG` @b7:0o3110 (IMU_MODE_SWITCHING): `AD -COMMAX / EXTEND /
+/// BZMF COMZERO / COM / INDEX CDUIND / TS COMMAND / CA -COMMAX- /
+/// TC NEXTCDU`. AD adds the windowed-ROM word at cell 0o3736 (harness
+/// feeds it LIVE); the EXT BZMF takes Z := 0o3120 (the just-above COMZERO
+/// label — the sibling ported this batch) unless 0 < A < 0o100000. The
+/// ragc COM word 0o40000 is `CS` of cell 0 = full 16-bit complement of A.
+/// The TS store folds `(0o1471 + C(CDUIND)) & 0o1777`; its clamp is
+/// structurally UNARMABLE on the fall-through path (A comes from ~x, so
+/// A & 0xC000 == 0xC000). The clamp-skip path is modeled generically.
+#[must_use]
+pub fn comneg(a_seed: u16, negcommax: u16, command_seed: u16, commax_underscore: u16) -> ComnegOut {
+    let a1 = ad_cell(a_seed, negcommax);
+    if !(a1 > 0 && a1 < 0o100000) {
+        // EXT BZMF taken: Z := operand field, A unchanged, no park, no store.
+        return ComnegOut { a: a1, command: None, z: 0o03120, park: None, steps: 3 };
+    }
+    let a2 = !a1; // CS 0 (source COM): ones-complement A, raw write_s16.
+    let (a3, stored, skip) = ts_cell(a2);
+    // skip == true (unarmable here) would jump over the CA word.
+    let a4 = if skip { a3 } else { ca_cell(commax_underscore) };
+    ComnegOut {
+        a: a4,
+        command: Some(stored),
+        z: 0o03051,
+        park: Some(0o03120), // TC @0o3117 parks own+1
+        steps: if skip { 7 } else { 8 },
+    }
+}
+
+/// `LATVNEG` @b21:0o2765 (LANDING_ANALOG_DISPLAYS): `INDEX ITEMP5 / CA
+/// LATVEL / EXTEND / BZMF LVMINLM / INDEX ITEMP5 / CS LATVMETR /
+/// TCF ZEROLSTY`. Both CA/CS fold `C(0o065)` into the 12-bit operand
+/// (cells 0o1700+i / 0o1676+i, harness asserts live). EXT BZMF taken
+/// leaves A = se(C(LATVEL+i)) with Z := 0o3017 (LVMINLM label cell);
+/// the fall-through ends A := ~se(C(LATVMETR+i)), Z := 0o3023.
+/// Returns (A, Z, steps).
+#[must_use]
+pub fn latvneg(idx: u16, latvel: u16, latvmetr: u16) -> (u16, u16, u8) {
+    let _ = idx; // fold targets asserted harness-side
+    let a = ca_cell(latvel);
+    if !(a > 0 && a < 0o100000) {
+        return (a, 0o03017, 4);
+    }
+    (cs_cell(latvmetr), 0o03023, 7)
+}
+
+/// `NEGVMAXY` @b21:0o2717 (LANDING_ANALOG_DISPLAYS): `INDEX ITEMP5 / CA
+/// LATVMETR / AD MAXVBITS / COM / INDEX ITEMP5 / XCH RUPTREG3 / CS ONE
+/// / TCF ZEROLSTY+3`. Straight-line fixed-point math: load, ones-complement
+/// add of the WINDOWED ROM constant at cell 0o2005 (NO INDEX before
+/// the AD word — only CA/XCH fold ITEMP5; harness feeds it live),
+/// 16-bit complement, XCH swap through cell (0o72+i) & 0o1777 — the
+/// 11-bit kaddr_ram mask puts RUPTREG3 at 0o72, ragc-side — then the pool
+/// CS overwrites A with ~se(C(0o4753)); TCF lands Z := 0o3026. The A seed
+/// is dead (XCH replaces A one word later — a ROM-path-dead input, skew
+/// survives by design). Returns (final A, stored RUPTREG3 word, Z).
+#[must_use]
+pub fn negvmaxy(a_seed: u16, latvmetr: u16, maxvbits: u16, ruptreg: u16, three_pool: u16) -> (u16, u16, u16) {
+    let _ = a_seed; // overwritten by the XCH load
+    let a1 = ca_cell(latvmetr);
+    let a2 = ad_cell(a1, maxvbits);
+    let a3 = !a2; // CS 0 (COM)
+    let stored = wr15(a3); // XCH store through the oc/wr15 port
+    let a4 = rd15(ruptreg); // A := se(cell) — overwritten next word
+    let _ = a4;
+    (cs_cell(three_pool), stored, 0o03026)
+}
+
+/// `SETNEGU` @b21:0o3362 (TRIM_GIMBAL_CONTROL_SYSTEM): `EXTEND / BZMF
+/// POSALPH / COM / TS ITEMP2 / CS BIT1 / TCF POSALPH+2` (pool
+/// cell 0o4753, source alias BIT1/ONE = 1). BZMF taken:
+/// A and ITEMP2 untouched, Z := 0o3370, no park. Fall-through: A is
+/// complemented, stored to ITEMP2 (cell 0o62) through wr15, then the pool
+/// CS overwrites A with ~se(C(0o4753)) = 0xFFFE. A TS clamp arms in the
+/// 0x8000 band (COM result bit pattern 10xxxx): it then SKIPS the pool CS,
+/// A keeps the clamp value, and the root runs one step less — observable
+/// through the step count. Returns (A, ITEMP2 store, Z, steps).
+#[must_use]
+pub fn setnegu(a_seed: u16, three_pool: u16) -> (u16, Option<u16>, u16, u8) {
+    if !(a_seed > 0 && a_seed < 0o100000) {
+        return (a_seed, None, 0o03370, 2);
+    }
+    let a1 = !a_seed; // CS 0 (COM)
+    let (a2, stored, skip) = ts_cell(a1);
+    // Clamp-skipped CS: A keeps the clamp value and the step count drops.
+    // (With the live ONE pool 0o4753 = 1 the -2 clamp equals ~se(1), so
+    // the arm is only observable through the step count and the skip of
+    // the CS word — vector-seeded below.)
+    let a3 = if skip { a2 } else { cs_cell(three_pool) };
+    (a3, Some(stored), 0o03372, if skip { 5 } else { 6 })
+}
+
+/// `ZEROHIGH` @b21:0o3453 (TRIM_GIMBAL_CONTROL_SYSTEM): `XCH FUNCTION /
+/// XCH FUNCTION+1 / CA SEVEN / TCF GOODARG+1`. A two-cell exchange chain:
+/// FUNCTION := wr15(A_seed), A := se(C(FUNCTION)); FUNCTION+1 := wr15(that
+/// A), A := se(C(FUNCTION+1)) — then the pool CA (cell 0o4757 LIVE)
+/// overwrites A. TCF lands Z := 0o3460. Returns (FUNCTION after,
+/// FUNCTION+1 after, final A, Z).
+#[must_use]
+pub fn zerohigh(a_seed: u16, function: u16, function1: u16, seven_pool: u16) -> (u16, u16, u16, u16) {
+    let s0 = wr15(a_seed);
+    let a1 = rd15(function);
+    let s1 = wr15(a1);
+    let _a2 = rd15(function1); // loaded, then overwritten by the CA
+    (s0, s1, ca_cell(seven_pool), 0o03460)
+}
+
+/// `+EL` @b11:0o2376 (LUNAR_LANDING_GUIDANCE_EQUATIONS, DAP elevation
+/// increment): `CA AZEACH / ADS ELINCR1 / TCF RESETRPT`. The CA operand
+/// 0o2403 is an in-window ROM cell (harness feeds the live b11 word); the
+/// ADS word 0o27446 (cls-2 exb-3, ragc `ads`) adds through the 11-bit
+/// port: cell (0o27446 & 0o1777) = 0o1446 is read se, ones-complement
+/// 16-bit added to A, and the SUM is stored back (ragc `ads` read-then-
+/// write, link untouched). TCF lands Z := 0o2342. Returns (A, ELINCR1
+/// after, Z).
+#[must_use]
+pub fn plus_el(azeach_word: u16, elincr1_seed: u16) -> (u16, u16, u16) {
+    let a = ca_cell(azeach_word);
+    let (a2, stored) = ads_cell(a, elincr1_seed);
+    (a2, stored, 0o02342)
+}
+
+/// `NEGFNCT1` @b21:0o3231 (TRIM_GIMBAL_CONTROL_SYSTEM): `CS BIT1 /
+/// TS DEL / CCS DEL / TCF FUNCT2 / TCF DEFUNCT / TCF NEGFNCT2`. The
+/// three trailing TCFs are the CCS skip arms. ragc `ccs` scans the CELL,
+/// not A: TS stores wr15(~se(C(0o4753))) = wr15(0xFFFE) = 0o77776 into
+/// DEL for EVERY seed, so the stored -1 cell always takes the negative
+/// arm — A := (0o77776 se ^ 0xFFFF) - 1 = 0 and PC := own+3, executing the
+/// last word `TCF NEGFNCT2` (Z := 0o3243). The pre-run DEL seed is
+/// ROM-path-dead (TS overwrites it before CCS reads — skew survives by
+/// design), and the zero/-0/positive CCS arms are structurally UNREACHABLE
+/// (documented, no vector). Returns (A, DEL after, Z).
+#[must_use]
+pub fn negfnct1(three_pool: u16) -> (u16, u16, u16) {
+    let a1 = cs_cell(three_pool);
+    let (_a2, stored, _skip) = ts_cell(a1);
+    let a3 = (rd15(stored) ^ 0xFFFF) - 1; // CCS negative arm
+    (a3, stored, 0o03243)
+}

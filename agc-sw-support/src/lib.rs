@@ -7059,3 +7059,134 @@ pub fn normunx1(one_word: u16) -> (u16, u16) {
 pub fn setmindb(narrowdb_word: u16) -> (u16, u16) {
     (ca_cell(narrowdb_word), 0o02131)
 }
+
+// --- sw-26 sweep-7 batch (branch sw-24-symtab7, sweep26_differential.rs) ---
+// Twelve smallest remaining selfcheck-passing unported roots of the 1880
+// SELFCHECK-OK labels (symtab-anchored `scripts/rom_locate.py`, ranked by
+// section size).  Skipped by design: the INDEX-fold/EXT-MP re-decode class
+// (issue #19/#20), live NOVAC/INTPRET legs, the P51-P53 chains, ADS
+// re-decode corners, plus two size-2 candidates in ragc corner classes
+// (ZDATA2 `DXCH ALTSAVE` extended kaddr, ZEROING `TS L` register clamp).
+// Quirks mirrored, never patched: CAF/CA of pool cells (UP70/UP71/UP72
+// alias the ZERO/ONE/TWO pool cells 0o4755/0o4753/0o4752, BIT1 aliases ONE
+// at 0o4753) or of fixed cells (FOURTEEN 0o4317) reads the LIVE cell;
+// `CA FUNCTION` targets erasable 0o1750 — seed it, reads do NOT alias;
+// cls-1 words with nonzero exb nibble are unconditional TCFs landing Z on
+// `inst_data & 0o7777` — including FORWARD into fixed bank 3 (TPMODE ->
+// NEWMODE 0o6063) and yaYUL-resolved offset operands (`TCF +2` -> own+2,
+// `GOQTRIMG +1` -> own+3); `TS k` stores `wr15(pre-clamp A)` and its armed
+// clamp skips the following TCF, landing Z on own+2.  V7xUPDAT entries sit
+// in SUPERBANK 0o43 (row 0o43): arm via write_io(0o7, 0o000100) unshifted,
+// cell 0o4 = (0o43 - 0o10) << 10.
+// ===========================================================================
+
+/// `GTSGO+ON` @b21:0o3112 (TRIM_GIMBAL_CONTROL_SYSTEM, FBANK window; no
+/// Comanche055 counterpart): `CAF TWO / TCF GOQTRIMG +1`. CAF reads the
+/// live pool cell 0o4752 into A; the TCF (word 0o13115, exb 1) lands Z on
+/// 0o3115, skipping GOQTRIMG's head. 2 steps. Returns (A, Z).
+#[must_use]
+pub fn gtsgo_on(two_word: u16) -> (u16, u16) {
+    (ca_cell(two_word), 0o03115)
+}
+
+/// `LRPOSCAN` @b25:0o3526 (P20-P25, FBANK window; no Comanche055
+/// counterpart): `CAF FOURTEEN / TCF LRPOSNXT`. CAF reads the live fixed
+/// constant cell 0o4317 into A; the TCF (word 0o13475, exb 1) lands Z on
+/// 0o3475. 2 steps. Returns (A, Z).
+#[must_use]
+pub fn lrposcan(fourteen_word: u16) -> (u16, u16) {
+    (ca_cell(fourteen_word), 0o03475)
+}
+
+/// `POSFNCT1` @b21:0o3227 (TRIM_GIMBAL_CONTROL_SYSTEM, FBANK window; no
+/// Comanche055 counterpart): `CAF BIT1 / TCF +2`. CAF reads the live pool
+/// cell 0o4753 (BIT1 aliases ONE) into A; the TCF (word 0o13232, exb 1)
+/// lands Z on the yaYUL-resolved own+2 = 0o3232. 2 steps. Returns (A, Z).
+#[must_use]
+pub fn posfnct1(bit1_word: u16) -> (u16, u16) {
+    (ca_cell(bit1_word), 0o03232)
+}
+
+/// `SCALSTRT` @b21:0o3464 (TRIM_GIMBAL_CONTROL_SYSTEM, FBANK window; no
+/// Comanche055 counterpart): `CA FUNCTION / TCF SCALDONE`. CA reads
+/// erasable 0o1750 into A (seedable: plain RAM reads do not alias); the
+/// TCF (word 0o13506, exb 1) lands Z on 0o3506. 2 steps. Returns (A, Z).
+#[must_use]
+pub fn scalstrt(function_word: u16) -> (u16, u16) {
+    (ca_cell(function_word), 0o03506)
+}
+
+/// `SETMARK` @b10:0o2527 (DISPLAY_INTERFACE_ROUTINES, FBANK window;
+/// Comanche055 VERBATIM): `CAF ZERO / TCF JOBXCHS`. CAF reads the live
+/// pool cell 0o4755 into A; the TCF (word 0o12775, exb 1) lands Z on
+/// 0o2775. 2 steps. Returns (A, Z).
+#[must_use]
+pub fn setmark(zero_word: u16) -> (u16, u16) {
+    (ca_cell(zero_word), 0o02775)
+}
+
+/// `SETNORM` @b10:0o2535 (DISPLAY_INTERFACE_ROUTINES, FBANK window;
+/// Comanche055 VERBATIM): `CAF ONE / TCF JOBXCHS`. CAF reads the live
+/// pool cell 0o4753 into A; the TCF (word 0o12775, exb 1) lands Z on
+/// 0o2775. 2 steps. Returns (A, Z).
+#[must_use]
+pub fn setnorm(one_word: u16) -> (u16, u16) {
+    (ca_cell(one_word), 0o02775)
+}
+
+/// `TPMODE` @b10:0o3634 (RTB_OP_CODES, FBANK window; Comanche055
+/// VERBATIM): `CAF ONE / TCF NEWMODE`. CAF reads the live pool cell
+/// 0o4753 into A; the TCF (word 0o16063, exb 3) lands Z FORWARD into the
+/// unbanked fixed bank 3 at 0o6063. 2 steps. Returns (A, Z).
+#[must_use]
+pub fn tpmode(one_word: u16) -> (u16, u16) {
+    (ca_cell(one_word), 0o06063)
+}
+
+/// `TRANS4` @b17:0o2352 (Q,R-AXES_RCS_AUTOPILOT, FBANK window; no
+/// Comanche055 counterpart): `CA FOUR / TCF TSNUMBRT`. CA reads the live
+/// pool cell 0o4751 into A; the TCF (word 0o12216, exb 1) lands Z on
+/// 0o2216. 2 steps. Returns (A, Z).
+#[must_use]
+pub fn trans4(four_word: u16) -> (u16, u16) {
+    (ca_cell(four_word), 0o02216)
+}
+
+/// `TSENSE` @b17:0o2176 (Q,R-AXES_RCS_AUTOPILOT, FBANK window; no
+/// Comanche055 counterpart): `TS SENSETYP / TCF QRCONTRL`. TS stores
+/// `wr15(pre-clamp A)` into erasable 0o1500; the TCF (word 0o12232, exb
+/// 1) lands Z on 0o2232, or own+2 = 0o2200 when the clamp skips it. 1-2
+/// steps. Returns (A, C(SENSETYP), Z).
+#[must_use]
+pub fn tsense(a_seed: u16) -> (u16, u16, u16) {
+    let (a, stored, skip) = ts_cell(a_seed);
+    (a, stored, if skip { 0o02200 } else { 0o02232 })
+}
+
+/// `V70UPDAT` @b43:0o3751 (UPDATE_PROGRAM, SUPERBANK 0o43; Comanche055
+/// VERBATIM): `CAF UP70 / TCF V73UPDAT +1`. CAF reads the live pool cell
+/// 0o4755 (UP70 aliases ZERO) into A; the TCF (word 0o13760, exb 3) lands
+/// Z on 0o3760, mid-UPDATE past the V73UPDAT head. 2 steps. Returns
+/// (A, Z).
+#[must_use]
+pub fn v70updat(up70_word: u16) -> (u16, u16) {
+    (ca_cell(up70_word), 0o03760)
+}
+
+/// `V71UPDAT` @b43:0o3753 (UPDATE_PROGRAM, SUPERBANK 0o43; Comanche055
+/// VERBATIM): `CAF UP71 / TCF V73UPDAT +1`. CAF reads the live pool cell
+/// 0o4753 (UP71 aliases ONE); the TCF (word 0o13760) lands Z on 0o3760.
+/// 2 steps. Returns (A, Z).
+#[must_use]
+pub fn v71updat(up71_word: u16) -> (u16, u16) {
+    (ca_cell(up71_word), 0o03760)
+}
+
+/// `V72UPDAT` @b43:0o3755 (UPDATE_PROGRAM, SUPERBANK 0o43; Comanche055
+/// VERBATIM): `CAF UP72 / TCF V73UPDAT +1`. CAF reads the live pool cell
+/// 0o4752 (UP72 aliases TWO); the TCF (word 0o13760) lands Z on 0o3760.
+/// 2 steps. Returns (A, Z).
+#[must_use]
+pub fn v72updat(up72_word: u16) -> (u16, u16) {
+    (ca_cell(up72_word), 0o03760)
+}

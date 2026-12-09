@@ -70,18 +70,20 @@ PATS = {
 # TS word = 0o54000|cell, XCH = 0o56000|pair, INDEX = 0o50000|cell,
 # LXCH = 0o22000|reg, DCS = 0o24000|addr, CAF pool = 0o34xxx.
 CLASS = {
-    "TC": 0o0, "RELUS": 0o0,
+    "TC": 0o0, "RELUS": 0o0, "EXTEND": 0o0,  # EXTEND word = 0o00006 (cls 0)
     "CCS": 0o1, "CCS*": 0o1, "TCF": 0o1, "BUS": 0o1, "BZF": 0o1, "SZF": 0o1,
     "SZS": 0o1,
-    "EXTEND": 0o2, "DCS": 0o2, "DAS": 0o2, "LXCH": 0o2, "DTCB": 0o2,
+    "DCS": 0o4, "DAS": 0o4,  # EXTEND-prefixed: own 15-bit opbits, not cls 2
+    "LXCH": 0o2, "DTCB": 0o2,
     "DTCAD": 0o2, "DTCADZ": 0o2, "CLEAR": 0o2, "EBANK": 0o2, "FBANK": 0o2,
     "EXCH": 0o2, "STORE": 0o2, "LOAD": 0o2, "SHIFT": 0o2, "R_R": 0o2,
-    "OVERFLOW": 0o2, "SUPERBANK": 0o2, "EXTBANK": 0o2,
+    "OVERFLOW": 0o2, "SUPERBANK": 0o2, "EXTBANK": 0o2, "AUG": 0o2,
     "CA": 0o3, "CA*": 0o3, "CAF": 0o3, "QRUPT": 0o3,
     "CS": 0o4, "CS*": 0o4, "CSV": 0o4,
     "TS": 0o5, "TS*": 0o5, "XCH": 0o5, "DXCH": 0o5, "INDEX": 0o5,
     "AD": 0o6, "AD*": 0o6, "ADRES": 0o6, "ADZONE": 0o6, "MAS": 0o6,
-    "MASK": 0o7, "MATCH": 0o7,
+    "BZMF": 0o6, "SU": 0o6,  # EXTEND-prefixed cls 6
+    "MASK": 0o7, "MATCH": 0o7, "ZL": 0o7, "RS": 0o7, "MP": 0o7, "DV": 0o7,
 }
 
 def load_rows(rom):

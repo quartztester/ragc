@@ -404,6 +404,28 @@ PORTED = {
     "NOSHIFT": "RTB_OP_CODES.agc",
     "NORMUNX1": "RTB_OP_CODES.agc",
     "SETMINDB": "DAP_INTERFACE_SUBROUTINES.agc",
+    # sw-26 sweep-7 batch: twelve smallest selfcheck-passing unported
+    # roots of the 1880 SELFCHECK-OK labels (symtab-anchored rom_locate).
+    # Skipped by design: INDEX-fold/EXT-MP re-decode (issues #19/#20),
+    # live NOVAC/INTPRET legs, P51-P53 chains, ADS re-decode corners,
+    # ZDATA2 (extended DXCH kaddr corner), ZEROING (TS L clamp corner).
+    # Quirks mirrored: pool aliases UP70/71/72 = ZERO/ONE/TWO cells and
+    # BIT1 = ONE; CAF/CA live-cell reads (erasable 0o1750 seedable);
+    # unconditional cls-1 TCFs incl. forward land into fixed bank 3
+    # (TPMODE 0o6063) and yaYUL offset operands; armed TS clamp skips
+    # the TCF (TSENSE own+2); SUPERBANK 0o43 for V7xUPDAT.
+    "GTSGO+ON": "TRIM_GIMBAL_CONTROL_SYSTEM.agc",
+    "LRPOSCAN": "P20-P25.agc",
+    "POSFNCT1": "TRIM_GIMBAL_CONTROL_SYSTEM.agc",
+    "SCALSTRT": "TRIM_GIMBAL_CONTROL_SYSTEM.agc",
+    "SETMARK": "DISPLAY_INTERFACE_ROUTINES.agc",
+    "SETNORM": "DISPLAY_INTERFACE_ROUTINES.agc",
+    "TPMODE": "RTB_OP_CODES.agc",
+    "TRANS4": "Q,R-AXES_RCS_AUTOPILOT.agc",
+    "TSENSE": "Q,R-AXES_RCS_AUTOPILOT.agc",
+    "V70UPDAT": "UPDATE_PROGRAM.agc",
+    "V71UPDAT": "UPDATE_PROGRAM.agc",
+    "V72UPDAT": "UPDATE_PROGRAM.agc",
 }
 
 # Port fn / differential-test names that don't follow the label verbatim
@@ -438,6 +460,7 @@ FN_OVERRIDES = {
     "-XMIN": "minus_xmin",
     # sw-22 sweep-5:
     "360-CDUE": "c360_cdue",
+    "GTSGO+ON": "gtsgo_on",
 }
 LABEL_TEST = {
     # sw-25 sweep-6 batch: one #[test] per root, `<fn>_diff` naming.
@@ -453,6 +476,19 @@ LABEL_TEST = {
     "NOSHIFT": "noshift_diff",
     "NORMUNX1": "normunx1_diff",
     "SETMINDB": "setmindb_diff",
+    # sw-26 sweep-7 batch: one #[test] per root, `<fn>_diff` naming.
+    "GTSGO+ON": "gtsgo_on_diff",
+    "LRPOSCAN": "lrposcan_diff",
+    "POSFNCT1": "posfnct1_diff",
+    "SCALSTRT": "scalstrt_diff",
+    "SETMARK": "setmark_diff",
+    "SETNORM": "setnorm_diff",
+    "TPMODE": "tpmode_diff",
+    "TRANS4": "trans4_diff",
+    "TSENSE": "tsense_diff",
+    "V70UPDAT": "v70updat_diff",
+    "V71UPDAT": "v71updat_diff",
+    "V72UPDAT": "v72updat_diff",
     # sw-22 sweep-5 batch: one #[test] per root, `<fn>_diff` naming.
     "360-CDUE": "c360_cdue_diff",
     "ACCHERE": "acchere_diff",
@@ -668,6 +704,10 @@ SWEEP20_LABELS = {
     "2RNDEND", "ENGOFTSK", "P20LEMD2", "P25LEM2", "R61C+L2", "STARTPIP",
     "SURFJOB", "TSTLTS2", "UPDTCALL", "FLIP", "TICKTEST", "ROLLOVER",
 }
+SWEEP26_LABELS = {
+    "GTSGO+ON", "LRPOSCAN", "POSFNCT1", "SCALSTRT", "SETMARK", "SETNORM",
+    "TPMODE", "TRANS4", "TSENSE", "V70UPDAT", "V71UPDAT", "V72UPDAT",
+}
 SWEEP25_LABELS = {
     "KEEPPRIO", "MARKCOP", "SETPRIO", "MARKFORM", "PRIOPLAY", "NEGDRIVE",
     "POS1CHK", "GUIDSUB", "JOBSLP2", "NOSHIFT", "NORMUNX1", "SETMINDB",
@@ -810,6 +850,14 @@ SHARED_VERBATIM.update({
     "KEEPPRIO", "MARKCOP", "SETPRIO", "MARKFORM", "PRIOPLAY", "JOBSLP2",
     "NOSHIFT", "NORMUNX1",
 })
+# sw-26 sweep-7 batch: SETMARK/SETNORM vs Comanche DISPLAY_INTERFACE_
+# ROUTINES, TPMODE vs RTB_OP_CODES, V70/V71/V72UPDAT vs UPDATE_PROGRAM —
+# full label-to-next-label sections, comment/whitespace-stripped.
+# GTSGO+ON/LRPOSCAN/POSFNCT1/SCALSTRT/TRANS4/TSENSE have no Comanche
+# counterpart label.
+SHARED_VERBATIM.update({
+    "SETMARK", "SETNORM", "TPMODE", "V70UPDAT", "V71UPDAT", "V72UPDAT",
+})
 
 DETAIL_MODULES = [
     "SERVICER.agc",
@@ -906,6 +954,8 @@ def main():
             diff = "sweep18_differential.rs"
         if label in SWEEP19_LABELS:
             diff = "sweep19_differential.rs"
+        if label in SWEEP26_LABELS:
+            diff = "sweep26_differential.rs"
         if label in SWEEP25_LABELS:
             diff = "sweep25_differential.rs"
         if label in SWEEP22_LABELS:

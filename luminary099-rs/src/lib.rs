@@ -340,6 +340,17 @@ pub mod addr {
     /// `TASKOVER` @fixed 0o5261 (CCS RUPTAGN legs + RESUME tail).
     pub const TASKOVER: u16 = 0o5261;
     /// Erasable cells of the batch.
+    // branch sw-8-executive2: WAITLIST/EXECUTIVE second wave (comments stripped)
+    pub const TWIDDLE: u16 = 0o5173; // fixed bank 2
+    pub const SUPDXCHZ: u16 = 0o5165; // fixed bank 2
+    pub const ENDOFJOB: u16 = 0o5155; // fixed bank 2
+    pub const ENDFIND: u16 = 0o5160; // fixed bank 2
+    pub const SVCT3X: u16 = 0o5256; // fixed bank 2
+    pub const GETCADR: u16 = 0o3510; // window bank 01
+    pub const LONGPOOH: u16 = 0o3522; // window bank 01
+    pub const WAITPOOH: u16 = 0o3524; // window bank 01
+    pub const SETLOC: u16 = 0o2662; // window bank 01
+
     pub const WAITEXIT: usize = 0o61;
     pub const WAITADR: usize = 0o63;
     pub const BBANK: usize = 0o6;

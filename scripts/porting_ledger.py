@@ -117,6 +117,17 @@ PORTED = {
     "DLY2": "WAITLIST.agc",
     "FIXDELAY": "WAITLIST.agc",
     "VARDELAY": "WAITLIST.agc",
+    "WAITLIST": "WAITLIST.agc",
+    # executive second wave: job/end-of-job legs + waitlist service helpers.
+    "TWIDDLE": "WAITLIST.agc",
+    "SVCT3X": "WAITLIST.agc",
+    "GETCADR": "WAITLIST.agc",
+    "LONGPOOH": "WAITLIST.agc",
+    "WAITPOOH": "WAITLIST.agc",
+    "SUPDXCHZ": "EXECUTIVE.agc",
+    "ENDOFJOB": "EXECUTIVE.agc",
+    "ENDFIND": "EXECUTIVE.agc",
+    "SETLOC": "EXECUTIVE.agc",
 }
 
 # Port fn / differential-test names that don't follow the label verbatim
@@ -154,6 +165,11 @@ LABEL_TEST = {
     # executive batch: `t_<fn>` naming except the shared TASKOVER/RESUME test.
     "TASKOVER": "taskover_resume_ports_match_rom",
     "RESUME": "taskover_resume_ports_match_rom",
+    # executive second wave: shared #[test]s.
+    "ENDOFJOB": "endofjob_endfind_ports_match_rom",
+    "ENDFIND": "endofjob_endfind_ports_match_rom",
+    "LONGPOOH": "longpooh_waitpooh_ports_match_rom",
+    "WAITPOOH": "longpooh_waitpooh_ports_match_rom",
 }
 # REPIP4 additionally has t_repip4_clampchain (skip-threaded TS chain).
 
@@ -164,6 +180,7 @@ DIFF_FILE_BY_MODULE = {
     "SINGLE_PRECISION_SUBROUTINES.agc": "singles_differential.rs",
     "SERVICER.agc": "servicer_differential.rs",
     "WAITLIST.agc": "executive_differential.rs",
+    "EXECUTIVE.agc": "executive_differential.rs",
 }
 DEFAULT_DIFF_FILE = "small_roots_differential.rs"
 
@@ -191,6 +208,12 @@ SHARED_VERBATIM = {
     # WAITLIST itself is NOT in this batch — Comanche adds an `EXTEND /
     # BZMF WATLST0-` guard Luminary131 lacks).
     "KILLMON", "MONREQ", "TASKOVER", "RESUME", "DLY2", "FIXDELAY", "VARDELAY",
+    # executive second wave: TWIDDLE/GETCADR (WAITLIST.agc) and
+    # SETLOC/ENDOFJOB/ENDFIND/SUPDXCHZ (EXECUTIVE.agc vs Comanche055
+    # EXECUTIVE.agc) byte-identical; SVCT3X differs (Comanche lacks the
+    # Luminary131 `EXTEND / BZMF` guard leg); LONGPOOH/WAITPOOH have no
+    # Comanche counterpart.
+    "TWIDDLE", "GETCADR", "SETLOC", "ENDOFJOB", "ENDFIND", "SUPDXCHZ",
 }
 SHARED_ALIAS_ONLY = {"KEYCOM", "UPOK", "TMFAIL2", "CLEARMRK"}
 

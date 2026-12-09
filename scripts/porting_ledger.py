@@ -610,6 +610,31 @@ PORTED = {
     "VERIFYMK": "AOTMARK.agc",
     "ENDSUMS": "EXTENDED_VERBS.agc",
     "TJZERO": "SPS_BACK-UP_RCS_CONTROL.agc",
+    # sw-33 real-logic batch 4 (branch sw-33-logic4, sweep35_differential.rs):
+    # EIGHT self-contained roots (picker size tier 4..8): TJET_LAW b17
+    # (RUFLAW1 EXT BZMF raw-A take via -0/overflow lands SMALRATE 0o3707,
+    # fall TC parks 0o3670 lands RUFSETUP 0o3745; SMALRATE/RUFLAW2 ride the
+    # ragc TWO-STEP `tc Q` cell-2 hop, Q := 3 at landing, ccs4 ROTSENSE
+    # legs 13/12/12/11 steps with CAF NEGONE cell 0o7752 LIVE, land
+    # RUFLAW12 0o3671; RUFLAW2 `ts A` self-store leaves raw A, +1 clamp arm
+    # live via EDOT 0o37776 -> FULLTIME 0o3520, -2 band structurally dead),
+    # P20-P25 b25 (LITIT qxch Q<->wr15-cell swap, TC park 0o3637 lands the
+    # TRKFLON+1 NDX word 0o4602 0o61035 never executed; ONLITES ONE-SHOT
+    # INDEX fold onto pool 0o4753+idx, mask s15 se() caps A so the TS
+    # clamp is structurally DEAD, lands in-batch LITIT 0o3634), AOTMARK b7
+    # (GETMKS pool CAF ZERO + LOW9 0o5004 + MASK/TS MARKSTAT + CAF MKVB54*,
+    # ENDMARKS INHINT + TC WAITLIST park 0o2322 landing the 0o5203 INHINT
+    # word never executed, SURFEND mask-capped TS clamp DEAD across 7 probe
+    # seeds). COMANCHE-ABSENT all eight (AOTMARK ENDMARKS exists only as
+    # the SXTMARK.agc CAF-ONE/2CADR variant -> COMANCHE-DIFFERS).
+    "RUFLAW1": "TJET_LAW.agc",
+    "SMALRATE": "TJET_LAW.agc",
+    "RUFLAW2": "TJET_LAW.agc",
+    "LITIT": "P20-P25.agc",
+    "ONLITES": "P20-P25.agc",
+    "GETMKS": "AOTMARK.agc",
+    "ENDMARKS": "AOTMARK.agc",
+    "SURFEND": "AOTMARK.agc",
 }
 
 # Port fn / differential-test names that don't follow the label verbatim
@@ -660,6 +685,15 @@ LABEL_TEST = {
     "VERIFYMK": "verifymk_diff",
     "ENDSUMS": "endsums_diff",
     "TJZERO": "tjzero_diff",
+    # sw-33 real-logic batch 4: one #[test] per root, `<fn>_diff` naming.
+    "RUFLAW1": "ruflaw1_diff",
+    "SMALRATE": "smalrate_diff",
+    "RUFLAW2": "ruflaw2_diff",
+    "LITIT": "litit_diff",
+    "ONLITES": "onlites_diff",
+    "GETMKS": "getmks_diff",
+    "ENDMARKS": "endmarks_diff",
+    "SURFEND": "surfend_diff",
     # sw-31 real-logic batch 2: one #[test] per root, `<fn>_diff` naming.
     "POSVMAXY": "posvmaxy_diff",
     "LASTNEGY": "lastnegy_diff",
@@ -1009,6 +1043,10 @@ SWEEP34_LABELS = {
     "CHKMINTJ", "MAXJETS", "RADLITES", "VLIGHT", "USEVF", "VERIFYMK",
     "ENDSUMS", "TJZERO",
 }
+SWEEP35_LABELS = {
+    "RUFLAW1", "SMALRATE", "RUFLAW2", "LITIT", "ONLITES", "GETMKS",
+    "ENDMARKS", "SURFEND",
+}
 SWEEP25_LABELS = {
     "KEEPPRIO", "MARKCOP", "SETPRIO", "MARKFORM", "PRIOPLAY", "NEGDRIVE",
     "POS1CHK", "GUIDSUB", "JOBSLP2", "NOSHIFT", "NORMUNX1", "SETMINDB",
@@ -1324,6 +1362,8 @@ def main():
             diff = "sweep33_differential.rs"
         if label in SWEEP34_LABELS:
             diff = "sweep34_differential.rs"
+        if label in SWEEP35_LABELS:
+            diff = "sweep35_differential.rs"
         if label in SWEEP25_LABELS:
             diff = "sweep25_differential.rs"
         if label in SWEEP22_LABELS:

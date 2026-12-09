@@ -3168,3 +3168,433 @@ pub fn setloc(
         steps: if skip { 10 } else { 11 },
     }
 }
+
+// --- INTERPRETER.agc (Luminary131, fixed bank 3, cells 0o6000-0o6777) -----
+//
+// The interpreter *dispatch roots* (INTPRET/NEWOPS/DANZIG head, the TC/TS/
+// ADS re-decode legs inside DLOAD/INDJUMP/MISCJUMP) are subsumed by
+// ragc-core's own instruction decode: they only run as hardware TC/TS/ADS
+// re-issue, which ragc models directly. What IS portable software are the
+// helper legs around the dispatch loop: NETZERO, IERASTST, GEADDR, DLOAD,
+// ADDRESS, DIRADRES, PUSHUP, DOSTORE and the STARTSTO store leg. Cells
+// 0o6xxx are the fixed-bank-3 window: `cpu.read(0o6xxx)` reaches them with
+// no superbank dance (BANK_IDX_REF row 1). All ports read 15-bit cells via
+// `rd15` (ragc `read_s16` sign-extends every non-A/Q source) and store via
+// `wr15` (ragc `write_s16` = overflow-correct, 15-bit port).
+
+/// ragc `AgcEditRegs` CYR (cell 0o20) write: rotate-right one bit.
+#[inline]
+pub fn cyr_write(v: u16) -> u16 {
+    let newval = v & 0x7FFF;
+    (newval >> 1) | ((newval & 0x1) << 14)
+}
+
+/// NETZERO @0o6124: `CA FIXLOC / ADS ADDRWD`. (+ITR15 `INDEX CYR` re-decode
+/// leg is hardware, subsumed.) 2 steps.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct NetzeroOut {
+    pub a: u16,
+    pub addrwd: u16,
+}
+pub fn interp_netzero(fixloc: u16, addrwd: u16) -> NetzeroOut {
+    let a = rd15(fixloc); // CA FIXLOC
+    let a1 = s16a(a, rd15(addrwd)); // ADS ADDRWD
+    NetzeroOut { a: a1, addrwd: wr15(a1) }
+}
+
+/// IERASTST @0o6130: `EXTEND / BZMF GEADDR / MASK LOW10 / AD LOW10 /
+/// XCH ADDRWD / AD INTBIT15 / TS FBANK`. ragc BZMF stays put iff
+/// `0 < A < 0x8000`; the TS FBANK store lands on the bank-register port
+/// (cell 0o4 view = `wr15(a) & 0o74000`). A TS-overflow clamp skips the
+/// following `INDEX CYR` (subsumed re-decode leg).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct IeraststOut {
+    pub a: u16,
+    pub addrwd: u16,
+    pub fb_view: u16, // cell 0o4 after TS FBANK
+    pub z: u16,       // 0o6141 jumped, 0o6137 run-through, 0o6140 clamp-skip
+    pub steps: u8,
+}
+pub fn interp_ierastst(a: u16, addrwd: u16, low10: u16, intbit15: u16) -> IeraststOut {
+    if !(a > 0 && a < 0x8000) {
+        // ragc bzmf: stay-on-sequence iff 0 < A < 0x8000 (A read raw);
+        // zero / -0 / negative all branch to GEADDR after 2 steps.
+        return IeraststOut { a, addrwd, fb_view: 0, z: 0o6141, steps: 2 }; // BZMF GEADDR
+    }
+    let a1 = mask_mem(a, low10); // MASK LOW10 (cell 0o5012)
+    let a2 = s16a(a1, rd15(low10)); // AD LOW10
+    let a3 = rd15(addrwd); // XCH ADDRWD: A := rd15(AW)
+    let aw1 = wr15(a2); // ... AW := wr15(sum)
+    let a4 = s16a(a3, rd15(intbit15)); // AD INTBIT15 (cell 0o115)
+    let (a5, skip) = match ts_ovf(a4) {
+        Some(c) => (c, true),
+        None => (a4, false),
+    };
+    IeraststOut {
+        a: a5,
+        addrwd: aw1,
+        fb_view: wr15(a4) & 0o76000, // store uses the unclamped A
+        z: if skip { 0o6140 } else { 0o6137 },
+        steps: if skip { 8 } else { 7 },
+    }
+}
+
+/// GEADDR @0o6141: `MASK LOW8 / AD OCT1400 / XCH ADDRWD / TS EBANK`. The TS
+/// lands on the EBANK port: `ebank = (wr15(a) & 0o3400) >> 8`, cell view
+/// re-encoded as `(ebank & 7) << 8`. (+ITR `INDEX CYR` leg subsumed.)
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct GeaddrOut {
+    pub a: u16,
+    pub addrwd: u16,
+    pub ebank: usize,
+    pub eb_view: u16, // cell 0o3 after TS EBANK
+}
+pub fn interp_geaddr(a: u16, addrwd: u16, low8: u16, oct1400: u16) -> GeaddrOut {
+    let a1 = mask_mem(a, low8); // MASK LOW8 (cell 0o4357)
+    let a2 = s16a(a1, rd15(oct1400)); // AD OCT1400 (cell 0o5007)
+    let a3 = rd15(addrwd); // XCH ADDRWD
+    let aw1 = wr15(a2);
+    let stored = wr15(a3); // TS EBANK
+    let ebank = ((stored & 0o3400) >> 8) as usize;
+    GeaddrOut { a: a3, addrwd: aw1, ebank, eb_view: ((ebank & 7) << 8) as u16 }
+}
+
+/// DLOAD @0o6055: `EXTEND / INDEX ADDRWD / DCA 0 / DXCH MPAC / CAF ZERO /
+/// TS MPAC+2 / TS MODE`. ragc DCA loads `A := C(data-1), L := C(data)` with
+/// `data = (1 + C(ADDRWD)) & 0o7777`. Tail exits into DANZIG (subsumed CCS
+/// EDOP / TCF OPJUMP legs). 7 steps, Z = 0o6064.
+#[allow(clippy::too_many_arguments)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct DloadOut {
+    pub a: u16,
+    pub l: u16,
+    pub kaddr: u16,
+    pub mpac0: u16,
+    pub mpac1: u16,
+    pub mpac2: u16,
+    pub mode: u16,
+}
+pub fn interp_dload(
+    addrwd: u16,
+    c_lo: u16, // C(kaddr-1)
+    c_hi: u16, // C(kaddr)
+    mpac0: u16,
+    mpac1: u16,
+    _mpac2: u16,
+    zero: u16,
+    _mode: u16,
+) -> DloadOut {
+    let kaddr = s15_idx(0o30001, rd15(addrwd) & 0o7777) & 0o7777; // INDEX ADDRWD folds in
+    let a0 = rd15(c_lo); // DCA: A := C(kaddr-1)
+    let l0 = rd15(c_hi); //      L := C(kaddr)
+    let (_a1, l1, mp0, mp1) = dxch_pair(a0, l0, mpac0, mpac1); // DXCH MPAC (pair 0o154/0o155)
+    let a2 = ca_cell(zero); // CAF ZERO -> plain CA of cell 0o4755
+    DloadOut {
+        a: a2,
+        l: l1,
+        kaddr,
+        mpac0: mp0,
+        mpac1: mp1,
+        mpac2: wr15(a2), // TS MPAC+2
+        mode: wr15(a2),  // TS MODE (cell 0o163)
+    }
+}
+
+/// ADDRESS @0o6106: `MASK NEG0 / CCS A / TCF 15BITADR-leg`. Only the + and
+/// +0 arms are reachable (mask result is 0 or 1); +0 lands straight on
+/// DIRADRES, + executes the TCF (ragc parks Q at pc+1 = 0o6111).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct AddressOut {
+    pub a: u16,
+    pub z: u16,
+    pub q: u16,
+    pub steps: u8,
+}
+pub fn interp_address(a: u16, q: u16, neg0_cell: u16) -> AddressOut {
+    let a1 = mask_mem(a, neg0_cell); // MASK NEG0 (cell 0o4753 = +1)
+    let (a2, skip) = ccs4(a1); // CCS A @0o6107
+    let z = 0o6107 + 1 + skip as u16;
+    if z == 0o6110 {
+        // TCF 0o6151: Z := data only — ragc `tcf` never parks LR (machine
+        // trace: Q keeps its seed across the TCF; only `TC` parks).
+        return AddressOut { a: a2, z: 0o6151, q, steps: 3 };
+    }
+    AddressOut { a: a2, z, q, steps: 2 }
+}
+
+/// DIRADRES @0o6111: `INDEX LOC / CS 1 / CCS A / [TCF PUSHUP | INCR LOC /
+/// TS ADDRWD / AD pool-0o6254 / CCS A]`. The CS operand cell is
+/// `(1 + C(LOC))` once-complement; `-0` skips the INCR. Exit at 0o6220
+/// (PUSHUP), or after the second CCS at the 0o6122..0o6125 boundary
+/// (ADCAF tail deferred — ragc re-decode territory).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct DiradresOut {
+    pub a: u16,
+    pub loc: u16,
+    pub addrwd: u16,
+    pub q: u16,
+    pub z: u16,
+    pub steps: u8,
+}
+pub fn interp_diradres(
+    _a: u16, // entry A is irrelevant — CS redefines it
+    q: u16,
+    loc: u16,
+    cs_at: u16, // C((1+loc) & 0o7777)
+    ad55: u16,  // pool cell 0o6254 (= -55 ones-complement)
+    addrwd: u16,
+) -> DiradresOut {
+    let _ = s15_idx(0o40001, loc); // INDEX LOC folds into the CS word
+    let a1 = cs_cell(cs_at); // CS (1+loc)
+    let (a2, skip) = ccs4(a1); // CCS A @0o6113
+    if skip == 0 {
+        // TCF PUSHUP @0o6114: Z := 0o6220; TCF does not park Q (machine).
+        return DiradresOut { a: a2, loc, addrwd, q, z: 0o6220, steps: 4 };
+    }
+    // negative / zero legs. Arms (octal!): +0 lands on 0o6115 = pool word
+    // 077773 executing as MASK (keeps A = 0), - on 0o6116 INCR LOC, -0 on
+    // 0o6117 TS ADDRWD directly.
+    let mut a3 = a2;
+    let mut loc1 = loc;
+    let mut steps = 3u8; // INDEX LOC, CS, CCS already executed
+    if skip == 1 {
+        steps += 1; // MASK quirk at 0o6115 (A stays 0)
+    }
+    if skip != 3 {
+        loc1 = loc.wrapping_add(1); // INCR LOC @0o6116 (plain u16 increment)
+        steps += 1;
+    }
+    let aw1 = wr15(a3); // TS ADDRWD @0o6117 (no clamp arms reachable here)
+    steps += 1;
+    a3 = s16a(a3, rd15(ad55)); // AD pool 0o6254 @0o6120
+    steps += 1;
+    let (a4, skip2) = ccs4(a3); // CCS A @0o6121
+    DiradresOut { a: a4, loc: loc1, addrwd: aw1, q, z: 0o6122 + skip2 as u16, steps: steps + 1 }
+}
+
+/// PUSHUP @0o6220 (+REGUP @0o6236 tail): the MODE/NO.WDS pool lookup leg of
+/// the interpreter up-argument push. `cell` reads live cells (pool words
+/// 0o4360/0o6115/0o6225/0o6247+ and the dispatch pool at 0o6276+CYR). The
+/// final re-decoded MASK at 0o6243 is the dispatch boundary; the INDEX CYR
+/// re-edit leaves `cyr' = cyr_write(cyr)`.
+#[allow(clippy::too_many_arguments)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct PushupOut {
+    pub a: u16,
+    pub cyr: u16,
+    pub pushloc: u16,
+    pub addrwd: u16,
+    pub z: u16,
+    pub steps: u8,
+}
+pub fn interp_pushup(
+    cyr_seed: u16,
+    mode: u16,
+    pushloc: u16,
+    _addrwd: u16, // entry ADDRWD is irrelevant — TS ADDRWD overwrites it
+    cell: &dyn Fn(usize) -> u16,
+) -> PushupOut {
+    let cyr = cyr_write(cyr_seed);
+    let mut a = ca_cell(cell(0o4360)); // CA OCT23 pool
+    a = mask_mem(a, cyr); // MASK CYR (edit-cell raw read)
+    a = s16a(a, rd15(cell(0o6225))); // AD -OCT10 pool
+    let (mut a, skip) = ccs4(a); // CCS A @0o6223
+    let mut steps: u8 = 4;
+    if skip == 0 {
+        // + arm: TCF REGUP, INDEX MODE, CS (0o6247+MODE)
+        steps += 3;
+        let idx = mode; // INDEX MODE (erasable raw, <= 15-bit by seeding)
+        a = cs_cell(cell(s15_idx(0o46247, idx) as usize & 0o7777));
+    } else {
+        if skip == 1 {
+            // +0 arm: own+2 = 0o6225 = MASK pool-0o7767 (zeroes A), falls
+            // through into the AD NEG4 leg.
+            a = mask_mem(a, cell(0o7767));
+            steps += 1;
+        }
+        a = s16a(a, rd15(cell(0o6115))); // AD NEG4 pool @0o6226
+        steps += 1;
+        let (a2, skip2) = ccs4(a); // CCS A @0o6227
+        a = a2;
+        steps += 1;
+        match 0o6230 + skip2 as u16 {
+            // +: INDEX A then CS (0o6247+A)
+            0o6230 => {
+                steps += 3; // INDEX A, CS, TCF 0o6240
+                a = cs_cell(cell(s15_idx(0o46247, a) as usize & 0o7777));
+            }
+            // +0: straight into CS with the entry idx_val (0 on a fresh
+            // machine) folded into 0o46247 -> cell 0o6247.
+            0o6231 => {
+                steps += 2; // CS, TCF 0o6240
+                a = cs_cell(cell(0o6247));
+            }
+            // -: straight TCF, clamped |A| flows into ADS PUSHLOC.
+            0o6232 => {
+                steps += 1;
+            }
+            // -0: 0o6233 INDEX MODE / 0o6234 CS (0o6245+MODE) / TCF
+            _ => {
+                steps += 3;
+                a = cs_cell(cell(s15_idx(0o46245, mode) as usize & 0o7777));
+            }
+        }
+    }
+    // 0o6240 ADS PUSHLOC / 0o6241 TS ADDRWD / 0o6242 INDEX CYR — boundary
+    // at 0o6243. The 0o76276+CYR re-decode at 0o6243 (MASK for CYR = -1,
+    // XCH for CYR = 0o40000, ...) is ragc-core's own instruction decode:
+    // subsumed, see docs/PORTING_LEDGER.md.
+    a = s16a(a, pushloc); // ADS PUSHLOC
+    let pushloc1 = wr15(a);
+    let addrwd1 = wr15(a); // TS ADDRWD
+    steps += 2;
+    let (a, cyr1) = if let Some(c) = ts_ovf(a) {
+        // TS clamp skips INDEX CYR: A clamped, CYR not rotated.
+        (c, cyr)
+    } else {
+        (a, cyr_write(cyr)) // INDEX CYR rotates the edit cell
+    };
+    PushupOut { a, cyr: cyr1, pushloc: pushloc1, addrwd: addrwd1, z: 0o6243, steps: steps + 1 }
+}
+
+/// DOSTORE @0o6365: `TS ADDRWD / MASK 0o4356 / XCH ADDRWD / MASK MODEMASK /
+/// EXTEND` — boundary at 0o6372, the EXTEND-ed MP word itself (the multiply
+/// dispatch is ragc-core's decode, subsumed). TS clamp skips the first
+/// MASK (4 steps instead of 5); both arms XCH-swap against ADDRWD.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct DostoreOut {
+    pub a: u16,
+    pub addrwd: u16,
+    pub z: u16,
+    pub steps: u8,
+}
+pub fn interp_dostore(a: u16, _addrwd: u16, low11: u16, modemask: u16) -> DostoreOut {
+    let aw1 = wr15(a); // TS ADDRWD @0o6365
+    let (mut a1, skip) = match ts_ovf(a) {
+        Some(c) => (c, true),
+        None => (a, false),
+    };
+    if !skip {
+        a1 = mask_mem(a1, low11); // MASK cell 0o4356 (= 0o03777)
+    }
+    let aw2 = wr15(a1); // XCH ADDRWD @0o6367: AW := wr15(A)
+    a1 = rd15(aw1); // ... A := rd15(old AW)
+    let a2 = mask_mem(a1, modemask); // MASK MODEMASK (cell 0o7725 = 0o34000)
+    // 0o6371 EXTEND lands on 0o6372 = MP (extended 7 in ragc's decode) —
+    // the multiply/dispatch beyond is ragc-core's own decode (subsumed).
+    let n = if skip { 4 } else { 5 };
+    DostoreOut { a: a2, addrwd: aw2, z: 0o6372, steps: n }
+}
+
+/// STARTSTO `STORE` leg @0o6425: `CS ADDRWD / AD DEC45 / CCS A` then per
+/// arm: `CA FIXLOC -> TCF ADS`, `+0`: TCF ADS direct, `-`: `CA OCT1400 /
+/// XCH ADDRWD / TS EBANK`, `-0`: XCH direct; all converge on `ADS ADDRWD /
+/// EXTEND / DCA MPAC / INDEX ADDRWD / no-op re-decode / CCS MODE / [TCF
+/// TSTORE | TC Q]` (machine-verified; MPAC pair reported unchanged).
+#[allow(clippy::too_many_arguments)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct StoreLegOut {
+    pub a: u16,
+    pub l: u16,
+    pub addrwd: u16,
+    pub ebank: usize,
+    pub pair: [u16; 2],
+    pub pair_cells: [usize; 2],
+    pub z: u16,
+    pub q: u16,
+    pub steps: u8,
+}
+pub fn interp_store(
+    _a: u16,  // entry A/L irrelevant: CS redefines A, DCA redefines L
+    _l: u16,
+    q: u16,
+    addrwd: u16,
+    fixloc: u16,
+    mode: u16,
+    dec45: u16,
+    oct1400: u16,
+    low8: u16,
+    mpac0: u16,
+    mpac1: u16,
+    cell: &dyn Fn(usize) -> u16,
+) -> StoreLegOut {
+    let _ = cell;
+    let mut a1 = cs_cell(addrwd); // CS ADDRWD @0o6425
+    a1 = s16a(a1, rd15(dec45)); // AD DEC45 (pool 0o4772) @0o6426
+    let (mut a2, skip) = ccs4(a1); // CCS A @0o6427
+    let mut steps: u8 = 3;
+    let mut aw = addrwd;
+    let mut ebank: usize = 0; // + / +0 arms never touch the EBANK port
+    match 0o6427 + 1 + skip as u16 {
+        0o6430 => {
+            // + : CA FIXLOC @0o6430, TCF 0o6436 @0o6431 — jumps OVER the
+            // TS EBANK / MASK pair (machine: EB cell untouched).
+            a2 = rd15(fixloc);
+            steps += 2;
+        }
+        0o6431 => steps += 1, // +0: straight into the TCF, same skip
+        0o6432 => {
+            // - : CA OCT1400 @0o6432, XCH ADDRWD @0o6433, then fall
+            // through 0o6434 TS EBANK / 0o6435 MASK LOW8.
+            a2 = ca_cell(oct1400);
+            let tmp = wr15(a2);
+            a2 = rd15(aw);
+            aw = tmp;
+            let stored = wr15(a2);
+            ebank = ((stored & 0o3400) >> 8) as usize;
+            a2 = mask_mem(a2, low8);
+            steps += 4;
+        }
+        _ => {
+            // -0 : XCH ADDRWD @0o6433 (no CA), TS EBANK / MASK follow
+            let tmp = wr15(a2);
+            a2 = rd15(aw);
+            aw = tmp;
+            let stored = wr15(a2);
+            ebank = ((stored & 0o3400) >> 8) as usize;
+            a2 = mask_mem(a2, low8);
+            steps += 3;
+        }
+    }
+    a2 = s16a(a2, rd15(aw)); // 0o6436 ADS ADDRWD: A += rd15(AW), AW := A
+    aw = wr15(a2);
+    steps += 1;
+    // 0o6437 EXTEND / 0o6440 DCA MPAC (A := MPAC0, L := MPAC1, raw) /
+    // 0o6441 INDEX ADDRWD — on the + / +0 arms ADDRWD >= 0o40000 makes
+    // 0o6442 re-decode (052001 + INDEX) into a JUMP into fixed-bank pool
+    // (machine: pc -> 0o2402). That re-decode is ragc-core's own decode
+    // (subsumed), so those arms stop here at 0o6442, A/L = DCA pair.
+    a2 = rd15(mpac0);
+    let l1 = rd15(mpac1);
+    let pair = [mpac0, mpac1];
+    let pair_cells = [0o154usize, 0o155];
+    steps += 3; // EXTEND, DCA, INDEX
+    if skip <= 1 {
+        return StoreLegOut {
+            a: a2, l: l1, addrwd: aw, ebank, pair, pair_cells,
+            z: 0o6442, q, steps,
+        };
+    }
+    // (machine: A/L/AW unchanged through the 0o6442 no-op re-decode)
+    steps += 1;
+    // 0o6443 CCS MODE
+    let (a4, mskip) = ccs4(rd15(mode));
+    steps += 1;
+    let zraw = 0o6443 + 1 + mskip as u16;
+    let (z, q1, st) = match zraw {
+        0o6444 => (0o6457, q, steps + 1), // TCF TSTORE
+        0o6445 => (2, 0o6446, steps + 1), // TC Q: Z := 2, Q parks at 0o6446
+        other => (other, q, steps),       // EXTEND/VSTORE legs deferred
+    };
+    StoreLegOut {
+        a: a4,
+        l: l1,
+        addrwd: aw,
+        ebank,
+        pair,
+        pair_cells,
+        z,
+        q: q1,
+        steps: st,
+    }
+}

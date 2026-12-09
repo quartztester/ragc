@@ -2460,3 +2460,413 @@ pub fn r29nodes(desigbit_cell: u16, radmodes: u16) -> R29nodesOut {
     let (a3, stored, _skip) = ts_cell(a2);
     R29nodesOut { radmodes: stored, a: a3 }
 }
+
+// ===========================================================================
+// WAITLIST.agc + PINBALL executive queue-plumbing batch (branch sw-7b):
+// KILLMON/MONREQ (FBANK window 0o41, superbank I/O write bit 0o100
+// UNSHIFTED), TASKOVER/RESUME/DLY2/FIXDELAY/VARDELAY/WAITLIST fixed bank.
+// All semantics re-derived from live rope traces (sw-7 recorded its
+// landings through a broken shifted superbank write; nothing reused there).
+// ===========================================================================
+
+/// ragc BBANK store port: `TS/XCH BBANK` lands the overflow-corrected word
+/// through the bank register port, which masks bits 3..5 of the raw value
+/// (observed: C(WAITBB) 0o002063 stores as 0o002003).
+#[inline]
+fn bbank_store(a: u16) -> u16 {
+    wr15(a) & !0o000070
+}
+
+/// CCS arms as ragc's `ccs` sees them on the raw word of an erasable cell
+/// (`luminary099` CCS idiom: the 4 following TCs are the arm table):
+/// skip index 0 = +, 1 = +0, 2 = -, 3 = -0.
+#[inline]
+fn ccs4_cell(word: u16) -> (u16, u8) {
+    ccs4(rd15(word))
+}
+
+/// Result of [`killmon`]: the two MONSAVE stores and the `TC TASKOVER`
+/// boundary (Z = 0o5261, Q parked at 0o3345 by the TC).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct KillmonOut {
+    pub monsave: u16,
+    pub monsave1: u16,
+    pub a: u16,
+    pub q_park: u16,
+    pub z: u16,
+    pub steps: u8,
+}
+
+/// `KILLMON` @b41 0o3341 (PINBALL_GAME__BUTTONS_AND_LIGHTS.agc):
+/// `CAF ZERO / TS MONSAVE / TS MONSAVE1 / TC TASKOVER`. ragc decodes the
+/// rope's `CAF ZERO` word as a plain CA of the ZERO pool cell (same finding
+/// as `zeroicdu`), so A = se(live ZERO cell) and both stores are `wr15` of
+/// it. Stops at the `TC 0o5261` fixed-bank TASKOVER stub (z = 0o5261).
+pub fn killmon(zero_cell: u16) -> KillmonOut {
+    let a = ca_cell(zero_cell);
+    let monsave = wr15(a);
+    let monsave1 = wr15(a);
+    KillmonOut { monsave, monsave1, a, q_park: 0o3345, z: 0o5261, steps: 4 }
+}
+
+/// Result of [`monreq`]: which CCS arm was taken plus the landing state.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct MonreqOut {
+    /// True = the KILLMON leg (arms - and -0); false = the pass leg
+    /// (arms + and +0) which ends at `TC WAITLIST` (z = 0o5203).
+    pub killed: bool,
+    pub ls: LodsamptOut,
+    pub monsave: u16,
+    pub monsave1: u16,
+    pub a: u16,
+    pub q_park: u16,
+    pub z: u16,
+    pub steps: u8,
+}
+
+/// `MONREQ` @b41 0o3322 (PINBALL_GAME__BUTTONS_AND_LIGHTS.agc), the monitor
+/// waitlist task: `TC LODSAMPT / CCS MONSAVE1 / TC +4 / TC +3 /
+/// TC KILLMON x2 / CAF MONDEL / TC WAITLIST`. ragc inlines LODSAMPT (its
+/// `TC Q` costs 2 steps: unprogrammed re-issue of the parked word). Arms:
+/// + -> TC 0o3330, +0 -> TC 0o3330, - -> TC 0o3341, -0 -> TC 0o3341.
+/// Pass leg stops at `TC WAITLIST` (z = 0o5203, Q := 0o3332); kill leg
+/// stops at KILLMON's `TC TASKOVER` (z = 0o5261, Q := 0o3345). The kill leg
+/// zeroes MONSAVE/MONSAVE1 through the live ZERO cell.
+#[allow(clippy::too_many_arguments)]
+pub fn monreq(
+    time2: u16,
+    time1: u16,
+    samptime: u16,
+    samptime_1: u16,
+    monsave1: u16,
+    zero_cell: u16,
+    mondel_cell: u16,
+) -> MonreqOut {
+    let ls = lodsampt(time2, time1, samptime, samptime_1);
+    let (_a, skip) = ccs4_cell(monsave1);
+    if skip >= 2 {
+        let km = killmon(zero_cell);
+        // TC LODSAMPT + LODSAMPT(5 incl. 2-step TC Q) + CCS + TC KILLMON
+        // + KILLMON(4) = 12 to the TASKOVER boundary.
+        MonreqOut {
+            killed: true,
+            ls,
+            monsave: km.monsave,
+            monsave1: km.monsave1,
+            a: km.a,
+            q_park: km.q_park,
+            z: km.z,
+            steps: 12,
+        }
+    } else {
+        // +/+0: TC 0o3330 / CAF MONDEL / TC WAITLIST => z = 0o5203,
+        // A = se(MONDEL), Q parked at the 2CADR word by the TC.
+        MonreqOut {
+            killed: false,
+            ls,
+            monsave: monsave1,
+            monsave1,
+            a: ca_cell(mondel_cell),
+            q_park: 0o3332,
+            z: 0o5203,
+            steps: 10,
+        }
+    }
+}
+
+/// Result of [`taskover`]: one of the four CCS RUPTAGN arms of the shared
+/// TASKOVER/RESUME rope.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct TaskoverOut {
+    /// True = -0 arm ran the RESUME tail (Z = C(ZRUPT 0o15) - 1).
+    pub resumed: bool,
+    pub bbank: u16,
+    pub qrupt: u16,
+    pub q: u16,
+    pub arupt: u16,
+    pub arupt1: u16,
+    pub l: u16,
+    pub a: u16,
+    pub z: u16,
+    pub steps: u8,
+}
+
+/// `TASKOVER` @fixed 0o5261 + `RESUME` leg (WAITLIST.agc):
+/// `CCS RUPTAGN / CAF WAITBB / TS BBANK / TCF T3RUPT2`, -0 arm
+/// `CA BANKRUPT / EXTEND WRITE SUPERBNK / RESUME: EXTEND QXCH QRUPT /
+/// NOQRSM CA BANKRUPT / XCH BBANK / NOQBRSM DXCH ARUPT / RELINT / RESUME`.
+/// ragc `ccs` arms (traced): + -> own+1, +0 -> own+2, - -> own+3,
+/// -0 -> own+4. + arm: A = C(WAITBB), BBANK = bbank_store(A), z = TCF
+/// target 0o3415, 4 steps. +0: TS stores A = 0, 3 steps. -: BBANK
+/// untouched, 2 steps. -0: RESUME tail, 11 steps, ragc `resume` sets
+/// PC := C(0o15) - 1; `EXTEND WRITE SUPERBNK` flips ragc's internal flag
+/// only (cell-invisible). The -0 arm composes [`resume`].
+/// Result of [`resume`]: the RESUME tail's final cell/register views.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct ResumeOut {
+    pub qrupt: u16,
+    pub q: u16,
+    pub bbank: u16,
+    pub arupt: u16,
+    pub arupt1: u16,
+    pub l: u16,
+    pub a: u16,
+    pub z: u16,
+    pub steps: u8,
+}
+
+/// `RESUME` @fixed 0o5274 (WAITLIST.agc): `EXTEND QXCH QRUPT / NOQRSM
+/// CA BANKRUPT / XCH BBANK / NOQBRSM DXCH ARUPT / RELINT / RESUME`.
+/// ragc's `resume` lands PC := C(0o15) - 1 (ZRUPT shadow). Inputs are the
+/// live words: c12/c10/c11 = QRUPT/ARUPT/ARUPT+1, c6 = BBANK,
+/// `bank_cell` = BANKRUPT (cell 0o16), `l_in`/`q_in` = L/Q regs,
+/// `zrupt` = cell 0o15. 7 instructions, 11 steps (EXTEND pairs).
+#[allow(clippy::too_many_arguments)]
+pub fn resume(
+    c12: u16,
+    c10: u16,
+    c11: u16,
+    c6: u16,
+    bank_cell: u16,
+    l_in: u16,
+    q_in: u16,
+    zrupt: u16,
+) -> ResumeOut {
+    // QXCH QRUPT: cell 12 := oc(C(Q)); Q := se(C12).
+    let qrupt = wr15(q_in);
+    let q = sign_extend(c12);
+    let a1 = sign_extend(bank_cell); // CA BANKRUPT
+    let bbank = bbank_store(a1); // XCH BBANK
+    let a2 = sign_extend(c6); // A := old BBANK
+    // DXCH ARUPT (operand 0o11 -> pair 0o10/0o11): L block first.
+    let l = wr15(sign_extend(c11));
+    let arupt1 = wr15(sign_extend(l_in));
+    let arupt = wr15(a2);
+    let a = sign_extend(c10);
+    ResumeOut {
+        qrupt,
+        q,
+        bbank,
+        arupt,
+        arupt1,
+        l,
+        a,
+        z: zrupt.wrapping_sub(1),
+        steps: 11,
+    }
+}
+
+#[allow(clippy::too_many_arguments)]
+pub fn taskover(
+    ruptagn: u16,
+    waitbb: u16,
+    bank_cell: u16,
+    c6: u16,
+    c12: u16,
+    c10: u16,
+    c11: u16,
+    l_in: u16,
+    q_in: u16,
+    zrupt: u16,
+) -> TaskoverOut {
+    let (a_ccs, skip) = ccs4_cell(ruptagn);
+    match skip {
+        0 => {
+            let a = ca_cell(waitbb);
+            TaskoverOut {
+                resumed: false,
+                bbank: bbank_store(a),
+                qrupt: c12,
+                q: q_in,
+                arupt: c10,
+                arupt1: c11,
+                l: l_in,
+                a,
+                z: 0o3415,
+                steps: 4,
+            }
+        }
+        1 => TaskoverOut {
+            resumed: false,
+            bbank: 0,
+            qrupt: c12,
+            q: q_in,
+            arupt: c10,
+            arupt1: c11,
+            l: l_in,
+            a: a_ccs,
+            z: 0o3415,
+            steps: 3,
+        },
+        2 => TaskoverOut {
+            resumed: false,
+            bbank: bbank_store(c6),
+            qrupt: c12,
+            q: q_in,
+            arupt: c10,
+            arupt1: c11,
+            l: l_in,
+            a: a_ccs,
+            z: 0o3415,
+            steps: 2,
+        },
+        _ => {
+            let r = resume(c12, c10, c11, c6, bank_cell, l_in, q_in, zrupt);
+            TaskoverOut {
+                resumed: true,
+                bbank: r.bbank,
+                qrupt: r.qrupt,
+                q: r.q,
+                arupt: r.arupt,
+                arupt1: r.arupt1,
+                l: r.l,
+                a: r.a,
+                z: r.z,
+                steps: r.steps,
+            }
+        }
+    }
+}
+
+/// Result of [`dly2`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Dly2Out {
+    pub bbank: u16,
+    pub a: u16,
+    pub z: u16,
+    pub steps: u8,
+}
+
+/// `DLY2` @fixed 0o5212 (WAITLIST.agc): `CAF WAITBB / XCH BBANK /
+/// TCF WAIT2`. Shared entry from FIXDELAY/VARDELAY after the task cell is
+/// staged. Stops at the TCF landing (z = 0o3232, WAIT2 list-scan DEFER).
+pub fn dly2(waitbb: u16, c6: u16) -> Dly2Out {
+    let a = ca_cell(waitbb);
+    Dly2Out {
+        bbank: bbank_store(a),
+        a: sign_extend(c6),
+        z: 0o3232,
+        steps: 3,
+    }
+}
+
+/// Result of [`vardelay`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct VardelayOut {
+    /// C(Q) after the opening `XCH Q` (the DT).
+    pub q: u16,
+    pub waitadr: u16,
+    /// C(L) after `TS L` (post ROR SUPERBNK, overflow-corrected).
+    pub l: u16,
+    pub waitexit: u16,
+    pub a: u16,
+    pub z: u16,
+    pub steps: u8,
+}
+
+/// `VARDELAY` @fixed 0o5224 (WAITLIST.agc): `XCH Q / TS WAITADR /
+/// CA BBANK / EXTEND / ROR SUPERBNK / TS L / CAF DELAYEX / TS WAITEXIT /
+/// TCF DLY2`. ragc `ROR SUPERBNK` ORs the live channel-7 view into A
+/// (`n = s15(A) | (io & 0o77777)`), so `c6` (live BBANK word) feeds L too.
+/// `delayex` is the live DELAYEX pool word (0o5235 = `TCF TASKOVER-2`).
+/// Stops at the `TCF DLY2` landing z = 0o5212; the DLY2 leg is [`dly2`]
+/// composition.
+pub fn vardelay(a_in: u16, q_in: u16, c6: u16, io7: u16, delayex: u16) -> VardelayOut {
+    let q = wr15(a_in); // XCH Q: cell 2 := oc(A)
+    let a1 = sign_extend(q_in); // A := old Q (the DT)
+    let waitadr = wr15(a1); // TS WAITADR
+    // CA BBANK -> EXTEND ROR SUPERBNK: ragc `ror` is an OR, not an
+    // overwrite: n := s15(A) | (read_io(7) & 0o77777) -> se -> TS L.
+    let l = wr15(sign_extend((c6 | io7) & 0o77777));
+    let a4 = rd15(delayex); // CAF DELAYEX (ragc: plain CA of the word)
+    let waitexit = wr15(a4); // TS WAITEXIT
+    VardelayOut { q, waitadr, l, waitexit, a: a4, z: 0o5212, steps: 9 }
+}
+
+/// Result of [`fixdelay`]: INDEX/CAF/INCR legs then the VARDELAY tail.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct FixdelayOut {
+    pub vd: VardelayOut,
+    /// C(Q) entering VARDELAY (indexed CAF + INCR Q already applied).
+    pub q_after_incr: u16,
+    pub steps: u8,
+}
+
+/// `FIXDELAY` @fixed 0o5221 (WAITLIST.agc): `INDEX Q / CAF 0 / INCR Q`
+/// then falls into VARDELAY. ragc adds C(Q) into the CAF word before
+/// decode (`s15_idx`), so the operand becomes the raw Q cell value: A :=
+/// se(C(Q)). `INCR Q` increments Q before VARDELAY's `XCH Q`.
+/// `dt_cell` is the live word at the (old) Q address: the caller's
+/// embedded DT. Stops inside VARDELAY at z = 0o5212, 12 steps total.
+pub fn fixdelay(q_in: u16, dt_cell: u16, c6: u16, io7: u16, delayex: u16) -> FixdelayOut {
+    // INDEX Q (step 1); indexed CAF: A := se(C((0 + C(Q)) & 0o7777)).
+    let a_after_caf = rd15(dt_cell);
+    // INCR Q: ones-complement +1 of the 15-bit cell.
+    let q_after_incr = {
+        let mut r = q_in as u32 + 1;
+        if r & 0o100000 != 0 {
+            r = (r & 0o77777) + 1;
+        }
+        r as u16
+    };
+    let vd = vardelay(a_after_caf, q_after_incr, c6, io7, delayex);
+    FixdelayOut { vd, q_after_incr, steps: 12 }
+}
+
+/// Result of [`waitlist`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct WaitlistOut {
+    pub q: u16,
+    pub waitexit: u16,
+    pub waitadr: u16,
+    /// A after `DCA 0`: se(C(k)) with k = (1 + C(WAITEXIT)) & 0o7777.
+    pub dca_a: u16,
+    /// L after `DCA 0`: wr15(se(C(k + 1))).
+    pub dca_l: u16,
+    pub dly: Dly2Out,
+    /// Indexed 2CADR operand the DCA read (for harness pinning).
+    pub k: u16,
+    pub a_final: u16,
+    pub z: u16,
+    pub steps: u8,
+}
+
+/// `WAITLIST` @fixed 0o5203 (WAITLIST.agc) — the queue root:
+/// `INHINT / XCH Q / TS WAITEXIT / EXTEND / INDEX WAITEXIT / DCA 0 /
+/// TS WAITADR` then DLY2 (`CAF WAITBB / XCH BBANK / TCF WAIT2`). ragc
+/// INDEX adds C(WAITEXIT) into the DCA word (`s15_idx`, word 0o00001 + idx),
+/// so the pair read is k = (1 + C(WAITEXIT)) & 0o7777 (window-visible
+/// 2CADR word of the task). Stops at the TCF landing z = 0o3232, 10 steps.
+/// Full TIME6 -> JOBSTART live dispatch stays DEFER (multi-timer loop).
+#[allow(clippy::too_many_arguments)]
+pub fn waitlist(
+    a_in: u16,
+    q_in: u16,
+    waitexit_seed: u16,
+    cadr: u16,
+    cadr1: u16,
+    waitbb: u16,
+    c6: u16,
+) -> WaitlistOut {
+    let q = wr15(a_in); // XCH Q
+    let a1 = sign_extend(q_in); // A := old Q (2CADR address of task)
+    let waitexit = wr15(a1); // TS WAITEXIT
+    let _ = waitexit_seed; // INDEX reads the *stored* word: a1
+    let k = s15_idx(0o00001, wr15(a1)) & 0o7777;
+    let dca_a = rd15(cadr); // DCA k: hardware pair (k, k+1)
+    let dca_l = wr15(sign_extend(cadr1));
+    let waitadr = wr15(dca_a); // TS WAITADR
+    let dly = dly2(waitbb, c6);
+    WaitlistOut {
+        q,
+        waitexit,
+        waitadr,
+        dca_a,
+        dca_l,
+        dly,
+        k,
+        a_final: dly.a,
+        z: 0o3232,
+        steps: 10,
+    }
+}

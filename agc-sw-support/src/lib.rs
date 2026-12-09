@@ -10813,3 +10813,379 @@ pub fn drftsub2(two: u16, buf_seed: u16, gcomp_word: u16, compchk_word: u16) -> 
         buf, fold, a: a6, gcompsw: wr15(a6), gcompsw_set: true, q: 0o03515, z: 0o000131, steps: 9,
     }
 }
+
+// ---------------------------------------------------------------------------
+// sw-41 batch 12 (sweep43): TIMECHK, SLEEPIE, REPOSRPT, NOMORE, -XTRANS,
+// R297, NOTMUCH, LRSCK — landing-pin roots. Mid-root `TC Q` returns are
+// broken in ragc (`tc` never reloads the IR from REG_LR), so every leg
+// here lands on a pinned label head, parks in Q/Z, or stops *after* the
+// branch word that wrote PC (engine fact, asserted by vectors).
+// ---------------------------------------------------------------------------
+
+/// Output of [`timechk`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct TimechkOut {
+    pub a: u16,
+    pub l: u16,
+    /// TTEMP (0o1706) after the run.
+    pub t0: u16,
+    /// TTEMP+1 (0o1707) after the run.
+    pub t1: u16,
+    /// Q (only `TC Q` legs park it).
+    pub q: u16,
+    /// Final PC (landing cell, never executed).
+    pub z: u16,
+    pub steps: usize,
+}
+
+/// `TIMECHK` @b0o22 0o3075 (KALCMANU_STEERING.agc):
+/// `EXTEND / DCS TIME2 / DXCH TTEMP / EXTEND / DCA TM / DAS TTEMP /
+/// CCS TTEMP / TC Q / TCF +2 / TCF 2NDRETRN / CCS TTEMP+1 / TC Q /
+/// TCF MANUOFF / COMPLEMENT`.
+///
+/// `time2`/`time1` are the live ragc timer-window reads (cells 0o24 /
+/// 0o25 — frozen `timer2`/`timer1` packed words, seeded via
+/// `fetch_timers().set_timer1_packed`). `t0`/`t1` = live TTEMP pair
+/// (0o1706/0o1707), `tm0`/`tm1` = live TM pair (0o1732/0o1733).
+/// Cell layout: CCS1 @0o3103, TC Q @0o3104, TCF+2 @0o3105, TCF 2NDRETRN
+/// @0o3106, CCS2 @0o3107, TC Q @0o3110, TCF MANUOFF @0o3111.
+/// Legs (7 steps run before CCS1 branches): pos → `TC Q` parks Q :=
+/// 0o3105, Z := 2; neg → 2NDRETRN head 0o3117 (pinned); zero → TCF+2 →
+/// CCS2; -0 → skip-3 lands *on* CCS2 (octal adjacency, ragc pc := own+4).
+/// CCS2 legs: pos → `TC Q` Q := 0o3111, Z := 2; zero → MANUOFF head
+/// 0o3113 (pinned); neg → stop after CCS2, Z := 0o3112 (COM word cell,
+/// execution would continue there); -0 → stop, Z := 0o3113.
+#[must_use]
+pub fn timechk(time2: u16, time1: u16, t0: u16, t1: u16, tm0: u16, tm1: u16) -> TimechkOut {
+    let (mut a, mut l) = dcs_pair(time2, time1);
+    let (mut t0, mut t1) = (t0, t1);
+    (a, l, t0, t1) = dxch_pair(a, l, t0, t1);
+    a = rd15(tm0);
+    l = wr15(rd15(tm1)); // DCA TM pair overwrites the DXCH L
+    (a, l, t0, t1) = das_pair(a, l, t0, t1);
+    let (a1, arm1) = ccs_cell(t0);
+    a = a1;
+    match arm1 {
+        0 => TimechkOut { a, l, t0, t1, q: 0o3105, z: 2, steps: 8 },
+        2 => TimechkOut { a, l, t0, t1, q: 0, z: 0o3117, steps: 8 },
+        _ => {
+            // zero: TCF+2 executed (step 8) then CCS2 (step 9).
+            // -0: CCS2 word executed directly as step 8.
+            let (a2, arm2) = ccs_cell(t1);
+            a = a2;
+            let steps_ccs2 = if arm1 == 3 { 8 } else { 9 };
+            match arm2 {
+                0 => TimechkOut { a, l, t0, t1, q: 0o3111, z: 2, steps: steps_ccs2 + 1 },
+                1 => TimechkOut { a, l, t0, t1, q: 0, z: 0o3113, steps: steps_ccs2 + 1 },
+                2 => TimechkOut { a, l, t0, t1, q: 0, z: 0o3112, steps: steps_ccs2 },
+                _ => TimechkOut { a, l, t0, t1, q: 0, z: 0o3113, steps: steps_ccs2 },
+            }
+        }
+    }
+}
+
+/// Output of [`sleepie`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct SleepieOut {
+    pub a: u16,
+    /// LENGTHOT window slot (0o1412) after the `TS`.
+    pub lengthot: u16,
+    pub q: u16,
+    pub z: u16,
+    pub steps: usize,
+}
+
+/// `SLEEPIE` @b0o37 0o3034 (IMU_PERFORMANCE_TESTS_4.agc):
+/// `TS LENGTHOT / CCS TORQNDX / TC EARTHR* / TC ENDOFJOB`.
+///
+/// `lengthot`/`torqndx` are the live EBANK-0 window-slot cells 0o1412 /
+/// 0o1440 (word k-fields, 11-bit). The `TS` clamp (armable from a raw
+/// seed) skips `CCS TORQNDX` and drops into `TC EARTHR*` (2 steps, Q :=
+/// 0o3037, Z := 0o2447 pinned head). CCS arms (own 0o3035, pc := 0o3036):
+/// pos → EARTHR* (3 steps); zero → skip-1 lands on `TC ENDOFJOB` which
+/// runs: Z := 0o5155 pinned exec head, Q := 0o3040; neg/-0 → stop after
+/// CCS at 0o3040 / 0o3041 (next-section word cells).
+#[must_use]
+pub fn sleepie(a_seed: u16, torqndx: u16) -> SleepieOut {
+    let (a, store, skip) = ts_cell(a_seed);
+    if skip {
+        return SleepieOut { a, lengthot: store, q: 0o3037, z: 0o2447, steps: 2 };
+    }
+    let (a, arm) = ccs_cell(torqndx);
+    match arm {
+        0 => SleepieOut { a, lengthot: store, q: 0o3037, z: 0o2447, steps: 3 },
+        1 => SleepieOut { a, lengthot: store, q: 0o3040, z: 0o5155, steps: 3 },
+        2 => SleepieOut { a, lengthot: store, q: 0, z: 0o3040, steps: 2 },
+        _ => SleepieOut { a, lengthot: store, q: 0, z: 0o3041, steps: 2 },
+    }
+}
+
+/// Output of [`reposrpt`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct ReposrptOut {
+    pub a: u16,
+    /// RADMODES (0o110) after the `TS`.
+    pub radmodes: u16,
+    /// Channel 12 (io cell) after the `WAND` legs (0 on legs that skip it).
+    pub chan12: u16,
+    pub q: u16,
+    pub z: u16,
+    pub steps: usize,
+}
+
+/// `REPOSRPT` @b0o25 0o2155 (P20-P25.agc):
+/// `CS REPOSBIT / MASK RADMODES / TS RADMODES / MASK DESIGBIT / CCS A /
+/// TCF BEGDES / CS BIT2 / EXTEND / WAND CHAN12 / TCF TASKOVER`.
+///
+/// `mask_mem` output is always sign-extended ⇒ the `TS RADMODES` clamp
+/// can never arm (documented). CCS-A arms (own 0o2161, pc := 0o2162):
+/// pos → pinned BEGDES 0o2604 (6 steps); zero → `CS BIT2 / EXTEND /
+/// WAND` full leg → pinned TASKOVER 0o5261 (9 steps); neg → skip-2 lands
+/// on the EXTEND word, `WAND`-ing the *complemented* CCS result (8
+/// steps); -0 → skip-3 lands on the `WAND` word with the EXTEND latch
+/// clear, which ragc decodes as `TC 0o3012` — quirk leg: Z := 0o3012,
+/// Q parks at 0o2166, 6 steps.
+#[must_use]
+pub fn reposrpt(radmodes: u16, reposbit: u16, desigbit: u16, bit2: u16, chan12_in: u16) -> ReposrptOut {
+    let a = mask_mem(cs_cell(reposbit), radmodes);
+    let (a, rad_store, _no_clamp) = ts_cell(a);
+    let a = mask_mem(a, desigbit);
+    let (a, arm) = ccs4(a);
+    match arm {
+        0 => ReposrptOut { a, radmodes: rad_store, chan12: chan12_in, q: 0, z: 0o2604, steps: 6 },
+        // engine-probed WAND (ch != 2): `write_s15(REG_A)` leaves A's raw
+        // bits untouched, and the channel gets `(A & 0x7FFF) & (io & 0x7FFF)`.
+        1 => {
+            // `CS BIT2` re-loads A (over the CCS zero write), then WAND.
+            let a2 = cs_cell(bit2);
+            ReposrptOut { a: a2, radmodes: rad_store, chan12: (a2 & 0x7FFF) & (chan12_in & 0x7FFF), q: 0, z: 0o5261, steps: 9 }
+        }
+        2 => ReposrptOut { a, radmodes: rad_store, chan12: (a & 0x7FFF) & (chan12_in & 0x7FFF), q: 0, z: 0o5261, steps: 8 },
+        _ => ReposrptOut { a, radmodes: rad_store, chan12: chan12_in, q: 0o2166, z: 0o3012, steps: 6 },
+    }
+}
+
+/// Output of [`nomore`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct NomoreOut {
+    pub a: u16,
+    pub q: u16,
+    pub z: u16,
+    pub steps: usize,
+}
+
+/// `NOMORE` @b0o25 0o3206 (P20-P25.agc):
+/// `CA FLGWRD11 / MASK LRBYBIT / EXTEND / BZF BADRAD / CS FLAGWRD3 /
+/// MASK R04FLBIT / EXTEND / BZF BADRAD / TC ALARM / OCT 521`.
+///
+/// Legs: first BZF taken → pinned BADRAD 0o3220 (4 steps, EXTEND latch
+/// cleared by the taken branch); second taken → BADRAD (8 steps); fall
+/// through to `TC ALARM` → pinned executive 0o5567, Q := 0o3217 (the
+/// `OCT 521` data cell is jumped over), 9 steps.
+#[must_use]
+pub fn nomore(flgwrd11: u16, flagwrd3: u16, lrbybit: u16, r04flbit: u16) -> NomoreOut {
+    let a = mask_mem(ca_cell(flgwrd11), lrbybit);
+    if bzf_raw(a) {
+        return NomoreOut { a, q: 0, z: 0o3220, steps: 4 };
+    }
+    let a = mask_mem(cs_cell(flagwrd3), r04flbit);
+    if bzf_raw(a) {
+        return NomoreOut { a, q: 0, z: 0o3220, steps: 8 };
+    }
+    NomoreOut { a, q: 0o3217, z: 0o5567, steps: 9 }
+}
+
+/// Output of [`negxtrans`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct NegxtransOut {
+    pub a: u16,
+    /// ROTINDEX window slot (0o1743) after the root.
+    pub rotindex: u16,
+    /// SENSETYP window slot (0o1500) after the root.
+    pub sensetyp: u16,
+    pub z: u16,
+    pub steps: usize,
+}
+
+/// `-XTRANS` @b0o17 0o2201 (Q,R-AXES_RCS_AUTOPILOT.agc):
+/// `AD FOUR / TS ROTINDEX / AD NEG3 / TS SENSETYP / CA DAPBOOLS /
+/// MASK ACC4OR2X / CCS A / TCF TRANS4 / CA DAPBOOLS / MASK AORBTRAN /
+/// CCS A / CA ONE / AD TWO` + fall into the pinned head cell 0o2216.
+///
+/// ROTINDEX/SENSETYP are era cells reached through their EBANK-0 window
+/// slots 0o1743/0o1500 (11-bit word k-fields; "word truth wins"). Both
+/// `TS` clamps are armable from a raw seed; an armed clamp skips only
+/// the next word (`AD NEG3` resp. `CA DAPBOOLS`) — the MASK still runs
+/// on the stale A. CCS1 (own 0o2207, pc := 0o2210): pos → TCF TRANS4
+/// 0o2352; zero → `CA DAPBOOLS` re-read; neg → skip-2 onto `MASK
+/// AORBTRAN` with the complemented A; -0 → skip-3 onto the second CCS
+/// with A := 0. CCS2 (own 0o2213, pc := 0o2214): pos → `CA ONE / AD
+/// TWO` → Z := 0o2216; zero → `AD TWO` only → Z := 0o2216; neg → stop,
+/// Z := 0o2216; -0 → stop, Z := 0o2217.
+#[must_use]
+#[allow(clippy::too_many_arguments)]
+pub fn negxtrans(
+    a_seed: u16,
+    four: u16,
+    neg3: u16,
+    dapbools: u16,
+    acc4or2x: u16,
+    aorbtran: u16,
+    one: u16,
+    two: u16,
+) -> NegxtransOut {
+    let (a1, rotindex, clamp1) = ts_cell(s16a(a_seed, rd15(four)));
+    let mut steps = 2usize; // AD FOUR, TS ROTINDEX
+    let a2 = if clamp1 { a1 } else { steps += 1; s16a(a1, rd15(neg3)) };
+    let (a3, sensetyp, clamp2) = ts_cell(a2);
+    steps += 1; // TS SENSETYP
+    let a4 = if clamp2 { a3 } else { steps += 1; rd15(dapbools) };
+    let a5 = mask_mem(a4, acc4or2x);
+    steps += 2; // MASK, CCS A
+    let (a6, arm1) = ccs4(a5);
+    if arm1 == 0 {
+        return NegxtransOut { a: a6, rotindex, sensetyp, z: 0o2352, steps: steps + 1 };
+    }
+    // zero re-runs CA+MASK; neg masks the complemented A; -0 lands on the
+    // second CCS with A := 0 (its decrement/zero write is the CCS step).
+    let (a7, arm2) = match arm1 {
+        1 => { steps += 3; ccs4(mask_mem(rd15(dapbools), aorbtran)) }
+        2 => { steps += 2; ccs4(mask_mem(a6, aorbtran)) }
+        _ => { steps += 1; ccs4(0) }
+    };
+    match arm2 {
+        0 => NegxtransOut { a: s16a(s16a(a7, rd15(one)), rd15(two)), rotindex, sensetyp, z: 0o2216, steps: steps + 2 },
+        1 => NegxtransOut { a: s16a(a7, rd15(two)), rotindex, sensetyp, z: 0o2216, steps: steps + 1 },
+        2 => NegxtransOut { a: a7, rotindex, sensetyp, z: 0o2216, steps },
+        _ => NegxtransOut { a: a7, rotindex, sensetyp, z: 0o2217, steps },
+    }
+}
+
+/// Output of [`r297`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct R297Out {
+    pub a: u16,
+    pub z: u16,
+    pub steps: usize,
+}
+
+/// `R297` @b0o33 0o2552 (P20-P25.agc): three-stage CCS-A ladder over
+/// `FLAGWRD3 & NR29&RDR`, `RADMODES & OCT10002`, `RADMODES & PRIO22`
+/// PRIO22 = live cell 0o7713, OCT10002 = live window cell 0o2250
+/// (12-bit MASK kaddr, engine-probed).
+///
+/// CCS own cells 0o2554 / 0o2560 / 0o2564 (pc := own+1 during each).
+/// Landing set: pinned heads R29NODES 0o2567, NOR29NOW 0o2573, R29
+/// 0o2045; the third-stage neg/-0 arms *stop on* the branch step with
+/// Z := 0o2567 / 0o2570 (0o2567 is the pinned R29NODES head cell — the
+/// engine loads its word as IR and halts there; engine fact). Second
+/// stage neg masks the complemented A; -0 lands on the third CCS with
+/// A := 0. With the LUMINARY131 constants (OCT10002 = 0o10002 bits 1+12,
+/// PRIO22 = 0o22000 bits 9+13) any word surviving stage 2's mask also
+/// survives stage 3's, so the third CCS never takes its positive arm and
+/// NOR29NOW 0o2573 is unreachable at runtime (the leg is implemented,
+/// just not vectorable); stage-3 zero ⇒ R29 0o2045, neg/-0 stop legs
+/// ride the pinned R29NODES cell / one word past it.
+#[must_use]
+pub fn r297(flagwrd3: u16, radmodes: u16, nr29rdr: u16, oct10002: u16, prio22: u16) -> R297Out {
+    let (a1, arm1) = ccs4(mask_mem(ca_cell(flagwrd3), nr29rdr));
+    if arm1 == 0 {
+        return R297Out { a: a1, z: 0o2567, steps: 4 }; // TCF R29NODES
+    }
+    let (a2, arm2, mut steps) = match arm1 {
+        1 => { let (av, sk) = ccs4(mask_mem(ca_cell(radmodes), oct10002)); (av, sk, 6usize) }
+        2 => { let (av, sk) = ccs4(mask_mem(a1, oct10002)); (av, sk, 5usize) }
+        _ => (0, ccs4(0).1, 4usize),
+    };
+    if arm2 == 0 {
+        return R297Out { a: a2, z: 0o2567, steps: steps + 1 };
+    }
+    let (a3, arm3) = match arm2 {
+        1 => { steps += 3; ccs4(mask_mem(ca_cell(radmodes), prio22)) }
+        2 => { steps += 2; ccs4(mask_mem(a2, prio22)) }
+        _ => { steps += 1; ccs4(0) }
+    };
+    match arm3 {
+        0 => R297Out { a: a3, z: 0o2573, steps: steps + 1 }, // TCF NOR29NOW
+        1 => R297Out { a: a3, z: 0o2045, steps: steps + 1 }, // TCF R29 (NOR29NOW skipped)
+        2 => R297Out { a: a3, z: 0o2567, steps },            // stop on R29NODES head cell
+        _ => R297Out { a: a3, z: 0o2570, steps },            // stop past it
+    }
+}
+
+/// Output of [`notmuch`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct NotmuchOut {
+    pub a: u16,
+    /// L cell after the `TS L`.
+    pub l: u16,
+    /// 1/ACOSTT (0o127) after the root.
+    pub acostt: u16,
+    /// 1/ACOSTT+1 (0o130) after the root.
+    pub acostt1: u16,
+    pub z: u16,
+    pub steps: usize,
+}
+
+/// `NOTMUCH` @b0o20 0o3436 (AOSTASK_AND_AOSJOB.agc):
+/// `TS L / CA 1/.03 / TS 1/ACOSTT / TS 1/ACOSTT+1 / CCS FLATEMP /
+/// TCF SKIPDB2 / CA .023R/S2 / AD L / EXTEND / BZMF NOAOS`.
+///
+/// The `TS L` clamp is armable from a raw seed (skips `CA 1/.03`; the
+/// clamped ±1 shapes never re-arm). CCS-FLATEMP arms (own 0o3442, pc :=
+/// 0o3443): pos → `TCF SKIPDB2` pinned 0o3462; zero → CA `.023R/S2`
+/// runs; neg → skip-2 onto `AD L` with the complemented A (CA skipped);
+/// -0 → skip-3 onto the EXTEND word with A := 0 (`AD L` skipped ⇒
+/// BZMF always taken). BZMF taken → pinned NOAOS 0o3457; not taken →
+/// fall onto the pinned next-head cell 0o3450 (no extra step).
+#[must_use]
+pub fn notmuch(a_seed: u16, flatemp: u16, one_over_03: u16, o023: u16) -> NotmuchOut {
+    let (a1, l_store, clamp) = ts_cell(a_seed);
+    let mut steps = 1usize;
+    let (a2, acostt, _) = if clamp {
+        ts_cell(a1)
+    } else {
+        steps += 1; // CA 1/.03
+        ts_cell(rd15(one_over_03))
+    };
+    steps += 1; // TS 1/ACOSTT
+    let (_a3, acostt1, _) = ts_cell(a2);
+    steps += 1; // TS 1/ACOSTT+1
+    let (a4, arm) = ccs_cell(flatemp);
+    steps += 1; // CCS FLATEMP
+    if arm == 0 {
+        return NotmuchOut { a: a4, l: l_store, acostt, acostt1, z: 0o3462, steps: steps + 1 };
+    }
+    let (a5, adv) = match arm {
+        1 => (s16a(rd15(o023), rd15(l_store)), 2), // CA + AD L
+        2 => (s16a(a4, rd15(l_store)), 1),          // AD L only
+        _ => (0, 0),                                // EXTEND only, A := 0
+    };
+    steps += adv + 2; // EXTEND, BZMF
+    let z = if bzmf_raw(a5) { 0o3457 } else { 0o3450 };
+    NotmuchOut { a: a5, l: l_store, acostt, acostt1, z, steps }
+}
+
+/// Output of [`lrsck`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct LrsckOut {
+    pub a: u16,
+    pub l: u16,
+    pub z: u16,
+    pub steps: usize,
+}
+
+/// `LRSCK` @b0o25 0o3420 (P20-P25.agc):
+/// `EXTEND / DCA ITEMP3 / DDOUBL / DDOUBL / TCF DASAMPL`.
+///
+/// `DCA ITEMP3` reads the live pair (0o63, 0o64) = (`itemp0`, `itemp1`).
+/// Two `DDOUBL` register-pair doubles, land on pinned DASAMPL 0o3345.
+/// 5 steps, cells untouched.
+#[must_use]
+pub fn lrsck(itemp0: u16, itemp1: u16) -> LrsckOut {
+    let a = rd15(itemp0);
+    let l = wr15(rd15(itemp1));
+    let (a, l) = das_doubl(a, l);
+    let (a, l) = das_doubl(a, l);
+    LrsckOut { a, l, z: 0o3345, steps: 5 }
+}

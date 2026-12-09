@@ -7978,3 +7978,179 @@ pub fn negfnct1(three_pool: u16) -> (u16, u16, u16) {
     let a3 = (rd15(stored) ^ 0xFFFF) - 1; // CCS negative arm
     (a3, stored, 0o03243)
 }
+
+// ===========================================================================
+// sw-31 REAL-LOGIC tier batch 2: seven more self-contained size-4..8 roots,
+// all in bank 0o21 (SPS_BACK-UP_RCS_CONTROL / TRIM_GIMBAL_CONTROL_SYSTEM /
+// LANDING_ANALOG_DISPLAYS), siblings of the sw-30 batch: EXT BZMF arms, the
+// ragc `ccs` cell/A scanner (four skip bands straight from instr/cf.rs),
+// the ONE-SHOT nature of the INDEX fold (idx_val clears at the next
+// fetch — probe-proven, so only the word right after INDEX folds), and
+// deterministic straight-line
+// fall-through tails into the ported ZAPTJ. Landings are raw TC/TCF/BZMF
+// operand fields at ledger-verified cells (NEGVMAXY ported sw-30, POSVMAXY
+// ported here, DONEYET 0o3426, ZEROLSTY 0o3023/0o3026, SETCTR 0o3672,
+// ZAPTJ 0o3676, TC Q -> 0o0002, PLUSFIRE+3 0o3725).
+// ===========================================================================
+
+/// `POSVMAXY` @b21:0o2702 (LANDING_ANALOG_DISPLAYS): `INDEX ITEMP5 / CS
+/// LATVMETR / AD MAXVBITS / INDEX ITEMP5 / XCH RUPTREG3 / CAF ONE /
+/// TCF ZEROLSTY+3`. NEGVMAXY's positive twin: load ~se(C(0o1676+i)), add
+/// the live windowed-ROM word at FIXED cell 0o2005 (no INDEX precedes the
+/// AD), swap through cell (0o72+i)&0o1777, then the pool CAF ONE (cell
+/// 0o4753 LIVE) overwrites A. Returns (final A, stored RUPTREG3 word, Z).
+#[must_use]
+pub fn posvmaxy(latvmetr: u16, maxvbits: u16, ruptreg: u16, one_pool: u16) -> (u16, u16, u16) {
+    let a1 = cs_cell(latvmetr);
+    let a2 = ad_cell(a1, maxvbits);
+    let (a3, stored) = xch_cell(a2, ruptreg);
+    let _ = a3; // loaded, then overwritten by the CAF
+    (ca_cell(one_pool), stored, 0o03026)
+}
+
+/// `LASTNEGY` @b21:0o2711 (LANDING_ANALOG_DISPLAYS): `INDEX ITEMP5 / CA
+/// LATVEL / EXTEND / BZMF NEGVMAXY / CA MAXVBITS / TCF ZEROLSTY`. EXT BZMF
+/// taken (A raw 0 or 0xFFFF after the folded CA): Z := 0o2717, the ported
+/// NEGVMAXY label cell, A unchanged, no park. Fall-through loads the live
+/// windowed-ROM word at fixed cell 0o2005: Z := 0o3023.
+/// Returns (A, Z, steps).
+#[must_use]
+pub fn lastnegy(latvel: u16, maxvbits: u16) -> (u16, u16, u8) {
+    let a = ca_cell(latvel);
+    if !(a > 0 && a < 0o100000) {
+        return (a, 0o02717, 4);
+    }
+    (ca_cell(maxvbits), 0o03023, 6)
+}
+
+/// `LASTPOSY` @b21:0o2673 (LANDING_ANALOG_DISPLAYS): `INDEX ITEMP5 / CA
+/// LATVEL / EXTEND / BZMF +2 / TCF POSVMAXY / CS MAXVBITS / TCF ZEROLSTY`.
+/// The BZMF `+2` operand is the root's OWN `CS MAXVBITS` word at 0o2700:
+/// taken, Z lands there and the tail runs IN-ROOT — A := ~se(word@0o2005),
+/// Z := 0o3023 after two more steps. Fall-through: Z := 0o2702 (POSVMAXY,
+/// ported in this batch), A = the loaded se(LATVEL+i). Returns (A, Z, steps).
+#[must_use]
+pub fn lastposy(latvel: u16, maxvbits: u16) -> (u16, u16, u8) {
+    let a = ca_cell(latvel);
+    if !(a > 0 && a < 0o100000) {
+        // BZMF leg lands on word 0o2700 (asserted mid-run harness-side),
+        // then the CS/TCF tail: A := ~se(MAXVBITS), Z := 0o3023.
+        return (cs_cell(maxvbits), 0o03023, 6);
+    }
+    (a, 0o02702, 5)
+}
+
+/// `TGOFFNOW` @b21:0o3412 (TRIM_GIMBAL_CONTROL_SYSTEM): `CAF ZERO / INDEX
+/// QRNDXER / TS NEGUQ / TCF DONEYET`. The pool CAF reads cell 0o4755 LIVE;
+/// the TS folds `(0o1501 + C(0o066)) & 0o1777` (ragc 11-bit kaddr_ram). The
+/// clamp is structurally UNARMABLE: the pool ZERO word is 0, so A = se(0)
+/// = 0 and `a & 0xC000 == 0` — no skip arm, no vector. Returns (A, stored
+/// NEGUQ word, Z).
+#[must_use]
+pub fn tgoffnow(zero_pool: u16) -> (u16, u16, u16) {
+    let a = ca_cell(zero_pool);
+    let (a2, stored, _skip) = ts_cell(a); // skip structurally unreachable
+    (a2, stored, 0o03426)
+}
+
+/// `NEGFIRE` @b21:0o3716 (SPS_BACK-UP_RCS_CONTROL): `CS ONE / TS OLDSENSE /
+/// CA EDOT / TCF +4`. CS ONE is the pool cell 0o4753 LIVE; the TS stores
+/// ~se(C(0o4753)) into OLDSENSE = DAPTREG1 (cell 0o1744, ragc 11-bit port)
+/// — structurally UNARMABLE clamp (CS-fed A keeps bit15==bit14). The CA
+/// loads EDOT (cell 0o1427, harness seeds); TCF lands Z := 0o3725 (the raw
+/// `+4` operand, mid-PLUSFIRE — never executed). Returns (OLDSENSE store,
+/// final A, Z).
+#[must_use]
+pub fn negfire(one_pool: u16, edot: u16) -> (u16, u16, u16) {
+    let a1 = cs_cell(one_pool);
+    let (_a2, stored, _skip) = ts_cell(a1);
+    (stored, ca_cell(edot), 0o03725)
+}
+
+/// Output of [`ctrcheck`] / the arms of the ragc `ccs` scanner.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct CcsLeg {
+    /// Accumulator after the CCS arm (ragc stores per band, cf.rs).
+    pub a: u16,
+    /// Landed Z (raw TC/TCF operand field after the skip).
+    pub z: u16,
+    /// Q park (`Some` only on a `TC Q` arm).
+    pub park: Option<u16>,
+    /// Executed instruction count (INDEX included).
+    pub steps: u8,
+}
+
+/// `CTRCHECK` @b21:0o3705 (SPS_BACK-UP_RCS_CONTROL): `INDEX AXISCTR / CCS
+/// UJETCTR / TCF +2 / TC Q / TCF ZAPTJ / TC Q / OCT 00004`. The INDEX
+/// folds `C(0o1505)` into the CCS inst_data BEFORE the kaddr mask: scanned
+/// cell = (0o1767+i)&0o1777. ragc `ccs` bands on `se(C(k))` (cf.rs):
+/// `1..=0o77777` A := a-1 no skip -> `TCF +2` lands 0o3711, which IS the
+/// `TCF ZAPTJ` word and runs: Z := 0o3676, 4 steps; `0` -> TC Q@0o3710:
+/// Z := 2, park 0o3711, 3 steps; `0o100000..=0o177776` A := (a^0xFFFF)-1
+/// -> own+3 = `TCF ZAPTJ`: Z := 0o3676, 3 steps; `0o177777` (-0) ->
+/// own+4 = the SECOND `TC Q`@0o3712: Z := 2, park 0o3713, 3 steps. The
+/// trailing `OCT 00004` data word is never fetched. Takes the LIVE stored
+/// word of the folded cell.
+#[must_use]
+pub fn ctrcheck(cell_seed: u16) -> CcsLeg {
+    match rd15(cell_seed) {
+        0 => CcsLeg { a: 0, z: 0o000002, park: Some(0o03711), steps: 3 },
+        0o177777 => CcsLeg { a: 0, z: 0o000002, park: Some(0o03713), steps: 3 },
+        a @ 0o000001..=0o077777 => CcsLeg { a: a - 1, z: 0o03676, park: None, steps: 4 },
+        a => CcsLeg { a: (a ^ 0xFFFF) - 1, z: 0o03676, park: None, steps: 3 },
+    }
+}
+
+/// Output of [`negcheck`]: the CCS leg plus the deterministic SETCTR/ZAPTJ
+/// tail stores taken by the -0 arm (`Some` only there).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct NegcheckOut {
+    /// CCS-leg state (a / z / park / steps at the leg's landing).
+    pub leg: CcsLeg,
+    /// UJETCTR store through cell (0o1767+i)&0o1777 (-0 arm only).
+    pub ujetctr: Option<u16>,
+    /// TJU store through cell (0o1525+i)&0o1777 (-0 arm only).
+    pub tju: Option<u16>,
+}
+
+/// `NEGCHECK` @b21:0o3664 (SPS_BACK-UP_RCS_CONTROL): `INDEX AXISCTR / CS
+/// TJU / CCS A / TC Q / TCF +2 / TCF +1` + the -0 arm falls THROUGH into
+/// `SETCTR` @0o3672 `INDEX / CA UTIME / INDEX / TS UJETCTR` and the ported
+/// `ZAPTJ` @0o3676 `CAF ZERO / INDEX / TS TJU / TC Q`. ragc quirks
+/// mirrored: the INDEX fold is ONE-SHOT (idx_val clears at the following
+/// fetch), so only the CS word folds — it reads cell (0o1525+i)&0o7777
+/// (12-bit) — and `CCS A` scans the RAW A. Bands (cf.rs): positive ->
+/// A := s-1 then `TC Q` (Z := 2, park
+/// 0o3670); zero -> own+2 `TCF +2` -> Z := 0o3672; negative -> A :=
+/// (s^0xFFFF)-1, own+3 `TCF +1` -> Z := 0o3672; -0 -> own+4 = SETCTR runs
+/// the straight-line 8-word tail (clamps structurally unarmable: A = se
+/// of the UTIME ROM word 0o12 and of pool ZERO 0) ending `TC Q`@0o3701:
+/// Z := 2, park 0o3702, 11 steps total.
+#[must_use]
+pub fn negcheck(tju: u16, utime: u16, zero_pool: u16) -> NegcheckOut {
+    // The INDEX fold is ONE-SHOT: `idx_val` clears when the following word
+    // is fetched (probe-proven), so by the `CCS A` fetch kaddr_ram = 0 —
+    // it always scans the RAW A left by the folded `CS TJU`.
+    let scanned = cs_cell(tju);
+    let leg = match scanned {
+        0 => CcsLeg { a: 0, z: 0o03672, park: None, steps: 4 },
+        0o177777 => CcsLeg { a: 0, z: 0o000002, park: Some(0o03702), steps: 11 },
+        a @ 0o000001..=0o077777 => CcsLeg { a: a - 1, z: 0o000002, park: Some(0o03670), steps: 4 },
+        a => CcsLeg { a: (a ^ 0xFFFF) - 1, z: 0o03672, park: None, steps: 4 },
+    };
+    if scanned == 0o177777 {
+        // SETCTR: CA UTIME (folded cell 0o3714+i, harness feeds live word),
+        // TS UJETCTR; ZAPTJ: CAF ZERO (pool live), TS TJU, TC Q. The final
+        // A is the CAF ZERO load, not the CCS-arm 0.
+        let (_, uj_store, _s1) = ts_cell(ca_cell(utime));
+        let a_fin = ca_cell(zero_pool);
+        let (_, tju_store, _s2) = ts_cell(a_fin);
+        NegcheckOut {
+            leg: CcsLeg { a: a_fin, ..leg },
+            ujetctr: Some(uj_store),
+            tju: Some(tju_store),
+        }
+    } else {
+        NegcheckOut { leg, ujetctr: None, tju: None }
+    }
+}

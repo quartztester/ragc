@@ -5152,3 +5152,199 @@ pub fn makeaccs(four_word: u16) -> MakeaccsOut {
         steps: 2,
     }
 }
+
+
+// ===========================================================================
+// sw-13 sweep-2 batch (branch sw-13-sweep2): twelve smallest self-contained
+// unported roots across INTERPRETER / WAITLIST / PINBALL / DISPLAY modules.
+// ===========================================================================
+
+/// Result of [`setovf2`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Setovf2Out {
+    /// C(OVFIND) after the TS (15-bit store port).
+    pub ovfind: u16,
+    /// A after the routine (unchanged unless a TS-overflow arm clamps).
+    pub a: u16,
+}
+
+/// `SETOVF2` @bank 3 window 0o3155 (INTERPRETER.agc): `TS OVFIND / TC Q`.
+/// Sets the overflow indicator cell non-zero (the caller arrives with the
+/// overflow sign pattern in A). ragc `ts` overflow arms clamp A and skip
+/// `TC Q` — vectors stay in the non-overflow bands ([`ts15`] models the
+/// store port). 2 steps, stops at `Z == 2` (ragc `tc(Q)` lands PC on
+/// operand 2).
+#[must_use]
+pub fn setovf2(a_in: u16) -> Setovf2Out {
+    Setovf2Out { ovfind: ts15(a_in), a: a_in }
+}
+
+/// Result of [`argzero2`] / [`fixroot`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct TsPairOut {
+    /// C(MPAC) after the routine.
+    pub mpac: u16,
+    /// C(MPAC + 1) after the routine.
+    pub mpac_1: u16,
+    /// A after the routine (TS leaves it, absent an overflow clamp).
+    pub a: u16,
+}
+
+/// `ARGZERO2` @bank 3 window 0o3305 (INTERPRETER.agc): `TS MPAC /
+/// TS MPAC +1 / TC L`. Sets the double precision accumulator to A (zero
+/// in normal use) and RETURNS VIA THE L REGISTER: ragc `tc` lands PC on the
+/// *operand* 1 and parks the return pc in Q ([`REG_LR` quirk, sw-3]), then
+/// re-reads the L cell as the next instruction — the harness seeds L with
+/// the word `TC Q` so execution stops two steps later with `Z == 2`,
+/// `Q == 0o00002`, L untouched. 4 steps.
+#[must_use]
+pub fn argzero2(a_in: u16) -> TsPairOut {
+    let v = ts15(a_in);
+    TsPairOut { mpac: v, mpac_1: v, a: a_in }
+}
+
+/// `FIXROOT` @bank 0 window 0o3453 (INTERPRETER.agc sqrt tail): `TS MPAC /
+/// TS MPAC +1`, then falls into `TCQBNK00` (`TC Q`) at 0o3455. Same store
+/// ports as [`argzero2`], ordinary Q-return: `Q == 0o3456`, 3 steps.
+#[must_use]
+pub fn fixroot(a_in: u16) -> TsPairOut {
+    argzero2(a_in)
+}
+
+/// `TCQBNK00` @bank 0 window 0o3455 (INTERPRETER.agc): the bare `TC Q`
+/// landing word FIXROOT falls through into. ragc: `Z := 2`, `Q := 0o3456`
+/// (executing pc cell), A/L unchanged. 1 step.
+#[must_use]
+pub fn tcqbnk00(a_in: u16) -> u16 {
+    a_in
+}
+
+/// Result of [`svct3`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Svct3Out {
+    /// A after the ragc `ccs` perturbation (+ -> A-1, +0/-0 -> 0,
+    /// - -> ^A-1, all on the read_s16 image of the cell).
+    pub a: u16,
+    /// PC (Z cell) once the leg's own jumps have run: 0o5261 TASKOVER for
+    /// the + / +0 arms (existing [`taskover`] port takes over there),
+    /// 0o5244 = the `TCF +1` landing (CKIMUSE head) for the - arm; for the
+    /// -0 arm CCS itself lands one word short, Z = 0o5244 directly with
+    /// the CKIMUSE `CCS IMUCADR` word pre-loaded as IR (not executed).
+    pub z: u16,
+    /// Executed steps to that observation point (1 for -0, else 2).
+    pub steps: u8,
+}
+
+/// `SVCT3` @fixed 0o5240 (WAITLIST.agc): `CCS FLAGWRD2 / TCF TASKOVER /
+/// TCF TASKOVER / TCF +1` (words 0o10076 0o15261 0o15261 0o15244). The
+/// drift-flag sign dispatch, riding ragc's `ccs` jump-table arms
+/// (+ -> own+1, +0 -> own+2, - -> own+3, -0 -> own+4 of the CCS word).
+#[must_use]
+pub fn svct3(flagwrd2_word: u16) -> Svct3Out {
+    let a = rd15(flagwrd2_word);
+    match a {
+        0o000000 => Svct3Out { a: 0, z: 0o5261, steps: 2 },
+        0o000001..=0o077777 => Svct3Out { a: a - 1, z: 0o5261, steps: 2 },
+        0o100000..=0o177776 => Svct3Out { a: (!a) - 1, z: 0o5244, steps: 2 },
+        _ => Svct3Out { a: 0, z: 0o5244, steps: 1 },
+    }
+}
+
+/// `RELINTQ` @bank 0o10 window 0o3232 (DISPLAY_INTERFACE_ROUTINES.agc):
+/// `RELINT / TC Q`. ragc `relint` flips only the (cell-invisible) global
+/// interrupt-enable; the observable differential is the pass-through of
+/// A/Q plus the 2-step count, `Z == 2`, `Q == 0o3233`.
+#[must_use]
+pub fn relintq(a_in: u16) -> u16 {
+    a_in
+}
+
+/// Result of [`setnadd`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct SetnaddOut {
+    pub ebank: u16,
+    pub nounadd: u16,
+    pub a: u16,
+}
+
+/// `SETNADD` @fixed 0o4311 (PINBALL_GAME__BUTTONS_AND_LIGHTS.agc):
+/// `CA NOUNCADR / TCF SETNCADR +1` — loads the live NOUNCADR cell into A
+/// (ragc CA = `se(word)`, the 0o4000 operand bit is part of the k value,
+/// never an F flag) then enters SETNCADR one word in: the [`setebank`]
+/// tail (`TS EBANK / MASK LOW8 / AD OCT1400 / TS NOUNADD / TC Q`). The
+/// TS-overflow clamp skips `MASK` exactly as in [`setebank`].
+#[must_use]
+pub fn setnadd(nouncadr_word: u16, low8_cell: u16, oct1400_cell: u16) -> SetnaddOut {
+    let a_in = ca_cell(nouncadr_word);
+    let ebank = ts_eb(a_in);
+    let a1 = match ts_ovf(a_in) {
+        Some(v) => v,
+        None => mask15(a_in, low8_cell),
+    };
+    let a2 = s16a(a1, ca_cell(oct1400_cell));
+    SetnaddOut { ebank, nounadd: ts15(a2), a: a2 }
+}
+
+/// Result of the channel-11 alarm-lamp roots ([`falton`], [`faltof`],
+/// [`reldspon`], [`flashon`], [`flashoff`]).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct DskyLampOut {
+    /// A after the ragc accumulate-style `wor`/`wand` (`write_s15` =
+    /// sign-extend of the 15-bit result).
+    pub a: u16,
+    /// Channel 11 (io_mem cell) after the write-back.
+    pub chan11: u16,
+}
+
+/// ragc `wor` (non-Q branch): `n = read_s15(A) | (io & 0o7777)`;
+/// `A := sign_extend(n)`, `io := n & 0o7777`.
+#[inline]
+fn wor15(a: u16, io: u16) -> DskyLampOut {
+    let n = (overflow_correction(a) & 0o7777) | (io & 0o7777);
+    DskyLampOut { a: sign_extend(n), chan11: n & 0o7777 }
+}
+
+/// ragc `wand` (non-Q branch): `n = read_s15(A) & (io & 0o7777)`;
+/// same write ports as [`wor15`].
+#[inline]
+fn wand15(a: u16, io: u16) -> DskyLampOut {
+    let n = (overflow_correction(a) & 0o7777) & (io & 0o7777);
+    DskyLampOut { a: sign_extend(n), chan11: n & 0o7777 }
+}
+
+/// `FALTON` @fixed 0o4364 (PINBALL…agc): `CA BIT7 / EXTEND / WOR
+/// DSALMOUT / TC Q` — operator-error lamp ON, channel 11. `BIT7` is the
+/// live pool cell 0o4745; ragc CA/Cs read the operand *including* the
+/// 0o4000 bit position as part of k, here just the pool word.
+#[must_use]
+pub fn falton(bit7_word: u16, chan11: u16) -> DskyLampOut {
+    wor15(ca_cell(bit7_word), chan11)
+}
+
+/// `FALTOF` @fixed 0o4370 (PINBALL…agc): `CS BIT7 / EXTEND / WAND
+/// DSALMOUT / TC Q` — lamp OFF (bit cleared via ones-complement mask).
+#[must_use]
+pub fn faltof(bit7_word: u16, chan11: u16) -> DskyLampOut {
+    wand15(cs_cell(bit7_word), chan11)
+}
+
+/// `RELDSPON` @fixed 0o4374 (PINBALL…agc): `CAF BIT5 / EXTEND / WOR
+/// DSALMOUT / TC Q` — key-release lamp ON (BIT5 = pool 0o4747).
+#[must_use]
+pub fn reldspon(bit5_word: u16, chan11: u16) -> DskyLampOut {
+    wor15(ca_cell(bit5_word), chan11)
+}
+
+/// `FLASHON` @fixed 0o4427 (PINBALL…agc): `CAF BIT6 / EXTEND / WOR
+/// DSALMOUT / TC Q` — V/N flash ON (BIT6 = pool 0o4746).
+#[must_use]
+pub fn flashon(bit6_word: u16, chan11: u16) -> DskyLampOut {
+    wor15(ca_cell(bit6_word), chan11)
+}
+
+/// `FLASHOFF` @fixed 0o4433 (PINBALL…agc): `CS BIT6 / EXTEND / WAND
+/// DSALMOUT / TC Q` — V/N flash OFF.
+#[must_use]
+pub fn flashoff(bit6_word: u16, chan11: u16) -> DskyLampOut {
+    wand15(cs_cell(bit6_word), chan11)
+}

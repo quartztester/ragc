@@ -767,6 +767,14 @@ PORTED = {
     # the +7 label section).
     "COARSERR": "IMU_MODE_SWITCHING_ROUTINES.agc",
     "AUG2": "IMU_MODE_SWITCHING_ROUTINES.agc",
+    # sw-42 real-logic batch 11 (sweep42): PINBALL b40-superbank +
+    # KALMAN b16 x2 + P-AXIS b16 + IMU_COMPENSATION b6 x2.
+    "360-CDU": "PINBALL_GAME__BUTTONS_AND_LIGHTS.agc",
+    "ROTORQUE": "KALMAN_FILTER.agc",
+    "SMALLTJU": "KALMAN_FILTER.agc",
+    "CALCPERR": "P-AXIS_RCS_AUTOPILOT.agc",
+    "NBD2": "IMU_COMPENSATION_PACKAGE.agc",
+    "DRFTSUB2": "IMU_COMPENSATION_PACKAGE.agc",
     "LATVPOS": "LANDING_ANALOG_DISPLAYS.agc",
     "DBONE": "AOSTASK_AND_AOSJOB.agc",
     "CHANG2": "EXECUTIVE.agc",
@@ -818,6 +826,7 @@ PORTED = {
 # (digit-prefixed label, or several labels sharing one #[test]).
 FN_OVERRIDES = {
     "1/PIPA": "onepipa",
+    "360-CDU": "c360cdu",
     "ROUNDSUB": "rounds",
     "1STOR2ND": "stor2nd",
     "NETZERO": "interp_netzero",
@@ -922,6 +931,13 @@ LABEL_TEST = {
     "1/PIPA": "onepipa_diff",
     "CDUTRIGS": "cdutrigs_diff",
     "AUG2": "aug2_diff",
+    # sw-42 real-logic batch 11: one #[test] per root, `<fn>_diff` naming.
+    "360-CDU": "c360cdu_diff",
+    "ROTORQUE": "rotorque_diff",
+    "SMALLTJU": "smalltju_diff",
+    "CALCPERR": "calcperr_diff",
+    "NBD2": "nbd2_diff",
+    "DRFTSUB2": "drftsub2_diff",
     # sw-39 real-logic batch 8: one #[test] per root, `<fn>_diff` naming.
     "ZONE2,3": "zone23_diff",
     "Z123COMP": "z123comp_diff",
@@ -1285,6 +1301,9 @@ SWEEP36_LABELS = {
     "+AZ", "-AZ", "-EL", "SETMAXDB", "TSNEXTS", "SKIPPAXS", "DATAOUT",
     "XMKRUPT",
 }
+SWEEP42_LABELS = {
+    "360-CDU", "ROTORQUE", "SMALLTJU", "CALCPERR", "NBD2", "DRFTSUB2",
+}
 SWEEP41_LABELS = {
     "COARSERR", "LATVPOS", "DBONE", "CHANG2", "1/PIPA", "CDUTRIGS", "AUG2",
 }
@@ -1520,6 +1539,12 @@ SHARED_VERBATIM.update({"GUESS1", "COMFLAG"})
 # CDUTRIGS/AUG2 byte-identical; 1/PIPA DIFFERS (Comanche appends INHINT);
 # LATVPOS/DBONE COMANCHE-ABSENT.
 SHARED_VERBATIM.update({"COARSERR", "CHANG2", "CDUTRIGS", "AUG2"})
+# sw-42 batch 11: full-section word diff vs Comanche055: ROTORQUE/
+# SMALLTJU/CALCPERR COMANCHE-ABSENT (no KALMAN_FILTER / P-AXIS_RCS_
+# AUTOPILOT / PINBALL section in Comanche055... PINBALL label absent);
+# NBD2 DIFFERS (Comanche NBD2 is the CCS A elapsed-time routine);
+# DRFTSUB2 alias-names-only (MASK COMPCHK vs MASK NEGONE).
+SHARED_ALIAS_ONLY.update({"DRFTSUB2"})
 
 DETAIL_MODULES = [
     "SERVICER.agc",
@@ -1646,6 +1671,8 @@ def main():
             diff = "sweep40_differential.rs"
         if label in SWEEP41_LABELS:
             diff = "sweep41_differential.rs"
+        if label in SWEEP42_LABELS:
+            diff = "sweep42_differential.rs"
         if label in SWEEP35_LABELS:
             diff = "sweep35_differential.rs"
         if label in SWEEP25_LABELS:

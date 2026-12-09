@@ -5795,3 +5795,197 @@ pub fn rrsptodp(posmax: u16, mpac: u16, bit1: u16) -> (u16, u16, u16) {
     let _ = a6;
     (a5, mpacn, mpac1)
 }
+
+// --- sw-16 sweep-5 batch (sweep16_differential.rs): P20-P25, R60/R62,
+// UPDATE_PROGRAM, IMU_MODE_SWITCHING, T4RUPT, INTERPRETER(b1), SELF-CHECK,
+// ALARM_AND_ABORT small roots. All operands fed as LIVE cell reads.
+
+/// `SETTRKF` @b2:0o4564 (P20-P25): `CAF BIT1 / MASK IMODES33 / CCS A / TC Q`.
+/// Returns (A after CCS, ccs skip count: 0 = TC Q fires, 1 = +0 arm).
+#[must_use]
+pub fn settrkf(bit1_cell: u16, imodes33: u16) -> (u16, u8) {
+    let a1 = ca_cell(bit1_cell);
+    let a2 = mask_mem(a1, imodes33);
+    ccs4(a2)
+}
+
+/// `UPACTOFF` @b2:0o4370 (UPDATE_PROGRAM): `CS FOUR / EXTEND / WAND DSALMOUT
+/// / TC Q`. ragc `wand` (io.rs): n = A & (io & 0o7777) written to BOTH A and
+/// channel 0o11 (plain io_mem cell in ragc). Returns (A, ch11).
+#[must_use]
+pub fn upactoff(four_cell: u16, ch11: u16) -> (u16, u16) {
+    let a1 = cs_cell(four_cell);
+    let n = a1 & (ch11 & 0o7777);
+    (n, n)
+}
+
+/// `NOATTOFF` @b7:0o3257 (IMU_MODE_SWITCHING): `CS OCT40010 / MASK DSPTAB+11D
+/// / AD BIT15 / TS DSPTAB+11D / TC Q`. CS operand 0o3200 is a WINDOW ROM read
+/// (live). AD NEGMAX = +(-0): ragc ones-complement -0 identity. The TS clamp
+/// arm is structurally unreachable: `mask_mem` leaves A <= 0o37777 or -0, and
+/// `s16a(_,0xC000)` lands A in the 0xC000 band (no clamp) — probe-verified.
+/// Returns (A, cell-after-TS).
+#[must_use]
+pub fn noattoff(c3200: u16, dsptab11: u16, negmax: u16) -> (u16, u16) {
+    let a1 = cs_cell(c3200);
+    let a2 = mask_mem(a1, dsptab11);
+    let a3 = s16a(a2, rd15(negmax));
+    (a3, wr15(a3))
+}
+
+/// `CAGETEST` @b7:0o3632 (IMU_MODE_SWITCHING): `CAF BIT6 / MASK IMODES30 /
+/// CCS A / TCF IMUBAD / TC Q`. CCS+ arm runs the TCF (boundary Z = raw data12
+/// 0o3630); +0 skips it and TC Q returns. Returns (A, skip).
+#[must_use]
+pub fn cagetest(bit6_cell: u16, imodes30: u16) -> (u16, u8) {
+    let a1 = ca_cell(bit6_cell);
+    let a2 = mask_mem(a1, imodes30);
+    ccs4(a2)
+}
+
+/// `CAGETSTQ` @b7:0o3637: `CS IMODES30 / MASK BIT6 / CCS A / INCR Q / TC Q`.
+/// ragc INCR on the Q register cell is a raw 16-bit +1 — but the trailing
+/// `TC Q` then PARKS the return address (own pc cell + 1 = entry+5) into Q,
+/// overwriting the INCR result on both arms (ragc: `tc` always writes the
+/// executing pc cell to Q). CCS+ runs INCR then TC Q (5 steps); +0 skips
+/// INCR (4 steps). Returns (A, steps); Q == entry+5 on both arms.
+#[must_use]
+pub fn cagetstq(imodes30: u16, bit6_cell: u16) -> (u16, u8) {
+    let a1 = cs_cell(imodes30);
+    let a2 = mask_mem(a1, bit6_cell);
+    let (a3, skip) = ccs4(a2);
+    if skip == 0 {
+        (a3, 5)
+    } else {
+        (a3, 4)
+    }
+}
+
+/// `LAMPTEST` @b6:0o2766 (T4RUPT_PROGRAM): the IMODES33/BIT1 mirror of
+/// [`cagetstq`]: `CS IMODES33 / MASK BIT1 / CCS A / INCR Q / TC Q`.
+#[must_use]
+pub fn lamptest(imodes33: u16, bit1_cell: u16) -> (u16, u8) {
+    let a1 = cs_cell(imodes33);
+    let a2 = mask_mem(a1, bit1_cell);
+    let (a3, skip) = ccs4(a2);
+    if skip == 0 {
+        (a3, 5)
+    } else {
+        (a3, 4)
+    }
+}
+
+/// `G+N,AUTO` @b26:0o2261 (R60,R62): `EXTEND / READ CHAN30 / MASK BIT10 /
+/// CCS A / TC Q`. ragc HARD-CODES channel 30 (`handle_channel30_read`:
+/// 0o37775 | engine-bit) — `write_io(0o30, _)` is a dead seed (mirrored,
+/// never patched). `chan30` is the live `read_io(0o30)` value.
+#[must_use]
+pub fn gnauto(chan30: u16, bit10_cell: u16) -> (u16, u8) {
+    let a2 = mask_mem(chan30, bit10_cell);
+    ccs4(a2)
+}
+
+/// ragc edit-register CYR write port (`mem/edit.rs`): rotr one bit, 15-bit.
+#[inline]
+fn cyr_rot_r(v: u16) -> u16 {
+    (v >> 1) | if v & 1 != 0 { 0o40000 } else { 0 }
+}
+
+/// `TAGSUB` @b1:0o2442 (INTERPRETER): `CA FIXLOC / TS INDEXLOC / CCS CYR /
+/// INCR INDEXLOC / TC Q / TC Q`. CCS CYR arms off the CELL value and rotates
+/// the CYR edit cell once (check_editing). skip0: INCR runs, TC Q (5 steps);
+/// skip1: +0 skips INCR, TC Q (4); skip2: - skips to the SECOND TC Q (4,
+/// ragc falls through into it); skip3: -0 boundary, Z = entry+6.
+/// `cyr_seed` is the live cell read after the harness write-through-the-port.
+#[must_use]
+pub fn tagsub(fixloc: u16, cyr_seed: u16) -> (u16, u16, u16, u8) {
+    let a1 = ca_cell(fixloc);
+    let idx0 = wr15(a1);
+    let (a2, skip) = ccs4(rd15(cyr_seed));
+    let idx = if skip == 0 { idx0 + 1 } else { idx0 };
+    (a2, idx, cyr_rot_r(cyr_seed), skip)
+}
+
+/// `CAGESUB2` @b6:0o2746 (T4RUPT_PROGRAM): `CS IMODES30 / MASK OCT75 /
+/// ADS IMODES30 / CS IMODES33 / MASK BIT6 / ADS IMODES33 / TC Q`. ragc `ads`
+/// (arith.rs): A := ones-complement sum, then the SAME sum is stored to the
+/// cell (`write_s16` = `wr15`). `oct75` is the live 0o2775 window-ROM read.
+/// Returns (A, imodes30, imodes33).
+#[must_use]
+pub fn cagesub2(imodes30: u16, oct75: u16, bit6_cell: u16, imodes33: u16) -> (u16, u16, u16) {
+    let a1 = cs_cell(imodes30);
+    let a2 = mask_mem(a1, oct75);
+    let x1 = s16a(a2, rd15(imodes30));
+    let i30 = wr15(x1);
+    let a3 = cs_cell(imodes33);
+    let a4 = mask_mem(a3, bit6_cell);
+    let a5 = s16a(a4, rd15(imodes33));
+    let i33 = wr15(a5);
+    (a5, i30, i33)
+}
+
+/// `ISSWOFF` @b6:0o2716 (T4RUPT_PROGRAM): `CAF BIT1 / MASK IMODES33 / CCS A /
+/// TC Q / CS BIT1 / EXTEND / WAND DSALMOUT / TC Q`. Only + and +0 arms are
+/// reachable (mask result is 0 or 1). +0 leg re-CS's the (windowed) BIT1 pool
+/// cell, then ragc `wand`: n = A & (io & 0o7777) into A and ch 0o11.
+/// Returns (A, ch11, skip, steps).
+#[must_use]
+pub fn isswoff(bit1_cell: u16, imodes33: u16, ch11: u16) -> (u16, u16, u8, u8) {
+    let a1 = ca_cell(bit1_cell);
+    let a2 = mask_mem(a1, imodes33);
+    let (a3, skip) = ccs4(a2);
+    if skip == 0 {
+        (a3, ch11, skip, 4)
+    } else {
+        let c2 = cs_cell(bit1_cell);
+        let n = c2 & (ch11 & 0o7777);
+        (n, n, skip, 7)
+    }
+}
+
+/// `ADSUM` @b43:0o3610 (AGC_BLOCK_TWO_SELF-CHECK, superbank):
+/// `TS SKEEP2 / AD SKEEP1 / TS SKEEP1 / CAF ZERO / AD SKEEP1 / TS SKEEP1 /
+/// CS SKEEP2 / AD SKEEP3 / TC Q`. TS clamp arms (a & 0xC000 == 0x4000) clamp
+/// A to +1 and skip the following AD. The double-clamp cascade (A := -2)
+/// re-decodes through ragc's post-clamp corner (see test header) and is not
+/// modeled. Returns (A, skeep1, skeep2, skeep3, steps).
+#[must_use]
+pub fn adsum(a_in: u16, skeep1: u16, skeep2: u16, skeep3: u16, zero_cell: u16) -> (u16, u16, u16, u16, u8) {
+    let _ = skeep2; // TS SKEEP2 overwrites it at step 0
+    let (a1, s2, sk1) = ts_cell(a_in);
+    let a2 = if sk1 { a1 } else { s16a(a1, rd15(skeep1)) };
+    let (a3, s1, sk2) = ts_cell(a2);
+    debug_assert!(!sk2, "second TS clamp not probe-modeled");
+    let _ = a3;
+    let a4 = ca_cell(zero_cell);
+    let a5 = s16a(a4, rd15(s1));
+    let (a6, _, _) = ts_cell(a5);
+    let _ = a6;
+    let a7 = cs_cell(s2);
+    let a8 = s16a(a7, rd15(skeep3));
+    (a8, s1, s2, skeep3, if sk1 { 8 } else { 9 })
+}
+
+/// `FLAGS` @b13:0o3746 (ALARM_AND_ABORT): three `CS <pool> / MASK <flagwr> /
+/// TS <flagwr>` copies, then `TC Q`. Pool operands are windowed ROM reads
+/// (live). Returns (A, flagwrd3, flgwrd10, flagwrd2).
+#[must_use]
+pub fn flags(
+    p4747: u16,
+    p4745: u16,
+    p4753: u16,
+    flagwrd3: u16,
+    flgwrd10: u16,
+    flagwrd2: u16,
+) -> (u16, u16, u16, u16) {
+    let a1 = cs_cell(p4747);
+    let a2 = mask_mem(a1, flagwrd3);
+    let f3 = wr15(a2);
+    let a3 = cs_cell(p4745);
+    let a4 = mask_mem(a3, flgwrd10);
+    let f10 = wr15(a4);
+    let a5 = cs_cell(p4753);
+    let a6 = mask_mem(a5, flagwrd2);
+    let _f2 = wr15(a6);
+    (a6, f3, f10, _f2)
+}

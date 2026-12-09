@@ -247,6 +247,28 @@ PORTED = {
     "RIGHT5": "PINBALL_GAME__BUTTONS_AND_LIGHTS.agc",
     "LEFT5": "PINBALL_GAME__BUTTONS_AND_LIGHTS.agc",
     "2ROUND": "PINBALL_GAME__BUTTONS_AND_LIGHTS.agc",
+    # sw-16 sweep-5 batch (branch sw-16-sweep5, sweep16_differential.rs):
+    # twelve smallest self-contained roots across eight modules. ISITAUTO
+    # skipped (READ CHAN31 root subsumed by the G+N,AUTO chan-30 shape; its
+    # ragc ch31 read is the same hard-coded path). ragc quirks mirrored,
+    # never patched: channel 30 read is HARD-CODED 0o37775|engine bits
+    # (write_io seed dead); TC Q parks own-pc+1 into Q, overwriting INCR Q;
+    # CS complements first so CAGETSTQ/LAMPTEST BIT legs fire when the
+    # IMODES bit is CLEAR; ADSUM's post-(-2-clamp) AD re-decode is a ragc
+    # corner — that vector unasserted; pool 0o47xx reads resolve live to the
+    # fixed rope pool under every window.
+    "SETTRKF": "P20-P25.agc",
+    "UPACTOFF": "UPDATE_PROGRAM.agc",
+    "NOATTOFF": "IMU_MODE_SWITCHING_ROUTINES.agc",
+    "CAGETEST": "IMU_MODE_SWITCHING_ROUTINES.agc",
+    "CAGETSTQ": "IMU_MODE_SWITCHING_ROUTINES.agc",
+    "LAMPTEST": "T4RUPT_PROGRAM.agc",
+    "G+N,AUTO": "R60,R62.agc",
+    "TAGSUB": "INTERPRETER.agc",
+    "CAGESUB2": "T4RUPT_PROGRAM.agc",
+    "ISSWOFF": "T4RUPT_PROGRAM.agc",
+    "ADSUM": "AGC_BLOCK_TWO_SELF-CHECK.agc",
+    "FLAGS": "ALARM_AND_ABORT.agc",
 }
 
 # Port fn / differential-test names that don't follow the label verbatim
@@ -266,8 +288,22 @@ FN_OVERRIDES = {
     "2ROUND": "twround",
     "OP/INERT": "op_inert",
     "ALM/END": "almend",
+    "G+N,AUTO": "gnauto",
 }
 LABEL_TEST = {
+    # sw-16 sweep-5 batch: one #[test] per root, `<fn>_diff` naming.
+    "SETTRKF": "settrkf_diff",
+    "UPACTOFF": "upactoff_diff",
+    "NOATTOFF": "noattoff_diff",
+    "CAGETEST": "cagetest_diff",
+    "CAGETSTQ": "cagetstq_diff",
+    "LAMPTEST": "lamptest_diff",
+    "G+N,AUTO": "gnauto_diff",
+    "TAGSUB": "tagsub_diff",
+    "CAGESUB2": "cagesub2_diff",
+    "ISSWOFF": "isswoff_diff",
+    "ADSUM": "adsum_diff",
+    "FLAGS": "flags_diff",
     "UPPOS": "uppos_diff",
     "UPNEG": "upneg_diff",
     "TSTORE": "tstore_diff",
@@ -397,6 +433,10 @@ SWEEP15_LABELS = {
     "UPPOS", "UPNEG", "TSTORE", "VSTORE", "MPACVBUF", "GETINREL", "SETAUG",
     "RRSPTODP", "RIGHT5", "LEFT5", "2ROUND",
 }
+SWEEP16_LABELS = {
+    "SETTRKF", "UPACTOFF", "NOATTOFF", "CAGETEST", "CAGETSTQ", "LAMPTEST",
+    "G+N,AUTO", "TAGSUB", "CAGESUB2", "ISSWOFF", "ADSUM", "FLAGS",
+}
 DEFAULT_DIFF_FILE = "small_roots_differential.rs"
 
 # Comanche 055 cross-check of the PAL section (whitespace/comment-stripped):
@@ -466,6 +506,13 @@ SHARED_VERBATIM.update({
 SHARED_VERBATIM.update({
     "UPPOS", "UPNEG", "TSTORE", "VSTORE", "MPACVBUF", "GETINREL", "SETAUG",
     "RIGHT5", "LEFT5", "2ROUND",
+})
+# sw-16 sweep-5 batch: eight sections byte-identical to Comanche055
+# (comment/whitespace-stripped). SETTRKF, G+N,AUTO and FLAGS are
+# Luminary-only; LAMPTEST genuinely differs (Comanche: TCF ZOPFIN3 tail).
+SHARED_VERBATIM.update({
+    "NOATTOFF", "CAGETEST", "CAGETSTQ", "UPACTOFF", "ISSWOFF", "CAGESUB2",
+    "TAGSUB", "ADSUM",
 })
 
 DETAIL_MODULES = [
@@ -555,6 +602,8 @@ def main():
             diff = "sweep14_differential.rs"
         if label in SWEEP15_LABELS:
             diff = "sweep15_differential.rs"
+        if label in SWEEP16_LABELS:
+            diff = "sweep16_differential.rs"
         test = LABEL_TEST.get(label, f"{fn}_port_matches_rom")
         st = "ported+ROM-diffed"
         if label in SHARED_VERBATIM:

@@ -380,6 +380,30 @@ PORTED = {
     "IMUBAD": "IMU_MODE_SWITCHING_ROUTINES.agc",
     "GOMARS": "DISPLAY_INTERFACE_ROUTINES.agc",
     "P70A": "P70-P71.agc",
+    # sw-25 sweep-6 batch (branch sw-23-symtab6, sweep25_differential.rs):
+    # the 12 smallest SELFCHECK-OK roots of the 1898-label unported list
+    # (sweep-5 list continued past the sw-22 skips).  Skipped by design:
+    # INDEX-fold/EXT-MP re-decode class (issue #19/#20), live NOVAC/
+    # INTPRET legs (STARTSIM/GENMARK/SGNAGREE/RRZ2/IMUFINED/STOPCLOK),
+    # P51-P53 chains, ADS re-decode corners.  Quirks mirrored: CAF/CA of
+    # pool or in-window ROM cells reads the live cell (erasable seeds
+    # alias only on writes); cls-1 exb!=0 words are unconditional TCFs
+    # raw-landing on inst_data & 0o7777 with yaYUL-resolved offset
+    # operands (own+3 for `+2`, backward and mid-routine lands); armed
+    # `ts` clamps A, stores wr15(pre-clamp) and pre-arms Z own+2,
+    # skipping the following TCF.
+    "KEEPPRIO": "DISPLAY_INTERFACE_ROUTINES.agc",
+    "MARKCOP": "DISPLAY_INTERFACE_ROUTINES.agc",
+    "SETPRIO": "DISPLAY_INTERFACE_ROUTINES.agc",
+    "MARKFORM": "DISPLAY_INTERFACE_ROUTINES.agc",
+    "PRIOPLAY": "DISPLAY_INTERFACE_ROUTINES.agc",
+    "NEGDRIVE": "TRIM_GIMBAL_CONTROL_SYSTEM.agc",
+    "POS1CHK": "SERVICER.agc",
+    "GUIDSUB": "LUNAR_LANDING_GUIDANCE_EQUATIONS.agc",
+    "JOBSLP2": "EXECUTIVE.agc",
+    "NOSHIFT": "RTB_OP_CODES.agc",
+    "NORMUNX1": "RTB_OP_CODES.agc",
+    "SETMINDB": "DAP_INTERFACE_SUBROUTINES.agc",
 }
 
 # Port fn / differential-test names that don't follow the label verbatim
@@ -416,6 +440,19 @@ FN_OVERRIDES = {
     "360-CDUE": "c360_cdue",
 }
 LABEL_TEST = {
+    # sw-25 sweep-6 batch: one #[test] per root, `<fn>_diff` naming.
+    "KEEPPRIO": "keepprio_diff",
+    "MARKCOP": "markcop_diff",
+    "SETPRIO": "setprio_diff",
+    "MARKFORM": "markform_diff",
+    "PRIOPLAY": "prioplay_diff",
+    "NEGDRIVE": "negdrive_diff",
+    "POS1CHK": "pos1chk_diff",
+    "GUIDSUB": "guidsub_diff",
+    "JOBSLP2": "jobslp2_diff",
+    "NOSHIFT": "noshift_diff",
+    "NORMUNX1": "normunx1_diff",
+    "SETMINDB": "setmindb_diff",
     # sw-22 sweep-5 batch: one #[test] per root, `<fn>_diff` naming.
     "360-CDUE": "c360_cdue_diff",
     "ACCHERE": "acchere_diff",
@@ -631,6 +668,10 @@ SWEEP20_LABELS = {
     "2RNDEND", "ENGOFTSK", "P20LEMD2", "P25LEM2", "R61C+L2", "STARTPIP",
     "SURFJOB", "TSTLTS2", "UPDTCALL", "FLIP", "TICKTEST", "ROLLOVER",
 }
+SWEEP25_LABELS = {
+    "KEEPPRIO", "MARKCOP", "SETPRIO", "MARKFORM", "PRIOPLAY", "NEGDRIVE",
+    "POS1CHK", "GUIDSUB", "JOBSLP2", "NOSHIFT", "NORMUNX1", "SETMINDB",
+}
 SWEEP22_LABELS = {
     "360-CDUE", "ACCHERE", "ADR77770", "DISPNOT", "ENTERDAT", "IMUGOOD",
     "SNAPEND", "STARTSW", "TCTSKOVR", "IMUBAD", "GOMARS", "P70A",
@@ -759,6 +800,16 @@ SHARED_VERBATIM.update({"PRIO12", "TCFINDVC", "GODSP2"})
 SHARED_VERBATIM.update({
     "IMUGOOD", "IMUBAD", "SNAPEND", "STARTSW", "TCTSKOVR", "GOMARS",
 })
+# sw-25 sweep-6 batch: KEEPPRIO/MARKCOP/SETPRIO/MARKFORM/PRIOPLAY vs
+# Comanche DISPLAY_INTERFACE_ROUTINES, JOBSLP2 vs EXECUTIVE, NOSHIFT/
+# NORMUNX1 vs RTB_OP_CODES — full label-to-next-label sections, comment/
+# whitespace-stripped.  NEGDRIVE/POS1CHK/GUIDSUB have no Comanche
+# counterpart label; SETMINDB's Comanche label heads a different DAP
+# routine (DIFFERS, name collision only).
+SHARED_VERBATIM.update({
+    "KEEPPRIO", "MARKCOP", "SETPRIO", "MARKFORM", "PRIOPLAY", "JOBSLP2",
+    "NOSHIFT", "NORMUNX1",
+})
 
 DETAIL_MODULES = [
     "SERVICER.agc",
@@ -855,6 +906,8 @@ def main():
             diff = "sweep18_differential.rs"
         if label in SWEEP19_LABELS:
             diff = "sweep19_differential.rs"
+        if label in SWEEP25_LABELS:
+            diff = "sweep25_differential.rs"
         if label in SWEEP22_LABELS:
             diff = "sweep22_differential.rs"
         if label in SWEEP21_LABELS:

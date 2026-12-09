@@ -832,6 +832,38 @@ PORTED = {
     # EXT-MP re-decode #19/#20 corner); ISWCALL/SWCALL (INDEX-folded TC
     # word landing dispatch, same subsumed family); STMIN- (triple
     # INDEX folds + cross-root FAIL- leg). KEEP-CULLED honored.
+    # sw-44 real-logic batch 15 (sweep46): AOSTASK b20/b21 + block-two
+    # self-check b43 superbank + IMU_PERF b37. GOODEPS1 (EXT MP pair chain,
+    # word-truth COEFFR/Q cells 0o1627/0o1626 — the 2nd MP re-reads the
+    # just-stored erasable cell, not the symtab-era 0o32xx; TCF raw land
+    # 0o2647 JACCUV); GOODEPS2 (`CA -EPSILON` word = plain cell 0o155;
+    # NEGMAX pool word = +1 ones-complement guard; fall 0o2647); SOMEAOS
+    # (INDEX-folded TS stores: s15_add(0o054146/0o054145, live C(0o164/
+    # 0o163)) & 0o1777 — a -0 fold end-arounds back onto 0o145, a +2 seed
+    # moves DBB4 to 0o147; TCF raw land SKIPDB2 0o3462 ported); 1/ACCSET
+    # (CAF ZERO live pool read, word-truth stores 0o1536/0o1540/0o1424/
+    # 0o1425, fall TC BANKCALL); COMMFX (-0 seed arms TS clamp, A := +1,
+    # CA S+ZERO skipped — clamp eats its skip slot inside its own step,
+    # 5 steps, same 0o3560 landing); FXFX (BZF word 0o013576: operand
+    # carries exb nibble 1 — with EXTEND latched it is the extended
+    # zero-test raw-land 0o3576; clamp-eaten-EXTEND plain-decodes to TCF
+    # and jumps UNCONDITIONALLY, 9 steps; nonzero leg TC parks Q=0o3576,
+    # 11 steps; all legs land 0o3604); NOEBANK (windowed b43 CA cells
+    # 0o3257/0o3260 = 0o61/0o1373, fall INHINT ERASLOOP); IMUBACK
+    # (word-truth stores 0o1414/0o1440/0o1441/0o1576, fall NBPOSPL).
+    # COMANCHE: COMMFX/FXFX/NOEBANK SHARED-VERBATIM; IMUBACK DIFFERS (CM
+    # lacks TS OVFLOWCK); GOODEPS1/2/SOMEAOS/1-ACCSET COMANCHE-ABSENT
+    # (full-section diff). CULLS: USPRCADR (INTPRET micro-return: INDEX Q
+    # fold + TCF Q+10000 computed Q-return dispatch — INTPRET machinery).
+    # KEEP-CULLED honored (LOOPRATE/ISWCALL/SWCALL/STMIN- stay culled).
+    "GOODEPS1": "AOSTASK_AND_AOSJOB.agc",
+    "GOODEPS2": "AOSTASK_AND_AOSJOB.agc",
+    "SOMEAOS": "AOSTASK_AND_AOSJOB.agc",
+    "1/ACCSET": "AOSTASK_AND_AOSJOB.agc",
+    "COMMFX": "AGC_BLOCK_TWO_SELF-CHECK.agc",
+    "FXFX": "AGC_BLOCK_TWO_SELF-CHECK.agc",
+    "NOEBANK": "AGC_BLOCK_TWO_SELF-CHECK.agc",
+    "IMUBACK": "IMU_PERFORMANCE_TESTS_2.agc",
     "SKIPSIM": "FRESH_START_AND_RESTART.agc",
     "VOPENED": "RCS_FAILURE_MONITOR.agc",
     "DSPOUTSB": "T4RUPT_PROGRAM.agc",
@@ -886,6 +918,7 @@ PORTED = {
 FN_OVERRIDES = {
     "1/PIPA": "onepipa",
     "1/ACCONT": "onepccont",
+    "1/ACCSET": "oneaccset",
     "-XTRANS": "negxtrans",
     "360-CDU": "c360cdu",
     "ROUNDSUB": "rounds",
@@ -1025,6 +1058,15 @@ LABEL_TEST = {
     "OK2DELAY": "ok2delay_diff",
     "TORQUE": "torque_diff",
     "DISPRATE": "disprate_diff",
+    # sw-44 real-logic batch 15: one #[test] per root, `<fn>_diff` naming.
+    "GOODEPS1": "goodeps1_diff",
+    "GOODEPS2": "goodeps2_diff",
+    "SOMEAOS": "someaos_diff",
+    "1/ACCSET": "oneaccset_diff",
+    "COMMFX": "commfx_diff",
+    "FXFX": "fxfx_diff",
+    "NOEBANK": "noebank_diff",
+    "IMUBACK": "imuback_diff",
     # sw-39 real-logic batch 8: one #[test] per root, `<fn>_diff` naming.
     "ZONE2,3": "zone23_diff",
     "Z123COMP": "z123comp_diff",
@@ -1391,6 +1433,10 @@ SWEEP36_LABELS = {
 SWEEP42_LABELS = {
     "360-CDU", "ROTORQUE", "SMALLTJU", "CALCPERR", "NBD2", "DRFTSUB2",
 }
+SWEEP46_LABELS = {
+    "GOODEPS1", "GOODEPS2", "SOMEAOS", "1/ACCSET", "COMMFX", "FXFX",
+    "NOEBANK", "IMUBACK",
+}
 SWEEP45_LABELS = {
     "SKIPSIM", "VOPENED", "DSPOUTSB", "1/ACCONT", "OK2DELAY", "TORQUE",
     "DISPRATE",
@@ -1657,6 +1703,7 @@ SHARED_ALIAS_ONLY.update({"DRFTSUB2"})
 # (IMU_CALIBRATION_AND_ALIGNMENT vs Luminary IMU_PERFORMANCE_TESTS_2)
 # byte-identical; VOPENED/1-ACCONT/DISPRATE COMANCHE-ABSENT.
 SHARED_VERBATIM.update({"SKIPSIM", "DSPOUTSB", "OK2DELAY", "TORQUE"})
+SHARED_VERBATIM.update({"COMMFX", "FXFX", "NOEBANK"})
 
 DETAIL_MODULES = [
     "SERVICER.agc",
@@ -1791,6 +1838,8 @@ def main():
             diff = "sweep44_differential.rs"
         if label in SWEEP45_LABELS:
             diff = "sweep45_differential.rs"
+        if label in SWEEP46_LABELS:
+            diff = "sweep46_differential.rs"
         if label in SWEEP35_LABELS:
             diff = "sweep35_differential.rs"
         if label in SWEEP25_LABELS:

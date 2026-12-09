@@ -33,6 +33,7 @@ PSEUDO = set("EQU CONSTANT DEC OCT EVEN ADR RESERVED TAG BLOCK END".split())
 
 # Ports shipped on this branch: label -> (module)
 PORTED = {
+    "LODSAMPT": "PINBALL_GAME__BUTTONS_AND_LIGHTS.agc",  # pilot, uptime_differential.rs
     "ZEROICDU": "IMU_MODE_SWITCHING_ROUTINES.agc",
     "SETNCADR": "PINBALL_GAME__BUTTONS_AND_LIGHTS.agc",
     "SETEBANK": "PINBALL_GAME__BUTTONS_AND_LIGHTS.agc",

@@ -316,6 +316,27 @@ PORTED = {
     "MIDORLST": "Q,R-AXES_RCS_AUTOPILOT.agc",
     "GOESTIMS": "IMU_PERFORMANCE_TESTS_2.agc",
     "AVEGOUT": "SERVICER.agc",
+    # sw-20 sweep-9 batch (branch sw-20-symtab3, sweep20_differential.rs):
+    # the 12 smallest self-terminating sections among the 1951 SELFCHECK-OK
+    # unported labels from the symtab sweep.  Skipped by design:
+    # OVERSUB2/STARTSTO (INDEX-fold re-decode, issue #19), ACCEPTUP/
+    # R21LEM1/CALCRGVG/REDOMANC/REDOMANN (live NOVAC/INTPRET chain legs),
+    # TPSL1 (ADS-into-MPAC re-decode, ADSUM class), R21LEM9 (TC KILLTASK
+    # chain head), P51-P53 chains.  New quirk mirrored: ragc `ccs` is a
+    # skip-armed scanner (zero skips the next instruction, nonzero small
+    # A is DECREMENTED) — proven by TICKTEST.
+    "2RNDEND": "PINBALL_GAME__BUTTONS_AND_LIGHTS.agc",
+    "ENGOFTSK": "P40-P47.agc",
+    "P20LEMD2": "P20-P25.agc",
+    "P25LEM2": "P20-P25.agc",
+    "R61C+L2": "P20-P25.agc",
+    "STARTPIP": "IMU_PERFORMANCE_TESTS_2.agc",
+    "SURFJOB": "AOTMARK.agc",
+    "TSTLTS2": "PINBALL_GAME__BUTTONS_AND_LIGHTS.agc",
+    "UPDTCALL": "KALCMANU_STEERING.agc",
+    "FLIP": "P20-P25.agc",
+    "TICKTEST": "R30.agc",
+    "ROLLOVER": "P40-P47.agc",
 }
 
 # Port fn / differential-test names that don't follow the label verbatim
@@ -342,8 +363,24 @@ FN_OVERRIDES = {
     "CA+ECE": "ca_ece",
     "ALTSYST": "alt_syst",
     "CLRADMOD": "clr_admod",
+    # sw-20 sweep-9:
+    "2RNDEND": "two_rndend",
+    "R61C+L2": "r61c_l2",
 }
 LABEL_TEST = {
+    # sw-20 sweep-9 batch: one #[test] per root, `<fn>_diff` naming.
+    "2RNDEND": "two_rndend_diff",
+    "ENGOFTSK": "engoftsk_diff",
+    "P20LEMD2": "p20lemd2_diff",
+    "P25LEM2": "p25lem2_diff",
+    "R61C+L2": "r61c_l2_diff",
+    "STARTPIP": "startpip_diff",
+    "SURFJOB": "surfjob_diff",
+    "TSTLTS2": "tstlts2_diff",
+    "UPDTCALL": "updtcall_diff",
+    "FLIP": "flip_diff",
+    "TICKTEST": "ticktest_diff",
+    "ROLLOVER": "rollover_diff",
     # sw-19 sweep-8 batch: one #[test] per root, `<fn>_diff` naming.
     "ZEROOT": "zeroot_diff",
     "CONTABRT": "contabrt_diff",
@@ -516,6 +553,10 @@ SWEEP19_LABELS = {
     "ZEROOT", "CONTABRT", "TSL&TCQ", "SUPERSW", "CA+ECE", "RMODINV",
     "ALTSYST", "CLRADMOD", "GOODMANU", "MIDORLST", "GOESTIMS", "AVEGOUT",
 }
+SWEEP20_LABELS = {
+    "2RNDEND", "ENGOFTSK", "P20LEMD2", "P25LEM2", "R61C+L2", "STARTPIP",
+    "SURFJOB", "TSTLTS2", "UPDTCALL", "FLIP", "TICKTEST", "ROLLOVER",
+}
 SWEEP16_LABELS = {
     "SETTRKF", "UPACTOFF", "NOATTOFF", "CAGETEST", "CAGETSTQ", "LAMPTEST",
     "G+N,AUTO", "TAGSUB", "CAGESUB2", "ISSWOFF", "ADSUM", "FLAGS",
@@ -613,6 +654,14 @@ SHARED_VERBATIM.update({
     "NOATTOFF", "CAGETEST", "CAGETSTQ", "UPACTOFF", "ISSWOFF", "CAGESUB2",
     "TAGSUB", "ADSUM",
 })
+# sw-20 sweep-9 batch: 2RNDEND/TSTLTS2 verbatim vs Comanche
+# PINBALL_GAME__BUTTONS_AND_LIGHTS.agc, TICKTEST verbatim vs Comanche
+# R30.agc, STARTPIP verbatim vs Comanche IMU_CALIBRATION_AND_ALIGNMENT.agc
+# (full label-to-next-label sections, comment/whitespace-stripped).
+# UPDTCALL genuinely differs (Comanche: EBANK= BCDU, Luminary: EBANK= TTEMP);
+# ENGOFTSK/FLIP/P20LEMD2/P25LEM2/R61C+L2/SURFJOB/ROLLOVER have no Comanche
+# counterpart label.
+SHARED_VERBATIM.update({"2RNDEND", "TSTLTS2", "TICKTEST", "STARTPIP"})
 
 DETAIL_MODULES = [
     "SERVICER.agc",
@@ -709,6 +758,8 @@ def main():
             diff = "sweep18_differential.rs"
         if label in SWEEP19_LABELS:
             diff = "sweep19_differential.rs"
+        if label in SWEEP20_LABELS:
+            diff = "sweep20_differential.rs"
         test = LABEL_TEST.get(label, f"{fn}_port_matches_rom")
         st = "ported+ROM-diffed"
         if label in SHARED_VERBATIM:

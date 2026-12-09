@@ -206,7 +206,7 @@ fn lastposy_diff() {
 /// `TGOFFNOW` @b21:0o3412. Pool CAF ZERO reads 0o4755 LIVE (word 0), the
 /// folded TS cell is (0o1501+i)&0o1777; neighbour cells prove the fold.
 #[test]
-fn tgonown_diff() {
+fn tgoffnow_diff() {
     for idx in 0..=2u16 {
         let mut c = win(0o21, 0o3412, &[0o034755, 0o050066, 0o055501, 0o013426], 0o52525);
         let zero_pool = c.read(0o4755); // live
@@ -214,7 +214,7 @@ fn tgonown_diff() {
         let cell = (0o1501 + idx) & 0o1777;
         c.write(cell as usize, 0o44444);
         c.write(cell as usize + 1, 0o11); // neighbour (fold < 2 away)
-        let (a, stored, z) = tgonown(zero_pool);
+        let (a, stored, z) = tgoffnow(zero_pool);
         for _ in 0..4 {
             c.step();
         }

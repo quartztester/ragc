@@ -8162,7 +8162,7 @@ pub fn negcheck(tju: u16, utime: u16, zero_pool: u16) -> NegcheckOut {
 // the SERVICER bank 0o33 (USEVF, ONE-SHOT INDEX-folded CA landing a ported
 // label) and the executive-verbs superbank 0o43 (ENDSUMS, shared verbatim
 // with Comanche055 EXTENDED_VERBS), plus the two trivial pool roots
-// TJZERO/NEGTHRST. Earlier-culled entries (POSTHRST, +XMIN: ledger
+// TJZERO. Earlier-culled entries (POSTHRST, +XMIN: ledger
 // #19/#20-class / unported-chain legs) stayed culled — swapped out of
 // this batch before commit. Ragc is the reference: EXT
 // BZF/BZMF test the RAW A and never park; `ccs` is the four-band scanner
@@ -8350,13 +8350,3 @@ pub fn tjzero(zero_pool: u16) -> (u16, u16) {
     (ca_cell(zero_pool), 0o03657)
 }
 
-/// `NEGTHRST` @b21:0o3767 (SPS_BACK-UP_RCS_CONTROL): `CS HALF / TCF
-/// POSTHRST+1`. CS HALF reads pool 0o4736 LIVE (ragc `cs`: A := ~se(word)
-/// 16-bit). Same raw 0o3657 landing as [`tjzero`], NEVER executed. The
-/// `+7` pseudo-label at 0o3771 begins the next (unported, ledger-culled
-/// POSTHRST-chain) section — only the first two words belong to this
-/// root. Returns (A, Z).
-#[must_use]
-pub fn negthrst(half_pool: u16) -> (u16, u16) {
-    (cs_cell(half_pool), 0o03657)
-}

@@ -108,6 +108,15 @@ PORTED = {
     "GNURVST": "SERVICER.agc",
     "QUIKFAZ5": "SERVICER.agc",
     "R29NODES": "SERVICER.agc",
+    # WAITLIST/PINBALL executive queue-plumbing batch
+    # (executive_differential.rs): monitor-queue + wait-list entry roots.
+    "KILLMON": "PINBALL_GAME__BUTTONS_AND_LIGHTS.agc",
+    "MONREQ": "PINBALL_GAME__BUTTONS_AND_LIGHTS.agc",
+    "TASKOVER": "WAITLIST.agc",
+    "RESUME": "WAITLIST.agc",
+    "DLY2": "WAITLIST.agc",
+    "FIXDELAY": "WAITLIST.agc",
+    "VARDELAY": "WAITLIST.agc",
 }
 
 # Port fn / differential-test names that don't follow the label verbatim
@@ -142,6 +151,9 @@ LABEL_TEST = {
     "GNURVST": "t_gnurvst",
     "QUIKFAZ5": "t_quikfaz5",
     "R29NODES": "t_r29nodes",
+    # executive batch: `t_<fn>` naming except the shared TASKOVER/RESUME test.
+    "TASKOVER": "taskover_resume_ports_match_rom",
+    "RESUME": "taskover_resume_ports_match_rom",
 }
 # REPIP4 additionally has t_repip4_clampchain (skip-threaded TS chain).
 
@@ -151,6 +163,7 @@ DIFF_FILE_BY_MODULE = {
     "DISPLAY_INTERFACE_ROUTINES.agc": "keyrupt_differential.rs",  # first wave
     "SINGLE_PRECISION_SUBROUTINES.agc": "singles_differential.rs",
     "SERVICER.agc": "servicer_differential.rs",
+    "WAITLIST.agc": "executive_differential.rs",
 }
 DEFAULT_DIFF_FILE = "small_roots_differential.rs"
 
@@ -173,6 +186,11 @@ SHARED_VERBATIM = {
     # are byte-identical; READACCS/PIPASR/DODELVZ differ, the rest have no
     # Comanche counterpart.
     "REPIP1", "REPIP3",
+    # executive batch (WAITLIST.agc vs Comanche055/WAITLIST.agc): all seven
+    # sections byte-identical (comment/whitespace-stripped, label-sandwiched;
+    # WAITLIST itself is NOT in this batch — Comanche adds an `EXTEND /
+    # BZMF WATLST0-` guard Luminary131 lacks).
+    "KILLMON", "MONREQ", "TASKOVER", "RESUME", "DLY2", "FIXDELAY", "VARDELAY",
 }
 SHARED_ALIAS_ONLY = {"KEYCOM", "UPOK", "TMFAIL2", "CLEARMRK"}
 
@@ -251,6 +269,8 @@ def main():
         diff = DIFF_FILE_BY_MODULE.get(mod, DEFAULT_DIFF_FILE)
         if mod == "DISPLAY_INTERFACE_ROUTINES.agc" and label in LABEL_TEST:
             diff = "display_differential.rs"
+        if label in ("KILLMON", "MONREQ"):
+            diff = "executive_differential.rs"
         test = LABEL_TEST.get(label, f"{fn}_port_matches_rom")
         st = "ported+ROM-diffed"
         if label in SHARED_VERBATIM:
@@ -323,6 +343,22 @@ def main():
     print("asserted as ragc leaves it. The TIME6/WAITLIST handler itself is")
     print("DEFERRED: it requires a live waitlist loop with several timers firing,")
     print("beyond single-entry differential seeding.")
+    print()
+    print("From the executive batch (WAITLIST.agc): the SUPERBANK register is set")
+    print("*only* via `write_io(0o7, 0o000100)` with the bit UNSHIFTED (a `<<10`")
+    print("write silently no-ops — sw-7's first attempt traced phantom banks that")
+    print("way); FBANK window fetch for banks >= 0o30 adds 0o10 to the fbank")
+    print("index. `CAF <pool>` decodes as a plain `CA` of the operand word in ragc")
+    print("(KILLMON's `CAF ZERO` reads pool word 0o4755 live — the 0o0755 write")
+    print("slot is a *different* AgcRam cell); `BBANK` (cell 0o6) stores and reads")
+    print("go through the bank-register port masking bits 3..5; `ROR SUPERBNK`")
+    print("ORs the live channel-7 view into A (`n = s15(A) | (io & 0o77777)`),")
+    print("not an overwrite; ragc `resume` lands Z := C(0o15) - 1. The CCS")
+    print("arms of TASKOVER (+/+/0/-) jump into T3RUPT2 bank-2 window 0o3415,")
+    print("and every delay root stops at the `TCF WAIT2`/`TCF DLY2` boundary —")
+    print("the full")
+    print("TIME6 -> JOBSTART dispatch chain stays DEFERRED (multi-timer live")
+    print("loop, same note as the SERVICER batch).")
     print()
     print("## Detail: SUBROUTINES-family modules (Luminary 131)")
     for mod in DETAIL_MODULES:

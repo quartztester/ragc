@@ -11189,3 +11189,360 @@ pub fn lrsck(itemp0: u16, itemp1: u16) -> LrsckOut {
     let (a, l) = das_doubl(a, l);
     LrsckOut { a, l, z: 0o3345, steps: 5 }
 }
+
+// --- sw-43 real-logic batch 13: Q,R-AXES b17 + IMU_COMPENSATION b6 +
+// THROTTLE b31 + PHASE_TABLE b2 + DAPIDLER b20 landing-pin roots ----------
+
+/// Result of [`trygts`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct TrygtsOut {
+    pub a: u16,
+    pub z: u16,
+    pub q: u16,
+    pub steps: u8,
+}
+
+/// `TRYGTS` (Q,R-AXES_RCS_AUTOPILOT.agc, LUMINARY131 b17 @0o2623, 11 words):
+/// ```asm
+/// TRYGTS   CAF  USEQRJTS
+///          MASK DAPBOOLS
+///          CCS  A
+///          TCF  RCS
+///          CCS  ALLOWGTS
+///          TCF  +2
+///          TCF  RCS
+///          EXTEND
+///          READ CHAN5
+///          CCS  A
+///          TCF  CHKINGTS
+/// ```
+/// Comanche-absent (LM-DAP module, zero col-1 defs in Comanche055).
+/// Quirks mirrored (engine-probed sweep44): `CCS ALLOWGTS` is a memory
+/// operand — the cell rides through `rd15` first (−0 cell `0o77777` becomes
+/// `0xFFFF` and hits the −0 skip-3 arm; `0o40001` reaches the negative arm).
+/// The −0 skip lands on the bare `READ CHAN5` word with the EXTEND latch
+/// clear, where ragc decodes `0o000005` as a TC: Z := `0o5`, Q parks
+/// `0o2634` (broken mid-root TC family, sw-41). `TCF` never parks Q. The
+/// CCS-A **negative/-0** arms of the second CCS chain are unreachable with
+/// the pool cells at hand (READ CHAN5 is `rd15`, CHAN12-style masking);
+/// modeled per ccs4, untested.
+/// Landed on (pinned, never executed): RCS@0o2141 `0o034755`,
+/// GOTOGTS@0o2636 `0o000006`, CHKINGTS@0o2641 `0o011632`.
+#[must_use]
+pub fn trygts(useqrjts_cell: u16, dapbools_cell: u16, allowgts_cell: u16, chan5: u16) -> TrygtsOut {
+    let a1 = ca_cell(useqrjts_cell);
+    let a2 = mask15(a1, dapbools_cell);
+    let (a3, skip) = ccs4(a2);
+    if skip == 0 {
+        // TCF RCS executed (step 4).
+        return TrygtsOut { a: a3, z: 0o2141, q: 0, steps: 4 };
+    }
+    let (a4, arm) = ccs4(rd15(allowgts_cell));
+    let mut steps = 4usize; // CAF, MASK, CCS A, CCS ALLOWGTS executed
+    match arm {
+        0 => steps += 1, // TCF +2 executed, lands on EXTEND
+        1 => return TrygtsOut { a: a4, z: 0o2141, q: 0, steps: 5 }, // TCF RCS
+        2 => {}        // skip 2 -> EXTEND directly
+        _ => {
+            // -0: skip 3 onto the EXTEND-less READ word -> raw TC decode.
+            return TrygtsOut { a: 0, z: 0o000005, q: 0o2634, steps: 5 };
+        }
+    }
+    steps += 2; // EXTEND, READ CHAN5
+    let a5 = rd15(chan5);
+    let (a6, arm3) = ccs4(a5);
+    steps += 1; // CCS A
+    match arm3 {
+        0 | 2 => TrygtsOut { a: a6, z: 0o2641, q: 0, steps: (steps + 1) as u8 }, // TCF CHKINGTS
+        1 => TrygtsOut { a: a6, z: 0o2636, q: 0, steps: steps as u8 },           // fall GOTOGTS
+        _ => TrygtsOut { a: 0, z: 0o2640, q: 0, steps: steps as u8 },            // skip 3 (unt.)
+    }
+}
+
+/// Result of [`gcompzer`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct GcompzerOut {
+    pub a: u16,
+    pub z: u16,
+    pub q: u16,
+    pub steps: u8,
+    pub mode: u16,
+    pub gcomp_sw: u16,
+    pub gcomp0: u16,
+    pub gcomp5: u16,
+    pub eb_cell: u16,
+    pub bb_cell: u16,
+}
+
+/// `GCOMPZER` (IMU_COMPENSATION_PACKAGE.agc, LUMINARY131 b6 @0o3707, 12 words):
+/// ```asm
+/// GCOMPZER CAF  LGCOMP
+///          XCH  EBANK
+///          TS   MODE
+///          CAF  ZERO
+///          TS   GCOMPSW
+///          TS   GCOMP .. TS GCOMP+5   (6 more)
+///          TCF  IRIG1
+/// ```
+/// Comanche-absent. `XCH EBANK` = XCH onto the EB register cell: A := old
+/// EB raw, `ebank := (v & 0o700) >> 8`, cell 3 re-encodes through `ts_eb`
+/// (engine: LGCOMP word `0o1471` -> ebank 3, EB cell `0o1400`), and the BB
+/// window cell re-encodes as `(fbank<<10)|(ebank&7)` = `0o14003`.
+/// Landed on: IRIG1@0o3361 `0o030163` (restores EBANK, never executed).
+#[must_use]
+pub fn gcompzer(lgcomp_cell: u16, eb_old: u16, zero_cell: u16, fbank: u16) -> GcompzerOut {
+    let _a1 = ca_cell(lgcomp_cell);      // CAF LGCOMP (A consumed by XCH)
+    let a = eb_old;                       // XCH EBANK: A := old EB raw
+    let eb = (lgcomp_cell & 0x700) >> 8;  // EBANK bits of the LGCOMP word
+    let z0 = ca_cell(zero_cell);
+    let mode = wr15(a);
+    let zero_st = wr15(z0);
+    // final A after CAF ZERO (TS words leave A alone)
+    let _ = zero_st;
+    GcompzerOut {
+        a: z0, // CAF ZERO overwrote A; TS words leave it alone
+        z: 0o3361,
+        q: 0,
+        steps: 12,
+        mode,
+        gcomp_sw: zero_st,
+        gcomp0: zero_st,
+        gcomp5: zero_st,
+        eb_cell: ts_eb(lgcomp_cell),
+        bb_cell: (fbank << 10) | (eb & 7),
+    }
+}
+
+/// Result of [`lowfcold`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct LowfcoldOut {
+    pub a: u16,
+    pub z: u16,
+    pub q: u16,
+    pub steps: u8,
+}
+
+/// `LOWFCOLD` (THROTTLE_CONTROL_ROUTINES.agc, LUMINARY131 b31 @0o2231,
+/// 5 words): `CS H*GHCR*T / AD FCODD / EXTEND / BZMF DOPIF / CA FMAXPOS`.
+/// Comanche-absent. `AD` is ones-complement over `rd15(cell)` (`s16a`):
+/// `-1 + 1 = -0 (0xFFFF)`, `-2 + -1 (0xFFFE) = 0xFFFD` — engine-probed.
+/// BZMF raw test: taken unless A is a raw positive `1..=0o77777` (sw-20).
+/// Landed on: DOPIF@0o2241 `0o003677`, FLATOUT1@0o2236 `0o053466`.
+#[must_use]
+pub fn lowfcold(h_cell: u16, fcodd_cell: u16, fmaxpos_cell: u16) -> LowfcoldOut {
+    let a1 = cs_cell(h_cell);
+    let a2 = s16a(a1, rd15(fcodd_cell));
+    if !(1..=0o077777).contains(&a2) {
+        LowfcoldOut { a: a2, z: 0o2241, q: 0, steps: 4 }
+    } else {
+        LowfcoldOut { a: ca_cell(fmaxpos_cell), z: 0o2236, q: 0, steps: 5 }
+    }
+}
+
+/// Result of [`con1`]. `nm`/`bb` are the TEMPNM/TEMPBB cell stores (only
+/// written on the CCS-zero leg; the GETNEWNM leg leaves the seeds — the
+/// differential asserts them only on the full-run legs).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Con1Out {
+    pub a: u16,
+    pub z: u16,
+    pub q: u16,
+    pub steps: u8,
+    pub nm: u16,
+    pub bb: u16,
+}
+
+/// `CON1` (PHASE_TABLE_MAINTENANCE.agc, LUMINARY131 b2 fixed @0o5405,
+/// 10 words): `CA TEMPP / MASK BIT8 / CCS A / TCF GETNEWNM / CA Q /
+/// TS TEMPNM / CA BB / EXTEND / ROR SUPERBNK / TS TEMPBB`, falling through
+/// to TOCON2@0o5417. **Shared verbatim with Comanche055.** Quirks:
+/// `CA Q` passes the Q register through raw 16-bit (a -0 seed stays
+/// `0xFFFF` into TS, which stores `wr15 = 0o77777` and — no `0x4000/0x8000`
+/// pattern — does **not** skip); `ROR SUPERBNK` merges `(oc(A) & 0x7FFF) |
+/// (io7 & 0x7FFF)` back through `se`; the TS-overflow skip of `TS TEMPNM`
+/// is modeled but never armed in the engine legs (mask output ≤ BIT8).
+#[must_use]
+pub fn con1(tempp_cell: u16, bit8_cell: u16, q_raw: u16, bb_live: u16, io7_live: u16) -> Con1Out {
+    let a1 = ca_cell(tempp_cell);
+    let a2 = mask15(a1, bit8_cell);
+    let (a3, arm) = ccs4(a2);
+    if arm == 0 {
+        // TCF GETNEWNM executed (never parks Q); TEMPNM/TEMPBB untouched.
+        return Con1Out { a: a3, z: 0o5427, q: q_raw, steps: 4, nm: 0, bb: 0 };
+    }
+    let a4 = q_raw; // CA Q: register passthrough
+    let (_a5, nm, _skip) = ts_cell(a4);
+    let a6 = rd15(bb_live); // CA BB
+    let r = (overflow_correction(a6) & 0x7FFF) | (io7_live & 0x7FFF);
+    let a7 = sign_extend(r);
+    let (_a8, bb, _skip2) = ts_cell(a7);
+    Con1Out { a: a7, z: 0o5417, q: q_raw, steps: 9, nm, bb }
+}
+
+/// Result of [`oneortwo`]: final A/L/Q/Z, step count and the bank-register
+/// cells (EB cell 3, FB cell 4, BB window cell 6) after the LXCH-BB write.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct OneortwoOut {
+    pub a: u16,
+    pub l: u16,
+    pub z: u16,
+    pub q: u16,
+    pub steps: u8,
+    pub t73: u16,
+    pub eb_cell: u16,
+    pub fb_cell: u16,
+    pub bb_cell: u16,
+}
+
+/// `ONEORTWO` (PHASE_TABLE_MAINTENANCE.agc, LUMINARY131 b2 fixed @0o5370,
+/// 10 words): `LXCH TEMPBBCN / LXCH BBANK / LXCH TEMPBBCN / MASK OCT14000 /
+/// CCS A / TCF CHECKB / CA TEMPP / MASK BIT7 / CCS A / TCF GETPRIO`.
+/// **Shared verbatim with Comanche055.** Quirks (engine-probed): the
+/// BBANK `LXCH` reads the live BB re-encode and its *store* rides through
+/// the bank-port: `ebank := v & 7`, `fbank := (v >> 10) & 0o37`, EB cell 3
+/// := `(v & 7) << 8`, FB cell 4 := `fbank << 10`, BB cell 6 re-encodes as
+/// `(fbank << 10) | (ebank & 7)` — with `v` the value pushed in (C(0o73)
+/// after the first LXCH). L-cell swaps are `L := read`, cell := `wr15(old)`.
+/// Landed on: CHECKB@0o7753 `0o074740`, GETPRIO@0o5423 `0o050002`, and the
+/// TOCON2 head `0o050061` @0o5402 on the zero-zero leg.
+#[must_use]
+pub fn oneortwo(
+    a_in: u16,
+    l_in: u16,
+    t73_seed: u16,
+    bb_live: u16,
+    tempp_cell: u16,
+    oct1400_cell: u16,
+    bit7_cell: u16,
+) -> OneortwoOut {
+    let l1 = t73_seed; // LXCH 0o73: L := read (identity)
+    let t73_1 = wr15(l_in);
+    let l2 = bb_live; // LXCH BBANK: L := live BB re-encode
+    let eb = l1 & 7;
+    let fb = (l1 >> 10) & 0o37;
+    let t73_2 = wr15(l2); // LXCH 0o73 again: L := t73_1
+    let l = t73_1;
+    let _ = l2;
+    let a2 = mask15(a_in, oct1400_cell);
+    let (a3, arm) = ccs4(a2);
+    let cells = |a: u16, z: u16, steps: u8| OneortwoOut {
+        a,
+        l,
+        z,
+        q: 0,
+        steps,
+        t73: t73_2,
+        eb_cell: eb << 8,
+        fb_cell: fb << 10,
+        bb_cell: (fb << 10) | eb,
+    };
+    if arm == 0 {
+        return cells(a3, 0o7753, 6); // TCF CHECKB
+    }
+    let a4 = ca_cell(tempp_cell);
+    let a5 = mask15(a4, bit7_cell);
+    let (a6, arm2) = ccs4(a5);
+    match arm2 {
+        0 => cells(a6, 0o5423, 9),                   // TCF GETPRIO
+        _ => cells(a6, 0o5402, 8),                   // zero: fall to TOCON2
+    }
+}
+
+/// Result of [`needler`] (`ch` is the new CHAN12 after the WAND leg).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct NeedlerOut {
+    pub a: u16,
+    pub z: u16,
+    pub q: u16,
+    pub steps: u8,
+    pub ch: u16,
+}
+
+/// `NEEDLER` (DAPIDLER_PROGRAM.agc, LUMINARY131 b20 @0o2336, 10 words):
+/// `CA RCSFLAGS / MASK SIX / EXTEND / BZF NEEDLES3 / MASK BIT3 / EXTEND /
+/// BZF NEEDLER2 / CS BIT6 / EXTEND / WAND CHAN12`, falling into NEEDLE11.
+/// Comanche DIFFERS (C055 RCS-CSM_DIGITAL_AUTOPILOT.agc rewrote the whole
+/// dispatch). Quirks (engine-probed): BZF takes on raw zero after MASK
+/// (`mask15` output is ≤ 0o77777, so zero test only); the `WAND` with the
+/// EXTEND latch set writes `chan := (oc(A) & 0x7FFF) & (io & 0x7FFF)` and
+/// `A := se(chan)`; landing NEEDLE11 head @0o2350 is `CS ZERO = 0o044755`.
+#[must_use]
+pub fn needler(
+    rcs_cell: u16,
+    ch12: u16,
+    six_cell: u16,
+    bit3_cell: u16,
+    bit6_cell: u16,
+) -> NeedlerOut {
+    let a1 = ca_cell(rcs_cell);
+    let a2 = mask15(a1, six_cell);
+    if a2 == 0 {
+        return NeedlerOut { a: a2, z: 0o2376, q: 0, steps: 4, ch: ch12 };
+    }
+    let a3 = mask15(a2, bit3_cell);
+    if a3 == 0 {
+        return NeedlerOut { a: a3, z: 0o2367, q: 0, steps: 7, ch: ch12 };
+    }
+    let a4 = cs_cell(bit6_cell);
+    let ch = (overflow_correction(a4) & 0x7FFF) & (ch12 & 0x7FFF);
+    let a5 = sign_extend(ch);
+    NeedlerOut { a: a5, z: 0o2350, q: 0, steps: 10, ch }
+}
+
+/// Result of [`needler2`] / [`needles3`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Needler2Out {
+    pub a: u16,
+    pub z: u16,
+    pub q: u16,
+    pub steps: u8,
+    pub ch: u16,
+    pub rcs: u16,
+}
+
+/// `NEEDLER2` (DAPIDLER_PROGRAM.agc, LUMINARY131 b20 @0o2367, 7 words):
+/// `CAF BIT6 / EXTEND / WOR CHAN12 / CS SIX / MASK RCSFLAGS / TS RCSFLAGS /
+/// TCF RETNMORE`. Comanche DIFFERS (C055 ends `TC Q`). `WOR` merges
+/// `(oc(A) & 0x7FFF) | (io & 0x7FFF)` into both CHAN12 and `A := se(n)`
+/// (engine: `se(0x7FFF) = 0xFFFF` visible in A).
+#[must_use]
+pub fn needler2(bit6_cell: u16, ch12: u16, six_cell: u16, rcs_cell: u16) -> Needler2Out {
+    let a1 = ca_cell(bit6_cell);
+    let ch = (overflow_correction(a1) & 0x7FFF) | (ch12 & 0x7FFF);
+    let _a2 = sign_extend(ch);
+    let a3 = cs_cell(six_cell);
+    let a4 = mask15(a3, rcs_cell);
+    let rcs = wr15(a4);
+    Needler2Out { a: a4, z: 0o2456, q: 0, steps: 7, ch, rcs }
+}
+
+/// `NEEDLES3` (DAPIDLER_PROGRAM.agc, LUMINARY131 b20 @0o2376, 9 words):
+/// `CAF BIT6 / EXTEND / RAND CHAN12 / CCS A / TCF NEEDLES / CS RCSFLAGS /
+/// MASK BIT3 / ADS RCSFLAGS / TCF RETNMORE`. Comanche DIFFERS (C055 uses
+/// `EXTEND / BZF NEEDLER+5`). `RAND` writes `se((oc(A) & 0x7FFF) & (io &
+/// 0x7FFF))` into A; `ADS` adds ones-complement over `rd15(cell)` and
+/// stores `wr15(sum)`. The CCS-A negative/-0 arms are harness-unreachable
+/// (RAND output ≤ 0o77777, never negative raw); modeled per ccs4.
+#[must_use]
+pub fn needles3(bit6_cell: u16, ch12: u16, rcs_cell: u16, bit3_cell: u16) -> Needler2Out {
+    let a1 = ca_cell(bit6_cell);
+    let ch = (overflow_correction(a1) & 0x7FFF) & (ch12 & 0x7FFF);
+    let a2 = sign_extend(ch);
+    let (a4, arm) = ccs4(a2);
+    if arm == 0 {
+        return Needler2Out { a: a4, z: 0o2407, q: 0, steps: 5, ch, rcs: rcs_cell }; // TCF NEEDLES
+    }
+    if arm != 1 {
+        // negative: skip 2 -> MASK BIT3 @0o2403.. lands mid-tail (unreachable
+        // from RAND output ≤ 0o77777; modeled literally per ccs4 skip widths).
+        let a5 = mask15(a4, bit3_cell);
+        let a6 = s16a(a5, rd15(rcs_cell));
+        let rcs = wr15(a6);
+        return Needler2Out { a: a6, z: 0o2456, q: 0, steps: 8, ch, rcs };
+    }
+    let a4z = cs_cell(rcs_cell);
+    let a5 = mask15(a4z, bit3_cell);
+    let a6 = s16a(a5, rd15(rcs_cell));
+    let rcs = wr15(a6);
+    Needler2Out { a: a6, z: 0o2456, q: 0, steps: 8, ch, rcs }
+}

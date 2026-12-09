@@ -359,6 +359,27 @@ PORTED = {
     "DECRTIMR": "P-AXIS_RCS_AUTOPILOT.agc",
     "NEGSHAFT": "P20-P25.agc",
     "BRSPOT1": "LUNAR_LANDING_GUIDANCE_EQUATIONS.agc",
+    # sw-22 sweep-5 batch (branch sw-22-symtab5, sweep22_differential.rs):
+    # the 12 smallest SELFCHECK-OK roots of the 1917-label unported list
+    # (sweep-4 list continued past the sw-21 skips).  Skipped by design:
+    # BRSPOT2/BRSPOT3/BRSPOT4/COMFAIL1/EXITSPOT/FRSTZERO (INDEX-fold
+    # re-decode, issue #19/#20), TCNOVAC (live NOVAC leg), P51-P53 chains,
+    # ADS re-decode corners.  Quirks mirrored: cls-1 exb!=0 words are
+    # unconditional TCFs raw-landing on inst_data & 0o7777; `tc` lands on
+    # the RAW operand (TC Q -> Z = 0o2, the Q cell) and parks own+1;
+    # CAF/CS pool operands read the 0o47xx cells live.
+    "360-CDUE": "PINBALL_GAME__BUTTONS_AND_LIGHTS.agc",
+    "ACCHERE": "AOSTASK_AND_AOSJOB.agc",
+    "ADR77770": "ALARM_AND_ABORT.agc",
+    "DISPNOT": "BURN,_BABY,_BURN_--_MASTER_IGNITION_ROUTINE.agc",
+    "ENTERDAT": "AOTMARK.agc",
+    "IMUGOOD": "IMU_MODE_SWITCHING_ROUTINES.agc",
+    "SNAPEND": "DOWN-TELEMETRY_PROGRAM.agc",
+    "STARTSW": "FRESH_START_AND_RESTART.agc",
+    "TCTSKOVR": "PINBALL_GAME__BUTTONS_AND_LIGHTS.agc",
+    "IMUBAD": "IMU_MODE_SWITCHING_ROUTINES.agc",
+    "GOMARS": "DISPLAY_INTERFACE_ROUTINES.agc",
+    "P70A": "P70-P71.agc",
 }
 
 # Port fn / differential-test names that don't follow the label verbatim
@@ -391,8 +412,23 @@ FN_OVERRIDES = {
     # sw-21 sweep-4:
     "+RMIN": "plus_rmin",
     "-XMIN": "minus_xmin",
+    # sw-22 sweep-5:
+    "360-CDUE": "c360_cdue",
 }
 LABEL_TEST = {
+    # sw-22 sweep-5 batch: one #[test] per root, `<fn>_diff` naming.
+    "360-CDUE": "c360_cdue_diff",
+    "ACCHERE": "acchere_diff",
+    "ADR77770": "adr77770_diff",
+    "DISPNOT": "dispnot_diff",
+    "ENTERDAT": "enterdat_diff",
+    "IMUGOOD": "imugood_diff",
+    "SNAPEND": "snapend_diff",
+    "STARTSW": "startsw_diff",
+    "TCTSKOVR": "tctskovr_diff",
+    "IMUBAD": "imubad_diff",
+    "GOMARS": "gomars_diff",
+    "P70A": "p70a_diff",
     # sw-21 sweep-4 batch: one #[test] per root, `<fn>_diff` naming.
     "ABRTJADR": "abrtjadr_diff",
     "ASCTERM3": "ascterm3_diff",
@@ -595,6 +631,10 @@ SWEEP20_LABELS = {
     "2RNDEND", "ENGOFTSK", "P20LEMD2", "P25LEM2", "R61C+L2", "STARTPIP",
     "SURFJOB", "TSTLTS2", "UPDTCALL", "FLIP", "TICKTEST", "ROLLOVER",
 }
+SWEEP22_LABELS = {
+    "360-CDUE", "ACCHERE", "ADR77770", "DISPNOT", "ENTERDAT", "IMUGOOD",
+    "SNAPEND", "STARTSW", "TCTSKOVR", "IMUBAD", "GOMARS", "P70A",
+}
 SWEEP21_LABELS = {
     "ABRTJADR", "ASCTERM3", "PRIO12", "TCFINDVC", "+RMIN", "-XMIN",
     "COMFAIL3", "GODSP2", "DECQTIMR", "DECRTIMR", "NEGSHAFT", "BRSPOT1",
@@ -710,6 +750,15 @@ SHARED_VERBATIM.update({"2RNDEND", "TSTLTS2", "TICKTEST", "STARTPIP"})
 # ABRTJADR/ASCTERM3/+RMIN/-XMIN/COMFAIL3/DECQTIMR/DECRTIMR/NEGSHAFT/BRSPOT1
 # have no Comanche counterpart label.
 SHARED_VERBATIM.update({"PRIO12", "TCFINDVC", "GODSP2"})
+# sw-22 sweep-5 batch: IMUGOOD/IMUBAD vs Comanche IMU_MODE_SWITCHING_ROUTINES,
+# SNAPEND vs DOWN-TELEMETRY_PROGRAM, STARTSW vs FRESH_START_AND_RESTART,
+# TCTSKOVR vs PINBALL_GAME__BUTTONS_AND_LIGHTS, GOMARS vs
+# DISPLAY_INTERFACE_ROUTINES — full label-to-next-label sections, comment/
+# whitespace-stripped.  ACCHERE/ADR77770/DISPNOT/ENTERDAT/360-CDUE/P70A have
+# no Comanche counterpart label (module absent or label missing).
+SHARED_VERBATIM.update({
+    "IMUGOOD", "IMUBAD", "SNAPEND", "STARTSW", "TCTSKOVR", "GOMARS",
+})
 
 DETAIL_MODULES = [
     "SERVICER.agc",
@@ -806,6 +855,8 @@ def main():
             diff = "sweep18_differential.rs"
         if label in SWEEP19_LABELS:
             diff = "sweep19_differential.rs"
+        if label in SWEEP22_LABELS:
+            diff = "sweep22_differential.rs"
         if label in SWEEP21_LABELS:
             diff = "sweep21_differential.rs"
         if label in SWEEP20_LABELS:

@@ -387,4 +387,23 @@ pub mod addr {
     pub const LONGTIME: usize = 0o1152;
     pub const LONGEXIT: usize = 0o1434;
     pub const ENDTASK_CELL: usize = 0o5236;
+    // branch sw-11-verbs (EXTENDED_VERBS.agc, superbunk bank 0o43 window).
+    pub const TESTXACT: u16 = 0o2076; // window b43 (SETXTACT = +5, tail = +0o15)
+    pub const ALMEND: u16 = 0o2116; // window b43 (TC FALTON)
+    pub const GOPIN: u16 = 0o2117; // window b43 (TC POSTJUMP)
+    pub const CHKPOOH: u16 = 0o2121; // window b43
+    pub const OPINERT: u16 = 0o2203; // window b43
+    pub const CKMODCAD: u16 = 0o2436; // window b43
+    pub const RDRUSECK: u16 = 0o2700; // window b43
+    pub const CHECKRR: u16 = 0o2720; // window b43
+    pub const EXTVBACT_CELL: usize = 0o1043;
+    pub const XVERB_NOUNREG: usize = 0o1001; // AD NOUNREG operand cell
+    pub const MODREG_CELL: usize = 0o1010;
+    pub const MODECADR: usize = 0o1301;
+    pub const NEWJOB_CELL: usize = 0o67;
+    pub const MPAC1_CELL: usize = 0o155; // TS MPAC+1 store cell
+    pub const FLAGWRD1: usize = 0o75;
+    pub const FLAGWRD3: usize = 0o77;
+    pub const FLAGWRD7: usize = 0o103;
+    pub const FLGWRD11: usize = 0o107;
 }

@@ -269,6 +269,20 @@ PORTED = {
     "ISSWOFF": "T4RUPT_PROGRAM.agc",
     "ADSUM": "AGC_BLOCK_TWO_SELF-CHECK.agc",
     "FLAGS": "ALARM_AND_ABORT.agc",
+    # sw-17 sweep-6 batch (branch sw-17-sweep6, sweep17_differential.rs):
+    # INTERPRETER bank-3 leftovers located by rope scan (DANZIG @0o6064,
+    # NEWMODE @0o6063, BRANCH @0o6726, MPAC+2 = cell 0o156). Entry-location
+    # failures documented in the test header: ENDDPUSH/TPUSH/ENDTPUSH region
+    # located at 0o6553-0o6557 but TPUSH/ENDTPUSH bodies did not pin-match
+    # the PAL word-for-word (mid-table bank layout); SIZETST/SUBTR/BLANKCHK/
+    # LONGCYCL/DAD candidates never pinned uniquely -> left unported rather
+    # than guessed. ragc quirks mirrored: `ts` clamp arm unreachable from
+    # `cs` results (DCOMP); `tc` parks Q at own+2 in the fetch view; `lxch`
+    # swaps the L register through the oc port (0o77777 -> 0o37777).
+    "DCOMP": "INTERPRETER.agc",
+    "ENDDPUSH": "INTERPRETER.agc",
+    "DPAGREE": "INTERPRETER.agc",
+    "TPAGREE": "INTERPRETER.agc",
 }
 
 # Port fn / differential-test names that don't follow the label verbatim
@@ -289,8 +303,14 @@ FN_OVERRIDES = {
     "OP/INERT": "op_inert",
     "ALM/END": "almend",
     "G+N,AUTO": "gnauto",
+    "ENDDPUSH": "endpush",
 }
 LABEL_TEST = {
+    # sw-17 sweep-6 batch: one #[test] per root, `<fn>_diff` naming.
+    "DCOMP": "dcomp_diff",
+    "ENDDPUSH": "endpush_diff",
+    "DPAGREE": "dpagree_diff",
+    "TPAGREE": "tpagree_diff",
     # sw-16 sweep-5 batch: one #[test] per root, `<fn>_diff` naming.
     "SETTRKF": "settrkf_diff",
     "UPACTOFF": "upactoff_diff",
@@ -433,6 +453,7 @@ SWEEP15_LABELS = {
     "UPPOS", "UPNEG", "TSTORE", "VSTORE", "MPACVBUF", "GETINREL", "SETAUG",
     "RRSPTODP", "RIGHT5", "LEFT5", "2ROUND",
 }
+SWEEP17_LABELS = {"DCOMP", "ENDDPUSH", "DPAGREE", "TPAGREE"}
 SWEEP16_LABELS = {
     "SETTRKF", "UPACTOFF", "NOATTOFF", "CAGETEST", "CAGETSTQ", "LAMPTEST",
     "G+N,AUTO", "TAGSUB", "CAGESUB2", "ISSWOFF", "ADSUM", "FLAGS",
@@ -458,6 +479,9 @@ SHARED_VERBATIM = {
     # are byte-identical; READACCS/PIPASR/DODELVZ differ, the rest have no
     # Comanche counterpart.
     "REPIP1", "REPIP3",
+    # sw-17 sweep-6 (INTERPRETER.agc both programs): all four sections
+    # verbatim (DCOMP's only diff is the trailing COUNT* pseudo-op line).
+    "DCOMP", "ENDDPUSH", "DPAGREE", "TPAGREE",
     # executive batch (WAITLIST.agc vs Comanche055/WAITLIST.agc): all seven
     # sections byte-identical (comment/whitespace-stripped, label-sandwiched;
     # WAITLIST itself is NOT in this batch — Comanche adds an `EXTEND /
@@ -604,6 +628,8 @@ def main():
             diff = "sweep15_differential.rs"
         if label in SWEEP16_LABELS:
             diff = "sweep16_differential.rs"
+        if label in SWEEP17_LABELS:
+            diff = "sweep17_differential.rs"
         test = LABEL_TEST.get(label, f"{fn}_port_matches_rom")
         st = "ported+ROM-diffed"
         if label in SHARED_VERBATIM:

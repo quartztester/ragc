@@ -5989,3 +5989,51 @@ pub fn flags(
     let _f2 = wr15(a6);
     (a6, f3, f10, _f2)
 }
+
+// --- sw-17 sweep-6 batch (branch sw-17-sweep6, sweep17_differential.rs) ---
+// INTERPRETER bank-3 leftovers located in the rope: MPAC+2 = cell 0o156,
+// DANZIG @0o6064 (NEWMODE @0o6063), BRANCH @0o6726.
+
+/// `DCOMP` @b3:0o7710 (INTERPRETER): `CS MPAC+2 / TS MPAC+2 / TCF DANZIG`
+/// (complement the MPAC scalar word). ragc `ts` clamp arms need A bits
+/// 15..14 == 01 or 10-with-pattern; `A = ~rd15(w)` never produces them
+/// (rd15 always has bit15 == bit14) — the clamp arm is structurally
+/// unreachable here, exactly as with ROUNDSUB. Returns (A, c156, Z).
+#[must_use]
+pub fn dcomp(m156: u16) -> (u16, u16, u16) {
+    let a = cs_cell(m156);
+    (a, ts15(a), 0o6064)
+}
+
+/// `ENDDPUSH` @b3:0o6553 (INTERPRETER): `TS MPAC+2 / TCF DANZIG` — the
+/// pushdown tail storing A into the scalar cell. A is a *register* seed, so
+/// the ragc TS overflow arms ARE reachable: clamp A to +1/-2, store
+/// `wr15(pre-clamp)`, skip the `TCF` (Z = 0o6555 = own+2).
+/// Returns (A, c156, Z).
+#[must_use]
+pub fn endpush(a_in: u16) -> (u16, u16, u16) {
+    let (a, stored, skip) = ts_cell(a_in);
+    (a, stored, if skip { 0o6555 } else { 0o6064 })
+}
+
+/// `DPAGREE` @b3:0o7260 (INTERPRETER): `CAF ZERO / TS MPAC+2`, falling
+/// through into `TPAGREE` @0o7262 (boundary). A := se(C(zero_cell)) = 0, so
+/// the TS clamp arm is unreachable. Returns (A, c156, Z).
+#[must_use]
+pub fn dpagree(zero_cell: u16) -> (u16, u16, u16) {
+    let a = ca_cell(zero_cell);
+        (a, ts15(a), 0o7262)
+}
+
+/// `TPAGREE` @b3:0o7262 (INTERPRETER): `LXCH Q / TC BRANCH`. ragc `lxch`
+/// swaps the **L register** with the cell (never A) through the `rd15`
+/// sign-extend port; ragc `tc` then parks Q
+/// := own+1 (0o7263), clobbering whatever cell 2 held, and lands Z on the
+/// raw operand 0o6726 (BRANCH). A is untouched. Returns (A, Q, L, Z).
+#[must_use]
+pub fn tpagree(a_in: u16, q_seed: u16, l_seed: u16) -> (u16, u16, u16, u16) {
+    let _ = (a_in, l_seed);
+    (a_in, 0o7264, wr15(q_seed), 0o6726)
+    // (L := old Q; the seeded L value moved nowhere visible to A.)
+}
+

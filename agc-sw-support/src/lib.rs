@@ -11546,3 +11546,284 @@ pub fn needles3(bit6_cell: u16, ch12: u16, rcs_cell: u16, bit3_cell: u16) -> Nee
     let rcs = wr15(a6);
     Needler2Out { a: a6, z: 0o2456, q: 0, steps: 8, ch, rcs }
 }
+
+// ===========================================================================
+// sw-43 real-logic tier batch 14 (sweep45): seven self-contained roots in
+// five modules.  Landed-on words are pinned in the differential test and
+// NEVER executed.  Engine-probed quirks mirrored per port.
+// ===========================================================================
+
+/// ragc `INDEX` fold: `inst_data = s15_add(ir, idx_val)` where `idx_val` is
+/// the RAW cell read at the INDEX step; the folded 12-bit field is the next
+/// instruction's k (reads: `& 0o7777`, stores: `& 0o1777` per
+/// `get_kaddr`/`get_kaddr_ram`).
+#[must_use]
+pub fn idx_fold(ir: u16, idx_raw: u16) -> u16 {
+    s15w_add(ir, idx_raw)
+}
+
+/// fold to a READ cell (12-bit k) and a STORE cell (11-bit k).
+#[must_use]
+pub fn idx_fold_cells(ir: u16, idx_raw: u16) -> (u16, u16) {
+    let d = s15w_add(ir, idx_raw);
+    (d & 0o7777, d & 0o1777)
+}
+
+/// ragc `cs` register/memory arm: A := !(read_s16(k)) & 0xFFFF, written
+/// raw-16 into A (register cells skip correction on read).
+#[inline]
+fn cs_raw(v16: u16) -> u16 {
+    !v16
+}
+
+// --- SKIPSIM (FRESH_START_AND_RESTART.agc, b5 @0o2456, 12 words) ----------
+
+/// Result of [`skipsim`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct SkipsimOut {
+    pub a: u16,
+    pub z: u16,
+    pub q: u16,
+    pub steps: u8,
+    pub dsptab_st: u16,
+    pub fails_st: u16,
+    pub dsruptsw_st: u16,
+}
+
+/// `SKIPSIM` (FRESH_START_AND_RESTART.agc, LUMINARY131 b5 @0o2456, 12 words):
+/// `CA DSPTAB+11D / MASK BITS4&6 / AD BIT15 / TS DSPTAB+11D / CA ZERO /
+/// TS ERCOUNT / TS FAILREG x3 / TS REDOCTR / CS PRIO12 / TS DSRUPTSW`,
+/// falling through to DOFSTART@0o2470. **Shared verbatim with Comanche055.**
+/// Quirks: MASK is engine-form `a & rd15(cell)` (sw-43); `AD BIT15` rides the
+/// 16-bit `s16a` port with an end-around carry. The raw AD sum (engine:
+/// `0xC028`-class) keeps bit15 set alongside bit14, so the `TS DSPTAB+11D`
+/// clamp is UNARMED on every engine leg (ragc's band test `a & 0xC000`
+/// matches neither `0x4000` nor `0x8000`) — 12 executed steps. The armed
+/// leg is modeled (CA ZERO skip, clamped A feeds the TS chain) but the
+/// fixed pool mask cell makes it unarmable from any DSPTAB seed. Pool/fixed
+/// cells (BITS4&6 0o4771, BIT15 0o4735, ZERO 0o4755, PRIO12 0o4644) fed
+/// live.
+#[must_use]
+pub fn skipsim(dsptab_cell: u16, bits46_cell: u16, bit15_cell: u16, zero_cell: u16, prio12_cell: u16) -> SkipsimOut {
+    let a1 = ca_cell(dsptab_cell);
+    let a2 = mask15(a1, bits46_cell);
+    let a3 = ad_cell(a2, bit15_cell);
+    let (a4, dsptab_st, skip1) = ts_cell(a3);
+    // `CA ZERO` runs only when the TS clamp did not skip it.
+    let a5 = if skip1 { a4 } else { ca_cell(zero_cell) };
+    let fails_st = ts15(a5); // ERCOUNT, FAILREG x3, REDOCTR: same word
+    let a6 = cs_cell(prio12_cell);
+    let dsruptsw_st = ts15(a6);
+    SkipsimOut {
+        a: a6,
+        z: 0o2472,
+        q: 0,
+        steps: if skip1 { 11 } else { 12 },
+        dsptab_st,
+        fails_st,
+        dsruptsw_st,
+    }
+}
+
+// --- VOPENED (RCS_FAILURE_MONITOR.agc, b6 @0o3231, 11 words) --------------
+
+/// Result of [`vopened`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct VopenedOut {
+    pub a: u16,
+    pub z: u16,
+    pub q: u16,
+    pub steps: u8,
+    pub ch5_st: u16,
+    pub ch6_st: u16,
+    pub pv_st: u16,
+}
+
+/// `VOPENED` (RCS_FAILURE_MONITOR.agc, LUMINARY131 b6 @0o3231, 11 words):
+/// `INDEX L / CS 5FAILTAB / MASK CH5MASK / TS CH5MASK / INDEX L /
+/// CS 6FAILTAB / MASK CH6MASK / TS CH6MASK / CS Q / MASK PVALVEST /
+/// TS PVALVEST`, falling through to 1/ACCFIX@0o3242. Comanche-absent.
+/// Quirks: the ONE-SHOT INDEX fold applies to the CS words only
+/// (`s15_add(0o43250/0o43260, L_raw)`), read k = folded & 0o7777 (windowed
+/// ROM tab cells fed live); `CS Q` is the register arm — raw 16-bit
+/// complement (a -0 Q survives as A := 0); MASK = `a & rd15(cell)`; TS
+/// stores `wr15(A)`. Caller resolves the CS cells via [`idx_fold`].
+#[must_use]
+pub fn vopened(tab5_cell: u16, tab6_cell: u16, ch5_cell: u16, ch6_cell: u16, q_raw: u16, pv_cell: u16) -> VopenedOut {
+    let a1 = cs_raw(rd15(tab5_cell));
+    let a2 = mask15(a1, ch5_cell);
+    let ch5_st = ts15(a2);
+    let a3 = cs_raw(rd15(tab6_cell));
+    let a4 = mask15(a3, ch6_cell);
+    let ch6_st = ts15(a4);
+    let a5 = cs_raw(q_raw);
+    let a6 = mask15(a5, pv_cell);
+    let pv_st = ts15(a6);
+    VopenedOut { a: a6, z: 0o3244, q: q_raw, steps: 11, ch5_st, ch6_st, pv_st }
+}
+
+// --- DSPOUTSB (T4RUPT_PROGRAM.agc, b6 @0o2024, 6 words) -------------------
+
+/// Result of [`dspoutsb`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct DspoutsbOut {
+    pub a: u16,
+    pub z: u16,
+    pub q: u16,
+    pub steps: u8,
+    pub nout_st: u16,
+    pub dsrup_st: u16,
+    pub dspcnt_st: u16,
+}
+
+/// `DSPOUTSB` (T4RUPT_PROGRAM.agc, LUMINARY131 b6 @0o2024, 6 words):
+/// `TS NOUT / CS ZERO / TS DSRUPTEM / XCH DSPCNT / AD NEG0 / TS DSPCNT`,
+/// falling through to DSPSCAN@0o2032. **Shared verbatim with Comanche055.**
+/// Quirks: `CS ZERO` (pool 0) leaves A = 0xFFFF (-0), stored as `0o77777`;
+/// `XCH DSPCNT` swaps through `rd15`/`wr15`; `AD NEG0` end-around-adds the
+/// live NEG0 pool word (`0xFFFF` raw) — the "-0 guard" against a +0 count.
+#[must_use]
+pub fn dspoutsb(a_in: u16, zero_cell: u16, dspcnt_cell: u16, neg0_cell: u16) -> DspoutsbOut {
+    let (a1, nout_st, skip) = ts_cell(a_in);
+    // A -0 seed (0x7FFF, band 0x4000) arms the ragc TS clamp on `TS NOUT`:
+    // A := +1 and `CS ZERO` is skipped, the store still carries wr15(-0).
+    let a2 = if skip { a1 } else { cs_raw(rd15(zero_cell)) };
+    let dsrup_st = ts15(a2);
+    let (a3, _st1) = xch_cell(a2, dspcnt_cell);
+    let a4 = ad_cell(a3, neg0_cell);
+    let dspcnt_st = ts15(a4);
+    DspoutsbOut { a: a4, z: 0o2032, q: 0, steps: if skip { 5 } else { 6 }, nout_st, dsrup_st, dspcnt_st }
+}
+
+// --- 1/ACCONT (AOSTASK_AND_AOSJOB.agc, b20 @0o3235, 9 words) --------------
+
+/// Result of [`onepccont`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct OnepccontOut {
+    pub a: u16,
+    pub l: u16,
+    pub z: u16,
+    pub q: u16,
+    pub steps: u8,
+    pub dbval3_st: u16,
+    pub dbval2_st: u16,
+}
+
+/// `1/ACCONT` (AOSTASK_AND_AOSJOB.agc, LUMINARY131 b20 @0o3235, 9 words):
+/// `CA DB / EXTEND / MP BIT13 / TS L / AD A / TS DBVAL3 / CS DBVAL1 /
+/// AD L / TS DBVAL2`, falling through to GETAOSUV@0o3244. Comanche-absent.
+/// Quirks: EXT MP writes the sign-magnitude pair through `write_dp`
+/// ([`mp_pair`] semantics); `TS L` (word 0o54001, store k = 11-bit 1) puts
+/// `wr15(A)` into L and leaves A alone; `AD A` (word 0o60000) doubles A
+/// through the 16-bit end-around port; DB and DBVAL1 are the SAME cell
+/// 0o1343 (one seed feeds both reads); `AD L` reads the just-stored L via
+/// `se`. FN name avoids the leading digit (FN_OVERRIDES).
+#[must_use]
+pub fn onepccont(db_cell: u16, bit13_cell: u16) -> OnepccontOut {
+    let a1 = ca_cell(db_cell);
+    let (a2, _l2) = mp_pair(a1, bit13_cell);
+    let l3 = ts15(a2); // TS L
+    let a4 = ad_cell(a2, a2); // AD A: read_s16(REG_A) = raw A
+    let dbval3_st = ts15(a4);
+    let a6 = cs_cell(db_cell); // CS DBVAL1 (same cell as DB)
+    let a7 = ad_cell(a6, l3); // AD L: se(L cell)
+    let dbval2_st = ts15(a7);
+    OnepccontOut { a: a7, l: l3, z: 0o3246, q: 0, steps: 9, dbval3_st, dbval2_st }
+}
+
+// --- OK2DELAY (SERVICE_ROUTINES.agc, b0 window @0o3753, 7 words) ----------
+
+/// Result of [`ok2delay`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Ok2delayOut {
+    pub a: u16,
+    pub l: u16,
+    pub z: u16,
+    pub q: u16,
+    pub steps: u8,
+    pub waitexit_st: u16,
+}
+
+/// `OK2DELAY` (SERVICE_ROUTINES.agc, LUMINARY131 b0 @0o3753, 7 words):
+/// `CA TCSLEEP / TS WAITEXIT / CA FBANK / AD RUPTREG1 / TS L / CAF WAKECAD /
+/// TCF DLY2-1` (lands the already-ported DLY2 predecessor @0o5211).
+/// **Shared verbatim with Comanche055.** Quirks: TCSLEEP/WAKECAD are window
+/// cells fed live; `CA FBANK` reads the LIVE bank-register cell 4; `TS L`
+/// stores `wr15(A)`; `CAF` of an 0o37xx operand decodes as a plain CA of the
+/// live cell word (sw-13); `TCF` lands Z on the raw 12-bit field 0o5211 and
+/// never parks Q.
+#[must_use]
+pub fn ok2delay(tcsleep_cell: u16, fb_cell: u16, ruptreg1_cell: u16, wakecad_cell: u16) -> Ok2delayOut {
+    let a1 = ca_cell(tcsleep_cell);
+    let waitexit_st = ts15(a1);
+    let a3 = rd15(fb_cell);
+    let a4 = ad_cell(a3, ruptreg1_cell);
+    let l = ts15(a4);
+    let a6 = ca_cell(wakecad_cell);
+    Ok2delayOut { a: a6, l, z: 0o5211, q: 0, steps: 7, waitexit_st }
+}
+
+// --- TORQUE (IMU_PERFORMANCE_TESTS_2.agc, b37 @0o2117, 7 words) -----------
+
+/// Result of [`torque`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct TorqueOut {
+    pub a: u16,
+    pub z: u16,
+    pub q: u16,
+    pub steps: u8,
+    pub store_cell: u16,
+    pub store_st: u16,
+}
+
+/// `TORQUE` (IMU_PERFORMANCE_TESTS_2.agc, LUMINARY131 b37 @0o2117, 7 words):
+/// `CA ZERO / TS DSPTEM2 / CA DRIFTI / TS DSPTEM2+1 / INDEX POSITON /
+/// TS SOUTHDR-1 / TC SHOW`. **Shared verbatim with Comanche055**
+/// (IMU_CALIBRATION_AND_ALIGNMENT.agc). Quirks: the symtab era-val is off —
+/// word truth: INDEX cell 0o1416, TS word k 0o5420 (11-bit store base
+/// 0o1420); the ONE-SHOT fold `s15_add(0o55420, C(0o1416))` lands the store
+/// on `(fold & 0o1777)` (sw-36: fold = live read at the INDEX step); ragc
+/// `TC` parks Q := the raw PC cell (`TC` sits at 0o2125, parks 0o2126) even
+/// for `TC SHOW`, Z := 0o2457.
+#[must_use]
+pub fn torque(zero_cell: u16, drifti_cell: u16, positon_cell: u16) -> TorqueOut {
+    let a1 = ca_cell(zero_cell);
+    let _st0 = ts15(a1); // DSPTEM2
+    let a3 = ca_cell(drifti_cell);
+    let _st1 = ts15(a3); // DSPTEM2+1
+    let (_rd, store_cell) = idx_fold_cells(0o55420, positon_cell);
+    let store_st = ts15(a3);
+    TorqueOut { a: a3, z: 0o2457, q: 0o2126, steps: 7, store_cell, store_st }
+}
+
+// --- DISPRATE (DAPIDLER_PROGRAM.agc, b20 @0o2257, 7 words) ----------------
+
+/// Result of [`disprate`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct DisprateOut {
+    pub a: u16,
+    pub z: u16,
+    pub q: u16,
+    pub steps: u8,
+    pub ak_st: u16,
+    pub ak1_st: u16,
+    pub ak2_st: u16,
+}
+
+/// `DISPRATE` (DAPIDLER_PROGRAM.agc, LUMINARY131 b20 @0o2257, 7 words):
+/// `CS OMEGAQ / TS AK+1 / CS OMEGAR / TS AK+2 / CS OMEGAP / XCH AK /
+/// TCF RETNMORE`. Comanche-absent. Quirks: OMEGA*/AK symtab era-vals are
+/// flag-polluted — word truth: reads 0o1421..0o1423, stores 0o1760..0o1762;
+/// `XCH AK` fetches the OLD AK cell through `rd15` as final A while the
+/// OMEGAP complement stores through `wr15`; `TCF` never parks Q.
+#[must_use]
+pub fn disprate(omegap_cell: u16, omegaq_cell: u16, omegar_cell: u16, ak_cell: u16) -> DisprateOut {
+    let a1 = cs_raw(rd15(omegaq_cell));
+    let ak1_st = ts15(a1);
+    let a3 = cs_raw(rd15(omegar_cell));
+    let ak2_st = ts15(a3);
+    let a5 = cs_raw(rd15(omegap_cell));
+    let (a6, ak_st) = xch_cell(a5, ak_cell);
+    DisprateOut { a: a6, z: 0o2456, q: 0, steps: 7, ak_st, ak1_st, ak2_st }
+}
+

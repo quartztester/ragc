@@ -813,6 +813,32 @@ PORTED = {
     "NEEDLER": "DAPIDLER_PROGRAM.agc",
     "NEEDLER2": "DAPIDLER_PROGRAM.agc",
     "NEEDLES3": "DAPIDLER_PROGRAM.agc",
+    # sw-43 real-logic batch 14 (sweep45): FRESH_START b5 + RCS_FAILURE_
+    # MONITOR b6 + T4RUPT b6 + AOSTASK b20 + SERVICE_ROUTINES b0 +
+    # IMU_PERF b37 + DAPIDLER b20. SKIPSIM (12-word zero/flag chain, TS
+    # clamp modeled, unarmed on engine legs); VOPENED (INDEX L folds the
+    # CS 5FAILTAB/6FAILTAB 12-bit read cells, MASK pool legs, CS Q raw
+    # complement); DSPOUTSB (TS -0 clamp leg skips CS ZERO: A := +1,
+    # steps 5); 1/ACCONT (EXT MP pair + AD A + AD L, DB/DBVAL1 alias the
+    # same cell 0o1343); OK2DELAY (live FBANK cell, CAF WAKECAD plain-CA,
+    # TCF raw-12-bit land on ported DLY2-1 @0o5211); TORQUE (word truth:
+    # INDEX 0o1416/TS 0o5420 vs symtab era-flag 0o2416/0o2421 — sw-41
+    # rule, store cell = fold & 0o1777; TC parks raw PC cell 0o2126);
+    # DISPRATE (symtab era-flag vs word k again: reads 0o1421..23, AK
+    # stores 0o1760..62; XCH fetches old AK raw-15 as final A).
+    # COMANCHE: SKIPSIM/DSPOUTSB/OK2DELAY/TORQUE SHARED-VERBATIM;
+    # VOPENED/1-ACCONT/DISPRATE COMANCHE-ABSENT (full-section diff).
+    # CULLS: LOOPRATE (b16: INDEX DAPTEMP6 folds the EXT MP word ->
+    # EXT-MP re-decode #19/#20 corner); ISWCALL/SWCALL (INDEX-folded TC
+    # word landing dispatch, same subsumed family); STMIN- (triple
+    # INDEX folds + cross-root FAIL- leg). KEEP-CULLED honored.
+    "SKIPSIM": "FRESH_START_AND_RESTART.agc",
+    "VOPENED": "RCS_FAILURE_MONITOR.agc",
+    "DSPOUTSB": "T4RUPT_PROGRAM.agc",
+    "1/ACCONT": "AOSTASK_AND_AOSJOB.agc",
+    "OK2DELAY": "SERVICE_ROUTINES.agc",
+    "TORQUE": "IMU_PERFORMANCE_TESTS_2.agc",
+    "DISPRATE": "DAPIDLER_PROGRAM.agc",
     # sw-39 real-logic batch 8 (sweep39): TJET_LAW b17 + Q,R-AXES b17 tail +
     # P-AXIS b16. ZONE2,3 (CS ZONE3LIM / AD TTOAXIS / EXT BZMF ZONE3,3 land /
     # CAE TTOAXIS / TCF RETURNTJ); Z123COMP (TS ROTSENSE through the 11-bit
@@ -859,6 +885,7 @@ PORTED = {
 # (digit-prefixed label, or several labels sharing one #[test]).
 FN_OVERRIDES = {
     "1/PIPA": "onepipa",
+    "1/ACCONT": "onepccont",
     "-XTRANS": "negxtrans",
     "360-CDU": "c360cdu",
     "ROUNDSUB": "rounds",
@@ -990,6 +1017,14 @@ LABEL_TEST = {
     "NEEDLER": "needler_diff",
     "NEEDLER2": "needler2_diff",
     "NEEDLES3": "needles3_diff",
+    # sw-43 real-logic batch 14: one #[test] per root, `<fn>_diff` naming.
+    "SKIPSIM": "skipsim_diff",
+    "VOPENED": "vopened_diff",
+    "DSPOUTSB": "dspoutsb_diff",
+    "1/ACCONT": "onepccont_diff",
+    "OK2DELAY": "ok2delay_diff",
+    "TORQUE": "torque_diff",
+    "DISPRATE": "disprate_diff",
     # sw-39 real-logic batch 8: one #[test] per root, `<fn>_diff` naming.
     "ZONE2,3": "zone23_diff",
     "Z123COMP": "z123comp_diff",
@@ -1356,6 +1391,10 @@ SWEEP36_LABELS = {
 SWEEP42_LABELS = {
     "360-CDU", "ROTORQUE", "SMALLTJU", "CALCPERR", "NBD2", "DRFTSUB2",
 }
+SWEEP45_LABELS = {
+    "SKIPSIM", "VOPENED", "DSPOUTSB", "1/ACCONT", "OK2DELAY", "TORQUE",
+    "DISPRATE",
+}
 SWEEP44_LABELS = {
     "TRYGTS", "GCOMPZER", "LOWFCOLD", "CON1", "ONEORTWO", "NEEDLER",
     "NEEDLER2", "NEEDLES3",
@@ -1612,6 +1651,12 @@ SHARED_VERBATIM.update({"COARSERR", "CHANG2", "CDUTRIGS", "AUG2"})
 # NBD2 DIFFERS (Comanche NBD2 is the CCS A elapsed-time routine);
 # DRFTSUB2 alias-names-only (MASK COMPCHK vs MASK NEGONE).
 SHARED_ALIAS_ONLY.update({"DRFTSUB2"})
+# sw-43 batch 14: full-section word diff (comments/whitespace stripped,
+# indented continuation lines kept) vs Comanche055: SKIPSIM (FRESH_START),
+# DSPOUTSB (T4RUPT), OK2DELAY (SERVICE_ROUTINES), TORQUE
+# (IMU_CALIBRATION_AND_ALIGNMENT vs Luminary IMU_PERFORMANCE_TESTS_2)
+# byte-identical; VOPENED/1-ACCONT/DISPRATE COMANCHE-ABSENT.
+SHARED_VERBATIM.update({"SKIPSIM", "DSPOUTSB", "OK2DELAY", "TORQUE"})
 
 DETAIL_MODULES = [
     "SERVICER.agc",
@@ -1744,6 +1789,8 @@ def main():
             diff = "sweep43_differential.rs"
         if label in SWEEP44_LABELS:
             diff = "sweep44_differential.rs"
+        if label in SWEEP45_LABELS:
+            diff = "sweep45_differential.rs"
         if label in SWEEP35_LABELS:
             diff = "sweep35_differential.rs"
         if label in SWEEP25_LABELS:

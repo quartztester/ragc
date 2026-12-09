@@ -558,6 +558,32 @@ PORTED = {
     "ZEROHIGH": "TRIM_GIMBAL_CONTROL_SYSTEM.agc",
     "NEGFNCT1": "TRIM_GIMBAL_CONTROL_SYSTEM.agc",
     "+EL": "LUNAR_LANDING_GUIDANCE_EQUATIONS.agc",
+    # sw-31 real-logic batch 2 (branch sw-31-logic2, sweep33_differential.rs):
+    # SEVEN more self-contained SIZE-4..8 roots, all bank 0o21 — siblings of
+    # the sw-30 tier: EXT BZMF arms (LASTNEGY lands the ported NEGVMAXY,
+    # LASTPOSY's `+2` operand is its own CS word and the in-root tail runs
+    # to ZEROLSTY), pool-CAF/INDEX-folded TS stores (TGOFFNOW, NEGFIRE),
+    # straight-line CS/AD/XCH/CAF math (POSVMAXY, NEGVMAXY's positive
+    # twin), the ragc ccs four-band scanner fully vectorized (CTRCHECK:
+    # pos chain lands via `TCF +2` == the `TCF ZAPTJ` word, zero -> first
+    # TC Q park 0o3711, neg -> TCF ZAPTJ, -0 -> second TC Q park 0o3713),
+    # and NEGCHECK whose -0 arm falls through the straight-line SETCTR +
+    # ported ZAPTJ tail (11 steps, Z := 2, park 0o3702). Probe-proven:
+    # ragc's INDEX fold is ONE-SHOT (idx_val clears at the following
+    # fetch), so `INDEX / CS / CCS A` scans RAW A. Culled from this
+    # batch's size-4..8 pool (ledger notes, not ported): NOTALLOW (CA
+    # operand 0o6010 = BANK_IDX_REF path, issue #19 class), SPSRCS and
+    # POSTHRST (ccs -0/zero arms cascade into unported SPSSTART MP /
+    # NEGCHECK-chain legs — DEFER with that chain), TIMEGMBL/TIMQGMBL
+    # (LXCH Q save-shuffle + fall into ALPHATRY chain), MULBUSH (SCALLOOP
+    # fall-in), ZEROLOUP/REVERSAL (fall into LOUPE/CCS QRCNTR live chain).
+    "POSVMAXY": "LANDING_ANALOG_DISPLAYS.agc",
+    "LASTNEGY": "LANDING_ANALOG_DISPLAYS.agc",
+    "LASTPOSY": "LANDING_ANALOG_DISPLAYS.agc",
+    "TGOFFNOW": "TRIM_GIMBAL_CONTROL_SYSTEM.agc",
+    "NEGFIRE": "SPS_BACK-UP_RCS_CONTROL.agc",
+    "CTRCHECK": "SPS_BACK-UP_RCS_CONTROL.agc",
+    "NEGCHECK": "SPS_BACK-UP_RCS_CONTROL.agc",
 }
 
 # Port fn / differential-test names that don't follow the label verbatim
@@ -599,6 +625,14 @@ FN_OVERRIDES = {
     "GTSGO+ON": "gtsgo_on",
 }
 LABEL_TEST = {
+    # sw-31 real-logic batch 2: one #[test] per root, `<fn>_diff` naming.
+    "POSVMAXY": "posvmaxy_diff",
+    "LASTNEGY": "lastnegy_diff",
+    "LASTPOSY": "lastposy_diff",
+    "TGOFFNOW": "tgoffnow_diff",
+    "NEGFIRE": "negfire_diff",
+    "CTRCHECK": "ctrcheck_diff",
+    "NEGCHECK": "negcheck_diff",
     # sw-25 sweep-6 batch: one #[test] per root, `<fn>_diff` naming.
     "KEEPPRIO": "keepprio_diff",
     "MARKCOP": "markcop_diff",
@@ -932,6 +966,10 @@ SWEEP32_LABELS = {
     "COMZERO", "COMNEG", "LATVNEG", "NEGVMAXY", "SETNEGU", "ZEROHIGH",
     "NEGFNCT1", "+EL",
 }
+SWEEP33_LABELS = {
+    "POSVMAXY", "LASTNEGY", "LASTPOSY", "TGOFFNOW", "NEGFIRE", "CTRCHECK",
+    "NEGCHECK",
+}
 SWEEP25_LABELS = {
     "KEEPPRIO", "MARKCOP", "SETPRIO", "MARKFORM", "PRIOPLAY", "NEGDRIVE",
     "POS1CHK", "GUIDSUB", "JOBSLP2", "NOSHIFT", "NORMUNX1", "SETMINDB",
@@ -1239,6 +1277,8 @@ def main():
             diff = "sweep31_differential.rs"
         if label in SWEEP32_LABELS:
             diff = "sweep32_differential.rs"
+        if label in SWEEP33_LABELS:
+            diff = "sweep33_differential.rs"
         if label in SWEEP25_LABELS:
             diff = "sweep25_differential.rs"
         if label in SWEEP22_LABELS:

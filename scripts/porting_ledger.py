@@ -207,11 +207,32 @@ PORTED = {
     "RELDSPON": "PINBALL_GAME__BUTTONS_AND_LIGHTS.agc",
     "FLASHON": "PINBALL_GAME__BUTTONS_AND_LIGHTS.agc",
     "FLASHOFF": "PINBALL_GAME__BUTTONS_AND_LIGHTS.agc",
+    # sw-14 sweep-3 batch (branch sw-14-sweep3, sweep14_differential.rs):
+    # twelve smallest self-contained roots. ragc TC Q never returns, so
+    # MONBUSY/GOPERF4/MARKEND/GOREADAX second legs are DEAD (mirrored).
+    # REQDATY/Z + REQCOM chain, COPYCYC/NORMLIZE, MARKOVER, VARDELAY,
+    # GOFLASH2 join their live chains (DEFER). ARGZERO stays unported:
+    # 0o6000+ BANK_IDX_REF TCF target (issue #19). Pool cells 0o47xx are
+    # ROM-backed on ragc (writes ignored): ROUNDSUB's TS clamp-skip arm is
+    # unreachable from the real words.
+    "GOQ": "PINBALL_GAME__BUTTONS_AND_LIGHTS.agc",
+    "MONBUSY": "PINBALL_GAME__BUTTONS_AND_LIGHTS.agc",
+    "ENDALL": "PINBALL_GAME__BUTTONS_AND_LIGHTS.agc",
+    "CLR5": "PINBALL_GAME__BUTTONS_AND_LIGHTS.agc",
+    "REQDATX": "PINBALL_GAME__BUTTONS_AND_LIGHTS.agc",
+    "GOPERF4": "DISPLAY_INTERFACE_ROUTINES.agc",
+    "MARKEND": "DISPLAY_INTERFACE_ROUTINES.agc",
+    "ROUNDSUB": "INTERPRETER.agc",
+    "VROUND": "INTERPRETER.agc",
+    "GOREADAX": "SERVICER.agc",
+    "NORMLIZ2": "SERVICER.agc",
+    "LRON": "EXTENDED_VERBS.agc",
 }
 
 # Port fn / differential-test names that don't follow the label verbatim
 # (digit-prefixed label, or several labels sharing one #[test]).
 FN_OVERRIDES = {
+    "ROUNDSUB": "rounds",
     "1STOR2ND": "stor2nd",
     "NETZERO": "interp_netzero",
     "IERASTST": "interp_ierastst",
@@ -306,6 +327,18 @@ LABEL_TEST = {
     "RELDSPON": "reldspon_diff",
     "FLASHON": "flashon_diff",
     "FLASHOFF": "flashoff_diff",
+    "GOQ": "goq_diff",
+    "MONBUSY": "monbusy_diff",
+    "ENDALL": "endall_diff",
+    "CLR5": "clr5_diff",
+    "REQDATX": "reqdatx_diff",
+    "GOPERF4": "goperf4_diff",
+    "MARKEND": "markend_diff",
+    "ROUNDSUB": "roundsub_diff",
+    "VROUND": "vround_diff",
+    "GOREADAX": "goreadax_diff",
+    "NORMLIZ2": "normliz2_diff",
+    "LRON": "lron_diff",
 }
 # REPIP4 additionally has t_repip4_clampchain (skip-threaded TS chain).
 
@@ -323,6 +356,10 @@ DIFF_FILE_BY_MODULE = {
 SWEEP13_LABELS = {
     "SETOVF2", "ARGZERO2", "FIXROOT", "TCQBNK00", "SVCT3", "RELINTQ",
     "SETNADD", "FALTON", "FALTOF", "RELDSPON", "FLASHON", "FLASHOFF",
+}
+SWEEP14_LABELS = {
+    "GOQ", "MONBUSY", "ENDALL", "CLR5", "REQDATX", "GOPERF4", "MARKEND",
+    "ROUNDSUB", "VROUND", "GOREADAX", "NORMLIZ2", "LRON",
 }
 DEFAULT_DIFF_FILE = "small_roots_differential.rs"
 
@@ -470,6 +507,8 @@ def main():
             diff = "waitlist3_differential.rs"
         if label in SWEEP13_LABELS:
             diff = "sweep13_differential.rs"
+        if label in SWEEP14_LABELS:
+            diff = "sweep14_differential.rs"
         test = LABEL_TEST.get(label, f"{fn}_port_matches_rom")
         st = "ported+ROM-diffed"
         if label in SHARED_VERBATIM:

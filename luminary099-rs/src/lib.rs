@@ -404,6 +404,37 @@ pub mod addr {
     pub const MPAC1_CELL: usize = 0o155; // TS MPAC+1 store cell
     pub const FLAGWRD1: usize = 0o75;
     pub const FLAGWRD3: usize = 0o77;
+
+    // sw-12 batch (branch sw-12-sweep), located by word-pattern scan of the
+    // rope (see executive/verbs/servicer_differential.rs sw-12 sections).
+    /// `DELAYEX` @fixed 0o5235: `TCF TASKOVER-2` (word 0o15257).
+    pub const DELAYEX: u16 = 0o5235;
+    /// `NOQRSM` @fixed 0o5272: `CA BANKRUPT / XCH BBANK`.
+    pub const NOQRSM: u16 = 0o5272;
+    /// `NOQBRSM` @fixed 0o5274: `DXCH ARUPT / RELINT / RESUME`.
+    pub const NOQBRSM: u16 = 0o5274;
+    /// `SPVACIN` @fixed 0o5112.
+    pub const SPVACIN: u16 = 0o5112;
+    /// `SPVAC` @fixed 0o5116.
+    pub const SPVAC: u16 = 0o5116;
+    /// `CHANG1` @fixed 0o5122.
+    pub const CHANG1: u16 = 0o5122;
+    pub const NEWLOC: usize = 0o65;
+    pub const EXECBANK_CELL: usize = 0o5163; // fixed CONSTANT word (0o2602)
+    pub const NEG2_CELL: usize = 0o7751; // fixed CONSTANT word (-2)
+    pub const FBANK_CELL: usize = 0o4;
+    pub const EB_CELL: usize = 0o3;
+    /// `FORCEONE` @bank 0o20 window 0o2034 (EXTENDED_VERBS.agc).
+    pub const FORCEONE: u16 = 0o2034;
+    pub const FORCEONE_BANK: u16 = 0o20;
+    pub const MSKDATR1_CELL: usize = 0o2021; // window boundary word
+    pub const DAPDATR1: usize = 0o1340;
+    /// `PIPSDONE` @bank 0o37 window 0o3447 (SERVICER.agc).
+    pub const PIPSDONE: u16 = 0o3447;
+    /// `MAKEACCS` @bank 0o37 window 0o3513 (SERVICER.agc).
+    pub const MAKEACCS: u16 = 0o3513;
+    pub const POOL_FOUR: usize = 0o4751;
+    pub const POOL_FIVE: usize = 0o4756;
     pub const FLAGWRD7: usize = 0o103;
     pub const FLGWRD11: usize = 0o107;
 }

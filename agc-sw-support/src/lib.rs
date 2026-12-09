@@ -8156,37 +8156,24 @@ pub fn negcheck(tju: u16, utime: u16, zero_pool: u16) -> NegcheckOut {
 }
 
 // ===========================================================================
-// sw-32 REAL-LOGIC tier batch 3: eight self-contained size-4..8 roots,
-// widened BEYOND bank 0o21 to the DAP banks (0o16 +XMIN, 0o17 CHKMINTJ/
-// MAXJETS), the PINBALL displays bank 0o25 (RADLITES/VLIGHT), the AOTMARK
-// bank 0o7 (VERIFYMK), the executive-verbs superbank 0o43 (ENDSUMS, shared
-// verbatim with Comanche055 EXTENDED_VERBS) and one remaining bank-0o21
-// sibling of the sw-31 CCS family (POSTHRST). Ragc is the reference: EXT
+// sw-32 REAL-LOGIC tier batch 3: eight self-contained roots (picker size
+// tier 4..8), widened BEYOND bank 0o21 to the TJET_LAW DAP bank 0o17
+// (CHKMINTJ/MAXJETS), the PINBALL displays bank 0o25 (RADLITES/VLIGHT),
+// the SERVICER bank 0o33 (USEVF, ONE-SHOT INDEX-folded CA landing a ported
+// label) and the executive-verbs superbank 0o43 (ENDSUMS, shared verbatim
+// with Comanche055 EXTENDED_VERBS), plus the two trivial pool roots
+// TJZERO/NEGTHRST. Earlier-culled entries (POSTHRST, +XMIN: ledger
+// #19/#20-class / unported-chain legs) stayed culled — swapped out of
+// this batch before commit. Ragc is the reference: EXT
 // BZF/BZMF test the RAW A and never park; `ccs` is the four-band scanner
 // (instr/cf.rs); `ts` clamp arms clamp A to -2/+1 and skip the NEXT word
 // while still storing the pre-clamp `wr15(A)`; the INDEX fold is ONE-SHOT.
 // Landings are raw TC/TCF operand fields at symtab-anchored, SELFCHECK-OK
-// cells (PJETSLEC-6=0o3354, COASTTJ=0o3455, RETURNTJ=0o3521, TJCALC=0o3402,
-// VLIGHT=0o3646, RRTRKF=0o4570, BOTHLITS=0o3624, SELFCHK=0o3363,
-// STSHOSUM=0o3547) or raw PC landings past the root that are NEVER
-// executed (RADLITES -0 own+4=0o3620, POSTHRST neg/-0 own+3/+4).
+// cells (COASTTJ=0o3455, RETURNTJ=0o3521, TJCALC=0o3402, VLIGHT=0o3646,
+// RRTRKF=0o4570, BOTHLITS=0o3624, SELFCHK=0o3363, STSHOSUM=0o3547,
+// WSTOR=0o3432, POSTHRST+1=0o3657) or raw PC landings past the root that
+// are NEVER executed (RADLITES -0 own+4=0o3620).
 // ===========================================================================
-
-/// `+XMIN` @b16:0o3064 (P-AXIS_RCS_AUTOPILOT): `CA TEN / TS TJP / CA ONE /
-/// TS OLDPMIN / TCF PJETSLEC-6`. `CA TEN` reads the FIXED cell 0o4363 LIVE,
-/// `CA ONE` the pool 0o4753 LIVE. Both TS clamp arms are modeled for
-/// literalness: with the live positive constant words they are
-/// structurally UNARMABLE (bit15==bit14 after the CA), so the harness
-/// vector takes the straight-line path; an armed second TS would skip the
-/// TCF and leave PC on own+1 = 0o3355. Returns (TJP store, OLDPMIN store,
-/// final A, Z).
-#[must_use]
-pub fn plus_xmin(ten_word: u16, one_pool: u16) -> (u16, u16, u16, u16) {
-    let (a1, tjp, skip1) = ts_cell(ca_cell(ten_word));
-    let a2 = if skip1 { a1 } else { ca_cell(one_pool) };
-    let (a3, oldpmin, skip2) = ts_cell(a2);
-    (tjp, oldpmin, a3, if skip2 { 0o03355 } else { 0o03354 })
-}
 
 /// `CHKMINTJ` @b17:0o3656 (TJET_LAW): `AD -TJMIN / EXTEND / BZMF COASTTJ /
 /// AD TJMIN / TCF RETURNTJ`. The AD operands 0o3775/0o3774 are IN-WINDOW
@@ -8294,50 +8281,6 @@ pub fn vlight(a_seed: u16, vlite: u16, bit8_pool: u16) -> VlightOut {
     VlightOut { itemp5, l, a: ca_cell(bit8_pool), z: 0o03624, steps: 5 }
 }
 
-/// Output of [`posthrst`].
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct PosthrstOut {
-    /// A at the landing (CCS-arm store; TS clamp unreachable from the
-    /// positive HALF pool word).
-    pub a: u16,
-    /// Folded TJU cell `(0o55525 + C(AXISCTR)) & 0o1777` (ONE-SHOT fold).
-    pub tju_cell: usize,
-    /// Word stored through that cell.
-    pub tju_store: u16,
-    /// Landed Z.
-    pub z: u16,
-    /// Executed instruction count.
-    pub steps: u8,
-}
-
-/// `POSTHRST` @b21:0o3656 (SPS_BACK-UP_RCS_CONTROL): `CA HALF / NDX
-/// AXISCTR / TS TJU / CCS OLDSENSE / TCF POSCHECK / TCF CTRCHECK`. `CA
-/// HALF` reads pool 0o4736 LIVE; the INDEX fold is ONE-SHOT so only the TS
-/// word folds: store cell = `(0o55525 + C(0o1505)) & 0o1777` (ragc 11-bit
-/// `get_kaddr_ram`). `CCS OLDSENSE` scans the CELL (no fold left), ragc
-/// four bands: positive A := a-1 then TCF POSCHECK (Z := 0o3702, 5 steps);
-/// zero skips TCF POSCHECK, TCF CTRCHECK runs (Z := 0o3705, the ported
-/// CTRCHECK label cell, 5 steps); negative A := (a^0xFFFF)-1, PC := own+3
-/// = 0o3664 (next label, NEVER executed, raw landing, 4 steps); -0 A := 0,
-/// PC := own+4 = 0o3665 (4 steps).
-#[must_use]
-pub fn posthrst(half_pool: u16, axisctr: u16, oldsense: u16) -> PosthrstOut {
-    let a1 = ca_cell(half_pool);
-    let (a2, tju_store, skip) = ts_cell(a1);
-    let tju_cell = (s15_idx(0o55525, axisctr) & 0o1777) as usize;
-    if skip {
-        // Clamp skipped the CCS word: TCF POSCHECK runs with the clamp A.
-        return PosthrstOut { a: a2, tju_cell, tju_store, z: 0o03702, steps: 4 };
-    }
-    let (a3, sk) = ccs4(rd15(oldsense));
-    match sk {
-        0 => PosthrstOut { a: a3, tju_cell, tju_store, z: 0o03702, steps: 5 },
-        1 => PosthrstOut { a: a3, tju_cell, tju_store, z: 0o03705, steps: 5 },
-        2 => PosthrstOut { a: a3, tju_cell, tju_store, z: 0o03664, steps: 4 },
-        _ => PosthrstOut { a: a3, tju_cell, tju_store, z: 0o03665, steps: 4 },
-    }
-}
-
 /// `ENDSUMS` @b43:0o3152 (EXTENDED_VERBS, shared VERBATIM with Comanche055
 /// EXTENDED_VERBS.agc): `CA SKEEP6 / EXTEND / BZF SELFCHK / TC STSHOSUM`.
 /// ragc decodes the EXTEND-prefixed cls-1 word as `BZF` (disasm.rs extb
@@ -8381,4 +8324,37 @@ pub fn verifymk(xymark: u16, markstat: u16) -> VerifymkOut {
         return VerifymkOut { a: 0, z: 0o02525, steps: 4 };
     }
     VerifymkOut { a: masked - 1, z: 0o02450, steps: 4 }
+}
+
+/// `USEVF` @b33:0o3426 (SERVICER): `INDEX VSELECT* / CA LRWVFZ /
+/// TCF WSTOR`. The ONE-SHOT INDEX fold (idx_val clears at the next fetch,
+/// probe-proven) adds C(0o131) into the CA inst_data BEFORE decode; the
+/// CA k-mask is 12 bits, so the load cell is `(0o31533 + C(0o131)) &
+/// 0o7777` — erasable LRWVFZ + VSELECT* offset (the "appropriate constant
+/// weight" vector entry). TCF lands the raw operand 0o3432 = the ported-
+/// range WSTOR label cell (never executed). Returns (A, Z, steps).
+#[must_use]
+pub fn usevf(vselect: u16, lrwvfz_entry: u16) -> (u16, u16, u8) {
+    (ca_cell(lrwvfz_entry), 0o03432, 3)
+}
+
+/// `TJZERO` @b21:0o3775 (SPS_BACK-UP_RCS_CONTROL): `CA ZERO / TCF
+/// POSTHRST+1`. The pool CA reads cell 0o4755 LIVE; the TCF operand is the
+/// assembled absolute 0o3657 (the NDX AXISCTR word of the unported
+/// POSTHRST — landed on, NEVER executed, raw operand per ragc `tcf`).
+/// Returns (A, Z).
+#[must_use]
+pub fn tjzero(zero_pool: u16) -> (u16, u16) {
+    (ca_cell(zero_pool), 0o03657)
+}
+
+/// `NEGTHRST` @b21:0o3767 (SPS_BACK-UP_RCS_CONTROL): `CS HALF / TCF
+/// POSTHRST+1`. CS HALF reads pool 0o4736 LIVE (ragc `cs`: A := ~se(word)
+/// 16-bit). Same raw 0o3657 landing as [`tjzero`], NEVER executed. The
+/// `+7` pseudo-label at 0o3771 begins the next (unported, ledger-culled
+/// POSTHRST-chain) section — only the first two words belong to this
+/// root. Returns (A, Z).
+#[must_use]
+pub fn negthrst(half_pool: u16) -> (u16, u16) {
+    (cs_cell(half_pool), 0o03657)
 }

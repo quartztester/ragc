@@ -1,8 +1,6 @@
 //! sw-32 REAL-LOGIC batch-3 differential tests: eight self-contained
-//! size-4..8 roots, widened BEYOND bank 0o21 (`scripts/rom_locate.py
+//! roots (picker size tier 4..8), widened BEYOND bank 0o21 (`scripts/rom_locate.py
 //! --symtab`, all SELFCHECK-OK against the .agc opcode classes):
-//! * `+XMIN`     @b16:0o3064 P-AXIS: CA TEN(fixed 0o4363 live) / TS TJP /
-//!   CA ONE(pool live) / TS OLDPMIN / TCF PJETSLEC-6 (0o3354)
 //! * `CHKMINTJ`  @b17:0o3656 TJET_LAW: AD -TJMIN (in-window ROM 0o3775) /
 //!   EXT BZMF COASTTJ (0o3455, raw A, no park) / AD TJMIN / TCF RETURNTJ
 //! * `MAXJETS`   @b17:0o3373 TJET_LAW: CAF TWO / ADS ADRSDIF2 / CAF FOUR /
@@ -11,13 +9,16 @@
 //!   bands (pos/zero/neg/-0), -0 lands raw PC 0o3620, never executed
 //! * `VLIGHT`    @b25:0o3646 P20-P25: RAW-A TS-first root with BOTH clamp
 //!   arms live (skip skips only CA VLITE; TS L then scans the clamped A)
-//! * `POSTHRST`  @b21:0o3656 SPS_BACK-UP: ONE-SHOT INDEX fold into TS TJU
-//!   + CCS OLDSENSE four bands, TCF CTRCHECK lands the ported label cell
 //! * `ENDSUMS`   @b43:0o3152 EXTENDED_VERBS (Comanche055 SHARED-VERBATIM):
 //!   EXT BZF (disasm extb path: cls1 with ec = BZF, not TCF!) + TC park
-//! * `VERIFYMK`  @b7:0o2443 AOTMARK: ragc `mask` re-sign-extends, so the
-//!   CCS negative AND -0 bands are seed-live; pos lands raw TCF 0o2450,
-//!   zero the executed `TCF VACSTOR` 0o2525.
+//! * `VERIFYMK`  @b7:0o2443 AOTMARK: ragc `mask` s15-port caps A at
+//!   0o37777 (CCS neg/-0 bands DEAD, no vectors); pos lands raw TCF
+//!   0o2450, zero the executed `TCF VACSTOR` 0o2525.
+//! * `USEVF`     @b33:0o3426 SERVICER: ONE-SHOT INDEX fold, CA k-mask 12
+//!   bits, loads LRWVFZ + VSELECT*, TCF lands WSTOR 0o3432
+//! * `TJZERO`    @b21:0o3775 SPS_BACK-UP: pool CA ZERO + raw TCF operand
+//!   0o3657 (POSTHRST+1 NDX word, NEVER executed), 2 steps
+//! * `NEGTHRST`  @b21:0o3767 SPS_BACK-UP: pool CS HALF + same raw landing
 //! ragc quirks mirrored, never patched: ccs bands per instr/cf.rs; EXT
 //! BZF/BZMF raw-A tests, no park; `tc` parks own+1; pool/ROM operands read
 //! LIVE; ONE-SHOT INDEX fold (idx_val clears at the next fetch); TS stores
@@ -94,37 +95,6 @@ fn win43(entry: u16, words: &[u16], a0: u16) -> AgcCpu<'static> {
     c.write(REG_Q, 0o05671);
     c.update_pc(entry);
     c
-}
-
-// ------------------------------------------------------------------- +XMIN
-
-/// `+XMIN` @b16:0o3064. CA TEN reads the FIXED cell 0o4363 LIVE, CA ONE
-/// the pool 0o4753 LIVE. Positive constant words leave both TS clamp arms
-/// structurally UNARMABLE (bit15 == bit14 after the CA) — the vectors all
-/// take the straight-line 5-step path.
-#[test]
-fn plus_xmin_diff() {
-    for a0 in [0u16, 0o1234, 0o77777] {
-        let mut c = win(
-            0o16,
-            0o3064,
-            &[0o34363, 0o55524, 0o34753, 0o55460, 0o13354],
-            a0,
-        );
-        let ten = c.read(0o4363); // live fixed word
-        let one = c.read(0o4753); // live pool ONE
-        c.write(0o1524, 0o31313); // TJP junk
-        c.write(0o1460, 0o32323); // OLDPMIN junk
-        let (tjp, oldpmin, a, z) = plus_xmin(ten, one);
-        for _ in 0..5 {
-            c.step();
-        }
-        assert_eq!(c.read(0o1524), tjp, "TJP {} vs store", o(0o1524));
-        assert_eq!(c.read(0o1460), oldpmin, "OLDPMIN store (a0 {})", o(a0 as usize));
-        assert_eq!(c.read(REG_A), a, "A final (a0 {})", o(a0 as usize));
-        assert_eq!(c.read(REG_Z), z, "Z (TCF PJETSLEC-6) (a0 {})", o(a0 as usize));
-        assert_eq!(z, 0o03354, "PJETSLEC {} - 6", o(0o3362));
-    }
 }
 
 // ---------------------------------------------------------------- CHKMINTJ
@@ -262,45 +232,6 @@ fn vlight_diff() {
     }
 }
 
-// ---------------------------------------------------------------- POSTHRST
-
-/// `POSTHRST` @b21:0o3656. ONE-SHOT NDX AXISCTR folds ONLY the TS word:
-/// store cell `(0o55525 + C(0o1505)) & 0o1777` (11-bit kaddr_ram). CCS
-/// OLDSENSE four bands: pos -> TCF POSCHECK (0o3702, 5 steps); zero -> the
-/// executed `TCF CTRCHECK` (the ported CTRCHECK label 0o3705, 5 steps);
-/// neg -> raw PC own+3 = 0o3664 (4 steps); -0 -> own+4 = 0o3665 (4).
-#[test]
-fn posthrst_diff() {
-    for idx in 0..=2u16 {
-        for seeds in [0o1234u16, 0, 0o177776, 0o177777] {
-            let mut c = win(
-                0o21,
-                0o3656,
-                &[0o34736, 0o51505, 0o55525, 0o11744, 0o13702, 0o13705],
-                0o40000,
-            );
-            let half = c.read(0o4736); // live pool HALF/BIT14
-            c.write(0o1505, idx); // AXISCTR
-            c.write(0o1744, seeds); // OLDSENSE (DAPTREG1)
-            let out = posthrst(half, idx, seeds);
-            let cell = s15_idx(0o55525, idx) & 0o1777;
-            assert_eq!(out.tju_cell as u16, cell, "folded TJU cell (idx {idx})");
-            assert_ne!(cell, 0o1744, "seed cell must not alias OLDSENSE");
-            for _ in 0..out.steps {
-                c.step();
-            }
-            assert_eq!(c.read(cell as usize), out.tju_store, "TJU store cell {} (idx {idx})", o(cell as usize));
-            assert_eq!(c.read(REG_A), out.a, "A (idx {idx}, oldsense {})", o(seeds as usize));
-            assert_eq!(c.read(REG_Z), out.z, "Z (idx {idx}, oldsense {})", o(seeds as usize));
-        }
-    }
-    // Literal band targets (mutation-visible):
-    assert_eq!(posthrst(0o40, 0, 0o1234).z, 0o03702, "pos -> POSCHECK");
-    assert_eq!(posthrst(0o40, 0, 0).z, 0o03705, "zero -> CTRCHECK (ported)");
-    assert_eq!(posthrst(0o40, 0, 0o177776).z, 0o03664, "neg raw landing");
-    assert_eq!(posthrst(0o40, 0, 0o177777).z, 0o03665, "-0 raw landing");
-}
-
 // ----------------------------------------------------------------- ENDSUMS
 
 /// `ENDSUMS` @b43:0o3152 (superbank row 35, Comanche055 SHARED-VERBATIM).
@@ -375,4 +306,62 @@ fn verifymk_diff() {
     // structurally dead after ragc `mask` (s15 port keeps A <= 0o37777).
     assert_eq!(verifymk(0o1234, 0o77777).z, 0o02450, "pos -> TCF +2");
     assert_eq!(verifymk(0o1234, 0).z, 0o02525, "zero -> VACSTOR");
+}
+
+// ------------------------------------------------------------------- USEVF
+
+/// `USEVF` @b33:0o3426. ONE-SHOT INDEX: only the CA word folds; the CA
+/// k-field mask is 12 bits -> load cell `(0o31533 + C(0o131)) & 0o7777`.
+/// TCF lands WSTOR 0o3432 (raw operand, NEVER executed), 3 steps.
+#[test]
+fn usevf_diff() {
+    for idx in [0u16, 1, 2, 0o3] {
+        let mut c = win(0o33, 0o3426, &[0o50131, 0o31533, 0o13432], 0o40000);
+        c.write(0o131, idx); // VSELECT*
+        let cell = s15_idx(0o31533, idx) & 0o7777;
+        c.write(cell as usize, 0o12345 + idx); // LRWVFZ + i
+        let seed = c.read(cell as usize); // read-back (alias-safe)
+        let (a, z, steps) = usevf(idx, seed);
+        for _ in 0..steps {
+            c.step();
+        }
+        assert_eq!(c.read(REG_A), a, "A folded cell {} (idx {idx})", o(cell as usize));
+        assert_eq!(c.read(REG_Z), z, "Z (TCF WSTOR) (idx {idx})");
+        assert_eq!(z, 0o03432, "WSTOR label cell");
+    }
+}
+
+// ------------------------------------------------------- TJZERO / NEGTHRST
+
+/// `TJZERO` @b21:0o3775 + `NEGTHRST` @b21:0o3767: pool CA ZERO / CS HALF
+/// (0o4755 / 0o4736 LIVE) then the raw `TCF POSTHRST+1` operand Z :=
+/// 0o3657 (the unported POSTHRST NDX word — landed, NEVER executed). The
+/// `+7` pseudo-label words at 0o3771 are the next section, not this root:
+/// pinning two words and stopping at 2 steps proves the boundary.
+#[test]
+fn tjzero_diff() {
+    let mut c = win(0o21, 0o3775, &[0o34755, 0o13657], 0o40000);
+    let zero = c.read(0o4755); // live pool ZERO
+    let (a, z) = tjzero(zero);
+    for _ in 0..2 {
+        c.step();
+    }
+    assert_eq!(c.read(REG_A), a, "A = CA ZERO pool");
+    assert_eq!(c.read(REG_Z), z, "Z raw operand");
+    assert_eq!(z, 0o03657, "POSTHRST+1 cell");
+    assert_eq!(c.read(REG_Q), 0o05671, "TCF never parks");
+}
+
+#[test]
+fn negthrst_diff() {
+    let mut c = win(0o21, 0o3767, &[0o44736, 0o13657], 0o40000);
+    let half = c.read(0o4736); // live pool HALF/BIT14
+    let (a, z) = negthrst(half);
+    for _ in 0..2 {
+        c.step();
+    }
+    assert_eq!(c.read(REG_A), a, "A = ~se(HALF pool)");
+    assert_eq!(c.read(REG_Z), z, "Z raw operand");
+    assert_eq!(z, 0o03657, "POSTHRST+1 cell");
+    assert_eq!(c.read(REG_Q), 0o05671, "TCF never parks");
 }

@@ -144,6 +144,21 @@ PORTED = {
     "PUSHUP": "INTERPRETER.agc",
     "DOSTORE": "INTERPRETER.agc",
     "STORE": "INTERPRETER.agc",
+    # WAITLIST third wave (waitlist3_differential.rs): long-delay + T3RUPT
+    # chain. LONGCYCL DEFERRED: DAS/CCS data-word re-decode corner.
+    "WAIT2": "WAITLIST.agc",
+    "WTLST2": "WAITLIST.agc",
+    "WTLST4": "WAITLIST.agc",
+    "WTLST5": "WAITLIST.agc",
+    "WTABORT": "WAITLIST.agc",
+    "FILLED": "WAITLIST.agc",
+    "T3RUPT": "WAITLIST.agc",
+    "T3RUPT2": "WAITLIST.agc",
+    "LNGCALL2": "WAITLIST.agc",
+    "LASTTIME": "WAITLIST.agc",
+    "MUCHTIME": "WAITLIST.agc",
+    "LONGRTRN": "WAITLIST.agc",
+    "LVWTLIST": "WAITLIST.agc",
 }
 
 # Port fn / differential-test names that don't follow the label verbatim
@@ -207,6 +222,14 @@ LABEL_TEST = {
     "PUSHUP": "pushup_diff",
     "DOSTORE": "dostore_diff",
     "STORE": "store_leg_diff",
+    # WAITLIST third wave: shared #[test]s (rest follow default naming).
+    "WTLST4": "wtlst4_port_matches_rom",
+    "WTLST5": "wtlst5_port_matches_rom",
+    "WTABORT": "wtabort_filled_ports_match_rom",
+    "FILLED": "wtabort_filled_ports_match_rom",
+    "LASTTIME": "lasttime_muchtime_longrtrn_ports_match_rom",
+    "MUCHTIME": "lasttime_muchtime_longrtrn_ports_match_rom",
+    "LONGRTRN": "lasttime_muchtime_longrtrn_ports_match_rom",
 }
 # REPIP4 additionally has t_repip4_clampchain (skip-threaded TS chain).
 
@@ -246,6 +269,8 @@ SHARED_VERBATIM = {
     # WAITLIST itself is NOT in this batch — Comanche adds an `EXTEND /
     # BZMF WATLST0-` guard Luminary131 lacks).
     "KILLMON", "MONREQ", "TASKOVER", "RESUME", "DLY2", "FIXDELAY", "VARDELAY",
+    # WAITLIST third wave: byte-identical sections (child c055 cross-check).
+    "T3RUPT", "LASTTIME", "MUCHTIME", "LVWTLIST",
     # executive second wave: TWIDDLE/GETCADR (WAITLIST.agc) and
     # SETLOC/ENDOFJOB/ENDFIND/SUPDXCHZ (EXECUTIVE.agc vs Comanche055
     # EXECUTIVE.agc) byte-identical; SVCT3X differs (Comanche lacks the
@@ -337,6 +362,10 @@ def main():
             diff = "display_differential.rs"
         if label in ("KILLMON", "MONREQ"):
             diff = "executive_differential.rs"
+        if label in ("WAIT2", "WTLST2", "WTLST4", "WTLST5", "WTABORT",
+                     "FILLED", "T3RUPT", "T3RUPT2", "LNGCALL2", "LASTTIME",
+                     "MUCHTIME", "LONGRTRN", "LVWTLIST"):
+            diff = "waitlist3_differential.rs"
         test = LABEL_TEST.get(label, f"{fn}_port_matches_rom")
         st = "ported+ROM-diffed"
         if label in SHARED_VERBATIM:

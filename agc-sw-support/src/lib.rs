@@ -12141,3 +12141,296 @@ pub fn imuback(zero_cell: u16) -> ImubackOut {
     let ovflowck_st = ts15(a1);
     ImubackOut { a: a1, z: 0o2012, q: 0, steps: 5, ndxctr_st, torqndx_st, torqndx1_st, ovflowck_st }
 }
+
+// ===========================================================================
+// sw-45 real-logic tier batch 16 (sweep47): seven self-contained roots —
+// P51-P53 b15 (R59E), AOTMARK b7 (REMARK, DODAT), P-AXIS b16 (TURNOFFQ),
+// THROTTLE b31 (WHATOUT), PINBALL b41 superbank (UPDATVB), block-two
+// self-check b43 superbank (0EBANK). All landing words pinned, NEVER
+// executed. Pool/fixed cells fed LIVE through the window.
+// ===========================================================================
+
+/// Result of [`r59e`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct R59eOut {
+    /// A at the landing (masked CS image + L).
+    pub a: u16,
+    /// L after `MP BIT7` (detent bits shifted into L).
+    pub l: u16,
+    /// Landed Z (fall-through).
+    pub z: u16,
+    /// Executed instruction count.
+    pub steps: u8,
+    /// AOTCODE (cell 0o0734) store: `wr15(A)`.
+    pub aotcode_st: u16,
+}
+
+/// `R59E` @b15:0o2445 (P51-P53): `CAF SEVEN(0o4757 LIVE=7) / MASK
+/// POSCODE(0o1241) / EXTEND / MP BIT7(0o4745 LIVE=0o100) / CS
+/// HIGH9(0o7747 fixed LIVE) / MASK AOTCODE(0o0734) / AD L / TS
+/// AOTCODE`, falling through to the R59OUT head 0o2455 (`TC BANKCALL`
+/// word 0o004616, pinned, NEVER executed). MASK is engine-form
+/// `a & rd15(cell)` (sw-43); the EXT MP pair follows [`mp_pair`]; the
+/// CS-fed MASK keeps bit15 == bit14, so the `TS` clamp is structurally
+/// UNARMED on every vector (8 steps, no skip). Word truth: TS word
+/// 0o054734, k 0o4734 through the 11-bit store port = cell 0o0734.
+/// Comanche-absent.
+#[must_use]
+pub fn r59e(
+    seven_pool: u16,
+    poscode_cell: u16,
+    bit7_pool: u16,
+    high9_word: u16,
+    aotcode_cell: u16,
+) -> R59eOut {
+    let a1 = ca_cell(seven_pool);
+    let a2 = mask15(a1, poscode_cell);
+    let (_a3, l3) = mp_pair(a2, bit7_pool);
+    let a4 = cs_cell(high9_word);
+    let a5 = mask15(a4, aotcode_cell);
+    let a6 = ad_cell(a5, l3); // AD L: se(L)
+    let (a7, aotcode_st, _skip) = ts_cell(a6); // MASK-fed: clamp dead
+    R59eOut { a: a7, l: l3, z: 0o2455, steps: 8, aotcode_st }
+}
+
+/// Result of [`remark`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct RemarkOut {
+    /// A at the tail (MP result).
+    pub a: u16,
+    /// L after `MP BIT6`.
+    pub l: u16,
+    /// Landed Z (fall-through).
+    pub z: u16,
+    /// Executed instruction count.
+    pub steps: u8,
+    /// MKDEX (cell 0o1552) store: `wr15(A)`.
+    pub mkdex_st: u16,
+}
+
+/// `REMARK` @b7:0o2576 (AOTMARK): `CAF PRIO3(0o5015 fixed LIVE=0o3000) /
+/// MASK MARKSTAT(0o1307) / EXTEND / MP BIT6(0o4746 LIVE=0o40) / TS
+/// MKDEX(0o1552)`, falling through to the SURFJOB head 0o2603 (`CAF
+/// PRIO15` word 0o035025, pinned, NEVER executed). The `MP` result
+/// arrives through the rd15 image (bit15 == bit14) — TS clamp dead, 5
+/// steps. Word truth: TS 0o055552, 11-bit store port = cell 0o1552 (the
+/// symtab era-flag 0o3552 is flag-polluted). Comanche-absent.
+#[must_use]
+pub fn remark(pryo3_word: u16, markstat_cell: u16, bit6_pool: u16) -> RemarkOut {
+    let a1 = ca_cell(pryo3_word);
+    let a2 = mask15(a1, markstat_cell);
+    let (a3, l3) = mp_pair(a2, bit6_pool);
+    let (a4, mkdex_st, _skip) = ts_cell(a3); // MP-fed: clamp dead
+    RemarkOut { a: a4, l: l3, z: 0o2603, steps: 5, mkdex_st }
+}
+
+/// Result of [`dodat`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct DodatOut {
+    /// A at the leg exit.
+    pub a: u16,
+    /// Landed Z (per leg).
+    pub z: u16,
+    /// Executed instruction count (7 / 10 / 11 per leg).
+    pub steps: u8,
+    /// XYMARK (cell 0o1551) store: `wr15(MP result)`.
+    pub xymark_st: u16,
+}
+
+/// `DODAT` @b7:0o2074 (AOTMARK): `CAF HIGH9(0o7747 fixed LIVE) / MASK
+/// AOTCODE(0o0734) / EXTEND / MP BIT9(0o4743 LIVE=0o400) / TS
+/// XYMARK(0o1551) / EXTEND / BZMF GETDAT / AD NEG7(0o5650 fixed LIVE) /
+/// EXTEND / BZF CODE7 / TCF CODE1TO6`. ragc `bzmf` takes unless the RAW
+/// A sits in `0 < a < 0x8000` (detent 0 -> GETDAT 0o2063, 7 steps); ragc
+/// extended `bzf` (operand >= 0o2000 = exb nibble 1, sw-44 dual-decode)
+/// branches on raw A 0 or 0xFFFF -> CODE7 0o2107, 10 steps; else TCF
+/// raw-lands CODE1TO6 0o2123, 11 steps. All three heads pinned, NEVER
+/// executed. Comanche-absent.
+#[must_use]
+pub fn dodat(high9_word: u16, aotcode_cell: u16, bit9_pool: u16, neg7_word: u16) -> DodatOut {
+    let a1 = ca_cell(high9_word);
+    let a2 = mask15(a1, aotcode_cell);
+    let (a3, _l3) = mp_pair(a2, bit9_pool);
+    let (a4, xymark_st, _skip) = ts_cell(a3); // MP-fed: clamp dead
+    if !(a4 != 0 && a4 < 0x8000) {
+        return DodatOut { a: a4, z: 0o2063, steps: 7, xymark_st };
+    }
+    let a5 = ad_cell(a4, neg7_word);
+    if a5 == 0 || a5 == 0xFFFF {
+        return DodatOut { a: a5, z: 0o2107, steps: 10, xymark_st };
+    }
+    DodatOut { a: a5, z: 0o2123, steps: 11, xymark_st }
+}
+
+/// Output of [`turnoffq`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct TurnoffqOut {
+    /// NEGUQ (cell 0o1501) store: `wr15(raw A)`.
+    pub neguq: u16,
+    /// QACCDOT (cell 0o1510): `wr15(A)` when the clamp did NOT skip it,
+    /// else the untouched seed.
+    pub qaccdot: u16,
+    /// A at the landing.
+    pub a: u16,
+    /// io channel 12 after the accumulate-style WAND (`n & 0o7777`).
+    pub chan12: u16,
+    /// QGIMTIMR (cell 0o1631) store (se-fed, clamp dead).
+    pub qgimtimr: u16,
+    /// Landed Z.
+    pub z: u16,
+    /// Executed instruction count (7 armed-skip vs 8).
+    pub steps: u8,
+}
+
+/// `TURNOFFQ` @b16:0o2714 (P-AXIS_RCS_AUTOPILOT): Q-axis twin of
+/// [`turnoffr`]. `TS NEGUQ(0o1501) / TS QACCDOT(0o1510) / CS
+/// QGIMBITS(0o5007 fixed LIVE) / EXTEND / WAND CHAN12(word 0o003012) /
+/// CAF NEGMAX(0o4735 LIVE) / TS QGIMTIMR(0o1631) / TCF CHKRTIMR`. An
+/// armed raw-A clamp SKIPS the second TS (7 steps vs 8). `wand` is
+/// accumulate-style AND through the 0o7777 io mask. TCF word 0o012672
+/// (exb nibble 1, plain-decoded, no EXTEND consumer) raw-lands 0o2672 —
+/// the CHKRTIMR head (`AD RGIMTIMR` word 0o011633, pinned, NEVER
+/// executed). Comanche-absent.
+#[must_use]
+pub fn turnoffq(a_seed: u16, qgimb_word: u16, io12: u16, negmax_pool: u16, qacc_seed: u16) -> TurnoffqOut {
+    let (a1, neguq, skip) = ts_cell(a_seed);
+    let qaccdot = if skip { qacc_seed } else { wr15(a1) };
+    let a3 = cs_cell(qgimb_word);
+    let w = wand15(a3, io12);
+    let a5 = ca_cell(negmax_pool);
+    let (_a6, qgimtimr, _sk) = ts_cell(a5); // se-fed: clamp dead
+    TurnoffqOut { neguq, qaccdot, a: a5, chan12: w.chan11, qgimtimr, z: 0o2672, steps: if skip { 7 } else { 8 } }
+}
+
+/// Output of [`whatout`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct WhatoutOut {
+    /// PIFPSET (cell 0o1606) store: `wr15(raw A)` whatever the clamp.
+    pub pifpset: u16,
+    /// FCOLD (cell 0o1620) store: `wr15(A)` post-clamp / post-CS.
+    pub fcold: u16,
+    /// PIF (cell 0o1612) store.
+    pub pif: u16,
+    /// RTNHOLD (cell 0o1607) after the ragc `qxch`: `wr15(old Q)`.
+    pub rtnhold: u16,
+    /// Q after the swap: `rd15(old RTNHOLD)`.
+    pub q: u16,
+    /// A at the landing.
+    pub a: u16,
+    /// Landed Z.
+    pub z: u16,
+    /// Executed instruction count (6 armed-skip vs 7).
+    pub steps: u8,
+}
+
+/// `WHATOUT` @b31:0o2330 (THROTTLE_CONTROL_ROUTINES): `TS PIFPSET(0o1606)
+/// / CS ZERO(0o4755 LIVE) / TS FCOLD(0o1620) / TS PIF(0o1612) / EXTEND /
+/// QXCH RTNHOLD(0o1607) / TCF DOIT`. An armed raw-A clamp on the first TS
+/// clamps A (0o000001 / 0o177776) and SKIPS `CS ZERO` (6 steps vs 7); the
+/// clamped image and the `~se(0)` = 0xFFFF image both leave the FCOLD/PIF
+/// clamps unarmed (bit15 == bit14). `QXCH` word 0o023607 uses the 11-bit
+/// `get_kaddr_ram` = cell 0o1607: Q <-> cell swap through the s15 ports
+/// (SETMAXDB shape). TCF word 0o012251 raw-lands 0o2251 — the DOIT head
+/// (`CA PIF` word 0o031612, pinned, NEVER executed). Comanche-absent.
+#[must_use]
+pub fn whatout(a_seed: u16, zero_pool: u16, q_seed: u16, rtnhold_seed: u16) -> WhatoutOut {
+    let (a1, pifpset, skip) = ts_cell(a_seed);
+    let a2 = if skip { a1 } else { cs_cell(zero_pool) };
+    let (a3, fcold, _s1) = ts_cell(a2); // cs/clamp images: dead
+    let (_a4, pif, _s2) = ts_cell(a3); // se-fed: clamp dead
+    WhatoutOut {
+        pifpset,
+        fcold,
+        pif,
+        rtnhold: wr15(q_seed),
+        q: rd15(rtnhold_seed),
+        a: a3,
+        z: 0o2251,
+        steps: if skip { 6 } else { 7 },
+    }
+}
+
+/// Output of [`updatvb`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct UpdatvbOut {
+    /// A at the landing (`CA VERBREG` image).
+    pub a: u16,
+    /// Q after `XCH Q`: `overflow_correction(a_in)` (ragc `xch` pre-applies
+    /// oc, then writes the A/Q register raw — 0x4000 seeds normalize to 0).
+    pub q: u16,
+    /// Landed Z (fall-through).
+    pub z: u16,
+    /// Executed instruction count.
+    pub steps: u8,
+    /// UPDATRET (cell 0o0117) store: `wr15(rd15(old Q))`.
+    pub updatret_st: u16,
+    /// DSPCOUNT (cell 0o0776) store: `wr15(CAF VD1 image)`.
+    pub dspcount_st: u16,
+}
+
+/// `UPDATVB` @b41:0o2342 (PINBALL, superbank window): `XCH Q / TS
+/// UPDATRET(0o0117) / CAF VD1(0o4360 fixed LIVE=0o23) / TS
+/// DSPCOUNT(0o0776) / CA VERBREG(0o1000)`, falling through to the UPDAT1
+/// head word itself — engine Z = `C(0o2347)` = `0o004635` (the TC POSTJUMP
+/// word value, pinned, NEVER executed). `XCH Q` (word 0o056002, k = 2)
+/// swaps Q RAW into A and stores `oc(old A)` into Q (ragc xch pre-oc,
+/// A/Q registers then write raw — the 0x4000 band collapses to 0); the
+/// 0x4000 band seed (e.g.
+/// Q = 0o54321) ARMS the first TS clamp (A clamps to +1, UPDATRET still
+/// keeps `wr15(pre-clamp)`), and the in-word skip slot eats the CAF —
+/// 4 steps armed vs 5 unarmed, both landing Z := 0o2347 with the landing
+/// word NEVER fetched (the +1 step overshoot that runs the TC POSTJUMP
+/// word is the sw-27 skip-slot rule, not a root step). The CAF/CA images
+/// never re-arm. Word truth: TS k 0o4117/0o4776 through the 11-bit store
+/// port = cells 0o0117/0o0776. Comanche-absent.
+#[must_use]
+pub fn updatvb(a_in: u16, q_seed: u16, vd1_word: u16, verbreg_cell: u16) -> UpdatvbOut {
+    let a1 = q_seed; // XCH Q: A := RAW old Q (read_s15 skips A/Q correction)
+    let (a2, updatret_st, skip) = ts_cell(a1); // 0x4000 band ARMS (+1 clamp)
+    let a3 = ca_cell(vd1_word);
+    let feed = if skip { a2 } else { a3 };
+    let (_a4, dspcount_st, _skip2) = ts_cell(feed); // images: clamp dead
+    let a5 = ca_cell(verbreg_cell);
+    UpdatvbOut { a: a5, q: overflow_correction(a_in), z: 0o2347, steps: if skip { 4 } else { 5 }, updatret_st, dspcount_st }
+}
+
+/// Output of [`zeroebank`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct ZeroebankOut {
+    /// A at the landing (`CA S10BITS` image).
+    pub a: u16,
+    /// EBANK cell 0o3 read-back after `TS EBANK`: `wr15(a) & 0o3400`
+    /// through the EB port re-encode.
+    pub eb_readback: u16,
+    /// Q parked by the final `TC` (own + 1 = 0o3373).
+    pub q: u16,
+    /// Landed Z.
+    pub z: u16,
+    /// Executed instruction count.
+    pub steps: u8,
+    /// SKEEP7 (cell 0o1377) store: `wr15(C(ERASCON3))`.
+    pub skeep7_st: u16,
+    /// SKEEP3 (cell 0o1373) store: `wr15(C(S10BITS))`.
+    pub skeep3_st: u16,
+}
+
+/// `0EBANK` @b43:0o3366 (AGC_BLOCK_TWO_SELF-CHECK, superbank window):
+/// `CA S+ZERO(0o4755 LIVE) / TS EBANK(cell 0o3) / CA
+/// ERASCON3(0o3261 window LIVE) / TS SKEEP7(0o1377) / CA
+/// S10BITS(0o5012 fixed LIVE) / TS SKEEP3(0o1373) / TC ERASLOOP`.
+/// `TS EBANK` drives the bank port: read-back `wr15(a) & 0o3400`
+/// (ts_eb); the pool-zero A makes it 0. All TS feeds are `rd15` images —
+/// clamps dead, 7 steps. The final `TC` (op0) parks Q := own + 1 = 0o3373
+/// and raw-lands 0o3414 — the ERASLOOP head (`INHINT` word 0o000004,
+/// pinned, NEVER executed, same landing as NOEBANK sw-44). Comanche
+/// shares the ERAS block (COMMFX/NOEBANK were SHARED-VERBATIM, sweep46).
+#[must_use]
+pub fn zeroebank(zero_pool: u16, erascon3_word: u16, s10bits_word: u16) -> ZeroebankOut {
+    let a1 = ca_cell(zero_pool);
+    let eb_readback = ts_eb(a1); // TS EBANK (reg cell 0o3 port)
+    let a3 = ca_cell(erascon3_word);
+    let (_a4, skeep7_st, _skip) = ts_cell(a3); // ca image: clamp dead
+    let a5 = ca_cell(s10bits_word);
+    let (_a6, skeep3_st, _skip2) = ts_cell(a5); // clamp dead
+    ZeroebankOut { a: a5, eb_readback, q: 0o3375, z: 0o3414, steps: 7, skeep7_st, skeep3_st }
+}

@@ -864,6 +864,37 @@ PORTED = {
     "FXFX": "AGC_BLOCK_TWO_SELF-CHECK.agc",
     "NOEBANK": "AGC_BLOCK_TWO_SELF-CHECK.agc",
     "IMUBACK": "IMU_PERFORMANCE_TESTS_2.agc",
+    # sw-45 real-logic batch 16 (sweep47): P51-P53 b15 + AOTMARK b7 +
+    # P-AXIS b16 + THROTTLE b31 + PINBALL b41 + block-two b43 superbank.
+    # R59E (CAF SEVEN/MASK engine-form/EXT MP pair/CS HIGH9 fixed-window/
+    # MASK AOTCODE/AD L/TS, XCH-free, clamp dead, fall 0o2455); REMARK
+    # (CAF PRIO3 fixed 0o5015 via 12-bit k, MP BIT6 detent index, TS
+    # 0o1552 word-truth store, fall 0o2603); DODAT (three-leg detent
+    # dispatch: EXT BZMF A-raw 0 -> GETDAT 0o2063; AD NEG7 + EXT BZF
+    # 10-step leg raw-0 arms at aotcode 0o000700 -> CODE7 0o2107; TCF
+    # CODE1TO6 0o2123; XYMARK 0o1551); TURNOFFQ (turnoffr twin: raw-A
+    # clamp skips QACCDOT TS, EXT WAND CHAN12 accumulate, TCF 0o012672
+    # exb-nibble plain-decode raw-lands 0o2672); WHATOUT (clamp skips CS
+    # ZERO, EXT QXCH RTNHOLD 11-bit k 0o1607, TCF 0o2251); UPDATVB (XCH
+    # Q reads Q RAW, ragc xch stores oc(A) raw-16 into Q — 0x4000 seeds
+    # collapse to 0; armed clamp eats the CAF slot: 4 vs 5 steps, Z =
+    # 0o2347 landing address, TC POSTJUMP word NEVER fetched); 0EBANK
+    # (TS EBANK port re-encode read-back 0, TC Q park 0o3375, ERASLOOP
+    # 0o3414 shared with NOEBANK). COMANCHE: UPDATVB/0EBANK
+    # SHARED-VERBATIM; R59E/REMARK/DODAT/TURNOFFQ/WHATOUT
+    # COMANCHE-ABSENT (full-section diff). CULLS: SOPTION (TC LEFT5
+    # exits at word 3/10, tail is another caller's entry — dead tail);
+    # DSPCOM3 (TC DSPOCTWD at word 7/9, XCH/TC tail dead); NVCOM (TC
+    # 2BLANK at word 2/9); SENDID (TC at word 5/8); DO1/NET+ (TC at
+    # word 5/7). KEEP-CULLED honored (USPRCADR/LOOPRATE/ISWCALL/SWCALL/
+    # STMIN-/FAIL- cross-root legs stay culled).
+    "R59E": "P51-P53.agc",
+    "REMARK": "AOTMARK.agc",
+    "DODAT": "AOTMARK.agc",
+    "TURNOFFQ": "P-AXIS_RCS_AUTOPILOT.agc",
+    "WHATOUT": "THROTTLE_CONTROL_ROUTINES.agc",
+    "UPDATVB": "PINBALL_GAME__BUTTONS_AND_LIGHTS.agc",
+    "0EBANK": "AGC_BLOCK_TWO_SELF-CHECK.agc",
     "SKIPSIM": "FRESH_START_AND_RESTART.agc",
     "VOPENED": "RCS_FAILURE_MONITOR.agc",
     "DSPOUTSB": "T4RUPT_PROGRAM.agc",
@@ -919,6 +950,7 @@ FN_OVERRIDES = {
     "1/PIPA": "onepipa",
     "1/ACCONT": "onepccont",
     "1/ACCSET": "oneaccset",
+    "0EBANK": "zeroebank",
     "-XTRANS": "negxtrans",
     "360-CDU": "c360cdu",
     "ROUNDSUB": "rounds",
@@ -1067,6 +1099,13 @@ LABEL_TEST = {
     "FXFX": "fxfx_diff",
     "NOEBANK": "noebank_diff",
     "IMUBACK": "imuback_diff",
+    "R59E": "r59e_diff",
+    "REMARK": "remark_diff",
+    "DODAT": "dodat_diff",
+    "TURNOFFQ": "turnoffq_diff",
+    "WHATOUT": "whatout_diff",
+    "UPDATVB": "updatvb_diff",
+    "0EBANK": "zeroebank_diff",
     # sw-39 real-logic batch 8: one #[test] per root, `<fn>_diff` naming.
     "ZONE2,3": "zone23_diff",
     "Z123COMP": "z123comp_diff",
@@ -1433,6 +1472,9 @@ SWEEP36_LABELS = {
 SWEEP42_LABELS = {
     "360-CDU", "ROTORQUE", "SMALLTJU", "CALCPERR", "NBD2", "DRFTSUB2",
 }
+SWEEP47_LABELS = {
+    "R59E", "REMARK", "DODAT", "TURNOFFQ", "WHATOUT", "UPDATVB", "0EBANK",
+}
 SWEEP46_LABELS = {
     "GOODEPS1", "GOODEPS2", "SOMEAOS", "1/ACCSET", "COMMFX", "FXFX",
     "NOEBANK", "IMUBACK",
@@ -1704,6 +1746,7 @@ SHARED_ALIAS_ONLY.update({"DRFTSUB2"})
 # byte-identical; VOPENED/1-ACCONT/DISPRATE COMANCHE-ABSENT.
 SHARED_VERBATIM.update({"SKIPSIM", "DSPOUTSB", "OK2DELAY", "TORQUE"})
 SHARED_VERBATIM.update({"COMMFX", "FXFX", "NOEBANK"})
+SHARED_VERBATIM.update({"UPDATVB", "0EBANK"})
 
 DETAIL_MODULES = [
     "SERVICER.agc",
@@ -1840,6 +1883,8 @@ def main():
             diff = "sweep45_differential.rs"
         if label in SWEEP46_LABELS:
             diff = "sweep46_differential.rs"
+        if label in SWEEP47_LABELS:
+            diff = "sweep47_differential.rs"
         if label in SWEEP35_LABELS:
             diff = "sweep35_differential.rs"
         if label in SWEEP25_LABELS:

@@ -337,6 +337,28 @@ PORTED = {
     "FLIP": "P20-P25.agc",
     "TICKTEST": "R30.agc",
     "ROLLOVER": "P40-P47.agc",
+    # sw-21 sweep-4 batch (branch sw-21-symtab4, sweep21_differential.rs):
+    # the 12 smallest SELFCHECK-OK roots of the 1929-label unported list
+    # (sweep-3 list continued past the sw-20 skips).  Skipped by design:
+    # OVERSUB2/STARTSTO (INDEX-fold re-decode, issue #19), ACCEPTUP/
+    # R21LEM1/CALCRGVG/REDOMANC/REDOMANN (live NOVAC/INTPRET legs), TPSL1
+    # (ADS re-decode corner), P51-P53 chains.  Quirks mirrored: every
+    # cls-1 word with nonzero exb nibble is an unconditional TCF raw-
+    # landing on inst_data & 0o7777; CA/CS operands go through the 13-bit
+    # mask (windowed-ROM constants fed live); armed `ts` pre-arms Z to
+    # own+2; `CA Z` reads its own pc+1.
+    "ABRTJADR": "P70-P71.agc",
+    "ASCTERM3": "ASCENT_GUIDANCE.agc",
+    "PRIO12": "INTER-BANK_COMMUNICATION.agc",
+    "TCFINDVC": "PINBALL_GAME__BUTTONS_AND_LIGHTS.agc",
+    "+RMIN": "Q,R-AXES_RCS_AUTOPILOT.agc",
+    "-XMIN": "P-AXIS_RCS_AUTOPILOT.agc",
+    "COMFAIL3": "BURN,_BABY,_BURN_--_MASTER_IGNITION_ROUTINE.agc",
+    "GODSP2": "DISPLAY_INTERFACE_ROUTINES.agc",
+    "DECQTIMR": "P-AXIS_RCS_AUTOPILOT.agc",
+    "DECRTIMR": "P-AXIS_RCS_AUTOPILOT.agc",
+    "NEGSHAFT": "P20-P25.agc",
+    "BRSPOT1": "LUNAR_LANDING_GUIDANCE_EQUATIONS.agc",
 }
 
 # Port fn / differential-test names that don't follow the label verbatim
@@ -366,8 +388,24 @@ FN_OVERRIDES = {
     # sw-20 sweep-9:
     "2RNDEND": "two_rndend",
     "R61C+L2": "r61c_l2",
+    # sw-21 sweep-4:
+    "+RMIN": "plus_rmin",
+    "-XMIN": "minus_xmin",
 }
 LABEL_TEST = {
+    # sw-21 sweep-4 batch: one #[test] per root, `<fn>_diff` naming.
+    "ABRTJADR": "abrtjadr_diff",
+    "ASCTERM3": "ascterm3_diff",
+    "PRIO12": "prio12_diff",
+    "TCFINDVC": "tcfindvc_diff",
+    "+RMIN": "plus_rmin_diff",
+    "-XMIN": "minus_xmin_diff",
+    "COMFAIL3": "comfail3_diff",
+    "GODSP2": "godsp2_diff",
+    "DECQTIMR": "decqtimr_diff",
+    "DECRTIMR": "decrtimr_diff",
+    "NEGSHAFT": "negshaft_diff",
+    "BRSPOT1": "brspot1_diff",
     # sw-20 sweep-9 batch: one #[test] per root, `<fn>_diff` naming.
     "2RNDEND": "two_rndend_diff",
     "ENGOFTSK": "engoftsk_diff",
@@ -557,6 +595,10 @@ SWEEP20_LABELS = {
     "2RNDEND", "ENGOFTSK", "P20LEMD2", "P25LEM2", "R61C+L2", "STARTPIP",
     "SURFJOB", "TSTLTS2", "UPDTCALL", "FLIP", "TICKTEST", "ROLLOVER",
 }
+SWEEP21_LABELS = {
+    "ABRTJADR", "ASCTERM3", "PRIO12", "TCFINDVC", "+RMIN", "-XMIN",
+    "COMFAIL3", "GODSP2", "DECQTIMR", "DECRTIMR", "NEGSHAFT", "BRSPOT1",
+}
 SWEEP16_LABELS = {
     "SETTRKF", "UPACTOFF", "NOATTOFF", "CAGETEST", "CAGETSTQ", "LAMPTEST",
     "G+N,AUTO", "TAGSUB", "CAGESUB2", "ISSWOFF", "ADSUM", "FLAGS",
@@ -662,6 +704,12 @@ SHARED_VERBATIM.update({
 # ENGOFTSK/FLIP/P20LEMD2/P25LEM2/R61C+L2/SURFJOB/ROLLOVER have no Comanche
 # counterpart label.
 SHARED_VERBATIM.update({"2RNDEND", "TSTLTS2", "TICKTEST", "STARTPIP"})
+# sw-21 sweep-4 batch: PRIO12/TCFINDVC/GODSP2 verbatim vs Comanche
+# INTER-BANK_COMMUNICATION/PINBALL_GAME__BUTTONS_AND_LIGHTS/
+# DISPLAY_INTERFACE_ROUTINES (full sections, comment/whitespace-stripped);
+# ABRTJADR/ASCTERM3/+RMIN/-XMIN/COMFAIL3/DECQTIMR/DECRTIMR/NEGSHAFT/BRSPOT1
+# have no Comanche counterpart label.
+SHARED_VERBATIM.update({"PRIO12", "TCFINDVC", "GODSP2"})
 
 DETAIL_MODULES = [
     "SERVICER.agc",
@@ -758,6 +806,8 @@ def main():
             diff = "sweep18_differential.rs"
         if label in SWEEP19_LABELS:
             diff = "sweep19_differential.rs"
+        if label in SWEEP21_LABELS:
+            diff = "sweep21_differential.rs"
         if label in SWEEP20_LABELS:
             diff = "sweep20_differential.rs"
         test = LABEL_TEST.get(label, f"{fn}_port_matches_rom")

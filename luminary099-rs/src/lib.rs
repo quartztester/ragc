@@ -10,16 +10,20 @@
 
 /// Re-export of the shared ported routines.
 pub use agc_sw_support::{
-    arg90, blanket, clearmrk, cluplock, copytogo, copypacs, endout, goanidle, immedret, isitn00,
-    isitprio, keycom, keyrupt1, linuschr, loaditis, markover, markret, marsleep, nv50dsp, nvdsp1,
-    oktoent, perfchek, polley, proceed, purrs4, rest, s15_idx, skipadd, spcos, spt, spt_tail,
-    spsin, stor2nd, termate, timechek, tmfail2, unsetr1, upok, uprupt, uptest, v50paste,
+    abrtjadr, arg90, ascterm3, blanket, clearmrk, cluplock, comfail3, copytogo, copypacs,
+    decqtimr, decrtimr, endout, goanidle, godsp2, immedret, isitn00,
+    isitprio, keycom, keyrupt1, linuschr, loaditis, markover, markret, marsleep, minus_xmin,
+    negshaft, nv50dsp, nvdsp1,
+    oktoent, perfchek, plus_rmin, polley, prio12, proceed, purrs4, rest, s15_idx, skipadd, spcos,
+    spt, spt_tail, brspot1, spsin, stor2nd, tcfindvc, termate, timechek, tmfail2, unsetr1, upok,
+    uprupt, uptest, v50paste,
     witchone, xchtoend, xchnyloc,
     Arg90Out, BlanketOut, ClearmrkOut, CluplockOut, CopytogoOut, CopypacsOut, EndoutOut,
     GoanidleOut, Isitn00Out, KeycomOut, Keyrupt1Out, KilmononOut, LastchgOut, LinuschrOut,
     LodsamptOut, MakecadrOut, MarkoverOut, MarkretOut, MarktypeOut, NoullageOut, NormretOut,
     OnullageOut, PolleyOut, Purrs4Out, SetebankOut, SetncadrOut, SkipaddOut, SptOut, Stor2ndOut,
-    TimechekOut, Tmfail2Out, Unsetr1Out, UpokOut, UpruptOut, UptestOut, WitchoneOut, XchtoendOut,
+    TimechekOut, Tmfail2Out, TsTcfOut, Unsetr1Out, UpokOut, UpruptOut, UptestOut, WitchoneOut,
+    XchtoendOut,
     ZaptjOut, ZeroicduOut,
 };
 

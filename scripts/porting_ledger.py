@@ -732,6 +732,46 @@ PORTED = {
     "BOTHABRT": "ALARM_AND_ABORT.agc",
     "WHIMPER": "ALARM_AND_ABORT.agc",
     "COMFLAG": "SERVICE_ROUTINES.agc",
+    # sw-41 real-logic batch 10 (sweep41): IMU_MODE_SWITCHING b7 x2 +
+    # LANDING_ANALOG_DISPLAYS b21 + AOSTASK b20 + EXECUTIVE fixed2 +
+    # IMU_COMPENSATION b6 + POWERED_FLIGHT b23. COARSERR (AD COARSTOL
+    # 0o3107 live window word 0o77511 -> se / EXT BZMF raw-A fan: fall ->
+    # TC ALARM Q parks 0o3105, branch -> 0o3076 no park); LATVPOS (INDEX
+    # ITEMP5 one-shot folds CS word k: rope 0o41700 &0o7777 = 0o1700, the
+    # symtab 0o3700 is NOT the k field, word truth wins / CS complements
+    # sign -> BZMF branches on cell >= 0 incl +/-0, negative falls to TCF
+    # +5 = 0o2771); DBONE (two INDEX folds (0o54143+C(0o163))&0o1777 and
+    # (0o54146+C(0o164))&0o1777, -0 fold = ones-complement identity; raw-A
+    # TS clamp skips CA DBVAL2, second store repeats clamp image; seeds
+    # kept < 0o455 to stay out of the #20 class-fold re-decode); CHANG2
+    # (CS LOC / TS L oc port / CAF EXECBANK live 0o5163=0o2602 / TS BBANK
+    # PORT: FB cell4 := store&0x7C00, EB cell3 := (store&7)<<8, TCF lands
+    # 0o2706 through the NEW bank-1 window 0o30165); 1/PIPA (CAF LGCOMP
+    # window ROM live / XCH EBANK swaps CAF value INTO the bank port, old
+    # EBANK 0 -> A / TS MODE / CCS GCOMPSW at 0o1477 sits INSIDE the EBANK
+    # window the XCH just moved -> harness pre-seeds all 8 slots, port
+    # eats the live cell: zero skip1 A:=0, -0 (se 0xFFFF) PC+3 straight to
+    # 0o3300 in 4 steps, positive A--, negative A:=(^A)-1 skip2 -> TCF
+    # IRIG1 0o3361; both relative TCFs decode data 0o3300); CDUTRIGS (CA
+    # CDUX/Y/Z 0o32..0o34 SPECIAL-reg window: seeds invisible, live reads
+    # only / TS x3 CDUSPOT+0,2,4, fall 0o3557); AUG2 (INDEX ITEMP1 folds
+    # TS word 0o55400 to EBANK-window cell 0o1410 VISIBLE / raw-A clamp
+    # skips CAF BIT14 / ADS GYROCMD 0o47 = SPECIAL window: store invisible,
+    # A sum lives / TCF AUG3 0o3541 no park). COMANCHE: COARSERR, CHANG2,
+    # CDUTRIGS, AUG2 SHARED-VERBATIM; 1/PIPA DIFFERS (Comanche appends
+    # INHINT); LATVPOS, DBONE COMANCHE-ABSENT. CULLS: AUG3/LASTSEG (EXT MP
+    # double-precision chains), PIPUSE1 (first-word TC jumps away, tail
+    # dead), ONEBASE/EXBRAK (TC INTPRET live chains), DGOODCHK (EXT RAND
+    # CHAN33 = ragc hardwired 0o77777, single live leg), EIGHTEEN (SERVICER
+    # pseudo-op section artifact), NEGTHRST (2 live ops, rest belongs to
+    # the +7 label section).
+    "COARSERR": "IMU_MODE_SWITCHING_ROUTINES.agc",
+    "AUG2": "IMU_MODE_SWITCHING_ROUTINES.agc",
+    "LATVPOS": "LANDING_ANALOG_DISPLAYS.agc",
+    "DBONE": "AOSTASK_AND_AOSJOB.agc",
+    "CHANG2": "EXECUTIVE.agc",
+    "1/PIPA": "IMU_COMPENSATION_PACKAGE.agc",
+    "CDUTRIGS": "POWERED_FLIGHT_SUBROUTINES.agc",
     # sw-39 real-logic batch 8 (sweep39): TJET_LAW b17 + Q,R-AXES b17 tail +
     # P-AXIS b16. ZONE2,3 (CS ZONE3LIM / AD TTOAXIS / EXT BZMF ZONE3,3 land /
     # CAE TTOAXIS / TCF RETURNTJ); Z123COMP (TS ROTSENSE through the 11-bit
@@ -777,6 +817,7 @@ PORTED = {
 # Port fn / differential-test names that don't follow the label verbatim
 # (digit-prefixed label, or several labels sharing one #[test]).
 FN_OVERRIDES = {
+    "1/PIPA": "onepipa",
     "ROUNDSUB": "rounds",
     "1STOR2ND": "stor2nd",
     "NETZERO": "interp_netzero",
@@ -873,6 +914,14 @@ LABEL_TEST = {
     "BOTHABRT": "bothabrt_diff",
     "WHIMPER": "whimper_diff",
     "COMFLAG": "comflag_diff",
+    # sw-41 real-logic batch 10: one #[test] per root, `<fn>_diff` naming.
+    "COARSERR": "coarserr_diff",
+    "LATVPOS": "latvpos_diff",
+    "DBONE": "dbone_diff",
+    "CHANG2": "chang2_diff",
+    "1/PIPA": "onepipa_diff",
+    "CDUTRIGS": "cdutrigs_diff",
+    "AUG2": "aug2_diff",
     # sw-39 real-logic batch 8: one #[test] per root, `<fn>_diff` naming.
     "ZONE2,3": "zone23_diff",
     "Z123COMP": "z123comp_diff",
@@ -1236,6 +1285,9 @@ SWEEP36_LABELS = {
     "+AZ", "-AZ", "-EL", "SETMAXDB", "TSNEXTS", "SKIPPAXS", "DATAOUT",
     "XMKRUPT",
 }
+SWEEP41_LABELS = {
+    "COARSERR", "LATVPOS", "DBONE", "CHANG2", "1/PIPA", "CDUTRIGS", "AUG2",
+}
 SWEEP40_LABELS = {
     "ENDROLL", "MANUSTOP", "SKIPDB2", "GUESS1", "ABORT2", "BOTHABRT",
     "WHIMPER", "COMFLAG",
@@ -1463,6 +1515,11 @@ SHARED_VERBATIM.update({"COMZERO", "COMNEG"})
 # instruction words are identical but its Comanche section appends
 # SETLOC FFTAG7/BANK pseudo-ops -> section-level DIFFERS, kept out here.
 SHARED_VERBATIM.update({"GUESS1", "COMFLAG"})
+# sw-41 batch 10: full-section word diff (comments/whitespace stripped,
+# indented continuation lines kept) vs Comanche055: COARSERR/CHANG2/
+# CDUTRIGS/AUG2 byte-identical; 1/PIPA DIFFERS (Comanche appends INHINT);
+# LATVPOS/DBONE COMANCHE-ABSENT.
+SHARED_VERBATIM.update({"COARSERR", "CHANG2", "CDUTRIGS", "AUG2"})
 
 DETAIL_MODULES = [
     "SERVICER.agc",
@@ -1587,6 +1644,8 @@ def main():
             diff = "sweep39_differential.rs"
         if label in SWEEP40_LABELS:
             diff = "sweep40_differential.rs"
+        if label in SWEEP41_LABELS:
+            diff = "sweep41_differential.rs"
         if label in SWEEP35_LABELS:
             diff = "sweep35_differential.rs"
         if label in SWEEP25_LABELS:

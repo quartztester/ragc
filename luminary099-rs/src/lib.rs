@@ -317,4 +317,41 @@ pub mod addr {
     pub const DSPFLG: usize = 0o1067;
     pub const R1SAVE: usize = 0o1073;
     pub const DSPLOCK: usize = 0o1011;
+
+    // --- WAITLIST/PINBALL executive queue-plumbing batch (branch sw-7b).
+    // Entries pinned by rope decode + live traces (tests/
+    // executive_differential.rs). KILLMON/MONREQ live in FBANK window 0o41
+    // (binsource row 33) reached ONLY with the superbank I/O write
+    // (channel 0o07, bit 0o100 UNSHIFTED) + FBANK cell 0o4 = 0o31 << 10.
+    /// `MONREQ` @b41 0o3322: [004400,011020,003330,003330,003341,003341,033345,005203].
+    pub const MONREQ: u16 = 0o3322;
+    /// `KILLMON` @b41 0o3341: [034755,055017,055020,005261].
+    pub const KILLMON: u16 = 0o3341;
+    /// Constant-pool `MONDEL` (OCT 144) visible through the b41 window.
+    pub const MONDEL_CELL: usize = 0o3345;
+    /// `WAITLIST` root @fixed 0o5203: [000004,056002,054061,000006,050061,030001,054063].
+    pub const WAITLIST: u16 = 0o5203;
+    /// `DLY2` @fixed 0o5212: [035220,056006,013232] (TCF WAIT2 -> 0o3232).
+    pub const DLY2: u16 = 0o5212;
+    /// `FIXDELAY` @fixed 0o5221: [050002,030000,024002] then VARDELAY.
+    pub const FIXDELAY: u16 = 0o5221;
+    /// `VARDELAY` @fixed 0o5224: [056002,054063,030006,000006,004007,054001,035235,054061,015212].
+    pub const VARDELAY: u16 = 0o5224;
+    /// `TASKOVER` @fixed 0o5261 (CCS RUPTAGN legs + RESUME tail).
+    pub const TASKOVER: u16 = 0o5261;
+    /// Erasable cells of the batch.
+    pub const WAITEXIT: usize = 0o61;
+    pub const WAITADR: usize = 0o63;
+    pub const BBANK: usize = 0o6;
+    // BANKRUPT (0o16) and QRUPT (0o12) consts exist from the KEYRUPT batch.
+    pub const ZRUPT: usize = 0o15;
+    pub const ARUPT: usize = 0o10;
+    pub const ARUPT_1: usize = 0o11;
+    pub const WAITBB_CELL: usize = 0o5220;
+    pub const DELAYEX_CELL: usize = 0o5235;
+    pub const RUPTAGN: usize = 0o332;
+    pub const MONSAVE: usize = 0o1017;
+    // MONSAVE1 (0o1020) const exists from the earlier batch.
+    pub const ZERO_POOL: usize = 0o0755;
+    pub const WAIT2: u16 = 0o3232;
 }

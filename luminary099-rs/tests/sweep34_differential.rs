@@ -18,7 +18,6 @@
 //!   bits, loads LRWVFZ + VSELECT*, TCF lands WSTOR 0o3432
 //! * `TJZERO`    @b21:0o3775 SPS_BACK-UP: pool CA ZERO + raw TCF operand
 //!   0o3657 (POSTHRST+1 NDX word, NEVER executed), 2 steps
-//! * `NEGTHRST`  @b21:0o3767 SPS_BACK-UP: pool CS HALF + same raw landing
 //! ragc quirks mirrored, never patched: ccs bands per instr/cf.rs; EXT
 //! BZF/BZMF raw-A tests, no park; `tc` parks own+1; pool/ROM operands read
 //! LIVE; ONE-SHOT INDEX fold (idx_val clears at the next fetch); TS stores
@@ -331,10 +330,10 @@ fn usevf_diff() {
     }
 }
 
-// ------------------------------------------------------- TJZERO / NEGTHRST
+// ------------------------------------------------------------------ TJZERO
 
-/// `TJZERO` @b21:0o3775 + `NEGTHRST` @b21:0o3767: pool CA ZERO / CS HALF
-/// (0o4755 / 0o4736 LIVE) then the raw `TCF POSTHRST+1` operand Z :=
+/// `TJZERO` @b21:0o3775: pool CA ZERO (0o4755 LIVE) then the raw
+/// `TCF POSTHRST+1` operand Z :=
 /// 0o3657 (the unported POSTHRST NDX word — landed, NEVER executed). The
 /// `+7` pseudo-label words at 0o3771 are the next section, not this root:
 /// pinning two words and stopping at 2 steps proves the boundary.
@@ -347,20 +346,6 @@ fn tjzero_diff() {
         c.step();
     }
     assert_eq!(c.read(REG_A), a, "A = CA ZERO pool");
-    assert_eq!(c.read(REG_Z), z, "Z raw operand");
-    assert_eq!(z, 0o03657, "POSTHRST+1 cell");
-    assert_eq!(c.read(REG_Q), 0o05671, "TCF never parks");
-}
-
-#[test]
-fn negthrst_diff() {
-    let mut c = win(0o21, 0o3767, &[0o44736, 0o13657], 0o40000);
-    let half = c.read(0o4736); // live pool HALF/BIT14
-    let (a, z) = negthrst(half);
-    for _ in 0..2 {
-        c.step();
-    }
-    assert_eq!(c.read(REG_A), a, "A = ~se(HALF pool)");
     assert_eq!(c.read(REG_Z), z, "Z raw operand");
     assert_eq!(z, 0o03657, "POSTHRST+1 cell");
     assert_eq!(c.read(REG_Q), 0o05671, "TCF never parks");

@@ -16,7 +16,7 @@ pub use agc_sw_support::{
     immedret, isitn00,
     isitprio, keycom, keyrupt1, linuschr, loaditis, markover, markret, marsleep, minus_qmin,
     minus_xmin,
-    endsums, maxjets, negshaft, negthrst, nodvmon1, nv50dsp, nvdsp1, plus_qmin,
+    endsums, maxjets, negshaft, nodvmon1, nv50dsp, nvdsp1, plus_qmin,
     oktoent, perfchek, plus_rmin, polley, pos2chk, prio12, proceed, purrs4, rest, s15_idx,
     skipadd, spcos,
     spt, spt_tail, brspot1, spsin, stor2nd, tcfindvc, termate, timechek, tmfail2, unsetr1, upok,

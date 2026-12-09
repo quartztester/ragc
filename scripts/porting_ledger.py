@@ -186,7 +186,27 @@ PORTED = {
     "CHANG1": "EXECUTIVE.agc",
     "FORCEONE": "EXTENDED_VERBS.agc",
     "PIPSDONE": "SERVICER.agc",
-    "MAKEACCS": "SERVICER.agc",
+        "MAKEACCS": "SERVICER.agc",
+    # sw-13 sweep-2 batch (branch sw-13-sweep2, sweep13_differential.rs):
+    # the twelve smallest self-contained unported roots across the partial
+    # modules. INTERPRETER leftovers ARGZERO (`TS MPAC+2 / TCF ARGZERO2`)
+    # stays unported: its TCF target is the suspect 0o6000+ BANK_IDX_REF
+    # path (issue #19 corner). GOSERV/RUPDATED/COPYCYC1/VUPDATED (SERVICER)
+    # and the 1-word DISPLAY fall-in glues (GOMARK/KLEENEX/CLEANDSP...) are
+    # not roots — they fall into or call the live POSTJUMP/MAKEPLAY/job
+    # chains: DEFER with those chains.
+    "SETOVF2": "INTERPRETER.agc",
+    "ARGZERO2": "INTERPRETER.agc",
+    "FIXROOT": "INTERPRETER.agc",
+    "TCQBNK00": "INTERPRETER.agc",
+    "SVCT3": "WAITLIST.agc",
+    "RELINTQ": "DISPLAY_INTERFACE_ROUTINES.agc",
+    "SETNADD": "PINBALL_GAME__BUTTONS_AND_LIGHTS.agc",
+    "FALTON": "PINBALL_GAME__BUTTONS_AND_LIGHTS.agc",
+    "FALTOF": "PINBALL_GAME__BUTTONS_AND_LIGHTS.agc",
+    "RELDSPON": "PINBALL_GAME__BUTTONS_AND_LIGHTS.agc",
+    "FLASHON": "PINBALL_GAME__BUTTONS_AND_LIGHTS.agc",
+    "FLASHOFF": "PINBALL_GAME__BUTTONS_AND_LIGHTS.agc",
 }
 
 # Port fn / differential-test names that don't follow the label verbatim
@@ -272,7 +292,20 @@ LABEL_TEST = {
     # sw-12 batch: verbs/servicer non-default test names.
     "FORCEONE": "forceone_matches_rom",
     "PIPSDONE": "t_pipsdone",
-    "MAKEACCS": "t_makeaccs",
+        "MAKEACCS": "t_makeaccs",
+    # sw-13 sweep-2: `_diff` naming for all twelve.
+    "SETOVF2": "setovf2_diff",
+    "ARGZERO2": "argzero2_diff",
+    "FIXROOT": "fixroot_diff",
+    "TCQBNK00": "tcqbnk00_diff",
+    "SVCT3": "svct3_diff",
+    "RELINTQ": "relintq_diff",
+    "SETNADD": "setnadd_diff",
+    "FALTON": "falton_diff",
+    "FALTOF": "faltof_diff",
+    "RELDSPON": "reldspon_diff",
+    "FLASHON": "flashon_diff",
+    "FLASHOFF": "flashoff_diff",
 }
 # REPIP4 additionally has t_repip4_clampchain (skip-threaded TS chain).
 
@@ -286,6 +319,10 @@ DIFF_FILE_BY_MODULE = {
     "EXECUTIVE.agc": "executive_differential.rs",
     "INTERPRETER.agc": "interpreter_differential.rs",
     "EXTENDED_VERBS.agc": "verbs_differential.rs",
+}
+SWEEP13_LABELS = {
+    "SETOVF2", "ARGZERO2", "FIXROOT", "TCQBNK00", "SVCT3", "RELINTQ",
+    "SETNADD", "FALTON", "FALTOF", "RELDSPON", "FLASHON", "FLASHOFF",
 }
 DEFAULT_DIFF_FILE = "small_roots_differential.rs"
 
@@ -339,6 +376,15 @@ SHARED_VERBATIM.update({"CKMODCAD", "GOPIN"})
 # the LM program: its PIPSDONE is `CAF FIVE / TS L / COM / DXCH -PHASE5`).
 SHARED_VERBATIM.update({
     "DELAYEX", "NOQRSM", "NOQBRSM", "SPVAC", "SPVACIN", "CHANG1",
+})
+# sw-13 sweep-2 batch: INTERPRETER SETOVF2/ARGZERO2/FIXROOT/TCQBNK00,
+# WAITLIST SVCT3 (its 4-word label section; Comanche merely drops the
+# CKIMUSE label that follows), DISPLAY RELINTQ, PINBALL SETNADD/FALTON/
+# FALTOF/RELDSPON/FLASHON/FLASHOFF — all twelve sections byte-identical to
+# Comanche055 (comment/whitespace-stripped).
+SHARED_VERBATIM.update({
+    "SETOVF2", "ARGZERO2", "FIXROOT", "TCQBNK00", "SVCT3", "RELINTQ",
+    "SETNADD", "FALTON", "FALTOF", "RELDSPON", "FLASHON", "FLASHOFF",
 })
 
 DETAIL_MODULES = [
@@ -422,6 +468,8 @@ def main():
                      "FILLED", "T3RUPT", "T3RUPT2", "LNGCALL2", "LASTTIME",
                      "MUCHTIME", "LONGRTRN", "LVWTLIST"):
             diff = "waitlist3_differential.rs"
+        if label in SWEEP13_LABELS:
+            diff = "sweep13_differential.rs"
         test = LABEL_TEST.get(label, f"{fn}_port_matches_rom")
         st = "ported+ROM-diffed"
         if label in SHARED_VERBATIM:

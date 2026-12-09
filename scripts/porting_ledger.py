@@ -299,6 +299,23 @@ PORTED = {
     "SUBTR": "INTERPRETER.agc",
     "SIZETST": "PINBALL_GAME__BUTTONS_AND_LIGHTS.agc",
     "BLANKCHK": "DISPLAY_INTERFACE_ROUTINES.agc",
+    # sw-19 sweep-8 batch (branch sw-19-symtab2, sweep19_differential.rs):
+    # the 12 smallest self-terminating sections among the 1965 SELFCHECK-OK
+    # unported labels from the symtab sweep (candidates/filter/bodies
+    # scans).  Skipped by design: NOVAC/FINDVAC/INTPRET tail legs,
+    # OVERSUB-style INDEX folds, SYNCT4 packed-timer ADS, P51-P53 chains.
+    "ZEROOT": "TRIM_GIMBAL_CONTROL_SYSTEM.agc",
+    "CONTABRT": "P70-P71.agc",
+    "TSL&TCQ": "FINDCDUW_-_GUIDAP_INTERFACE.agc",
+    "SUPERSW": "INTER-BANK_COMMUNICATION.agc",
+    "CA+ECE": "IMU_MODE_SWITCHING_ROUTINES.agc",
+    "RMODINV": "P20-P25.agc",
+    "ALTSYST": "P-AXIS_RCS_AUTOPILOT.agc",
+    "CLRADMOD": "P20-P25.agc",
+    "GOODMANU": "KALCMANU_STEERING.agc",
+    "MIDORLST": "Q,R-AXES_RCS_AUTOPILOT.agc",
+    "GOESTIMS": "IMU_PERFORMANCE_TESTS_2.agc",
+    "AVEGOUT": "SERVICER.agc",
 }
 
 # Port fn / differential-test names that don't follow the label verbatim
@@ -320,8 +337,26 @@ FN_OVERRIDES = {
     "ALM/END": "almend",
     "G+N,AUTO": "gnauto",
     "ENDDPUSH": "endpush",
+    # sw-19 sweep-8:
+    "TSL&TCQ": "tsl_tcq",
+    "CA+ECE": "ca_ece",
+    "ALTSYST": "alt_syst",
+    "CLRADMOD": "clr_admod",
 }
 LABEL_TEST = {
+    # sw-19 sweep-8 batch: one #[test] per root, `<fn>_diff` naming.
+    "ZEROOT": "zeroot_diff",
+    "CONTABRT": "contabrt_diff",
+    "TSL&TCQ": "tsl_tcq_diff",
+    "SUPERSW": "supersw_diff",
+    "CA+ECE": "ca_ece_diff",
+    "RMODINV": "rmodinv_diff",
+    "ALTSYST": "altsyst_diff",
+    "CLRADMOD": "clradmod_diff",
+    "GOODMANU": "goodmanu_diff",
+    "MIDORLST": "midorlst_diff",
+    "GOESTIMS": "goestims_diff",
+    "AVEGOUT": "avegout_diff",
     # sw-18 sweep-7 batch: one #[test] per root, `<fn>_diff` naming.
     "TPUSH": "tpush_diff",
     "ENDTPUSH": "endtpush_diff",
@@ -477,6 +512,10 @@ SWEEP15_LABELS = {
 }
 SWEEP17_LABELS = {"DCOMP", "ENDDPUSH", "DPAGREE", "TPAGREE"}
 SWEEP18_LABELS = {"TPUSH", "ENDTPUSH", "SIZETST", "BLANKCHK", "SUBTR"}
+SWEEP19_LABELS = {
+    "ZEROOT", "CONTABRT", "TSL&TCQ", "SUPERSW", "CA+ECE", "RMODINV",
+    "ALTSYST", "CLRADMOD", "GOODMANU", "MIDORLST", "GOESTIMS", "AVEGOUT",
+}
 SWEEP16_LABELS = {
     "SETTRKF", "UPACTOFF", "NOATTOFF", "CAGETEST", "CAGETSTQ", "LAMPTEST",
     "G+N,AUTO", "TAGSUB", "CAGESUB2", "ISSWOFF", "ADSUM", "FLAGS",
@@ -510,6 +549,14 @@ SHARED_VERBATIM = {
     # BLANKCHK (DISPLAY_INTERFACE_ROUTINES.agc) — all four byte-identical
     # modulo comments/whitespace across the two programs.
     "TPUSH", "ENDTPUSH", "SIZETST", "BLANKCHK", "SUBTR",
+    # sw-19 sweep-8: SUPERSW (INTER-BANK_COMMUNICATION.agc) and CA+ECE
+    # (IMU_MODE_SWITCHING_ROUTINES.agc) byte-identical vs Comanche055
+    # (comment/whitespace-stripped).  ZEROOT/CONTABRT/TSL&TCQ/ALTSYST/
+    # MIDORLST/GOESTIMS: no Comanche055 counterpart module (LM-only or
+    # differently split); RMODINV/CLRADMOD/GOODMANU: no such label in the
+    # C055 module; AVEGOUT: differs (C055 SERVICER207 tails TCF MAKESERV,
+    # no CA FOUR/TC leg).
+    "SUPERSW", "CA+ECE",
     # executive batch (WAITLIST.agc vs Comanche055/WAITLIST.agc): all seven
     # sections byte-identical (comment/whitespace-stripped, label-sandwiched;
     # WAITLIST itself is NOT in this batch — Comanche adds an `EXTEND /
@@ -660,6 +707,8 @@ def main():
             diff = "sweep17_differential.rs"
         if label in SWEEP18_LABELS:
             diff = "sweep18_differential.rs"
+        if label in SWEEP19_LABELS:
+            diff = "sweep19_differential.rs"
         test = LABEL_TEST.get(label, f"{fn}_port_matches_rom")
         st = "ported+ROM-diffed"
         if label in SHARED_VERBATIM:

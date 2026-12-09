@@ -6152,3 +6152,285 @@ pub fn subtr(m154: u16, m155: u16, half: u16) -> (u16, u16, u16, u16, u16, u16) 
     let a2 = ad_cell(a1, half);
     (se15(m154), m155, wr15(a2), l1, 0o137, 0o3707)
 }
+
+
+// ===========================================================================
+// --- sw-19 sweep-8 batch (branch sw-19-symtab2, sweep19_differential.rs) ---
+// Twelve self-contained roots located by `scripts/rom_locate.py --symtab`
+// SELFCHECK over the unported-label sweep (1965 selfcheck-passing labels
+// ranked by section size; NOVAC/INTPRET-tail legs skipped as subsumed,
+// OVERSUB/OVERSUB2/STARTSTO skipped for the INDEX-fold re-decode corner,
+// SYNCT4 skipped for packed-timer ADS). ragc quirks mirrored, never patched.
+// ===========================================================================
+
+/// `ZEROOT` @b21:0o3450 (TRIM_GIMBAL_CONTROL_SYSTEM, FBANK window):
+/// `CA ZERO / TS SHFTFLAG / TC Q`. `zero_cell` is the live pool read of
+/// ZERO (0o4755). A := se(word) keeps bit15 == bit14, so both TS clamp
+/// arms are structurally unreachable (arm dropped, no test vector).
+/// ragc `tc` parks Q := own+1 = 0o3453 and lands Z on the raw operand 0o2.
+/// Returns (A, c1740, Z, Q).
+#[must_use]
+pub fn zeroot(zero_cell: u16) -> (u16, u16, u16, u16) {
+    let a = ca_cell(zero_cell);
+    (a, wr15(a), 0o000002, 0o3453)
+}
+
+/// `CONTABRT` @b5:0o3413 (P70-P71, FBANK window): `CAF ABRTJADR /
+/// TS BRUPT / RESUME`. ragc decodes CAF as a plain CA of the operand word
+/// (live read of the bank-5 window cell 0o3416 = `TCF ABRTJASK`, 0o13417);
+/// seeding BBANK (cell 6) zeroes the FBANK window, so harnesses must set
+/// the window AFTER the BB seed. The tail word 0o50017 is ragc's RESUME
+/// OPCODE (yaAGC parity: INDEX 17): Z := C(0o13) - 1 (ragc's ZRUPT shadow
+/// is cell 0oD), reloads IR from cell 0oF and clears InIsr — it does NOT
+/// run the WAITLIST `RESUME` label shuffle (that is the separate, already
+/// ported 7-instruction sequence). TS clamp unreachable (A = se read).
+/// 3 steps. Returns (C(BRUPT) written by the TS, Z = ZRUPT-1).
+#[must_use]
+pub fn contabrt(abtjad_word: u16, zrupt: u16) -> (u16, u16) {
+    let a = ca_cell(abtjad_word);
+    // Z is a 12-bit PC cell in ragc: writes mask 0o17777.
+    (wr15(a), zrupt.wrapping_sub(1) & 0o7777)
+}
+
+/// `TSL&TCQ` @b30:0o3610 (FINDCDUW_-_GUIDAP_INTERFACE, FBANK window):
+/// `TS L / LXCH TEM1 / TC Q`. ragc `ts` stores `wr15(A)` into the L cell
+/// BEFORE clamping (stored value = pre-clamp A) and its overflow arms skip
+/// the LXCH. ragc `lxch` swaps the L register with the cell through the
+/// se/oc ports. ragc `tc` parks Q := own+1 = 0o3613. Returns (A, L,
+/// C(TEM1), Z, Q).
+#[must_use]
+pub fn tsl_tcq(a_in: u16, tem1: u16) -> (u16, u16, u16, u16, u16) {
+    let stored = wr15(a_in);
+    match ts_ovf(a_in) {
+        Some(clamped) => (clamped, stored, tem1, 0o000002, 0o3613),
+        None => {
+            // LXCH 0o141: L := oc(se(c141)) = the 15-bit cell; c141 :=
+            // oc(L_post-TS) = stored.
+            (a_in, tem1 & 0o77777, stored, 0o000002, 0o3613)
+        }
+    }
+}
+
+/// `SUPERSW` @fixed 0o4727 (INTER-BANK_COMMUNICATION): `EXTEND /
+/// WRITE SUPERBNK / TC Q`. ragc `write` to channel 7 stores
+/// `overflow_correction(A) & 0o7777`; the memory-map side sets the
+/// superbank flag on bit 0o100 of the WRITTEN value, and the io-space
+/// read-back masks to 0o0160. ragc `tc` parks Q := own+1 = 0o4731.
+/// Returns (io7 readback, superbank flag, Z, Q).
+#[must_use]
+pub fn supersw(a_in: u16) -> (u16, bool, u16, u16) {
+    let v = overflow_correction(a_in) & 0o7777;
+    (v & 0o0160, v & 0o0100 != 0, 0o000002, 0o4732)
+}
+
+/// `CA+ECE` @b7:0o3131 (IMU_MODE_SWITCHING_ROUTINES, FBANK window):
+/// `CAF BIT6 / EXTEND / WOR CHAN12 / TC TASKOVER`. ragc `wor` is
+/// accumulate-style: A := se(s15(A) | io12), io12 := the same 15-bit sum
+/// (channel 12 reads io_mem, seedable). `TC TASKOVER` lands Z on the raw
+/// operand 0o5261 and parks Q := own+1 = 0o3135. Returns (A, io12, Z, Q).
+#[must_use]
+pub fn ca_ece(bit6_cell: u16, io12: u16) -> (u16, u16, u16, u16) {
+    let a = ca_cell(bit6_cell);
+    let n = (overflow_correction(a) & 0o77777) | (io12 & 0o77777);
+    (sign_extend(n), n, 0o05261, 0o3135)
+}
+
+/// `RMODINV` @b25:0o2244 (P20-P25, FBANK window): `LXCH RADMODES /
+/// CAF ANTENBIT / EXTEND / RXOR LCHAN / TS RADMODES / TC Q`. ragc quirk:
+/// channel 1 IS the L register (memory-map CHANNEL_L), so `RXOR LCHAN`
+/// XORs against the live L — not io_mem. LXCH moves L into the cell first.
+/// The intermediate cell write is overwritten by the tail TS. ragc `tc`
+/// parks Q := own+1 = 0o2252. Returns (A, C(RADMODES), L, Z, Q).
+#[must_use]
+pub fn rmodinv(c110: u16, l_in: u16, antenbit: u16) -> (u16, u16, u16, u16, u16) {
+    // LXCH: L := oc(se(c110)) = the 15-bit cell (REG_L is oc'd on write,
+    // unlike A/Q); cell := oc(l_in) (overwritten by the tail TS).
+    let _ = l_in;
+    let l1 = c110 & 0o77777;
+    let a1 = ca_cell(antenbit);
+    let n = (overflow_correction(a1) & 0o77777) ^ (l1 & 0o77777);
+    let a2 = sign_extend(n & 0o77777); // se(15-bit): TS clamp arms unreachable
+    (a2, wr15(a2), l1, 0o000002, 0o2252)
+}
+
+/// `ALTSYST` @b16:0o3435 (P-AXIS_RCS_AUTOPILOT, FBANK window): `CA FLAGWRD5
+/// / TS L / CA AORBSYST / EXTEND / RXOR LCHAN / TS FLAGWRD5 / RELINT /
+/// TC Q`. Both A values come from `se` pool/erasable reads, so neither TS
+/// clamp arm is reachable (arms dropped, no test vector). ch1 = L register.
+/// RELINT only flips ragc's `gint` flag (asserted CPU-side). ragc `tc`
+/// parks Q := own+1 = 0o3445. Returns (A, C(FLAGWRD5), L, Z, Q).
+#[must_use]
+pub fn altsyst(flagwrd5: u16, aorbsyst: u16) -> (u16, u16, u16, u16, u16) {
+    let a1 = ca_cell(flagwrd5);
+    let l1 = wr15(a1);
+    let a3 = ca_cell(aorbsyst);
+    let n = (overflow_correction(a3) & 0o77777) ^ (l1 & 0o77777);
+    let a4 = sign_extend(n & 0o77777);
+    (a4, wr15(a4), l1, 0o000002, 0o3445)
+}
+
+/// `CLRADMOD` @b3:0o6011 (P20-P25, fixed bank 3; entered through
+/// window(3) at 0o2011): `CS 0o6021 / INHINT / MASK RADMODES /
+/// TS RADMODES / CS BIT2 / EXTEND / WAND CHAN12 / TC Q`. The TS clamp arms
+/// are structurally unreachable after `MASK`: A & se(cell) can never
+/// disagree on bits 15 vs 14 (arm dropped). ragc `wand` is
+/// accumulate-style (A AND io12 stored to BOTH). INHINT flips ragc's
+/// `gint` flag only. ragc `tc` parks Q := own+1 = 0o2021.
+/// Returns (A, C(RADMODES), io12, Z, Q).
+#[must_use]
+pub fn clradmod(c6021: u16, radmodes: u16, bit2_cell: u16, io12: u16) -> (u16, u16, u16, u16, u16) {
+    let a1 = cs_cell(c6021);
+    let a2 = a1 & rd15(radmodes);
+    let c110 = wr15(a2);
+    let a4 = cs_cell(bit2_cell); // se complement: bits15==bit14, no TS skip possible above
+    let n = (overflow_correction(a4) & 0o77777) & (io12 & 0o77777);
+    (sign_extend(n), c110, n, 0o000002, 0o2021)
+}
+
+/// `GOODMANU` @b22:0o3234 (KALCMANU_STEERING, FBANK window): `CA ATTPRIO /
+/// TS NEWPRIO / CA ZERO / DXCH ATTCADR / TC SPVAC / TC TASKOVER`. yaYUL
+/// assembles `DXCH ATTCADR` (0o3304) as operand+1; ragc `dxch` then
+/// computes k = 0o1305 - 1 = 0o1304: swaps L <-> C(0o1305) THEN A <->
+/// C(0o1304). TS clamp unreachable (A = se read). ragc `tc` lands Z on the
+/// raw operand 0o5116 (SPVAC, fixed bank 2) and parks Q := own+1 = 0o3241;
+/// the tail `TC TASKOVER` is DEAD behind it. Returns (A, C(NEWPRIO),
+/// C(ATTCADR), C(ATTCADR+1), L, Z, Q).
+#[must_use]
+pub fn goodmanu(attpr: u16, zero_pool: u16, c1304: u16, c1305: u16, l_in: u16) -> GoodmanuOut {
+    let a1 = ca_cell(attpr);
+    let c63 = wr15(a1); // TS NEWPRIO (clamp unreachable: se read)
+    let a3 = ca_cell(zero_pool);
+    // DXCH k = 0o1304: L block first, then A block. L := oc(se(c1305))
+    // = the masked cell (REG_L writes are oc'd; A/Q are exempt).
+    let l1 = c1305 & 0o77777;
+    // Cell := oc(read_s16(L)) = oc(se(L_raw)) (L is re-signed on read).
+    let c1305o = overflow_correction(sign_extend(l_in)) & 0o77777;
+    let a4 = rd15(c1304);
+    let c1304o = wr15(a3);
+    GoodmanuOut {
+        a: a4,
+        newprio: c63,
+        attcad: c1304o,
+        attcad1: c1305o,
+        l: l1,
+        z: 0o05116,
+        q: 0o3241,
+    }
+}
+
+/// [`goodmanu`] output.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct GoodmanuOut {
+    pub a: u16,
+    pub newprio: u16,
+    pub attcad: u16,
+    pub attcad1: u16,
+    pub l: u16,
+    pub z: u16,
+    pub q: u16,
+}
+
+/// `MIDORLST` @b17:0o3163 (Q,R-AXES_RCS_AUTOPILOT, FBANK window): `AD
+/// T6NEXT / EXTEND / BZMF LASTCHG / LXCH T6NEXT+1 / DXCH T6FURTHA /
+/// EXTEND / SU TIME6 / DXCH T6NEXT / TC Q`. ragc `bzmf` falls through for
+/// 0 < A < 0x8000, else lands Z on the RAW operand 0o3174 (in-window
+/// LASTCHG) with NO Q park. DXCH pair math per the ATTCADR note:
+/// T6FURTHA 0o1470 -> pair (1470,1471); T6NEXT 0o1465 -> word operand
+/// 0o1466 -> k 0o1466 -> pair (1466,1467) — the LXCH already moved cell
+/// 1467. `time6` is the LIVE read of cell 0o31 (timer-shadowed).
+/// Returns final (A, L, T6NEXT, T6NEXT+1, T6FURTHA, T6FURTHA+1, Z, Q)
+/// plus `branched` for the BZMF leg (on the branch only AD's A is visible
+/// and Q keeps its seed).
+#[must_use]
+pub fn midorlst(a_in: u16, t6n: u16, t6n1: u16, t6f: u16, t6f1: u16, time6: u16, l_in: u16, q_in: u16) -> MidorlstOut {
+    let a1 = ad_cell(a_in, t6n);
+    if !(a1 > 0 && a1 < 0x8000) {
+        return MidorlstOut {
+            a: a1,
+            l: l_in,
+            t6next: t6n,
+            t6next1: t6n1,
+            t6furtha: t6f,
+            t6furthb: t6f1,
+            z: 0o03174,
+            q: q_in,
+            branched: true,
+        };
+    }
+    // LXCH 0o1467: L := the t6n1 cell (oc(se(cell)) = cell); t6n1 :=
+    // oc(se(L_raw)) (L is re-signed on read).
+    let l1 = rd15(t6n1);
+    let e1 = overflow_correction(sign_extend(l_in)) & 0o77777;
+    // DXCH k=0o1470: L <-> (1471), A <-> (1470).
+    let l2 = rd15(t6f1);
+    let fb = wr15(l1);
+    let a2 = rd15(t6f);
+    let fa = wr15(a1);
+    // SU TIME6: A := a2 + !se(time6) with end-around carry (raw 16-bit A).
+    let a3 = s16a(a2, !rd15(time6));
+    // DXCH k=0o1466: L <-> (1467 post-LXCH), A <-> (1466). L := the
+    // masked 1467 cell; A := se(1466).
+    let l3 = e1 & 0o77777;
+    let n1 = wr15(l2);
+    let a4 = rd15(t6n);
+    let n0 = wr15(a3);
+    MidorlstOut {
+        a: a4,
+        l: l3,
+        t6next: n0,
+        t6next1: n1,
+        t6furtha: fa,
+        t6furthb: fb,
+        z: 0o000002,
+        q: 0o3174, // ragc tc @0o3173 parks own+1
+        branched: false,
+    }
+}
+
+/// [`midorlst`] output.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct MidorlstOut {
+    pub a: u16,
+    pub l: u16,
+    pub t6next: u16,
+    pub t6next1: u16,
+    pub t6furtha: u16,
+    pub t6furthb: u16,
+    pub z: u16,
+    pub q: u16,
+    pub branched: bool,
+}
+
+/// `GOESTIMS` @b37:0o2113 (IMU_PERFORMANCE_TESTS_2, FBANK window): `CA
+/// ESTICADR / TC JOBWAKE / TC TASKOVER`. The tail `TC TASKOVER` is DEAD
+/// behind the unconditional `TC`. ragc `tc` lands Z on the raw operand
+/// 0o5137 (JOBWAKE, fixed bank 2) and parks Q := own+1 = 0o2115.
+/// Returns (A, Z, Q).
+#[must_use]
+pub fn goestims(esticadr: u16) -> (u16, u16, u16) {
+    (ca_cell(esticadr), 0o05137, 0o2115)
+}
+
+/// `AVEGOUT` @b37:0o3515 (SERVICER, FBANK window): `EXTEND / DCA AVOUTCAD
+/// / DXCH AVGEXIT / CA FOUR / TC GNUTFAZ5 / TC TASKOVER`. `dca` uses
+/// `get_kaddr() - 1`: operand 0o3534 -> L := se(C(0o3534)), A :=
+/// se(C(0o3533)) (AVOUTCAD pair hi/lo through the se port). yaYUL
+/// assembles `DXCH AVGEXIT` (0o1251) as operand 0o1252; ragc `dxch` then
+/// computes k = 0o1252 - 1 = 0o1251: swaps L <-> C(0o1252) THEN A <->
+/// C(0o1251). ragc `tc` lands Z on
+/// the raw operand 0o3523 (GNUTFAZ5, same window) and parks Q := own+1 =
+/// 0o3522; the `TC TASKOVER` tail is DEAD. Returns (A, L, C(AVGEXIT),
+/// C(AVGEXIT+1), Z, Q).
+#[must_use]
+pub fn avegout(avlo: u16, avhi: u16, avg1251: u16, avg1252: u16, four: u16) -> (u16, u16, u16, u16, u16, u16) {
+    let l1 = rd15(avhi);
+    let a1 = rd15(avlo);
+    let l2 = avg1252 & 0o77777; // L := oc(se(cell)) = masked cell
+    let c1252 = wr15(l1);
+    let a2 = rd15(avg1251);
+    let c1251 = wr15(a1);
+    let a3 = ca_cell(four);
+    let _ = a2;
+    (a3, l2, c1251, c1252, 0o03523, 0o3522)
+}
+

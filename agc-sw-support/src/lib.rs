@@ -10538,3 +10538,278 @@ pub fn aug2(a_seed: u16, itemp1: u16, bit14: u16, gyro: u16) -> Aug2Out {
     let (a, _ads_store) = ads_cell(a_in, gyro); // 0o47 store invisible
     Aug2Out { fold_cell, store, a, z: 0o03541, clamp, steps: if clamp { 4 } else { 5 } }
 }
+
+// --- sw-42 real-logic batch 11 (sweep42_differential.rs) ------------------
+
+/// ragc `msu` memory-operand form (`instr::arith::msu`, MSU15 leg):
+/// `aval := oc(A) & 0x7FFF`, `kval := !(C(k) & 0o77777)` (memory reads are
+/// raw-masked; overflow_correction is REG_A/REG_Q only), `res := (kval + 1 +
+/// aval) & 0o77777`, and when bit 14 (0o40000) is set `res := (res +
+/// 0o77777) & 0o77777` (the ragc 15-bit end-around leg); A := se(res).
+/// L is untouched.
+#[inline]
+fn msu15(a: u16, cell_raw: u16) -> u16 {
+    let aval = overflow_correction(a) & 0x7FFF;
+    let kval = (!(cell_raw & 0o77777)) & 0o77777;
+    let mut res = (kval + 1 + aval) & 0o77777;
+    if res & 0o40000 != 0 {
+        res = (res + 0o77777) & 0o77777;
+    }
+    rd15(res)
+}
+
+/// Output of [`cdu360`] (rope label `360-CDU`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Cdu360Out {
+    /// A at the landing: the masked value (branch arm) or the computed
+    /// 360-minus-angle sum (fall-through arm).
+    pub a: u16,
+    /// New C(MPAC) — only the fall-through arm stores (`wr15`).
+    pub mpac: u16,
+    /// Landed Z: `TC Q` cell 0o2634 on BOTH arms (4 vs 7 steps).
+    pub z: u16,
+    /// True when the extended `BZF` branched (A raw 0 or 0xFFFF).
+    pub branch: bool,
+    /// Executed instruction count (EXTEND counts one).
+    pub steps: u8,
+}
+
+/// `360-CDU` @b40(superbank row 32):0o2625 (PINBALL_GAME): `CA MPAC / MASK
+/// POSMAX(0o4733 pool) / EXTEND / BZF 360-CDUE(0o2634) / CS MPAC / AD
+/// ONE(0o4753 pool) / TS MPAC / (360-CDUE) TC Q`. MASK is the read_s15
+/// (`oc & 0x7FFF`) port; `POSMAX = 0o37777` masks A to its 14 magnitude
+/// bits, so A = 0o40000 masks to +0 and BRANCHES.
+#[must_use]
+pub fn cdu360(mpac: u16, posmax: u16, one: u16) -> Cdu360Out {
+    let a1 = rd15(mpac);
+    let a2 = mask_mem(a1, posmax);
+    let branch = bzf_raw(a2);
+    if branch {
+        Cdu360Out { a: a2, mpac, z: 0o02634, branch, steps: 4 }
+    } else {
+        let a3 = cs_cell(mpac);
+        let a4 = s16a(a3, rd15(one));
+        Cdu360Out { a: a4, mpac: wr15(a4), z: 0o02634, branch, steps: 7 }
+    }
+}
+
+/// Output of [`rotorque`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct RotorqueOut {
+    /// Final A (upper word of the JACCQ product, sign-extended).
+    pub a: u16,
+    /// Final L (lower word of the JACCQ product).
+    pub l: u16,
+    /// C(JETRATER) 0o1746: `TS` of the first MP upper word.
+    pub jetr: u16,
+    /// C(JETRATEQ) 0o1745: `TS` of the second MP upper word.
+    pub jetq: u16,
+    /// Landed Z: `TCF BACKP` raw operand 0o2316.
+    pub z: u16,
+    /// Executed instruction count (always 11, no branches).
+    pub steps: u8,
+}
+
+/// `ROTORQUE` @b16:0o3722 (KALMAN_FILTER): `CA DAPTEMP2 / AD DAPTEMP3 /
+/// EXTEND / MP 1JACCR / TS JETRATER / CS DAPTEMP3 / AD DAPTEMP2 / EXTEND /
+/// MP 1JACCQ / TS JETRATEQ / TCF BACKP`. Straight-line DP product chain;
+/// the `MP` products sign-extend their upper word into A (`write_s15`),
+/// so a `TS` clamp can never arm.
+#[must_use]
+pub fn rotorque(d2: u16, d3: u16, jaccr: u16, jaccq: u16) -> RotorqueOut {
+    let a1 = rd15(d2);
+    let a2 = s16a(a1, rd15(d3));
+    let (a3, _l3) = mp_pair(a2, jaccr);
+    let jetr = wr15(a3);
+    let a4 = cs_cell(d3);
+    let a5 = s16a(a4, rd15(d2));
+    let (a6, l6) = mp_pair(a5, jaccq);
+    let jetq = wr15(a6);
+    RotorqueOut { a: a6, l: l6, jetr, jetq, z: 0o02316, steps: 11 }
+}
+
+/// Output of [`smalltju`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct SmalltjuOut {
+    /// Folded `XCH TJP` k field: `(0o57524 + C(DAPTEMP6))` end-around,
+    /// `& 0o7777`; the engine reads the low-alias cell `fold & 0o1777`.
+    pub fold: u16,
+    /// What the `XCH` leaves in the folded TJP cell (`wr15` of the CAF).
+    pub tjp_store: u16,
+    /// Final A: `CA L` copies the MP lower word through `se`.
+    pub a: u16,
+    /// Final L: lower word of `MP ELEVEN`.
+    pub l: u16,
+    /// Landed Z: `TCF LOOPRATE` raw operand 0o3674.
+    pub z: u16,
+    /// Executed instruction count (always 7).
+    pub steps: u8,
+}
+
+/// `SMALLTJU` @b16:0o3713 (KALMAN_FILTER): `CA ZERO(0o4755 pool) / INDEX
+/// DAPTEMP6(0o1743) / XCH TJP(0o1524+idx) / EXTEND / MP ELEVEN(0o4760
+/// pool) / CA L / TCF LOOPRATE`. One-shot INDEX fold; the `XCH` zeroes the
+/// indexed TJP slot and steals its value, `MP ELEVEN` keeps the LOW word
+/// (L) for the `CA L`.
+#[must_use]
+pub fn smalltju(zero_pool: u16, idx: u16, tjp_word: u16, eleven_pool: u16) -> SmalltjuOut {
+    let a1 = rd15(zero_pool);
+    let fold = s15_idx(0o057524, idx) & 0o7777;
+    let (a2, tjp_store) = xch_cell(a1, tjp_word);
+    let (_a3, l3) = mp_pair(a2, eleven_pool);
+    let a4 = rd15(l3);
+    SmalltjuOut { fold, tjp_store, a: a4, l: l3, z: 0o03674, steps: 7 }
+}
+
+/// Output of [`calcperr`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct CalcperrOut {
+    /// Final A: `XCH PERROR` leaves C(PERROR) sign-extended.
+    pub a: u16,
+    /// L: lower word of the surviving `MP M11` product (MSU/AD/ADS are
+    /// single-precision and never touch L).
+    pub l: u16,
+    /// Final C(E) 0o1751: the `ADS E` store (`wr15` of the sum).
+    pub e: u16,
+    /// Final C(PERROR) 0o1464: the `XCH` store of the `ADS` result.
+    pub perror: u16,
+    /// Parked Q: `TC Q` parks own+1 = 0o3467.
+    pub q: u16,
+    /// Landed Z: `TC Q` raw operand 0o2.
+    pub z: u16,
+    /// Executed instruction count (always 13).
+    pub steps: u8,
+}
+
+/// `CALCPERR` @b16:0o3452 (P-AXIS_RCS_AUTOPILOT): `CA CDUY(0o33) / EXTEND /
+/// MSU CDUYD(0o1635) / EXTEND / MP M11(0o1414) / XCH E(0o3751 -> alias
+/// 0o1751) / CA CDUX(0o32) / EXTEND / MSU CDUXD(0o1634) / AD DELPEROR / ADS
+/// E / XCH PERROR(0o3464 -> alias 0o1464) / TC Q`. CDUX/CDUY are ragc's
+/// special-window cells: seed-impossible, feed the live `read()` views.
+/// `XCH`/`ADS` use the 11-bit `get_kaddr_ram` field; AgcRam aliases their
+/// stores back into the low window slot.
+#[must_use]
+pub fn calcperr(
+    cduy: u16,
+    cduyd: u16,
+    m11: u16,
+    cdux: u16,
+    cduxd: u16,
+    delperor: u16,
+    e_seed: u16,
+    perror_seed: u16,
+) -> CalcperrOut {
+    let a1 = rd15(cduy);
+    let a2 = msu15(a1, cduyd);
+    let (a3, l3) = mp_pair(a2, m11);
+    let (_a4, e1) = xch_cell(a3, e_seed);
+    let a5 = rd15(cdux);
+    let a6 = msu15(a5, cduxd);
+    let a7 = s16a(a6, rd15(delperor));
+    let (a8, e2) = ads_cell(a7, e1); // E cell now holds the XCH store e1
+    let (a9, perr) = xch_cell(a8, perror_seed);
+    CalcperrOut { a: a9, l: l3, e: e2, perror: perr, q: 0o03467, z: 0o000002, steps: 13 }
+}
+
+/// Output of [`nbd2`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Nbd2Out {
+    /// Final A after both `XCH L` round-trips.
+    pub a: u16,
+    /// Final raw C(L cell): each `XCH` stores `oc(A) & 0o77777`.
+    pub l: u16,
+    /// Landed Z after the 4th word: fall-through into NBD3's EXTEND cell.
+    pub z: u16,
+    /// Executed instruction count (always 4).
+    pub steps: u8,
+}
+
+/// `NBD2` @b6:0o3610 (IMU_COMPENSATION): `AD HALF(0o4736 pool) / AD HALF /
+/// XCH L / XCH L`, falls into NBD3 (0o3614, PIN only). The double `XCH L`
+/// scrubs accumulator overflow: the store `oc(A) & 0o77777` drops the
+/// overflowed bit-15 pattern (raw 0o40000 round-trips through the L cell
+/// as 0o140000).
+#[must_use]
+pub fn nbd2(a_seed: u16, l_seed: u16, half_pool: u16) -> Nbd2Out {
+    let a1 = s16a(a_seed, rd15(half_pool));
+    let a2 = s16a(a1, rd15(half_pool));
+    let l1 = wr15(a2);
+    let a3 = rd15(l_seed);
+    let l2 = wr15(a3);
+    let a4 = rd15(l1);
+    Nbd2Out { a: a4, l: l2, z: 0o03614, steps: 4 }
+}
+
+/// Output of [`drftsub2`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Drftsub2Out {
+    /// New C(BUF) 0o130: `XCH` store of `2 + C(BUF)` (`wr15`).
+    pub buf: u16,
+    /// Folded `CCS GCOMP` k field: `(0o11471 + old C(BUF)) & 0o7777`. A -0
+    /// BUF feeds ragc `s15_add` the RAW 16-bit 0o177777: the bit-16 carry
+    /// hides the bit-15 fold test, so the fold lands on 0o1470, NOT 0o1471.
+    pub fold: u16,
+    /// Final A.
+    pub a: u16,
+    /// C(GCOMPSW) 0o1477 after the root (`wr15` when `gcompsw_set`).
+    pub gcompsw: u16,
+    /// True when the `TS GCOMPSW` executed.
+    pub gcompsw_set: bool,
+    /// Parked Q: 0 (TCF leg), 0o3511 (first `TC BUF+1`) or 0o3515.
+    pub q: u16,
+    /// Landed Z: 0o3511 (TCF leg) or the raw `TC` operand 0o131.
+    pub z: u16,
+    /// Executed instruction count: 6, 7, 8 or 9.
+    pub steps: u8,
+}
+
+/// `DRFTSUB2` @b6:0o3502 (IMU_COMPENSATION, ALIAS-ONLY shared with Comanche
+/// `MASK NEGONE`): `CAF TWO / AD BUF / XCH BUF / INDEX A / CCS GCOMP / TCF
+/// +2 / TC BUF+1 / MASK COMPCHK / CCS A / TS GCOMPSW / TC BUF+1`. One-shot
+/// `INDEX A` folds the live A (= old C(BUF)) into the CCS k field.
+/// ragc-CCS legs: positive -> `TCF +2` lands on the MASK cell (6 steps);
+/// zero -> MASK skipped, first `TC` parks 0o3511 (6); negative -> MASK runs
+/// (read_s15 port; against `DEC -1` this keeps 14 magnitude bits, so the
+/// second `CCS A` never skips twice here); -0 skips TCF+TC+MASK (7);
+/// second-CCS zero skips the `TS` (8); otherwise `TS` then `TC` (9). The
+/// `TC BUF+1` words land on raw cell 0o131 — the computed return target is
+/// NEVER executed, only pinned.
+#[must_use]
+pub fn drftsub2(two: u16, buf_seed: u16, gcomp_word: u16, compchk_word: u16) -> Drftsub2Out {
+    let a1 = rd15(two);
+    let a2 = s16a(a1, rd15(buf_seed));
+    let buf = wr15(a2);
+    let a3 = rd15(buf_seed);
+    let fold = s15_idx(0o011471, a3) & 0o7777;
+    let (a4, skip) = ccs_cell(gcomp_word);
+    if skip == 0 {
+        // TCF +2 lands on the MASK cell; MASK never runs.
+        return Drftsub2Out {
+            buf, fold, a: a4, gcompsw: wr15(a4), gcompsw_set: false, q: 0, z: 0o03511, steps: 6,
+        };
+    }
+    if skip == 1 {
+        // CCS +0 skipped the TCF only: the FIRST TC BUF+1 parks 0o3511.
+        return Drftsub2Out {
+            buf, fold, a: a4, gcompsw: wr15(a4), gcompsw_set: false, q: 0o03511, z: 0o000131,
+            steps: 6,
+        };
+    }
+    let a5 = if skip >= 3 {
+        a4 // -0 leg: MASK skipped, A = 0 from the CCS arm
+    } else {
+        mask_mem(a4, compchk_word)
+    };
+    let (a6, skip2) = ccs4(a5);
+    if skip2 >= 1 {
+        // TS skipped; second TC BUF+1 runs.
+        return Drftsub2Out {
+            buf, fold, a: a6, gcompsw: wr15(a6), gcompsw_set: false, q: 0o03515, z: 0o000131,
+            steps: if skip >= 3 { 7 } else { 8 },
+        };
+    }
+    // TS GCOMPSW + second TC BUF+1.
+    Drftsub2Out {
+        buf, fold, a: a6, gcompsw: wr15(a6), gcompsw_set: true, q: 0o03515, z: 0o000131, steps: 9,
+    }
+}

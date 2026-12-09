@@ -128,11 +128,38 @@ PORTED = {
     "ENDOFJOB": "EXECUTIVE.agc",
     "ENDFIND": "EXECUTIVE.agc",
     "SETLOC": "EXECUTIVE.agc",
+    # INTERPRETER fixed-bank-3 batch (interpreter_differential.rs): the
+    # TC/TS/ADS instruction-interpreter helper legs. SUBSUMED BY ragc-core
+    # DECODE (documented in the test header, not ported): INTPRET/NEWOPS/
+    # DANZIG head, the `INDEX CYR` + 076276 re-decode dispatch legs
+    # (ITR15/ITR0), the INDJUMP/MISCJUMP/OPJUMP tables, the EXTEND-ed MP
+    # word at 0o6372 (DOSTORE boundary) and the INDEX-folded 0o6442 jump
+    # (STORE + arms boundary) — those only run as ragc's own re-issue.
+    "NETZERO": "INTERPRETER.agc",
+    "IERASTST": "INTERPRETER.agc",
+    "GEADDR": "INTERPRETER.agc",
+    "DLOAD": "INTERPRETER.agc",
+    "ADDRESS": "INTERPRETER.agc",
+    "DIRADRES": "INTERPRETER.agc",
+    "PUSHUP": "INTERPRETER.agc",
+    "DOSTORE": "INTERPRETER.agc",
+    "STORE": "INTERPRETER.agc",
 }
 
 # Port fn / differential-test names that don't follow the label verbatim
 # (digit-prefixed label, or several labels sharing one #[test]).
-FN_OVERRIDES = {"1STOR2ND": "stor2nd"}
+FN_OVERRIDES = {
+    "1STOR2ND": "stor2nd",
+    "NETZERO": "interp_netzero",
+    "IERASTST": "interp_ierastst",
+    "GEADDR": "interp_geaddr",
+    "DLOAD": "interp_dload",
+    "ADDRESS": "interp_address",
+    "DIRADRES": "interp_diradres",
+    "PUSHUP": "interp_pushup",
+    "DOSTORE": "interp_dostore",
+    "STORE": "interp_store",
+}
 LABEL_TEST = {
     "OKTOENT": "oktoent_termate_proceed_ports_match_rom",
     "TERMATE": "oktoent_termate_proceed_ports_match_rom",
@@ -170,6 +197,16 @@ LABEL_TEST = {
     "ENDFIND": "endofjob_endfind_ports_match_rom",
     "LONGPOOH": "longpooh_waitpooh_ports_match_rom",
     "WAITPOOH": "longpooh_waitpooh_ports_match_rom",
+    # INTERPRETER batch: `<root>_diff` naming.
+    "NETZERO": "netzero_diff",
+    "IERASTST": "ierastst_diff",
+    "GEADDR": "geaddr_diff",
+    "DLOAD": "dload_diff",
+    "ADDRESS": "address_diff",
+    "DIRADRES": "diradres_diff",
+    "PUSHUP": "pushup_diff",
+    "DOSTORE": "dostore_diff",
+    "STORE": "store_leg_diff",
 }
 # REPIP4 additionally has t_repip4_clampchain (skip-threaded TS chain).
 
@@ -181,6 +218,7 @@ DIFF_FILE_BY_MODULE = {
     "SERVICER.agc": "servicer_differential.rs",
     "WAITLIST.agc": "executive_differential.rs",
     "EXECUTIVE.agc": "executive_differential.rs",
+    "INTERPRETER.agc": "interpreter_differential.rs",
 }
 DEFAULT_DIFF_FILE = "small_roots_differential.rs"
 
@@ -214,6 +252,11 @@ SHARED_VERBATIM = {
     # Luminary131 `EXTEND / BZMF` guard leg); LONGPOOH/WAITPOOH have no
     # Comanche counterpart.
     "TWIDDLE", "GETCADR", "SETLOC", "ENDOFJOB", "ENDFIND", "SUPDXCHZ",
+    # INTERPRETER batch: Luminary131/INTERPRETER.agc vs
+    # Comanche055/INTERPRETER.agc — all nine ported sections byte-identical
+    # (comment/whitespace-stripped).
+    "NETZERO", "IERASTST", "GEADDR", "DLOAD", "ADDRESS",
+    "DIRADRES", "PUSHUP", "DOSTORE", "STORE",
 }
 SHARED_ALIAS_ONLY = {"KEYCOM", "UPOK", "TMFAIL2", "CLEARMRK"}
 
@@ -382,6 +425,23 @@ def main():
     print("the full")
     print("TIME6 -> JOBSTART dispatch chain stays DEFERRED (multi-timer live")
     print("loop, same note as the SERVICER batch).")
+    print()
+    print("From the INTERPRETER batch (fixed bank 3, interpreter_differential.rs):")
+    print("ragc `bzmf` stays on-sequence only for raw 0 < A < 0x8000 (IERASTST");
+    print("jumps on 177777); ragc `ccs` perturbs A on EVERY arm (+ -> A-1, +0/- ->");
+    print("^A-1, -0 -> 0); `ts` clamps A (177776/000001) AND skips the next word");
+    print("while still storing the 15-bit value; TS onto cells 0o3/0o4 lands on");
+    print("the bank ports (EBANK view `& 0o3400`, FBANK `& 0o76000`); CYR (cell");
+    print("0o20) rotates right on every write; instruction writes go through");
+    print("`write_s16` = `overflow_correction(v) & 0o77777` (so ADS of 140400");
+    print("leaves ADDRWD 040400) while harness `cpu.write` only masks bit 15;");
+    print("`tcf` never parks Q (only `tc` does). Boundaries stop before every");
+    print("INDEX-folded re-decode the harness reaches: PUSHUP at 0o6243 (the");
+    print("076276+CYR word dispatches as MASK for CYR = 077777, XCH for");
+    print("040000 — ragc decode, subsumed), DOSTORE at the EXTEND-ed MP word");
+    print("0o6372, and STORE +/−0 arms at the 052001+INDEX word 0o6442, which");
+    print("for ADDRWD >= 040000 re-decodes as a jump into the fixed-bank pool");
+    print("(machine: pc -> 0o2402). All quirks mirrored, never patched.")
     print()
     print("## Detail: SUBROUTINES-family modules (Luminary 131)")
     for mod in DETAIL_MODULES:

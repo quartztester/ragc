@@ -6434,3 +6434,201 @@ pub fn avegout(avlo: u16, avhi: u16, avg1251: u16, avg1252: u16, four: u16) -> (
     (a3, l2, c1251, c1252, 0o03523, 0o3522)
 }
 
+
+
+// ===========================================================================
+// --- sw-20 sweep-9 batch (branch sw-20-symtab3, sweep20_differential.rs) ---
+// Twelve smallest selfcheck-passing unported roots from the symtab sweep
+// (1951 SELFCHECK-OK labels ranked by section size). Skipped by design:
+// OVERSUB2/STARTSTO (INDEX-fold re-decode corner, issue #19 class),
+// ACCEPTUP/R21LEM1/CALCRGVG/REDOMANC/REDOMANN (legs reached only through
+// live NOVAC/INTPRET chains), TPSL1 (ADS-into-MPAC re-decode corner, the
+// ADSUM issue class), R21LEM9 (TC KILLTASK head, chain). ragc quirks
+// mirrored, never patched.
+// ===========================================================================
+
+/// `2RNDEND` @b40:0o3227 (PINBALL_GAME__BUTTONS_AND_LIGHTS, superbank row
+/// 32 = fbank 0o30 + superbunk bit): bare `TC Q`. ragc `tc` lands Z on the
+/// raw operand 0o2 and parks Q := own+1 = 0o3230. 1 step. Returns (Z, Q).
+#[must_use]
+pub fn two_rndend() -> (u16, u16) {
+    (0o000002, 0o3230)
+}
+
+/// `ENGOFTSK` @b36:0o3546 (P40-P47, FBANK window): `TC IBNKCALL /
+/// CADR ENGINOFF / TC TASKOVER`. Only word 1 runs: ragc `tc` lands Z on
+/// the raw operand 0o4674 (IBNKCALL, fixed bank 2) and parks Q := own+1 =
+/// 0o3547; the CADR data word and the tail `TC TASKOVER` are DEAD.
+/// 1 step. Returns (Z, Q).
+#[must_use]
+pub fn engoftsk() -> (u16, u16) {
+    (0o04674, 0o3547)
+}
+
+/// `P20LEMD2` @b24:0o2277 (P20-P25, FBANK window): `CAF PRIO26 /
+/// TC FINDVAC / EBANK= LOSCOUNT / 2CADR / TC TASKOVER`. The CAF decodes
+/// as a plain CA of the live pool word at visible cell 0o7717; the tail
+/// words are DEAD behind the unconditional `TC`. ragc `tc` lands Z on the
+/// raw operand 0o5105 (FINDVAC, fixed bank 2) and parks Q := own+1 =
+/// 0o2301. 2 steps. Returns (A, Z, Q).
+#[must_use]
+pub fn p20lemd2(prio26_word: u16) -> (u16, u16, u16) {
+    (ca_cell(prio26_word), 0o05105, 0o2301)
+}
+
+/// `P25LEM2` @b24:0o2437 (P20-P25, FBANK window): `CAF PRIO14 /
+/// TC FINDVAC / EBANK= / 2CADR / TC TASKOVER` — same dead-tail shape as
+/// [`p20lemd2`]; pool cell 0o5024. `tc` parks Q := own+1 = 0o2441.
+/// Returns (A, Z, Q).
+#[must_use]
+pub fn p25lem2(prio14_word: u16) -> (u16, u16, u16) {
+    (ca_cell(prio14_word), 0o05105, 0o2441)
+}
+
+/// `R61C+L2` @b23:0o2275 (P20-P25, FBANK window): `CAF PRIO26 /
+/// TC FINDVAC / EBANK= / 2CADR / TC TASKOVER` — dead-tail shape as
+/// [`p20lemd2`]. `tc` parks Q := own+1 = 0o2277. Returns (A, Z, Q).
+#[must_use]
+pub fn r61c_l2(prio26_word: u16) -> (u16, u16, u16) {
+    (ca_cell(prio26_word), 0o05105, 0o2277)
+}
+
+/// `STARTPIP` @b37:0o2161 (IMU_PERFORMANCE_TESTS_2, FBANK window): `CAF
+/// PRIO20 / TC FINDVAC / EBANK= / 2CADR / TC TASKOVER` — dead-tail shape
+/// as [`p20lemd2`]; pool cell 0o4736. `tc` parks Q := own+1 = 0o2163.
+/// Returns (A, Z, Q).
+#[must_use]
+pub fn startpip(prio20_word: u16) -> (u16, u16, u16) {
+    (ca_cell(prio20_word), 0o05105, 0o2163)
+}
+
+/// `SURFJOB` @b7:0o2603 (AOTMARK, FBANK window): `CAF PRIO15 / TC NOVAC /
+/// EBANK= / 2CADR / TC RESUME` — dead-tail shape as [`p20lemd2`] but
+/// landing on NOVAC (0o5072). `tc` parks Q := own+1 = 0o2605.
+/// Returns (A, Z, Q).
+#[must_use]
+pub fn surfjob(prio15_word: u16) -> (u16, u16, u16) {
+    (ca_cell(prio15_word), 0o05072, 0o2605)
+}
+
+/// `TSTLTS2` @b41:0o3700 (PINBALL_GAME__BUTTONS_AND_LIGHTS, superbank
+/// row 33 = fbank 0o31 + superbunk bit): `CAF CHRPRIO / TC NOVAC / EBANK=
+/// / 2CADR / TC TASKOVER` — dead-tail shape as [`p20lemd2`] landing on
+/// NOVAC. `tc` parks Q := own+1 = 0o3702. Returns (A, Z, Q).
+#[must_use]
+pub fn tstlts2(chrprio_word: u16) -> (u16, u16, u16) {
+    (ca_cell(chrprio_word), 0o05072, 0o3702)
+}
+
+/// `UPDTCALL` @b22:0o3206 (KALCMANU_STEERING, FBANK window): `CAF PRIO26
+/// / TC FINDVAC / EBANK= / 2CADR / TC TASKOVER` — dead-tail shape as
+/// [`p20lemd2`]. `tc` parks Q := own+1 = 0o3210. Returns (A, Z, Q).
+#[must_use]
+pub fn updtcall(prio26_word: u16) -> (u16, u16, u16) {
+    (ca_cell(prio26_word), 0o05105, 0o3210)
+}
+
+/// [`flip`] output.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct FlipOut {
+    pub a: u16,
+    pub dtab: u16,
+    pub z: u16,
+    pub q: u16,
+    pub clamped: bool,
+}
+
+/// `FLIP` @fixed 0o4606 (P20-P25, fixed bank 2): `CA DSPTAB+11D / EXTEND
+/// / RXOR LCHAN / MASK POSMAX / AD BIT15 / TS DSPTAB+11D / TC Q`. ragc
+/// quirk: channel 1 IS the L register, so RXOR XORs against live L (same
+/// as [`rmodinv`]). MASK reads the live pool word POSMAX through the
+/// rd15 port; AD BIT15 can arm the TS clamp (A bits15..14 = 01 -> A := +1,
+/// 10 -> A := -2) — an armed clamp stores the PRE-CLAMP wr15(A) and skips
+/// the tail `TC Q`, leaving Z at 0o4615 with Q at its seed. ragc `tc`
+/// parks Q := own+1 = 0o4615. Returns (A, C(DSPTAB+11), Z, Q, clamped).
+#[must_use]
+pub fn flip(c1035: u16, l_in: u16, posmax_word: u16, bit15_word: u16, q_seed: u16) -> FlipOut {
+    let a1 = rd15(c1035);
+    let n = (overflow_correction(a1) & 0o77777) ^ (l_in & 0o77777);
+    let a2 = sign_extend(n & 0o77777);
+    let a3 = mask15(a2, posmax_word);
+    let a4 = ad_cell(a3, bit15_word);
+    let stored = wr15(a4);
+    match ts_ovf(a4) {
+        Some(clamped) => FlipOut {
+            a: clamped,
+            dtab: stored,
+            z: 0o4615,
+            q: q_seed,
+            clamped: true,
+        },
+        None => FlipOut {
+            a: a4,
+            dtab: stored,
+            z: 0o000002,
+            q: 0o4615,
+            clamped: false,
+        },
+    }
+}
+
+/// `TICKTEST` @b22:0o3430 (R30, FBANK window): `CAF BIT5 / MASK EXTVBACT
+/// / CCS A / TC DOTICK / CAF PRIO25 / TC NOVAC / EBANK= / 2CADR /
+/// TC TASKOVER`. ragc quirk: `ccs` is implemented as a skip-armed scanner
+/// — `read_s16(A) == 0` skips the NEXT instruction (PC pre-armed to
+/// own+2, IR reloaded) leaving A := 0; `read_s16(A)` in `0o1..0o77777`
+/// DECREMENTS A (`A := A - 1`) without skipping; only then does `TC`
+/// land Z on the raw operand 0o3441 (DOTICK) and park Q := own+1 = 0o3434
+/// (4 steps). With the mask zeroed, the skip makes `CAF PRIO25` load the
+/// live pool word 0o7716 (`prio25_word`) and the unconditional `TC NOVAC`
+/// raw-lands Z on 0o5072 with Q := own+1 = 0o3436 (5 steps; `TC TASKOVER`
+/// DEAD). MASK reads the live cell through the rd15 port.
+/// Returns (A, Z, Q, zeroed).
+#[must_use]
+pub fn ticktest(bit5_word: u16, c1043: u16, prio25_word: u16) -> (u16, u16, u16, bool) {
+    let a1 = ca_cell(bit5_word);
+    let a2 = sign_extend(mask15(a1, c1043) & 0o77777);
+    if a2 == 0 {
+        (ca_cell(prio25_word), 0o05072, 0o3436, true)
+    } else {
+        (a2 - 1, 0o03441, 0o3434, false)
+    }
+}
+
+/// [`rollover`] output.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct RolloverOut {
+    pub a: u16,
+    pub z: u16,
+    pub q: u16,
+    pub branched: bool,
+}
+
+/// `ROLLOVER` @b27:0o3247 (P40-P47, FBANK window): `CA FLAGWRD6 / MASK
+/// GMBDRBIT / EXTEND / BZF PITCHOFF+4 / CAF PRIO10 / TC NOVAC / EBANK= /
+/// 2CADR / TC TASKOVER`. ragc extended `bzf` lands Z on the RAW operand
+/// 0o3264 (in-window, PITCHOFF+4) with NO Q park when A is zero; else the
+/// CAF feeds the live pool word 0o4737 and the unconditional `TC NOVAC`
+/// lands Z on 0o5072, parking Q := own+1 = 0o3255 (the `TC TASKOVER` tail
+/// is DEAD). MASK reads the live pool word GMBDRBIT through rd15.
+/// Returns (A, Z, Q, branched).
+#[must_use]
+pub fn rollover(flagwrd6: u16, gmbdr_word: u16, prio10_word: u16, q_seed: u16) -> RolloverOut {
+    let a2 = mask15(rd15(flagwrd6), gmbdr_word);
+    if a2 == 0 {
+        RolloverOut {
+            a: a2,
+            z: 0o03264,
+            q: q_seed,
+            branched: true,
+        }
+    } else {
+        RolloverOut {
+            a: ca_cell(prio10_word),
+            z: 0o05072,
+            q: 0o3255,
+            branched: false,
+        }
+    }
+}
+

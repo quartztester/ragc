@@ -694,6 +694,38 @@ PORTED = {
     "POSDRIVE": "TRIM_GIMBAL_CONTROL_SYSTEM.agc",
     "NEGATE": "TRIM_GIMBAL_CONTROL_SYSTEM.agc",
     "GOODARG": "TRIM_GIMBAL_CONTROL_SYSTEM.agc",
+    # sw-39 real-logic batch 8 (sweep39): TJET_LAW b17 + Q,R-AXES b17 tail +
+    # P-AXIS b16. ZONE2,3 (CS ZONE3LIM / AD TTOAXIS / EXT BZMF ZONE3,3 land /
+    # CAE TTOAXIS / TCF RETURNTJ); Z123COMP (TS ROTSENSE through the 11-bit
+    # RAM mask makes the INDEX-cell seed DEAD — fold rides wr15(A-in); EXT
+    # INDEX ADRSDIF2 MP 1/ANET1 / AD -TJMAX / raw-BZMF / TCF FULLTIME);
+    # FORMULA2 (CS/MASK BIT2 bit-filter / INDEX-folded DV / TS NUMBERT /
+    # CAE CH6 pool / DV CH5); JTLST (CS TIME6FURTHA / AD TIME6 / BZMF
+    # MIDORLST / LXCH-DXCH-DXCH-TS-LXCH four-cell rotation over
+    # (0o1465..0o1471), fall-through into 0o3154); QRTIME (EXT BZMF Q park
+    # 0o2553 vs CS/MASK QRBIT(pool 0o4741 LIVE)/ADS/TC raw 0o2556); SELCTSUB
+    # (TS NUMBERT / TC SELCTSUB self-fold / CCS POLYTEMP three-TCF fan incl
+    # TC Q parks REG_LR(0o2) with raw Z operand 2 / INDEX-folded MASK through
+    # erasable 0o1560 via ones-complement idx 0o76274); RHCMOVED (CS QRBIT /
+    # MASK RCSFLAGS / TS RCSFLAGS / CA windowed HANDADR / TS RETJADR / CAF
+    # ONE pool BIT4); ALTERYZ (CAF BIT1 pool / LXCH RCSFLAGS feeds RXOR —
+    # ragc RXOR operand 1 is I/O CHANNEL_L = the LIVE L reg, so the RXOR
+    # XORs the just-swapped L, not the channel read — / TS RCSFLAGS / MASK
+    # BIT1 / ADS ROTINDEX / TCF TRYUORV); AFTERTJ (three CAF/MASK/EXT/BZF
+    # pool bit-tests SNUFF/APSFL/DRIFTBIT, raw landings 0o2772/0o3112,
+    # fall-through into the DOROTAT word 0o2772). COMANCHE-ABSENT: all nine
+    # (TJET_LAW, Q,R-AXES_RCS_AUTOPILOT, P-AXIS_RCS_AUTOPILOT are LM-DAP
+    # modules with no Comanche055 counterpart and no cross-module label
+    # collisions — zero col-1 defs of these labels in Comanche055/*.agc).
+    "ZONE2,3": "TJET_LAW.agc",
+    "Z123COMP": "TJET_LAW.agc",
+    "FORMULA2": "TJET_LAW.agc",
+    "JTLST": "Q,R-AXES_RCS_AUTOPILOT.agc",
+    "QRTIME": "Q,R-AXES_RCS_AUTOPILOT.agc",
+    "SELCTSUB": "Q,R-AXES_RCS_AUTOPILOT.agc",
+    "AFTERTJ": "Q,R-AXES_RCS_AUTOPILOT.agc",
+    "RHCMOVED": "P-AXIS_RCS_AUTOPILOT.agc",
+    "ALTERYZ": "P-AXIS_RCS_AUTOPILOT.agc",
     "SETSENSE": "TJET_LAW.agc",
     "SCALEE": "TJET_LAW.agc",
     "ZONE4,4": "TJET_LAW.agc",
@@ -794,6 +826,16 @@ LABEL_TEST = {
     "POSDRIVE": "posdrive_diff",
     "NEGATE": "negate_diff",
     "GOODARG": "goodarg_diff",
+    # sw-39 real-logic batch 8: one #[test] per root, `<fn>_diff` naming.
+    "ZONE2,3": "zone23_diff",
+    "Z123COMP": "z123comp_diff",
+    "FORMULA2": "formula2_diff",
+    "JTLST": "jtlst_diff",
+    "QRTIME": "qrtime_diff",
+    "SELCTSUB": "selctsub_diff",
+    "AFTERTJ": "aftertj_diff",
+    "RHCMOVED": "rhcmoved_diff",
+    "ALTERYZ": "alteryz_diff",
     # sw-31 real-logic batch 2: one #[test] per root, `<fn>_diff` naming.
     "POSVMAXY": "posvmaxy_diff",
     "LASTNEGY": "lastnegy_diff",
@@ -1147,6 +1189,10 @@ SWEEP36_LABELS = {
     "+AZ", "-AZ", "-EL", "SETMAXDB", "TSNEXTS", "SKIPPAXS", "DATAOUT",
     "XMKRUPT",
 }
+SWEEP39_LABELS = {
+    "ZONE2,3", "Z123COMP", "FORMULA2", "JTLST", "QRTIME", "SELCTSUB",
+    "AFTERTJ", "RHCMOVED", "ALTERYZ",
+}
 SWEEP38_LABELS = {
     "MINQR", "MINRTN", "TOPSEUDO", "MIMRET", "FEEDBACK", "POSDRIVE",
     "NEGATE", "GOODARG",
@@ -1480,6 +1526,8 @@ def main():
             diff = "sweep37_differential.rs"
         if label in SWEEP38_LABELS:
             diff = "sweep38_differential.rs"
+        if label in SWEEP39_LABELS:
+            diff = "sweep39_differential.rs"
         if label in SWEEP35_LABELS:
             diff = "sweep35_differential.rs"
         if label in SWEEP25_LABELS:

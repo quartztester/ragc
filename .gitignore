@@ -5,3 +5,4 @@ Cargo.lock
 .ragcstate
 ragc-ropes/res/*.ROM
 
+__pycache__/

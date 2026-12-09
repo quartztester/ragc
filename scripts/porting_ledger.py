@@ -452,6 +452,27 @@ PORTED = {
     "RATEDAMP": "P-AXIS_RCS_AUTOPILOT.agc",
     "NORLITE": "SERVICER.agc",
     "POOFIZZ": "FRESH_START_AND_RESTART.agc",
+    # sw-29 symtab sweep-10 batch (branch sw-29-symtab10,
+    # sweep29_differential.rs): twelve smallest self-contained roots — the
+    # SIZE-1 `TC <land>` tier (one step: Z = word & 0o7777, Q cell parks
+    # own+1, A untouched). Culled from the size-1 pool: OCT/DEC/EQU data
+    # words (ALLREAD, DT/TAU, CHRPRIO, ... — not code), `CAF/CA/TS <cell>`
+    # fall-in glues (GODSP, GODSPR, GOMARK2, COPYNORM, ... — the tail word
+    # belongs to the next label's live chain, DEFER with it), INTERPRETER/
+    # P51-P53 TC-into-INTPRET chains (DOT, R51F, LDANZIG — DEFER), and
+    # ledger-DEFER'd chain members (DORSTART->STARTSUB, SELFCHK targets).
+    "ENDLRH": "SERVICER.agc",
+    "ENDPASTE": "PINBALL_GAME__BUTTONS_AND_LIGHTS.agc",
+    "UPDTMEND": "EXTENDED_VERBS.agc",
+    "THDUMP": "THROTTLE_CONTROL_ROUTINES.agc",
+    "ULLAGOFF": "BURN,_BABY,_BURN_--_MASTER_IGNITION_ROUTINE.agc",
+    "P72": "P32-P35,_P72-P75.agc",
+    "P73": "P32-P35,_P72-P75.agc",
+    "MIXAD": "PINBALL_GAME__BUTTONS_AND_LIGHTS.agc",
+    "TCWAIT": "PINBALL_GAME__BUTTONS_AND_LIGHTS.agc",
+    "SELFCHK": "AGC_BLOCK_TWO_SELF-CHECK.agc",
+    "GEOIMUTT": "IMU_PERFORMANCE_TESTS_2.agc",
+    "GOALMCYC": "PINBALL_GAME__BUTTONS_AND_LIGHTS.agc",
 }
 
 # Port fn / differential-test names that don't follow the label verbatim
@@ -541,6 +562,19 @@ LABEL_TEST = {
     "RATEDAMP": "ratedamp_diff",
     "NORLITE": "norlite_diff",
     "POOFIZZ": "poofizz_diff",
+    # sw-29 symtab sweep-10 batch.
+    "ENDLRH": "endlrh_diff",
+    "ENDPASTE": "endpaste_diff",
+    "UPDTMEND": "updtmend_diff",
+    "THDUMP": "thdump_diff",
+    "ULLAGOFF": "ullagoff_diff",
+    "P72": "p72_diff",
+    "P73": "p73_diff",
+    "MIXAD": "mixad_diff",
+    "TCWAIT": "tcwait_diff",
+    "SELFCHK": "selfchk_diff",
+    "GEOIMUTT": "geoimutt_diff",
+    "GOALMCYC": "goalmcyc_diff",
     # sw-22 sweep-5 batch: one #[test] per root, `<fn>_diff` naming.
     "360-CDUE": "c360_cdue_diff",
     "ACCHERE": "acchere_diff",
@@ -768,6 +802,10 @@ SWEEP28_LABELS = {
     "CLOCPLAY", "EXDSPRET", "GODSPRET", "PRIODSPR", "GOPERF2R", "GOPERFRS",
     "GODSPR2", "RRTONLY", "NORDSTAL", "RATEDAMP", "NORLITE", "POOFIZZ",
 }
+SWEEP29_LABELS = {
+    "ENDLRH", "ENDPASTE", "UPDTMEND", "THDUMP", "ULLAGOFF", "P72", "P73",
+    "MIXAD", "TCWAIT", "SELFCHK", "GEOIMUTT", "GOALMCYC",
+}
 SWEEP25_LABELS = {
     "KEEPPRIO", "MARKCOP", "SETPRIO", "MARKFORM", "PRIOPLAY", "NEGDRIVE",
     "POS1CHK", "GUIDSUB", "JOBSLP2", "NOSHIFT", "NORMUNX1", "SETMINDB",
@@ -934,6 +972,16 @@ SHARED_VERBATIM.update({
     "CLOCPLAY", "EXDSPRET", "GODSPRET", "PRIODSPR", "GOPERF2R", "GOPERFRS",
     "GODSPR2",
 })
+# sw-29 symtab sweep-10 batch: 8 of 12 size-1 TC roots VERBATIM vs their
+# Comanche055 counterparts (full sections, comment/whitespace-stripped).
+# ENDLRH (SERVICER), THDUMP (THROTTLE_CONTROL_ROUTINES) and ULLAGOFF
+# (BURN BABY BURN) have no Comanche counterpart label; GEOIMUTT DIFFERS
+# (Comanche: TC BANKCALL / CADR IMUZERO / TC IMUSTLLG — different
+# section, name collision).
+SHARED_VERBATIM.update({
+    "ENDPASTE", "UPDTMEND", "P72", "P73", "MIXAD", "TCWAIT", "SELFCHK",
+    "GOALMCYC",
+})
 
 DETAIL_MODULES = [
     "SERVICER.agc",
@@ -1036,6 +1084,8 @@ def main():
             diff = "sweep27_differential.rs"
         if label in SWEEP28_LABELS:
             diff = "sweep28_differential.rs"
+        if label in SWEEP29_LABELS:
+            diff = "sweep29_differential.rs"
         if label in SWEEP25_LABELS:
             diff = "sweep25_differential.rs"
         if label in SWEEP22_LABELS:

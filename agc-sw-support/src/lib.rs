@@ -2870,3 +2870,301 @@ pub fn waitlist(
         steps: 10,
     }
 }
+
+// --- WAITLIST/EXECUTIVE second wave (branch sw-8-executive2) --------------
+// Fixed-bank-2 roots TWIDDLE/SUPDXCHZ/SVCT3X/ENDOFJOB/ENDFIND and bank-01
+// window roots GETCADR/LONGPOOH/WAITPOOH/SETLOC. ragc quirks mirrored:
+// `TC L` (word 000001) jumps to cell *1*, not to C(L); DTCB (word 052006)
+// is a DXCH of the Z/BB register pair that additionally loads IR from
+// C(new Z) without moving PC.
+
+/// ragc BB (reg cell 0o6) *readback*: the write branch sets
+/// `ebank = v & 7` and `fbank = (v & 0x7C00) >> 10` and `update_bank_registers`
+/// re-encodes the cell as `(ebank & 7) | ((fbank & 31) << 10)` — bits 3..9 and
+/// any other bits of the stored word are gone (and the window banks move!).
+#[inline]
+fn bb_port_read(v: u16) -> u16 {
+    (v & 0x7C00) | (v & 7)
+}
+
+/// Result of [`twiddle`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct TwiddleOut {
+    /// C(L) after the closing `XCH L` (the BBCON-style L the leg builds).
+    pub l: u16,
+    /// Q after `ADS Q` (ragc stores the sum into the Q register too).
+    pub q: u16,
+    pub a: u16,
+    pub z: u16,
+    pub steps: u8,
+}
+
+/// `TWIDDLE` @fixed 0o5173 (WAITLIST.agc): `INHINT / TS L / CA POSMAX /
+/// ADS Q / CA BBANK / EXTEND / ROR SUPERBNK / XCH L`. ragc `ADS Q` (word
+/// 026002) kaddr-masks to the Q *register*: A and Q both take the
+/// end-around-carry sum. `CA POSMAX` reads pool cell 0o4733 live. The
+/// `TS L` overflow clamp skips the `CA POSMAX` (A = +1/-2 feeds the ADS).
+/// Falls into WAITLIST: z = 0o5203.
+pub fn twiddle(a_in: u16, q_in: u16, posmax: u16, c6: u16, io7: u16) -> TwiddleOut {
+    let (a1, _l_stored, skip) = ts_cell(a_in);
+    let a2 = if skip { a1 } else { ca_cell(posmax) };
+    // ADS Q: k = 0o2 (Q register). A := s16a(A, Q_raw); Q := A (raw port).
+    let a3 = s16a(a2, q_in);
+    let a4 = ca_cell(c6); // CA BBANK (masking bank-port read feeds the ROR)
+    let n = (wr15(a4) | (io7 & 0o77777)) & 0o77777; // ROR SUPERBNK (ragc OR)
+    let a5 = rd15(n);
+    let l = wr15(a5); // XCH L: cell 1 := oc(A); A := old stored L
+    TwiddleOut {
+        l,
+        q: a3,
+        a: rd15(wr15(a_in)), // A := C(1) = what TS L just stored
+        z: 0o5203,
+        steps: if skip { 7 } else { 8 },
+    }
+}
+
+/// Result of [`supdxchz`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct SupdxchzOut {
+    pub l: u16,
+    pub bbank: u16,
+    /// Live channel-7 readback after `EXTEND WRITE SUPERBNK`.
+    pub io7: u16,
+    pub a: u16,
+    pub z: u16,
+    pub steps: u8,
+}
+
+/// `SUPDXCHZ` @fixed 0o5165 (EXECUTIVE.agc): `XCH L / EXTEND / WRITE
+/// SUPERBNK / TS BBANK / TC L`. ragc quirks: the closing `TC L` word is
+/// 000001 — op0 with data&0xFFF = 1 decodes as plain `TC` (jumps to the
+/// *operand cell* 0o0001, so Z lands on 1 and the next fetch decodes C(1)
+/// = the fresh L as instruction), and op0 `TC` *does* park Q := pc+1 =
+/// 0o5172 (ragc REG_LR ≡ REG_Q). The TS-BBANK overflow arm skips the TC.
+pub fn supdxchz(a_in: u16, l_seed: u16) -> SupdxchzOut {
+    let l = wr15(a_in); // XCH L
+    let a1 = rd15(l_seed); // A := se(old C(1))
+    let io7 = wr15(a1); // WRITE SUPERBNK: store oc(A) to ch 7 (superbank bit)
+    let (a2, _st, skip) = ts_cell(a1); // TS BBANK (cell 6 port)
+    SupdxchzOut {
+        l,
+        bbank: bb_port_read(a1),
+        io7,
+        a: a2,
+        z: if skip { 0o5172 } else { 0o0001 },
+        steps: if skip { 4 } else { 5 },
+    }
+}
+
+/// Result of [`svct3x`]: the full FIXDELAY→VARDELAY→DLY2 chain.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Svct3xOut {
+    pub fix: FixdelayOut,
+    pub dly: Dly2Out,
+    pub steps: u8,
+}
+
+/// `SVCT3X` @fixed 0o5256 (WAITLIST.agc): `TC FIXDELAY / DEC 500 /
+/// TC SVCT3`. The opening op0 `TC` (word 005221) parks Q at 0o5257 (the
+/// DT word 0o764 follows, read by FIXDELAY's `INDEX Q`/`CAF 0`), then the
+/// real FIXDELAY→VARDELAY→DLY2 chain runs (DLY2's `CAF WAITBB` reads its
+/// own instruction cell 0o5220 as the constant, `XCH BBANK` reads the
+/// post-VARDELAY C(6)). 1 + 12 + 3 = 16 steps; stops at the TCF WAIT2
+/// boundary z = 0o3232 (WAIT2 list-scan stays DEFER).
+pub fn svct3x(dt_cell: u16, c6: u16, io7: u16, delayex: u16, waitbb: u16) -> Svct3xOut {
+    let fix = fixdelay(0o5257, dt_cell, c6, io7, delayex);
+    let dly = dly2(waitbb, c6); // vardelay never writes cell 6
+    Svct3xOut { fix, dly, steps: 16 }
+}
+
+/// Result of [`endofjob`] / [`endfind`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct EndfndOut {
+    pub a: u16,
+    /// FBANK register cell 0o4 readback: `(C(4) & 0x7C00)` (the write
+    /// re-encodes cell 4 as `(fbank & 31) << 10`).
+    pub fbank: u16,
+    pub z: u16,
+    pub steps: u8,
+}
+
+/// `ENDOFJOB` @fixed 0o5155 (EXECUTIVE.agc): `CAF EXECBANK / TS FBANK /
+/// TCF ENDJOB1`. The EXECBANK constant word (pool cell 0o5163) holds the
+/// *window address* of FINDVAC2 (0o2602 in the bank-01 window), so ragc
+/// stores that raw cell address into FBANK — window reads afterwards
+/// index an out-of-range "bank" and read 0 (mirrored, never patched).
+/// z = 0o5104 (ENDJOB1 `INHINT`).
+pub fn endofjob(execbank_word: u16) -> EndfndOut {
+    let a = ca_cell(execbank_word);
+    EndfndOut { a, fbank: ts15(a) & 0x7C00, z: 0o3104, steps: 3 }
+}
+
+/// `ENDFIND` @fixed 0o5160 (EXECUTIVE.agc): `CA EXECTEM1 / TS FBANK /
+/// TCF Q+2`. ragc decodes `TCF Q+2` as the fixed 12-bit literal 0o6744
+/// (word 016744) and lands there unconditionally.
+pub fn endfind(exectem1: u16) -> EndfndOut {
+    let a = ca_cell(exectem1);
+    EndfndOut { a, fbank: ts15(a) & 0x7C00, z: 0o6744, steps: 3 }
+}
+
+/// Result of [`getcadr`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct GetcadrOut {
+    pub l: u16,
+    /// ragc alias: REG_Z *is* REG_PC (reg cell 0o5), so the DTCB pair read
+    /// pulls the *already-incremented PC* (0o3512) into A.
+    pub a: u16,
+    /// C(0o1434) after the DXCH (old A, 15-bit port). Also the new PC: the
+    /// DTCB pair write lands on the PC/Z register.
+    pub cadr: u16,
+    /// C(0o1435) after the DXCH (old L).
+    pub cadr_1: u16,
+    /// C(6) after the DTCB: the masked BBANK port write of the post-DXCH L.
+    pub bbank: u16,
+    /// Z/PC: the DTCB pair write lands the *DXCH'd A* (old LONGCADR word)
+    /// onto the PC register cell.
+    pub z: u16,
+    /// ragc leaves IR = C(new Z) without moving PC (DTCB quirk).
+    pub next_ir: u16,
+    pub steps: u8,
+}
+
+/// `GETCADR` @window b01:0o3510 (WAITLIST.agc): `DXCH LONGCADR / DTCB`.
+/// ragc kaddr_ram for the DXCH word 053435 masks to 0o1435: the pair is
+/// cells 0o1434/0o1435. DTCB (052006 → kaddr_ram 0o6) is a DXCH of reg
+/// cells 5/6 — but ragc's cell 5 *is* PC/Z, so it reads PC (incremented
+/// to 0o3512) into A, overwrites PC with the old A (the DXCH result),
+/// swaps L↔C(6) through the masked bank port, and re-arms IR from C(new
+/// PC) — the next fetch executes C(DXCH-result).
+pub fn getcadr(a: u16, l: u16, cadr: u16, cadr_1: u16, c6: u16, ir_at: u16) -> GetcadrOut {
+    // DXCH pair (0o1434, 0o1435).
+    let (a1, l1, c0, c1) = dxch_pair(a, l, cadr, cadr_1);
+    // DTCB: DXCH pair (reg 5 = Z/PC alias, reg 6 = BB port).
+    let l2 = wr15(rd15(c6)); // L := C(6) (masked bank-port word)
+    let bbank = bb_port_read(l1); // C(6) := old L: ebank/fbank re-encode
+    let _ = a1; // C(5) := oc(A) = the 15-bit DXCH result (= new PC/Z)
+    GetcadrOut {
+        l: l2,
+        a: 0o3512, // read_s16(reg 5) with PC pre-incremented to entry+2
+        cadr: c0,
+        cadr_1: c1,
+        bbank,
+        z: cadr, // PC := oc(se(old C(0o1434)))
+        next_ir: ir_at, // ragc IR := C(new Z) = C(DXCH-result cell)
+        steps: 2,
+    }
+}
+
+/// `LONGPOOH` @window b01:0o3522 (WAITLIST.agc): `DXCH LONGEXIT / TCF +2`
+/// (word 013525). Pair cells 0o1434/0o1435. ragc's TCF (op1) moves PC only
+/// — *no* Q park (unlike op0 `TC`): Q keeps the caller's value.
+pub fn longpooh(a: u16, l: u16, leoh: u16, leoh_1: u16) -> (u16, u16, u16, u16, u16) {
+    let (a1, l1, c0, c1) = dxch_pair(a, l, leoh, leoh_1);
+    (a1, l1, c0, c1, 0o3525)
+}
+
+/// Result of [`waitpooh`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct WaitpoohOut {
+    pub l: u16,
+    pub a: u16,
+    /// C(0o61) after the DXCH (old A).
+    pub waitexit: u16,
+    /// C(0o62) after the DXCH (old L).
+    pub waitexit_1: u16,
+    pub z: u16,
+    pub q: u16,
+    pub steps: u8,
+}
+
+/// `WAITPOOH` @window b01:0o3524 (WAITLIST.agc): `DXCH WAITEXIT /
+/// TC POODOO1`. DXCH word 052062 → kaddr_ram 0o1062: pair cells
+/// 0o1061/0o1062, the 0o1000-shifted WAITEXIT alias (TS writes 0o61).
+/// `TC POODOO1` (word 005716) lands Z on 0o5716 (fixed bank 2) and
+/// (op0 TC) parks Q := TC-pc+1 = 0o3526.
+pub fn waitpooh(a: u16, l: u16, wx: u16, wx_1: u16) -> WaitpoohOut {
+    let (a1, l1, c0, c1) = dxch_pair(a, l, wx, wx_1);
+    WaitpoohOut {
+        l: l1,
+        a: a1,
+        waitexit: c0,
+        waitexit_1: c1,
+        z: 0o5716,
+        q: 0o3526,
+        steps: 2,
+    }
+}
+
+/// Result of [`setloc`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct SetlocOut {
+    pub a: u16,
+    pub l: u16,
+    /// C(0o65)/C(0o66) after `DXCH NEWLOC`.
+    pub newloc: u16,
+    pub newloc_1: u16,
+    /// Indexed `DXCH LOC` pair values (cells computed by the caller:
+    /// base = `(0o2165 + C(0o64)) & 0o1777`, pair (base-1, base)).
+    pub loc: u16,
+    pub loc_1: u16,
+    /// C(0o67) after `TS NEWJOB` (store executes on both arms).
+    pub newjob: u16,
+    pub z: u16,
+    pub steps: u8,
+}
+
+/// `SETLOC` @window b01:0o2662 (EXECUTIVE.agc):
+/// `DXCH NEWLOC / INDEX LOCCTR / DXCH LOC / INDEX NEWJOB / CS PRIORITY /
+/// AD NEWPRIO / EXTEND / BZMF ENDFIND / CA LOCCTR / TS NEWJOB /
+/// TCF ENDFIND`. ragc folds each INDEX into the *next* instruction word
+/// (`s15_idx`), so the LOC pair is `(0o2165 + C(0o64)) & 0o1777`-based and
+/// the CS operand is `0o0167 + C(0o67)`. BZMF jumps on zero/-0/negative
+/// (8 steps, no Q park); the TS NEWJOB overflow arm skips the TCF.
+#[allow(clippy::too_many_arguments)]
+pub fn setloc(
+    a: u16,
+    l: u16,
+    newloc: u16,
+    newloc_1: u16,
+    locctr: u16, // live C(0o64): INDEX cell + `CA LOCCTR` operand
+    loc_pair: [u16; 2],
+    priority_at: u16,
+    newprio: u16,
+    newjob_seed: u16,
+) -> SetlocOut {
+    let (a1, l1, nl0, nl1) = dxch_pair(a, l, newloc, newloc_1);
+    // Indexed DXCH LOC: pair base = s15_idx(0o52165, idx) & 0o1777, pair
+    // cells (base-1, base). The harness computes the cells and feeds the
+    // live pair; the port mirrors the swap only.
+    let (_a2, l2, lc0, lc1) = dxch_pair(a1, l1, loc_pair[0], loc_pair[1]);
+    let _ = loc_pair;
+    let a3 = cs_cell(priority_at); // CS PRIORITY (indexed cell)
+    let a4 = s16a(a3, rd15(newprio)); // AD NEWPRIO
+    if !(a4 > 0 && a4 < 0x8000) {
+        // BZMF ENDFIND: PC := 0o5160 (direct write, no Q park).
+        return SetlocOut {
+            a: a4,
+            l: l2,
+            newloc: nl0,
+            newloc_1: nl1,
+            loc: lc0,
+            loc_1: lc1,
+            newjob: newjob_seed,
+            z: 0o5160,
+            steps: 8,
+        };
+    }
+    let a5 = ca_cell(locctr); // CA LOCCTR
+    let (a6, _st, skip) = ts_cell(a5); // TS NEWJOB (cell 0o67)
+    SetlocOut {
+        a: a6,
+        l: l2,
+        newloc: nl0,
+        newloc_1: nl1,
+        loc: lc0,
+        loc_1: lc1,
+        newjob: ts15(a5), // the TS store executes on both arms
+        z: if skip { 0o2675 } else { 0o5160 },
+        steps: if skip { 10 } else { 11 },
+    }
+}

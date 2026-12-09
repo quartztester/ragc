@@ -7419,3 +7419,95 @@ pub fn norlite(lrlctr_word: u16) -> (u16, u16, u16) {
 pub fn poofizz(v37qcad_word: u16) -> (u16, u16, u16) {
     caf_ts_tcf(v37qcad_word, 0o02230)
 }
+
+/// `ENDLRH` @b34:0o3617 (SERVICER, FBANK window; no Comanche055
+/// counterpart): `TC ENDOFJOB` (0o5155). One step: ragc `tc` lands Z on
+/// `word & 0o7777` and parks the executing pc cell (own+1) into the
+/// L/Q cell; A untouched. Returns (Z, Q).
+#[must_use]
+pub fn endlrh(pc_park: u16) -> (u16, u16) {
+    (0o05155, pc_park)
+}
+
+/// `ENDPASTE` @fixed:0o4143 (PINBALL_GAME__BUTTONS_AND_LIGHTS; no
+/// Comanche055 counterpart): `TC ENDOFJOB` (0o5155). Same one-step
+/// shape as `endlrh`. Returns (Z, Q).
+#[must_use]
+pub fn endpaste(pc_park: u16) -> (u16, u16) {
+    (0o05155, pc_park)
+}
+
+/// `UPDTMEND` @b42-super:0o2032 (EXTENDED_VERBS, SUPERBANK window; no
+/// Comanche055 counterpart): `TC ENDEXT` (0o5472). Returns (Z, Q).
+#[must_use]
+pub fn updtmend(pc_park: u16) -> (u16, u16) {
+    (0o05472, pc_park)
+}
+
+/// `THDUMP` @b31:0o2326 (THROTTLE_CONTROL_ROUTINES, FBANK window; no
+/// Comanche055 counterpart): `TC RTNHOLD` (0o1607). Returns (Z, Q).
+#[must_use]
+pub fn thdump(pc_park: u16) -> (u16, u16) {
+    (0o01607, pc_park)
+}
+
+/// `ULLAGOFF` @b36:0o2566 (BURN BABY BURN, FBANK window; no Comanche055
+/// counterpart): `TC NOULLAGE` (0o2657). Returns (Z, Q).
+#[must_use]
+pub fn ullagoff(pc_park: u16) -> (u16, u16) {
+    (0o02657, pc_park)
+}
+
+/// `P72` @b35:0o2036 (P32-P35_P72-P75, FBANK window; no Comanche055
+/// counterpart): `TC AVFLAGP` (0o2361). Returns (Z, Q).
+#[must_use]
+pub fn p72(pc_park: u16) -> (u16, u16) {
+    (0o02361, pc_park)
+}
+
+/// `P73` @b35:0o2225 (P32-P35_P72-P75, FBANK window; no Comanche055
+/// counterpart): `TC AVFLAGP` (0o2361), the second AVFLAGP bounce.
+/// Returns (Z, Q).
+#[must_use]
+pub fn p73(pc_park: u16) -> (u16, u16) {
+    (0o02361, pc_park)
+}
+
+/// `MIXAD` @b41-super:0o2260 (PINBALL_GAME__BUTTONS_AND_LIGHTS,
+/// SUPERBANK window; no Comanche055 counterpart): `TC MIXTEMP`
+/// (0o0125). Returns (Z, Q).
+#[must_use]
+pub fn mixad(pc_park: u16) -> (u16, u16) {
+    (0o00125, pc_park)
+}
+
+/// `TCWAIT` @fixed:0o4352 (PINBALL_GAME__BUTTONS_AND_LIGHTS; no
+/// Comanche055 counterpart): `TC WAITLIST` (0o5203). Returns (Z, Q).
+#[must_use]
+pub fn tcwait(pc_park: u16) -> (u16, u16) {
+    (0o05203, pc_park)
+}
+
+/// `SELFCHK` @b43-super:0o3363 (AGC_BLOCK_TWO_SELF-CHECK, SUPERBANK
+/// window; no Comanche055 counterpart): `TC SMODECHK` (0o3326).
+/// Returns (Z, Q).
+#[must_use]
+pub fn selfchk(pc_park: u16) -> (u16, u16) {
+    (0o03326, pc_park)
+}
+
+/// `GEOIMUTT` @b37:0o2004 (IMU_PERFORMANCE_TESTS_2, FBANK window; no
+/// Comanche055 counterpart): `TC IMUZERR` (0o2325). Returns (Z, Q).
+#[must_use]
+pub fn geoimutt(pc_park: u16) -> (u16, u16) {
+    (0o02325, pc_park)
+}
+
+/// `GOALMCYC` @b41-super:0o2352 (PINBALL_GAME__BUTTONS_AND_LIGHTS,
+/// SUPERBANK window; no Comanche055 counterpart): `TC ALMCYCLE`
+/// (0o4145). Returns (Z, Q).
+#[must_use]
+pub fn goalmcyc(pc_park: u16) -> (u16, u16) {
+    (0o04145, pc_park)
+}
+

@@ -790,6 +790,29 @@ PORTED = {
     "CHANG2": "EXECUTIVE.agc",
     "1/PIPA": "IMU_COMPENSATION_PACKAGE.agc",
     "CDUTRIGS": "POWERED_FLIGHT_SUBROUTINES.agc",
+    # sw-43 real-logic batch 13 (sweep44): Q,R-AXES b17 + IMU_COMPENSATION
+    # b6 + THROTTLE b31 + PHASE_TABLE b2 + DAPIDLER b20 landing-pin roots.
+    # COMANCHE: CON1/ONEORTWO SHARED-VERBATIM (PHASE_TABLE_MAINTENANCE);
+    # NEEDLER/NEEDLER2/NEEDLES3 DIFFER (C055 RCS-CSM_DIGITAL_AUTOPILOT
+    # rewrote the dispatch: CAF BIT4/RAND/BZF/ADS/TC Q vs SIX/BZF/WAND and
+    # TCF RETNMORE tails); TRYGTS/GCOMPZER/LOWFCOLD COMANCHE-ABSENT.
+    # Quirks: TRYGTS -0 CCS ALLOWGTS skip lands on the EXTEND-less READ
+    # word, ragc decodes 0o000005 as TC (Z:=5, Q parks 0o2634); GCOMPZER
+    # XCH EBANK ebank=(v&0x700)>>8 with EB/BB cell re-encode (0o1471 ->
+    # EB 0o1400, BB 0o14003); ONEORTWO LXCH BBANK store drives
+    # ebank=v&7/fbank=(v>>10)&0o37 (EB=(v&7)<<8, FB=fbank<<10, BB=merged);
+    # CON1 CA Q raw passthrough (-0 stays 0xFFFF -> TS stores 0o77777, no
+    # skip), ROR SUPERBNK se(oc(A)&0x7FFF | io&0x7FFF); MASK engine-faithful
+    # form is A & rd15(cell) (NEEDLER2 rcs=-0 leg proves it, mask_mem's
+    # oc-trim would drop bits 14/15).
+    "TRYGTS": "Q,R-AXES_RCS_AUTOPILOT.agc",
+    "GCOMPZER": "IMU_COMPENSATION_PACKAGE.agc",
+    "LOWFCOLD": "THROTTLE_CONTROL_ROUTINES.agc",
+    "CON1": "PHASE_TABLE_MAINTENANCE.agc",
+    "ONEORTWO": "PHASE_TABLE_MAINTENANCE.agc",
+    "NEEDLER": "DAPIDLER_PROGRAM.agc",
+    "NEEDLER2": "DAPIDLER_PROGRAM.agc",
+    "NEEDLES3": "DAPIDLER_PROGRAM.agc",
     # sw-39 real-logic batch 8 (sweep39): TJET_LAW b17 + Q,R-AXES b17 tail +
     # P-AXIS b16. ZONE2,3 (CS ZONE3LIM / AD TTOAXIS / EXT BZMF ZONE3,3 land /
     # CAE TTOAXIS / TCF RETURNTJ); Z123COMP (TS ROTSENSE through the 11-bit
@@ -958,6 +981,15 @@ LABEL_TEST = {
     "R297": "r297_diff",
     "-XTRANS": "negxtrans_diff",
     "NOTMUCH": "notmuch_diff",
+    # sw-43 real-logic batch 13: one #[test] per root, `<fn>_diff` naming.
+    "TRYGTS": "trygts_diff",
+    "GCOMPZER": "gcompzer_diff",
+    "LOWFCOLD": "lowfcold_diff",
+    "CON1": "con1_diff",
+    "ONEORTWO": "oneortwo_diff",
+    "NEEDLER": "needler_diff",
+    "NEEDLER2": "needler2_diff",
+    "NEEDLES3": "needles3_diff",
     # sw-39 real-logic batch 8: one #[test] per root, `<fn>_diff` naming.
     "ZONE2,3": "zone23_diff",
     "Z123COMP": "z123comp_diff",
@@ -1324,6 +1356,10 @@ SWEEP36_LABELS = {
 SWEEP42_LABELS = {
     "360-CDU", "ROTORQUE", "SMALLTJU", "CALCPERR", "NBD2", "DRFTSUB2",
 }
+SWEEP44_LABELS = {
+    "TRYGTS", "GCOMPZER", "LOWFCOLD", "CON1", "ONEORTWO", "NEEDLER",
+    "NEEDLER2", "NEEDLES3",
+}
 SWEEP43_LABELS = {
     "TIMECHK", "SLEEPIE", "REPOSRPT", "NOMORE", "LRSCK", "R297", "-XTRANS",
     "NOTMUCH",
@@ -1381,6 +1417,10 @@ SHARED_VERBATIM = {
     # sw-41 batch 12 (sweep43 c055 diff): KALCMANU TIMECHK verbatim; the
     # other seven batch-12 roots are Comanche-absent (SLEEPIE DIFFERS).
     "TIMECHK",
+    # sw-43 batch 13 (sweep44 c055 diff): PHASE_TABLE CON1/ONEORTWO
+    # verbatim; DAPIDLER NEEDLER/NEEDLER2/NEEDLES3 DIFFER; TRYGTS/
+    # GCOMPZER/LOWFCOLD Comanche-absent.
+    "CON1", "ONEORTWO",
     # display second wave: all 22 sections verbatim (c055_diff_display.py)
     "ENDOUT", "OKTOENT", "TERMATE", "PROCEED", "TIMECHEK", "MARKRET",
     "MARKOVER", "NORMRET", "MARSLEEP", "ISITPRIO", "REST", "ISITN00",
@@ -1702,6 +1742,8 @@ def main():
             diff = "sweep42_differential.rs"
         if label in SWEEP43_LABELS:
             diff = "sweep43_differential.rs"
+        if label in SWEEP44_LABELS:
+            diff = "sweep44_differential.rs"
         if label in SWEEP35_LABELS:
             diff = "sweep35_differential.rs"
         if label in SWEEP25_LABELS:

@@ -9,31 +9,56 @@ excluded. Counts are label counts, computed by walking every
 
 Status legend: `unported` (inventory only) · `ported+ROM-diffed`
 (Rust port in `agc-sw-support` + differential test vs the real
-LUMINARY131 rope in `luminary099-rs/tests/small_roots_differential.rs`)
-· `vectors-only` (port + unit vectors, no ROM harness).
+LUMINARY131 rope in `luminary099-rs/tests/`, per-label test file in
+the table) · `vectors-only` (port + unit vectors, no ROM harness).
+`shared` notes whether the PAL section is byte-equivalent to the
+Comanche 055 section after comment/whitespace stripping.
 
 ## Verified ports on this branch
 
 | Label | Module | Port fn | Differential test | Status |
 |---|---|---|---|---|
-| `KILMONON` | PINBALL_GAME__BUTTONS_AND_LIGHTS.agc | `agc-sw-support::kilmonon` | `kilmonon_port_matches_rom` | ported+ROM-diffed |
-| `LASTCHG` | Q,R-AXES_RCS_AUTOPILOT.agc | `agc-sw-support::lastchg` | `lastchg_port_matches_rom` | ported+ROM-diffed |
-| `MAKECADR` | INTER-BANK_COMMUNICATION.agc | `agc-sw-support::makecadr` | `makecadr_port_matches_rom` | ported+ROM-diffed |
-| `MARKTYPE` | AOTMARK.agc | `agc-sw-support::marktype` | `marktype_port_matches_rom` | ported+ROM-diffed |
-| `NOULLAGE` | BURN,_BABY,_BURN_--_MASTER_IGNITION_ROUTINE.agc | `agc-sw-support::noullage` | `noullage_port_matches_rom` | ported+ROM-diffed |
-| `ONULLAGE` | BURN,_BABY,_BURN_--_MASTER_IGNITION_ROUTINE.agc | `agc-sw-support::onullage` | `onullage_port_matches_rom` | ported+ROM-diffed |
-| `SETEBANK` | PINBALL_GAME__BUTTONS_AND_LIGHTS.agc | `agc-sw-support::setebank` | `setebank_port_matches_rom` | ported+ROM-diffed |
-| `SETNCADR` | PINBALL_GAME__BUTTONS_AND_LIGHTS.agc | `agc-sw-support::setncadr` | `setncadr_port_matches_rom` | ported+ROM-diffed |
-| `ZAPTJ` | SPS_BACK-UP_RCS_CONTROL.agc | `agc-sw-support::zaptj` | `zaptj_port_matches_rom` | ported+ROM-diffed |
-| `ZEROICDU` | IMU_MODE_SWITCHING_ROUTINES.agc | `agc-sw-support::zeroicdu` | `zeroicdu_port_matches_rom` | ported+ROM-diffed |
+| `BLANKET` | DISPLAY_INTERFACE_ROUTINES.agc | `agc-sw-support::blanket` | `blanket_port_matches_rom` (keyrupt_differential.rs) | ported+ROM-diffed · shared (verbatim w/ Comanche055) |
+| `CLEARMRK` | DISPLAY_INTERFACE_ROUTINES.agc | `agc-sw-support::clearmrk` | `clearmrk_port_matches_rom` (keyrupt_differential.rs) | ported+ROM-diffed · shared (symbolic alias names only) |
+| `CLUPLOCK` | KEYRUPT,_UPRUPT.agc | `agc-sw-support::cluplock` | `cluplock_port_matches_rom` (keyrupt_differential.rs) | ported+ROM-diffed · shared (verbatim w/ Comanche055) |
+| `COPYPACS` | DISPLAY_INTERFACE_ROUTINES.agc | `agc-sw-support::copypacs` | `copypacs_port_matches_rom` (keyrupt_differential.rs) | ported+ROM-diffed |
+| `COPYTOGO` | DISPLAY_INTERFACE_ROUTINES.agc | `agc-sw-support::copytogo` | `copytogo_port_matches_rom` (keyrupt_differential.rs) | ported+ROM-diffed · shared (verbatim w/ Comanche055) |
+| `KEYCOM` | KEYRUPT,_UPRUPT.agc | `agc-sw-support::keycom` | `keycom_port_matches_rom` (keyrupt_differential.rs) | ported+ROM-diffed · shared (symbolic alias names only) |
+| `KEYRUPT1` | KEYRUPT,_UPRUPT.agc | `agc-sw-support::keyrupt1` | `keyrupt1_port_matches_rom` (keyrupt_differential.rs) | ported+ROM-diffed · shared (verbatim w/ Comanche055) |
+| `KILMONON` | PINBALL_GAME__BUTTONS_AND_LIGHTS.agc | `agc-sw-support::kilmonon` | `kilmonon_port_matches_rom` (small_roots_differential.rs) | ported+ROM-diffed |
+| `LASTCHG` | Q,R-AXES_RCS_AUTOPILOT.agc | `agc-sw-support::lastchg` | `lastchg_port_matches_rom` (small_roots_differential.rs) | ported+ROM-diffed |
+| `MAKECADR` | INTER-BANK_COMMUNICATION.agc | `agc-sw-support::makecadr` | `makecadr_port_matches_rom` (small_roots_differential.rs) | ported+ROM-diffed |
+| `MARKTYPE` | AOTMARK.agc | `agc-sw-support::marktype` | `marktype_port_matches_rom` (small_roots_differential.rs) | ported+ROM-diffed |
+| `NOULLAGE` | BURN,_BABY,_BURN_--_MASTER_IGNITION_ROUTINE.agc | `agc-sw-support::noullage` | `noullage_port_matches_rom` (small_roots_differential.rs) | ported+ROM-diffed |
+| `ONULLAGE` | BURN,_BABY,_BURN_--_MASTER_IGNITION_ROUTINE.agc | `agc-sw-support::onullage` | `onullage_port_matches_rom` (small_roots_differential.rs) | ported+ROM-diffed |
+| `PURRS4` | DISPLAY_INTERFACE_ROUTINES.agc | `agc-sw-support::purrs4` | `purrs4_port_matches_rom` (keyrupt_differential.rs) | ported+ROM-diffed · shared (verbatim w/ Comanche055) |
+| `SETEBANK` | PINBALL_GAME__BUTTONS_AND_LIGHTS.agc | `agc-sw-support::setebank` | `setebank_port_matches_rom` (small_roots_differential.rs) | ported+ROM-diffed |
+| `SETNCADR` | PINBALL_GAME__BUTTONS_AND_LIGHTS.agc | `agc-sw-support::setncadr` | `setncadr_port_matches_rom` (small_roots_differential.rs) | ported+ROM-diffed |
+| `SKIPADD` | DISPLAY_INTERFACE_ROUTINES.agc | `agc-sw-support::skipadd` | `skipadd_port_matches_rom` (keyrupt_differential.rs) | ported+ROM-diffed · shared (verbatim w/ Comanche055) |
+| `TMFAIL2` | KEYRUPT,_UPRUPT.agc | `agc-sw-support::tmfail2` | `tmfail2_port_matches_rom` (keyrupt_differential.rs) | ported+ROM-diffed · shared (symbolic alias names only) |
+| `UPOK` | KEYRUPT,_UPRUPT.agc | `agc-sw-support::upok` | `upok_port_matches_rom` (keyrupt_differential.rs) | ported+ROM-diffed · shared (symbolic alias names only) |
+| `UPRUPT` | KEYRUPT,_UPRUPT.agc | `agc-sw-support::uprupt` | `uprupt_port_matches_rom` (keyrupt_differential.rs) | ported+ROM-diffed · shared (verbatim w/ Comanche055) |
+| `UPTEST` | KEYRUPT,_UPRUPT.agc | `agc-sw-support::uptest` | `uptest_port_matches_rom` (keyrupt_differential.rs) | ported+ROM-diffed · shared (verbatim w/ Comanche055) |
+| `WITCHONE` | DISPLAY_INTERFACE_ROUTINES.agc | `agc-sw-support::witchone` | `witchone_port_matches_rom` (keyrupt_differential.rs) | ported+ROM-diffed · shared (verbatim w/ Comanche055) |
+| `XCHNYLOC` | DISPLAY_INTERFACE_ROUTINES.agc | `agc-sw-support::xchnyloc` | `xchnyloc_port_matches_rom` (keyrupt_differential.rs) | ported+ROM-diffed · shared (verbatim w/ Comanche055) |
+| `XCHTOEND` | DISPLAY_INTERFACE_ROUTINES.agc | `agc-sw-support::xchtoend` | `xchtoend_port_matches_rom` (keyrupt_differential.rs) | ported+ROM-diffed · shared (verbatim w/ Comanche055) |
+| `ZAPTJ` | SPS_BACK-UP_RCS_CONTROL.agc | `agc-sw-support::zaptj` | `zaptj_port_matches_rom` (small_roots_differential.rs) | ported+ROM-diffed |
+| `ZEROICDU` | IMU_MODE_SWITCHING_ROUTINES.agc | `agc-sw-support::zeroicdu` | `zeroicdu_port_matches_rom` (small_roots_differential.rs) | ported+ROM-diffed |
 
-None of the ten needed vectors-only downgrade. Ragc-quirk coverage
-gaps (documented in the test module header): ragc `ts` overflow
-arms vectorized for SETNCADR/SETEBANK but excluded from LASTCHG's
-matrix (an overflow there skips the routine's own `TC Q`);
+None of the ports needed a vectors-only downgrade. Ragc-quirk
+coverage gaps (documented in the test module headers): ragc `ts`
+overflow arms vectorized for SETNCADR/SETEBANK but excluded from
+LASTCHG's matrix (an overflow there skips the routine's own
+`TC Q`);
 MARKTYPE's CCS -0 branch is structurally unreachable; ragc's
 `tc(Q)` writes the return PC over Q (window addresses), asserted
-as such. Found while wiring the harnesses: ragc `get_kaddr_ram`
+as such — KEYRUPT1's `TC LODSAMPT` leg and UPRUPT's parked legs
+exercise it. From the KEYRUPT/UPRUPT batch: ragc `rand` on MNKEYIN
+reads the DSKY peripheral, not io_mem (harness seeds via a KeyPad
+peripheral); ragc adds the INDEX offset into inst_data *before*
+decode, so `TS` words with index > 0o3613 re-decode in nibble 6 as
+`AD` — XCHTOEND/XCHNYLOC mirror that arm as reference. Found while
+wiring the harnesses: ragc `get_kaddr_ram`
 masks stores to 11 bits and `tc` jumps to the *operand* —
 candidate ragc-core issues, ports mirror ragc as reference.
 
@@ -45,13 +70,13 @@ candidate ragc-core issues, ports mirror ragc as reference.
 
 ### KEYRUPT,_UPRUPT.agc — 9 routine labels
 
-| `ACCEPTUP` | `CLUPLOCK` | `KEYCOM` | `KEYRUPT1` | `TMFAIL2` | `UPOK` | `UPRPT1` | `UPRUPT` |
-| `UPTEST` |
+| `ACCEPTUP` | `CLUPLOCK` ✓ | `KEYCOM` ✓ | `KEYRUPT1` ✓ | `TMFAIL2` ✓ | `UPOK` ✓ | `UPRPT1` | `UPRUPT` ✓ |
+| `UPTEST` ✓ |
 
 ### DISPLAY_INTERFACE_ROUTINES.agc — 113 routine labels
 
-| `1STOR2ND` | `ASKIFNRM` | `BLANKCHK` | `BLANKET` | `BOTHJOBS` | `CHKPRIO` | `CLEANDSP` | `CLEANEND` |
-| `CLEARMRK` | `CLOCPLAY` | `COPIES` | `COPYNORM` | `COPYPACS` | `COPYTOGO` | `ENDIT` | `ENDMARK` |
+| `1STOR2ND` | `ASKIFNRM` | `BLANKCHK` | `BLANKET` ✓ | `BOTHJOBS` | `CHKPRIO` | `CLEANDSP` | `CLEANEND` |
+| `CLEARMRK` ✓ | `CLOCPLAY` | `COPIES` | `COPYNORM` | `COPYPACS` ✓ | `COPYTOGO` ✓ | `ENDIT` | `ENDMARK` |
 | `ENDOUT` | `ERASER` | `EXDSPRET` | `FLASHSUB` | `GENMARK` | `GOANIDLE` | `GODSP` | `GODSP2` |
 | `GODSPR` | `GODSPR1` | `GODSPR2` | `GODSPRET` | `GODSPRS` | `GOFLASH` | `GOFLASH2` | `GOFLASHR` |
 | `GOGOMARK` | `GOMARK` | `GOMARK2` | `GOMARK2R` | `GOMARK3` | `GOMARK3R` | `GOMARK4` | `GOMARKF` |
@@ -61,10 +86,10 @@ candidate ragc-core issues, ports mirror ragc as reference.
 | `MAKEMARK` | `MAKEPLAY` | `MAKEPRIO` | `MARKCOP` | `MARKEND` | `MARKFORM` | `MARKOVER` | `MARKPERF` |
 | `MARKRET` | `MARKWAKE` | `MARSLEEP` | `NORMBNCH` | `NORMRET` | `NORMWAKE` | `NV50DSP` | `NVDSP` |
 | `NVDSP1` | `OKTOCOPY` | `OKTOENT` | `OKTOPLAY` | `PERFCHEK` | `PLAYJUM1` | `PRIOBORT` | `PRIODSP` |
-| `PRIODSPR` | `PRIOPLAY` | `PROCEED` | `PURRS4` | `REDOPRIO` | `REFLASH` | `REFLASHR` | `REGODSP` |
-| `REGODSPR` | `RESTSLEP` | `SAVELOCR` | `SETMARK` | `SETNORM` | `SETPRIO` | `SKIPADD` | `TERMATE` |
-| `TIMECHEK` | `UNSETR1` | `V50PASTE` | `VACDSP` | `WAKEPLAY` | `WITCHONE` | `XCHNYLOC` | `XCHSLEEP` |
-| `XCHTOEND` |
+| `PRIODSPR` | `PRIOPLAY` | `PROCEED` | `PURRS4` ✓ | `REDOPRIO` | `REFLASH` | `REFLASHR` | `REGODSP` |
+| `REGODSPR` | `RESTSLEP` | `SAVELOCR` | `SETMARK` | `SETNORM` | `SETPRIO` | `SKIPADD` ✓ | `TERMATE` |
+| `TIMECHEK` | `UNSETR1` | `V50PASTE` | `VACDSP` | `WAKEPLAY` | `WITCHONE` ✓ | `XCHNYLOC` ✓ | `XCHSLEEP` |
+| `XCHTOEND` ✓ |
 
 ## Per-module rollup — Luminary 131
 
@@ -83,7 +108,7 @@ candidate ragc-core issues, ports mirror ragc as reference.
 | CONTROLLED_CONSTANTS.agc | 0 | unported |
 | DAPIDLER_PROGRAM.agc | 20 | unported |
 | DAP_INTERFACE_SUBROUTINES.agc | 7 | unported |
-| DISPLAY_INTERFACE_ROUTINES.agc | 113 | unported |
+| DISPLAY_INTERFACE_ROUTINES.agc | 113 | partial (9 verified) |
 | DOWN-TELEMETRY_PROGRAM.agc | 23 | unported |
 | DOWNLINK_LISTS.agc | 0 | unported |
 | ERASABLE_ASSIGNMENTS.agc | 0 | unported |
@@ -108,7 +133,7 @@ candidate ragc-core issues, ports mirror ragc as reference.
 | INTERRUPT_LEAD_INS.agc | 0 | unported |
 | KALCMANU_STEERING.agc | 13 | unported |
 | KALMAN_FILTER.agc | 5 | unported |
-| KEYRUPT,_UPRUPT.agc | 9 | unported |
+| KEYRUPT,_UPRUPT.agc | 9 | partial (7 verified) |
 | LANDING_ANALOG_DISPLAYS.agc | 28 | unported |
 | LATITUDE_LONGITUDE_SUBROUTINES.agc | 4 | unported |
 | LEM_GEOMETRY.agc | 2 | unported |

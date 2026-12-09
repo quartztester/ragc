@@ -31,7 +31,7 @@ STORE VLOAD VSTORE OVER PRINT NOV TIME ALV ALARM WAIT CALL FIND WAITD
 """.split())
 PSEUDO = set("EQU CONSTANT DEC OCT EVEN ADR RESERVED TAG BLOCK END".split())
 
-# Ports shipped on this branch: label -> (module, status)
+# Ports shipped on this branch: label -> (module)
 PORTED = {
     "ZEROICDU": "IMU_MODE_SWITCHING_ROUTINES.agc",
     "SETNCADR": "PINBALL_GAME__BUTTONS_AND_LIGHTS.agc",
@@ -43,7 +43,41 @@ PORTED = {
     "LASTCHG": "Q,R-AXES_RCS_AUTOPILOT.agc",
     "ZAPTJ": "SPS_BACK-UP_RCS_CONTROL.agc",
     "MARKTYPE": "AOTMARK.agc",
+    # KEYRUPT/UPRUPT + DISPLAY_INTERFACE batch (keyrupt_differential.rs):
+    "KEYCOM": "KEYRUPT,_UPRUPT.agc",
+    "KEYRUPT1": "KEYRUPT,_UPRUPT.agc",
+    "UPRUPT": "KEYRUPT,_UPRUPT.agc",
+    "UPOK": "KEYRUPT,_UPRUPT.agc",
+    "CLUPLOCK": "KEYRUPT,_UPRUPT.agc",
+    "TMFAIL2": "KEYRUPT,_UPRUPT.agc",
+    "UPTEST": "KEYRUPT,_UPRUPT.agc",
+    "BLANKET": "DISPLAY_INTERFACE_ROUTINES.agc",
+    "CLEARMRK": "DISPLAY_INTERFACE_ROUTINES.agc",
+    "COPYPACS": "DISPLAY_INTERFACE_ROUTINES.agc",
+    "COPYTOGO": "DISPLAY_INTERFACE_ROUTINES.agc",
+    "PURRS4": "DISPLAY_INTERFACE_ROUTINES.agc",
+    "SKIPADD": "DISPLAY_INTERFACE_ROUTINES.agc",
+    "WITCHONE": "DISPLAY_INTERFACE_ROUTINES.agc",
+    "XCHTOEND": "DISPLAY_INTERFACE_ROUTINES.agc",
+    "XCHNYLOC": "DISPLAY_INTERFACE_ROUTINES.agc",
 }
+
+# Differential-test file hosting each label's `<fn>_port_matches_rom`.
+DIFF_FILE_BY_MODULE = {
+    "KEYRUPT,_UPRUPT.agc": "keyrupt_differential.rs",
+    "DISPLAY_INTERFACE_ROUTINES.agc": "keyrupt_differential.rs",
+}
+DEFAULT_DIFF_FILE = "small_roots_differential.rs"
+
+# Comanche 055 cross-check of the PAL section (whitespace/comment-stripped):
+# verbatim-identical sections, vs sections differing only in symbolic alias
+# names (same pool cells), vs genuinely different code (COPYPACS: Comanche
+# uses `CA EBANKSAV` where Luminary uses `CAF`).
+SHARED_VERBATIM = {
+    "KEYRUPT1", "UPRUPT", "CLUPLOCK", "UPTEST", "BLANKET", "COPYTOGO",
+    "PURRS4", "SKIPADD", "WITCHONE", "XCHTOEND", "XCHNYLOC",
+}
+SHARED_ALIAS_ONLY = {"KEYCOM", "UPOK", "TMFAIL2", "CLEARMRK"}
 
 DETAIL_MODULES = [
     "SINGLE_PRECISION_SUBROUTINES.agc",
@@ -104,8 +138,10 @@ def main():
     print()
     print("Status legend: `unported` (inventory only) · `ported+ROM-diffed`")
     print("(Rust port in `agc-sw-support` + differential test vs the real")
-    print("LUMINARY131 rope in `luminary099-rs/tests/small_roots_differential.rs`)")
-    print("· `vectors-only` (port + unit vectors, no ROM harness).")
+    print("LUMINARY131 rope in `luminary099-rs/tests/`, per-label test file in")
+    print("the table) · `vectors-only` (port + unit vectors, no ROM harness).")
+    print("`shared` notes whether the PAL section is byte-equivalent to the")
+    print("Comanche 055 section after comment/whitespace stripping.")
     print()
     print("## Verified ports on this branch")
     print()
@@ -113,18 +149,32 @@ def main():
     print("|---|---|---|---|---|")
     for label in sorted(PORTED):
         fn = label.lower()
+        mod = PORTED[label]
+        diff = DIFF_FILE_BY_MODULE.get(mod, DEFAULT_DIFF_FILE)
+        st = "ported+ROM-diffed"
+        if label in SHARED_VERBATIM:
+            st += " · shared (verbatim w/ Comanche055)"
+        elif label in SHARED_ALIAS_ONLY:
+            st += " · shared (symbolic alias names only)"
         print(
-            f"| `{label}` | {PORTED[label]} | `agc-sw-support::{fn}` "
-            f"| `{fn}_port_matches_rom` | ported+ROM-diffed |"
+            f"| `{label}` | {mod} | `agc-sw-support::{fn}` "
+            f"| `{fn}_port_matches_rom` ({diff}) | {st} |"
         )
     print()
-    print("None of the ten needed vectors-only downgrade. Ragc-quirk coverage")
-    print("gaps (documented in the test module header): ragc `ts` overflow")
-    print("arms vectorized for SETNCADR/SETEBANK but excluded from LASTCHG's")
-    print("matrix (an overflow there skips the routine's own `TC Q`);")
+    print("None of the ports needed a vectors-only downgrade. Ragc-quirk")
+    print("coverage gaps (documented in the test module headers): ragc `ts`")
+    print("overflow arms vectorized for SETNCADR/SETEBANK but excluded from")
+    print("LASTCHG's matrix (an overflow there skips the routine's own")
+    print("`TC Q`);")
     print("MARKTYPE's CCS -0 branch is structurally unreachable; ragc's")
     print("`tc(Q)` writes the return PC over Q (window addresses), asserted")
-    print("as such. Found while wiring the harnesses: ragc `get_kaddr_ram`")
+    print("as such — KEYRUPT1's `TC LODSAMPT` leg and UPRUPT's parked legs")
+    print("exercise it. From the KEYRUPT/UPRUPT batch: ragc `rand` on MNKEYIN")
+    print("reads the DSKY peripheral, not io_mem (harness seeds via a KeyPad")
+    print("peripheral); ragc adds the INDEX offset into inst_data *before*")
+    print("decode, so `TS` words with index > 0o3613 re-decode in nibble 6 as")
+    print("`AD` — XCHTOEND/XCHNYLOC mirror that arm as reference. Found while")
+    print("wiring the harnesses: ragc `get_kaddr_ram`")
     print("masks stores to 11 bits and `tc` jumps to the *operand* —")
     print("candidate ragc-core issues, ports mirror ragc as reference.")
     print()

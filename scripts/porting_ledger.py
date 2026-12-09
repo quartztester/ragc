@@ -426,6 +426,19 @@ PORTED = {
     "V70UPDAT": "UPDATE_PROGRAM.agc",
     "V71UPDAT": "UPDATE_PROGRAM.agc",
     "V72UPDAT": "UPDATE_PROGRAM.agc",
+    # sw-27 symtab sweep-8 batch: DISPLAY_INTERFACE size-3 TS+CAF+TCF roots.
+    "GOMARK3": "DISPLAY_INTERFACE_ROUTINES.agc",
+    "GOMARK4": "DISPLAY_INTERFACE_ROUTINES.agc",
+    "GOMARKF": "DISPLAY_INTERFACE_ROUTINES.agc",
+    "GOMARK3R": "DISPLAY_INTERFACE_ROUTINES.agc",
+    "GOMARKFR": "DISPLAY_INTERFACE_ROUTINES.agc",
+    "GOMARKR": "DISPLAY_INTERFACE_ROUTINES.agc",
+    "GOPERF2": "DISPLAY_INTERFACE_ROUTINES.agc",
+    "GOPERFS": "DISPLAY_INTERFACE_ROUTINES.agc",
+    "REFLASH": "DISPLAY_INTERFACE_ROUTINES.agc",
+    "REFLASHR": "DISPLAY_INTERFACE_ROUTINES.agc",
+    "REGODSP": "DISPLAY_INTERFACE_ROUTINES.agc",
+    "REGODSPR": "DISPLAY_INTERFACE_ROUTINES.agc",
 }
 
 # Port fn / differential-test names that don't follow the label verbatim
@@ -489,6 +502,19 @@ LABEL_TEST = {
     "V70UPDAT": "v70updat_diff",
     "V71UPDAT": "v71updat_diff",
     "V72UPDAT": "v72updat_diff",
+    # sw-27 symtab sweep-8 batch.
+    "GOMARK3": "gomark3_diff",
+    "GOMARK4": "gomark4_diff",
+    "GOMARKF": "gomarkf_diff",
+    "GOMARK3R": "gomark3r_diff",
+    "GOMARKFR": "gomarkfr_diff",
+    "GOMARKR": "gomarkr_diff",
+    "GOPERF2": "goperf2_diff",
+    "GOPERFS": "goperfs_diff",
+    "REFLASH": "reflash_diff",
+    "REFLASHR": "reflashr_diff",
+    "REGODSP": "regodsp_diff",
+    "REGODSPR": "regodspr_diff",
     # sw-22 sweep-5 batch: one #[test] per root, `<fn>_diff` naming.
     "360-CDUE": "c360_cdue_diff",
     "ACCHERE": "acchere_diff",
@@ -708,6 +734,10 @@ SWEEP26_LABELS = {
     "GTSGO+ON", "LRPOSCAN", "POSFNCT1", "SCALSTRT", "SETMARK", "SETNORM",
     "TPMODE", "TRANS4", "TSENSE", "V70UPDAT", "V71UPDAT", "V72UPDAT",
 }
+SWEEP27_LABELS = {
+    "GOMARK3", "GOMARK4", "GOMARKF", "GOMARK3R", "GOMARKFR", "GOMARKR",
+    "GOPERF2", "GOPERFS", "REFLASH", "REFLASHR", "REGODSP", "REGODSPR",
+}
 SWEEP25_LABELS = {
     "KEEPPRIO", "MARKCOP", "SETPRIO", "MARKFORM", "PRIOPLAY", "NEGDRIVE",
     "POS1CHK", "GUIDSUB", "JOBSLP2", "NOSHIFT", "NORMUNX1", "SETMINDB",
@@ -858,6 +888,12 @@ SHARED_VERBATIM.update({
 SHARED_VERBATIM.update({
     "SETMARK", "SETNORM", "TPMODE", "V70UPDAT", "V71UPDAT", "V72UPDAT",
 })
+# sw-27 symtab sweep-8 batch: all 12 roots vs Comanche DISPLAY_INTERFACE_
+# ROUTINES full sections — 11 VERBATIM; REFLASHR has no Comanche label.
+SHARED_VERBATIM.update({
+    "GOMARK3", "GOMARK4", "GOMARKF", "GOMARK3R", "GOMARKFR", "GOMARKR",
+    "GOPERF2", "GOPERFS", "REFLASH", "REGODSP", "REGODSPR",
+})
 
 DETAIL_MODULES = [
     "SERVICER.agc",
@@ -956,6 +992,8 @@ def main():
             diff = "sweep19_differential.rs"
         if label in SWEEP26_LABELS:
             diff = "sweep26_differential.rs"
+        if label in SWEEP27_LABELS:
+            diff = "sweep27_differential.rs"
         if label in SWEEP25_LABELS:
             diff = "sweep25_differential.rs"
         if label in SWEEP22_LABELS:

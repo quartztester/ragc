@@ -9995,3 +9995,279 @@ pub fn aftertj(flagwrd5: u16, flgwrd10: u16, dapbools: u16, mask_pool: u16, drif
         AftertjOut { a: a3, z: 0o02772, steps: 12 }
     }
 }
+
+// --- sw-40 real-logic batch 9: KALCMANU b22 / AOSTASK b20 / IMU b37 /
+//     ALARM_AND_ABORT + SERVICE_ROUTINES fixed-bank roots -------------------
+
+/// Output of [`endroll`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct EndrollOut {
+    /// CDUXD (cell 0o1634) TS store: `rd15(CPHI)` image.
+    pub cduxd: u16,
+    /// OMEGAPD/DELDCDU/DELPEROR stores (all the ZERO-pool image).
+    pub zero_store: u16,
+    /// A at the landing (ZERO pool image).
+    pub a: u16,
+    /// Landed Z (fall-through into 0o3234, the next section first word).
+    pub z: u16,
+    /// Executed instruction count.
+    pub steps: u8,
+}
+
+/// `ENDROLL` @b22:0o3226 (KALCMANU_STEERING): `CA CPHI(0o321) / TS CDUXD
+/// (0o1634) / CAF ZERO(0o4755 LIVE) / TS OMEGAPD(0o1642) / TS
+/// DELDCDU(0o1637) / TS DELPEROR(0o1274)`, falls through to 0o3234. All TS
+/// feeds are se-shaped: clamps structurally dead, single path.
+#[must_use]
+pub fn endroll(cphi: u16, zero_pool: u16) -> EndrollOut {
+    let a1 = ca_cell(cphi);
+    let (a2, cduxd, _sk) = ts_cell(a1);
+    let _ = a2;
+    let a3 = ca_cell(zero_pool);
+    let (_a4, zero_store, _sk2) = ts_cell(a3);
+    EndrollOut { cduxd, zero_store, a: a3, z: 0o03234, steps: 6 }
+}
+
+/// Output of [`manustop`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct ManustopOut {
+    /// Six zero-rate stores (DELDCDU2/OMEGARD/DELREROR/DELDCDU1/OMEGAQD/
+    /// DELQEROR, cells 0o1641/0o1644/0o1276/0o1640/0o1643/0o1275).
+    pub zero_store: u16,
+    /// CDUZD (0o1636) store: CPSI image.
+    pub cduzd: u16,
+    /// CDUYD (0o1635) store: CTHETA image.
+    pub cduyd: u16,
+    /// A at the landing (CTHETA image).
+    pub a: u16,
+    /// Landed Z (fall-through into ENDROLL @0o3226).
+    pub z: u16,
+    /// Executed instruction count.
+    pub steps: u8,
+}
+
+/// `MANUSTOP` @b22:0o3213 (KALCMANU_STEERING): `CAF ZERO(0o4755 LIVE) / TS
+/// DELDCDU2 / TS OMEGARD / TS DELREROR / TS DELDCDU1 / TS OMEGAQD / TS
+/// DELQEROR / CA CPSI(0o323) / TS CDUZD / CA CTHETA(0o322) / TS CDUYD`,
+/// falls through to ENDROLL @0o3226. Clamps dead (se-shaped feeds).
+#[must_use]
+pub fn manustop(cpsi: u16, ctheta: u16, zero_pool: u16) -> ManustopOut {
+    let a0 = ca_cell(zero_pool);
+    let (_a1, zero_store, _sk) = ts_cell(a0);
+    let a2 = ca_cell(cpsi);
+    let (_a3, cduzd, _sk2) = ts_cell(a2);
+    let a4 = ca_cell(ctheta);
+    let (_a5, cduyd, _sk3) = ts_cell(a4);
+    ManustopOut { zero_store, cduzd, cduyd, a: a4, z: 0o03226, steps: 11 }
+}
+
+/// Output of [`skipdb2`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Skipdb2Out {
+    /// ANET (cell 0o157) TS store (`wr15` of the double AD, clamp-masked
+    /// when the TS arms).
+    pub anet: u16,
+    /// A at the landing (AD-sum image).
+    pub a: u16,
+    /// True when the raw-A double AD armed the TS clamp (0xC000 band).
+    pub clamp: bool,
+    /// Landed Z (fall-through 0o3466, or 0o3467 when the clamp skipped the
+    /// section end one word further).
+    pub z: u16,
+    /// Executed instruction count.
+    pub steps: u8,
+}
+
+/// `SKIPDB2` @b20:0o3462 (AOSTASK_AND_AOSJOB): `CA ABSAOS(0o162) / AD
+/// 1JACCU(0o1533) / AD 1JACCU / TS ANET(0o157)`, falls through to 0o3466.
+/// The double AD can leave A in the positive-overflow band; the ragc `ts`
+/// then stores `oc(A)` (bit-14 band masked out), clamps A to +1/-2 and
+/// skips the following word, landing at 0o3467.
+#[must_use]
+pub fn skipdb2(absaos: u16, jac: u16) -> Skipdb2Out {
+    let a1 = ca_cell(absaos);
+    let a2 = ad_cell(a1, jac);
+    let a3 = ad_cell(a2, jac);
+    let (a4, anet, sk) = ts_cell(a3);
+    Skipdb2Out {
+        anet,
+        a: a4,
+        clamp: sk,
+        z: if sk { 0o03467 } else { 0o03466 },
+        steps: 4,
+    }
+}
+
+/// Output of [`guess1`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Guess1Out {
+    /// TORQNDX / TORQNDX+1 (cells 0o1440/0o1441) stores: POSMAX image.
+    pub torqndx: u16,
+    /// LOSVEC (cell 0o1413) store: CDUX image.
+    pub losvec: u16,
+    /// A at the landing (CDUX image).
+    pub a: u16,
+    /// Q parked by `TC ESTIMS` (own+1 = 0o2263).
+    pub q: u16,
+    /// Landed Z (raw ESTIMS cell 0o2500).
+    pub z: u16,
+    /// Executed instruction count.
+    pub steps: u8,
+}
+
+/// `GUESS1` @b37:0o2255 (IMU_PERFORMANCE_TESTS_2, plain FBANK window):
+/// `CAF POSMAX(0o4733 LIVE) / TS TORQNDX / TS TORQNDX+1 / CA CDUX(0o32 —
+/// ragc SPECIAL-reg cell, live view) / TS LOSVEC / TC ESTIMS(0o2500)`.
+/// The TC parks own+1 into Q and lands the raw operand cell; the ESTIMS
+/// entry word is pinned, never executed. Clamps dead (se-shaped feeds).
+#[must_use]
+pub fn guess1(posmax_pool: u16, cdux: u16) -> Guess1Out {
+    let a1 = ca_cell(posmax_pool);
+    let (_a2, torqndx, _sk) = ts_cell(a1);
+    let a3 = ca_cell(cdux);
+    let (_a4, losvec, _sk2) = ts_cell(a3);
+    Guess1Out { torqndx, losvec, a: a3, q: 0o02263, z: 0o02500, steps: 6 }
+}
+
+/// Output of [`abort2`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Abort2Out {
+    /// ALMCADR (cell 0o1363) store: `wr15(raw A seed)`.
+    pub almcadr: u16,
+    /// Folded CAF cell `q & 0o7777` (INDEX Q one-shot); 0 on the
+    /// clamp-skipped leg (the CAF ran unindexed at cell 0 = A).
+    pub fold_cell: u16,
+    /// A at the landing (folded CA image, or the clamp image on the
+    /// skipped leg).
+    pub a: u16,
+    /// Q parked by `TC BORTENT` (own+1 = 0o5650).
+    pub q: u16,
+    /// Landed Z (raw BORTENT cell 0o5574 on both legs).
+    pub z: u16,
+    /// Executed instruction count (4, or 3 when the TS clamp skipped the
+    /// INDEX).
+    pub steps: u8,
+}
+
+/// `ABORT2` @fixed2:0o5644 (ALARM_AND_ABORT): `TS ALMCADR(0o1363) / INDEX
+/// Q(one-shot) / CAF 0 / TC BORTENT(0o5574)`. Raw-A entry: an armed TS
+/// clamp (ragc arms on `A & 0xC000 in {0x4000, 0x8000}`, clamps A to +1 /
+/// -2 raw and skips the INDEX) makes the `CAF 0` read cell 0 = A itself.
+/// Not skipped: the folded `CAF` operand is `q & 0o7777`, and ragc reads
+/// the live cell through the `se` port. Store rides `oc(raw A)` (both arm
+/// bands mask to 0).
+#[must_use]
+pub fn abort2(a_seed: u16, q_in: u16, fold_word: u16) -> Abort2Out {
+    let (a1, almcadr, sk) = ts_cell(a_seed);
+    if sk {
+        // CAF 0 -> read_s16(cell 0) = raw A: the clamp image survives.
+        Abort2Out { almcadr, fold_cell: 0, a: a1, q: 0o05650, z: 0o05574, steps: 3 }
+    } else {
+        let a = ca_cell(fold_word);
+        Abort2Out { almcadr, fold_cell: s15_idx(0o030000, q_in) & 0o7777, a, q: 0o05650, z: 0o05574, steps: 4 }
+    }
+}
+
+/// Output of [`bothabrt`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct BothabrtOut {
+    /// ITEMP1 (cell 0o61) store: `wr15(raw A seed)`.
+    pub itemp1: u16,
+    /// Folded CAF cell `q & 0o7777` (INDEX Q one-shot); 0 when skipped.
+    pub fold_cell: u16,
+    /// L after the `TS L`: the ragc `write_s16` oc-store of A (clamped
+    /// image on the skipped leg).
+    pub l: u16,
+    /// A at the landing.
+    pub a: u16,
+    /// Landed Z (TCF CHKFAIL1 0o5603 raw, no Q park, both legs).
+    pub z: u16,
+    /// Executed instruction count (5, or 4 when the clamp skipped INDEX).
+    pub steps: u8,
+}
+
+/// `BOTHABRT` @fixed2:0o5711 (ALARM_AND_ABORT): `TS ITEMP1(0o61) / INDEX
+/// Q(one-shot) / CAF 0 / TS L(0o1) / TCF CHKFAIL1(0o5603)`. Same
+/// raw-A-clamp / INDEX-fold split as [`abort2`]; `TS L` stores through the
+/// oc port, `TCF` ignores A and lands the raw operand cell.
+#[must_use]
+pub fn bothabrt(a_seed: u16, q_in: u16, fold_word: u16) -> BothabrtOut {
+    let (a1, itemp1, sk) = ts_cell(a_seed);
+    let (a, fold_cell, steps) = if sk {
+        (a1, 0u16, 4u8)
+    } else {
+        (ca_cell(fold_word), s15_idx(0o030000, q_in) & 0o7777, 5u8)
+    };
+    let l = wr15(a); // TS L (write_s16 through the oc port)
+    BothabrtOut { itemp1, fold_cell, l, a, z: 0o05603, steps }
+}
+
+/// Output of [`whimper`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct WhimperOut {
+    /// BRUPT (cell 0o17) TS store: the `TWO + Z` sum image.
+    pub brupt: u16,
+    /// A at the landing (BRUPT sum).
+    pub a: u16,
+    /// Landed Z: `C(0o15) - 1` masked 0o7777 (ragc `resume` shadow read).
+    pub z: u16,
+    /// Executed instruction count.
+    pub steps: u8,
+}
+
+/// `WHIMPER` @fixed2:0o5634 (ALARM_AND_ABORT): `CA TWO(0o4752 LIVE) / AD
+/// Z(cell 5) / TS BRUPT(0o17) / RESUME`. `AD Z` adds the LIVE Z register
+/// (PC = own+1 during the AD = 0o5636 at this fixed position), so BRUPT
+/// always ends up 0o5640 and the TS clamp is structurally dead. `RESUME`
+/// lands PC := C(0o15)-1 (ragc REG_PC_SHADOW, 12-bit write mask); the
+/// trailing `TC POSTJUMP / CADR ENEMA` words are the dead tail behind the
+/// landing (pinned, never executed).
+#[must_use]
+pub fn whimper(two_pool: u16, zrupt: u16) -> WhimperOut {
+    let a1 = ca_cell(two_pool);
+    let a2 = ad_cell(a1, 0o05636); // AD Z: live PC image during this step
+    let (a, brupt, _sk) = ts_cell(a2); // clamp dead: 2 + 0o5636 in-band
+    WhimperOut { brupt, a, z: (zrupt.wrapping_sub(1)) & 0o7777, steps: 4 }
+}
+
+/// Output of [`comflag`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct ComflagOut {
+    /// Folded TS store cell `(0o4074 + C(ITEMP1))` through the 11-bit
+    /// `get_kaddr_ram` mask -> `(0o74 + idx) & 0o1777`.
+    pub fold_cell: u16,
+    /// Store into the fold cell (`wr15(A)`; clamp image when armed).
+    pub store: u16,
+    /// ITEMP3 (cell 0o63) after the LXCH swap: `wr15(L seed)`.
+    pub itemp3: u16,
+    /// L after the LXCH (`rd15(C(0o63))`); unchanged raw seed when the
+    /// clamp skipped the LXCH.
+    pub l: u16,
+    /// A at the landing (seed or clamp image: LXCH moves L, not A).
+    pub a: u16,
+    /// Q parked by `TC L` (own+1 = 0o5516).
+    pub q: u16,
+    /// Landed Z: TC raw-lands the operand cell 0o1 (the L cell itself,
+    /// ragc-style, not its contents).
+    pub z: u16,
+    /// Executed instruction count (5, or 4 when the clamp skipped LXCH).
+    pub steps: u8,
+}
+
+/// `COMFLAG` @fixed2:0o5511 (SERVICE_ROUTINES): `INDEX ITEMP1(one-shot) /
+/// TS FLAGWRD0+idx (word 0o54074 folded, 11-bit kaddr) / LXCH ITEMP3(0o63) /
+/// RELINT / TC L`. Raw-A entry: an armed clamp clamps A, stores through oc
+/// and skips the LXCH (L/ITEMP3 then keep their seeds). `TC L` parks
+/// own+1 in Q and raw-lands PC on cell 1 (next fetch would decode the L
+/// contents — the landing cell IS the L register, asserted via `l`).
+#[must_use]
+pub fn comflag(idx: u16, a_seed: u16, l_seed: u16, itemp3_word: u16) -> ComflagOut {
+    let (a, store, sk) = ts_cell(a_seed);
+    let fold_cell = s15_idx(0o054074, idx) & 0o1777;
+    let (itemp3, l, steps) = if sk {
+        (itemp3_word, l_seed, 4u8)
+    } else {
+        (wr15(l_seed), rd15(itemp3_word), 5u8)
+    };
+    ComflagOut { fold_cell, store, itemp3, l, a, q: 0o05516, z: 0o00001, steps }
+}

@@ -34,6 +34,7 @@
 
 use agc_sw_support::*;
 use luminary099_rs::addr::{REG_A, REG_L, REG_Q, REG_Z, TIME1, TIME2};
+use luminary099_rs::addr::{MAKEACCS, PIPSDONE, POOL_FIVE, POOL_FOUR};
 use ragc_core::cpu::AgcCpu;
 use ragc_core::mem::periph::AgcIoPeriph;
 use ragc_core::mem::AgcMemoryMap;
@@ -655,4 +656,49 @@ fn t_r29nodes() {
         assert_eq!(cpu.read(RADMODES) as u16, want.radmodes, "rad {rad:o}", rad = rad as usize);
         assert_eq!(cpu.read(REG_A) as u16, want.a);
     }
+}
+
+// ---------------------------------------------------------------------------
+// sw-12: PIPSDONE @bank37 0o3447 / MAKEACCS @bank37 0o3513 — two-word legs
+// (pool CA then the faze5/READACCS jump). ragc `tc` parks Q at the
+// executing pc+1 = 0o3451 (PIPSDONE), `tcf` never parks (MAKEACCS).
+// ---------------------------------------------------------------------------
+
+const PIPSDONE_ROPE: [u16; 2] = [0o34756, 0o03527];
+const MAKEACCS_ROPE: [u16; 2] = [0o34751, 0o13434];
+
+#[test]
+fn t_pipsdone() {
+    let mut c = build_cpu();
+    window(&mut c, 0o37);
+    pin_rom(&mut c, PIPSDONE, &PIPSDONE_ROPE);
+    c.write(REG_A, 0o00777);
+    c.write(REG_Q, 0o03501);
+    let five = c.read(POOL_FIVE);
+    let p = pipsdone(five);
+    c.update_pc(PIPSDONE);
+    for _ in 0..p.steps {
+        c.step();
+    }
+    assert_eq!(c.read(REG_A), p.a, "pipsdone A = pool FIVE");
+    assert_eq!(c.read(REG_Q), p.q_park, "pipsdone Q park");
+    assert_eq!(c.read(REG_Z), p.z, "pipsdone GNUFAZE5 boundary");
+}
+
+#[test]
+fn t_makeaccs() {
+    let mut c = build_cpu();
+    window(&mut c, 0o37);
+    pin_rom(&mut c, MAKEACCS, &MAKEACCS_ROPE);
+    let four = c.read(POOL_FOUR);
+    let p = makeaccs(four);
+    c.write(REG_A, 0o00777);
+    c.write(REG_Q, 0o03501);
+    c.update_pc(MAKEACCS);
+    for _ in 0..p.steps {
+        c.step();
+    }
+    assert_eq!(c.read(REG_A), p.a, "makeaccs A = pool FOUR");
+    assert_eq!(c.read(REG_Q), 0o03501, "makeaccs TCF never parks Q");
+    assert_eq!(c.read(REG_Z), p.z, "makeaccs GOREADAX boundary");
 }

@@ -173,6 +173,20 @@ PORTED = {
     "CHECKRR": "EXTENDED_VERBS.agc",
     "ALM/END": "EXTENDED_VERBS.agc",
     "GOPIN": "EXTENDED_VERBS.agc",
+    # sw-12 batch (branch sw-12-sweep): WAITLIST/EXECUTIVE tails in
+    # executive_differential.rs, FORCEONE in verbs_differential.rs, the two
+    # SERVICER pool-CA legs in servicer_differential.rs. LONGCALL/LONGCYCL
+    # stay DEFERRED (long-delay list mechanics + DAS/CCS data-word
+    # re-decode corner, same note as the sw-10 batch).
+    "DELAYEX": "WAITLIST.agc",
+    "NOQRSM": "WAITLIST.agc",
+    "NOQBRSM": "WAITLIST.agc",
+    "SPVAC": "EXECUTIVE.agc",
+    "SPVACIN": "EXECUTIVE.agc",
+    "CHANG1": "EXECUTIVE.agc",
+    "FORCEONE": "EXTENDED_VERBS.agc",
+    "PIPSDONE": "SERVICER.agc",
+    "MAKEACCS": "SERVICER.agc",
 }
 
 # Port fn / differential-test names that don't follow the label verbatim
@@ -255,6 +269,10 @@ LABEL_TEST = {
     "CHECKRR": "checkrr_matches_rom",
     "ALM/END": "almend_gopin_match_rom",
     "GOPIN": "almend_gopin_match_rom",
+    # sw-12 batch: verbs/servicer non-default test names.
+    "FORCEONE": "forceone_matches_rom",
+    "PIPSDONE": "t_pipsdone",
+    "MAKEACCS": "t_makeaccs",
 }
 # REPIP4 additionally has t_repip4_clampchain (skip-threaded TS chain).
 
@@ -314,6 +332,14 @@ SHARED_ALIAS_ONLY = {"KEYCOM", "UPOK", "TMFAIL2", "CLEARMRK"}
 # (INCR Q / AD OPIMDIFF shape); TESTXACT CAF OCT25 vs OCT24; RDRUSECK and
 # CHECKRR are Luminary-only (no Comanche section).
 SHARED_VERBATIM.update({"CKMODCAD", "GOPIN"})
+# sw-12 batch: WAITLIST DELAYEX/NOQRSM/NOQBRSM vs Comanche055/WAITLIST.agc
+# and EXECUTIVE SPVAC/SPVACIN/CHANG1 vs Comanche055/EXECUTIVE.agc — six
+# sections byte-identical (comment/whitespace-stripped). FORCEONE and
+# MAKEACCS have no Comanche counterpart; PIPSDONE differs (SERVICER207 is
+# the LM program: its PIPSDONE is `CAF FIVE / TS L / COM / DXCH -PHASE5`).
+SHARED_VERBATIM.update({
+    "DELAYEX", "NOQRSM", "NOQBRSM", "SPVAC", "SPVACIN", "CHANG1",
+})
 
 DETAIL_MODULES = [
     "SERVICER.agc",
@@ -510,6 +536,25 @@ def main():
     print("for ADDRWD >= 040000 re-decodes as a jump into the fixed-bank pool");
     print("(machine: pc -> 0o2402). All quirks mirrored, never patched.")
     print()
+    print()
+    print("From the sw-12 batch (branch sw-12-sweep): yaYUL emits `DXCH X` "
+          "with operand X+1 (ragc `dxch` then uses pair (k-1, k) — NOQBRSM "
+          "lands as word 0o52011 for ARUPT 0o10, NEWLOC\'s DXCH as 0o52066 "
+          "for the 0o65/0o66 pair); ragc `overflow_correction` treats bit 14 "
+          "as the sign, and `write_s16`/`read_s16` skip all correction for "
+          "the A/Q register cells only — L and every RAM cell still pass "
+          "through oc & 0o77777, while register stores take the raw 16-bit "
+          "value (SPVAC/CHANG1 assert 0xFFFE-style Q cells); an `XCH`/store "
+          "onto FBANK cell 0o4 re-encodes as `w & 0x7C00` and moves the "
+          "window (BB cell 0o6 then reads `(w & 0x7C00) | (ebank & 7)`, EB "
+          "cell 0o3 as `(w & 7) << 8`); `CAF <const>` at 0o35xxx/0o34xxx is "
+          "the plain live read of the fixed word (EXECBANK 0o5163 = 0o2602, "
+          "NEG2 0o7751, pool FOUR 0o4751 / FIVE 0o4756 / BIT13 0o4737); "
+          "ragc `tc` parks Q at the executing pc+1 (PIPSDONE 0o3451) while "
+          "`tcf` never parks; ragc `tcf` takes the raw 12-bit data, so the "
+          "windowed targets 0o2602/0o2707/0o2021 are asserted as boundary Z "
+          "only (FINDVAC2/CHANJOB/MSKDATR1 bodies DEFER). All quirks "
+          "mirrored, ragc-core never patched.")
     print("## Detail: SUBROUTINES-family modules (Luminary 131)")
     for mod in DETAIL_MODULES:
         path = os.path.join(PAL, "Luminary131", mod)

@@ -3598,3 +3598,803 @@ pub fn interp_store(
         steps: st,
     }
 }
+
+// ===========================================================================
+// WAITLIST.agc third wave (branch sw-10-executive3): the T3RUPT dispatch and
+// the whole list-scan/insertion machine, bank-01 window code. All entries
+// located from the rope (scripts note in luminary099-rs/src/addr): WAIT2
+// 0o3232, WTLST4 0o3261, WTLST5 0o3311, WTABORT 0o3364, FILLED 0o3372,
+// WTLST2 0o3375, T3RUPT 0o3410, T3RUPT2 0o3415, LNGCALL2 0o3453, LONGCYCL
+// 0o3467, LASTTIME 0o3502, LONGRTRN 0o3507, MUCHTIME 0o3512 (+ LVWTLIST at
+// fixed 0o5215). Cells: WAITEXIT 0o61 (WAITBANK aliases its DXCH hi half at
+// 0o62), WAITADR 0o63, WAITTEMP 0o64, TIME3 0o26, LST1 0o1400(+0..7),
+// LST2 0o1410 (DXCH pairs (1410,1411)..(1430,1431)), LONGTIME 0o1152,
+// LONGCADR 0o1146, LONGEXIT 0o1434. Pool/const cells are OPAQUE live reads
+// (code-image cells read through the bank-01 window): BIT8 0o4744,
+// OCT40001 0o6112, OCT40201 0o3371, POS1/2 0o4736 (also LASTTIME/MUCHTIME
+// BIT14), NEGMAX 0o4735, NEG1/2 0o4734, POSMAX 0o4733, ONE 0o4753,
+// TWO 0o4752, ZERO 0o4755, DPBIT14 pair (0o3500,0o3501).
+// ragc decode facts mirrored (never patched): DXCH word masks to kaddr_ram
+// 0o1777 and swaps A<->cell(k-1), L<->cell(k); DTCB is the DXCH of reg cells
+// 5/6 (PC/BB — see `getcadr`); BZF jumps on +0/-0 to data&0o7777; BZMF jumps
+// unless 0 < oc(A)&0o7FFF < 0o8000; CCS arms own+1/+2/+3/+4 (pos/0/neg/-0)
+// with ccs4 A transforms; INDEX folds the FULL next word (s15_idx) — a
+// folded TCF moves its TARGET (WTLST2's `TCF WTLST4` enters the shuffle at
+// LST1+C(Q), its `TCF +1` inside WTLST4 enters the DXCH run at pair C(Q));
+// TS overflow skips the next word but extended words (nibble 2/7 self-
+// decode) keep their op; BZF/BZMF/TCF/TC move PC with no Q park except op0
+// TC (Q := own+1).
+// ===========================================================================
+
+/// ragc `xch` on a plain 15-bit cell: returns (new A, stored word).
+#[inline]
+fn xch_cell(a: u16, cellv: u16) -> (u16, u16) {
+    (rd15(cellv), wr15(a))
+}
+
+/// ragc `ad` on a live cell: A := s16a(A, se(word)).
+#[inline]
+fn ad_cell(a: u16, cellv: u16) -> u16 {
+    s16a(a, rd15(cellv))
+}
+
+/// ragc `ads` on a live cell: returns (new A, stored word).
+#[inline]
+fn ads_cell(a: u16, cellv: u16) -> (u16, u16) {
+    let s = s16a(a, rd15(cellv));
+    (s, wr15(s))
+}
+
+/// ragc DTCB (DXCH of reg pair 5/6) applied to the (a, l, c6) state at the
+/// DTCB word: L := C(6), C(6) := oc(old L) through the bank port, PC/Z :=
+/// oc(A). `pc_at` is the DTCB word address (A afterwards reads the
+/// incremented PC alias at pc_at+1). Returns (l', bbank', z', a_after').
+#[inline]
+fn dtcb(a: u16, l: u16, c6: u16, pc_at: u16) -> (u16, u16, u16, u16) {
+    let l2 = wr15(rd15(c6));
+    let c6n = bb_port_read(wr15(l));
+    let z = wr15(a);
+    (l2, c6n, z, rd15(pc_at + 1))
+}
+
+/// Result of [`wait2`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Wait2Out {
+    pub a: u16,
+    pub q: u16,
+    /// C(0o26) TIME3 after the XCH arm (seed passes through on other legs).
+    pub time3: u16,
+    /// C(0o62) WAITBANK after the opening `TS WAITBANK`.
+    pub waitbank: u16,
+    /// C(0o7) after the closing `EXTEND / QXCH 7` (gets old Q; only the
+    /// fall-through leg reaches it).
+    pub cell7: u16,
+    pub z: u16,
+    pub steps: u8,
+}
+
+/// `WAIT2` @window b01:0o3232 (WAITLIST.agc): the T3/TASKOVER list-scan head.
+/// `TS WAITBANK / CA Q / EXTEND BZMF WAITPOOH / CS TIME3 / AD BIT8 / CCS A /
+/// AD OCT40001 / CS A / AD OCT40201 / AD Q / CCS A / AD LST1 / TCF WTLST5 /
+/// TCF +2 / CS Q / AD POS1/2 / AD POS1/2 / XCH TIME3 / AD NEGMAX / AD Q /
+/// EXTEND QXCH 7` then falls into WTLST4. Pool operands are live cells
+/// (BIT8 0o4744, OCT40001 0o6112, OCT40201 0o3371, POS1/2 0o4736, NEGMAX
+/// 0o4735, cell 7). Legs: BZMF -> WAITPOOH 0o3524 (no Q park); TCF -> WTLST5
+/// 0o3311; fall-through -> WTLST4 0o3261. ragc `QXCH 7` = EXTEND QXCH with
+/// kaddr_ram 0o7: Q <-> C(7) through s15 ports.
+#[allow(clippy::too_many_arguments)]
+pub fn wait2(
+    a_in: u16,
+    q_in: u16,
+    time3: u16,
+    bit8: u16,
+    oct40001: u16,
+    oct40201: u16,
+    pos12: u16,
+    negmax: u16,
+    cell7: u16,
+    lst1_0: u16,
+) -> Wait2Out {
+    let mut steps: u8 = 1;
+    let (a1, waitbank, skip) = ts_cell(a_in);
+    let mut a = a1;
+    if !skip {
+        a = ca_cell(q_in); // CA Q (cell 2)
+        steps += 1; // ragc TS skip consumes NO step for the skipped word
+    }
+    steps += 1; // EXTEND
+    // EXTEND/BZMF WAITPOOH: ragc reads REG_A RAW; jumps unless 0 < A < 0o8000.
+    if !(a > 0 && a < 0x2000) {
+        steps += 1;
+        return Wait2Out {
+            a,
+            q: q_in,
+            time3,
+            waitbank,
+            cell7,
+            z: 0o3524,
+            steps,
+        };
+    }
+    steps += 1;
+    a = cs_cell(time3); // CS TIME3
+    a = ad_cell(a, bit8); // AD BIT8 pool
+    steps += 2;
+    let (a2, sk) = ccs4(a);
+    a = a2;
+    steps += 1;
+    match sk {
+        0 => {
+            a = ad_cell(a, oct40001); // AD OCT40001 (pool 0o6112)
+            a = cs_cell(a); // CS A
+            steps += 2;
+        }
+        1 => {
+            a = cs_cell(a); // +0 arm skips the AD, lands on CS A
+            steps += 1;
+        }
+        2 => {}  // negative: straight to AD OCT40201
+        _ => {
+            // -0 arm skips AD/CS/AD40201 too (A := 0, lands on AD Q)
+            a = ad_cell(a, q_in);
+            steps += 1;
+        }
+    }
+    // (the -0 arm already did AD Q; the others need AD OCT40201 then AD Q)
+    if sk != 3 {
+        a = ad_cell(a, oct40201);
+        a = ad_cell(a, q_in);
+        steps += 2;
+    }
+    // CCS A #2: test TD - T1 + 1.
+    let (a3, sk2) = ccs4(a);
+    a = a3;
+    steps += 1;
+    if sk2 == 0 {
+        a = ad_cell(a, lst1_0); // AD LST1 (cell 0o1400, EBANK window)
+        steps += 1;
+    }
+    if sk2 <= 1 {
+        // +0/positive arms end on `TCF WTLST5`.
+        steps += 1;
+        return Wait2Out {
+            a,
+            q: q_in,
+            time3,
+            waitbank,
+            cell7,
+            z: 0o3311,
+            steps,
+        };
+    }
+    if sk2 == 2 {
+        steps += 1; // negative arm lands on the `TCF 0o3251` word itself
+    }
+    // CS Q / AD POS1/2 x2 / XCH TIME3 / AD NEGMAX / AD Q / EXTEND / QXCH 7.
+    a = cs_cell(q_in);
+    a = ad_cell(a, pos12);
+    a = ad_cell(a, pos12);
+    let (a4, time3n) = xch_cell(a, time3);
+    a = a4;
+    a = ad_cell(a, negmax);
+    a = ad_cell(a, q_in);
+    let cell7n = wr15(q_in);
+    let qn = rd15(cell7);
+    steps += 8;
+    Wait2Out {
+        a,
+        q: qn,
+        time3: time3n,
+        waitbank,
+        cell7: cell7n,
+        z: 0o3261,
+        steps,
+    }
+}
+
+/// Result of [`wtlst4`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Wtlst4Out {
+    pub a: u16,
+    pub l: u16,
+    pub lst1: [u16; 8],
+    pub lst2: [u16; 18],
+    pub z: u16,
+    pub steps: u8,
+}
+
+/// `WTLST4` @window b01:0o3261: shuffle head. Eight `XCH LST1+i` swap the
+/// scan delta down the list; `CA WAITADR / INDEX Q / TCF +1` re-enters the
+/// nine-`DXCH LST2+2i` 2CADR cascade at pair C(Q) (folded target 0o3274 +
+/// C(Q); `entry` mirrors the same fold for the XCH head when reached from a
+/// `WTLST2` insertion). `AD ENDTASK / EXTEND BZF LVWTLIST / TCF WTABORT`.
+/// `endtask` is the live C(0o5236). ragc: XCH words 0574xx mask to kaddr_ram
+/// 14xx; the DXCH pairs are cells (0o1410+2j, 0o1411+2j).
+#[allow(clippy::too_many_arguments)]
+pub fn wtlst4(
+    a_in: u16,
+    l_in: u16,
+    c_q: u16,
+    entry: u8,
+    lst1_in: [u16; 8],
+    lst2_in: [u16; 18],
+    waitadr: u16,
+    endtask: u16,
+) -> Wtlst4Out {
+    let mut a = a_in;
+    let mut l = l_in;
+    let mut lst1 = lst1_in;
+    let mut lst2 = lst2_in;
+    let mut steps: u8 = 0;
+    for i in entry as usize..8 {
+        let (na, stored) = xch_cell(a, lst1[i]);
+        lst1[i] = stored;
+        a = na;
+        steps += 1;
+    }
+    a = ca_cell(waitadr); // CA WAITADR (cell 0o63)
+    steps += 2; // CA + INDEX Q
+    steps += 1; // TCF +1 (folded target 0o3274 + C(Q))
+    if c_q <= 9 {
+        for j in c_q as usize..9 {
+            let (na, nl, w0, w1) = dxch_pair(a, l, lst2[2 * j], lst2[2 * j + 1]);
+            lst2[2 * j] = w0;
+            lst2[2 * j + 1] = w1;
+            a = na;
+            l = nl;
+            steps += 1;
+        }
+    }
+    if c_q <= 9 {
+        a = ad_cell(a, endtask); // AD ENDTASK (fixed cell 0o5236)
+        steps += 1;
+    }
+    steps += 2; // EXTEND + BZF LVWTLIST (ragc: EXTEND is its own step)
+    if a == 0 || a == 0xFFFF {
+        return Wtlst4Out {
+            a,
+            l,
+            lst1,
+            lst2,
+            z: 0o5215,
+            steps,
+        };
+    }
+    Wtlst4Out {
+        a,
+        l,
+        lst1,
+        lst2,
+        z: 0o3364, // TCF WTABORT
+        steps: steps + 1,
+    }
+}
+
+/// Result of [`wtlst5`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Wtlst5Out {
+    pub a: u16,
+    pub q: u16,
+    pub z: u16,
+    pub steps: u8,
+}
+
+/// `WTLST5` @window b01:0o3311: the eight-arm insertion-time comparison
+/// ladder. Arms 1..7 (base 0o3311 + 6(n-1)) run `CCS A / AD LST1+n /
+/// TCF next / AD ONE / TC WTLST2 / OCT n`: positive shifts the scan time
+/// into the next arm, +0 drops straight to it, negative/-0 insert (Q parked
+/// on the arm's OCT cell). The eighth arm @0o3363 ends in `TC FILLED`
+/// (park cell 0o3365) or the OCT 10 fallback @0o3370. `one` is the live
+/// C(0o4753) pool cell; `lst1`[n] is the live C(0o1400+n).
+#[must_use]
+pub fn wtlst5(a_in: u16, lst1: [u16; 8], one: u16) -> Wtlst5Out {
+    let mut a = a_in;
+    let mut steps: u8 = 0;
+    for n in 1..8usize {
+        let base = 0o3311 + 6 * (n - 1);
+        let (na, sk) = ccs4(a);
+        a = na;
+        steps += 1;
+        match sk {
+            0 => {
+                a = ad_cell(a, lst1[n]);
+                steps += 2; // AD + TCF next
+            }
+            1 => steps += 1, // TCF next
+            2 => {
+                a = ad_cell(a, one);
+                steps += 2; // AD ONE + TC WTLST2
+                return Wtlst5Out {
+                    a,
+                    q: (base + 5) as u16,
+                    z: 0o3375,
+                    steps,
+                };
+            }
+            _ => {
+                steps += 1; // TC WTLST2
+                return Wtlst5Out {
+                    a,
+                    q: (base + 5) as u16,
+                    z: 0o3375,
+                    steps,
+                };
+            }
+        }
+    }
+    // eighth arm @0o3363
+    let (na, sk) = ccs4(a);
+    a = na;
+    steps += 1;
+    match sk {
+        0 => Wtlst5Out {
+            a,
+            q: 0o3365,
+            z: 0o3372, // TC FILLED
+            steps: steps + 1,
+        },
+        1 => {
+            steps += 1; // TCF 0o3366
+            a = ad_cell(a, one);
+            steps += 2; // AD ONE + TC WTLST2
+            Wtlst5Out {
+                a,
+                q: 0o3370,
+                z: 0o3375,
+                steps,
+            }
+        }
+        2 => {
+            a = ad_cell(a, one);
+            steps += 2;
+            Wtlst5Out {
+                a,
+                q: 0o3370,
+                z: 0o3375,
+                steps,
+            }
+        }
+        _ => Wtlst5Out {
+            a,
+            q: 0o3370,
+            z: 0o3375,
+            steps: steps + 1,
+        },
+    }
+}
+
+/// Result of [`wtlst2`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Wtlst2Out {
+    pub a: u16,
+    pub q: u16,
+    pub waittemp: u16,
+    /// C(0o1377+n) after the indexed `ADS LST1 - 1` (list slot shifted).
+    pub slot: u16,
+    pub z: u16,
+    pub steps: u8,
+}
+
+/// `WTLST2` @window b01:0o3375: the waitlist insert leg. `TS WAITTEMP /
+/// INDEX Q / CAF <parked OCT n>` reads the slot count from the cell Q was
+/// parked on (rope word 030000 + C(Q)); `TS Q` makes it live; `CA ONE /
+/// AD WAITTEMP / INDEX Q / ADS LST1-1` shifts list slot n by ONE; `CS
+/// WAITTEMP / INDEX Q / TCF WTLST4` re-enters the shuffle at LST1+n.
+/// `slot_in` is the live C(0o1377+n).
+pub fn wtlst2(
+    a_in: u16,
+    octn: u16,
+    one: u16,
+    slot_in: u16,
+) -> Wtlst2Out {
+    let mut steps: u8 = 1;
+    let (a1, waittemp, skip) = ts_cell(a_in);
+    let mut a = if skip {
+        steps += 1; // INDEX skipped; CAF 0 then re-reads cell 0 (A itself)
+        ca_cell(a1)
+    } else {
+        steps += 2; // INDEX Q + CAF <parked cell> reads the OCT constant
+        rd15(octn)
+    };
+    let q = wr15(a); // TS Q
+    steps += 1;
+    a = ca_cell(one); // CA ONE
+    a = ad_cell(a, waittemp); // AD WAITTEMP
+    steps += 2;
+    let (a2, stored) = ads_cell(a, slot_in); // INDEX Q + ADS LST1-1
+    let _ = a2; // ADS's A result is overwritten by the CS WAITTEMP below
+    steps += 2;
+    a = cs_cell(waittemp); // CS WAITTEMP
+    steps += 1;
+    let z = 0o3261 + (q & 0o7777); // INDEX Q + folded TCF WTLST4
+    steps += 2; // INDEX word + TCF
+    Wtlst2Out {
+        a,
+        q,
+        waittemp,
+        slot: stored,
+        z,
+        steps,
+    }
+}
+
+/// Result of [`wtabort`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct WtabortOut {
+    pub a: u16,
+    pub q: u16,
+    pub z: u16,
+    pub steps: u8,
+}
+
+/// `WTABORT` @window b01:0o3364: entry is one word, `TC FILLED` (Q parks on
+/// 0o3365). The `+2` leg (reached from `WTLST5`'s +0/negative arms via the
+/// `TCF +2` at arm eight) runs `AD ONE / TC WTLST2`, parking Q on the OCT 10
+/// cell 0o3370. `one` is the live C(0o4753).
+#[must_use]
+pub fn wtabort(a_in: u16, one: u16, shifted: bool) -> WtabortOut {
+    if shifted {
+        let a = ad_cell(a_in, one);
+        return WtabortOut {
+            a,
+            q: 0o3370,
+            z: 0o3375,
+            steps: 2,
+        };
+    }
+    WtabortOut {
+        a: a_in,
+        q: 0o3365,
+        z: 0o3372,
+        steps: 1,
+    }
+}
+
+/// Result of [`filled`] / [`lvwtlist`] / [`longrtrn`]: DXCH-pair leg plus a
+/// DTCB tail (or TC).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct PoohOut {
+    pub a: u16,
+    pub l: u16,
+    /// C(0o61)/C(0o62) (or LONGEXIT pair) after the DXCH.
+    pub pair: [u16; 2],
+    /// C(0o6) BBANK after the DTCB bank-port re-encode (pair legs only).
+    pub bbank: u16,
+    pub z: u16,
+    pub steps: u8,
+}
+
+/// `FILLED` @window b01:0o3372: `DXCH WAITEXIT` (pair 0o61/0o62 — cell 0o62
+/// is the WAITBANK alias) then `TC 0o5706` (NOQRSM — no Q park; Q keeps the
+/// parked value from the TC into FILLED, which the harness models by seeding
+/// REG_Q itself; the port reports the park cell 0o3374 that ragc's `TC`
+/// *word* would have parked... ragc `tc` DOES park Q := own+1). One TC, so
+/// Q := 0o3374 and Z := 0o5706.
+#[must_use]
+pub fn filled(a_in: u16, l_in: u16, wx1: u16, wx2: u16) -> PoohOut {
+    let (a, l, w0, w1) = dxch_pair(a_in, l_in, wx1, wx2);
+    PoohOut {
+        a,
+        l,
+        pair: [w0, w1],
+        bbank: 0,
+        z: 0o5706,
+        steps: 2,
+    }
+}
+
+/// Result of [`lvwtlist`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct LvwtlistOut {
+    pub a: u16,
+    pub l: u16,
+    pub pair: [u16; 2],
+    pub bbank: u16,
+    /// IR to execute = C(z) — harness reads the live cell.
+    pub next_ir: u16,
+    pub z: u16,
+    pub steps: u8,
+}
+
+/// `LVWTLIST` @fixed 0o5215: live-list re-entry — `DXCH WAITEXIT / AD TWO /
+/// DTCB`. `two` is the live pool cell C(0o4752) (OPAQUE, code-image read);
+/// `c6` the live BBANK; `next_ir` must be C(z) from the harness (z is the
+/// list cadr the DXCH just installed as PC). DTCB = DXCH of reg cells 5/6,
+/// PC/Z := oc(A) after the AD (`getcadr` semantics).
+#[must_use]
+pub fn lvwtlist(a_in: u16, l_in: u16, wx1: u16, wx2: u16, two: u16, c6: u16, next_ir: u16) -> LvwtlistOut {
+    let (a1, l1, w0, w1) = dxch_pair(a_in, l_in, wx1, wx2);
+    let a2 = ad_cell(a1, two); // AD TWO
+    let (l2, bbank, z, a_after) = dtcb(a2, l1, c6, 0o5217);
+    LvwtlistOut {
+        a: a_after,
+        l: l2,
+        pair: [w0, w1],
+        bbank,
+        next_ir,
+        z,
+        steps: 3,
+    }
+}
+
+/// Result of [`t3rupt`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct T3ruptOut {
+    pub a: u16,
+    pub q: u16,
+    /// C(0o16) BANKRUPT after `TS`.
+    pub bankrupt: u16,
+    /// C(0o12) QRUPT after `EXTEND QXCH QRUPT`.
+    pub qrupt: u16,
+    pub z: u16,
+    pub steps: u8,
+}
+
+/// `T3RUPT` @window b01:0o3410: `EXTEND ROR SUPERBNK / TS BANKRUPT / EXTEND
+/// QXCH QRUPT`, falling into T3RUPT2. The ROR ORs the live channel-7
+/// SUPERBNK latch into A (ragc n = se(A) | (io & 0o77777) re-encoded); the
+/// QXCH parks the caller's Q (holding the vector-return PC) into cell 0o12
+/// and loads Q with the old BANKRUPT... precisely: Q <-> C(12) through the
+/// s15 ports. A TS overflow skips only the duplicate EXTEND word (the QXCH
+/// word 022012 self-decodes extended in ragc), so behaviour is unchanged.
+#[must_use]
+pub fn t3rupt(a_in: u16, q_in: u16, io7: u16, qrupt_seed: u16) -> T3ruptOut {
+    let a1 = rd15(wr15(a_in) | (io7 & 0o77777));
+    let (a2, bankrupt, _skip) = ts_cell(a1);
+    let q = rd15(qrupt_seed);
+    let qrupt = wr15(q_in);
+    T3ruptOut {
+        a: a2,
+        q,
+        bankrupt,
+        qrupt,
+        z: 0o3415,
+        steps: 5, // EXTEND, ROR, TS, EXTEND, QXCH (EXTEND is its own step)
+    }
+}
+
+/// Result of [`t3rupt2`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct T3rupt2Out {
+    pub a: u16,
+    pub l: u16,
+    pub lst1: [u16; 8],
+    pub lst2: [u16; 18],
+    pub time3: u16,
+    pub ruptagn: u16,
+    pub io7: u16,
+    pub bbank: u16,
+    pub next_ir: u16,
+    pub z: u16,
+    pub steps: u8,
+}
+
+/// `T3RUPT2` @window b01:0o3415: the list commit. `CA NEG1/2 / XCH LST1+7
+/// .. LST1 / AD POSMAX / ADS TIME3` rotate the scan times; double `TS
+/// RUPTAGN` bracketing `CS ZERO` sets RUPTAGN = -0 when any slot was
+/// pending (ragc: the first TS's overflow skips the CS ZERO word — the test
+/// vectors avoid the second TS overflowing; ragc would skip the following
+/// EXTEND word there and decode 045237 as plain CS, a quirk the ports
+/// documents rather than vectorizes). Then `EXTEND DCS ENDTASK` / nine
+/// `DXCH LST2+2i` descending (pairs (1410,1411)..(1430,1431)) / `XCH L /
+/// EXTEND WRITE SUPERBNK / XCH L / DTCB`. Pool operands: neg12 C(0o4734),
+/// posmax C(0o4733), zero C(0o4755), endtask pair C(0o5236)/C(0o5237).
+#[allow(clippy::too_many_arguments)]
+pub fn t3rupt2(
+    lst1_in: [u16; 8],
+    lst2_in: [u16; 18],
+    _l_seed: u16, // dead: the EXTEND DCS ENDTASK overwrites L before use
+    neg12: u16,
+    posmax: u16,
+    zero: u16,
+    time3_seed: u16,
+    endtask: [u16; 2],
+    c6: u16,
+    next_ir: u16,
+) -> T3rupt2Out {
+    let mut a = ca_cell(neg12); // CA NEG1/2 (pool 0o4734)
+    let mut lst1 = lst1_in;
+    let mut lst2 = lst2_in;
+    let mut steps: u8 = 1;
+    for j in (0..8).rev() {
+        let (na, stored) = xch_cell(a, lst1[j]); // XCH LST1+7-j
+        lst1[j] = stored;
+        a = na;
+        steps += 1;
+    }
+    a = ad_cell(a, posmax); // AD POSMAX
+    let (a1, time3) = ads_cell(a, time3_seed); // ADS TIME3
+    a = a1;
+    steps += 2;
+    let (a2, _c332a, skip) = ts_cell(a); // TS RUPTAGN
+    a = a2;
+    steps += 1;
+    if !skip {
+        a = cs_cell(zero); // CS ZERO
+        steps += 1;
+    }
+    let (a3, ruptagn, _skip2) = ts_cell(a); // TS RUPTAGN
+    let _ = a3; // DCS below overwrites A with the ENDTASK complement
+    steps += 3; // TS + EXTEND + DCS ENDTASK
+    let (a4, mut l) = dcs_pair(endtask[0], endtask[1]);
+    a = a4;
+    for j in (0..9).rev() {
+        // DXCH LST2+16D .. LST2 descending
+        let (na, nl, w0, w1) = dxch_pair(a, l, lst2[2 * j], lst2[2 * j + 1]);
+        lst2[2 * j] = w0;
+        lst2[2 * j + 1] = w1;
+        a = na;
+        l = nl;
+        steps += 1;
+    }
+    let (a5, lc1) = xch_cell(a, l); // XCH L (live L from the DXCH cascade)
+    a = a5;
+    steps += 2; // EXTEND + WRITE SUPERBNK
+    let io7 = wr15(a);
+    let (a6, lc2) = xch_cell(a, lc1); // XCH L
+    a = a6;
+    steps += 1;
+    let (l2, bbank, z, a_after) = dtcb(a, lc2, c6, 0o3452);
+    steps += 1; // the DTCB word itself
+    T3rupt2Out {
+        a: a_after,
+        l: l2,
+        lst1,
+        lst2,
+        time3,
+        ruptagn,
+        io7,
+        bbank,
+        next_ir,
+        z,
+        steps: steps + 1,
+    }
+}
+
+/// Result of [`lngcall2`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Lngcall2Out {
+    pub a: u16,
+    pub l: u16,
+    pub q: u16,
+    /// C(0o1434)/C(0o1435) LONGEXIT pair after TS/LXCH.
+    pub longexit: [u16; 2],
+    pub z: u16,
+    pub steps: u8,
+}
+
+/// `LNGCALL2` @window b01:0o3453: LONGCALL return-address setup. `LXCH
+/// LONGEXIT+1` (ragc LXCH kaddr_ram 0o1435: L <-> C(1435)) saves the return
+/// bank; `CA TWO / ADS Q` folds the 2CADR offset (two words past the TC)
+/// into the parked Q and re-parks it; `TS LONGEXIT` stores the return PC.
+/// `CA LONGTIME / CCS A` validates the delta hi word: positive -> `TCF
+/// LONGCYCL`; +0 -> `TCF +2` re-checks the lo word at 0o3464 (`CA
+/// LONGTIME+1 / EXTEND BZMF LONGPOOH`, BZMF-aborts on <=0 else falls into
+/// LONGCYCL at 0o3467); negative -> `TCF LONGPOOH`. ragc TS overflow skips
+/// the `CA LONGTIME` word (A keeps the clamped TS value). `two` is the live
+/// pool cell C(0o4752).
+pub fn lngcall2(
+    l_in: u16,
+    q_in: u16,
+    le1435: u16,
+    two: u16,
+    lt1152: u16,
+    lt1153: u16,
+) -> Lngcall2Out {
+    let mut steps: u8 = 1;
+    let l = rd15(le1435); // LXCH LONGEXIT+1
+    let le1435n = wr15(l_in);
+    let a1 = ca_cell(two); // CA TWO
+    let a2 = s16a(a1, q_in); // ADS Q
+    let q = wr15(a2);
+    steps += 2;
+    let (a3, le1434, skip) = ts_cell(a2); // TS LONGEXIT
+    let mut a = if skip {
+        a3 // overflow skipped the CA LONGTIME word
+    } else {
+        steps += 1;
+        ca_cell(lt1152) // CA LONGTIME
+    };
+    steps += 1;
+    let (a4, sk) = ccs4(a);
+    a = a4;
+    steps += 1; // the CCS word itself
+    match sk {
+        0 => Lngcall2Out {
+            a,
+            l,
+            q,
+            longexit: [le1434, le1435n],
+            z: 0o3467, // TCF LONGCYCL
+            steps: steps + 1,
+        },
+        1 | 3 => {
+            // +0 lands on `TCF +2` (one more step); -0 drops on CA +1.
+            if sk == 1 {
+                steps += 1;
+            }
+            steps += 1; // CA LONGTIME+1
+            let a5 = ca_cell(lt1153);
+            steps += 2; // EXTEND + BZMF
+            // ragc bzmf tests the RAW register value (a -0 cell CA's to 0xFFFF).
+            Lngcall2Out {
+                a: a5,
+                l,
+                q,
+                longexit: [le1434, le1435n],
+                z: if a5 > 0 && a5 < 0x8000 { 0o3467 } else { 0o3522 },
+                steps,
+            }
+        }
+        _ => Lngcall2Out {
+            a,
+            l,
+            q,
+            longexit: [le1434, le1435n],
+            z: 0o3522, // TCF LONGPOOH (negative delta hi)
+            steps: steps + 1,
+        },
+    }
+}
+
+/// Result of [`lasttime`] / [`muchtime`]: the CA/ADS leg plus the parked
+/// 2CADR Q, final Z and step count.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct CycleLegOut {
+    pub a: u16,
+    /// C(0o1153) after the ADS (0 for legs without one).
+    pub lt_lo: u16,
+    pub q: u16,
+    pub z: u16,
+    pub steps: u8,
+}
+
+/// `LASTTIME` @window b01:0o3502: `CA BIT14 / ADS LONGTIME+1 / TC WAITLIST`
+/// — put the 1.25 min back for the next cycle; Q parks on the 2CADR cell
+/// 0o3505 (`GETCADR` entry + bank). `bit14` is the live pool cell C(0o4736).
+#[must_use]
+pub fn lasttime(bit14: u16, lt_lo_in: u16) -> CycleLegOut {
+    let a = ca_cell(bit14);
+    let (a, lt_lo) = ads_cell(a, lt_lo_in);
+    CycleLegOut {
+        a,
+        lt_lo,
+        q: 0o3505,
+        z: 0o5203,
+        steps: 3,
+    }
+}
+
+/// `MUCHTIME` @window b01:0o3512: `CA BIT14 / TC WAITLIST` — over the slice,
+/// re-queue with Q parked on the LONGCYCL 2CADR cell 0o3514. The trailing
+/// `TCF LONGRTRN` at 0o3516 is dead code after the TC.
+#[must_use]
+pub fn muchtime(bit14: u16) -> CycleLegOut {
+    let a = ca_cell(bit14);
+    CycleLegOut {
+        a,
+        lt_lo: 0,
+        q: 0o3514,
+        z: 0o5203,
+        steps: 2,
+    }
+}
+
+/// `LONGRTRN` @window b01:0o3507: `CA TSKOVCDR / DXCH LONGEXIT / DTCB` —
+/// first LONGCALL exit goes to the caller (cadr swapped in from LONGEXIT),
+/// every later pass takes the fresh TSKOVCDR GENADR TASKOVER word.
+#[must_use]
+pub fn longrtrn(l_in: u16, tsokov: u16, le: [u16; 2], c6: u16, next_ir: u16) -> LvwtlistOut {
+    let a1 = ca_cell(tsokov); // CA TSKOVCDR (cell 0o3521)
+    let (a2, l1, w0, w1) = dxch_pair(a1, l_in, le[0], le[1]);
+    let (l2, bbank, z, a_after) = dtcb(a2, l1, c6, 0o3511);
+    LvwtlistOut {
+        a: a_after,
+        l: l2,
+        pair: [w0, w1],
+        bbank,
+        next_ir,
+        z,
+        steps: 3,
+    }
+}

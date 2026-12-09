@@ -365,4 +365,26 @@ pub mod addr {
     // MONSAVE1 (0o1020) const exists from the earlier batch.
     pub const ZERO_POOL: usize = 0o0755;
     pub const WAIT2: u16 = 0o3232;
+    // branch sw-10-executive3 third wave (WAITLIST.agc list machine).
+    pub const WTLST4: u16 = 0o3261; // window bank 01
+    pub const WTLST5: u16 = 0o3311; // window bank 01
+    pub const WTABORT: u16 = 0o3364; // window bank 01
+    pub const FILLED: u16 = 0o3372; // window bank 01
+    pub const WTLST2: u16 = 0o3375; // window bank 01
+    pub const T3RUPT: u16 = 0o3410; // window bank 01
+    pub const T3RUPT2: u16 = 0o3415; // window bank 01
+    pub const LNGCALL2: u16 = 0o3453; // window bank 01
+    pub const LONGCYCL: u16 = 0o3467; // window bank 01 (entry = EXTEND word)
+    pub const LASTTIME: u16 = 0o3502; // window bank 01
+    pub const LONGRTRN: u16 = 0o3507; // window bank 01
+    pub const MUCHTIME: u16 = 0o3512; // window bank 01
+    pub const LVWTLIST: u16 = 0o5215; // fixed bank 2
+    pub const WAITTEMP: usize = 0o64;
+    pub const WAITBANK: usize = 0o62; // == WAITEXIT+1 (DXCH hi half)
+    pub const TIME3: usize = 0o26;
+    pub const LST1: usize = 0o1400;
+    pub const LST2: usize = 0o1410;
+    pub const LONGTIME: usize = 0o1152;
+    pub const LONGEXIT: usize = 0o1434;
+    pub const ENDTASK_CELL: usize = 0o5236;
 }

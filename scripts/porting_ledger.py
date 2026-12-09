@@ -775,6 +775,16 @@ PORTED = {
     "CALCPERR": "P-AXIS_RCS_AUTOPILOT.agc",
     "NBD2": "IMU_COMPENSATION_PACKAGE.agc",
     "DRFTSUB2": "IMU_COMPENSATION_PACKAGE.agc",
+    # sw-41 real-logic batch 12 (sweep43): KALCMANU b22 + IMU_PERF b37 +
+    # P20-P25 b25/b33 + Q,R-AXES b17 + AOSTASK b20 landing-pin roots.
+    "TIMECHK": "KALCMANU_STEERING.agc",
+    "SLEEPIE": "IMU_PERFORMANCE_TESTS_4.agc",
+    "REPOSRPT": "P20-P25.agc",
+    "NOMORE": "P20-P25.agc",
+    "LRSCK": "P20-P25.agc",
+    "R297": "SERVICER.agc",
+    "-XTRANS": "Q,R-AXES_RCS_AUTOPILOT.agc",
+    "NOTMUCH": "AOSTASK_AND_AOSJOB.agc",
     "LATVPOS": "LANDING_ANALOG_DISPLAYS.agc",
     "DBONE": "AOSTASK_AND_AOSJOB.agc",
     "CHANG2": "EXECUTIVE.agc",
@@ -826,6 +836,7 @@ PORTED = {
 # (digit-prefixed label, or several labels sharing one #[test]).
 FN_OVERRIDES = {
     "1/PIPA": "onepipa",
+    "-XTRANS": "negxtrans",
     "360-CDU": "c360cdu",
     "ROUNDSUB": "rounds",
     "1STOR2ND": "stor2nd",
@@ -938,6 +949,15 @@ LABEL_TEST = {
     "CALCPERR": "calcperr_diff",
     "NBD2": "nbd2_diff",
     "DRFTSUB2": "drftsub2_diff",
+    # sw-41 real-logic batch 12: one #[test] per root, `<fn>_diff` naming.
+    "TIMECHK": "timechk_diff",
+    "SLEEPIE": "sleepie_diff",
+    "REPOSRPT": "reposrpt_diff",
+    "NOMORE": "nomore_diff",
+    "LRSCK": "lrsck_diff",
+    "R297": "r297_diff",
+    "-XTRANS": "negxtrans_diff",
+    "NOTMUCH": "notmuch_diff",
     # sw-39 real-logic batch 8: one #[test] per root, `<fn>_diff` naming.
     "ZONE2,3": "zone23_diff",
     "Z123COMP": "z123comp_diff",
@@ -1304,6 +1324,10 @@ SWEEP36_LABELS = {
 SWEEP42_LABELS = {
     "360-CDU", "ROTORQUE", "SMALLTJU", "CALCPERR", "NBD2", "DRFTSUB2",
 }
+SWEEP43_LABELS = {
+    "TIMECHK", "SLEEPIE", "REPOSRPT", "NOMORE", "LRSCK", "R297", "-XTRANS",
+    "NOTMUCH",
+}
 SWEEP41_LABELS = {
     "COARSERR", "LATVPOS", "DBONE", "CHANG2", "1/PIPA", "CDUTRIGS", "AUG2",
 }
@@ -1354,6 +1378,9 @@ SHARED_VERBATIM = {
     "PURRS4", "SKIPADD", "WITCHONE", "XCHTOEND", "XCHNYLOC",
     # singles batch: whole module byte-identical apart from the COUNT header
     "SPCOS", "SPSIN", "SPT", "POLLEY", "ARG90",
+    # sw-41 batch 12 (sweep43 c055 diff): KALCMANU TIMECHK verbatim; the
+    # other seven batch-12 roots are Comanche-absent (SLEEPIE DIFFERS).
+    "TIMECHK",
     # display second wave: all 22 sections verbatim (c055_diff_display.py)
     "ENDOUT", "OKTOENT", "TERMATE", "PROCEED", "TIMECHEK", "MARKRET",
     "MARKOVER", "NORMRET", "MARSLEEP", "ISITPRIO", "REST", "ISITN00",
@@ -1673,6 +1700,8 @@ def main():
             diff = "sweep41_differential.rs"
         if label in SWEEP42_LABELS:
             diff = "sweep42_differential.rs"
+        if label in SWEEP43_LABELS:
+            diff = "sweep43_differential.rs"
         if label in SWEEP35_LABELS:
             diff = "sweep35_differential.rs"
         if label in SWEEP25_LABELS:

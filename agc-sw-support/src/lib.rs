@@ -5505,3 +5505,293 @@ pub fn normliz2(eighteen_word: u16) -> u16 {
 pub fn lron(a_in: u16) -> u16 {
     a_in
 }
+
+// ===========================================================================
+// sw-15 sweep-4 batch: twelve smallest self-contained roots — INTERPRETER
+// arithmetic leaves (UPPOS, UPNEG, TSTORE, VSTORE, MPACVBUF) and
+// PINBALL display leaves (GETINREL, SETAUG, GETCOMP, RIGHT5, LEFT5,
+// RRSPTODP). Pure ports; the machine side lives in
+// luminary099-rs/tests/sweep15_differential.rs.
+// ===========================================================================
+
+/// ragc edit-register CYL (cell 0o22) write port: rotate LEFT one bit
+/// (mem/edit.rs `SG_CYL`); the CYR mirror is [`cyr_write`].
+#[inline]
+fn cyl_rot_l(v: u16) -> u16 {
+    let newval = v & 0x7FFF;
+    ((newval << 1) & 0x7FFF) | (newval >> 14)
+}
+
+/// Shared tail of [`uppos`]/[`upneg`]: `TS A / TCF +2 / INCR L / XCH L /
+/// TC Q` from the state after the AD pair. Ragc TS clamp arms skip the TCF,
+/// so the INCR arm is live exactly when `ts_ovf(a)` fires; the TCF (and the
+/// executed INCR) then land Z on own+2, i.e. entry+6. Q parks at entry+8
+/// (`tc`), Z ends at 2.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct UpOut {
+    /// Final A register image.
+    pub a: u16,
+    /// Final L cell image.
+    pub l: u16,
+    /// True when the TS-A clamp fired (INCR arm taken).
+    pub clamp: bool,
+}
+
+/// ragc `arith.rs::incr` cell arm verbatim on the raw cell image.
+fn ragc_incr(v: u16) -> u16 {
+    match v {
+        0o37777 => 0,
+        0o77777 => 1,
+        _ => (v + 1) & 0o77777,
+    }
+}
+
+fn up_tail(a2: u16, lcell: u16, l_final_after: bool) -> UpOut {
+    // `TS A` (word 54000) arms the ragc clamp+skip, but its final
+    // self-store `write_s16(REG_A, a)` lands AFTER the clamp write and
+    // restores the pre-clamp A (probe: A stays at the AD-pair sum) — only
+    // the skip is observable. `l_final_after` marks UPNEG's extra `COM`
+    // handled by the caller; here the tail ends at the closing XCH L.
+    let skip = ts_ovf(a2).is_some();
+    let l_mid = if skip { ragc_incr(lcell) } else { lcell };
+    let _ = l_final_after;
+    UpOut {
+        a: rd15(l_mid), // closing XCH L: A := se(cell)
+        l: wr15(a2),    // ... and the cell takes wr15(A)
+        clamp: skip,
+    }
+}
+
+/// `UPPOS` @b3:0o3554 (INTERPRETER, FBANK-3 window): round the double in
+/// A:L back toward 15 bits by adding HALF twice. Literal sequence
+/// `XCH L / AD HALF / AD HALF / TS A / TCF +2 / INCR L / XCH L / TC Q`.
+/// ragc `xch` on a register cell reads se(cell) into A raw, stores
+/// `wr15(A)` into the cell; HALF (pool 0o4736) reads through the window
+/// (0o20000 = +bit13). The `TCF +2` is ragc-absolute on data12 and lands
+/// directly on the `XCH L` cell, so the INCR runs ONLY on the TS-clamp
+/// skip arm (probe-verified). 7 executed words per arm; `TC Q` parks Q
+/// at 0o3564.
+#[must_use]
+pub fn uppos(a_in: u16, l_seed: u16, half: u16) -> UpOut {
+    let a1 = rd15(l_seed); // XCH L: A := se(L cell)
+    let lcell = wr15(a_in); // opening XCH L store into the cell
+    let a2 = ad_cell(ad_cell(a1, half), half);
+    up_tail(a2, lcell, false)
+}
+
+/// `UPNEG` @b3:0o3564: negative-side mirror, `AD NEGMAX / AD NEGONE`
+/// (pool 0o4735 = 0o40000, cell 0o7752 = -1 after the window read).
+/// Layout `XCH L / AD / AD / TS A / TCF +2 / INCR L / XCH L / COM / TC Q`:
+/// the `TCF +2` lands on the `XCH L` cell (own+2 = 0o3572), so BOTH arms
+/// run `XCH L` then the `COM` (word 0o40000 = `CS A`: A := ~raw & 0xFFFF).
+/// COM mutates A only; the L cell keeps the pre-COM `wr15` image.
+#[must_use]
+pub fn upneg(a_in: u16, l_seed: u16, negmax: u16, negone: u16) -> UpOut {
+    let a1 = rd15(l_seed); // XCH L
+    let lcell = wr15(a_in);
+    let a2 = ad_cell(ad_cell(a1, negmax), negone);
+    let skip = ts_ovf(a2).is_some();
+    let l_mid = if skip { ragc_incr(lcell) } else { lcell };
+    let a_xch = rd15(l_mid); // XCH L: A := se(cell), cell := wr15(a2)
+    UpOut {
+        a: !a_xch & 0xFFFF, // COM
+        l: wr15(a2),
+        clamp: skip,
+    }
+}
+
+/// `TSTORE` @b3:0o2457: `CA MPAC+2 / INDEX ADDRWD / TS 2 / TC Q`. ragc
+/// folds the INDEX into inst_data *before* decode (`s15_add`), and `ts`
+/// stores through `get_kaddr_ram` = 11-bit mask, so the target is
+/// `(2 + ADDRWD) & 0o1777` (harness asserts the cell live). Returns
+/// (final A, stored word). TS clamp arms stay unreachable for the vector
+/// set (MPAC+2 words are plain 15-bit cells).
+#[must_use]
+pub fn tstore(mpac2: u16, addrwd: u16) -> (u16, u16) {
+    let a = ca_cell(mpac2);
+    let _tgt = s15_idx(2, addrwd) & 0o1777; // asserted by the harness
+    let (_a2, stored, _skip) = ts_cell(a);
+    (a, stored)
+}
+
+/// `VSTORE` @b3:0o2446: `EXTEND DCA MPAC+3 / INDEX ADDRWD / DXCH 2 /
+/// EXTEND DCA MPAC+5 / INDEX ADDRWD / DXCH 4 / TC Q`. DXCH operands land
+/// as pairs (3+ADDRWD-1, 3+ADDRWD) and (5+ADDRWD-1, 5+ADDRWD), each
+/// masked 11 bits; L-swap first, then A-swap, all through the
+/// rd15/wr15 ports (mirrors `lodsampt`).
+#[must_use]
+pub fn vstore(mpac3: u16, mpac4: u16, mpac5: u16, mpac6: u16, addrwd: u16, t0: u16, t1: u16, t2: u16, t3: u16) -> (u16, u16, u16, u16, u16, u16) {
+    let _ = addrwd; // targets asserted by the harness
+    // DCA MPAC+3 (k = 0o157): L := se(0o160), A := se(0o157).
+    let a1 = rd15(mpac3);
+    let l1 = rd15(mpac4);
+    // DXCH pair (t0, t1): L<->t1 then A<->t0.
+    let t1n = wr15(l1);
+    let l2 = rd15(t1);
+    let t0n = wr15(a1);
+    let a2 = rd15(t0);
+    // DCA MPAC+5 (k = 0o161): L := se(0o162), A := se(0o161).
+    let a3 = rd15(mpac5);
+    let l3 = rd15(mpac6);
+    // DXCH pair (t2, t3).
+    let t3n = wr15(l3);
+    let l4 = rd15(t3);
+    let t2n = wr15(a3);
+    let a4 = rd15(t2);
+    // REG_L lands through write_s16's oc mask (REG_L is not in the A|Q
+    // raw arm), so the cell-visible L is `wr15` of the register image.
+    (a4, wr15(l4), t0n, t1n, t2n, t3n)
+}
+
+/// `MPACVBUF` @b3:0o3535 (INTERPRETER): copy MPAC into VBUF. Three
+/// `EXTEND / DCA / DXCH` legs: DCA operand k lands on pair (k-1, k),
+/// DXCH operand VBUF+2i+1 lands on pair (VBUF+2i, VBUF+2i+1) with the
+/// L-swap first, then the A-swap, all through the ragc read_s16/
+/// write_s16 ports (mirrors [`lodsampt`]). 10 words.
+#[must_use]
+pub fn mpacvbuf(mpac: [u16; 6], vbuf: [u16; 6]) -> ([u16; 6], [u16; 6], u16, u16) {
+    let mut v = vbuf;
+    let mut a = 0u16;
+    let mut l = 0u16;
+    for i in 0..3 {
+        // DCA pair (mpac[2i], mpac[2i+1]): L := se(lower); A := se(upper).
+        l = rd15(mpac[2 * i + 1]);
+        a = rd15(mpac[2 * i]);
+        // DXCH pair: L <-> v[2i+1], then A <-> v[2i] (store = wr15 of the
+        // register image — a -0 register image stores as -1).
+        let vhi = v[2 * i + 1];
+        v[2 * i + 1] = wr15(l);
+        l = rd15(vhi);
+        let vlo = v[2 * i];
+        v[2 * i] = wr15(a);
+        a = rd15(vlo);
+    }
+    (mpac, v, a, l)
+}
+
+/// `GETINREL` @b40:0o2324 (PINBALL): `INDEX DSPCOUNT / CAF INRELTAB /
+/// TS INREL / TC Q`. The INDEX folds into the CAF word before decode;
+/// ragc has no F flag so the CAF executes as a plain CA of the folded
+/// operand. Returns (A = CA result, INREL cell after the TS).
+#[must_use]
+pub fn getinrel(dspcount: u16, caf_operand: u16, inrel_seed: u16) -> (u16, u16) {
+    let _ = dspcount; // folding asserted harness-side (live folded read)
+    let a = ca_cell(caf_operand);
+    let (a2, stored, _skip) = ts_cell(a);
+    let _ = inrel_seed;
+    (a2, stored)
+}
+
+/// `SETAUG` @b40:0o2701 (PINBALL): `EXTEND / INDEX MPAC+2 / DCA DEGTAB /
+/// DXCH SFTEMP1 / TC Q` — load the double AUGMENTER constant selected by
+/// C(MPAC+2) into SFTEMP1/2. Harness feeds the live folded DEGTAB pair;
+/// the DXCH pair is (0o123, 0o124): L <-> 0o124, A <-> 0o123.
+#[must_use]
+pub fn setaug(deg: (u16, u16), sftemp: (u16, u16)) -> (u16, u16, u16, u16) {
+    // DCA pair (deg.0, deg.1): L := se(hi); A := se(lo).
+    let l1 = rd15(deg.1);
+    let a1 = rd15(deg.0);
+    // DXCH (0o123, 0o124).
+    let s1n = wr15(l1);
+    let l2 = rd15(sftemp.1);
+    let s0n = wr15(a1);
+    let a2 = rd15(sftemp.0);
+    (a2, l2, s0n, s1n)
+}
+
+/// `2ROUND` @b40:0o3217 (PINBALL, FBANK-40 window): double-round MPAC.
+/// `XCH MPAC+1 / DOUBLE / TS MPAC+1 / TC Q / AD MPAC / TS MPAC / TC Q /
+/// TS MPAC+6 / TC Q(2RNDEND)`. Each TS clamp skips only the immediately
+/// following word, so the arms chain: TS1 no-clamp returns after 4 words;
+/// TS1 clamp runs the AD/TS2 leg; TS2 clamp adds the TS MPAC+6 leg.
+/// DOUBLE is `AD A` (word 0o60000, operand = raw A). The TS clamp
+/// mutates A (ragc `ts`), which feeds AD and the later stores. The
+/// third TS never clamps in the vector set (clamp would skip into
+/// TESTOFUF past 2RNDEND). Returns (A, cell0o155, cell0o154, cell0o162,
+/// steps).
+#[must_use]
+pub fn twround(a_in: u16, c155: u16, mpac: u16, c162: u16) -> (u16, u16, u16, u16, u32) {
+    // XCH MPAC+1: A := se(cell); cell := wr15(A_old) (TS re-stores next).
+    let _ = wr15(a_in);
+    let a1 = rd15(c155);
+    // DOUBLE = AD A (word 0o60000, operand = raw A).
+    let a2 = s16a(a1, a1);
+    // TS MPAC+1: store = wr15(a2) (oc-masked), clamp mutates A.
+    let (a3, c155n, skip1) = ts_cell(a2);
+    if !skip1 {
+        return (a3, c155n, mpac, c162, 4);
+    }
+    // AD MPAC (cell 0o154) then TS MPAC.
+    let a4 = ad_cell(a3, mpac);
+    let (a5, c154n, skip2) = ts_cell(a4);
+    if !skip2 {
+        return (a5, c155n, c154n, c162, 6);
+    }
+    // TS MPAC+6 (a5 is already clamped in-band -> no third skip) then TC Q.
+    let (a6, c162n, _skip3) = ts_cell(a5);
+    (a6, c155n, c154n, c162n, 8)
+}
+
+/// `RIGHT5` @b2:0o4322 (fixed): rotate A right 5 through the CYR edit
+/// cell. ragc edit ports: every write to cell 0o20 rotates right one bit;
+/// `CS CYR` reads the pre-rotation cell then `check_editing` rotates once
+/// more; `XCH CYR` (no check_editing) leaves the store rotated once.
+/// Returns (A, CYR cell).
+#[must_use]
+pub fn right5(a_in: u16, _cyr_seed: u16) -> (u16, u16, u32) {
+    // TS CYR: `write_s16(SG_CYR, a)` = edit rotr of `wr15(a)`; an armed
+    // TS clamp sets A := 1 / 0xFFFE and skips the FIRST CS (7 steps
+    // normally, 6 on the clamp arm — probe-verified).
+    let clamp = ts_ovf(a_in);
+    let skip = clamp.is_some();
+    let mut a = clamp.unwrap_or(a_in);
+    let mut cyr = cyr_write(wr15(a_in));
+    let first = usize::from(skip);
+    for _ in first..4 {
+        a = !rd15(cyr) & 0xFFFF; // CS CYR: A := ~se(cell)
+        cyr = cyr_write(cyr); // check_editing re-writes the cell
+    }
+    // XCH CYR: A := se(cyr); CYR := rotr(wr15-of-oc(A_old)).
+    let a_new = rd15(cyr);
+    let cyr_new = cyr_write(wr15(a));
+    (a_new, cyr_new, if skip { 6 } else { 7 })
+}
+
+/// `LEFT5` @b2:0o4331 (fixed): the CYL mirror — writes to cell 0o22
+/// rotate LEFT one bit (mem/edit.rs `SG_CYL`). Returns (A, CYL cell).
+#[must_use]
+pub fn left5(a_in: u16, _cyl_seed: u16) -> (u16, u16, u32) {
+    // TS CYL: mirror of [`right5`] through the CYL rotate-left edit port
+    // (edit.rs: rotl over 15 bits), same clamp-skip arm.
+    let clamp = ts_ovf(a_in);
+    let skip = clamp.is_some();
+    let mut a = clamp.unwrap_or(a_in);
+    let mut cyl = cyl_rot_l(wr15(a_in));
+    let first = usize::from(skip);
+    for _ in first..4 {
+        a = !rd15(cyl) & 0xFFFF; // CS CYL
+        cyl = cyl_rot_l(cyl); // check_editing
+    }
+    let a_new = rd15(cyl);
+    let cyl_new = cyl_rot_l(wr15(a));
+    (a_new, cyl_new, if skip { 6 } else { 7 })
+}
+
+/// `RRSPTODP` @b40:0o2671 (PINBALL): convert the SP magnitude in MPAC to
+/// DP. `CAF POSMAX / MASK MPAC / TS MPAC+1 / CA MPAC / DOUBLE / MASK BIT1
+/// / TS MPAC / TC Q`. POSMAX = pool 0o4733 (ROM 0o37777), BIT1 = pool
+/// 0o4753 (ROM 0o1). DOUBLE = `AD A` = word 0o60000 (cell 0 is the A
+/// register: A := A + se(A)). ragc erasable writes alias mod 0o2000, so
+/// `TS MPAC+1` (cell 0o355) lands on 0o155. Returns (A, MPAC, MPAC+1
+/// alias cell).
+#[must_use]
+pub fn rrsptodp(posmax: u16, mpac: u16, bit1: u16) -> (u16, u16, u16) {
+    let a1 = mask15(ca_cell(posmax), mpac);
+    let (_a2, mpac1, _skip) = ts_cell(a1); // TS MPAC+1 (alias 0o155)
+    let a3 = ca_cell(mpac);
+    let a4 = s16a(a3, rd15(mpac)); // DOUBLE = AD A
+    let a5 = mask15(a4, bit1); // MASK BIT1 (ROM 1): keep bit 0
+    let (a6, mpacn, _skip2) = ts_cell(a5);
+    let _ = a6;
+    (a5, mpacn, mpac1)
+}

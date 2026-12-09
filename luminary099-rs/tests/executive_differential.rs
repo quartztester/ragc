@@ -357,3 +357,255 @@ fn waitlist_port_matches_rom() {
         assert_eq!(c.read(REG_Z), p.z, "{}: Z (TCF WAIT2)", tag);
     }
 }
+
+// ===========================================================================
+// branch sw-8-executive2 second wave (TWIDDLE/SUPDXCHZ/SVCT3X/ENDOFJOB/
+// ENDFIND fixed-bank-2; GETCADR/LONGPOOH/WAITPOOH/SETLOC bank-01 window).
+// ragc decode facts mirrored (disasm.rs): op0 words 000001/005716 decode
+// as plain TC (park Q := pc+1, REG_LR ≡ REG_Q); op1 TCF moves PC with NO
+// Q park; REG_Z ≡ REG_PC (reg cell 0o5, read masks 0o7777).
+// ===========================================================================
+
+const TWIDDLE_ROPE: [u16; 8] = [
+    0o000004, 0o54001, 0o34733, 0o26002, 0o30006, 0o000006, 0o004007, 0o56001,
+];
+const SUPDXCHZ_ROPE: [u16; 5] = [0o56001, 0o000006, 0o001007, 0o54006, 0o000001];
+const ENDOFJOB_ROPE: [u16; 3] = [0o35163, 0o54004, 0o13104];
+const ENDFIND_ROPE: [u16; 3] = [0o30061, 0o54004, 0o16744];
+const SVCT3X_ROPE: [u16; 3] = [0o05221, 0o000764, 0o05240];
+const GETCADR_ROPE: [u16; 2] = [0o53435, 0o52006];
+const LONGPOOH_ROPE: [u16; 2] = [0o53435, 0o13525];
+const WAITPOOH_ROPE: [u16; 2] = [0o52062, 0o05716];
+const SETLOC_ROPE: [u16; 11] = [
+    0o52066, 0o50064, 0o52165, 0o50067, 0o40167, 0o60063, 0o000006, 0o65160, 0o30064, 0o54067,
+    0o15160,
+];
+
+fn win1(cpu: &mut AgcCpu<'static>) {
+    cpu.write(0o4, 1 << 10);
+}
+
+#[test]
+fn twiddle_port_matches_rom() {
+    for (a_in, q_in, l_seed) in [
+        (0o001234u16, 0o000070u16, 0o000000u16),
+        (0o077777, 0o077777, 0o012345),
+    ] {
+        let mut c = cpu();
+        pin_rom(&mut c, TWIDDLE, &TWIDDLE_ROPE);
+        c.write(REG_A, a_in);
+        c.write(REG_Q, q_in);
+        c.write(REG_L, l_seed);
+        let posmax = c.read(0o4733);
+        let c6 = c.read(BBANK);
+        let p = twiddle(a_in, q_in, posmax, c6, 0);
+        let mut c = run_n(c, TWIDDLE, p.steps);
+        let tag = format!("twiddle a {} q {}", o(a_in as usize), o(q_in as usize));
+        assert_eq!(c.read(REG_L), p.l, "{}: L", tag);
+        assert_eq!(c.read(REG_Q), p.q, "{}: Q (ADS store)", tag);
+        assert_eq!(c.read(REG_A), p.a, "{}: A", tag);
+        assert_eq!(c.read(REG_Z), p.z, "{}: Z=PC (falls into WAITLIST)", tag);
+    }
+}
+
+#[test]
+fn supdxchz_port_matches_rom() {
+    for (a_in, l_seed) in [(0o001234u16, 0o000000u16), (0o077777, 0o000100)] {
+        let mut c = cpu();
+        pin_rom(&mut c, SUPDXCHZ, &SUPDXCHZ_ROPE);
+        c.write_io(0o7, 0);
+        c.write(REG_A, a_in);
+        c.write(REG_L, l_seed);
+        c.write(BBANK, 0o000040);
+        let p = supdxchz(a_in, l_seed);
+        let mut c = run_n(c, SUPDXCHZ, p.steps);
+        let tag = format!("supdxchz a {} l {}", o(a_in as usize), o(l_seed as usize));
+        assert_eq!(c.read(REG_L), p.l, "{}: L", tag);
+        assert_eq!(c.read(REG_A), p.a, "{}: A", tag);
+        assert_eq!(c.read(BBANK), p.bbank, "{}: BBANK port", tag);
+        assert_eq!(c.read_io(0o7), p.io7, "{}: SUPERBNK write", tag);
+        // op0 TC (word 000001) jumps to CELL 1 and parks Q := 0o5172.
+        assert_eq!(c.read(REG_Z), p.z, "{}: Z=PC := 1", tag);
+        assert_eq!(c.read(REG_Q), 0o5172, "{}: Q park", tag);
+        assert_eq!(c.ir, p.l, "{}: next fetch = C(1) = fresh L", tag);
+    }
+}
+
+#[test]
+fn endofjob_endfind_ports_match_rom() {
+    for a_seed in [0o000000u16, 0o077777] {
+        let mut c = cpu();
+        pin_rom(&mut c, ENDOFJOB, &ENDOFJOB_ROPE);
+        c.write(0o5163, 0o002602); // EXECBANK: FINDJOB2 window address
+        c.write(REG_A, a_seed);
+        let p = endofjob(c.read(0o5163));
+        let mut c = run_n(c, ENDOFJOB, p.steps);
+        assert_eq!(c.read(REG_A), p.a, "endofjob a");
+        assert_eq!(c.read(0o4), p.fbank, "endofjob FBANK raw");
+        assert_eq!(c.read(REG_Z), p.z, "endofjob Z (ENDJOB1)");
+
+        let mut c = cpu();
+        pin_rom(&mut c, ENDFIND, &ENDFIND_ROPE);
+        c.write(REG_A, a_seed);
+        let p = endfind(c.read(0o61));
+        let mut c = run_n(c, ENDFIND, p.steps);
+        assert_eq!(c.read(REG_A), p.a, "endfind a");
+        assert_eq!(c.read(0o4), p.fbank, "endfind FBANK raw");
+        assert_eq!(c.read(REG_Z), p.z, "endfind Z (TCF Q+2 literal)");
+    }
+}
+
+#[test]
+fn svct3x_port_matches_rom() {
+    for de_seed in [0o000000u16, 0o77777u16] {
+        let dt = 0o000764u16;
+        let mut c = cpu();
+        pin_rom(&mut c, SVCT3X, &SVCT3X_ROPE);
+        pin_rom(&mut c, FIXDELAY, &FIXDELAY_ROPE);
+        pin_rom(&mut c, VARDELAY, &VARDELAY_ROPE);
+        pin_rom(&mut c, DLY2, &DLY2_ROPE);
+        c.write(REG_Q, 0o77777); // overwritten by the TC park (0o5257)
+        c.write(BBANK, 0o000040);
+        c.write(DELAYEX_CELL, de_seed); // zero vs all-ones DELAYEX leg
+        let dt_cell = c.read(0o5257);
+        assert_eq!(dt_cell, dt, "svct3x embedded DEC 500 word");
+        let c6 = c.read(BBANK);
+        let de = c.read(DELAYEX_CELL);
+        let waitbb = c.read(0o5220);
+        let p = svct3x(dt_cell, c6, 0, de, waitbb);
+        let mut c = run_n(c, SVCT3X, p.steps);
+        assert_eq!(c.read(REG_Q), p.fix.vd.q, "svct3x Q");
+        assert_eq!(c.read(WAITADR), p.fix.vd.waitadr, "svct3x WAITADR");
+        assert_eq!(c.read(REG_L), p.fix.vd.l, "svct3x L");
+        assert_eq!(c.read(WAITEXIT), p.fix.vd.waitexit, "svct3x WAITEXIT");
+        assert_eq!(c.read(REG_A), p.dly.a, "svct3x A (XCH BBANK)");
+        assert_eq!(c.read(BBANK), p.dly.bbank, "svct3x BBANK (DLY2)");
+        assert_eq!(c.read(REG_Z), p.dly.z, "svct3x Z boundary");
+    }
+}
+
+#[test]
+fn getcadr_port_matches_rom() {
+    // Pair cells 0o1434/0o1435 are EBANK-window erasable ((idx>>8)==3 ->
+    // bank C(6)&7). Seed BBANK FIRST, then the FBANK window (the BB write
+    // zeroes fbank). LONGCADR cell seeds hold target cell addresses whose
+    // low bits keep the DTCB's BB re-store from moving the banks (0o2001 ->
+    // ebank 1 / fbank 1, matching the seed).
+    for (a_in, cadr_seed) in [(0o001500u16, 0o000150u16), (0o000000, 0o000260)] {
+        let mut c = cpu();
+        c.write(BBANK, 0o000041); // ebank := 1 (cell 0o1434 -> bank 1 @0o34)
+        win1(&mut c); // fbank := 1, ebank untouched
+        pin_rom(&mut c, GETCADR, &GETCADR_ROPE);
+        c.write(0o150, 0o55006); // IR word at the DTCB target cell
+        c.write(0o260, 0o55006);
+        c.write(0o1434, cadr_seed);
+        c.write(0o1435, 0o002001);
+        c.write(REG_A, a_in);
+        c.write(REG_L, 0o000123);
+        let c6 = c.read(BBANK);
+        let cadr = c.read(0o1434);
+        let p = getcadr(a_in, c.read(REG_L), c.read(0o1434), c.read(0o1435), c6, c.read(cadr as usize));
+        let mut c = run_n(c, GETCADR, p.steps);
+        let tag = format!("getcadr a {} cadr {}", o(a_in as usize), o(cadr_seed as usize));
+        assert_eq!(c.read(REG_L), p.l, "{}: L (from BB)", tag);
+        assert_eq!(c.read(REG_A), p.a, "{}: A = PC alias read", tag);
+        assert_eq!(c.read(0o1434), p.cadr, "{}: LONGCADR", tag);
+        assert_eq!(c.read(0o1435), p.cadr_1, "{}: LONGCADR+1", tag);
+        assert_eq!(c.read(BBANK), p.bbank, "{}: BBANK (DTCB store)", tag);
+        // PC/Z was smashed with the DXCH'd A value: Z := old LONGCADR word.
+        assert_eq!(c.read(REG_Z), p.z, "{}: PC smashed by DTCB", tag);
+        assert_eq!(c.ir, p.next_ir, "{}: IR re-armed from C(new PC)", tag);
+    }
+}
+
+#[test]
+fn longpooh_waitpooh_ports_match_rom() {
+    for (a_in, l_in) in [(0o001500u16, 0o000123u16), (0o000600, 0o077777)] {
+        let mut c = cpu();
+        win1(&mut c);
+        pin_rom(&mut c, LONGPOOH, &LONGPOOH_ROPE);
+        c.write(0o1434, 0o000450);
+        c.write(0o1435, 0o000660);
+        c.write(REG_A, a_in);
+        c.write(REG_L, l_in);
+        c.write(REG_Q, 0o007000);
+        let p = longpooh(a_in, l_in, c.read(0o1434), c.read(0o1435));
+        let mut c = run_n(c, LONGPOOH, 2);
+        assert_eq!(c.read(REG_A), p.0, "longpooh a");
+        assert_eq!(c.read(REG_L), p.1, "longpooh l");
+        assert_eq!(c.read(0o1434), p.2, "longpooh LONGEXIT");
+        assert_eq!(c.read(0o1435), p.3, "longpooh LONGEXIT+1");
+        assert_eq!(c.read(REG_Z), p.4, "longpooh Z");
+        // op1 TCF parks NO Q (unlike the op0 TC below).
+        assert_eq!(c.read(REG_Q), 0o007000, "longpooh Q untouched");
+
+        let mut c = cpu();
+        win1(&mut c);
+        pin_rom(&mut c, WAITPOOH, &WAITPOOH_ROPE);
+        c.write(0o61, 0o000111);
+        c.write(0o62, 0o000222);
+        c.write(REG_A, a_in);
+        c.write(REG_L, l_in);
+        let p = waitpooh(a_in, l_in, c.read(0o61), c.read(0o62));
+        let mut c = run_n(c, WAITPOOH, p.steps);
+        assert_eq!(c.read(REG_L), p.l, "waitpooh l");
+        assert_eq!(c.read(REG_A), p.a, "waitpooh a");
+        assert_eq!(c.read(0o61), p.waitexit, "waitpooh WAITEXIT");
+        assert_eq!(c.read(0o62), p.waitexit_1, "waitpooh WAITEXIT+1");
+        assert_eq!(c.read(REG_Z), p.z, "waitpooh Z = POODOO1");
+        assert_eq!(c.read(REG_Q), p.q, "waitpooh Q park (op0 TC)");
+        assert_eq!(c.read(0o5), p.z, "waitpooh PC");
+        let poo_word = c.read(p.z as usize);
+        assert_eq!(c.ir, poo_word, "waitpooh IR = POODOO1 word");
+    }
+}
+
+#[test]
+fn setloc_port_matches_rom() {
+    // (locctr, priority word, newprio) arms: continue / BZMF negative jump.
+    for (locctr, prio, prio_cell, newprio, want_jump) in
+        [(0o000002u16, 0o000003u16, 0o171u16, 0o000005u16, false), (2, 2, 0o171, 1, true)]
+    {
+        let mut c = cpu();
+        win1(&mut c);
+        pin_rom(&mut c, SETLOC, &SETLOC_ROPE);
+        c.write(0o65, 0o000700); // NEWLOC pair
+        c.write(0o66, 0o000701);
+        c.write(0o64, locctr); // LOCCTR (INDEX cell + CA operand)
+        let base = ((0o2165 + locctr) & 0o1777) as usize; // indexed DXCH LOC
+        c.write(base - 1, 0o000160);
+        c.write(base, 0o000161);
+        c.write(prio_cell as usize, prio); // CS PRIORITY (0o167 + C(67))
+        c.write(0o63, newprio); // NEWPRIO
+        c.write(0o67, 0o000002); // NEWJOB: index for CS operand
+        c.write(REG_A, 0o007000);
+        c.write(REG_L, 0o000101);
+        let p = setloc(
+            c.read(REG_A),
+            c.read(REG_L),
+            c.read(0o65),
+            c.read(0o66),
+            c.read(0o64),
+            [c.read(base - 1), c.read(base)],
+            c.read(0o171),
+            c.read(0o63),
+            c.read(0o67),
+        );
+        let mut c = run_n(c, SETLOC, p.steps);
+        let tag = format!("setloc locctr {} prio {} jump {}", o(locctr as usize), o(prio as usize), want_jump);
+        assert_eq!(c.read(REG_L), p.l, "{}: L", tag);
+        assert_eq!(c.read(0o65), p.newloc, "{}: NEWLOC", tag);
+        assert_eq!(c.read(0o66), p.newloc_1, "{}: NEWLOC+1", tag);
+        assert_eq!(c.read(base - 1), p.loc, "{}: LOC pair lo", tag);
+        assert_eq!(c.read(base), p.loc_1, "{}: LOC pair hi", tag);
+        assert_eq!(c.read(0o67), p.newjob, "{}: NEWJOB (TS store)", tag);
+        assert_eq!(c.read(REG_Z), p.z, "{}: Z = ENDFIND", tag);
+        assert_eq!(c.read(REG_A), p.a, "{}: A", tag);
+        assert_eq!(c.read(0o5), p.z, "{}: PC", tag);
+        let endfind_word = c.read(p.z as usize);
+        assert_eq!(c.ir, endfind_word, "{}: IR = ENDFIND word", tag);
+        if want_jump {
+            assert_eq!(p.steps, 8, "{}: BZMF short arm", tag);
+        }
+    }
+}

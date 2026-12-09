@@ -18,6 +18,7 @@ Comanche 055 section after comment/whitespace stripping.
 
 | Label | Module | Port fn | Differential test | Status |
 |---|---|---|---|---|
+| `ARG90` | SINGLE_PRECISION_SUBROUTINES.agc | `agc-sw-support::arg90` | `arg90_port_matches_rom` (singles_differential.rs) | ported+ROM-diffed · shared (verbatim w/ Comanche055) |
 | `BLANKET` | DISPLAY_INTERFACE_ROUTINES.agc | `agc-sw-support::blanket` | `blanket_port_matches_rom` (keyrupt_differential.rs) | ported+ROM-diffed · shared (verbatim w/ Comanche055) |
 | `CLEARMRK` | DISPLAY_INTERFACE_ROUTINES.agc | `agc-sw-support::clearmrk` | `clearmrk_port_matches_rom` (keyrupt_differential.rs) | ported+ROM-diffed · shared (symbolic alias names only) |
 | `CLUPLOCK` | KEYRUPT,_UPRUPT.agc | `agc-sw-support::cluplock` | `cluplock_port_matches_rom` (keyrupt_differential.rs) | ported+ROM-diffed · shared (verbatim w/ Comanche055) |
@@ -32,10 +33,14 @@ Comanche 055 section after comment/whitespace stripping.
 | `MARKTYPE` | AOTMARK.agc | `agc-sw-support::marktype` | `marktype_port_matches_rom` (small_roots_differential.rs) | ported+ROM-diffed |
 | `NOULLAGE` | BURN,_BABY,_BURN_--_MASTER_IGNITION_ROUTINE.agc | `agc-sw-support::noullage` | `noullage_port_matches_rom` (small_roots_differential.rs) | ported+ROM-diffed |
 | `ONULLAGE` | BURN,_BABY,_BURN_--_MASTER_IGNITION_ROUTINE.agc | `agc-sw-support::onullage` | `onullage_port_matches_rom` (small_roots_differential.rs) | ported+ROM-diffed |
+| `POLLEY` | SINGLE_PRECISION_SUBROUTINES.agc | `agc-sw-support::polley` | `polley_port_matches_rom` (singles_differential.rs) | ported+ROM-diffed · shared (verbatim w/ Comanche055) |
 | `PURRS4` | DISPLAY_INTERFACE_ROUTINES.agc | `agc-sw-support::purrs4` | `purrs4_port_matches_rom` (keyrupt_differential.rs) | ported+ROM-diffed · shared (verbatim w/ Comanche055) |
 | `SETEBANK` | PINBALL_GAME__BUTTONS_AND_LIGHTS.agc | `agc-sw-support::setebank` | `setebank_port_matches_rom` (small_roots_differential.rs) | ported+ROM-diffed |
 | `SETNCADR` | PINBALL_GAME__BUTTONS_AND_LIGHTS.agc | `agc-sw-support::setncadr` | `setncadr_port_matches_rom` (small_roots_differential.rs) | ported+ROM-diffed |
 | `SKIPADD` | DISPLAY_INTERFACE_ROUTINES.agc | `agc-sw-support::skipadd` | `skipadd_port_matches_rom` (keyrupt_differential.rs) | ported+ROM-diffed · shared (verbatim w/ Comanche055) |
+| `SPCOS` | SINGLE_PRECISION_SUBROUTINES.agc | `agc-sw-support::spcos` | `spcos_port_matches_rom` (singles_differential.rs) | ported+ROM-diffed · shared (verbatim w/ Comanche055) |
+| `SPSIN` | SINGLE_PRECISION_SUBROUTINES.agc | `agc-sw-support::spsin` | `spsin_port_matches_rom` (singles_differential.rs) | ported+ROM-diffed · shared (verbatim w/ Comanche055) |
+| `SPT` | SINGLE_PRECISION_SUBROUTINES.agc | `agc-sw-support::spt` | `spt_port_matches_rom` (singles_differential.rs) | ported+ROM-diffed · shared (verbatim w/ Comanche055) |
 | `TMFAIL2` | KEYRUPT,_UPRUPT.agc | `agc-sw-support::tmfail2` | `tmfail2_port_matches_rom` (keyrupt_differential.rs) | ported+ROM-diffed · shared (symbolic alias names only) |
 | `UPOK` | KEYRUPT,_UPRUPT.agc | `agc-sw-support::upok` | `upok_port_matches_rom` (keyrupt_differential.rs) | ported+ROM-diffed · shared (symbolic alias names only) |
 | `UPRUPT` | KEYRUPT,_UPRUPT.agc | `agc-sw-support::uprupt` | `uprupt_port_matches_rom` (keyrupt_differential.rs) | ported+ROM-diffed · shared (verbatim w/ Comanche055) |
@@ -63,11 +68,22 @@ wiring the harnesses: ragc `get_kaddr_ram`
 masks stores to 11 bits and `tc` jumps to the *operand* —
 candidate ragc-core issues, ports mirror ragc as reference.
 
+From the SINGLE_PRECISION_SUBROUTINES batch: ragc's `ts`
+overflow clamp+skip arms (real AGC `TS` neither clamps nor
+skips — candidate ragc-core issue) drive every leg of the
+SPCOS/SPSIN/SPT chain, and the SPT tail's `AD LIMITS` re-decodes
+through the same INDEX-offset-into-inst_data quirk; re-decodes
+landing outside the CS/AD/MASK nibbles are flagged
+`SptOut::unmodeled` rather than guessed. Pool cells C5/2 (0o5005),
+C3/2 (0o7742) and C1/2 (0o7722) hold the identical word in the
+LUMINARY131 rope, so POLLEY pool-constant mutations are not
+test-distinguishable by design; the SQ leg catches POLLEY.
+
 ## Detail: SUBROUTINES-family modules (Luminary 131)
 
 ### SINGLE_PRECISION_SUBROUTINES.agc — 4 routine labels
 
-| `ARG90` | `POLLEY` | `SPCOS` | `SPSIN` |
+| `ARG90` ✓ | `POLLEY` ✓ | `SPCOS` ✓ | `SPSIN` ✓ |
 
 ### KEYRUPT,_UPRUPT.agc — 9 routine labels
 
@@ -171,7 +187,7 @@ candidate ragc-core issues, ports mirror ragc as reference.
 | S-BAND_ANTENNA_FOR_LM.agc | 5 | unported |
 | SERVICER.agc | 95 | unported |
 | SERVICE_ROUTINES.agc | 10 | unported |
-| SINGLE_PRECISION_SUBROUTINES.agc | 4 | unported |
+| SINGLE_PRECISION_SUBROUTINES.agc | 4 | partial (5 verified) |
 | SPS_BACK-UP_RCS_CONTROL.agc | 12 | partial (1 verified) |
 | SYSTEM_TEST_STANDARD_LEAD_INS.agc | 4 | unported |
 | T4RUPT_PROGRAM.agc | 50 | unported |

@@ -635,6 +635,26 @@ PORTED = {
     "GETMKS": "AOTMARK.agc",
     "ENDMARKS": "AOTMARK.agc",
     "SURFEND": "AOTMARK.agc",
+    # sw-34 real-logic batch 5 (sweep36): +/-AZ & -EL b11 sign/bit scanners
+    # (+EL siblings: single-bit MASK feeds CCS A, zero/positive arms only);
+    # SETMAXDB b20 (qxch Q<->RUPTREG1 swap, DB via CAF WIDEDB live);
+    # TSNEXTS b17 (raw-A TS clamp arms LIVE, CS operand fixed-bank 0o5764);
+    # SKIPPAXS b16 (MASK BIT12 into ADS read-modify-write sum);
+    # DATAOUT b21 (ragc special-cell 0o60 TS store invisible; raw-A clamp
+    # skips CAF BIT3; accumulate-style EXT WOR); XMKRUPT b7 (pool ZERO/BIT10
+    # live, TCF +4). COMANCHE-ABSENT: seven of eight; SETMAXDB exists in
+    # Comanche055 P40-P47.agc as a DIFFERENT routine (`CA MAXDB / TS ADB /
+    # CS DAPDATR1 / MASK BIT4 / ADS DAPDATR1 / TC Q`) -> COMANCHE-DIFFERS.
+    # JETSOFF b16 culled: entry `TC WRITEP-1` + ragc TC-Q quirk = dead
+    # mid-call tail, not self-contained.
+    "+AZ": "LUNAR_LANDING_GUIDANCE_EQUATIONS.agc",
+    "-AZ": "LUNAR_LANDING_GUIDANCE_EQUATIONS.agc",
+    "-EL": "LUNAR_LANDING_GUIDANCE_EQUATIONS.agc",
+    "SETMAXDB": "DAP_INTERFACE_SUBROUTINES.agc",
+    "TSNEXTS": "Q,R-AXES_RCS_AUTOPILOT.agc",
+    "SKIPPAXS": "P-AXIS_RCS_AUTOPILOT.agc",
+    "DATAOUT": "LANDING_ANALOG_DISPLAYS.agc",
+    "XMKRUPT": "AOTMARK.agc",
 }
 
 # Port fn / differential-test names that don't follow the label verbatim
@@ -660,6 +680,10 @@ FN_OVERRIDES = {
     "CL1/NET+": "cl1_net_plus",
     # sw-30 real-logic:
     "+EL": "plus_el",
+    # sw-34 real-logic batch 5:
+    "+AZ": "plus_az",
+    "-AZ": "minus_az",
+    "-EL": "minus_el",
     # sw-19 sweep-8:
     "TSL&TCQ": "tsl_tcq",
     "CA+ECE": "ca_ece",
@@ -694,6 +718,15 @@ LABEL_TEST = {
     "GETMKS": "getmks_diff",
     "ENDMARKS": "endmarks_diff",
     "SURFEND": "surfend_diff",
+    # sw-34 real-logic batch 5: one #[test] per root, `<fn>_diff` naming.
+    "+AZ": "plus_az_diff",
+    "-AZ": "minus_az_diff",
+    "-EL": "minus_el_diff",
+    "SETMAXDB": "setmaxdb_diff",
+    "TSNEXTS": "tsnexts_diff",
+    "SKIPPAXS": "skippaxs_diff",
+    "DATAOUT": "dataout_diff",
+    "XMKRUPT": "xmkrupt_diff",
     # sw-31 real-logic batch 2: one #[test] per root, `<fn>_diff` naming.
     "POSVMAXY": "posvmaxy_diff",
     "LASTNEGY": "lastnegy_diff",
@@ -1043,6 +1076,10 @@ SWEEP34_LABELS = {
     "CHKMINTJ", "MAXJETS", "RADLITES", "VLIGHT", "USEVF", "VERIFYMK",
     "ENDSUMS", "TJZERO",
 }
+SWEEP36_LABELS = {
+    "+AZ", "-AZ", "-EL", "SETMAXDB", "TSNEXTS", "SKIPPAXS", "DATAOUT",
+    "XMKRUPT",
+}
 SWEEP35_LABELS = {
     "RUFLAW1", "SMALRATE", "RUFLAW2", "LITIT", "ONLITES", "GETMKS",
     "ENDMARKS", "SURFEND",
@@ -1362,6 +1399,8 @@ def main():
             diff = "sweep33_differential.rs"
         if label in SWEEP34_LABELS:
             diff = "sweep34_differential.rs"
+        if label in SWEEP36_LABELS:
+            diff = "sweep36_differential.rs"
         if label in SWEEP35_LABELS:
             diff = "sweep35_differential.rs"
         if label in SWEEP25_LABELS:

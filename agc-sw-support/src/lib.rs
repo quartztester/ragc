@@ -7511,3 +7511,179 @@ pub fn goalmcyc(pc_park: u16) -> (u16, u16) {
     (0o04145, pc_park)
 }
 
+
+// --- sw-28 symtab sweep-11: size-3/4 CS-family + double-TS roots ----------
+// Twelve SYMTAB-anchored roots (all SELFCHECK-OK) whose bodies run to
+// completion before the tail TCF: no INDEX folds, no EXTEND re-decode, no
+// dead mid-body jumps. ragc quirks mirrored:
+// * A CS-loaded A is the ones-complement of a `se` image, so bit15 ==
+//   bit14 survives the complement: any TS fed by CS|CA|CAF has its clamp
+//   arms structurally unreachable (generalizes the sw-17 CAF note) and
+//   always runs all words.
+// * Only roots starting with a raw-A `TS` have armable clamps; the armed
+//   skip eats exactly the word at own+1 and the TCF at own+2 still runs
+//   (sw-27), so Z = land on both arms.
+// * MASK is the standalone cls-7 op through the read_s15 port
+//   (`mask_mem`); pool operand cells 0o47xx are ROM-backed and read live.
+
+/// Shared shape: `TS <cell> / CS <op> / TCF <land>`. Armed clamp skips the
+/// CS (A stays clamped); unarmed CS loads `~se(op)`. Store is always
+/// `wr15(pre-clamp A)`, Z = land on both arms.
+#[inline]
+fn ts_cs_tcf(a_seed: u16, op_word: u16, land: u16) -> (u16, u16, u16) {
+    let (a, stored, skip) = ts_cell(a_seed);
+    (if skip { a } else { cs_cell(op_word) }, stored, land)
+}
+
+/// Shared shape: `CS <op> / TS <cell> / ...`. The CS image cannot arm the
+/// TS clamp; returns (A-after-TS, stored, never-skipped).
+#[inline]
+fn cs_ts(op_word: u16) -> (u16, u16) {
+    let (a, stored, _) = ts_cell(cs_cell(op_word));
+    (a, stored)
+}
+
+/// `BADEND` @b7:0o3653 (IMU_MODE_SWITCHING_ROUTINES, FBANK window;
+/// Comanche055 VERBATIM): `TS RUPTREG2 / CS ZERO / TCF GOODEND + 2`
+/// (0o3660). ZERO = pool cell 0o4755, ROM-backed, read live. RUPTREG2 =
+/// erasable 0o071. 3 steps unarmed, 2 armed. Returns (A, C(RUPTREG2), Z).
+#[must_use]
+pub fn badend(a_seed: u16, zero_word: u16) -> (u16, u16, u16) {
+    ts_cs_tcf(a_seed, zero_word, 0o03660)
+}
+
+/// `IGNITE1` @b36:0o3122 (BURN BABY BURN MASTER IGNITION ROUTINE, FBANK
+/// window; no Comanche055 counterpart): `CS CNTDNDEX / TS DISPDEX / TCF
+/// ENDOFJOB` (fixed 0o5155). CNTDNDEX = pool cell 0o4762, ROM-backed,
+/// read live; DISPDEX = erasable 0o1162. Clamp cannot arm: 3 steps.
+/// Returns (A, C(DISPDEX), Z).
+#[must_use]
+pub fn ignite1(cntdndex_word: u16) -> (u16, u16, u16) {
+    let (a, stored) = cs_ts(cntdndex_word);
+    (a, stored, 0o05155)
+}
+
+/// `DEFUNCT` @b21:0o3237 (TRIM_GIMBAL_CONTROL_SYSTEM, FBANK window; no
+/// Comanche055 counterpart): `TS K2CNTRAL / TS K2CNTRAL + 1 / TCF FUNCT2`
+/// (0o3246). Stores to erasables 0o1741/0o1742. Armed clamp skips the
+/// second TS: its cell keeps the harness's fresh-zero value (3rd return
+/// is the expected C(K2CNTRAL + 1)). Returns (A, C0, C1, Z).
+#[must_use]
+pub fn defunct(a_seed: u16) -> (u16, u16, u16, u16) {
+    let (a1, st0, skip) = ts_cell(a_seed);
+    if skip {
+        (a1, st0, 0, 0o03246)
+    } else {
+        let (a2, st1, _) = ts_cell(a1);
+        (a2, st0, st1, 0o03246)
+    }
+}
+
+/// `FCOMPSET` @b31:0o2226 (THROTTLE_CONTROL_ROUTINES, FBANK window; no
+/// Comanche055 counterpart): `CS FMAXODD / AD FP / TCF FLATOUT2`
+/// (0o2240). FMAXODD = windowed ROM cell 0o2002 (read live); FP =
+/// erasable 0o1467. AD adds `se(fp word)` with end-around carry. 3 steps.
+/// Returns (A, Z).
+#[must_use]
+pub fn fcompset(fmaxodd_word: u16, fp_word: u16) -> (u16, u16) {
+    (s16a(cs_cell(fmaxodd_word), ca_cell(fp_word)), 0o02240)
+}
+
+/// `POS2CHK` @b33:0o2540 (SERVICER, FBANK window; no Comanche055
+/// counterpart): `CAF BIT7 / TC POSTST` (0o3674). BIT7 = pool cell
+/// 0o4745, ROM-backed, read live. The trailing `TCF UPDATCHK` is a dead
+/// tail (TC jumps away, never executes). ragc `tc` parks the executing pc
+/// cell (own+2 = entry + 2) into Q. 2 steps. Returns (A, Z, Q).
+#[must_use]
+pub fn pos2chk(bit7_word: u16, pc_park: u16) -> (u16, u16, u16) {
+    (ca_cell(bit7_word), 0o03674, pc_park)
+}
+
+/// `ZERODATA` @b21:0o3047 (LANDING_ANALOG_DISPLAYS, FBANK window; no
+/// Comanche055 counterpart): `CAF ZERO / TS L / TCF ZDATA2` (0o2261).
+/// ZERO = pool 0o4755 live; the TS targets the L register cell 0o1
+/// through the plain wr15 cell port (ragc routes register-file cells
+/// like any cell). Clamp cannot arm: 3 steps. Returns (A, C(L), Z).
+#[must_use]
+pub fn zerodata(zero_word: u16) -> (u16, u16, u16) {
+    caf_ts_tcf(zero_word, 0o02261)
+}
+
+
+/// `+QMIN` @b17:0o2304 (Q,R-AXES_RCS_AUTOPILOT, FBANK window; no
+/// Comanche055 counterpart): `CA 14MS / TS TJU / CS 14MS / TCF MINQR`
+/// (0o2320). 14MS = windowed ROM cell 0o3136 (operand bit 11 set: the
+/// class digit only carries the opcode, `k = word & 0o7777` — read
+/// LIVE); TJU = erasable 0o1525. Store is `wr15(se(14MS))`; final A =
+/// `~se(14MS)` (the trailing CS). 4 steps.
+/// Returns (A, C(TJU), Z).
+#[must_use]
+pub fn plus_qmin(ms14_word: u16) -> (u16, u16, u16) {
+    let (_, stored, _) = ts_cell(ca_cell(ms14_word));
+    (cs_cell(ms14_word), stored, 0o02320)
+}
+
+/// `-QMIN` @b17:0o2310 (same module; no Comanche055 counterpart):
+/// `CS 14MS / TS TJU / CA 14MS / TCF MINQR` (0o2320). Mirror of
+/// [`plus_qmin`]: store is `wr15(~se(14MS))` (ragc `wr15` folds bit 15
+/// out through the bit-14-as-sign correction), final A = `se(14MS)`.
+/// 4 steps. Returns (A, C(TJU), Z).
+#[must_use]
+pub fn minus_qmin(ms14_word: u16) -> (u16, u16, u16) {
+    let (_, stored) = cs_ts(ms14_word);
+    (ca_cell(ms14_word), stored, 0o02320)
+}
+
+/// `DOWNGTS` @b20:0o3712 (AOSTASK_AND_AOSJOB, FBANK window; no
+/// Comanche055 counterpart): `CAF ZERO / TS ALLOWGTS / TS INGTS / TCF
+/// DOCKTEST` (0o2777). ZERO = pool 0o4755 live; ALLOWGTS = erasable
+/// 0o1502, INGTS = 0o1632 (distinct mod 0o2000, no alias collision).
+/// Clamp cannot arm: both stores = `wr15(se(zero))`, 4 steps.
+/// Returns (A, C(ALLOWGTS), C(INGTS), Z).
+#[must_use]
+pub fn downgts(zero_word: u16) -> (u16, u16, u16, u16) {
+    let a = ca_cell(zero_word);
+    let (a, st0, _) = ts_cell(a);
+    let (a, st1, _) = ts_cell(a);
+    (a, st0, st1, 0o02777)
+}
+
+/// Shared shape: `CS <op> / MASK <mcell> / TS <cell> / TCF <land>`. CS
+/// image cannot arm the MASK (A := `se(oc(A) & 0o7777 & (mcell & 0o7777))`)
+/// keeps bit15 == bit14, so the TS clamp cannot arm: 4 steps on every
+/// seed. Returns (A, C(cell), Z).
+#[inline]
+fn cs_mask_ts_tcf(op_word: u16, mask_word: u16, land: u16) -> (u16, u16, u16) {
+    let (a, stored, _) = ts_cell(mask_mem(cs_cell(op_word), mask_word));
+    (a, stored, land)
+}
+
+/// `CHECKIN` @b17:0o2300 (Q,R-AXES_RCS_AUTOPILOT, FBANK window; no
+/// Comanche055 counterpart): `CS TEMP31 / MASK OCT63 / TS OLDQRMIN / TCF
+/// XTRANS` (0o3112). TEMP31 = erasable 0o1736; OCT63 = windowed ROM cell
+/// 0o2351 (read live); OLDQRMIN = erasable 0o1461. Returns (A,
+/// C(OLDQRMIN), Z).
+#[must_use]
+pub fn checkin(temp31_word: u16, oct63_word: u16) -> (u16, u16, u16) {
+    cs_mask_ts_tcf(temp31_word, oct63_word, 0o03112)
+}
+
+/// `NODVMON1` @b33:0o2342 (SERVICER, FBANK window; no Comanche055
+/// counterpart): `CS AUXFLBIT / MASK FLAGWRD6 / TS FLAGWRD6 / TCF
+/// USEJETS` (0o2375). AUXFLBIT = pool 0o4752 (ROM-backed, live); the
+/// MASK reads FLAGWRD6 (erasable 0o102) *before* the TS overwrites it.
+/// Returns (A, C(FLAGWRD6), Z).
+#[must_use]
+pub fn nodvmon1(auxflbit_word: u16, flagwr6_seed: u16) -> (u16, u16, u16) {
+    cs_mask_ts_tcf(auxflbit_word, flagwr6_seed, 0o02375)
+}
+
+/// `USEGTS` @b33:0o2336 (SERVICER, FBANK window; no Comanche055
+/// counterpart): `CS USEQRJTS / MASK DAPBOOLS / TS DAPBOOLS / TCF
+/// SERVOUT` (0o2400). USEQRJTS = pool 0o4736 (ROM-backed, live);
+/// DAPBOOLS = erasable 0o111, read by the MASK before the TS overwrites.
+/// Returns (A, C(DAPBOOLS), Z).
+#[must_use]
+pub fn usegts(useqrjts_word: u16, dapbools_seed: u16) -> (u16, u16, u16) {
+    cs_mask_ts_tcf(useqrjts_word, dapbools_seed, 0o02400)
+}

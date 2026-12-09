@@ -473,6 +473,31 @@ PORTED = {
     "SELFCHK": "AGC_BLOCK_TWO_SELF-CHECK.agc",
     "GEOIMUTT": "IMU_PERFORMANCE_TESTS_2.agc",
     "GOALMCYC": "PINBALL_GAME__BUTTONS_AND_LIGHTS.agc",
+    # sw-28 symtab sweep-11 batch (branch sw-28-symtab11,
+    # sweep30_differential.rs): twelve size-3/4 roots from the sweep29
+    # clean-tail pool — CS/TS/TS-TS/MASK helper shapes added. Culled from
+    # the pool (ledger notes, not ported): WRITEV (TS L + numeric CA +
+    # TCF -9D negative-label corner), IRIG1 (TS EBANK bank-register
+    # re-encode), MARKPERF (standalone MASK re-decode), POSCHECK/SETTIME/
+    # ENDMODE (INDEX-fold, issue #19 class), CHKLIST/POSEC (EXTEND
+    # re-decode), and the first-word-jumps-away dead-tail set (GOPERF4R,
+    # WHATEXIT, C33JMP, C*MM*N3, GLAMPTST, NODESSM, PIPFREE2, RTRNCADR).
+    # ragc quirks mirrored: bit11 of a memory-operand word is address
+    # (14MS = window ROM cell 0o3136, read live); CS image keeps
+    # bit15 == bit14 so its TS clamp cannot arm; MASK reads the store
+    # cell's seed before the TS overwrites it (SERVICER pair).
+    "BADEND": "IMU_MODE_SWITCHING_ROUTINES.agc",
+    "DEFUNCT": "TRIM_GIMBAL_CONTROL_SYSTEM.agc",
+    "FCOMPSET": "THROTTLE_CONTROL_ROUTINES.agc",
+    "IGNITE1": "BURN,_BABY,_BURN_--_MASTER_IGNITION_ROUTINE.agc",
+    "POS2CHK": "SERVICER.agc",
+    "ZERODATA": "LANDING_ANALOG_DISPLAYS.agc",
+    "+QMIN": "Q,R-AXES_RCS_AUTOPILOT.agc",
+    "-QMIN": "Q,R-AXES_RCS_AUTOPILOT.agc",
+    "DOWNGTS": "AOSTASK_AND_AOSJOB.agc",
+    "CHECKIN": "Q,R-AXES_RCS_AUTOPILOT.agc",
+    "NODVMON1": "SERVICER.agc",
+    "USEGTS": "SERVICER.agc",
 }
 
 # Port fn / differential-test names that don't follow the label verbatim
@@ -575,6 +600,9 @@ LABEL_TEST = {
     "SELFCHK": "selfchk_diff",
     "GEOIMUTT": "geoimutt_diff",
     "GOALMCYC": "goalmcyc_diff",
+    # sw-28 symtab sweep-11 batch.
+    "+QMIN": "plus_qmin_diff",
+    "-QMIN": "minus_qmin_diff",
     # sw-22 sweep-5 batch: one #[test] per root, `<fn>_diff` naming.
     "360-CDUE": "c360_cdue_diff",
     "ACCHERE": "acchere_diff",
@@ -806,6 +834,10 @@ SWEEP29_LABELS = {
     "ENDLRH", "ENDPASTE", "UPDTMEND", "THDUMP", "ULLAGOFF", "P72", "P73",
     "MIXAD", "TCWAIT", "SELFCHK", "GEOIMUTT", "GOALMCYC",
 }
+SWEEP30_LABELS = {
+    "BADEND", "DEFUNCT", "FCOMPSET", "IGNITE1", "POS2CHK", "ZERODATA",
+    "+QMIN", "-QMIN", "DOWNGTS", "CHECKIN", "NODVMON1", "USEGTS",
+}
 SWEEP25_LABELS = {
     "KEEPPRIO", "MARKCOP", "SETPRIO", "MARKFORM", "PRIOPLAY", "NEGDRIVE",
     "POS1CHK", "GUIDSUB", "JOBSLP2", "NOSHIFT", "NORMUNX1", "SETMINDB",
@@ -982,6 +1014,11 @@ SHARED_VERBATIM.update({
     "ENDPASTE", "UPDTMEND", "P72", "P73", "MIXAD", "TCWAIT", "SELFCHK",
     "GOALMCYC",
 })
+# sw-28 symtab sweep-11 batch: only BADEND has a Comanche055 counterpart
+# (IMU_MODE_SWITCHING_ROUTINES, full section byte-identical after
+# comment/whitespace-strip). The other eleven labels are absent from the
+# Comanche055 corpus entirely (full-corpus section scan).
+SHARED_VERBATIM.update({"BADEND"})
 
 DETAIL_MODULES = [
     "SERVICER.agc",
@@ -1086,6 +1123,8 @@ def main():
             diff = "sweep28_differential.rs"
         if label in SWEEP29_LABELS:
             diff = "sweep29_differential.rs"
+        if label in SWEEP30_LABELS:
+            diff = "sweep30_differential.rs"
         if label in SWEEP25_LABELS:
             diff = "sweep25_differential.rs"
         if label in SWEEP22_LABELS:

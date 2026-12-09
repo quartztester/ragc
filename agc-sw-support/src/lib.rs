@@ -6632,3 +6632,178 @@ pub fn rollover(flagwrd6: u16, gmbdr_word: u16, prio10_word: u16, q_seed: u16) -
     }
 }
 
+
+// ===========================================================================
+// --- sw-21 sweep-4 batch (branch sw-21-symtab4, sweep21_differential.rs) ---
+// Twelve smallest selfcheck-passing unported roots of the 1929 SELFCHECK-OK
+// labels (symtab-anchored `scripts/rom_locate.py`, ranked by section size).
+// Skipped by design: the sw-20 carry-overs OVERSUB2/STARTSTO (INDEX-fold
+// re-decode, issue #19 class), ACCEPTUP/R21LEM1/CALCRGVG/REDOMANC/REDOMANN
+// (live NOVAC/INTPRET legs), TPSL1 (ADS re-decode corner), the P51-P53
+// chains. ragc quirks mirrored, never patched.
+// ===========================================================================
+
+/// ragc 15-bit ones-complement add (INDEX fold, `utils::s15_add`).
+#[inline]
+fn s15w_add(a: u16, b: u16) -> u16 {
+    let mut res = a as u32 + b as u32;
+    if res & 0o100000 == 0o100000 {
+        res += 1;
+    }
+    (res & 0o77777) as u16
+}
+
+/// `ABRTJADR` @b5:0o3416 (P70-P71, FBANK window): bare `TCF ABRTJASK`.
+/// Word 0o13417: cls 1, exb nibble (bits 11-10) = 3 -> ragc disassembles
+/// ANY cls-1 word with exb != 0 as TCF, which is UNCONDITIONAL and lands Z
+/// on `inst_data & 0o7777` = 0o3417 (ABRTJASK, in-window). A and Q keep
+/// their seeds. 1 step. Returns Z.
+#[must_use]
+pub fn abrtjadr() -> u16 {
+    0o03417
+}
+
+/// `ASCTERM3` @b30:0o2755 (ASCENT_GUIDANCE, FBANK window, straight-through
+/// read: no superbunk remap below fbank 0o30): bare `TCF ENDOFJOB`. Word
+/// 0o15155, exb = 1 -> unconditional TCF, Z := 0o5155 (ENDOFJOB, fixed
+/// bank 3 visible). 1 step. Returns Z.
+#[must_use]
+pub fn ascterm3() -> u16 {
+    0o05155
+}
+
+/// `PRIO12` @fixed 0o4644 (INTER-BANK_COMMUNICATION): a CONSTANT used as
+/// an entry, `TCF 10000` (comment in source: "= 12000"). Word 0o12000
+/// has its exb nibble (bits 11-10) set by bit10 of the operand field, so
+/// ragc dispatches it as the unconditional TCF, landing Z on the RAW
+/// 13-bit data 0o2000 — the intended 0o10000 target is unreachable in
+/// ragc's 15-bit decode. A and Q keep their seeds. 1 step. Returns Z.
+#[must_use]
+pub fn prio12() -> u16 {
+    0o02000
+}
+
+/// `TCFINDVC` @fixed 0o4354 (PINBALL_GAME__BUTTONS_AND_LIGHTS): bare
+/// `TC FINDVAC`. ragc `tc` lands Z on the raw operand 0o5105 and parks
+/// Q := own+1 = 0o4355 regardless of the Q seed. 1 step. Returns (Z, Q).
+#[must_use]
+pub fn tcfindvc() -> (u16, u16) {
+    (0o05105, 0o04355)
+}
+
+/// `+RMIN` @b17:0o2314 (Q,R-AXES_RCS_AUTOPILOT, FBANK window): `CA 14MS /
+/// TCF +2`. The CA operand is `0o33136 & 0o7777` = 0o3136, an IN-WINDOW
+/// ROM constant cell (windowed-ROM cells drop writes — feed the live
+/// word), loaded into A as `se(word)`; the ragc cls-1 word 0o12317 (exb 2)
+/// is the unconditional TCF landing Z on 0o2317. 2 steps. Returns (A, Z).
+#[must_use]
+pub fn plus_rmin(ms14_word: u16) -> (u16, u16) {
+    (ca_cell(ms14_word), 0o02317)
+}
+
+/// `-XMIN` @b16:0o3062 (P-AXIS_RCS_AUTOPILOT, FBANK window): `CS TEN /
+/// TCF +2`. The CS operand is the FIXED-visible constant cell 0o4363
+/// (live word 0o12); CS complements its sign-extended value into A; the
+/// TCF (word 0o13065, exb 3) lands Z on 0o3065. 2 steps. Returns (A, Z).
+#[must_use]
+pub fn minus_xmin(ten_word: u16) -> (u16, u16) {
+    (cs_cell(ten_word), 0o03065)
+}
+
+/// `COMFAIL3` @b36:0o2616 (BURN,_BABY,_BURN_, FBANK window): `CA Z /
+/// TCF +2`. The CA operand 0o5 IS the Z/PC cell, which holds own+1 DURING
+/// the CA's execution, so A always loads 0o2617 whatever was seeded; the
+/// TCF lands Z on 0o2621. 2 steps. Returns (A, Z).
+#[must_use]
+pub fn comfail3() -> (u16, u16) {
+    (0o02617, 0o02621)
+}
+
+/// `GODSP2` @b10:0o2445 (DISPLAY_INTERFACE_ROUTINES, FBANK window):
+/// `CAF ZERO / TCF GOFLASH2`. The CAF decodes as a plain CA of the live
+/// pool word at visible cell 0o4755 (ROM-backed, feed the live read); the
+/// TCF lands Z on 0o2501. 2 steps. Returns (A, Z).
+#[must_use]
+pub fn godsp2(zero_word: u16) -> (u16, u16) {
+    (ca_cell(zero_word), 0o02501)
+}
+
+/// [`decqtimr`] output: (C(cell), A, Z, clamped).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct TsTcfOut {
+    pub cell: u16,
+    pub a: u16,
+    pub z: u16,
+    pub clamped: bool,
+}
+
+/// `DECQTIMR` @b16:0o2710 (P-AXIS_RCS_AUTOPILOT, FBANK window): `TS
+/// QGIMTIMR / TCF CHKRTIMR`. ragc `ts` stores the PRE-CLAMP `wr15(A)` into
+/// the erasable cell and its overflow arms (A bits 15..14 = 10 -> A := -2,
+/// 01 -> A := +1) skip ONLY the next word, pre-arming Z past it at
+/// own+2 = 0o2712. Unarmed, the unconditional TCF lands Z on 0o2672. Q is
+/// untouched either way (ragc `tcf` never parks). 1-2 steps.
+#[must_use]
+pub fn decqtimr(a_seed: u16) -> TsTcfOut {
+    let stored = wr15(a_seed);
+    match ts_ovf(a_seed) {
+        Some(clamped) => TsTcfOut {
+            cell: stored,
+            a: clamped,
+            z: 0o02712,
+            clamped: true,
+        },
+        None => TsTcfOut {
+            cell: stored,
+            a: a_seed,
+            z: 0o02672,
+            clamped: false,
+        },
+    }
+}
+
+/// `DECRTIMR` @b16:0o2712 (P-AXIS_RCS_AUTOPILOT, FBANK window): `TS
+/// RGIMTIMR / TCF CHKRTIMR + 3` — same TS+TCF shape as [`decqtimr`], cell
+/// 0o1633, TCF landing 0o2675, armed park 0o2714.
+#[must_use]
+pub fn decrtimr(a_seed: u16) -> TsTcfOut {
+    let stored = wr15(a_seed);
+    match ts_ovf(a_seed) {
+        Some(clamped) => TsTcfOut {
+            cell: stored,
+            a: clamped,
+            z: 0o02714,
+            clamped: true,
+        },
+        None => TsTcfOut {
+            cell: stored,
+            a: a_seed,
+            z: 0o02675,
+            clamped: false,
+        },
+    }
+}
+
+/// `NEGSHAFT` @b25:0o2601 (P20-P25, FBANK window): `AD 20.5DEGS /
+/// TCF SHAFTLIM`. The AD operand 0o2603 is an in-window ROM cell (the
+/// 20.5DEGS constant, rope word 0o3512): windowed-ROM operand cells drop
+/// writes, so the harness feeds the LIVE rope word and the port takes it
+/// as input. ragc `ad`: A := A + se(word) with end-around carry. The TCF
+/// lands Z on 0o2575. 2 steps. Returns (A, Z).
+#[must_use]
+pub fn negshaft(a_seed: u16, degs_word: u16) -> (u16, u16) {
+    (ad_cell(a_seed, degs_word), 0o02575)
+}
+
+/// `BRSPOT1` @b31:0o2545 (LUNAR_LANDING_GUIDANCE_EQUATIONS, FBANK
+/// window): `INDEX WCHPHASE / TCF NEWPHASE`. ragc loads
+/// `idx_val := C(0o1346)` then folds it into the NEXT instruction with the
+/// 15-bit ones-complement `s15_add` BEFORE decoding: word 0o12362 + idx
+/// stays in the cls-1/exb-2 TCF bucket for the realistic phase values
+/// 0..4, landing Z on (0o12362 + idx) & 0o7777. 2 steps. Returns Z.
+/// (The huge-idx arms that re-decode into another class are the issue #19
+/// fold corner, skipped by design.)
+#[must_use]
+pub fn brspot1(wchphase: u16) -> u16 {
+    s15w_add(0o12362, wchphase) & 0o7777
+}

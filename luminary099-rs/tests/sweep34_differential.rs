@@ -321,7 +321,7 @@ fn usevf_diff() {
         let cell = s15_idx(0o31533, idx) & 0o7777;
         c.write(cell as usize, 0o12345 + idx); // LRWVFZ + i
         let seed = c.read(cell as usize); // read-back (alias-safe)
-        let (a, z, steps) = usevf(idx, seed);
+        let (a, z, steps) = usevf(seed);
         for _ in 0..steps {
             c.step();
         }

@@ -35,6 +35,7 @@ Comanche 055 section after comment/whitespace stripping.
 | `ENDFIND` | EXECUTIVE.agc | `agc-sw-support::endfind` | `endofjob_endfind_ports_match_rom` (executive_differential.rs) | ported+ROM-diffed · shared (verbatim w/ Comanche055) |
 | `ENDOFJOB` | EXECUTIVE.agc | `agc-sw-support::endofjob` | `endofjob_endfind_ports_match_rom` (executive_differential.rs) | ported+ROM-diffed · shared (verbatim w/ Comanche055) |
 | `ENDOUT` | DISPLAY_INTERFACE_ROUTINES.agc | `agc-sw-support::endout` | `endout_port_matches_rom` (keyrupt_differential.rs) | ported+ROM-diffed · shared (verbatim w/ Comanche055) |
+| `FILLED` | WAITLIST.agc | `agc-sw-support::filled` | `wtabort_filled_ports_match_rom` (waitlist3_differential.rs) | ported+ROM-diffed |
 | `FIXDELAY` | WAITLIST.agc | `agc-sw-support::fixdelay` | `fixdelay_port_matches_rom` (executive_differential.rs) | ported+ROM-diffed · shared (verbatim w/ Comanche055) |
 | `GEADDR` | INTERPRETER.agc | `agc-sw-support::interp_geaddr` | `geaddr_diff` (interpreter_differential.rs) | ported+ROM-diffed · shared (verbatim w/ Comanche055) |
 | `GETCADR` | WAITLIST.agc | `agc-sw-support::getcadr` | `getcadr_port_matches_rom` (executive_differential.rs) | ported+ROM-diffed · shared (verbatim w/ Comanche055) |
@@ -51,16 +52,21 @@ Comanche 055 section after comment/whitespace stripping.
 | `KILLMON` | PINBALL_GAME__BUTTONS_AND_LIGHTS.agc | `agc-sw-support::killmon` | `killmon_port_matches_rom` (executive_differential.rs) | ported+ROM-diffed · shared (verbatim w/ Comanche055) |
 | `KILMONON` | PINBALL_GAME__BUTTONS_AND_LIGHTS.agc | `agc-sw-support::kilmonon` | `kilmonon_port_matches_rom` (small_roots_differential.rs) | ported+ROM-diffed |
 | `LASTCHG` | Q,R-AXES_RCS_AUTOPILOT.agc | `agc-sw-support::lastchg` | `lastchg_port_matches_rom` (small_roots_differential.rs) | ported+ROM-diffed |
+| `LASTTIME` | WAITLIST.agc | `agc-sw-support::lasttime` | `lasttime_muchtime_longrtrn_ports_match_rom` (waitlist3_differential.rs) | ported+ROM-diffed · shared (verbatim w/ Comanche055) |
 | `LINUSCHR` | DISPLAY_INTERFACE_ROUTINES.agc | `agc-sw-support::linuschr` | `linuschr_port_matches_rom` (keyrupt_differential.rs) | ported+ROM-diffed · shared (verbatim w/ Comanche055) |
+| `LNGCALL2` | WAITLIST.agc | `agc-sw-support::lngcall2` | `lngcall2_port_matches_rom` (waitlist3_differential.rs) | ported+ROM-diffed |
 | `LOADITIS` | DISPLAY_INTERFACE_ROUTINES.agc | `agc-sw-support::loaditis` | `loaditis_port_matches_rom` (keyrupt_differential.rs) | ported+ROM-diffed · shared (verbatim w/ Comanche055) |
 | `LODSAMPT` | PINBALL_GAME__BUTTONS_AND_LIGHTS.agc | `agc-sw-support::lodsampt` | `lodsampt_port_matches_rom` (small_roots_differential.rs) | ported+ROM-diffed |
 | `LONGPOOH` | WAITLIST.agc | `agc-sw-support::longpooh` | `longpooh_waitpooh_ports_match_rom` (executive_differential.rs) | ported+ROM-diffed |
+| `LONGRTRN` | WAITLIST.agc | `agc-sw-support::longrtrn` | `lasttime_muchtime_longrtrn_ports_match_rom` (waitlist3_differential.rs) | ported+ROM-diffed |
+| `LVWTLIST` | WAITLIST.agc | `agc-sw-support::lvwtlist` | `lvwtlist_port_matches_rom` (waitlist3_differential.rs) | ported+ROM-diffed · shared (verbatim w/ Comanche055) |
 | `MAKECADR` | INTER-BANK_COMMUNICATION.agc | `agc-sw-support::makecadr` | `makecadr_port_matches_rom` (small_roots_differential.rs) | ported+ROM-diffed |
 | `MARKOVER` | DISPLAY_INTERFACE_ROUTINES.agc | `agc-sw-support::markover` | `markover_port_matches_rom` (keyrupt_differential.rs) | ported+ROM-diffed · shared (verbatim w/ Comanche055) |
 | `MARKRET` | DISPLAY_INTERFACE_ROUTINES.agc | `agc-sw-support::markret` | `markret_port_matches_rom` (keyrupt_differential.rs) | ported+ROM-diffed · shared (verbatim w/ Comanche055) |
 | `MARKTYPE` | AOTMARK.agc | `agc-sw-support::marktype` | `marktype_port_matches_rom` (small_roots_differential.rs) | ported+ROM-diffed |
 | `MARSLEEP` | DISPLAY_INTERFACE_ROUTINES.agc | `agc-sw-support::marsleep` | `marsleep_isitprio_rest_ports_match_rom` (display_differential.rs) | ported+ROM-diffed · shared (verbatim w/ Comanche055) |
 | `MONREQ` | PINBALL_GAME__BUTTONS_AND_LIGHTS.agc | `agc-sw-support::monreq` | `monreq_port_matches_rom` (executive_differential.rs) | ported+ROM-diffed · shared (verbatim w/ Comanche055) |
+| `MUCHTIME` | WAITLIST.agc | `agc-sw-support::muchtime` | `lasttime_muchtime_longrtrn_ports_match_rom` (waitlist3_differential.rs) | ported+ROM-diffed · shared (verbatim w/ Comanche055) |
 | `NETZERO` | INTERPRETER.agc | `agc-sw-support::interp_netzero` | `netzero_diff` (interpreter_differential.rs) | ported+ROM-diffed · shared (verbatim w/ Comanche055) |
 | `NORMRET` | DISPLAY_INTERFACE_ROUTINES.agc | `agc-sw-support::normret` | `normret_port_matches_rom` (keyrupt_differential.rs) | ported+ROM-diffed · shared (verbatim w/ Comanche055) |
 | `NOULLAGE` | BURN,_BABY,_BURN_--_MASTER_IGNITION_ROUTINE.agc | `agc-sw-support::noullage` | `noullage_port_matches_rom` (small_roots_differential.rs) | ported+ROM-diffed |
@@ -92,6 +98,8 @@ Comanche 055 section after comment/whitespace stripping.
 | `STORE` | INTERPRETER.agc | `agc-sw-support::interp_store` | `store_leg_diff` (interpreter_differential.rs) | ported+ROM-diffed · shared (verbatim w/ Comanche055) |
 | `SUPDXCHZ` | EXECUTIVE.agc | `agc-sw-support::supdxchz` | `supdxchz_port_matches_rom` (executive_differential.rs) | ported+ROM-diffed · shared (verbatim w/ Comanche055) |
 | `SVCT3X` | WAITLIST.agc | `agc-sw-support::svct3x` | `svct3x_port_matches_rom` (executive_differential.rs) | ported+ROM-diffed |
+| `T3RUPT` | WAITLIST.agc | `agc-sw-support::t3rupt` | `t3rupt_port_matches_rom` (waitlist3_differential.rs) | ported+ROM-diffed · shared (verbatim w/ Comanche055) |
+| `T3RUPT2` | WAITLIST.agc | `agc-sw-support::t3rupt2` | `t3rupt2_port_matches_rom` (waitlist3_differential.rs) | ported+ROM-diffed |
 | `TASKOVER` | WAITLIST.agc | `agc-sw-support::taskover` | `taskover_resume_ports_match_rom` (executive_differential.rs) | ported+ROM-diffed · shared (verbatim w/ Comanche055) |
 | `TERMATE` | DISPLAY_INTERFACE_ROUTINES.agc | `agc-sw-support::termate` | `oktoent_termate_proceed_ports_match_rom` (display_differential.rs) | ported+ROM-diffed · shared (verbatim w/ Comanche055) |
 | `TIMECHEK` | DISPLAY_INTERFACE_ROUTINES.agc | `agc-sw-support::timechek` | `timechek_port_matches_rom` (keyrupt_differential.rs) | ported+ROM-diffed · shared (verbatim w/ Comanche055) |
@@ -104,9 +112,14 @@ Comanche 055 section after comment/whitespace stripping.
 | `UPTEST` | KEYRUPT,_UPRUPT.agc | `agc-sw-support::uptest` | `uptest_port_matches_rom` (keyrupt_differential.rs) | ported+ROM-diffed · shared (verbatim w/ Comanche055) |
 | `V50PASTE` | DISPLAY_INTERFACE_ROUTINES.agc | `agc-sw-support::v50paste` | `nvdsp_family_ports_match_rom` (display_differential.rs) | ported+ROM-diffed · shared (verbatim w/ Comanche055) |
 | `VARDELAY` | WAITLIST.agc | `agc-sw-support::vardelay` | `vardelay_port_matches_rom` (executive_differential.rs) | ported+ROM-diffed · shared (verbatim w/ Comanche055) |
+| `WAIT2` | WAITLIST.agc | `agc-sw-support::wait2` | `wait2_port_matches_rom` (waitlist3_differential.rs) | ported+ROM-diffed |
 | `WAITLIST` | WAITLIST.agc | `agc-sw-support::waitlist` | `waitlist_port_matches_rom` (executive_differential.rs) | ported+ROM-diffed |
 | `WAITPOOH` | WAITLIST.agc | `agc-sw-support::waitpooh` | `longpooh_waitpooh_ports_match_rom` (executive_differential.rs) | ported+ROM-diffed |
 | `WITCHONE` | DISPLAY_INTERFACE_ROUTINES.agc | `agc-sw-support::witchone` | `witchone_port_matches_rom` (keyrupt_differential.rs) | ported+ROM-diffed · shared (verbatim w/ Comanche055) |
+| `WTABORT` | WAITLIST.agc | `agc-sw-support::wtabort` | `wtabort_filled_ports_match_rom` (waitlist3_differential.rs) | ported+ROM-diffed |
+| `WTLST2` | WAITLIST.agc | `agc-sw-support::wtlst2` | `wtlst2_port_matches_rom` (waitlist3_differential.rs) | ported+ROM-diffed |
+| `WTLST4` | WAITLIST.agc | `agc-sw-support::wtlst4` | `wtlst4_port_matches_rom` (waitlist3_differential.rs) | ported+ROM-diffed |
+| `WTLST5` | WAITLIST.agc | `agc-sw-support::wtlst5` | `wtlst5_port_matches_rom` (waitlist3_differential.rs) | ported+ROM-diffed |
 | `XCHNYLOC` | DISPLAY_INTERFACE_ROUTINES.agc | `agc-sw-support::xchnyloc` | `xchnyloc_port_matches_rom` (keyrupt_differential.rs) | ported+ROM-diffed · shared (verbatim w/ Comanche055) |
 | `XCHTOEND` | DISPLAY_INTERFACE_ROUTINES.agc | `agc-sw-support::xchtoend` | `xchtoend_port_matches_rom` (keyrupt_differential.rs) | ported+ROM-diffed · shared (verbatim w/ Comanche055) |
 | `ZAPTJ` | SPS_BACK-UP_RCS_CONTROL.agc | `agc-sw-support::zaptj` | `zaptj_port_matches_rom` (small_roots_differential.rs) | ported+ROM-diffed |
@@ -343,7 +356,7 @@ for ADDRWD >= 040000 re-decodes as a jump into the fixed-bank pool
 | TJET_LAW.agc | 28 | unported |
 | TRIM_GIMBAL_CONTROL_SYSTEM.agc | 41 | unported |
 | UPDATE_PROGRAM.agc | 22 | unported |
-| WAITLIST.agc | 27 | partial (11 verified) |
+| WAITLIST.agc | 27 | partial (24 verified) |
 | **total** | **2574** | |
 
 ## Per-module rollup — Comanche 055

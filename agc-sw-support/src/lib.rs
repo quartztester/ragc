@@ -7190,3 +7190,107 @@ pub fn v71updat(up71_word: u16) -> (u16, u16) {
 pub fn v72updat(up72_word: u16) -> (u16, u16) {
     (ca_cell(up72_word), 0o03760)
 }
+
+// --- sw-27 symtab sweep-8: DISPLAY_INTERFACE size-3 TS+CAF+TCF roots ------
+// All live in FBANK window row = bank 0o10, share `TS PLAYTEM1` (erasable
+// 0o155, rope word 0o54155) and land on GOFLASH2 0o2501 / GODSPRS 0o2640 /
+// GODSPR2 0o2454. One armed-TS root helper: the clamp skips the CAF, but
+// the TCF at own+2 still runs, so Z = land on BOTH arms.
+
+/// Shared shape: `TS PLAYTEM1 / CAF <op> / TCF <land>` (ragc `ts`+`ca`+TCF).
+/// Armed clamp skips the CAF (A stays clamped); unarmed CAF overwrites A
+/// with `se(live op word)`. Store is always `wr15(pre-clamp A)`.
+#[inline]
+fn ts_caf_tcf(a_seed: u16, op_word: u16, land: u16) -> (u16, u16, u16) {
+    let (a, stored, skip) = ts_cell(a_seed);
+    (if skip { a } else { ca_cell(op_word) }, stored, land)
+}
+
+/// `GOMARK3` @b10:0o2342 (DISPLAY_INTERFACE_ROUTINES, FBANK window;
+/// Comanche055 VERBATIM): `TS PLAYTEM1 / CAF MARK3MSK / TCF GOFLASH2`.
+/// MARK3MSK = windowed cell 0o3506, live. 3 steps unarmed, 2 armed.
+/// Returns (A, C(PLAYTEM1), Z).
+#[must_use]
+pub fn gomark3(a_seed: u16, mark3msk_word: u16) -> (u16, u16, u16) {
+    ts_caf_tcf(a_seed, mark3msk_word, 0o02501)
+}
+
+/// `GOMARK4` @b10:0o2345 (Comanche055 VERBATIM): `TS PLAYTEM1 / CAF
+/// MARK4MSK / TCF GOFLASH2`. MARK4MSK = 0o3507. Same shape as
+/// [`gomark3`]. Returns (A, C(PLAYTEM1), Z).
+#[must_use]
+pub fn gomark4(a_seed: u16, mark4msk_word: u16) -> (u16, u16, u16) {
+    ts_caf_tcf(a_seed, mark4msk_word, 0o02501)
+}
+
+/// `GOMARKF` @b10:0o2334 (Comanche055 VERBATIM): `TS PLAYTEM1 / CAF
+/// MARKFMSK / TCF GOFLASH2`. MARKFMSK = 0o3032. Returns (A, C(PLAYTEM1), Z).
+#[must_use]
+pub fn gomarkf(a_seed: u16, markfmsk_word: u16) -> (u16, u16, u16) {
+    ts_caf_tcf(a_seed, markfmsk_word, 0o02501)
+}
+
+/// `GOMARK3R` @b10:0o2362 (Comanche055 VERBATIM): `TS PLAYTEM1 / CAF
+/// MARK3MSK / TCF GODSPRS` (0o2640). Returns (A, C(PLAYTEM1), Z).
+#[must_use]
+pub fn gomark3r(a_seed: u16, mark3msk_word: u16) -> (u16, u16, u16) {
+    ts_caf_tcf(a_seed, mark3msk_word, 0o02640)
+}
+
+/// `GOMARKFR` @b10:0o2353 (Comanche055 VERBATIM): `TS PLAYTEM1 / CAF
+/// MARKFMSK / TCF GODSPRS` (0o2640). Returns (A, C(PLAYTEM1), Z).
+#[must_use]
+pub fn gomarkfr(a_seed: u16, markfmsk_word: u16) -> (u16, u16, u16) {
+    ts_caf_tcf(a_seed, markfmsk_word, 0o02640)
+}
+
+/// `GOMARKR` @b10:0o2350 (Comanche055 VERBATIM): `TS PLAYTEM1 / CAF BIT15
+/// / TCF GODSPR2` (0o2454). BIT15 = pool cell 0o4735, live. Returns
+/// (A, C(PLAYTEM1), Z).
+#[must_use]
+pub fn gomarkr(a_seed: u16, bit15_word: u16) -> (u16, u16, u16) {
+    ts_caf_tcf(a_seed, bit15_word, 0o02454)
+}
+
+/// `GOPERF2` @b10:0o2631 (Comanche055 VERBATIM): `TS PLAYTEM1 / CAF
+/// PERF2MSK / TCF GOFLASH2`. PERF2MSK = 0o3502. Returns (A, C(PLAYTEM1), Z).
+#[must_use]
+pub fn goperf2(a_seed: u16, perf2msk_word: u16) -> (u16, u16, u16) {
+    ts_caf_tcf(a_seed, perf2msk_word, 0o02501)
+}
+
+/// `GOPERFS` @b10:0o2626 (Comanche055 VERBATIM): `TS PLAYTEM1 / CAF
+/// PERFMASK / TCF GOFLASH2`. PERFMASK = 0o3476. Returns (A, C(PLAYTEM1), Z).
+#[must_use]
+pub fn goperfs(a_seed: u16, perfmasks_word: u16) -> (u16, u16, u16) {
+    ts_caf_tcf(a_seed, perfmasks_word, 0o02501)
+}
+
+/// `REFLASH` @b10:0o2460 (Comanche055 VERBATIM): `TS PLAYTEM1 / CAF
+/// REDOMASK / TCF GOFLASH2`. REDOMASK = 0o3505. Returns (A, C(PLAYTEM1), Z).
+#[must_use]
+pub fn reflash(a_seed: u16, redomask_word: u16) -> (u16, u16, u16) {
+    ts_caf_tcf(a_seed, redomask_word, 0o02501)
+}
+
+/// `REFLASHR` @b10:0o2463 (no Comanche055 counterpart): `TS PLAYTEM1 / CAF
+/// REDOMASK / TCF GODSPRS` (0o2640). Returns (A, C(PLAYTEM1), Z).
+#[must_use]
+pub fn reflashr(a_seed: u16, redomask_word: u16) -> (u16, u16, u16) {
+    ts_caf_tcf(a_seed, redomask_word, 0o02640)
+}
+
+/// `REGODSP` @b10:0o2466 (Comanche055 VERBATIM): `TS PLAYTEM1 / CAF BIT14
+/// / TCF GOFLASH2`. BIT14 = pool cell 0o4736, live. Returns (A,
+/// C(PLAYTEM1), Z).
+#[must_use]
+pub fn regodsp(a_seed: u16, bit14_word: u16) -> (u16, u16, u16) {
+    ts_caf_tcf(a_seed, bit14_word, 0o02501)
+}
+
+/// `REGODSPR` @b10:0o2471 (Comanche055 VERBATIM): `TS PLAYTEM1 / CAF BIT14
+/// / TCF GODSPR2` (0o2454). Returns (A, C(PLAYTEM1), Z).
+#[must_use]
+pub fn regodspr(a_seed: u16, bit14_word: u16) -> (u16, u16, u16) {
+    ts_caf_tcf(a_seed, bit14_word, 0o02454)
+}

@@ -7687,3 +7687,104 @@ pub fn nodvmon1(auxflbit_word: u16, flagwr6_seed: u16) -> (u16, u16, u16) {
 pub fn usegts(useqrjts_word: u16, dapbools_seed: u16) -> (u16, u16, u16) {
     cs_mask_ts_tcf(useqrjts_word, dapbools_seed, 0o02400)
 }
+
+// ---- sw-29 symtab sweep-12 batch (sweep31_differential.rs): twelve
+// SIZE-1 `TC <land>` roots, the smallest remaining SELFCHECK-OK unported
+// sections. All share the sweep-10 one-step shape: ragc `tc` lands Z on
+// `inst_data & 0o7777` and ALWAYS parks the executing pc cell (own+1)
+// into the L/Q cell; A untouched.
+
+/// `CL1/NET+` @b20:0o3466 (AOSTASK_AND_AOSJOB, FBANK window; no
+/// Comanche055 counterpart): `TC DO1/NET+` (0o3730). One step: Z lands
+/// on the raw operand, Q cell parks own+1; A untouched. Returns (Z, Q).
+#[must_use]
+pub fn cl1_net_plus(pc_park: u16) -> (u16, u16) {
+    (0o03730, pc_park)
+}
+
+/// `DKALT` @b16:0o3445 (P-AXIS_RCS_AUTOPILOT, FBANK window; no
+/// Comanche055 counterpart): `TC ALTSYST` (0o3435). Same one-step TC
+/// shape as `endlrh`. Returns (Z, Q).
+#[must_use]
+pub fn dkalt(pc_park: u16) -> (u16, u16) {
+    (0o03435, pc_park)
+}
+
+/// `DP1OUTSF` @b40-super:0o2744 (PINBALL_GAME__BUTTONS_AND_LIGHTS,
+/// SUPERBANK window; shared verbatim with Comanche055): `TC DPOUT`
+/// (0o2757). Returns (Z, Q).
+#[must_use]
+pub fn dp1outsf(pc_park: u16) -> (u16, u16) {
+    (0o02757, pc_park)
+}
+
+/// `END2DEC` @b40-super:0o3341 (PINBALL_GAME__BUTTONS_AND_LIGHTS,
+/// SUPERBANK window; shared verbatim with Comanche055): `TC DSPDCWD1`
+/// (0o3267). Returns (Z, Q).
+#[must_use]
+pub fn end2dec(pc_park: u16) -> (u16, u16) {
+    (0o03267, pc_park)
+}
+
+/// `ENDCHKG` @b37:0o2366 (IMU_PERFORMANCE_TESTS_2, FBANK window; the
+/// Comanche055 IMU_CALIBRATION_AND_ALIGNMENT section is verbatim):
+/// `TC QPLACE` (0o1417). Returns (Z, Q).
+#[must_use]
+pub fn endchkg(pc_park: u16) -> (u16, u16) {
+    (0o01417, pc_park)
+}
+
+/// `GOPROG2` @b5:0o2766 (FRESH_START_AND_RESTART, FBANK window; the
+/// Comanche055 GOPROG2 heads a different routine - name collision):
+/// `TC STARTSB2` (0o3157). Returns (Z, Q).
+#[must_use]
+pub fn goprog2(pc_park: u16) -> (u16, u16) {
+    (0o03157, pc_park)
+}
+
+/// `LOADLV1` @b41-super:0o2001 (PINBALL_GAME__BUTTONS_AND_LIGHTS,
+/// SUPERBANK window; shared verbatim with Comanche055): `TC LOADLV`
+/// (0o3020). Returns (Z, Q).
+#[must_use]
+pub fn loadlv1(pc_park: u16) -> (u16, u16) {
+    (0o03020, pc_park)
+}
+
+/// `LRALT` @b25:0o3102 (P20-P25, FBANK window; no Comanche055
+/// counterpart): `TC INITREAD -1` (0o3122, the assembled predecessor
+/// cell - ragc lands Z on the raw operand field). Returns (Z, Q).
+#[must_use]
+pub fn lralt(pc_park: u16) -> (u16, u16) {
+    (0o03122, pc_park)
+}
+
+/// `NVSUBB` @b41-super:0o2000 (PINBALL_GAME__BUTTONS_AND_LIGHTS,
+/// SUPERBANK window; shared verbatim with Comanche055): `TC NVSUB1`
+/// (0o3557). Returns (Z, Q).
+#[must_use]
+pub fn nvsubb(pc_park: u16) -> (u16, u16) {
+    (0o03557, pc_park)
+}
+
+/// `P70` @b21:0o2067 (P70-P71, FBANK window; no Comanche055
+/// counterpart): `TC LEGAL?` (0o2105). Returns (Z, Q).
+#[must_use]
+pub fn p70(pc_park: u16) -> (u16, u16) {
+    (0o02105, pc_park)
+}
+
+/// `P71` @b21:0o2072 (P70-P71, FBANK window; no Comanche055
+/// counterpart): `TC LEGAL?` (0o2105), the second LEGAL? bounce.
+/// Returns (Z, Q).
+#[must_use]
+pub fn p71(pc_park: u16) -> (u16, u16) {
+    (0o02105, pc_park)
+}
+
+/// `P74` @b35:0o2457 (P34-P35,_P74-P75, FBANK window; shared verbatim
+/// with Comanche055): `TC AVFLAGP` (0o2361), third AVFLAGP bounce
+/// after P72/P73. Returns (Z, Q).
+#[must_use]
+pub fn p74(pc_park: u16) -> (u16, u16) {
+    (0o02361, pc_park)
+}

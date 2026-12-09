@@ -694,6 +694,44 @@ PORTED = {
     "POSDRIVE": "TRIM_GIMBAL_CONTROL_SYSTEM.agc",
     "NEGATE": "TRIM_GIMBAL_CONTROL_SYSTEM.agc",
     "GOODARG": "TRIM_GIMBAL_CONTROL_SYSTEM.agc",
+    # sw-40 real-logic batch 9 (sweep40): KALCMANU b22 + AOSTASK b20 +
+    # IMU b37 (plain FBANK window: 0o37 > 0o33 reads straight, superbank
+    # remap only shifts fbanks 0o30..0o33) + ALARM_AND_ABORT /
+    # SERVICE_ROUTINES fixed bank 2. ENDROLL (CA CPHI / TS CDUXD through
+    # the 11-bit RAM mask 0o1634 / CAF ZERO / TS OMEGAPD+DELDCDU+DELPEROR,
+    # fall 0o3234); MANUSTOP (CAF ZERO / TS x6 rate cells / CA CPSI,CTHETA
+    # / TS CDUZD,CDUYD, fall into ENDROLL 0o3226); SKIPDB2 (CA ABSAOS / AD
+    # 1JACCU x2 / TS ANET: raw-A double AD CAN arm the TS clamp — ragc ts
+    # clamps +1/-2 RAW, stores oc(A) band-masked, skips the word, landing
+    # 0o3467); GUESS1 (CAF POSMAX / TS TORQNDX,+1 / CA CDUX — cell 0o32 is
+    # ragc's SPECIAL-reg window (0o32..0o60), writes there are invisible:
+    # feed live reads only / TS LOSVEC / TC ESTIMS raw land, Q parks
+    # own+1); ABORT2 (TS ALMCADR raw-A clamp arms SKIP the INDEX Q fold:
+    # armed leg CAFs cell 0 = A itself, store rides oc(raw seed); not
+    # armed: CAF operand q&0o7777, live cell se-read; TC BORTENT raw land
+    # 0o5574, Q := 0o5650); BOTHABRT (same fold/clamp split, TS L through
+    # the oc port, TCF CHKFAIL1 0o5603 raw, no park); WHIMPER (CA TWO / AD
+    # Z adds the LIVE PC 0o5636 -> BRUPT always 0o5640, clamp dead /
+    # RESUME lands C(0o15=REG_PC_SHADOW)-1 masked 0o7777; TC POSTJUMP +
+    # CADR ENEMA dead tail pinned); COMFLAG (INDEX ITEMP1 one-shot folds
+    # TS FLAGWRD0 to (0o74+idx)&0o1777 / LXCH ITEMP3 moves L not A /
+    # RELINT / TC L: Q parks 0o5516, Z RAW-lands cell 0o1 itself).
+    # COMANCHE: GUESS1 + COMFLAG SHARED-VERBATIM; WHIMPER instruction-
+    # identical (Comanche section carries trailing SETLOC/BANK pseudo-op
+    # lines -> section not byte-equal); ENDROLL/MANUSTOP/ABORT2 DIFFER
+    # (Comanche ends sections early: TC STOPRATE / bare TC BORTENT);
+    # SKIPDB2, BOTHABRT ABSENT. CULLS: INTLZE (b21, EXT WOR + plain cls-2
+    # ADS IMODES33 read-modify-write re-decode corner, issue #19/#20
+    # family — KEEP-CULLED); MANUOFF (BZMF raw-lands 2NDRETRN, an unported
+    # target cell — not self-contained).
+    "ENDROLL": "KALCMANU_STEERING.agc",
+    "MANUSTOP": "KALCMANU_STEERING.agc",
+    "SKIPDB2": "AOSTASK_AND_AOSJOB.agc",
+    "GUESS1": "IMU_PERFORMANCE_TESTS_2.agc",
+    "ABORT2": "ALARM_AND_ABORT.agc",
+    "BOTHABRT": "ALARM_AND_ABORT.agc",
+    "WHIMPER": "ALARM_AND_ABORT.agc",
+    "COMFLAG": "SERVICE_ROUTINES.agc",
     # sw-39 real-logic batch 8 (sweep39): TJET_LAW b17 + Q,R-AXES b17 tail +
     # P-AXIS b16. ZONE2,3 (CS ZONE3LIM / AD TTOAXIS / EXT BZMF ZONE3,3 land /
     # CAE TTOAXIS / TCF RETURNTJ); Z123COMP (TS ROTSENSE through the 11-bit
@@ -826,6 +864,15 @@ LABEL_TEST = {
     "POSDRIVE": "posdrive_diff",
     "NEGATE": "negate_diff",
     "GOODARG": "goodarg_diff",
+    # sw-40 real-logic batch 9: one #[test] per root, `<fn>_diff` naming.
+    "ENDROLL": "endroll_diff",
+    "MANUSTOP": "manustop_diff",
+    "SKIPDB2": "skipdb2_diff",
+    "GUESS1": "guess1_diff",
+    "ABORT2": "abort2_diff",
+    "BOTHABRT": "bothabrt_diff",
+    "WHIMPER": "whimper_diff",
+    "COMFLAG": "comflag_diff",
     # sw-39 real-logic batch 8: one #[test] per root, `<fn>_diff` naming.
     "ZONE2,3": "zone23_diff",
     "Z123COMP": "z123comp_diff",
@@ -1189,6 +1236,10 @@ SWEEP36_LABELS = {
     "+AZ", "-AZ", "-EL", "SETMAXDB", "TSNEXTS", "SKIPPAXS", "DATAOUT",
     "XMKRUPT",
 }
+SWEEP40_LABELS = {
+    "ENDROLL", "MANUSTOP", "SKIPDB2", "GUESS1", "ABORT2", "BOTHABRT",
+    "WHIMPER", "COMFLAG",
+}
 SWEEP39_LABELS = {
     "ZONE2,3", "Z123COMP", "FORMULA2", "JTLST", "QRTIME", "SELCTSUB",
     "AFTERTJ", "RHCMOVED", "ALTERYZ",
@@ -1407,6 +1458,12 @@ SHARED_VERBATIM.update({
 # Comanche counterpart label (full-corpus section scan).
 SHARED_VERBATIM.update({"COMZERO", "COMNEG"})
 
+# sw-40 batch 9: full-section word diff (comments/whitespace stripped,
+# indented continuation lines kept) vs Comanche055. WHIMPER's four
+# instruction words are identical but its Comanche section appends
+# SETLOC FFTAG7/BANK pseudo-ops -> section-level DIFFERS, kept out here.
+SHARED_VERBATIM.update({"GUESS1", "COMFLAG"})
+
 DETAIL_MODULES = [
     "SERVICER.agc",
     "SINGLE_PRECISION_SUBROUTINES.agc",
@@ -1528,6 +1585,8 @@ def main():
             diff = "sweep38_differential.rs"
         if label in SWEEP39_LABELS:
             diff = "sweep39_differential.rs"
+        if label in SWEEP40_LABELS:
+            diff = "sweep40_differential.rs"
         if label in SWEEP35_LABELS:
             diff = "sweep35_differential.rs"
         if label in SWEEP25_LABELS:

@@ -18613,3 +18613,174 @@ pub fn senseget(c111: u16, c106: u16, k4745: u16, k4744: u16,
     SensegetOut { a: rd15(k4752), z: 0o2176, steps: base + 8,
         st473, st474 }
 }
+
+// ============================================================================
+// sw-73 batch 42 (sweep73): WHERETO / NEGLMLV / SURFAGAN / GOMANUR / WDAGAIN
+// ============================================================================
+
+/// Output of [`gomanur`] (IMU_MODE_SWITCHING_ROUTINES.agc b0o7 @0o3741;
+/// Comanche body DIFFERS).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct GomanurOut {
+    pub a: u16, pub z: u16, pub q: u16, pub steps: u32,
+    pub st1304: u16, pub st1305: u16, pub st306: u16, pub st3: u16,
+}
+/// GOMANUR: CA ATTCADR / EXT BZF +2 / TC MODABORT / EXT DCA BUF2 /
+/// DXCH ATTCADR / CA BBANK / MASK SEVEN / ADS ATTCADR+1 / CA PRIORITY /
+/// MASK PRIO37 / TS ATTPRIO / CAF KALEBCON / TS EBANK / TC POSTJUMP.
+/// BZF fall (A nonzero, not -0) takes the word-3 unconditional TC:
+/// 4 steps, Z = 0o3732, Q parked 0o3745. BZF taken (0 or -0, 3 steps)
+/// skips it: DCA pair (C133, C134), DXCH 0o53305 masks to the low-aliased
+/// pair (0o1304, 0o1305) swapping A/C1304 and L/C1305; ADS 0o7305 masks to
+/// cell 0o1305 (sum stored there too); CAF loads KALEBCON (bank-pinned ROM
+/// const, banked-ROM cell ignores harness writes); TS 3 latches EBANK as
+/// A & 0o3400; TC POSTJUMP parks Q = 0o3761 and lands Z = 0o4635 at 15 steps.
+#[must_use]
+pub fn gomanur(c1304: u16, c133: u16, c134: u16, c1305: u16, c6: u16,
+    c167: u16, k4757: u16, k7730: u16, k3762: u16, q0: u16) -> GomanurOut {
+    let a0 = rd15(c1304);
+    if a0 != 0 && a0 != 0xFFFF {
+        return GomanurOut { a: a0, z: 0o3732, q: 0o3745, steps: 4,
+            st1304: c1304, st1305: c1305, st306: 0, st3: 0 };
+    }
+    let st1304 = wr15(rd15(c133));           // DCA A := C(133), DXCH stores
+    let st1305a = wr15(rd15(c134));          // DCA L := C(134), DXCH stores
+    let a7 = rd15(c6);                       // CA BBANK
+    let a8 = a7 & rd15(k4757);               // MASK SEVEN (pool)
+    let sum = s16a(a8, rd15(st1305a));       // ADS ATTCADR+1 (cell 0o1305)
+    let a11 = rd15(c167) & rd15(k7730);      // CA PRIORITY / MASK PRIO37
+    let af = rd15(k3762);                    // CAF KALEBCON (bank-pinned)
+    GomanurOut { a: af, z: 0o4635, q: 0o3761, steps: 15,
+        st1304, st1305: wr15(sum), st306: wr15(a11), st3: af & 0o3400 }
+}
+
+/// Output of [`whereto`] (THROTTLE_CONTROL_ROUTINES.agc b0o31 @0o2203;
+/// Comanche-absent).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct WheretoOut {
+    pub a: u16, pub l: u16, pub z: u16, pub steps: u32,
+    pub st130: u16, pub st131: u16, pub st1606: u16, pub st3: u16,
+}
+/// WHERETO: CA EBANK5 / TS EBANK / EXT DCA LOWCRIT / DXCH L*WCR*T /
+/// CA EBANK7 / TS EBANK / CS ZERO / TS PIFPSET / CS H*GHCR*T / AD FCOLD /
+/// EXT BZMF LOWFCOLD / CS L*WCR*T / AD FCODD / EXT BZMF FCOMPSET /
+/// CA FP / TCF FLATOUT1.
+/// Both TS EBANK writes latch cell 3 := A & 0o3400, shifting the banked-RAM
+/// window, so the DCA LOWCRIT pair (0o1506, 0o1507) and the FCOLD/FCODD/FP
+/// reads land on the empty shifted bank (= 0). DXCH 0o52131 masks to the low
+/// pair (0o130, 0o131): L takes C(131)'s raw 15-bit value, and both low
+/// cells get the zeroed pair values written back. CS 0o131 then reads the
+/// just-zeroed cell: A := !0 = 0xFFFF, AD FCOLD adds the windowed zero, and
+/// -0 always takes BZMF LOWFCOLD at 13 steps: every leg lands Z = 0o2231
+/// (the second BZMF half is dead behind the always-taken first one).
+/// TS 0o55606 masks 11 bits (bit 10 survives) to the windowed cell 0o1606,
+/// storing the PIFPSET complement 0o77777 there.
+#[must_use]
+pub fn whereto(k5014: u16, k5016: u16, k4755: u16, c131: u16) -> WheretoOut {
+    let _ = k4755; // CS ZERO leg: PIFPSET := complement of the ZERO const
+    let a5 = rd15(k5016);
+    WheretoOut { a: 0xFFFF, l: c131 & 0o77777, z: 0o2231, steps: 13,
+        st130: 0, st131: 0, st1606: 0o77777, st3: a5 & 0o3400 }
+}
+
+/// Output of [`surfagan`] (AOTMARK.agc b0o7 @0o2644; Comanche-absent).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct SurfaganOut {
+    pub a: u16, pub l: u16, pub z: u16, pub q: u16, pub steps: u32,
+    pub st1: u16, pub st3: u16, pub st1550: u16,
+}
+/// SURFAGAN: CA CURSOR / INDEX MKDEX / TS 1 / CA SPIRAL / INDEX / TS 3 /
+/// CS MARKSTAT / MASK BIT14 / EXT BZF MARKCHEX / CA MARKCNTR /
+/// AD ONE / COM / AD FIVE / EXT BZMF 5MKALARM / INCR MARKCNTR (+ TCF).
+/// TS 1 = live L register (cell 1); TS 3 latches EBANK := SPIRAL & 0o3400,
+/// shifting the banked-RAM window so the MARKCNTR read (plain CA — the
+/// EXTEND is consumed by the BZF) and the INCR see boot zero, L preserved.
+/// Gate: MARKSTAT bit14 clear -> MASK result nonzero -> BZF falls. The AD
+/// chain (0 + ONE, complement, + FIVE) is pool-constant, so BZMF 5MKALARM
+/// is structurally unreachable from these pool words; the fall path runs
+/// INCR on the windowed cell (0 -> 1) and the next-ROM-word TCF lands
+/// Z = 0o2205 (GETMKS+3) with Q parked 0o2666 at 18 steps. Gate taken =
+/// Z = 0o2216 (MARKCHEX) at 10 steps.
+#[must_use]
+pub fn surfagan(c1235: u16, c1237: u16, c1307: u16, c1550: u16,
+    k4736: u16, k_one: u16, k_five: u16, q0: u16) -> SurfaganOut {
+    let st1 = wr15(rd15(c1235));             // TS 1 = L := CURSOR
+    let st3 = rd15(c1237) & 0o3400;          // TS 3 = EBANK latch
+    let a7 = cs15(c1307) & rd15(k4736);
+    if a7 == 0 || a7 == 0xFFFF {
+        return SurfaganOut { a: a7, l: st1, z: 0o2216, q: q0, steps: 10,
+            st1, st3, st1550: c1550 };
+    }
+    // TS 3 latched EBANK := SPIRAL & 0o3400. Nonzero latch moves the
+    // 1000-1777 banked-RAM window: CA MARKCNTR / INCR then see the fresh
+    // (zero) bank and the harness reads follow the same shifted map.
+    // Zero latch leaves the seeded cell visible (BZMF can then fire).
+    let shifted = st3 != 0;
+    let a11 = s16a(if shifted { 0 } else { rd15(c1550) }, rd15(k_one));
+    let a13 = s16a(!a11, rd15(k_five));      // COM then AD FIVE
+    if !(0 < a13 && a13 < 0x8000) {          // BZMF taken (A zero or minus)
+        return SurfaganOut { a: a13, l: st1, z: 0o5570, q: 0o2454, steps: 18,
+            st1, st3, st1550: c1550 };       // INCR skipped
+    }
+    SurfaganOut { a: a13, l: st1, z: 0o2205, q: q0, steps: 18,
+        st1, st3,
+        st1550: if shifted { 1 } else { incr15(c1550) } }
+}
+
+/// Output of [`neglmlv`] (LANDING_ANALOG_DISPLAYS.agc b0o21 @0o2774;
+/// Comanche-absent).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct NeglmlvOut { pub a: u16, pub z: u16, pub steps: u32 }
+/// NEGLMLV: INDEX ITEMP5 / CA LATVEL / EXT BZMF LVMINLM / CA MAXVBITS /
+/// INDEX / AD LATVMETR / COM / INDEX / AD LATVEL / EXT BZMF LVMINLM /
+/// EXT INDEX / SU LATVEL / INDEX / AD LATVMETR / COM / TCF ZEROLSTY.
+/// `latvel_k`/`latvmetr_k`/`maxvbits_k` are the INDEX-folded operands
+/// C(1700+IDX), C(1676+IDX), C(2005+IDX) (banked MAXVBITS reads the rope
+/// constant; banked-ROM consts ignore harness writes). Band gates use
+/// ragc's `bzmf` rule: taken unless 0 < A < 0x8000, landing Z = 0o3017
+/// (4 or 12 steps). Full path: 19 steps; the tail word 0o013023 is a TCF
+/// (jump-on-plus): the positive accumulator takes it, landing Z = 0o3023.
+#[must_use]
+pub fn neglmlv(latvel_k: u16, latvmetr_k: u16, maxvbits_k: u16) -> NeglmlvOut {
+    let a1 = rd15(latvel_k);
+    if !(0 < a1 && a1 < 0x8000) {
+        return NeglmlvOut { a: a1, z: 0o3017, steps: 4 };
+    }
+    let a6 = s16a(rd15(maxvbits_k), rd15(latvmetr_k));
+    let a9 = s16a(!a6, rd15(latvel_k));      // COM then AD LATVEL
+    if !(0 < a9 && a9 < 0x8000) {
+        return NeglmlvOut { a: a9, z: 0o3017, steps: 12 };
+    }
+    let a14 = s16a(a9, !rd15(latvel_k));     // SU LATVEL (ones-complement sub)
+    NeglmlvOut { a: !s16a(a14, rd15(latvmetr_k)), z: 0o3023, steps: 19 }
+}
+
+/// Output of [`wdagain`] (PINBALL_GAME__BUTTONS_AND_LIGHTS.agc b0o41
+/// @0o3416; Comanche VERBATIM, shared with the Comanche055 body).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct WdagainOut {
+    pub a: u16, pub z: u16, pub q: u16, pub steps: u32,
+    pub st137: u16, pub st124: u16, pub st143: u16, pub st776: u16,
+}
+/// WDAGAIN: TS WDCNT (armed-TS clamp) / CS 0o22 x3 / CS A / MASK 0o4757 /
+/// INDEX A / CA pool 0o4066 / MASK pool 0o4346 / TS 0o124 / XCH 0o1776
+/// (11-bit mask lands on cell 0o776) / TS 0o143 / CCS A / TS 0o1776 / TC 4635.
+/// Head TS with A & 0xC000 == 0x4000 clamps A := 0o1 and eats the next slot
+/// in its own step (13-step leg); otherwise 14 steps. CCS A sees the
+/// XCH-loaded cell 0o776 (zero in every vector): zero arm skips the
+/// restoring TS 0o1776, so cell 0o776 keeps the MASK value. All legs land
+/// Z = 0o4635, Q parked 0o3435, A = 0.
+#[must_use]
+pub fn wdagain(a0: u16, c22: u16, c776: u16, k4757: u16, k4066: u16,
+    k4346: u16) -> WdagainOut {
+    let clamp = (a0 & 0xC000) == 0x4000;
+    let a5 = !cs15(c22);                     // CS 0o22 x3 collapse, then CS A
+    let _ = a5 & rd15(k4757);                // MASK leg (INDEX A folds A into
+                                             // the CA kaddr: vectors pin it 0)
+    let a8 = rd15(k4066) & rd15(k4346);      // CA RELTAB / MASK DSPMSK
+    let a9 = rd15(c776);                     // XCH swap: A := C(0o776)
+    WdagainOut { a: a9, z: 0o4635, q: 0o3435,
+        steps: if clamp { 13 } else { 14 },
+        st137: wr15(a0), st124: wr15(a8), st143: wr15(a9),
+        st776: wr15(a8) }                    // CCS-zero skips the restore TS
+}

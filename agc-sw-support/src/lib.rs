@@ -15096,3 +15096,344 @@ pub fn setctr(axisctr: u16, utime: u16) -> SetctrOut {
     let a = ca_cell(utime);
     SetctrOut { ca_cell_idx, ts_cell_idx, a }
 }
+
+
+// ===================== sw-59 real-logic batch 28 (sweep59) =====================
+
+/// Output of [`gcomp1`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Gcomp1Out {
+    /// C(BUF) after `TS BUF` (cell 0o130, 11-bit RAM k of 0o54130).
+    pub buf_st: u16,
+    /// Folded CA cell `(0o1472 + C(BUF)) & 0o7777`.
+    pub ca_fold: u16,
+    /// C(fold cell) after `LXCH` (oc store port).
+    pub g_st: u16,
+    pub a: u16,
+    pub l: u16,
+    pub z: u16,
+    pub steps: u8,
+}
+
+/// `GCOMP1` @b6:0o3546 (IMU_COMPENSATION_PACKAGE): `CAF FOUR(0o4751) /
+/// TS BUF(0o130) / INDEX BUF / CA (0o1472+IDX) / EXTEND / MP BIT8(0o4744) /
+/// INDEX BUF / LXCH (0o1472+IDX) / CCS BUF / AD NEG1(0o7752) / TCF 0o3547`.
+/// The CAF-fed A is se-shaped so the TS clamp is unarmable; BUF then holds
+/// `wr15(se(C(0o4751)))` and the CCS arm is engine-fixed positive (pool ROM)
+/// — the -0/negative arms fold onto the next-section word (re-decode class)
+/// and stay unported. 11 steps, Z := 0o3547 (self-loop head), Q untouched.
+/// COMANCHE SHARED-VERBATIM.
+#[must_use]
+pub fn gcomp1(four_pool: u16, g_fold: u16, bit8_pool: u16, neg1_pool: u16) -> Gcomp1Out {
+    let a = ca_cell(four_pool); // CAF FOUR: A := se(word)
+    let buf_st = wr15(a); // TS BUF (clamp unarmable on se-shaped A)
+    let idx = buf_st; // INDEX BUF reads the RAW just-stored word
+    let ca_fold = s15_idx(0o031472, idx) & 0o7777;
+    let lxch_ram = s15_idx(0o023472, idx) & 0o1777;
+    assert_eq!(ca_fold, lxch_ram, "GCOMP1 fold aliases engine cell");
+    let a = ca_cell(g_fold); // CA (0o1472 + IDX)
+    let (a, l_low) = mp_pair(a, bit8_pool); // EXT MP single-word k 0o4744
+    // Word 0o023472 decodes as QXCH in ragc (engine decode is truth over
+    // the PAL LXCH text): swap of cell k with the L register — cell :=
+    // oc(se(L)), L := se(C(k)) — A (MP upper) untouched.
+    let g_st = wr15(rd15(l_low));
+    let l = wr15(rd15(g_fold));
+    // CCS BUF reads se(C(BUF)); pool FOUR keeps it positive: A := a - 1.
+    let (a, skip) = ccs4(rd15(buf_st));
+    assert!(skip < 2, "GCOMP1 CCS arm leaves the class-stable legs");
+    let a = s16a(a, rd15(neg1_pool)); // AD NEG1 (12-bit k 0o7752, end-around)
+    Gcomp1Out { buf_st, ca_fold, g_st, a, l, z: 0o3547, steps: 11 - skip }
+}
+
+/// Output of [`r29lokon`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct R29lokonOut {
+    pub radmodes_st: u16,
+    pub io12_st: u16,
+    pub flagwrd3_st: u16,
+    pub a: u16,
+    pub z: u16,
+    pub q: u16,
+    pub steps: u8,
+}
+
+/// `R29LOKON` @b32:0o2754 (P20-P25): `CS DESIGBIT(0o4742) / MASK
+/// RADMODES(0o110) / TS RADMODES / CS BIT2(0o4752) / EXTEND / WAND
+/// CHAN12 / CA READRBIT(0o4743) / ADS FLAGWRD3(0o77) / CCS PIPCTR(0o1055) /
+/// [CS SUPER110(0o4776)] / AD 1SEC(0o4777) / TC WAITLIST(0o5203)`.
+/// WAND CH12 is the full io form (`n = oc(A) & (io & 0x7FFF)`); the TS clamp
+/// is unarmable (se-shaped A). CCS positive/zero legs: 12/11 steps. The
+/// negative and -0 arms skip past the TC into the next section (2CADR data)
+/// and stay unported. TC parks Q := 0o2767, Z := 0o5203 raw.
+/// COMANCHE-ABSENT.
+#[must_use]
+pub fn r29lokon(
+    desigbit: u16,
+    radmodes: u16,
+    bit2: u16,
+    io12: u16,
+    readrbit: u16,
+    flagwrd3: u16,
+    pipctr: u16,
+    super110: u16,
+    onesec: u16,
+) -> R29lokonOut {
+    let a = cs_cell(desigbit);
+    let a = mask15e(a, radmodes); // MASK RADMODES (engine form)
+    let radmodes_st = wr15(a); // TS RADMODES (unarmable)
+    let a = cs_cell(bit2);
+    let (a, io12_st) = wand_full15(a, io12); // EXT WAND CHAN12
+    let a = ca_cell(readrbit);
+    let a = s16a(a, rd15(flagwrd3)); // ADS FLAGWRD3 (single cell, 11-bit k)
+    let flagwrd3_st = wr15(a);
+    let (mut a, skip) = ccs4(rd15(pipctr));
+    assert!(skip < 2, "R29LOKON CCS arm leaves the class-stable legs");
+    if skip == 0 {
+        a = cs_cell(super110);
+    }
+    if skip < 2 {
+        a = s16a(a, rd15(onesec)); // AD 1SEC (pool k 0o4777)
+    }
+    R29lokonOut {
+        radmodes_st,
+        io12_st,
+        flagwrd3_st,
+        a,
+        z: 0o5203,
+        q: 0o2770,
+        steps: 12 - skip,
+    }
+}
+
+/// Output of [`disprset`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct DisprsetOut {
+    pub taken: bool,
+    pub io12_st: u16,
+    pub a: u16,
+    pub z: u16,
+    pub steps: u8,
+}
+
+/// `DISPRSET` @b21:0o3052 (LANDING_ANALOG_DISPLAYS): `CS FLAGWRD0(0o74) /
+/// MASK R10FLBIT(0o4752) / EXTEND / BZF ABORTON(0o3066) / CAF BIT8(0o4744) /
+/// MASK IMODES33(0o1300) / CCS A / [CAF BIT2(0o4752)] / [AD BIT8] / COM /
+/// EXTEND / WAND CHAN12`. The MASK subset keeps CCS A in the positive/zero
+/// arms (negative structurally dead: A bits ⊆ BIT8). `COM` word 0o040000 is
+/// `CS A`: ragc complements the RAW 16-bit A. Fall Z := 0o3066 (own+1 lands
+/// exactly on the ABORTON head; NEVER run). 4 steps taken; 12/11 fall.
+/// COMANCHE-ABSENT.
+#[must_use]
+pub fn disprset(
+    flagwrd0: u16,
+    r10flbit: u16,
+    bit8: u16,
+    imodes33: u16,
+    bit2: u16,
+    io12: u16,
+) -> DisprsetOut {
+    let a = cs_cell(flagwrd0);
+    let a = mask15e(a, r10flbit); // MASK R10FLBIT (engine form)
+    if ext_bzf(a) {
+        return DisprsetOut { taken: true, io12_st: io12, a, z: 0o3066, steps: 4 };
+    }
+    let a = ca_cell(bit8);
+    let a = mask15e(a, imodes33); // MASK IMODES33 (engine form)
+    let (mut a, skip) = ccs4(a);
+    assert!(skip < 2, "DISPRSET CCS A arm beyond the BIT8 subset");
+    match skip {
+        0 => a = ca_cell(bit2),
+        _ => a = 0, // zero arm: CAF BIT2 skipped, A := 0
+    }
+    let a = s16a(a, rd15(bit8)); // AD BIT8
+    let a = !a & 0xFFFF; // COM == CS A: raw 16-bit complement
+    let (a, io12_st) = wand_full15(a, io12);
+    DisprsetOut { taken: false, io12_st, a, z: 0o3066, steps: 12 - skip }
+}
+
+/// Output of [`r77check`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct R77checkOut {
+    pub taken_q: bool,
+    pub l_st: u16,
+    pub radmodes_st: u16,
+    pub a: u16,
+    pub z: u16,
+    pub q: u16,
+    pub steps: u8,
+}
+
+/// `R77CHECK` @b25:0o3365 (P20-P25): `CS FLAGWRD5(0o101) / MASK
+/// R77FLBIT(0o4741) / CCS A / TC Q / CS BITS5,8(0o3402, window ROM) / MASK
+/// RADMODES(0o110) / TS L / CA BITS5,8 / EXTEND / RAND CHAN33 / AD L(0o1) /
+/// TS RADMODES / TC RGOODEND-2(0o3556)`. CCS positive arms `TC Q` (ragc: Z
+/// := raw 2, Q parks 0o3371); zero skips it. CHAN33 reads hardwired
+/// 0o77777 and `RAND` ANDs into A. TS clamp unarmable (MASK-shaped, then
+/// BITS5,8 + L sums stay < 0o1000 for all seeds — L comes from the just
+/// stored TS L). 4 steps TC-Q leg, 11 steps continue. COMANCHE-ABSENT.
+#[must_use]
+pub fn r77check(
+    flagwrd5: u16,
+    r77flbit: u16,
+    bits58: u16,
+    radmodes: u16,
+    l_seed: u16,
+    io33: u16,
+) -> R77checkOut {
+    let a = cs_cell(flagwrd5);
+    let a = mask15e(a, r77flbit);
+    let (a, skip) = ccs4(a);
+    assert!(skip < 2, "R77CHECK CCS A arms beyond the R77FLBIT subset");
+    if skip == 0 {
+        // TC Q: Z := data bits 2, Q parks own+1 = 0o3371; L/RADMODES dead.
+        return R77checkOut {
+            taken_q: true,
+            l_st: l_seed,
+            radmodes_st: radmodes,
+            a,
+            z: 2,
+            q: 0o3371,
+            steps: 4,
+        };
+    }
+    let a = cs_cell(bits58); // ~se(C(BITS5,8)) raw16
+    let a = mask15e(a, radmodes);
+    // TS L on raw A: mask result <= 0x7FFF, so the 0x4000 clamp leg fires
+    // exactly when bit 14 survives; the clamp then EATS the CA BITS5,8 word.
+    let (mut a, l_st, clamp) = ts_cell(a);
+    if !clamp {
+        a = ca_cell(bits58);
+    }
+    // EXTEND (1-step identity) then RAND CHAN33: engine rand non-2 arm:
+    // A := A & 0x7FFF & (io & 0x7FFF), raw write.
+    a = a & 0x7FFF & (io33 & 0x7FFF);
+    a = s16a(a, rd15(l_st)); // AD L: k 0o0001, read_s16(L) = se(C(L))
+    // TS RADMODES: the 0x4000/0x8000 clamp leg would eat the root-final TC
+    // (Z stays own+1 = 0o3402, Q untouched); modeled, vectors restrict it.
+    let (a, radmodes_st, clamp2) = ts_cell(a);
+    R77checkOut {
+        taken_q: false,
+        l_st,
+        radmodes_st,
+        a,
+        z: if clamp2 { 0o3402 } else { 0o3556 },
+        q: if clamp2 { 0 } else { 0o3402 },
+        steps: 12 - u8::from(clamp) - u8::from(clamp2),
+    }
+}
+
+
+
+/// Output of [`r10r11`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct R10R11Out {
+    pub a: u16,
+    /// C(0o1714) after `TS PIPCTR1` (None when the leg never reaches it).
+    pub pipctr1_st: Option<u16>,
+    pub z: u16,
+    pub q: u16,
+    pub steps: u8,
+}
+
+/// `R10,R11` @b21:0o2006 (P70-P71): `CS FLAGWRD7(0o103) / MASK
+/// AVEGFBIT(0o4747) / CCS A / TCF TASKOVER(0o5261) / CCS PIPCTR(0o1055) /
+/// TCF +2(0o2015) / TCF LRHTASK(0o2125) / +2: TS PIPCTR1(k_ram 0o1714) /
+/// CAF OCT31(0o6010) / TC TWIDDLE(0o5173)`. CCS A positive -> TCF TASKOVER
+/// (4 steps, Q untouched); zero -> A := 0 into the PIPCTR fan: positive TCF
+/// +2 -> TS/CAF/TC (8 steps, Z 0o5173, Q parks 0o2020); zero TCF LRHTASK
+/// (5 steps, Z 0o2125); negative skips two TCFs and runs TS (7 steps);
+/// -0 skips three and starts at CAF (6 steps) — all legs land inside the
+/// root or on terminal TCF/TC raw lands. TS clamp unarmable: both CCS arms
+/// leave A <= 0x3FFE. COMANCHE-ABSENT.
+#[must_use]
+pub fn r10r11(flagwrd7: u16, avegfbit: u16, pipctr: u16, oct31: u16) -> R10R11Out {
+    let a = cs_cell(flagwrd7);
+    let a = mask15e(a, avegfbit); // MASK AVEGFBIT (engine form)
+    let (a, skip) = ccs4(a);
+    assert!(skip < 2, "R10,R11 CCS A arms beyond the AVEGFBIT subset");
+    if skip == 0 {
+        return R10R11Out { a, pipctr1_st: None, z: 0o5261, q: 0, steps: 4 };
+    }
+    let (p, skip2) = ccs4(rd15(pipctr));
+    match skip2 {
+        0 => R10R11Out { a: ca_cell(oct31), pipctr1_st: Some(wr15(p)), z: 0o5173, q: 0o2020, steps: 8 },
+        1 => R10R11Out { a: p, pipctr1_st: None, z: 0o2125, q: 0, steps: 5 },
+        2 => R10R11Out { a: ca_cell(oct31), pipctr1_st: Some(wr15(p)), z: 0o5173, q: 0o2020, steps: 7 },
+        _ => R10R11Out { a: ca_cell(oct31), pipctr1_st: None, z: 0o5173, q: 0o2020, steps: 6 },
+    }
+}
+
+/// Output of [`inderase`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct InderaseOut {
+    /// Cell 3 (EBANK) read-back after `TS EBANK` (ebank nibble, bits 8..10).
+    pub eb_st: u16,
+    pub a: u16,
+    /// C(ADDRWD=0o116) after `ADS` (oc store port).
+    pub addrwd_st: u16,
+}
+
+/// `INDERASE` @b3:0o2211 (INTERPRETER): `CAF OCT1400(0o5007) / XCH
+/// ADDRWD(0o116) / TS EBANK(0o3) / MASK LOW8(0o4357) / ADS ADDRWD(0o116)`,
+/// falls through to 0o2216 (head pinned, NEVER run). 5 steps, no branches.
+/// The ADS reads the cell AFTER the XCH wrote `oc(se(OCT1400))`, so the
+/// ADDRWD seed is only live through the XCH A-side. `TS EBANK` moves the
+/// EB window via bits 8..10 but no operand of this root sits in
+/// 0o1400..0o1577, so only the cell-3 read-back shows it.
+/// COMANCHE SHARED-VERBATIM.
+#[must_use]
+pub fn inderase(oct1400: u16, addrwd0: u16, low8: u16) -> InderaseOut {
+    let a = ca_cell(oct1400); // A := se(0o1400)
+    let x_st = wr15(a); // XCH: cell 0o116 := oc(A)
+    let a = rd15(addrwd0); // A := se(C(0o116) pre-swap)
+    let eb_st = ts_eb(a); // TS EBANK (unarmable, se-shaped A)
+    let a = mask15e(a, low8); // MASK LOW8 (engine form)
+    let a = s16a(a, rd15(x_st)); // ADS reads the just-swapped cell
+    let addrwd_st = wr15(a);
+    InderaseOut { eb_st, a, addrwd_st }
+}
+
+/// Output of [`p70now`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct P70nowOut {
+    pub taken: bool,
+    pub a: u16,
+    pub z: u16,
+    pub steps: u8,
+}
+
+/// `P70NOW?` @b21:0o2056 (P70-P71): `CS MODREG(0o1010) / AD
+/// 1DEC70(0o2103, window ROM) / EXTEND / BZF LANDISP(0o2145) / CA L /
+/// MASK BIT1(0o4753) / CCS A / TCF P70A(0o2070) / TCF LANDISP(0o2145)`.
+/// EXT-BZF takes on raw A 0 / 0xFFFF (4 steps, no park). Fall: the BIT1
+/// MASK subset keeps CCS A positive/zero — positive (A=1) TCF P70A, zero
+/// skips onto TCF LANDISP (ragc TCF unconditional), 9 steps, Q untouched.
+/// Negative/-0 arms skip past both TCFs onto the COUNT* data word (next
+/// section) — structurally unreachable for MASK-subset A, documented.
+/// COMANCHE-ABSENT.
+#[must_use]
+pub fn p70now(modreg: u16, onedec70: u16, l_seed: u16, bit1: u16) -> P70nowOut {
+    let a = cs_cell(modreg);
+    let a = s16a(a, rd15(onedec70)); // AD window cell (end-around)
+    if ext_bzf(a) {
+        return P70nowOut { taken: true, a, z: 0o2145, steps: 4 };
+    }
+    let a = rd15(l_seed); // CA L: A := se(read cell 1)
+    let a = mask15e(a, bit1); // MASK BIT1 (engine form)
+    let (a, skip) = ccs4(a);
+    assert!(skip < 2, "P70NOW? CCS A arm beyond the BIT1 subset");
+    P70nowOut {
+        taken: false,
+        a,
+        z: if skip == 0 { 0o2070 } else { 0o2145 },
+        steps: 8,
+    }
+}
+
+/// Engine `MASK` form (ragc `logic.rs`, non-register arm): read_s15 on
+/// both sides, RAW write back: `A := A & 0x7FFF & (C(cell) & 0x7FFF)` —
+/// no overflow correction, no sign extension (unlike `mask15`).
+#[must_use]
+pub fn mask15e(a: u16, cell: u16) -> u16 {
+    rd15(rd15(a) & (cell & 0x7FFF))
+}

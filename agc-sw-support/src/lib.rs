@@ -14588,3 +14588,170 @@ pub fn dndump2(dumploc: u16, low8: u16, neg0: u16, cell: &dyn Fn(usize) -> u16) 
     let a = mask15(a5, cell(cell2));
     Dndump2Out { a, l, q, eb_st, cell1, cell2, z: 0o3713, steps: 12 }
 }
+
+// ============================================================================
+// sw-57 real-logic tier batch 26 (sweep57).
+// ============================================================================
+
+/// ragc EXTEND-prefixed zero-branch predicates (`instr::cf`), both keyed on
+/// the RAW A register: `BZF` branches on +0/-0 (`0x0000`/`0xFFFF`); `BZMF`
+/// branches unless raw `0 < A < 0x8000` (negatives, -0 and bit15-set values
+/// all branch, cf.rs `_ if a > 0 && a < 0x8000 => fall`).
+#[inline]
+pub fn ext_bzf(a_raw: u16) -> bool {
+    a_raw == 0x0000 || a_raw == 0xFFFF
+}
+
+#[inline]
+pub fn ext_bzmf(a_raw: u16) -> bool {
+    !(a_raw > 0x0000 && a_raw < 0x8000)
+}
+
+/// ragc `WAND` on a non-CHANEL2 io port (`instr::io::wand` default arm):
+/// `n = read_s15(A) & (io & 0x7FFF)`; `A := se(n)`; `io := n & 0x7FFF`.
+/// `read_s15(A)` is `oc(A) & 0x7FFF` == `wr15(A)`. Returns (new A, new io).
+#[inline]
+pub fn wand_full15(a: u16, io_raw: u16) -> (u16, u16) {
+    let n = wr15(a) & (io_raw & 0x7FFF);
+    (rd15(n), n & 0x7FFF)
+}
+
+/// LVMINLM (LANDING_ANALOG_DISPLAYS.agc, b21 @0o3017, 4 steps, Z lands
+/// 0o3023): INDEX QRNDXER / CS LATVMETR / INDEX QRNDXER / AD LATVEL. Both
+/// INDEX arms fold `C(0o65)` (raw 15-bit, -0 adds as +0) into the operand
+/// k-field via `s15_add`; `lvminlm_cells` gives the folded RAM cells so the
+/// differential reads the engine. Port takes the two live cell reads.
+pub fn lvminlm_cells(idx_raw: u16) -> (usize, usize) {
+    (
+        (s15_idx(0o041676, idx_raw) & 0o7777) as usize,
+        (s15_idx(0o061700, idx_raw) & 0o7777) as usize,
+    )
+}
+
+pub fn lvminlm(latvmetr: u16, latvel: u16) -> u16 {
+    let a = !rd15(latvmetr); // CS folded operand: A := ~se(word)
+    ad_cell(a, latvel) // AD folded operand: A := s16a(A, se(word))
+}
+
+/// NOTALLOW (TRIM_GIMBAL_CONTROL_SYSTEM.agc, b21 @0o3416, 6 steps):
+/// CAF OCT31 / INDEX QRNDXER / TS QGOTO / CAF ZERO / TS ALLOWGTS /
+/// TCF DONEYET (Z := 0o3426 raw, Q untouched). The INDEX fold shifts the
+/// whole TS k-field, so the STORE cell moves (`0o55631 + idx`); A final is
+/// 0 and ALLOWGTS := 0 unconditionally. Returns (folded store cell, store).
+pub fn notallow(oct31: u16, idx_raw: u16) -> (usize, u16) {
+    let cell = (s15_idx(0o055631, idx_raw) & 0o1777) as usize;
+    (cell, wr15(rd15(oct31)))
+}
+
+/// TIMQGMBL (TRIM_GIMBAL_CONTROL_SYSTEM.agc, b21 @0o3335, 6/7 steps):
+/// CAF ZERO / TS QRNDXER (0o66 := 0) / INDEX QRNDXER / CA ACCDOTQ /
+/// EXTEND + BZMF TGOFFNOW / TS NZACCDOT. Branch on raw A: taken leg ends
+/// 6 steps at Z = 0o3412; fall leg stores NZACCDOT := wr15(A), 7 steps,
+/// Z = 0o3344. Returns (A, took_branch); fall store = wr15(A).
+pub fn timqgmbl(accdotq: u16) -> (u16, bool) {
+    let a = rd15(accdotq);
+    (a, ext_bzmf(a))
+}
+
+/// Result of [`reversal`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct ReversalOut {
+    /// A after the WAND.
+    pub a: u16,
+    /// Folded QACCDOT store cell.
+    pub store_cell: usize,
+    /// C(QACCDOT+IDX) after the TS.
+    pub qaccdot_st: u16,
+    /// CHAN12 after the WAND (n & 0x7FFF).
+    pub chan: u16,
+}
+
+/// REVERSAL (TRIM_GIMBAL_CONTROL_SYSTEM.agc, b21 @0o3607, 6 steps, Z lands
+/// 0o3615): INDEX QRCNTR / TS QACCDOT / INDEX QRCNTR / CS GMBLBITA /
+/// EXTEND + WAND CHAN12. TS stores the INCOMING A (caller leaves 0 in via
+/// CCS on -1); vectors keep A out of the TS clamp bands (CS-fed A never
+/// arms anyway, but the incoming value here is arbitrary).
+pub fn reversal(a_in: u16, qrcntr_raw: u16, gmblbita: u16, ch12_raw: u16) -> ReversalOut {
+    let store_cell = (s15_idx(0o055510, qrcntr_raw) & 0o1777) as usize;
+    let qaccdot_st = wr15(a_in);
+    let a2 = !rd15(gmblbita); // CS folded window ROM word
+    let (a, chan) = wand_full15(a2, ch12_raw);
+    ReversalOut { a, store_cell, qaccdot_st, chan }
+}
+
+/// Result of [`negedot`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct NegedotOut {
+    pub e_st: u16,
+    pub edot_st: u16,
+    pub dif1_st: u16,
+    pub dif2_st: u16,
+    /// A after the closing CS SENSOR.
+    pub a: u16,
+}
+
+/// NEGEDOT (TJET_LAW.agc, b17 @0o3320, 8 steps, Z lands 0o3330):
+/// CS E / TS E / CS EDOT / TS EDOT / CAF BIT1 / ADS ADRSDIF1 (11-bit RAM
+/// cell 0o1745) / TS ADRSDIF2 / CS SENSOR (window ROM). CS-fed TS stores
+/// never arm the clamp bands. 3rd Comanche-absent TJET_LAW root.
+pub fn negedot(e: u16, edot: u16, dif1: u16, bit1: u16, sensor: u16) -> NegedotOut {
+    let a1 = !rd15(e);
+    let e_st = wr15(a1);
+    let a2 = !rd15(edot);
+    let edot_st = wr15(a2);
+    let a3 = rd15(bit1); // CAF BIT1 (live pool word, value 1)
+    let (a4, dif1_st) = ads_cell(a3, dif1); // A raw, cell := wr15(sum)
+    NegedotOut { e_st, edot_st, dif1_st, dif2_st: wr15(a4), a: !rd15(sensor) }
+}
+
+/// GLINVERT (T4RUPT_PROGRAM.agc, b6 @0o2500 off 0o500, 7 steps):
+/// CS CYR / MASK BIT6(0o4746) / AD BIT15(0o4735) / XCH CYR /
+/// MASK ODDMASK(0o2162 ROM 0o37737) / ADS CYR / TCF GLROCK0+? (Z := 0o5270
+/// raw, Q untouched). COMANCHE SHARED-VERBATIM. The ADS leg re-adds the
+/// swapped-in CYR value: A := s16a(a5, se(mid)). Returns (A final, CYR raw).
+pub fn glinvert(cyr: u16, bit6: u16, bit15: u16, oddmask: u16) -> (u16, u16) {
+    let a1 = !rd15(cyr);
+    let a2 = mask15(a1, bit6);
+    let a3 = ad_cell(a2, bit15);
+    let (a4, mid) = xch_cell(a3, cyr); // A := se(cell), cell := wr15(a3)
+    let a5 = mask15(a4, oddmask);
+    ads_cell(a5, mid)
+}
+
+/// Result of [`nxtbnk`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct NxtbnkOut {
+    pub a: u16,
+    /// C(SKEEP4) after the root; only Some on the fall leg (TS).
+    pub skeep4_st: Option<u16>,
+    /// Q parked by the closing TC (own+1 = 0o3670); fall leg only.
+    pub q: Option<u16>,
+    /// Z after the branch/TC (raw 12-bit data, no cell read).
+    pub z: u16,
+}
+
+/// NXTBNK (AGC_BLOCK_TWO_SELF-CHECK.agc, b43 superbank @0o3660, 4/7/8 steps):
+/// CS SKEEP4 / AD LSTBNKCH(0o3750 ROM 0o66100) / EXTEND + BZF ENDSUMS /
+/// CA SKEEP4 / AD SBIT11(0o4741) / TS SKEEP4 / TC CHKSUPR(0o3673).
+/// Taken leg: 4 steps, Z := 0o3152 raw, no store, Q untouched. Fall leg:
+/// 8 steps, SKEEP4 := wr15(a4), Q := 0o3670 raw, Z := 0o3673. When the TS
+/// arms (a4 band 0x8000/0x4000, reachable from SKEEP4 in 0o37777-0o40000-
+/// style bands, RESET22 precedent), the clamp eats the TC inside the TS
+/// step: 7 steps, A := 0xFFFE/0x0001, Z := 0o3670 (the skipped TC's own
+/// cell), Q untouched, store still wr15(a4). COMANCHE SHARED-VERBATIM.
+pub fn nxtbnk(skeep4: u16, lstbnkch: u16, sbit11: u16) -> NxtbnkOut {
+    let a1 = !rd15(skeep4);
+    let a2 = ad_cell(a1, lstbnkch);
+    if ext_bzf(a2) {
+        NxtbnkOut { a: a2, skeep4_st: None, q: None, z: 0o3152 }
+    } else {
+        let a3 = rd15(skeep4);
+        let a4 = ad_cell(a3, sbit11);
+        let st = Some(wr15(a4));
+        match a4 & 0xC000 {
+            0x8000 => NxtbnkOut { a: 0xFFFE, skeep4_st: st, q: None, z: 0o3670 },
+            0x4000 => NxtbnkOut { a: 0x0001, skeep4_st: st, q: None, z: 0o3670 },
+            _ => NxtbnkOut { a: a4, skeep4_st: st, q: Some(0o3670), z: 0o3673 },
+        }
+    }
+}

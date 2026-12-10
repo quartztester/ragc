@@ -19183,3 +19183,200 @@ pub fn radaread(a0: u16, io13: u16, qrupt: u16, l0: u16, q0: u16,
         dnrrange_1: wr15(a6),                          // TS k = 0o1327+idx
         ttotig: t0, ttotig_1: t1, took_loop_leg: true }
 }
+
+
+// ============================================================================
+// sw-76 batch-45: SERVIDLE / ABTKLEAN / PHSCHNG2 / MARKCHEX
+// ============================================================================
+
+/// Output of [`servidle`]. Cells not listed keep their seed values.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct ServidleOut {
+    pub a: u16, pub l: u16, pub q: u16, pub z: u16, pub steps: u32,
+    pub f7: u16, pub f11: u16, pub avg1: u16, pub avg2: u16,
+    /// cells 751,752 (PHASE1) 753,754 (PHASE2) 755,756 (PHASE3)
+    /// 757,760 (PHASE4) 763,764 (PHASE6)
+    pub ph: [u16; 10],
+}
+
+/// SERVIDLE (SERVICER.agc b0o27 @0o3322, LM-only, Comanche-absent):
+/// EXT DCA SVEXTADR (pair of window-ROM cells 3357/3360, live words
+/// 0o003746/0o064067) / DXCH AVGEXIT (k-1,k = 1251,1252) / CS FLAGWRD7 /
+/// MASK IDLEFBIT (pool 4745 = 0o100) / ADS FLAGWRD7 (single-cell, sw-52) /
+/// CA LRBYBIT (pool 4735 = 0o40000 -> se 0xC000: TS clamp band 11, dead) /
+/// TS FLGWRD11 / EXT DCA NEG0 (pool pair 4754,4755) / DXCH -PHASE1
+/// (751,752) / CA FLAGWRD6 / MASK MUNFLBIT (0o200) / CCS A. MUNFLAG set:
+/// plus arm A-1, ragc TCF +4 UNCONDITIONAL (sw-75) skips the PHASE2 clear
+/// -> 26 steps. MUNFLAG clear: CCS-zero skips the TCF, PHASE2 pair cleared
+/// -> 28 steps. Tail clears PHASE3 (755,756) + PHASE6 (763,764), CA OCT33
+/// (pool 4764 = 0o33) / TS L / CS A / DXCH -PHASE4 (757,760) / TCF
+/// WHIMPER (Z = 0o5634, no Q park: q passes through).
+#[must_use]
+pub fn servidle(f7: u16, f6: u16, avg1: u16, avg2: u16,
+    p1: (u16, u16), p2: (u16, u16), p3: (u16, u16), p4: (u16, u16),
+    p6: (u16, u16), q0: u16, svext: (u16, u16)) -> ServidleOut {
+    let mut a = rd15(svext.0);                             // DCA: A := se
+    let mut l = svext.1;                                  //      L := raw
+    let avg1n = a & 0o77777; a = rd15(avg1);               // DXCH pair
+    let avg2n = l & 0o77777; l = avg2;
+    a = cs15(f7);                                         // CS FLAGWRD7
+    a = mask15e(a, 0o000100);                             // MASK IDLEFBIT
+    a = s16a(a, f7 & 0o77777);                            // ADS FLAGWRD7
+    let f7n = a & 0o77777;
+    a = rd15(0o040000);                                   // CA LRBYBIT: se
+    let (ta, _) = ts_clamp75(a);
+    a = ta;
+    let f11n = 0o040000 & 0o77777;                        // TS stores raw se
+    let mut ph = [0u16; 10];
+    a = 0xFFFF; l = 0;                                    // EXT DCA NEG0
+    ph[0] = a & 0o77777; a = rd15(p1.0);                   // DXCH PHASE1
+    ph[1] = l & 0o77777; l = p1.1;
+    a = rd15(f6);                                         // CA FLAGWRD6
+    a = mask15e(a, 0o000200);                             // MASK MUNFLBIT
+    let mut steps = 14;
+    if a == 0 {
+        steps += 3;                                       // EXT DCA DXCH
+        ph[2] = 0o77777; ph[3] = 0;                       // clear PHASE2
+        a = rd15(p2.0); l = p2.1;
+    } else {                                              // TCF +4 uncond
+        a -= 1; steps += 1;
+        ph[2] = p2.0 & 0o77777; ph[3] = p2.1 & 0o77777;    // skipped, seeds
+    }
+    a = 0xFFFF; l = 0; steps += 2;
+    ph[4] = a & 0o77777; a = rd15(p3.0);                   // DXCH PHASE3
+    ph[5] = l & 0o77777; l = p3.1; steps += 1;
+    a = 0xFFFF; l = 0; steps += 2;
+    ph[8] = a & 0o77777; a = rd15(p6.0);                   // DXCH PHASE6
+    ph[9] = l & 0o77777; l = p6.1; steps += 1;
+    a = 0o000033; steps += 1;                             // CAF OCT33
+    l = 0o000033; steps += 1;                             // TS L raw store
+    a = cs15(0o000033); steps += 1;                       // CS A
+    ph[6] = a & 0o77777; a = rd15(p4.0);                   // DXCH PHASE4
+    ph[7] = l & 0o77777; l = p4.1; steps += 1;
+    ServidleOut { a, l, q: q0, z: 0o5634, steps: steps + 1, f7: f7n,
+        f11: f11n, avg1: avg1n, avg2: avg2n, ph }         // TCF WHIMPER
+}
+
+/// Output of [`abtklean`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct AbtkleanOut {
+    pub a: u16, pub l: u16, pub q: u16, pub z: u16, pub steps: u32,
+    /// cells 751,752 (PHASE1) 755,756 (PHASE3) 763,764 (PHASE6)
+    pub ph: [u16; 6],
+}
+
+/// ABTKLEAN (FRESH_START_AND_RESTART.agc b0o5 @0o2653, Comanche-absent):
+/// three EXT DCA NEG0 (pool pair 4754,4755 = -0) / DXCH -PHASEx clears
+/// (PHASE3 pair 755,756; PHASE1 751,752; PHASE6 763,764), then `TC Q` =
+/// word 0o000002: raw land on cell 2 (Z = 0o2) with Q parked own+1 =
+/// 0o2665 (TC always parks, sw-13). A/L seeds die in the first DCA.
+#[must_use]
+pub fn abtklean(p3: (u16, u16), p1: (u16, u16), p6: (u16, u16))
+    -> AbtkleanOut {
+    let mut ph = [0u16; 6];
+    // EXT DCA NEG0 (pool 4754=0o77777, 4755=0): A := se(0o77777) = -0.
+    // Each DXCH stores A=0o77777 (raw -0 & 0o77777) and L=0 before
+    // loading the (se, raw) pair back.
+    ph[2] = 0o77777; ph[3] = 0;                           // DXCH PHASE3
+    let (a, l) = (rd15(p3.0), p3.1);
+    ph[0] = 0o77777; ph[1] = 0;                           // DXCH PHASE1
+    let (a, l) = (rd15(p1.0), p1.1);
+    ph[4] = 0o77777; ph[5] = 0;                           // DXCH PHASE6
+    let (a, l) = (rd15(p6.0), p6.1);
+    AbtkleanOut { a, l, q: 0o2665, z: 0o0002, steps: 10, ph } // TC Q
+}
+
+/// Output of [`phschng2`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Phschng2Out {
+    pub a: u16, pub l: u16, pub z: u16, pub steps: u32,
+    pub tempg: u16, pub tempp: u16, pub tempsw: u16, pub tbbcn: u16,
+    /// TS PHASE1-2 landed-cell contents; valid iff ts_leg.
+    pub ts_cell: u16, pub ts_addr: u16, pub ts_leg: bool,
+}
+
+/// PHSCHNG2 (PHASE_TABLE_MAINTENANCE.agc b0o10 @0o2224, Comanche-absent):
+/// word 0o022073 runs as the sw-59 QXCH-shape swap (C(73) <-> L display,
+/// A untouched). CA TEMPSW / MASK OCT7 (4757) / AD A (DOUBLE pseudo
+/// assembled as the real AD word 0o60000 -- revisits the sw-75 COARS1
+/// DOUBLE cull premise, engine word truth) / TS TEMPG / CA / MASK
+/// OCT17770 (5030) / EXT MP BIT12 (4740 = 0o4000) / TS TEMPP / CA / MASK
+/// OCT60000 (4101 = 0o60000) / XCH TEMPSW / MASK OCT14000 (5024 = 0o14000)
+/// / CCS A. Mask output is <0x2000 (OCT14000 = 0o14000 has no bit14):
+/// the -0/negative CCS arms are dead. Zero: CCS skips the TCF,
+/// CA TEMPP / NDX TEMPG (one-shot fold: C(61) is the root's own TS value,
+/// sw-36) / TS PHASE1-2 (k = (750+fold) & 1777); leg ends at the
+/// next-section head 0o2247, 18 steps. Nonzero: CCS A-1 then ragc
+/// UNCONDITIONAL TCF ONEORTWO (0o5370), 16 steps.
+#[must_use]
+pub fn phschng2(c65: u16, c73: u16, l0: u16) -> Phschng2Out {
+    let tbbcn = l0 & 0o77777;                             // LXCH: cell := raw
+    let l = c73;                                          // L := raw C(73)
+    let mut a = rd15(c65);                                // CA TEMPSW: se
+    a = mask15e(a, 0o000007);                             // MASK OCT7
+    a = s16a(a, a);                                       // AD A (DOUBLE)
+    let tempg = a & 0o77777;                              // TS TEMPG
+    a = rd15(c65);                                        // CA TEMPSW
+    a = mask15e(a, 0o017770);                             // MASK OCT17770
+    let (ah, al) = mp_pair(a, 0o004000);                  // EXT MP BIT12
+    let l = al;                                           // L := dp low
+    let (a2, _) = ts_clamp75(ah);                         // TS TEMPP clamp
+    let tempp = ah & 0o77777;                             // cell := raw
+    let mut a = a2;
+    a = rd15(c65);                                         // CA TEMPSW reload
+    a = mask15e(a, 0o060000);                             // MASK OCT60000
+    let tempsw = a & 0o77777;                             // XCH cell := raw
+    a = rd15(c65);                                        // XCH A := se seed
+    a = mask15e(a, 0o014000);                             // MASK OCT14000
+    if a == 0 {                                           // CCS A zero
+        a = rd15(tempp);                                  // CA TEMPP
+        let k = (0o0750 + (tempg & 0o7777)) & 0o1777;     // NDX TEMPG fold
+        let ts_cell = a & 0o77777;                        // TS PHASE1-2
+        let (a, _) = ts_clamp75(a);
+        return Phschng2Out { a, l, z: 0o2247, steps: 18, tempg, tempp,
+            tempsw, tbbcn, ts_cell, ts_addr: k, ts_leg: true };
+    }
+    Phschng2Out { a: a - 1, l, z: 0o5370, steps: 16, tempg, tempp,
+        tempsw, tbbcn, ts_cell: 0, ts_addr: 0, ts_leg: false } // TCF ONEORTWO
+}
+
+/// Output of [`markchex`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct MarkchexOut {
+    pub a: u16, pub l: u16, pub z: u16, pub steps: u32,
+    pub markstat: u16, pub xymark: u16, pub mkdex: u16,
+}
+
+/// MARKCHEX (AOTMARK.agc b0o7 @0o2216, Comanche-absent): CS MARKSTAT
+/// (1307) / MASK BIT12 (4740 = 0o4000) / ADS MARKSTAT (single-cell, sw-52)
+/// / MASK LOW9 (5004 live) / TS XYMARK (1551, EBANK-window era) / CAF ZERO
+/// (4755) / TS MKDEX (1552) / CA MARKSTAT / MASK PRIO3 (5015 live) / TS L
+/// (cell 1 = live L, sw-69; 0xC000-style se images leave clamp band 11 --
+/// asserted unarmed by the vectors) / CAF PRIO3 / EXTEND / RXOR LCHAN
+/// (ch1 = LIVE L display, sw-72) / EXTEND / EXTEND / BZF AVESTAR (0o2241,
+/// 16 steps taken) else fall to next-section head 0o2236 (16 steps).
+/// A = ((m & PRIO3 raw-masked) ^ L-stored) se-form: taken iff +-0.
+#[must_use]
+pub fn markchex(ms: u16, low9: u16, prio3: u16, l0: u16, q0: u16)
+    -> MarkchexOut {
+    let _ = (l0, q0);                                     // overwritten below
+    let mut a = cs15(ms);                                 // CS MARKSTAT
+    a = mask15e(a, 0o004000);                             // MASK BIT12
+    a = s16a(a, rd15(ms));                                // ADS MARKSTAT
+    let markstat = wr15(a);
+    a = mask15e(a, low9);                                 // MASK LOW9
+    let xymark = wr15(a);                                 // TS XYMARK
+    a = 0;                                                // CAF ZERO
+    let mkdex = 0u16;                                     // TS MKDEX = 0
+    a = rd15(markstat);                                   // CA MARKSTAT(new)
+    a = mask15e(a, prio3);                                // MASK PRIO3
+    let lcell = wr15(a);                                  // TS L
+    a = rd15(prio3);                                      // CAF PRIO3
+    // EXT RXOR LCHAN: A := se-form of oc(A) ^ (L raw & 0x7FFF);
+    // L was stored wr15(pre-RXOR A).
+    let x = (overflow_correction(a) & 0x7FFF) ^ (lcell & 0x7FFF);
+    a = sign_extend(x);                                   // write_s15 se
+    let taken = a == 0 || a == 0xFFFF;                    // EXT BZF
+    let z = if taken { 0o2241 } else { 0o2235 };
+    MarkchexOut { a, l: rd15(lcell), z, steps: 15, markstat, xymark, mkdex }
+}

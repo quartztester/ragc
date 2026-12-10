@@ -964,6 +964,40 @@ PORTED = {
     "RRTRKF": "P20-P25.agc",
     "JOBSLEEP": "EXECUTIVE.agc",
     "PROGLARM": "ALARM_AND_ABORT.agc",
+    # sw-48 real-logic batch 19 (sweep50): SERVICE_ROUTINES b2 + FRESH_
+    # START b4 + SERVICER b33 + P40-P47 b36 + P20-P25 b2 + DISPLAY_
+    # INTERFACE b10 x2 + INTER-BANK_COMMUNICATION b2. B5OFF (CS pool then
+    # MASK era keeps bit15==bit14: TS arms UNARMABLE, single leg; TC
+    # parks own+1 0o5567); STATQUO (CS/MASK/ADS same-cell re-read, TCF
+    # raw-lands 0o2224 NO park — Q asserted untouched); NODVMON2 (twin
+    # shape, TCF 0o2375); ENGINOF1 (terminal TC parks 0o3565, Z raw
+    # 0o2657); TRKFLON (MASK L k=1 is the read_s15 corner
+    # se((oc(A)&rawL)&0x7FFF), NOT memory mask15; EXTEND own step: 5
+    # steps both legs, BZF raw-land 0o6745 no park); HIPRIO (MASK
+    # constant is a FIXED-ROM cell 0o5632 fed live; fall SETMARK 0o2527);
+    # ASKIFNRM (MASK constant windowed cell 0o3541; fall 0o2535 stub);
+    # SWRETURN (XCH FBANK cell 4 MOVES the window mid-root: FB=w&0x7C00,
+    # BB=FB|(live eb&7), EBANK cell UNTOUCHED (only BBANK stores drive
+    # ebank); fixed-bank-2 fetches unaffected; final A
+    # = se(wr15(A0)) oc round-trip; TC BUF2 raw-lands era cell 0o133
+    # seeded word 0o2, NEVER executed).
+    # COMANCHE: B5OFF/HIPRIO/ASKIFNRM/SWRETURN SHARED-VERBATIM; STATQUO
+    # DIFFERS (CM inserts EXTEND/DCA NEG0/DXCH -PHASE4 before TCF GOMOD);
+    # NODVMON2/ENGINOF1/TRKFLON COMANCHE-ABSENT (full-section diff).
+    # CULLS honored verbatim from sw-47 brief (+FAIL- multi-INDEX,
+    # 1-NETMIN EXT-MP fold, INTPRETX/EXIT/RIGHT- live INTPRET, GOPROG2A/
+    # DSPB/DSPC/DSPDC2NR/DSPDECWD/DSPDECNR/SAVELOCR/STILLRCS/ALTROUT/
+    # LASTLRDT/UNZ2/IMUZERO2/ISSWON/TURNON/VBPROC/27TO30/MODESLP/TCGETCAD/
+    # COARS/SENDPULS mid-body TC dead-tail or TC-head, CHANBITS chained,
+    # STMIN- multi-INDEX).
+    "B5OFF": "SERVICE_ROUTINES.agc",
+    "STATQUO": "FRESH_START_AND_RESTART.agc",
+    "NODVMON2": "SERVICER.agc",
+    "ENGINOF1": "P40-P47.agc",
+    "TRKFLON": "P20-P25.agc",
+    "HIPRIO": "DISPLAY_INTERFACE_ROUTINES.agc",
+    "ASKIFNRM": "DISPLAY_INTERFACE_ROUTINES.agc",
+    "SWRETURN": "INTER-BANK_COMMUNICATION.agc",
     # sw-39 real-logic batch 8 (sweep39): TJET_LAW b17 + Q,R-AXES b17 tail +
     # P-AXIS b16. ZONE2,3 (CS ZONE3LIM / AD TTOAXIS / EXT BZMF ZONE3,3 land /
     # CAE TTOAXIS / TCF RETURNTJ); Z123COMP (TS ROTSENSE through the 11-bit
@@ -1187,6 +1221,15 @@ LABEL_TEST = {
     "RRTRKF": "rrtrkf_diff",
     "JOBSLEEP": "jobsleep_diff",
     "PROGLARM": "progalarm_diff",
+    # sw-48 real-logic batch 19: one #[test] per root, `<fn>_diff` naming.
+    "B5OFF": "b5off_diff",
+    "STATQUO": "statquo_diff",
+    "NODVMON2": "nodvmon2_diff",
+    "ENGINOF1": "enginof1_diff",
+    "TRKFLON": "trkflon_diff",
+    "HIPRIO": "hiprio_diff",
+    "ASKIFNRM": "askifnrm_diff",
+    "SWRETURN": "swreturn_diff",
     # sw-39 real-logic batch 8: one #[test] per root, `<fn>_diff` naming.
     "ZONE2,3": "zone23_diff",
     "Z123COMP": "z123comp_diff",
@@ -1557,6 +1600,10 @@ SWEEP49_LABELS = {
     "ENTPAS0", "11DSPIN", "NVSBCOM", "PIPUSE", "R24LEM1", "RRTRKF",
     "JOBSLEEP", "PROGLARM",
 }
+SWEEP50_LABELS = {
+    "B5OFF", "STATQUO", "NODVMON2", "ENGINOF1", "TRKFLON", "HIPRIO",
+    "ASKIFNRM", "SWRETURN",
+}
 SWEEP48_LABELS = {
     "R77IN", "R12", "DVMON", "SURFSTOR", "HLIGHT", "PROCKEY1", "VALMIS",
     "JOBWAKE2",
@@ -1838,6 +1885,12 @@ SHARED_VERBATIM.update({"COMMFX", "FXFX", "NOEBANK"})
 SHARED_VERBATIM.update({"UPDATVB", "0EBANK"})
 SHARED_VERBATIM.update({"JOBWAKE2"})
 SHARED_VERBATIM.update({"ENTPAS0", "11DSPIN", "PIPUSE", "JOBSLEEP", "NVSBCOM"})
+# sw-48 sweep-19 batch: B5OFF/HIPRIO/ASKIFNRM/SWRETURN vs Comanche
+# SERVICE_ROUTINES / DISPLAY_INTERFACE_ROUTINES / INTER-BANK_COMMUNICATION
+# — full label-to-next-label sections, comment/whitespace-stripped.
+# STATQUO DIFFERS (CM EXTEND/DCA NEG0/DXCH -PHASE4 insert); NODVMON2/
+# ENGINOF1/TRKFLON have no Comanche counterpart label.
+SHARED_VERBATIM.update({"B5OFF", "HIPRIO", "ASKIFNRM", "SWRETURN"})
 
 DETAIL_MODULES = [
     "SERVICER.agc",
@@ -1976,6 +2029,8 @@ def main():
             diff = "sweep46_differential.rs"
         if label in SWEEP49_LABELS:
             diff = "sweep49_differential.rs"
+        if label in SWEEP50_LABELS:
+            diff = "sweep50_differential.rs"
         if label in SWEEP48_LABELS:
             diff = "sweep48_differential.rs"
         if label in SWEEP47_LABELS:

@@ -20030,3 +20030,340 @@ pub fn aug3(a0: u16, l0: u16, q0: u16, bit10: u16, neg3: u16) -> Aug3Out {
     let a = s16a(a, rd15(neg3));               // AD NEG3
     Aug3Out { a, l, q: 0o3545, z: 0o5203, steps: 4 }
 }
+
+
+// ===========================================================================
+// sw-80 batch 49 (branch sw-80-logic49, sw80_differential.rs)
+// ===========================================================================
+
+/// ragc `sign_extend` on a raw 15-bit cell word (read_s16 memory arm).
+#[inline]
+fn se80(w: u16) -> u16 {
+    if w & 0o40000 != 0 { w | 0x8000 } else { w & 0o77777 }
+}
+
+/// ragc edit-register SR (cell 0o21) write port: sr = (v>>1)|(v&0o40000).
+#[inline]
+fn sr_store80(v15: u16) -> u16 {
+    let newval = v15 & 0x7FFF;
+    (newval >> 1) | (newval & 0o40000)
+}
+
+/// ragc `ts` clamp test on RAW A: returns (clamped_A, armed).
+#[inline]
+fn ts_clamp80(a: u16) -> (u16, bool) {
+    match a & 0xC000 {
+        0x8000 => (0xFFFE, true),
+        0x4000 => (0x0001, true),
+        _ => (a, false),
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct LastsegOut { pub a: u16, pub l: u16, pub q: u16, pub z: u16,
+                        pub steps: u32 }
+
+/// LASTSEG (IMU_MODE_SWITCHING_ROUTINES.agc b0o7 @0o3521): TS GYROCMD /
+/// EXTEND / MP BIT10 / AD THREE / TC WAITLIST (+2CADR STRTGYRO data tail).
+/// An armed TS clamp eats the EXTEND: the MP word re-decodes PLAIN cls7 =
+/// MASK BIT10 (4 steps vs 5). GYROCMD cell 0o47 is the ragc special window:
+/// the TS store is INVISIBLE (documented dead sink, never asserted).
+pub fn lastseg(a0: u16, l0: u16, q0: u16, bit10: u16, three: u16) -> LastsegOut {
+    let _ = q0;
+    let (a_cl, armed) = ts_clamp80(a0);
+    let (a, l, steps) = if armed {
+        // clamp ate the EXTEND: MP word re-decodes plain cls7 = MASK BIT10
+        (mask15e(a_cl, bit10), l0, 4u32)
+    } else {
+        let (hi, lo) = mp_pair(a_cl, bit10);
+        (hi, lo, 5u32)
+    };
+    let a = s16a(a, se80(three)); // AD THREE (fixed cell 0o6250 live read)
+    LastsegOut { a, l, q: 0o3526, z: 0o5203, steps }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Funct2Out { pub a: u16, pub l: u16, pub k2lo: u16, pub k2hi: u16,
+                       pub z: u16, pub steps: u32 }
+
+/// FUNCT2 (TRIM_GIMBAL_CONTROL_SYSTEM.agc b0o21 @0o3246): EXTEND /
+/// DCA A2CNTRAL(pair 1745/1746) / DAS K2CNTRAL(pair 1741/1742), then falls
+/// into FUNCT3 (landing Z = 0o3251, break before executing). The DAS word
+/// 0o21742 runs UNLATCHED (DCA ate the EXTEND) yet ragc decodes plain cls2
+/// exb0 = DAS — same engine op (word truth over PAL intent).
+pub fn funct2(a0: u16, l0: u16, q0: u16, a2u: u16, a2l: u16,
+              k2u: u16, k2l: u16) -> Funct2Out {
+    let _ = (a0, l0, q0);
+    // DCA: A := se(C(1745)), L := oc(se(C(1746)))&0o77777 = raw C(1746)
+    let a = se80(a2u);
+    let l = a2l & 0o77777;
+    // DAS (engine das(), k = kaddr_ram - 1 -> pair (1741, 1742)):
+    let (tok, ru, rl) = das_pair80(a, l, k2u, k2l);
+    Funct2Out { a: tok, l: 0, k2lo: ru, k2hi: rl, z: 0o3251, steps: 3 }
+}
+
+/// ragc das() mirror (same shape as das_pair75; A token from res_upper,
+/// pair stores via write_s16 = wr15).
+fn das_pair80(a: u16, l: u16, w1: u16, w2: u16) -> (u16, u16, u16) {
+    let mut res_upper = s16a(a, se80(w1));
+    let mut res_lower = s16a(se80(l), se80(w2));
+    match res_lower & 0o140000 {
+        0o040000 => { res_upper = s16a(res_upper, 0o000001);
+                      res_lower = overflow_correction(res_lower); }
+        0o100000 => { res_upper = s16a(res_upper, 0o177776);
+                      res_lower = overflow_correction(res_lower); }
+        _ => {}
+    }
+    let tok = match res_upper & 0o140000 {
+        0o040000 => 0o000001u16,
+        0o100000 => 0o177776u16,
+        _ => 0o000000u16,
+    };
+    (tok, wr15(res_upper), wr15(res_lower))
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct RootcyclOut { pub a: u16, pub l: u16, pub q: u16, pub z: u16,
+                         pub steps: u32, pub scratch: u16, pub sr: u16,
+                         pub r7: u16 }
+
+/// ROOTCYCL (TRIM_GIMBAL_CONTROL_SYSTEM.agc b0o21 @0o3635, 8 words):
+/// TS SCRATCH / TS SR / CA HALFARG / ZL / EXTEND / DV SCRATCH / AD SR /
+/// TC Q. The PAL `ZL` word 0o22007 decodes in ragc as LXCH cell 7
+/// (register file cell 7). SR (cell 0o21) is the edit shift register:
+/// TS SR stores via the (v>>1)|(v&0o40000) write port. An armed first TS
+/// clamp eats the second TS (SR keeps its seed, 7 steps vs 8).
+pub fn rootcycl(a0: u16, l0: u16, q0: u16, halfarg: u16,
+              sr0: u16) -> RootcyclOut {
+    let _ = q0;
+    // TS SCRATCH (clamp tests RAW A; store pre-clamp via wr15)
+    let scratch = wr15(a0);
+    let (a1, armed) = ts_clamp80(a0);
+    let (mut sr, mut steps);
+    if armed { sr = sr0; steps = 7; }
+    else { sr = sr_store80(wr15(a0)); steps = 8; }
+    let _ = a1; // CA overwrites A on every leg
+    // CA HALFARG
+    let mut a = se80(halfarg);
+    // ZL = LXCH 7: ragc routes cell 7 to REG_ZERO (read hardwired 0,
+    // writes dropped): L := 0, the C(7) store is DEAD.
+    let _ = l0;
+    let mut l: u16 = 0;
+    let r7: u16 = 0; // dead sink: cell 7 always reads 0
+    // EXTEND
+    // DV SCRATCH: divisor = SCRATCH raw & 0x7FFF
+    let (na, nl) = dv80(a, l, scratch & 0x7FFF);
+    a = na; l = nl;
+    // AD SR: A := A + se(sr) (end-around); ragc ad then re-arms the edit
+    // port via check_editing: SR := (sr>>1)|(sr&0o40000) a second time.
+    a = s16a(a, se80(sr));
+    sr = sr_store80(sr);
+    // TC Q: parks Q := own+1, Z := raw operand 2
+    RootcyclOut { a, l, q: 0o3645, z: 0o0002, steps, scratch, sr, r7 }
+}
+
+/// ragc dv() mirror: (A_raw, L_storage) and a raw 15-bit divisor cell word
+/// -> new (A raw16, L storage). L storage = masked reg view (read(REG_L)).
+fn dv80(a: u16, l: u16, div: u16) -> (u16, u16) {
+    let zero_list = [0o77777u16, 0u16];
+    let upper = overflow_correction(a) & 0x7FFF;
+    let lower = l & 0x7FFF;
+    let dividend_sign = if zero_list.contains(&upper) { lower & 0o40000 }
+                        else { upper & 0o40000 };
+    if zero_list.contains(&upper) && zero_list.contains(&lower) {
+        if zero_list.contains(&div) {
+            let v = if dividend_sign ^ (div & 0o40000) == 0 { 0o37777u16 } else { 0o40000 };
+            (se80(v), l)
+        } else {
+            let v = if dividend_sign ^ (div & 0o40000) == 0 { 0u16 } else { 0o77777 };
+            (se80(v), l)
+        }
+    } else if sp_abs80(upper) == sp_abs80(div) {
+        if zero_list.contains(&lower) {
+            let v = if dividend_sign ^ (div & 0o40000) == 0 { 0o37777u16 } else { 0o40000 };
+            (se80(v), upper & 0o77777)
+        } else {
+            (a, l) // engine warns "Undefined behavior", state unchanged
+        }
+    } else {
+        let dp = conv_dp80(upper, lower);
+        let cd = agc_dp_to_cpu80(dp);
+        let cs = agc_sp_to_cpu80(div) as i32;
+        let q = cd / cs;
+        let r = cd % cs;
+        let a_out = cpu_to_agc_sp80(q as i16);
+        let l_out = if r == 0 {
+            if dividend_sign == 0o40000 { 0o77777 } else { 0 }
+        } else {
+            cpu_to_agc_sp80(r as i16) & 0o77777
+        };
+        (a_out, l_out)
+    }
+}
+
+#[inline]
+fn sp_abs80(v: u16) -> i32 { (agc_sp_to_cpu80(v).abs()) as i32 }
+
+fn agc_sp_to_cpu80(v: u16) -> i16 {
+    if v & 0o040000 != 0 { -(((!v) & 0o037777) as i16) }
+    else { (v & 0o37777) as i16 }
+}
+
+#[inline]
+fn cpu_to_agc_sp80(v: i16) -> u16 {
+    if v <= 0 { !((v as i32 * -1) as u16) } else { v as u16 }
+}
+
+fn s15a80(a: u16, b: u16) -> u16 {
+    let mut r = a as u32 + b as u32;
+    if r & 0o100000 != 0 { r += 1; }
+    (r & 0o77777) as u16
+}
+
+fn conv_dp80(upper: u16, lower: u16) -> u32 {
+    let zero_list = [0o77777u16, 0u16];
+    if zero_list.contains(&upper) {
+        if lower & 0o40000 == 0o40000 { lower as u32 | 0o17777700000 }
+        else { lower as u32 }
+    } else if (upper & 0o40000) == (lower & 0o40000) {
+        (upper as u32) << 14 | (lower & 0o37777) as u32
+    } else {
+        let mut res = if lower & 0o40000 == 0o40000 {
+            let mut val = s15a80(upper, 0o77776) as u32;
+            val <<= 14;
+            val |= s15a80(lower, 0o40000) as u32;
+            val
+        } else {
+            let mut val = s15a80(upper, 0o00001) as u32;
+            val <<= 14;
+            val |= s15a80(lower, 0o37777) as u32;
+            val
+        };
+        if res & 0o4000000000 == 0o4000000000 { res += 1; }
+        res & 0o3777777777
+    }
+}
+
+#[inline]
+fn agc_dp_to_cpu80(v: u32) -> i32 {
+    if v & 0o2000000000 != 0 { -(((!v) & 0o1777777777) as i32) }
+    else { (v & 0o1777777777) as i32 }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct GtsqrtOut { pub a: u16, pub l: u16, pub q: u16, pub z: u16,
+                       pub steps: u32, pub shftflag: u16 }
+
+/// GTSQRT head prefix (TRIM_GIMBAL_CONTROL_SYSTEM.agc b0o21 @0o3440,
+/// words 0o3440..0o3452 = the CCS FUNCTION dispatcher head + the in-root
+/// ZEROOT tail). ragc TCF is UNCONDITIONAL, so all four CCS arms converge
+/// on TCF targets; GOODARG (0o3457, ported) and ZEROHIGH (0o3453, ported)
+/// are raw landing pins asserted via the break predicate. The scaling loop
+/// past ZEROHIGH is NOT in this root (SCALLOOP legality needs the shift
+/// loop + ROOTCYCL calls — batch-50 scope).
+pub fn gtsqrt(a0: u16, l0: u16, q0: u16, fhi: u16, flo: u16,
+              shft0: u16) -> GtsqrtOut {
+    let _ = a0;
+    let c = se80(fhi);
+    match c {
+        0x0001..=0x3FFF => {
+            // positive: A := c-1, no skip -> TCF GOODARG
+            GtsqrtOut { a: c - 1, l: l0, q: q0, z: 0o3457, steps: 2,
+                        shftflag: shft0 }
+        }
+        0 => {
+            // zero: skip TCF GOODARG -> TCF +2 lands CA FUNCTION+1
+            let a = se80(flo);
+            if a == 0 || a >= 0x8000 {
+                GtsqrtOut { a: 0, l: l0, q: 0o3453, z: 0o0002, steps: 8,
+                            shftflag: 0 } // BZMF taken -> ZEROOT
+            } else {
+                GtsqrtOut { a, l: l0, q: q0, z: 0o3453, steps: 6,
+                            shftflag: shft0 } // fall to TCF ZEROHIGH
+            }
+        }
+        0xFFFF => {
+            // -0: skip 3 -> CA FUNCTION+1 directly (A := 0 overwritten)
+            let a = se80(flo);
+            if a == 0 || a >= 0x8000 {
+                GtsqrtOut { a: 0, l: l0, q: 0o3453, z: 0o0002, steps: 7,
+                            shftflag: 0 }
+            } else {
+                GtsqrtOut { a, l: l0, q: q0, z: 0o3453, steps: 5,
+                            shftflag: shft0 }
+            }
+        }
+        _ => {
+            // negative: skip 2 -> TCF ZEROOT; ZEROOT's CA ZERO wipes the
+            // CCS token from A (0o4755 pool ZERO).
+            GtsqrtOut { a: 0, l: l0, q: 0o3453, z: 0o0002,
+                        steps: 5, shftflag: 0 }
+        }
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct ImuzeroOut { pub a: u16, pub l: u16, pub q: u16, pub z: u16,
+                        pub steps: u32 }
+
+/// IMUZERO prefix (IMU_MODE_SWITCHING_ROUTINES.agc b0o7 @0o2705, words
+/// 0o2705..0o2714): INHINT / CS DSPTAB+11D / MASK BITS4&6 / CCS A /
+/// TCF IMUZEROA / TC ALARM(+OCT) / TCF CAGETSTJ+4. BITS4&6 raw 0o50 caps
+/// the mask image at 0x28, so the CCS A neg/-0 arms are STRUCTURALLY DEAD
+/// (assert-restricted, documented). The -0 arm would land TCF CAGETSTJ+4.
+pub fn imuzero(a0: u16, l0: u16, q0: u16, dsp: u16, bits46: u16) -> ImuzeroOut {
+    let _ = (a0, l0, q0);
+    // INHINT (step, no state), CS: A := !se(dsp) raw, MASK: A := se(and)
+    let a = mask15e((!se80(dsp)) & 0xFFFF, bits46);
+    if a == 0 {
+        // CCS zero: A := 0, skip TCF IMUZEROA -> TC ALARM parks Q, lands
+        // the raw 12-bit data 0o5567.
+        ImuzeroOut { a: 0, l: l0, q: 0o2713, z: 0o5567, steps: 5 }
+    } else {
+        // CCS positive: A := a-1, run TCF IMUZEROA (pin 0o2715)
+        ImuzeroOut { a: a - 1, l: l0, q: q0, z: 0o2715, steps: 5 }
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct LoupeOut { pub a: u16, pub l: u16, pub q: u16, pub z: u16,
+                      pub steps: u32, pub sr: u16, pub bb: u16 }
+
+/// LOUPE (TRIM_GIMBAL_CONTROL_SYSTEM.agc b0o21 @0o3620, words
+/// 0o3620..0o3626): CCS QRCNTR / TCF GOQTRIMG / CA SAVESR / TS SR /
+/// EXTEND / DCA CLOSEADR / DTCB. ragc has NO DTCB: word 0o52006 decodes
+/// DXCH 6 (kaddr_ram-1 = 5) — swaps L with BB cell 6 and A with the Z/PC
+/// cell 5, then re-arms IR from Z: PC lands on the DCA upper word, which
+/// is the harness break value Z = 0o3270. GOQTRIMG (0o3114) is a raw pin.
+pub fn loupe(a0: u16, l0: u16, q0: u16, qrcntr: u16, savesr: u16,
+             sr0: u16, bb6: u16, dcau: u16, dcal: u16) -> LoupeOut {
+    let _ = (a0, l0, q0);
+    let c = se80(qrcntr);
+    // The DXCH end state is leg-independent once DCA runs:
+    let dca_a = se80(dcau); // windowed ROM const C(0o3627), live read
+    let dca_l: u16 = dcal & 0o77777; // windowed ROM const C(0o3630) raw
+    let dxch_a = se80(0o3627);  // A := se(C(5)) = se(PC cell during DXCH)
+    let dxch_l = bb6 & 0o77777; // L := C(6) view = bb live read-back
+    let z = dca_a & 0o7777;     // PC cell := oc(DCA A) = the raw landing
+    let v = wr15(se80(dca_l));  // BB store = oc(se(L)) = DCA lower raw
+    let bb = (v & 0x7C00) | (v & 7); // regs re-encode: (fbank<<10)|(ebank&7)
+    match c {
+        0x0001..=0x3FFF => LoupeOut { a: c - 1, l: l0, q: q0, z: 0o3114,
+                                      steps: 2, sr: sr0, bb: bb6 },
+        0 => {
+            // CA SAVESR -> TS SR (stores se(savesr) shift), 6 steps
+            let sr = sr_store80(wr15(se80(savesr)));
+            LoupeOut { a: dxch_a, l: dxch_l, q: q0, z, steps: 6, sr, bb }
+        }
+        0xFFFF => {
+            // -0: skip 3 -> straight to EXTEND: SR keeps its seed
+            LoupeOut { a: dxch_a, l: dxch_l, q: q0, z, steps: 4, sr: sr0, bb }
+        }
+        _ => {
+            // negative: skip 2 -> TS SR stores the CCS token, 5 steps
+            let tok = (c ^ 0xFFFF) - 1;
+            let sr = sr_store80(wr15(tok));
+            LoupeOut { a: dxch_a, l: dxch_l, q: q0, z, steps: 5, sr, bb }
+        }
+    }
+}

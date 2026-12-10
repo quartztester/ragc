@@ -19380,3 +19380,273 @@ pub fn markchex(ms: u16, low9: u16, prio3: u16, l0: u16, q0: u16)
     let z = if taken { 0o2241 } else { 0o2235 };
     MarkchexOut { a, l: rd15(lcell), z, steps: 15, markstat, xymark, mkdex }
 }
+
+/// Output of [`startsb1`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct StartsblOut {
+    pub a: u16, pub l: u16, pub q: u16, pub z: u16, pub steps: u32,
+    /// C(RCSFLAGS 0o1262) after the TS.
+    pub rcs: u16,
+    /// window-era cells at ebank 6 after the run: T6NEXT(1466),
+    /// NXT6ADR(1465), NEXTP(1472).
+    pub t6next: u16, pub nxt6adr: u16, pub nextp: u16,
+    pub dapbools: u16,
+    /// T5ADR/T5ADR+1 after the DXCH swap (era 1263,1264).
+    pub t5: (u16, u16),
+    /// STILBADH(1674)/STILBADV(1675) after the CCS/INCR legs (ebank 7).
+    pub stilh: u16, pub stilv: u16,
+    /// io channel 0o13 write-back after the EXT WAND.
+    pub io13: u16,
+    /// re-encoded bank register cells after the run: BB(6), EB(3).
+    pub bb: u16, pub eb: u16,
+}
+
+/// STARTSB1 (FRESH_START_AND_RESTART.agc b0o5 @0o3114, 35 words,
+/// Comanche-absent): restart-startup preamble, all legs stop at
+/// STARTSB2 (0o3157) or one word past its INCR-tail neighbour (0o3160).
+/// CAF POSMAX / TS TIME3 / AD MINUS2 / TS TIME4 / AD NEGONE / TS TIME5
+/// (TIME3-5 are the opaque 0o26-0o30 timer window, stores not assertable;
+/// A is se-shaped so the TS clamp never arms) / CAF EBANK6 (word C(5015)
+/// = 0o3000 = pre-shifted bank 6; TS cell 3 sets ebank := (v & 0x700) >> 8)
+/// / CS BIT13 / MASK RCSFLAGS / TS RCSFLAGS / CAF POSMAX / TS T6NEXT /
+/// EXT WAND CHAN13 (io_mem ch 0o13, time6 bit never set here:
+/// A := se(oc(A) & seed & 0x7FFF), write-back n & 0x7FFF) / CAF ZERO /
+/// TS NXT6ADR / TS NEXTP (all three TS k-fields are 0o14xx: era EB
+/// window, they land at ram[ebank=6] BEFORE the later INCR BBANK moves
+/// ebank to 7 -- assert through the 6-window) / CS ACCSOKAY / MASK
+/// DAPBOOLS / TS DAPBOOLS / EXT DCA IDLEADR (k = 0o3357 full 12-bit:
+/// windowed ROM pair C(3357),C(3360), A := se raw, L := wr15 view) /
+/// DXCH T5ADR (11-bit strip 1264-1: swap L<->C(1264) then A<->C(1263)) /
+/// CS FLGWRD11 / MASK LRBYBIT (pool 4735 RAW 0o40000 -> bit-14 test) /
+/// EXT BZF STARTSB2: taken iff flg11 bit14 SET (28 steps, A = 0).
+/// Fall: INCR BBANK (0o12006+1 -> fbank stays 5, ebank 7) / CCS STILBADH
+/// / UNCONDITIONAL TCF +2 (ragc tcf ignores A) / INCR STILBADH /
+/// CCS STILBADV / unconditional TCF STARTSB2 / INCR STILBADV. CCS arms:
+/// pos A := C-1 then TCF; zero A := 0 + INCR runs; neg A := (se^0xFFFF)-1
+/// skips TCF+INCR; -0 (H only) lands on the final TCF (31 steps, V
+/// untouched); -0 at V lands 0o3160 (skips INCR V too).
+#[must_use]
+pub fn startsb1(rcsw: u16, dap: u16, flg11: u16, t5: (u16, u16),
+    stilh: u16, stilv: u16, io13: u16, l0: u16, q0: u16,
+    idle: (u16, u16)) -> StartsblOut {
+    let _ = l0;                                           // dead: DCA loads L
+    let mut a = rd15(0o37777);                            // CAF POSMAX
+    a = s16a(a, rd15(0o77775));                           // AD MINUS2
+    a = s16a(a, rd15(0o77776));                           // AD NEGONE
+    a = rd15(0o03000);                                    // CAF EBANK6
+    // TS EBANK: ebank := 6 (no observable era reads until ebank 7).
+    a = cs15(0o10000);                                    // CS BIT13
+    a = mask15e(a, rcsw);                                 // MASK RCSFLAGS
+    let rcs = wr15(a);                                    // TS RCSFLAGS
+    a = rd15(0o37777);                                    // CAF POSMAX
+    let t6next = wr15(a);                                 // TS T6NEXT
+    // EXTEND / EXT WAND CHAN13 (io.rs: ch 0o13 reads are HARD-MASKED
+    // `io_mem & 0x47CF` on both the AND input and the read-back view)
+    let n13 = (overflow_correction(a) & 0x7FFF) & (io13 & 0o47777 & 0x47CF);
+    a = sign_extend(n13);
+    let io13n = n13 & 0x47CF;
+    a = rd15(0o000000);                                   // CAF ZERO
+    let nxt6adr = wr15(a);                                // TS NXT6ADR
+    let nextp = wr15(a);                                  // TS NEXTP
+    a = cs15(0o000004);                                   // CS ACCSOKAY
+    a = mask15e(a, dap);                                  // MASK DAPBOOLS
+    let dapbools = wr15(a);                               // TS DAPBOOLS
+    // EXTEND / EXT DCA IDLEADR: L := oc(se(hi)) cell, A := raw se(lo)
+    let mut lcell = wr15(rd15(idle.1));
+    a = rd15(idle.0);
+    // DXCH T5ADR pair (1263,1264)
+    let t5a1n = wr15(sign_extend(lcell));                 // cell 1264 := old L
+    lcell = wr15(rd15(t5.1));                             // L := se C(1264)
+    let t5a0n = wr15(a);                                  // cell 1263 := A
+    a = rd15(t5.0);
+    // CS FLGWRD11 / MASK LRBYBIT / EXTEND / EXT BZF
+    a = cs15(flg11);
+    a = mask15e(a, 0o40000);
+    let mut steps = 28u32;
+    if bzf75(a) {
+        return StartsblOut { a, l: lcell, q: q0, z: 0o3157, steps, rcs,
+            t6next, nxt6adr, nextp, dapbools, t5: (t5a0n, t5a1n),
+            stilh, stilv, io13: io13n, bb: 0o12006, eb: 0o03000 };
+    }
+    // INCR BBANK: regs BB 0o12006 -> 0o12007: fbank 5, ebank 7
+    steps += 1;
+    let (bb, eb) = (0o12007u16, 0o03400u16);
+    // CCS STILBADH
+    steps += 1;
+    let mut stilh_n = stilh;
+    let h = rd15(stilh);
+    let mut tcf_after = false;
+    match h {
+        0o177777 => {                                     // -0: +3 -> final TCF
+            a = 0; steps += 1;
+            return StartsblOut { a, l: lcell, q: q0, z: 0o3157, steps, rcs,
+                t6next, nxt6adr, nextp, dapbools, t5: (t5a0n, t5a1n),
+                stilh, stilv, io13: io13n, bb, eb };
+        }
+        0 => { a = 0; stilh_n = (stilh & 0x7FFF) + 1; steps += 1; }
+        0o000001..=0o077777 => { a = h - 1; tcf_after = true; }
+        _ => a = (h ^ 0xFFFF) - 1,                        // neg: skip TCF+INCR
+    }
+    if tcf_after { steps += 1; }                          // TCF +2 -> CCS V
+    // CCS STILBADV
+    steps += 1;
+    let mut stilv_n = stilv;
+    let v = rd15(stilv);
+    let mut z = 0o3157u16;
+    match v {
+        0o177777 => { a = 0; z = 0o3160; }                // -0: skip INCR V
+        0 => { a = 0; stilv_n = (stilv & 0x7FFF) + 1; steps += 1; }
+        0o000001..=0o077777 => { a = v - 1; steps += 1; } // then TCF STARTSB2
+        _ => a = (v ^ 0xFFFF) - 1,                        // neg: land 3157
+    }
+    StartsblOut { a, l: lcell, q: q0, z, steps, rcs, t6next, nxt6adr,
+        nextp, dapbools, t5: (t5a0n, t5a1n), stilh: stilh_n,
+        stilv: stilv_n, io13: io13n, bb, eb }
+}
+
+/// Output of [`dgcheck`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct DgccheckOut {
+    pub a: u16, pub l: u16, pub q: u16, pub z: u16, pub steps: u32,
+    pub itemp1: u16, pub oldatagd: u16,
+    pub i3: (u16, u16),      // DXCH ITEMP3 pair (63,64)
+    pub ss: (u16, u16),      // DAS SAMPLSUM pair (1100,1101)
+}
+
+/// DGCHECK (P20-P25.agc b0o25 @0o3425, Comanche-absent): TS ITEMP1 /
+/// EXT RAND CHAN33 (io_mem boot 0o77777, RAND has NO write-back) /
+/// TS L (cell 1 = live L display, wr15) / CS ITEMP1 (live fold: reads
+/// the root's own TS word, sw-36) / MASK OLDATAGD / AD L / XCH OLDATAGD
+/// / MASK ITEMP1 / AD L / CCS A. ragc TCF-free control: pos arm ->
+/// `TC RESAMPLE` (raw land 0o3264, Q parked 0o3437); -0 arm skips
+/// TC+DXCH+DAS straight to TC Q (12 steps); zero/neg arms run DXCH
+/// ITEMP3 (pair 63,64) + DAS SAMPLSUM (pair 1100,1101: pair =
+/// s16_add(A,L + words), L:=0, A:=overflow token) + `TC Q` (Z=2 raw
+/// land, Q parked own+1 = 0o3442, 14 steps). A/L seeds die at words 1/3.
+#[must_use]
+pub fn dgcheck(a0: u16, oa: u16, i3: (u16, u16), ss: (u16, u16), q0: u16)
+    -> DgccheckOut {
+    // TS ITEMP1 stores oc(A_raw); RAND ANDs oc(A_raw) with 0o77777.
+    // Vectors pin A_raw in the {00,0C} bands (TS clamp at word 1 unarmed;
+    // an armed clamp would skip the EXTEND and re-decode word 2 as a TC).
+    let a = rd15(overflow_correction(a0) & 0x7FFF);         // RAND 33: & 0o77777
+    let itemp1 = overflow_correction(a0) & 0o77777;         // TS ITEMP1 raw port
+    let l = wr15(a);                                        // TS L (clamp unarmed)
+    let ldisp = sign_extend(l);
+    let mut a = cs15(itemp1);
+    a = mask15e(a, oa);
+    a = s16a(a, ldisp);
+    let oldatagd = wr15(a);                                 // XCH stores oc(A)
+    a = rd15(oa);
+    a = mask15e(a, itemp1);
+    a = s16a(a, ldisp);
+    // CCS A: engine reads get_kaddr_ram (= 0 here) then read_s16(0) = the
+    // raw A register (harness asserts C(0o00) == 0 for this alias).
+    // Skips: zero +1, -0 +3, neg +2, pos none. Word map: w11 TC RESAMPLE,
+    // w12 DXCH, w13 DAS, w14 TC Q (parks own+1 = 0o3442).
+    match a {
+        0o000001..=0o077777 => DgccheckOut { a: a - 1, l, q: 0o3441,
+            z: 0o3264, steps: 12, itemp1, oldatagd, i3, ss },
+        0o177777 => DgccheckOut { a: 0, l, q: 0o3444, z: 0o0002,
+            steps: 12, itemp1, oldatagd, i3, ss },
+        0 => {                                              // zero: DXCH too
+            // DXCH pair (63,64): A := se(C63), L := raw C64 (16-bit),
+            // C63 := oc(A), C64 := old L display (oc, 15-bit).
+            let i3b = wr15(l);
+            let l = i3.1;
+            let i3n = (wr15(0), i3b);
+            let a2 = rd15(i3.0);
+            let (tok, _, ssn0, ssn1) = das_pair(a2, l, ss.0, ss.1);
+            DgccheckOut { a: tok, l: 0, q: 0o3444,
+                z: 0o0002, steps: 14, itemp1, oldatagd, i3: i3n,
+                ss: (ssn0, ssn1) }
+        }
+        _ => {                                              // neg: DAS only
+            let a = (a ^ 0xFFFF) - 1;
+            let (tok, _, ssn0, ssn1) = das_pair(a, l, ss.0, ss.1);
+            DgccheckOut { a: tok, l: 0, q: 0o3444, z: 0o0002, steps: 13,
+                itemp1, oldatagd, i3, ss: (ssn0, ssn1) }
+        }
+    }
+}
+
+/// Output of [`chklasty`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct ChklastyOut { pub a: u16, pub q: u16, pub z: u16, pub steps: u32 }
+
+/// CHKLASTY (LANDING_ANALOG_DISPLAYS.agc b0o21 @0o2642, Comanche-absent):
+/// pure glue -- INDEX ITEMP5 (0o65) / CCS LATVMETR and four
+/// unconditional-TCF exits. ragc CCS quirk: get_kaddr_ram returns the
+/// CELL VALUE, then read_s16(that) = second-level read -- so the tested
+/// value is the CELL the INDEX latch points at: the engine folds ITEMP5
+/// into the CCS operand too, so `pointed` = C(1676 + idx5), EB window.
+/// pos arm TCF 0o2650 -> INDEX + folded CA LATVEL(1700+idx, EB window)
+/// / EXT BZMF 0o2700 taken (7 steps) or TCF LASTOK 0o2661 (8); neg arm
+/// skips 2 to TCF 0o2655 -> INDEX + folded CS / EXT BZMF 0o2715 taken
+/// (7) or fall-through to next-section head LASTOK 0o2661 (7, LASTOK's
+/// own words NEVER execute -- stop boundary); zero/-0 arms TCF LASTOK
+/// in 3 steps with A := 0. No cell writes anywhere.
+#[must_use]
+pub fn chklasty(q0: u16, idx5: u16, pointed: u16, lv: [u16; 4])
+    -> ChklastyOut {
+    let c = rd15(pointed);
+    let f = |k: u16| lv[((((0o1700 + k) & 0o7777) - 0o1700) & 3) as usize];
+    // fold cell index: (0o1700 + idx) -- vectors keep idx in 0..4
+    let fi = (((0o1700 + idx5) & 0o7777) - 0o1700) & 3;
+    let _ = f;
+    let a = match c {
+        0 | 0o177777 => return ChklastyOut { a: 0, q: q0, z: 0o2661,
+            steps: 3 },                                     // TCF LASTOK
+        0o000001..=0o077777 => c - 1,
+        _ => (c ^ 0xFFFF) - 1,
+    };
+    let _ = a;                                              // replaced by fold load
+    if c >= 0o100000 {                                      // neg: CS fold leg
+        let a = cs15(lv[fi as usize]);
+        let taken = !(a > 0 && a < 0x8000);                 // ragc BZMF
+        ChklastyOut { a, q: q0, z: if taken { 0o2715 } else { 0o2661 },
+            steps: 7 }
+    } else {                                                // pos: CA fold leg
+        let a = rd15(lv[fi as usize]);
+        let taken = !(a > 0 && a < 0x8000);
+        if taken {
+            ChklastyOut { a, q: q0, z: 0o2700, steps: 7 }
+        } else {
+            ChklastyOut { a, q: q0, z: 0o2661, steps: 8 }   // TCF LASTOK
+        }
+    }
+}
+
+/// Output of [`glockchk`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct GlockchkOut { pub a: u16, pub q: u16, pub z: u16, pub steps: u32 }
+
+/// GLOCKCHK (T4RUPT_PROGRAM.agc b0o6 @0o2441, Comanche-absent): AD
+/// -70DEGS (ROM const C(2512) = 0o63434) / EXT BZMF SETGLOCK-1 (0o2464)
+/// / AD -15DEGS (C(2513) = 0o75252) / EXT BZMF NOGIMRUN (0o2462) /
+/// CAF BIT4 (pool 4750 = 0o10) / EXT RAND CHAN12 (io_mem seed, no
+/// write-back) -> A in {0, 0xC000} / CCS A: zero skips the unconditional
+/// TCF onto `TC 0o4674` (IBNKCALL raw land, Q parked 0o2454, 11 steps);
+/// the 0o10 arm (bit-4 set) is CCS-positive: A := 0o17, no skip, the
+/// TCF NOGIMRUN executes (11 steps, Z=0o2462, Q untouched). The RAND
+/// output is bit-4-masked so the negative arm (and the CADR data-word
+/// re-decode tail behind the TC) is UNREACHABLE from this root. No cell
+/// writes anywhere; AD ext (0o62xxx) = 12-bit k via the ROM window.
+#[must_use]
+pub fn glockchk(a0: u16, q0: u16, m70: u16, m15: u16, c12: u16)
+    -> GlockchkOut {
+    let a = s16a(a0, rd15(m70));
+    if !(a > 0 && a < 0x8000) {
+        return GlockchkOut { a, q: q0, z: 0o2464, steps: 3 };
+    }
+    let a = s16a(a, rd15(m15));
+    if !(a > 0 && a < 0x8000) {
+        return GlockchkOut { a, q: q0, z: 0o2462, steps: 6 };
+    }
+    let a = rd15(0o000010 & c12);                           // CA BIT4 + RAND 12
+    if a == 0 {
+        return GlockchkOut { a, q: 0o2455, z: 0o4674, steps: 11 };
+    }
+    GlockchkOut { a: a - 1, q: q0, z: 0o2462, steps: 11 }    // pos: TCF NOGIMRUN
+}
+

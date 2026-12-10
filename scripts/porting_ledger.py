@@ -1530,6 +1530,22 @@ PORTED = {
     "ABTKLEAN": "FRESH_START_AND_RESTART.agc",  # b0o5 @0o2653; Comanche-absent
     "PHSCHNG2": "PHASE_TABLE_MAINTENANCE.agc",  # b0o10 @0o2224; Comanche VERBATIM -> shared
     "MARKCHEX": "AOTMARK.agc",  # b0o7 @0o2216; Comanche-absent
+    # sw-77 batch 46 (sweep77). Engine facts: the engine's INDEX latch
+    # folds into EVERY next-operand, CCS included (CCS tests
+    # C(0o1676 + idx5) when w0 is INDEX ITEMP5); get_kaddr_ram = data &
+    # 0o1777 then read_s16 (single read, EB window); ext RAND has NO
+    # io write-back (io.rs rand()), ext WAND ch13 write-back IS masked
+    # 0o47CF on the cell but the read-back mask hides operand poisons --
+    # pick observable poisons; AD-ext (0o62xxx) = 12-bit k through the
+    # FB window; DAS stores pair (k-1,k) adjusted + A := overflow token
+    # (1/0o177776/else 0), L := 0; TC parks own+1; CCS skips
+    # zero+1/-0+3/neg+2/pos-none.
+    # Cull carry-forward: COARS1/IMUMON verdicts stand; DERCLOOP/USECOS
+    # dead-tail culls added (mid-body unconditional TC chains).
+    "STARTSB1": "FRESH_START_AND_RESTART.agc",  # b0o5 @0o3114; Comanche-absent
+    "DGCHECK": "P20-P25.agc",  # b0o25 @0o3425; Comanche-absent
+    "CHKLASTY": "LANDING_ANALOG_DISPLAYS.agc",  # b0o21 @0o2642; Comanche-absent
+    "GLOCKCHK": "T4RUPT_PROGRAM.agc",  # b0o6 @0o2441; Comanche VERBATIM -> shared
     # differs (CS ENGONBIT/MASK USEQRJTS tail) -> NOT shared.
     # CULL sw-70: ROT-TOUV (b0o17 @0o3200): TS 7 (DP register-class operand,
     # sw-59 class) on the hot leg + TS-clamp arms re-fold INDEX words into
@@ -1758,6 +1774,10 @@ LABEL_TEST = {
     "ABTKLEAN": "abtklean_diff",
     "PHSCHNG2": "phschng2_diff",
     "MARKCHEX": "markchex_diff",
+    "STARTSB1": "startsb1_diff",
+    "DGCHECK": "dgcheck_diff",
+    "CHKLASTY": "chklasty_diff",
+    "GLOCKCHK": "glockchk_diff",
     "NEGLMLV": "neglmlv_diff",
     "SURFAGAN": "surfagan_diff",
     "GOMANUR": "gomanur_diff",
@@ -2395,6 +2415,9 @@ SWEEP75_LABELS = {"C13STAL1", "WAKETEST", "DOSHIFT", "RADAREAD"}
 # sw-76 batch 45 (sweep76): size 15-30 tier, per-root tests in one file.
 # Cull carry-forward checked: none of these appear in prior cull blocks.
 SWEEP76_LABELS = {"SERVIDLE", "ABTKLEAN", "PHSCHNG2", "MARKCHEX"}
+# sw-77 batch 46 (sweep77): size 15-35 tier, per-root tests in one file.
+# Cull carry-forward checked: none of these appear in prior cull blocks.
+SWEEP77_LABELS = {"STARTSB1", "DGCHECK", "CHKLASTY", "GLOCKCHK"}
 SWEEP66_LABELS = {
     "ITSEVEN",
     "ITSWTLST",
@@ -2627,6 +2650,10 @@ SHARED_ALIAS_ONLY = {"KEYCOM", "UPOK", "TMFAIL2", "CLEARMRK"}
 
 # sw-65 batch 34: full-section Comanche055 diff strip-identical.
 SHARED_VERBATIM.update({"GTSFIN", "SETISSW", "/BUF+"})
+
+# sw-77 batch 46: GLOCKCHK verbatim vs Comanche055 T4RUPT_PROGRAM.agc
+# (comment/whitespace-stripped 14-word section identical).
+SHARED_VERBATIM.update({"GLOCKCHK"})
 # sw-61 batch 30: full-section Comanche055 diff strip-identical (LRVEL absent).
 SHARED_VERBATIM.update({
     "/NORM2", "BUFNORM", "CHECKMM", "EJ2", "GTSFOUT", "GOSLEEPS", "ITSLGCL1",
@@ -3004,6 +3031,8 @@ def main():
             diff = "sw74_differential.rs"
         if label in SWEEP76_LABELS:
             diff = "sw76_differential.rs"
+        if label in SWEEP77_LABELS:
+            diff = "sw77_differential.rs"
         if label in SWEEP75_LABELS:
             diff = "sw75_differential.rs"
         if label in SWEEP66_LABELS:

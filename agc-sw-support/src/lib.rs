@@ -18200,3 +18200,200 @@ pub fn enginof3(f5: u16, db: u16, io11: u16,
     Enginof3Out { a, z: 0o3607, steps: 15, st101, st111, io11_wb,
         a_rnd, a_wr, a_ads_pre: s }
 }
+
+// ---------------------------------------------------------------------------
+// sw-71 batch 40 roots. ragc semantics verified in this tree's source
+// (cpu.rs read_s15/read_s16/write_s15/write_s16, instr/logic.rs mask,
+// disasm.rs disasm_simple): class7 MASK (RAM operand) does
+// write_s15(REG_A, read_s15(A) & (read(k)&0x7FFF)) => A_raw := se-form of the
+// AND (mask15e, valid whenever A_raw is a se-form band 00/11); CS:
+// A := !read_s16(k) = !se(cell15) = cs15(raw); CA: A := se(word15) = rd15;
+// class5-exb2 TS (pure store, cell := wr15(A_raw), A unchanged; clamp arms
+// need band-01 raw A which no ported path produces); class5-exb3 = XCH
+// (A <-> C(k): A := se(oldcell), cell := wr15(A_old)); class1-exb0 CCS with
+// k=0 targets REG_A: zero => A:=0 skip 1, -0 => A:=0 skip 3, positive =>
+// A := a-1 (raw dec), negative => ^a-1 skip 2; class1-exb1..3 TCF
+// UNCONDITIONAL jump k = &0xFFF; TC k = &0xFFF writes Q := replaced-PC+1;
+// EXT BZF jumps iff raw A is +0 or -0. Pool ROM cells: 4753=0o1, 4752=0o2,
+// 4746=0o40, 4744=0o200, 4743=0o400, 4740=0o4000, 4736=0o20000,
+// 4735=0o40000, 4355=0o30000, 4756=0o5; code consts 6007=0o24,
+// 2403=0o106.
+// ---------------------------------------------------------------------------
+
+/// Output of [`chekstik`] (Q,R-AXES b0o17 @0o2354, COMANCHE ABSENT).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct ChekstikOut {
+    pub a: u16, pub z: u16, pub steps: u32,
+    pub st1632: u16, pub st1630: u16, pub st1262: u16,
+    pub a_gate1: u16, pub a_gate2: u16,
+}
+/// CHEKSTIK: TS 0o1632 / CS pool4753 / TS 0o1630 / CA pool4735 / MASK CH31 /
+/// EXT BZF +0o2377 (landing pin) / CA pool4740 / MASK DAPDA / EXT BZF
+/// +0o2710 / CS pool4743 / MASK RCS / TS RCS / TCF 0o2374 (unconditional
+/// tail, landing pin). Gates test +0/-0 of the MASK fold. st1262 passes
+/// through unchanged on early legs (cell 0o1262 is the RCS seed cell).
+#[must_use]
+pub fn chekstik(a_seed: u16, ch31: u16, dap: u16, rcs: u16) -> ChekstikOut {
+    let st1632 = wr15(a_seed); // TS pure store, 15-bit cell view
+    let a1 = cs15(0o1); // CS pool 4753 = 1
+    let st1630 = wr15(a1);
+    let a3 = rd15(0o40000); // CA pool 4735 => 0o140000
+    let a4 = mask15e(a3, ch31);
+    if a4 == 0 || a4 == 0xFFFF {
+        return ChekstikOut { a: a4, z: 0o2377, steps: 7, st1632, st1630,
+            st1262: rcs, a_gate1: a4, a_gate2: 0 };
+    }
+    let a5 = rd15(0o04000); // CA pool 4740
+    let a6 = mask15e(a5, dap);
+    if a6 == 0 || a6 == 0xFFFF {
+        return ChekstikOut { a: a6, z: 0o2710, steps: 11, st1632, st1630,
+            st1262: rcs, a_gate1: a4, a_gate2: a6 };
+    }
+    let a7 = cs15(0o400); // CS pool 4743
+    let a8 = mask15e(a7, rcs);
+    let st1262 = wr15(a8); // TS RCS (pure store)
+    ChekstikOut { a: a8, z: 0o2374, steps: 15, st1632, st1630, st1262,
+        a_gate1: a4, a_gate2: a6 }
+}
+
+/// Output of [`fireqr`] (Q,R-AXES b0o17 @0o2257, COMANCHE ABSENT).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct FireqrOut { pub a: u16, pub z: u16, pub steps: u32, pub q: u16 }
+/// FIREQR sign-select chain: 4x (CA cell 0o1736 / MASK pool bit / EXT BZF)
+/// over pool bits 1, 2, 0o20, 0o40; TCF tail (unconditional) to 0o3112.
+/// Q is never touched (seed passes through).
+#[must_use]
+pub fn fireqr(q_seed: u16, c1736: u16) -> FireqrOut {
+    let leg = |pool: u16| mask15e(rd15(c1736), pool);
+    for (pool, z, steps) in [(0o1u16, 0o2304u16, 4u32), (0o2, 0o2310, 8),
+        (0o20, 0o2314, 12), (0o40, 0o2316, 16)] {
+        let g = leg(pool);
+        if g == 0 || g == 0xFFFF {
+            return FireqrOut { a: g, z, steps, q: q_seed };
+        }
+    }
+    FireqrOut { a: leg(0o40), z: 0o3112, steps: 17, q: q_seed }
+}
+
+/// Output of [`endtnon`] (T4RUPT b0o6 @0o2266, Comanche DIFFERS: STATE/
+/// IMUSEFLG naming; ragc-visible behavior identical).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct EndtnonOut {
+    pub a: u16, pub z: u16, pub q: u16, pub steps: u32,
+    pub st1277: u16, pub a_gate: u16,
+}
+/// ENDTNON: CS pool4752 / MASK IMODES30 / XCH IMODES30 / MASK pool2 /
+/// EXT BZF ENDTNON2 / CA pool4736 / MASK IMODES30 / EXT BZF +0o2264 re-entry
+/// / CS cell0o74 / MASK pool4744 / CCS A / TCF 0o5261 / TC 0o4635.
+/// XCH swaps A with the seed cell. CCS on A sees only {0, 0o200} (MASK-fed):
+/// zero arm skips the TCF then TC 0o4635 (Q := replaced PC 0o2305, 14 steps);
+/// positive arm A := a-1, TCF to 0o5261 (14 steps). -0/negative CCS arms
+/// structurally unreachable. ENDTNON2 leg (10 steps): the BZF lands on the
+/// bank-6 real-ROM preamble CA pool4735 / EXTEND / DXCH (ROM-const pair
+/// reloading 0o140000/0) / TC 0o4674 (Q := 0o2312) — landing pin.
+#[must_use]
+pub fn endtnon(im30: u16, f74: u16) -> EndtnonOut {
+    let a1 = cs15(0o2); // CS pool 4752 => 0o177775
+    let a2 = mask15e(a1, im30);
+    let ax = rd15(im30); // XCH: A := se(old cell), cell := wr15(a2)
+    let st1277 = wr15(a2);
+    let a4 = mask15e(ax, 0o2);
+    if a4 == 0 || a4 == 0xFFFF {
+        return EndtnonOut { a: rd15(0o40000), z: 0o4674, q: 0o2312,
+            steps: 10, st1277, a_gate: a4 };
+    }
+    let a5 = mask15e(rd15(0o20000), st1277); // MASK post-XCH cell
+    if a5 == 0 || a5 == 0xFFFF {
+        return EndtnonOut { a: a5, z: 0o2264, q: 0, steps: 10, st1277,
+            a_gate: a4 };
+    }
+    let a7 = cs15(f74); // CS cell 0o74
+    let a8 = mask15e(a7, 0o200); // MASK pool 4744
+    if a8 == 0 {
+        return EndtnonOut { a: 0, z: 0o4635, q: 0o2305, steps: 14,
+            st1277, a_gate: a4 };
+    }
+    EndtnonOut { a: a8 - 1, z: 0o5261, q: 0, steps: 14, st1277, a_gate: a4 }
+}
+
+/// Output of [`rendnoo`] (FRESH_START b0o4 @0o2266, Comanche DIFFERS).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct RendnooOut { pub a: u16, pub z: u16, pub steps: u32 }
+/// RENDNOO: CS cell 0o1010 / AD const6007 / EXT BZF +0o2260 / AD pool4756 /
+/// EXT BZF +0o2260 / CA code-const 0o2330 / MASK cell 0o74 / AD cell 0o774 /
+/// CS A (plain complement of raw) / AD code-const 0o2333 / EXT BZF +0o2310 /
+/// AD code-const 0o2331 / EXT BZF +0o2310 / TCF 0o2260 (unconditional tail).
+/// Const args are engine cell views (rd15 of the fixed/code cells). BZF
+/// gates exercise the ones-complement -0 edges (e.g. +0o24/-0o24 => a1 -0).
+#[must_use]
+pub fn rendnoo(c1010: u16, c74: u16, c774: u16,
+    k6007: u16, k4756: u16, k2330: u16, k2333: u16, k2331: u16) -> RendnooOut {
+    let a0 = cs15(c1010);
+    let a1 = ad16(a0, k6007);
+    if a1 == 0 || a1 == 0xFFFF {
+        return RendnooOut { a: a1, z: 0o2260, steps: 4 };
+    }
+    let a2 = ad16(a1, k4756);
+    if a2 == 0 || a2 == 0xFFFF {
+        return RendnooOut { a: a2, z: 0o2260, steps: 7 };
+    }
+    let a3 = rd15(k2330);
+    let a4 = mask15e(a3, c74);
+    let a5 = ad16(a4, rd15(c774));
+    let a6 = !a5; // CS A: plain 16-bit complement of the register
+    let a7 = ad16(a6, k2333);
+    if a7 == 0 || a7 == 0xFFFF {
+        return RendnooOut { a: a7, z: 0o2310, steps: 14 };
+    }
+    let a8 = ad16(a7, k2331);
+    if a8 == 0 || a8 == 0xFFFF {
+        return RendnooOut { a: a8, z: 0o2310, steps: 17 };
+    }
+    RendnooOut { a: a8, z: 0o2260, steps: 18 }
+}
+
+/// Output of [`v37`] (FRESH_START b0o4 @0o2040, Comanche DIFFERS).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct V37Out {
+    pub a: u16, pub z: u16, pub steps: u32,
+    pub st774: u16,
+}
+/// V37: TS 0o774 / CA pool4355 / TS 0o1366 / CA IMODES30 / MASK pool4746
+/// (0o40) / CCS A / TCF 0o2065 / CS 0o774 / AD const0o2403 / EXT BZF
+/// +0o2376 / AD pool4753 / EXT BZF +0o2375 / CA 0o774 / EXT BZF +0o2107 /
+/// CS 0o76 / MASK pool4753 / CCS A / TCF 0o2072. CCS A on MASK-fed
+/// {0, 0o40}: nonzero => A := 0o37 and the TCF fires (7 steps, 0o2065);
+/// zero skips the TCF (every traced leg below runs one step short of the
+/// unskipped word count). Tail CCS on {0, 1}: 1 => A := 0, TCF 0o2072
+/// (20 steps); zero skips the TCF into real ROM at 0o2065 (19 steps, landing
+/// pin). BZF gates test +0/-0 of the raw register. Quirk: TS's kaddr is
+/// get_kaddr_ram (&0o1777, 10 bits), so the ROM's `TS 1366` (word
+/// 0o054366) actually stores to cell 0o366 — cell 0o1366 keeps its seed.
+#[must_use]
+pub fn v37(a_seed: u16, c1277: u16, c76: u16) -> V37Out {
+    let st774 = wr15(a_seed); // TS pure store
+    let cv = rd15(st774); // cell view used by CS/CA re-reads
+    let st366 = wr15(rd15(0o30000)); // CA pool 4355 / TS -> 0o366 (quirk)
+    let _ = st366;
+    let a4 = mask15e(rd15(c1277), 0o40);
+    if a4 != 0 {
+        return V37Out { a: a4 - 1, z: 0o2065, steps: 7, st774 };
+    }
+    // CCS zero: TCF 0o2065 skipped (all counts below account for the skip).
+    let a7 = ad16(!cv, 0o106); // CS 0o774 / AD const 0o2403 (= 0o106)
+    if a7 == 0 || a7 == 0xFFFF {
+        return V37Out { a: a7, z: 0o2376, steps: 10, st774 };
+    }
+    let a8 = ad16(a7, 0o1); // AD pool 4753
+    if a8 == 0 || a8 == 0xFFFF {
+        return V37Out { a: a8, z: 0o2375, steps: 13, st774 };
+    }
+    if cv == 0 || cv == 0xFFFF {
+        return V37Out { a: cv, z: 0o2107, steps: 16, st774 };
+    }
+    let a12 = mask15e(cs15(c76), 0o1); // CS 0o76 / MASK pool 4753
+    if a12 == 0 {
+        return V37Out { a: 0, z: 0o2065, steps: 19, st774 };
+    }
+    V37Out { a: 0, z: 0o2072, steps: 20, st774 }
+}

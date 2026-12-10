@@ -16021,3 +16021,311 @@ pub fn itslgcl1(l_raw: u16, c706: u16, bb_live: u16) -> Itslgcl1Out {
         steps: 4,
     }
 }
+
+// --- sw-62 real-logic tier batch 31 (sweep62) ------------------------------
+
+/// Output of [`endjask`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct EndjaskOut {
+    pub a: u16,
+    pub l: u16,
+    pub q: u16,
+    pub z: u16,
+    pub arupt: u16,
+    pub lrupt: u16,
+    pub zrupt: u16,
+    pub bankrupt: u16,
+    pub brupt: u16,
+    pub dap: [u16; 6],
+    pub steps: u8,
+}
+
+/// `ENDJASK` @b17:0o3273 (Q,R-AXES_RCS_AUTOPILOT.agc): DAP interrupt swap-out
+/// `DXCH DAPARUPT / DXCH ARUPT / DXCH DAPBQRPT / XCH BRUPT / LXCH Q /
+/// CAF NEGMAX / DXCH DAPZRUPT / DXCH ZRUPT / TCF NOQRSM`. yaYUL emits each
+/// `DXCH X` with operand X+1, and ragc `dxch` swaps A <-> C(k-1), L <-> C(k)
+/// through the oc/rd15 ports (`dxch_pair`). `XCH BRUPT` hits cell 0o17 (plain
+/// RAM that RESUME later reads as IR — visible, no engine side effect here);
+/// `LXCH Q` swaps the Q register with the L cell, L storing through the
+/// oc port (`wr15(q)`) while Q takes `se(L)` (`rd15(l3)`). `CAF NEGMAX` live-
+/// reads pool 0o4735 (raw 0o40000 -> A = 0xC000). Terminal `TCF NOQRSM` is a
+/// raw landing pin (no Q park). 9 steps, COMANCHE-ABSENT.
+#[must_use]
+pub fn endjask(
+    a: u16,
+    l: u16,
+    q: u16,
+    arupt: u16,
+    lrupt: u16,
+    zrupt: u16,
+    bankrupt: u16,
+    brupt: u16,
+    dap: [u16; 6],
+    negmax_pool: u16,
+    land: u16,
+) -> EndjaskOut {
+    let (a, l, d0, d1) = dxch_pair(a, l, dap[0], dap[1]);
+    let (a, l, ar, lr) = dxch_pair(a, l, arupt, lrupt);
+    let (a, l, d2, d3) = dxch_pair(a, l, dap[2], dap[3]);
+    let (a, br) = xch_cell(a, brupt);
+    // LXCH Q: Q := se(L cell), L cell := wr15(Q_old) (L is not raw-exempt).
+    let l_mid = wr15(q);
+    let q = rd15(l);
+    let l = l_mid;
+    let a = ca_cell(negmax_pool);
+    let (a, l, d4, d5) = dxch_pair(a, l, dap[4], dap[5]);
+    let (a, l, z15, b16) = dxch_pair(a, l, zrupt, bankrupt);
+    EndjaskOut {
+        a,
+        l,
+        q,
+        z: land,
+        arupt: ar,
+        lrupt: lr,
+        zrupt: z15,
+        bankrupt: b16,
+        brupt: br,
+        dap: [d0, d1, d2, d3, d4, d5],
+        steps: 9,
+    }
+}
+
+/// Output of [`r61test`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct R61testOut {
+    pub a: u16,
+    pub q: u16,
+    pub z: u16,
+    pub steps: u8,
+}
+
+/// `R61TEST` @b26:0o2246 (R60,R62.agc): `CA MODREG / EXTEND / BZF ENDMANU1 /
+/// CA FLAGWRD4 / MASK PDSPFBIT / EXTEND / BZF GOTOPOOH / TC GOTOV56`. ragc
+/// `ca` reads RAM via `read_s16` = `se(raw)` (engine-faithful [`ca_cell`]);
+/// MASK is the sw-59 engine form [`mask15e`] against the live pool cell
+/// 0o4740 (raw 0o04000). EXT `bzf` tests RAW A in {0, 0xFFFF}, lands on the
+/// raw 12-bit data with NO Q park and costs its own step after the EXTEND.
+/// The terminal `TC GOTOV56` parks Q at own+1. Three landing pins, 3/7/8
+/// steps per leg. Comanche055 ALIAS-ONLY (MASK BIT12 name drift).
+#[must_use]
+pub fn r61test(modreg: u16, flagwrd4: u16, pdspfbit_pool: u16, q: u16, l_end: u16, l_poh: u16, l_v56: u16, park: u16) -> R61testOut {
+    let a = ca_cell(modreg);
+    if a == 0 || a == 0xFFFF {
+        return R61testOut { a, q, z: l_end, steps: 3 };
+    }
+    let a = mask15e(ca_cell(flagwrd4), pdspfbit_pool);
+    if a == 0 || a == 0xFFFF {
+        return R61testOut { a, q, z: l_poh, steps: 7 };
+    }
+    R61testOut { a, q: park, z: l_v56, steps: 8 }
+}
+
+/// Output of [`r22lem3`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct R22lem3Out {
+    pub a: u16,
+    pub q: u16,
+    pub z: u16,
+    pub phsprdt2: u16,
+    pub steps: u8,
+}
+
+/// `R22LEM3` @b24:0o2545 (P20-P25.agc): double mask-test `CS FLAGWRD1 /
+/// MASK NOUPFBIT / EXTEND / BZF R22LEM42 / CA FLAGWRD1 / MASK UPDATBIT /
+/// EXTEND / BZF R22LEM42 / CAF PRIO26 / TS PHSPRDT2 / TC INTPRET`. Both pool
+/// cells (0o4746=0o00040, 0o4745=0o00100) read live through the sw-59 MASK
+/// form [`mask15e`]. The THIRD leg (both masks non-zero) executes
+/// `CAF PRIO26` as rope word 0o37717 — that is AUG microcode (0o37000 op7),
+/// not a CAF: ragc `aug` runs a multi-cycle code and the following GOTO
+/// 0o77650 re-decodes into MASK — engine-quirk soup, CULLED arm (asserted).
+/// Legs: BZF1 taken 4 steps; BZF2 taken 8 steps; both land the raw 12-bit
+/// data 0o2631 with no Q park. COMANCHE-ABSENT.
+#[must_use]
+pub fn r22lem3(flagwrd1: u16, noupfbit_pool: u16, updatbit_pool: u16, q: u16, l_lem42: u16) -> R22lem3Out {
+    let a = mask15e(cs_cell(flagwrd1), noupfbit_pool);
+    if a == 0 || a == 0xFFFF {
+        return R22lem3Out { a, q, z: l_lem42, phsprdt2: 0, steps: 4 };
+    }
+    let a = mask15e(ca_cell(flagwrd1), updatbit_pool);
+    assert!(
+        a == 0 || a == 0xFFFF,
+        "R22LEM3 third leg executes AUG microcode word 0o37717 (ragc aug multi-cycle + MASK re-decode) — culled arm"
+    );
+    R22lem3Out { a, q, z: l_lem42, phsprdt2: 0, steps: 8 }
+}
+
+/// Output of [`isservon`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct IsservonOut {
+    pub a: u16,
+    pub q: u16,
+    pub z: u16,
+    pub steps: u8,
+}
+
+/// `ISSERVON` @b4:0o2107 (FRESH_START_AND_RESTART.agc): `CS FLAGWRD7 /
+/// MASK V37FLBIT / CCS A / TCF CANV37 / TC DOWNFLAG / ADRES AVEGFLAG /
+/// TCF ENDOFJOB`. MASK pool 0o4746 = 0o00040 has no bit 14, so the CCS A
+/// negative/-0 arms are structurally dead (asserted) and the ADRES-TC tail
+/// never executes. CCS zero-arm skips the TCF into `TC DOWNFLAG` (Q parks
+/// own+1). CCS positive-arm lands `TCF CANV37` (Z = 0o2132, no park).
+/// 4 steps on both legs. COMANCHE DIFFERS (CM body has INHINT/TS tail).
+#[must_use]
+pub fn isservon(flagwrd7: u16, v37flbit_pool: u16, q: u16, l_canv37: u16, l_downflag: u16, park: u16) -> IsservonOut {
+    let a0 = mask15e(cs_cell(flagwrd7), v37flbit_pool);
+    let (a, skip) = ccs4(a0);
+    assert!(skip <= 1, "ISSERVON CCS negative arm unreachable (pool cell 0o4746 raw 0o40)");
+    if skip == 0 {
+        IsservonOut { a, q, z: l_canv37, steps: 4 }
+    } else {
+        IsservonOut { a, q: park, z: l_downflag, steps: 4 }
+    }
+}
+
+/// Output of [`nolite`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct NoliteOut {
+    pub a: u16,
+    pub q: u16,
+    pub z: u16,
+    pub lrsctr: u16,
+    pub steps: u8,
+}
+
+/// `NOLITE` @b33:0o3547 (SERVICER.agc): `CA LRMCTR / TS LRSCTR /
+/// CCS VSELECT / TCF ENDVDAT / TC UPFLAG / ADRES VXINH / TCF ENDVDAT`.
+/// `CA` leaves A = se(raw) so the TS clamp is structurally UNARMED (sw-17);
+/// the store is always `wr15(se(lrmctr))`. `CCS VSELECT` is a CELL op whose
+/// test is `se(C(cell))` ([`ccs4_cell`], no writeback): cell 0 -> skip 1 into
+/// `TC UPFLAG`; raw <= 0o17777 -> +arm (A := C-1) `TCF ENDVDAT`; raw >=
+/// 0o40000 -> se lands in the CCS negative band, skip 2 — the ADRES VXINH
+/// word 0o000250 decodes class-0 as a TC: Z := 0o250 (VXINH raw landing
+/// pin, Q parks ADRES own+1 = 0o3555), 4 steps; cell 0o77777 = -0 skips
+/// THREE onto the second `TCF ENDVDAT` (4 steps, A := 0). COMANCHE-ABSENT.
+#[must_use]
+pub fn nolite(lrmctr: u16, vselect: u16, q: u16, l_endvdat: u16, l_upflag: u16, l_vxinh: u16, park_up: u16, park_adres: u16) -> NoliteOut {
+    let (a1, lrsctr, armed) = ts_cell(ca_cell(lrmctr));
+    assert!(!armed, "NOLITE TS after CA is structurally unarmable (sw-17)");
+    let (a, skip) = ccs4_cell(vselect);
+    match skip {
+        0 => NoliteOut { a, q, z: l_endvdat, lrsctr, steps: 4 },
+        1 => NoliteOut { a, q: park_up, z: l_upflag, lrsctr, steps: 4 },
+        2 => NoliteOut { a, q: park_adres, z: l_vxinh, lrsctr, steps: 4 },
+        _ => NoliteOut { a, q, z: l_endvdat, lrsctr, steps: 4 },
+    }
+}
+
+/// `RESTART?` @b31:0o2522 (LUNAR_LANDING_GUIDANCE_EQUATIONS.agc):
+/// `CA FLAGWRD1 / MASK RODFLBIT / EXTEND / BZF STRTP66A / TCF VERTGUID`.
+/// EXT BZF taken leg: Z = 0o2457 (the rope's raw data field, STRTP66A+1 —
+/// word truth, pin only). Fall leg lands the TCF's raw 12-bit field 0o3721
+/// (word truth vs symtab VERTGUID 0o3503: the engine reads the DATA FIELD).
+/// 4/5 steps, no Q park either leg. COMANCHE-ABSENT. Shares [`R61testOut`]
+/// (same CA/MASK/BZF shape, no park).
+#[must_use]
+pub fn restartq(flagwrd1: u16, rodf_bit_pool: u16, q: u16, l_strt: u16, l_tcf: u16) -> R61testOut {
+    let a = mask15e(ca_cell(flagwrd1), rodf_bit_pool);
+    if a == 0 || a == 0xFFFF {
+        return R61testOut { a, q, z: l_strt, steps: 4 };
+    }
+    R61testOut { a, q, z: l_tcf, steps: 5 }
+}
+
+/// Output of [`trace1s`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Trace1sOut {
+    pub a: u16,
+    pub q: u16,
+    pub z: u16,
+    pub count: u16,
+    pub dspcount: u16,
+    pub steps: u8,
+}
+
+/// `TRACE1S` @b40:0o3303 (PINBALL_GAME__BUTTONS_AND_LIGHTS.agc):
+/// `TS COUNT / CCS A / TS DSPCOUNT / TC DSPIN / CCS WDCNT / TC DSPDCWD1 /
+/// CS VD1 / TS DSPCOUNT / TC WDRET`. Armed raw-A `TS COUNT` (band 0x4000 —
+/// band-0x8000 seeds clamp to 0xFFFE and REARM nothing) skips `CCS A`; the
+/// clamp outputs 0x000001/0xFFFE never re-arm `TS DSPCOUNT` (asserted).
+/// `CCS A` on the RAW register: 0 -> skip TS, 1..0o77777 -> decrement,
+/// band-3 (>= 0xC000, unarmable at TS) -> skip 2 onto `CCS WDCNT`, -0
+/// (A = 0xFFFF) -> skip 3 straight onto `TC DSPDCWD1` (3 steps). `CCS WDCNT`
+/// cell-test [`ccs4_cell`]: + -> `TC DSPDCWD1`; 0 -> skip into `CS VD1`
+/// (pool 0o4360 raw 0o23 -> A = 0xFFEC, never arms TS) -> `TS DSPCOUNT` ->
+/// `TC WDRET` (6 steps); -0 skips 3 onto `TC WDRET` (4 steps). All TC legs
+/// park Q own+1. 3-6 steps. Comanche055 VERBATIM.
+#[must_use]
+pub fn trace1s(a_seed: u16, wdcnt: u16, vd1_pool: u16, q: u16, dspcount_seed: u16, l_dspin: u16, l_dcwd1: u16, l_wdret: u16, park_in: u16, park_dc: u16, park_wr: u16) -> Trace1sOut {
+    let (a1, count, armed) = ts_cell(a_seed);
+    if armed {
+        let (a, dspcount, armed2) = ts_cell(a1);
+        assert!(!armed2, "TRACE1S clamp outputs 0x0001/0xFFFE never re-arm TS DSPCOUNT");
+        return Trace1sOut { a, q: park_in, z: l_dspin, count, dspcount, steps: 3 };
+    }
+    let (a2, skip) = ccs4(a_seed);
+    match skip {
+        0 => {
+            let (a, dspcount, armed2) = ts_cell(a2);
+            assert!(!armed2, "TRACE1S TS2 after a decremented band-0 A cannot arm");
+            Trace1sOut { a, q: park_in, z: l_dspin, count, dspcount, steps: 4 }
+        }
+        1 => Trace1sOut { a: a2, q: park_in, z: l_dspin, count, dspcount: dspcount_seed, steps: 3 },
+        3 => Trace1sOut { a: a2, q: park_dc, z: l_dcwd1, count, dspcount: dspcount_seed, steps: 3 },
+        _ => {
+            let (a3, skip2) = ccs4_cell(wdcnt);
+            match skip2 {
+                0 => Trace1sOut { a: a3, q: park_dc, z: l_dcwd1, count, dspcount: dspcount_seed, steps: 4 },
+                3 => Trace1sOut { a: a3, q: park_wr, z: l_wdret, count, dspcount: dspcount_seed, steps: 4 },
+                _ => {
+                    let (a4, dspcount, armed3) = ts_cell(cs_cell(vd1_pool));
+                    assert!(!armed3, "VD1 pool raw 0o23 leaves CS A = 0xFFEC (band 3, unarmable)");
+                    Trace1sOut { a: a4, q: park_wr, z: l_wdret, count, dspcount, steps: 6 }
+                }
+            }
+        }
+    }
+}
+
+/// Output of [`delloop`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct DelloopOut {
+    pub a: u16,
+    pub l: u16,
+    pub q: u16,
+    pub z: u16,
+    pub r70: u16,
+    pub buf2: u16,
+    pub buf2_1: u16,
+    pub steps: u8,
+}
+
+/// `DELLOOP` @b0:0o3741 (SERVICE_ROUTINES.agc): `TS RUPTREG1 / INDEX A /
+/// CA DELAYLOC / EXTEND / BZF OK2DELAY / CCS RUPTREG1 / TCF DELLOOP /
+/// DXCH BUF2 / TC BAILOUT1`. The `INDEX A` fold is the RAW A into the CA
+/// word (k = 0o1323 + A), restricted to A <= 2 (bigger A re-decodes the CA
+/// class digit — sw-31 class drift, cull arm asserted); those seeds never arm
+/// the TS clamp, so `INDEX` always runs. EXT BZF taken (CA result 0) -> Z =
+/// 0o3753 pin. `CCS RUPTREG1` tests `se(wr15(A_seed))` — only the 0/+ arms
+/// exist (asserted): + -> `TCF DELLOOP` lands on the OWN entry cell (loop
+/// pin, 7 steps); 0 -> skip the TCF, `DXCH BUF2` pair (0o133, 0o134) through
+/// [`dxch_pair`], then `TC BAILOUT1` parks Q = 0o3752 (8 steps). RUPTREG1
+/// keeps the `TS` store. 5/7/8 steps. COMANCHE DIFFERS (CM lacks DXCH BUF2).
+#[must_use]
+pub fn delloop(a_seed: u16, l_seed: u16, q: u16, delayloc_idx: u16, buf2: u16, buf2_1: u16, l_ok2delay: u16, l_loop: u16, l_bail: u16, park: u16) -> DelloopOut {
+    assert!(a_seed <= 0o0002, "DELLOOP INDEX A fold > 2 re-decodes the CA word class (cull arm)");
+    let (a1, r70, armed) = ts_cell(a_seed);
+    assert!(!armed, "DELLOOP A <= 2 cannot arm the TS clamp");
+    let _ = a1;
+    let a = ca_cell(delayloc_idx);
+    if a == 0 || a == 0xFFFF {
+        return DelloopOut { a, l: l_seed, q, z: l_ok2delay, r70, buf2, buf2_1, steps: 5 };
+    }
+    let (a, skip) = ccs4_cell(r70);
+    assert!(skip <= 1, "DELLOOP RUPTREG1 = wr15(A<=2) never reaches the CCS negative bands");
+    if skip == 0 {
+        DelloopOut { a, l: l_seed, q, z: l_loop, r70, buf2, buf2_1, steps: 7 }
+    } else {
+        let (a, l, b0, b1) = dxch_pair(a, l_seed, buf2, buf2_1);
+        DelloopOut { a, l, q: park, z: l_bail, r70, buf2: b0, buf2_1: b1, steps: 8 }
+    }
+}

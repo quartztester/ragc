@@ -13797,3 +13797,312 @@ pub fn gogomark(markflag: u16, bit5_word: u16, marknv: u16) -> GogomarkOut {
         _ => GogomarkOut { a: a3, z: 0o2414, marknv_st: 0, steps: 4 },
     }
 }
+
+
+// ===========================================================================
+// sw-54 real-logic tier batch 23 (sweep54): eight self-contained LUMINARY131
+// roots across SPS_BACK-UP_RCS, T4RUPT (x2), DISPLAY_INTERFACE, PINBALL,
+// EXECUTIVE, P20-P25, IMU_PERFORMANCE_TESTS_2. All landings pinned words,
+// NEVER executed. CCS bands via ccs4; EXT ops consume their own step (sw-47).
+// ===========================================================================
+
+/// Result of [`plusfire`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct PlusfireOut {
+    pub a: u16,
+    pub z: u16,
+    pub l_st: u16,
+    pub oldsense_st: u16,
+    pub steps: u8,
+}
+
+/// `PLUSFIRE` @b21:0o3722 (SPS_BACK-UP_RCS): `CA ONE(0o4753 pool LIVE) / TS
+/// OLDSENSE(era 0o1744) / CS EDOT(era 0o1427) / LXCH A / CS DAPBOOLS(0o0111)
+/// / MASK DRIFTBIT(0o4744 LIVE) / CCS A / CA RATEDB1(0o4767 LIVE) / AD L /
+/// EXTEND / BZMF SPSSTART(0o3744) / TCF POSTHRST+3(0o3661)`. LXCH A swaps A
+/// and L: A gets the L view (raw seed), L gets `oc(old A)`. `AD L` adds the
+/// post-LXCH L view. EXT BZMF (sw-49) takes on raw A 0 or >= 0x8000. CCS
+/// -0/neg bands dead (MASK single-bit pool, probe). skip-1 leg drops the CA:
+/// BZMF arms on A = 0 + L. BZMF-take raw-lands Z = 0o3744 (pinned), fall
+/// runs the TCF -> 0o3661 (pinned).
+#[must_use]
+pub fn plusfire(
+    one_pool: u16,
+    edot: u16,
+    dapbools: u16,
+    driftbit_pool: u16,
+    ratedb1_pool: u16,
+    l_seed: u16,
+) -> PlusfireOut {
+    let a1 = ca_cell(one_pool);
+    let oldsense_st = wr15(a1);
+    let a3 = cs_cell(edot);
+    let _ = l_seed;
+    let l_st = wr15(a3);
+    let a5 = cs_cell(dapbools);
+    let a6 = mask15(a5, driftbit_pool);
+    let (a7, skip) = ccs4(a6);
+    let a8 = if skip == 0 { ca_cell(ratedb1_pool) } else { a7 };
+    let a9 = s16a(a8, a3);
+    let taken = a9 == 0 || a9 >= 0x8000;
+    let (z, steps) = match (skip, taken) {
+        (0, true) => (0o3744u16, 11u8),
+        (0, false) => (0o3661, 12),
+        (1, true) => (0o3744, 10),
+        _ => (0o3661, 11),
+    };
+    PlusfireOut { a: a9, z, l_st, oldsense_st, steps }
+}
+
+/// Result of [`setglock`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct SetglockOut {
+    pub a: u16,
+    pub z: u16,
+    pub steps: u8,
+}
+
+/// `SETGLOCK` @b6:0o2465 (T4RUPT, COMANCHE-SHARED verbatim): `AD
+/// DSPTAB+11D(0o1035) / MASK BIT6(0o4746 LIVE) / EXTEND / BZF GLOCKOK(0o5270
+/// fixed) / MASK DSPTAB+11D / CCS A / TCF GLAMPTST(0o2507) / CAF
+/// BIT6(0o4746 LIVE) / MASK IMODES30(0o1277) / CCS A / TCF
+/// GLOCKOK`. Entry A is a live input. EXT BZF takes on raw A 0 / 0xFFFF,
+/// raw-lands Z = 0o5270 (fixed-bank MONDEL-side word, pinned). CCS5==0 skips
+/// the TCF -> CAF/MASK/CCS tail: CCS9==0 skips the final TCF and falls to
+/// the GLINVERT head 0o2500 (pinned), CCS9>0 lands 0o5270 via TCF.
+/// ragc AD does NOT store the cell (pon4 sw-52 corollary): DSPTAB+11D
+/// keeps its seed. All bands via ccs4; MASK-fed values are single-bit.
+#[must_use]
+pub fn setglock(a_in: u16, dsptab11: u16, bit6_pool: u16, imodes30: u16) -> SetglockOut {
+    let a1 = s16a(a_in, rd15(dsptab11));
+    let a2 = mask15(a1, bit6_pool);
+    if a2 == 0 || a2 == 0xFFFF {
+        return SetglockOut { a: a2, z: 0o5270, steps: 4 };
+    }
+    let a5 = mask15(a2, dsptab11);
+    let (a6, skip) = ccs4(a5);
+    if skip == 0 {
+        return SetglockOut { a: a6, z: 0o2507, steps: 7 };
+    }
+    let a8 = ca_cell(bit6_pool);
+    let a9 = mask15(a8, imodes30);
+    let (a10, s2) = ccs4(a9);
+    if s2 == 0 {
+        SetglockOut { a: a10, z: 0o5270, steps: 10 }
+    } else {
+        SetglockOut { a: a10, z: 0o2500, steps: 9 }
+    }
+}
+
+/// Result of [`tnontest`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct TnontestOut {
+    pub a: u16,
+    pub z: u16,
+    pub imodes_st: u16,
+    pub ads_exec: bool,
+    pub steps: u8,
+}
+
+/// `TNONTEST` @b6:0o2227 (T4RUPT, COMANCHE-SHARED verbatim): `CS
+/// IMODES30(0o1277) / MASK BIT7(0o4745 LIVE) / CCS A / TCF C33TEST(0o2374) /
+/// CAF BIT8(0o4744 LIVE) / MASK IMODES30 / CCS A / TCF PROCTNON(0o2242) /
+/// CAF BIT8 / ADS IMODES30 / TCF C33TEST`. CCS1>0: 4 steps -> 0o2374.
+/// CCS1==0 && CCS2>0: 7 -> 0o2242. Both zero: CAF/ADS (ragc ads stores the
+/// single cell: IMODES30 := BIT8 + C(IMODES30)) / TCF -> 10 steps -> 0o2374.
+#[must_use]
+pub fn tnontest(imodes30: u16, bit7_pool: u16, bit8_pool: u16) -> TnontestOut {
+    let a1 = cs_cell(imodes30);
+    let a2 = mask15(a1, bit7_pool);
+    let (a3, skip) = ccs4(a2);
+    if skip == 0 {
+        return TnontestOut { a: a3, z: 0o2374, imodes_st: imodes30, ads_exec: false, steps: 4 };
+    }
+    let a5 = ca_cell(bit8_pool);
+    let a6 = mask15(a5, imodes30);
+    let (a7, s2) = ccs4(a6);
+    if s2 == 0 {
+        return TnontestOut { a: a7, z: 0o2242, imodes_st: imodes30, ads_exec: false, steps: 7 };
+    }
+    let a9 = ca_cell(bit8_pool);
+    let (a10, imodes_st) = ads_cell(a9, imodes30);
+    TnontestOut { a: a10, z: 0o2374, imodes_st, ads_exec: true, steps: 9 }
+}
+
+/// Result of [`chkprio`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct ChkprioOut {
+    pub a: u16,
+    pub z: u16,
+    pub flagwrd4_st: u16,
+    pub ads_exec: bool,
+    pub steps: u8,
+}
+
+/// `CHKPRIO` @b10:0o2430 (DISPLAY_INTERFACE, COMANCHE ALIAS-ONLY: CM uses
+/// BIT3 where LM names MKOVBIT): `CA FLAGWRD4(0o0100) / MASK
+/// OCT24100(b10 ROM cell 0o3255 LIVE) / CCS A / TCF MARSLEEP(0o3455) / CS
+/// FLAGWRD4 / MASK MKOVBIT(0o4751 LIVE) / INHINT / ADS FLAGWRD4 / TCF
+/// SETNORM(0o2535)`. CCS>0 (mark active during prio): 4 steps -> 0o3455.
+/// CCS==0: INHINT consumes its own step; ADS adds FLAGWRD4 once more and
+/// stores it; 8 steps -> 0o2535. MASK-fed single-bit: -0/neg dead.
+#[must_use]
+pub fn chkprio(flagwrd4: u16, oct24100_word: u16, mkovbit_pool: u16) -> ChkprioOut {
+    let a1 = ca_cell(flagwrd4);
+    let a2 = mask15(a1, oct24100_word);
+    let (a3, skip) = ccs4(a2);
+    if skip == 0 {
+        return ChkprioOut { a: a3, z: 0o3455, flagwrd4_st: flagwrd4, ads_exec: false, steps: 4 };
+    }
+    let a4 = cs_cell(flagwrd4);
+    let a5 = mask15(a4, mkovbit_pool);
+    let (a7, flagwrd4_st) = ads_cell(a5, flagwrd4);
+    ChkprioOut { a: a7, z: 0o2535, flagwrd4_st, ads_exec: true, steps: 8 }
+}
+
+/// Result of [`vbreldsp`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct VbreldspOut {
+    pub a: u16,
+    pub z: u16,
+    pub q: u16,
+    pub chan11: u16,
+    pub steps: u8,
+}
+
+/// `VBRELDSP` @b40:0o3524 superbank (PINBALL, COMANCHE-SHARED verbatim):
+/// `CS BIT3(0o4751 LIVE) / EXTEND / WAND DSALMOUT(ch 0o11 io) / CCS
+/// 21/22REG(era 0o0115) / CAF BIT14(0o4736 LIVE) / MASK
+/// MONSAVE1(0o1020) / CCS A / TC UNSUSPEN(0o3542)`. EXT WAND io-style: n =
+/// oc(A) & (io & 0x7FFF), se into A, n & 0x7FFF back to ch 0o11 (plain
+/// io_mem, readback visible). CCS4>0 && CCS7>0: TC parks Q := own+1 =
+/// 0o3534, raw-lands Z = 0o3542 (pinned), 8 steps. Every other band skips
+/// the TC and falls to the TSTLTS4 head 0o3534 (pinned): steps 7 (CCS4>0,
+/// CCS7==0), 6 (CCS4==0) or 5 (CCS4 -0 skips CAF+MASK, CCS7 on A=0).
+#[must_use]
+pub fn vbreldsp(
+    bit3_pool: u16,
+    io11: u16,
+    reg115: u16,
+    bit14_pool: u16,
+    monsave1: u16,
+    q_seed: u16,
+) -> VbreldspOut {
+    let a1 = cs_cell(bit3_pool);
+    let n = (overflow_correction(a1) & 0x7FFF) & (io11 & 0x7FFF);
+    let a3 = sign_extend(n);
+    let _ = a3;
+    let (a4, skip) = ccs4(reg115);
+    if skip == 0 {
+        let a5 = ca_cell(bit14_pool);
+        let a6 = mask15(a5, monsave1);
+        let (a7, s2) = ccs4(a6);
+        if s2 == 0 {
+            return VbreldspOut { a: a7, z: 0o3542, q: 0o3534, chan11: n & 0x7FFF, steps: 8 };
+        }
+        return VbreldspOut { a: a7, z: 0o3534, q: q_seed, chan11: n & 0x7FFF, steps: 7 };
+    }
+    if skip == 3 {
+        // ccs -0 skips CAF + MASK + the second CCS: the root-final TC still
+        // runs as the root's own next step (parks Q, raw-lands 0o3542).
+        return VbreldspOut { a: 0, z: 0o3542, q: 0o3534, chan11: n & 0x7FFF, steps: 5 };
+    }
+    let a6 = mask15(a4, monsave1);
+    let (a7, s2) = ccs4(a6);
+    debug_assert_eq!(s2, 1);
+    VbreldspOut { a: a7, z: 0o3534, q: q_seed, chan11: n & 0x7FFF, steps: 6 }
+}
+
+/// Result of [`jobwake3`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Jobwake3Out {
+    pub a: u16,
+    pub z: u16,
+    pub locctr_st: u16,
+    pub steps: u8,
+}
+
+/// `JOBWAKE3` @b1:0o3036 (EXECUTIVE, COMANCHE-SHARED verbatim): `CAF
+/// COREINC(b1 ROM cell 0o3034 LIVE) / ADS LOCCTR(0o0064) / CCS
+/// EXECTEM2(0o0062) / TCF JOBWAKE4(0o3030) / CS ONE(0o4753 LIVE) / TS
+/// LOCCTR / TCF ENDFIND(0o5160 fixed)`. CCS>0: 4 steps -> 0o3030, LOCCTR
+/// keeps the ADS store. CCS==0: skip the TCF, CS ONE / TS LOCCTR overwrite
+/// the ADS store, TCF raw-lands Z = 0o5160 (fixed, pinned), 6 steps. CCS
+/// -0 (EXECTEM2 seeded 0xFFFF) skips TCF+CS+TS: lands 0o3043 (real word
+/// `TS LOCCTR`, pinned, NEVER executed), 3 steps, A := 0, LOCCTR = ADS
+/// store.
+#[must_use]
+pub fn jobwake3(coreinc_word: u16, locctr: u16, exectem2: u16, one_pool: u16) -> Jobwake3Out {
+    let a1 = ca_cell(coreinc_word);
+    let (_a2, st) = ads_cell(a1, locctr);
+    let (a3, skip) = ccs4(exectem2);
+    match skip {
+        0 => Jobwake3Out { a: a3, z: 0o3030, locctr_st: st, steps: 4 },
+        1 => {
+            let a5 = cs_cell(one_pool);
+            Jobwake3Out { a: a5, z: 0o5160, locctr_st: wr15(a5), steps: 6 }
+        }
+        _ => Jobwake3Out { a: 0, z: 0o5160, locctr_st: st, steps: 4 },
+    }
+}
+
+/// Result of [`begdes`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct BegdesOut {
+    pub a: u16,
+    pub z: u16,
+    pub q: u16,
+    pub steps: u8,
+}
+
+/// `BEGDES` @b25:0o2604 (P20-P25): `CS RADMODES(0o0110) / MASK
+/// REMODBIT(0o4736 LIVE) / CCS A / TC STDESIG(0o2613) / TC
+/// REMODE(0o2202)`. CCS>0: TC STDESIG parks Q := own+1 = 0o2607, raw-lands
+/// Z = 0o2613 (pinned), 4 steps. CCS==0: skip, TC REMODE parks Q := 0o2611,
+/// Z = 0o2202 (pinned), 4 steps. CCS -0 lands 0o2611 (DESLOOP head,
+/// pinned), 3 steps, Q untouched. MASK single-bit pool: neg band dead.
+#[must_use]
+pub fn begdes(radmodes: u16, remodbit_pool: u16, q_seed: u16) -> BegdesOut {
+    let a1 = cs_cell(radmodes);
+    let a2 = mask15(a1, remodbit_pool);
+    let (a3, skip) = ccs4(a2);
+    match skip {
+        0 => BegdesOut { a: a3, z: 0o2613, q: 0o2610, steps: 4 },
+        1 => BegdesOut { a: a3, z: 0o2202, q: 0o2611, steps: 4 },
+        _ => BegdesOut { a: 0, z: 0o2611, q: q_seed, steps: 3 },
+    }
+}
+
+/// Result of [`vertdrft`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct VertdrftOut {
+    pub a: u16,
+    pub z: u16,
+    pub folded_cell: usize,
+    pub len_ot_st: u16,
+    pub driftt_st: u16,
+    pub steps: u8,
+}
+
+/// `VERTDRFT` @b37:0o2231 (IMU_PERFORMANCE_TESTS_2, COMANCHE-DIFFERS): `CA
+/// 3990DEC(b37 ROM cell 0o2471 LIVE) / TS LENGTHOT(k 0o2412 -> era 0o1412
+/// via the 11-bit store mask, sw-47) / INDEX POSITON(era 0o1416, one-shot
+/// sw-31) / CS SOUTHDR-2(folded k = 0o1417 + idx via s15_idx) / TS
+/// DRIFTT(era 0o1442) / CCS PIPINDEX(era 0o1415) / TCF PON4(0o2245)`. CCS>0:
+/// 7 steps -> 0o2245 (pinned). CCS==0: 6 steps, fall onto the PON2 head
+/// 0o2240 (pinned). CCS -0: lands 0o2241 (pinned), A := 0, 5 steps.
+#[must_use]
+pub fn vertdrft(dec3990_word: u16, positon: u16, pipindex: u16, cell: &dyn Fn(usize) -> u16) -> VertdrftOut {
+    let a1 = ca_cell(dec3990_word);
+    let len_ot_st = wr15(a1);
+    let folded = s15_idx(0o041417, positon) & 0o7777;
+    let a4 = cs_cell(cell(folded as usize));
+    let driftt_st = wr15(a4);
+    let (a6, skip) = ccs4(pipindex);
+    let (z, steps) = match skip {
+        0 => (0o2245u16, 7u8),
+        1 => (0o2240, 6),
+        _ => (0o2242, 6),
+    };
+    VertdrftOut { a: if skip == 3 { 0 } else { a6 }, z, folded_cell: folded as usize, len_ot_st, driftt_st, steps }
+}

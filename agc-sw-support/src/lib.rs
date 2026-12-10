@@ -20367,3 +20367,298 @@ pub fn loupe(a0: u16, l0: u16, q0: u16, qrcntr: u16, savesr: u16,
         }
     }
 }
+
+// ===========================================================================
+// sw-81 batch 50 (sweep81): IMU_MODE_SWITCHING_ROUTINES.agc b0o7 family —
+// MODEEXIT, IMUCOARS, IMUZEROA/IMUZERO2/IMUZERO3 live continuations and the
+// COARS2+3 bounded CDUIND walk. All six sections are VERBATIM in
+// Comanche055/IMU_MODE_SWITCHING_ROUTINES.agc (stripped-section diff).
+// Ragc engine mirrored, never patched: RELINT/INHINT are class-0 words
+// (k=3/4, one step, PC untouched); TCF unconditional raw-data-bits land,
+// no Q park; plain TC parks Q := own+1; ext WAND ch12 is io_mem
+// (n := oc(A)&0x7FFF & io&0x7FFF, A := se(n), channel := n); TS fed by
+// MASK/CS se-image outputs is structurally UNARMABLE (clamp bands need
+// bit15 != bit14); INCR leaves A untouched, stores val+1 (0o37777 -> 0,
+// 0o77777 -> 1); XCH RAM: cell := oc(A)&0o77777, A := se(C(k)).
+// ===========================================================================
+
+/// Result of [`modeexit`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct ModeexitOut { pub a: u16, pub l: u16, pub q: u16, pub z: u16,
+                         pub steps: u32 }
+
+/// `MODEEXIT` @b7:0o2746 (IMU_MODE_SWITCHING, shared verbatim with
+/// Comanche055): `RELINT / TCF SWRETURN`. RELINT word 0o000003 is a real
+/// mnemonic (gint set, PC untouched, 1 step). ragc TCF is UNCONDITIONAL
+/// and lands on the raw 12-bit data field: word 0o14631 -> Z := 0o4631
+/// (the exb nibble is address bits to ragc, NOT stripped — SWRETURN's
+/// real cell is 0o631 but ragc parks at the raw fold). Q untouched.
+#[must_use]
+pub fn modeexit(a: u16, l: u16, q: u16) -> ModeexitOut {
+    ModeexitOut { a, l, q, z: 0o04631, steps: 2 }
+}
+
+/// Result of [`imucoars`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct ImucoarsOut { pub a: u16, pub l: u16, pub q: u16, pub z: u16,
+                         pub steps: u32 }
+
+/// `IMUCOARS` head @b7:0o2771 (IMU_MODE_SWITCHING, Comanche055 verbatim):
+/// `INHINT / TC CAGETSTJ / ...` — the TC at 0o2772 jumps to CAGETSTJ
+/// (0o3644), making everything past it a return-continuation (dead tail
+/// for this root). INHINT word 0o000004 = one step; TC parks Q := 0o2773.
+#[must_use]
+pub fn imucoars(a: u16, l: u16, _q0: u16) -> ImucoarsOut {
+    ImucoarsOut { a, l, q: 0o02773, z: 0o03644, steps: 2 }
+}
+
+/// Result of [`imuzeroa`] (IMUZEROA live continuation, words 0o2716..0o2727).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct ImuzeroaOut { pub a: u16, pub l: u16, pub q: u16, pub z: u16,
+                         pub steps: u32, pub imodes33: u16,
+                         pub imodes30: u16, pub ch12: u16 }
+
+/// IMUZEROA continuation @b7:0o2716..0o2727 (Comanche055 verbatim). The
+/// label word 0o2715 `TC CAGETSTJ` jumps away; the live body runs after
+/// the callee's TC Q return, so this PREFIX port enters at +1:
+/// `CS IMODES33 / MASK SUPER011 / ADS IMODES33 / CS IMODES30 /
+///  MASK BITS3&4 / ADS IMODES30 / CS BITS4&6 / EXTEND / WAND CHAN12 /
+///  TC NOATTOFF`. MASK consumes no external EXTEND (standalone cls7); the
+/// pool operands (0o4773/0o5741/0o4771) are read LIVE by the harness.
+/// The WAND writeback is visible on ch12 (io_mem). Final TC lands 0o3257
+/// parking Q := 0o2730. 10 steps, no TS clamp reachable.
+#[must_use]
+pub fn imuzeroa(a0: u16, l0: u16, q0: u16, imodes33: u16, imodes30: u16,
+                super011: u16, bits34: u16, bits46: u16,
+                ch12_in: u16) -> ImuzeroaOut {
+    let _ = a0; // entry A is dead: CS overwrites it on the first step
+    let a = cs_cell(imodes33);
+    let a = mask15e(a, super011);
+    let (a, i33) = ads_cell(a, imodes33);
+    let a = cs_cell(imodes30);
+    let a = mask15e(a, bits34);
+    let (a, i30) = ads_cell(a, imodes30);
+    let a = cs_cell(bits46);
+    // EXTEND / WAND ch 0o12 (io_mem): A := se(oc(A)&0x7FFF & io&0x7FFF)
+    let n = (overflow_correction(a) & 0x7FFF) & (ch12_in & 0x7FFF);
+    let a = sign_extend(n);
+    let ch12 = n & 0x7FFF;
+    ImuzeroaOut { a, l: l0, q: 0o02730, z: 0o03257, steps: 10,
+                  imodes33: i33, imodes30: i30, ch12 }
+}
+
+/// Result of [`imuzero2`] (IMUZERO2 live continuation, words 0o2752..0o2756).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Imuzero2Out { pub a: u16, pub l: u16, pub q: u16, pub z: u16,
+                         pub steps: u32, pub ch12: u16 }
+
+/// IMUZERO2 continuation @b7:0o2752..0o2756 (Comanche055 verbatim): words
+/// 0o2750 `TC CAGETEST` and 0o2751 `TC ZEROICDU` jump away (their bodies
+/// are separate callers); the waitlist-return continuation is
+/// `CS BIT5 / EXTEND / WAND CHAN12 / CAF BIT11 / TC VARDELAY`.
+/// CS BIT5 is the pool cell 0o4747 read LIVE; the CAF BIT11 (pool 0o4741)
+/// clobbers the WAND's A before the exit TC lands 0o5224 (ragc lands the
+/// raw 12-bit field, exb nibble included) parking Q := 0o2757. 5 steps.
+#[must_use]
+pub fn imuzero2(a0: u16, l0: u16, q0: u16, bit5_pool: u16,
+                bit11_pool: u16, ch12_in: u16) -> Imuzero2Out {
+    let _ = a0;
+    let a = cs_cell(bit5_pool);
+    let n = (overflow_correction(a) & 0x7FFF) & (ch12_in & 0x7FFF);
+    let _wand_a = sign_extend(n); // WAND's A, dead after the CAF BIT11
+    let a = ca_cell(bit11_pool);
+    Imuzero2Out { a, l: l0, q: 0o02757, z: 0o05224, steps: 5,
+                  ch12: n & 0x7FFF }
+}
+
+/// Result of [`imuzero3`] (IMUZERO3 live continuation, words 0o2760..0o2766).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Imuzero3Out { pub a: u16, pub l: u16, pub q: u16, pub z: u16,
+                         pub steps: u32, pub imodes30: u16,
+                         pub imodes33: u16 }
+
+/// IMUZERO3 continuation @b7:0o2760..0o2766 (Comanche055 verbatim; word
+/// 0o2757 `TC CAGETEST` is a callee bounce, port enters at the return leg):
+/// `CS BITS3&4 / MASK IMODES30 / TS IMODES30 / CS SUPER011 /
+///  MASK IMODES33 / TS IMODES33 / TC IBNKCALL`. The MASK operands here are
+/// the ERASABLE mode cells (seeded, live), unlike the IMUZEROA prefix's
+/// pool masks. Both TS see MASK se-image outputs (bit15 == bit14) so the
+/// clamp is structurally UNARMABLE; stores go out through wr15. TC lands
+/// IBNKCALL 0o4674, Q parks 0o2767. 7 steps.
+#[must_use]
+pub fn imuzero3(a0: u16, l0: u16, q0: u16, bits34_pool: u16,
+                imodes30: u16, super011: u16,
+                imodes33: u16) -> Imuzero3Out {
+    let _ = a0;
+    let a = cs_cell(bits34_pool);
+    let a = mask15e(a, imodes30);
+    let (a, i30, skip) = ts_cell(a);
+    debug_assert!(!skip, "MASK-fed TS clamp is structurally unarmable");
+    let a = cs_cell(super011);
+    let a = mask15e(a, imodes33);
+    let (a, i33, skip) = ts_cell(a);
+    debug_assert!(!skip, "MASK-fed TS clamp is structurally unarmable");
+    Imuzero3Out { a, l: l0, q: 0o02767, z: 0o04674, steps: 7,
+                  imodes30: i30, imodes33: i33 }
+}
+
+/// Result of [`coars2`] (the COARS2+3 bounded CDU walk).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Coars2Out { pub a: u16, pub l: u16, pub q: u16, pub z: u16,
+                       pub steps: u32, pub itemp1: u16,
+                       pub cmd: [u16; 3], pub cduind: u16,
+                       /// A seen by the FIRST `CCS CDUIND` dispatch (after
+                       /// the leg's AD NEG0): the only observable sink of
+                       /// the -COMMAX- CS result and the NEG0 pool add.
+                       pub a_pinned: u16 }
+
+/// `COARS2 + 3` @b7:0o3034 (IMU_MODE_SWITCHING, region COARS2..SENDPULS
+/// VERBATIM in Comanche055): the bounded CDUIND index walk in-lining the
+/// sw-30 COMPOS/COMNEG/COMZERO/NEXTCDU sub-root shapes. Entry word 0o3034
+/// `TS CDUIND` stores the entry A as the walk index (real callers enter
+/// with A = 2/1/0 from the CAF TWO / CCS-decrement chain; in-band A, the
+/// raw-A clamp arm would skip the INDEX fold — no live vector). Walk per
+/// index i = A0..0: `INDEX CDUIND / CCS COMMAND+i` folds C(CDUIND) into
+/// the CCS operand (cells 0o1471+i, engine se-view); positive arm ->
+/// `TC COMPOS` (AD -COMMAX / EXT BZMF | INDEX / TS COMMAND+i / CS
+/// -COMMAX- falls into NEXTCDU); zero arm -> `TC NEXTCDU+1` (AD NEG0, no
+/// INCR); negative arm -> `TC COMNEG` whose EXT BZMF to COMZERO always
+/// TAKES (cv^FFFF-1 plus -COMMAX cannot re-enter (0, 0x8000): the COM
+/// complement leg is structurally DEAD, ledger-documented); COMZERO:
+/// `CAF ZERO / INDEX CDUIND / XCH COMMAND+i / TC NEXTCDU` (counts the
+/// CDU). COMPOS-fall and COMZERO legs reach NEXTCDU full (`INCR ITEMP1 /
+/// AD NEG0`), the zero arm enters at `AD NEG0`; all paths end `INDEX /
+/// TS CDUXCMD+i` — cell 0o50 is ragc's special window 0o32..0o60, the
+/// store is INVISIBLE (dead sink, LASTSEG precedent), every TS there sees
+/// se-image or 0xFFFF A so the clamp is structurally UNARMABLE — then
+/// `CCS CDUIND`: positive -> A := i-1, `TC COARS2+3` walk on; zero ->
+/// `CCS ITEMP1`: >0 -> A := t-1, `TCF SENDPULS` Z := 0o3124 (ragc TCF
+/// unconditional, no park); ==0 -> skip the TCF -> `TC FIXDELAY`
+/// Z := 0o5221, Q := 0o3062. Q holds the last TC park. Pool/window
+/// constants LIVE: NEG0 0o4754, ZERO 0o4755, -COMMAX 0o3736, -COMMAX-
+/// 0o3737 (FBANK=7 window cells). cmd[] is (COMMAND, COMMAND+1, COMMAND+2).
+#[must_use]
+pub fn coars2(a0: u16, l0: u16, q0: u16, cmd0: [u16; 3], itemp1_0: u16,
+              negcommax: u16, negcommax_u: u16, neg0: u16,
+              zero_pool: u16) -> Coars2Out {
+    let mut a = a0;
+    let mut q = q0;
+    let mut cmd = cmd0;
+    let mut itemp1 = itemp1_0;
+    let mut cduind: u16;
+    let mut steps: u32 = 0;
+    let mut a_pinned: u16 = 0;
+    let mut first_ccs = true;
+    let z;
+    loop {
+        // 0o3034 TS CDUIND (in-band A, unclamped): store + A unchanged
+        steps += 1;
+        cduind = wr15(a);
+        let i = (cduind & 0o7777) as usize;
+        debug_assert!(i < 3, "COARS2 walk index out of the live band");
+        // 0o3035 INDEX CDUIND + 0o3036 CCS COMMAND+i (folded cell)
+        steps += 2;
+        let cv = rd15(cmd[i]);
+        match cv {
+            0x0001..=0x3FFF => {
+                a = cv - 1;
+                // TC COMPOS (Q := 0o3040) / AD -COMMAX / EXTEND
+                steps += 3;
+                q = 0o3040;
+                a = ad_cell(a, negcommax);
+                if !(a > 0 && a < 0x8000) {
+                    // EXT BZMF taken -> COMZERO leg
+                    steps += 1;
+                    a = rd15(cmd[i]); // XCH swap: A := se(old cell)
+                    cmd[i] = wr15(ca_cell(zero_pool)); // oc(0) store
+                    steps += 4; // CAF / INDEX / XCH / TC NEXTCDU
+                    q = 0o3124;
+                    steps += 1; // INCR ITEMP1 (full NEXTCDU entry)
+                    itemp1 = incr15(itemp1);
+                } else {
+                    // COMPOS fall: BZMF(fall) / INDEX / TS COMMAND+i /
+                    // CS -COMMAX- (cv <= 0x3FFF caps the AD result below
+                    // the clamp band)
+                    steps += 4;
+                    let (_, stored, skip) = ts_cell(a);
+                    debug_assert!(!skip);
+                    cmd[i] = stored;
+                    a = cs_cell(negcommax_u);
+                    steps += 1; // INCR ITEMP1
+                    itemp1 = incr15(itemp1);
+                }
+            }
+            _ => {
+                // zero / -0 / negative CCS arms; only 0 and neg have live
+                // vectors (-0 needs cduind 0o77777, unwritable in-band)
+                a = match cv { 0xFFFF => 0, 0 => 0,
+                    _ => ((cv ^ 0xFFFF) - 1) & 0xFFFF };
+                if cv == 0 || cv == 0xFFFF {
+                    // TC NEXTCDU+1 @0o3040 / -0 arm @0o3042 (skips INCR)
+                    steps += 1;
+                    q = if cv == 0 { 0o3041 } else { 0o3043 };
+                    steps += 3; // AD NEG0 / INDEX / TS CDUXCMD (invisible)
+                    a = ad_cell(a, neg0);
+                    if first_ccs { a_pinned = a; first_ccs = false; }
+                    steps += 1; // CCS CDUIND
+                    if i != 0 { a = i as u16 - 1; steps += 1; q = 0o3057;
+                        continue; }
+                    // i == 0: zero arm walks straight into CCS ITEMP1
+                    steps += 1;
+                    let t = rd15(itemp1);
+                    if t == 0 {
+                        a = 0; steps += 1; z = 0o05221; q = 0o03062;
+                        return Coars2Out { a, l: l0, q, z, steps, itemp1,
+                                           cmd, cduind, a_pinned };
+                    }
+                    a = t - 1; steps += 1; z = 0o03124;
+                    return Coars2Out { a, l: l0, q, z, steps, itemp1,
+                                       cmd, cduind, a_pinned };
+                }
+                // negative arm: TC COMNEG / AD / EXTEND / BZMF -> COMZERO
+                // (BZMF always TAKES: the sum stays in the mirror band)
+                steps += 4;
+                q = 0o3042;
+                a = ad_cell(a, negcommax);
+                debug_assert!(!(a > 0 && a < 0x8000), "COMNEG BZMF must take");
+                a = rd15(cmd[i]);
+                cmd[i] = wr15(ca_cell(zero_pool));
+                steps += 4; // CAF / INDEX / XCH / TC NEXTCDU
+                q = 0o3124;
+                steps += 1; // INCR ITEMP1
+                itemp1 = incr15(itemp1);
+            }
+        }
+        // common tail of the full-NEXTCDU legs:
+        // AD NEG0 / INDEX CDUIND / TS CDUXCMD+i (invisible store)
+        steps += 3;
+        a = ad_cell(a, neg0);
+        if first_ccs { a_pinned = a; first_ccs = false; }
+        steps += 1; // CCS CDUIND
+        let c = rd15(cduind);
+        match c {
+            0x0001..=0x3FFF => {
+                a = c - 1; steps += 1; q = 0o3057; // TC COARS2+3
+                continue;
+            }
+            0 => {
+                a = 0;
+                steps += 1; // CCS ITEMP1
+                let t = rd15(itemp1);
+                if t == 0 {
+                    steps += 1; // TC FIXDELAY
+                    return Coars2Out { a, l: l0, q: 0o03062, z: 0o05221,
+                                       steps, itemp1, cmd, cduind,
+                                       a_pinned };
+                }
+                a = t - 1;
+                steps += 1; // TCF SENDPULS (unconditional, no park)
+                return Coars2Out { a, l: l0, q, z: 0o03124, steps,
+                                   itemp1, cmd, cduind, a_pinned };
+            }
+            _ => panic!("COARS2 CCS CDUIND: negative/-0 cell unreachable \
+                        (index written only by TS CDUIND in-band)"),
+        }
+    }
+}
+

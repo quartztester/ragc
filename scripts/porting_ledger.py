@@ -1586,6 +1586,21 @@ PORTED = {
     "RSTOFGTS": "TRIM_GIMBAL_CONTROL_SYSTEM.agc",  # b0o21 @0o3523; Comanche-absent
     "LONGGYRO": "IMU_MODE_SWITCHING_ROUTINES.agc",  # b0o7 @0o3534; Comanche VERBATIM -> shared
     "AUG3": "IMU_MODE_SWITCHING_ROUTINES.agc",  # b0o7 @0o3541; Comanche VERBATIM -> shared
+    # sw-81 batch 50 (sw81_differential.rs): IMU_MODE_SWITCHING b0o7 family,
+    # ALL SIX Comanche VERBATIM -> shared. Pool culls: GOODARG/ZEROHIGH/
+    # ZEROOT/SCALLOOP/GMERGE/ZEROICDU already shipped in earlier sweeps
+    # (ledger duplicates — test-name collision); TWELVE is `EQUALS OCT14`
+    # (data, not code). COARS2 delivered (batch-49 deferral): COARS2+3
+    # walk root, COMPOS/COMNEG/COMZERO/NEXTCDU inlined; COM complement leg
+    # structurally DEAD (BZMF from the CCS-neg arm always takes); TS
+    # CDUXCMD cells 0o50+i = ragc special window 0o32..0o60 (store
+    # INVISIBLE; a_pinned mid-chain assert feeds -COMMAX-/NEG0 sinks).
+    "MODEEXIT": "IMU_MODE_SWITCHING_ROUTINES.agc",  # b0o7 @0o2746; RELINT/TCF raw-land 0o4631
+    "IMUCOARS": "IMU_MODE_SWITCHING_ROUTINES.agc",  # b0o7 @0o2771; prefix 2 words; rest = callee return-cont
+    "IMUZEROA": "IMU_MODE_SWITCHING_ROUTINES.agc",  # b0o7 @0o2716..0o2727; continuation prefix after TC CAGETSTJ
+    "IMUZERO2": "IMU_MODE_SWITCHING_ROUTINES.agc",  # b0o7 @0o2752..0o2756; continuation prefix after 2 TC bounces
+    "IMUZERO3": "IMU_MODE_SWITCHING_ROUTINES.agc",  # b0o7 @0o2760..0o2766; continuation prefix after TC CAGETEST
+    "COARS2": "IMU_MODE_SWITCHING_ROUTINES.agc",  # b0o7 @0o3034..0o3061 + 0o3110..0o3123; bounded walk root
     # sw-80 batch 49 (sw80_differential.rs): named pool; ROOTCYCL's ZL word
     # 0o22007 decodes LXCH onto ragc REG_ZERO (cell 7 hardwired 0): L := 0,
     # DV lower half forced 0; AD SR re-arms the edit SR via check_editing
@@ -1848,6 +1863,12 @@ LABEL_TEST = {
     "AUG3": "aug3_diff",
     "LASTSEG": "lastseg_diff",
     "IMUZERO": "imuzero_diff",
+    "MODEEXIT": "modeexit_diff",
+    "IMUCOARS": "imucoars_diff",
+    "IMUZEROA": "imuzeroa_diff",
+    "IMUZERO2": "imuzero2_diff",
+    "IMUZERO3": "imuzero3_diff",
+    "COARS2": "coars2_diff",
     "FUNCT2": "funct2_diff",
     "ROOTCYCL": "rootcycl_diff",
     "GTSQRT": "gtsqrt_diff",
@@ -2504,6 +2525,8 @@ SWEEP79_LABELS = {"NEGUSUM", "ADDITIN", "RSTOFGTS", "LONGGYRO", "AUG3"}
 # COARS2 deferred (inlines ported COMPOS/COMNEG/NEXTCDU sub-roots, 3 exits).
 SWEEP80_LABELS = {"LASTSEG", "IMUZERO", "FUNCT2", "ROOTCYCL", "GTSQRT",
                   "LOUPE"}
+SWEEP81_LABELS = {"MODEEXIT", "IMUCOARS", "IMUZEROA", "IMUZERO2",
+                  "IMUZERO3", "COARS2"}
 SWEEP66_LABELS = {
     "ITSEVEN",
     "ITSWTLST",
@@ -3128,6 +3151,8 @@ def main():
             diff = "sw79_differential.rs"
         if label in SWEEP80_LABELS:
             diff = "sw80_differential.rs"
+        if label in SWEEP81_LABELS:
+            diff = "sw81_differential.rs"
         if label in SWEEP75_LABELS:
             diff = "sw75_differential.rs"
         if label in SWEEP66_LABELS:

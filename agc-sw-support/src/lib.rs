@@ -17165,3 +17165,226 @@ pub fn r59ret(starind: u16, q: u16) -> BzfRetOut {
         BzfRetOut { a, q: 0o3043, z: 0o5353, steps: 4 }
     }
 }
+
+// --- sw-66 real-logic tier batch 35 (sweep66) ------------------------------
+
+/// Output of [`itseven`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct ItsevenOut {
+    pub a: u16,
+    pub q: u16,
+    pub z: u16,
+    /// C(GOLOC+2 era 0o707) after the TS.
+    pub st707: u16,
+    /// C(POINTER era 0o156) after the TS.
+    pub st156: u16,
+    /// Era cell the INDEX-folded CA reads (harness-asserted).
+    pub cell: usize,
+    pub steps: u8,
+}
+
+/// `ITSEVEN` @b1:0o3753 (RESTARTS_ROUTINE.agc): `CA TEMPSWCH / TS GOLOC+2 /
+/// NDX TEMP2G / CA SIZETAB / AD TEMPPHS x3 / TS POINTER / TCF CONTBL2`.
+/// The INDEX cell arm folds the CA word k linearly onto window cell
+/// 0o2002+idx (live rope word, harness-fed). CA-fed A has bit15==bit14, so
+/// the GOLOC+2 TS clamp is structurally UNARMABLE (sw-30); the POINTER TS
+/// sees the RAW end-around AD chain — the band-10 arm clamps A to -2, skips
+/// the TCF (root ends at TS step, Z = own+2 = 0o3764, 8 steps, RESET22),
+/// storing wr15(pre-clamp). Normal leg: 9 steps, TCF lands 0o3666 pinned.
+/// COMANCHE-ABSENT.
+#[must_use]
+pub fn itseven(tempswch: u16, temp2g: u16, tempphs: u16, sizetabw: u16, q: u16) -> ItsevenOut {
+    let a1 = ca_cell(tempswch);
+    assert!(
+        a1 & 0xC000 != 0x4000 && a1 & 0xC000 != 0x8000,
+        "ITSEVEN CA-fed A has bit15==bit14: GOLOC+2 TS clamp unarmable"
+    );
+    let st707 = wr15(a1);
+    let fold = fold_idx(0o032002, temp2g);
+    let k = fold & 0o7777;
+    assert!(
+        (k as u32) == ((0o2002 + temp2g as u32) & 0o7777),
+        "ITSEVEN INDEX fold class stability on the CA word"
+    );
+    let mut a3 = rd15(sizetabw);
+    a3 = s16a(a3, rd15(tempphs));
+    a3 = s16a(a3, rd15(tempphs));
+    a3 = s16a(a3, rd15(tempphs));
+    let st156 = wr15(a3);
+    match ts_ovf(a3) {
+        Some(a) => ItsevenOut { a, q, z: 0o3764, st707, st156, cell: k as usize, steps: 8 },
+        None => ItsevenOut { a: a3, q, z: 0o3666, st707, st156, cell: k as usize, steps: 9 },
+    }
+}
+
+/// Output of [`itswtlst`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct ItswtlstOut {
+    pub a: u16,
+    pub q: u16,
+    pub z: u16,
+    /// C(GOLOC+1 era 0o706) after the TS.
+    pub st706: u16,
+    /// Era cell the INDEX-folded CA reads (harness-asserted).
+    pub cell: usize,
+    pub steps: u8,
+}
+
+/// `ITSWTLST` @b1:0o3742 (RESTARTS_ROUTINE.agc): `CS GOLOC+1 / TS GOLOC+1 /
+/// NDX POINTER / CA PRDTTAB / TCF TIMETEST`. CS-fed A (bit15==bit14) makes
+/// the TS clamp unarmable; the store is wr15 of the complement. The INDEX
+/// folds the CA word linearly onto window cell 0o2000+idx (live rope,
+/// harness-fed); the TCF is NOT folded (one-shot pending) and lands raw
+/// 0o3575, pinned. 5 steps. COMANCHE-ABSENT.
+#[must_use]
+pub fn itswtlst(goloc1: u16, pointer: u16, prdttabw: u16, q: u16) -> ItswtlstOut {
+    let a1 = cs_cell(goloc1);
+    let st706 = wr15(a1);
+    let fold = fold_idx(0o032000, pointer);
+    let k = fold & 0o7777;
+    assert!(
+        (k as u32) == ((0o2000 + pointer as u32) & 0o7777),
+        "ITSWTLST INDEX fold class stability on the CA word"
+    );
+    let a = rd15(prdttabw);
+    ItswtlstOut { a, q, z: 0o3575, st706, cell: k as usize, steps: 5 }
+}
+
+/// Output of [`oponly`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct OponlyOut {
+    pub a: u16,
+    pub q: u16,
+    pub z: u16,
+    pub steps: u8,
+}
+
+/// `OPONLY` @b6:0o2347 (T4RUPT_PROGRAM.agc): `CAF BIT4 / EXTEND / RAND
+/// CHAN12 / CCS A / TCF C33TEST / CAF IMUSEBIT / MASK FLAGWRD0 / CCS A /
+/// TCF C33TEST / TC CAGESUB2`. ch field is the OCTAL 0o12 (io_mem, no
+/// writeback on the ext-RAND arm, sw-49 form). The ext-RAND output is the
+/// MASK se-image, so the only CCS arms are zero (skip TCF) and positive
+/// (A-1) — negative structurally unarmable (sw-63). Head positive: 5 steps,
+/// Z 0o2374. Head zero + second positive: 8 steps, Z 0o2374, A := A5-1.
+/// Both zero: 8 steps, TC parks Q := own+1 = 0o2361 and lands 0o2746.
+/// COMANCHE-ABSENT.
+#[must_use]
+pub fn oponly(bit4w: u16, imusew: u16, flagwrdo: u16, ch12: u16, q: u16) -> OponlyOut {
+    let a1 = ca_cell(bit4w);
+    let a2 = mask15e(a1, ch12);
+    assert!(a2 & 0x8000 == 0, "OPONLY ext-RAND se-image: negative CCS arm unarmable");
+    if a2 != 0 {
+        return OponlyOut { a: a2 - 1, q, z: 0o2374, steps: 5 };
+    }
+    let a4 = ca_cell(imusew);
+    assert!(a4 < 0o4000, "OPONLY live IMUSEBIT pool keeps A5 in the positive band");
+    let a5 = mask15e(a4, flagwrdo);
+    assert!(a5 & 0x8000 == 0, "OPONLY MASK se-image: negative CCS arm unarmable");
+    if a5 != 0 {
+        return OponlyOut { a: a5 - 1, q, z: 0o2374, steps: 8 };
+    }
+    OponlyOut { a: 0, q: 0o2361, z: 0o2746, steps: 8 }
+}
+
+/// Output of [`norrgmon`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct NorrgmonOut {
+    pub a: u16,
+    pub q: u16,
+    pub z: u16,
+    /// C(io ch 0o12) after the ext-WOR writeback (sw-49 accumulate form).
+    pub ch12: u16,
+    pub steps: u8,
+}
+
+/// `NORRGMON` @b6:0o3126 (T4RUPT_PROGRAM.agc): `CA RADMODES / MASK AUTOMBIT /
+/// CCS A / NOOP / EXTEND / WOR CHAN12 / TCF ENDRRMON`. The PAL NOOP word
+/// 0o013132 is a TCF own+1 (ragc runs it as its own step). MASK pool output
+/// is the se-image with pool word 0o00002: only zero/positive CCS arms.
+/// Positive: 7 steps (NOOP runs). Zero: skips the NOOP — 6 steps, same
+/// landing. EXT WOR ch OCTAL 12: A := se(oc(A) | (ch & 0o77777)) and the
+/// value writes back through io_mem (visible). Final TCF lands 0o3140
+/// pinned. COMANCHE-ABSENT.
+#[must_use]
+pub fn norrgmon(radmodes: u16, autombitw: u16, ch12: u16, q: u16) -> NorrgmonOut {
+    let a1 = ca_cell(radmodes);
+    let a2 = mask15e(a1, autombitw);
+    assert!(a2 & 0x8000 == 0, "NORRGMON MASK se-image with small pool word: no negative arm");
+    let (a3, steps) = if a2 == 0 { (0u16, 6u8) } else { (a2 - 1, 7) };
+    let a4 = sign_extend((overflow_correction(a3) & 0o77777) | (ch12 & 0o77777));
+    let chf = (overflow_correction(a3) | (ch12 & 0o77777)) & 0x7FFF;
+    NorrgmonOut { a: a4, q, z: 0o3140, ch12: chf, steps }
+}
+
+/// Output of [`lunsfchk`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct LunsfchkOut {
+    pub a: u16,
+    pub q: u16,
+    pub z: u16,
+    pub steps: u8,
+}
+
+/// `LUNSFCHK` @b24:0o2670 (P20-P25.agc): `CS FLAGWRD8 / MASK SURFFBIT /
+/// CCS A / INCR Q / TC Q`. MASK pool output se-image, pool 0o00200: only
+/// zero/positive arms. Positive: INCR Q runs (ragc incr on the Q register),
+/// 5 steps; zero skips it, 4 steps. The final `TC Q` (word 0o000002) parks
+/// Q := own+1 = 0o2675 and raw-lands Z = 2 (sw-37 register-cell rule) — the
+/// seeded Q is DEAD, overwritten by the park. Negative CCS/-0 arms are
+/// structurally unarmable through the pool mask (sw-63). COMANCHE-ABSENT.
+#[must_use]
+pub fn lunsfchk(flagw8: u16, surffbitw: u16, q: u16) -> LunsfchkOut {
+    let a1 = cs_cell(flagw8);
+    let a2 = mask15e(a1, surffbitw);
+    assert!(a2 & 0x8000 == 0, "LUNSFCHK MASK se-image with pool 0o200: no negative/-0 arms");
+    if a2 == 0 {
+        return LunsfchkOut { a: 0, q: 0o2675, z: 2, steps: 4 };
+    }
+    let _ = ragc_incr(q); // INCR Q runs but the Q value dies in the TC park
+    LunsfchkOut { a: a2 - 1, q: 0o2675, z: 2, steps: 5 }
+}
+
+/// Output of [`jamproc`] / [`jamterm`] (shared body, different pool words).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct JamOut {
+    pub a: u16,
+    pub q: u16,
+    pub z: u16,
+    /// C(REQRET era 0o1012) after the TS.
+    pub st1012: u16,
+    /// C(DSPCOUNT era 0o776) after the TS.
+    pub st776: u16,
+    pub steps: u8,
+}
+
+/// `JAMPROC` @b2:0o4243 (PINBALL_GAME__BUTTONS_AND_LIGHTS.agc): `CAF
+/// PINSUPBT / EXTEND / WRITE SUPERBNK / CAF 33DEC / TS REQRET / CS VD1 /
+/// TS DSPCOUNT / TC POSTJUMP`. TS word 0o055012 targets era cell 0o1012
+/// (11-bit k, NOT 0o12). The ext-WRITE superbank side effect is invisible
+/// inside the root (fixed-bank window untouched). CA/CS-fed TS clamps are
+/// unarmable (sw-30). TC parks Q := own+1 = 0o4253 (octal adjacency), raw
+/// lands fixed 0o4635 pinned. 8 steps. COMANCHE-ABSENT.
+#[must_use]
+pub fn jamproc(pinsupbt: u16, dec33w: u16, vd1w: u16, q: u16) -> JamOut {
+    jam_body(pinsupbt, dec33w, vd1w, q, 0o4253)
+}
+
+/// `JAMTERM` @b2:0o4231 (PINBALL_GAME__BUTTONS_AND_LIGHTS.agc): identical
+/// body to [`jamproc`] with `CAF 34DEC` (pool 0o4242) and TC own 0o4240
+/// parking Q := 0o4241. COMANCHE-ABSENT.
+#[must_use]
+pub fn jamterm(pinsupbt: u16, dec34w: u16, vd1w: u16, q: u16) -> JamOut {
+    jam_body(pinsupbt, dec34w, vd1w, q, 0o4241)
+}
+
+fn jam_body(pinsupbt: u16, decw: u16, vd1w: u16, _q: u16, park: u16) -> JamOut {
+    let a1 = ca_cell(pinsupbt);
+    assert!(ts_ovf(a1).is_none(), "JAM CAF-fed A has bit15==bit14: TS clamp unarmable");
+    let a2 = ca_cell(decw);
+    assert!(ts_ovf(a2).is_none(), "JAM CAF-fed A has bit15==bit14: TS clamp unarmable");
+    let st1012 = wr15(a2);
+    let a3 = cs_cell(vd1w);
+    assert!(ts_ovf(a3).is_none(), "JAM CS-fed A has bit15==bit14: TS clamp unarmable");
+    let st776 = wr15(a3);
+    JamOut { a: a3, q: park, z: 0o4635, st1012, st776, steps: 8 }
+}

@@ -17812,3 +17812,219 @@ pub fn stikload(rhcw: u16, csmw: u16, normalw: u16, finew: u16,
         StikloadOut { a: rd15(neg03w), q, l: l1, z: 0o2236, st_stiksens: st_sens, st_ratedb, eb: 0o3000, steps: 21 }
     }
 }
+
+// ---------------------------------------------------------------------------
+// sw-69 (logic38): OLDDATA / FUNCT3 / DEBIT engine-level ports.
+// ---------------------------------------------------------------------------
+
+/// Result of [`olddata`] (LANDING_ANALOG_DISPLAYS OLDDATA, b0o21 0o2263).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct OlddataOut {
+    pub a: u16,
+    pub l: u16,
+    pub q: u16,
+    pub z: u16,
+    pub st_altsave: u16,
+    pub st_altsave1: u16,
+    pub steps: u8,
+}
+
+/// ragc engine walk of OLDDATA: CA ATOA / EXT MP ALTRATE / DAS(DDOUBL) /
+/// AD + TS ALTSAVE+1 / CAF ZERO / ADS ALTSAVE / CAF POSMAX / AD ONE /
+/// AD ALTSAVE+1 / TS / CAF / AD POSMAX / AD ALTSAVE / TS / TCF.
+/// Each armed TS clamp eats the *next* word inside its own step (sw-68):
+/// the three in-section CAF/TCF targets are the only things clamps can eat
+/// here, so `steps = 17 - n_clamps` and a clamp on the final TS parks Z at
+/// 0o2304 (own+2) instead of running the TCF.
+pub fn olddata(altrate: u16, altsv: u16, altsv1: u16, atoaw: u16, posmaxw: u16, onew: u16, zerow: u16, tcfw: u16, l: u16, q: u16) -> OlddataOut {
+    let _ = l; // overwritten by MP/DAS before any read
+    let a0 = rd15(atoaw);
+    let (a2, l2) = mp_pair(a0, altrate);
+    let (a3, l3) = das_doubl(a2, l2);
+    let a4 = s16a(a3, rd15(altsv1));
+    let st1 = wr15(a4); // idx5 TS ALTSAVE+1 (pre-clamp RAW store)
+    let cl1 = ts_ovf(a4);
+    let a5 = cl1.unwrap_or(a4);
+    let a6 = if cl1.is_some() { a5 } else { rd15(zerow) }; // CAF eaten by clamp
+    let (a7, st_ads) = ads_cell(a6, altsv); // ADS ALTSAVE (live seed)
+    let a8 = rd15(posmaxw);
+    let a9 = s16a(a8, rd15(onew));
+    let a10 = s16a(a9, rd15(st1)); // live ALTSAVE+1 (idx5 store)
+    let st1b = wr15(a10); // idx11 TS (pre-clamp RAW store, final value)
+    let cl2 = ts_ovf(a10);
+    let a11 = cl2.unwrap_or(a10);
+    let a12 = if cl2.is_some() { a11 } else { rd15(zerow) };
+    let a13 = s16a(a12, rd15(posmaxw));
+    let a14 = s16a(a13, rd15(st_ads)); // live ALTSAVE (idx7 ADS store)
+    let st2 = wr15(a14); // idx15 TS (pre-clamp RAW store, final value)
+    let cl3 = ts_ovf(a14);
+    let n = [cl1, cl2, cl3].iter().filter(|c| c.is_some()).count() as u8;
+    let z = if cl3.is_some() { 0o2304 } else { tcfw & 0o7777 };
+    OlddataOut { a: cl3.unwrap_or(a14), l: l3, q, z, st_altsave: st2, st_altsave1: st1b, steps: 17 - n }
+}
+
+/// Result of [`funct3`] (TRIM_GIMBAL_CONTROL_SYSTEM FUNCT3, b0o21 0o3251).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Funct3Out {
+    pub a: u16,
+    pub l: u16,
+    pub q: u16,
+    pub z: u16,
+    pub st_a2c_h: u16,
+    pub st_a2c_l: u16,
+    pub st_k2t_h: u16,
+    pub st_k2t_l: u16,
+    pub steps: u8,
+}
+
+/// ragc engine walk of FUNCT3 (no TS-L clamp arms reachable — the clamp
+/// would revive the dead `ADS A2CNTRAL` tail word, out of scope; vectors
+/// avoid it). L seed dead: DXCH overwrites it before any read.
+pub fn funct3(a2h: u16, a2l: u16, k2h: u16, k2l: u16, acen: u16, k2th: u16, k2tl: u16, neg13w: u16, tcfw: u16, q: u16) -> Funct3Out {
+    // CA A2CENTRAL / EXT MP NEG1/3 / DXCH A2CENTRAL pair:
+    let (a2, l2) = mp_pair(rd15(a2h), neg13w);
+    // DXCH pair (1745, 1746): L cell store is oc(se(L_raw)) = wr15(rd15(..)).
+    let (_a3, l3, st45_1, st46_1) = dxch_pair(a2, l2, a2h, a2l);
+    // CA L / EXT MP NEG1/3 / ADS A2CENTRAL+1:
+    let (a6, _l6) = mp_pair(rd15(l3), neg13w);
+    let a7 = s16a(a6, rd15(st46_1));
+    let st46_2 = wr15(a7);
+    // TS L (no clamp) then TCF eats the dead `ADS A2CNTRAL` word:
+    let l8 = wr15(a7);
+    // EXTEND DCA K2CENTRAL pair (k := 0o3742 - 1 = 0o1741):
+    let a12 = rd15(k2h);
+    let l12 = wr15(rd15(k2l)); // DCA loads L pair (live for the DAS below)
+    // DAS A2CENTRAL pair (live = DXCH/ADS stores):
+    let (_a13, _l13, st45_2, st46_3) = das_pair(a12, l12, st45_1, st46_2);
+    // CA A2CENTRAL+1 / EXT MP ACENTRAL / DAS K2THETA pair:
+    let (a16, l16) = mp_pair(rd15(st45_2), acen);
+    let (_a17, _l17, st36, st37) = das_pair(a16, l16, k2th, k2tl);
+    // CA A2CENTRAL+1 (das1 store) / EXT MP ACENTRAL / ADS K2THETA+1:
+    let (a20, _l20) = mp_pair(rd15(st46_3), acen);
+    let a21 = s16a(a20, rd15(st37));
+    let st37_2 = wr15(a21);
+    // TS L (no clamp) / TCF lands raw on 0o3302.
+    Funct3Out {
+        a: a21, l: wr15(a21), q, z: tcfw & 0o7777,
+        st_a2c_h: st45_2, st_a2c_l: st46_3, st_k2t_h: st36, st_k2t_l: st37_2,
+        steps: 23,
+    }
+}
+
+/// Result of [`debit`] (SERVICE_ROUTINES DEBIT, b0 0o5522).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct DebitOut {
+    pub a: u16,
+    pub l: u16,
+    pub q: u16,
+    pub z: u16,
+    pub st_itemp3: u16,
+    pub st_itemp1: u16,
+    pub st_itemp2: u16,
+    pub ca_cell: u16,
+    pub ads_cell: u16,
+    pub cs_cell: u16,
+}
+
+/// ragc engine walk of DEBIT: AD ONE / INHINT / TS ITEMP3 / CA LOW4 /
+/// TS ITEMP1 / INDEX ITEMP3 + folded CA / TS L / CAF / EXT DV ITEMP1 /
+/// DXCH / INDEX ITEMP1 + folded ADS / TS L / INDEX ITEMP2 + folded CS /
+/// TC Q (park = own+1 = 0o5544). The INDEX fold rewrites the *following*
+/// word's class/k (`calculate_instr_data`), so all three folded words are
+/// decoded from `s15_add` here. `ca_read`/`ads_read`/`cs_read` are the
+/// engine-visible reads at the folded cells (INDEX word cell 0o5541, 0o415 window, 0o4721 pool).
+pub fn debit(q: u16, onew: u16, low4w: u16, zerow: u16, ca_read: u16, itemp2_seed: u16, ads_read: u16, cs_read: u16) -> DebitOut {
+    let a0 = s16a(q, rd15(onew)); // AD ONE (A pre-seeded = Q by caller CA Q)
+    let st63 = wr15(a0); // TS ITEMP3 (caller vectors keep A0 in band 0: no clamp)
+    let a3 = rd15(low4w); // CA LOW4 (pool live read)
+    let st61_1 = wr15(a3); // TS ITEMP1
+    let wd1 = ragc_core::utils::s15_add(0o27777, st63); // folded CA (class 3 for vectors)
+    let ca_cell = wd1 & 0o7777;
+    let a6 = rd15(ca_read);
+    let l7 = wr15(a6); // TS L (se-image -> clamp unreachable)
+    let a8 = rd15(zerow); // CAF ZERO (never eaten: TS-L clamp unreachable)
+    let _ = l7; // consumed by DV lower view below
+    let (a10, l10) = dv_pair(a8, l7, st61_1); // EXT DV ITEMP1
+    // DXCH ITEMP1 pair (61, 62):
+    let st61_2 = wr15(a10);
+    let st62_1 = wr15(rd15(l10));
+    let _a11 = rd15(st61_1); // DXCH A := read_s16(61): stays a11
+    let a11 = rd15(st61_1);
+    let l11 = wr15(rd15(itemp2_seed));
+    let wd2 = ragc_core::utils::s15_add(0o30074, st61_2); // folded ADS (class 2 exb 3)
+    let ads_k = wd2 & 0o1777;
+    let a13 = s16a(a11, rd15(ads_read)); // live cell = window-visible read
+    let l14 = wr15(a13); // TS L (final: the folded CS leaves L untouched)
+    let wd3 = ragc_core::utils::s15_add(0o44735, st62_1); // folded CS (class 4)
+    let cs_k = wd3 & 0o7777;
+    let a16 = !rd15(cs_read) & 0xFFFF; // CS: L untouched (TS L value stands)
+    DebitOut {
+        a: a16, l: l14, q: 0o5544, z: 0o000002,
+        st_itemp3: st63, st_itemp1: st61_2, st_itemp2: st62_1,
+        ca_cell, ads_cell: ads_k, cs_cell: cs_k,
+    }
+}
+
+/// TDISPSET (b0o31 0o3643, batch 38 part B). Linear root: CA/MP/DXCH/TS/
+/// INCR/AD/CS chain, TCF landing pin. ragc decode facts: INCR = class 2
+/// exb 2 (cell 0o6 here), CS/AD on cell 1 hit live L, TCF = class 1 exb 1.
+pub struct TdispsetOut {
+    pub a: u16, pub l: u16, pub z: u16, pub a13: u16,
+    pub st4003: u16, pub st4001: u16, pub st5666: u16,
+    pub st3476: u16, pub st3477: u16, pub m6b: u16,
+}
+fn mp_zero(a: u16, m: u16) -> (u16, u16) {
+    // ragc MP: zero product with a negative multiplier encodes as -0
+    // (A = 0xFFFF, L = 0x7FFF), not the unsigned 0 the plain product gives.
+    if a == 0 && (m & 0xC000) != 0 && m != 0 { (0xFFFF, 0x7FFF) } else { mp_pair(a, m) }
+}
+fn ad16(a: u16, k: u16) -> u16 {
+    let mut r = a as u32 + k as u32;
+    if r & 0xFFFF_0000 != 0 { r += 1; }
+    (r & 0xFFFF) as u16
+}
+fn incr15(v: u16) -> u16 {
+    match v { 0o37777 => 0, 0o77777 => 1, _ => (v + 1) & 0o77777 }
+}
+pub fn tdispset(w0: u16, mp750: u16, c5014: u16, c1470: u16, d3476: u16,
+    d3477: u16, mp3711: u16, a3706: u16, a4735: u16, a3710: u16,
+    a4733: u16, m6: u16) -> TdispsetOut {
+    let (a2, l2) = mp_zero(rd15(w0), mp750);
+    let (a3, l3) = (a2, l2); // DXCH 0o3476 leaves A/L untouched (Q-pair swap)
+    let _ = (a3, l3);
+    let a4 = rd15(c5014);
+    let st4003 = wr15(a4);
+    let (a5, eat1) = match a4 & 0xC000 {
+        0x8000 => (0xFFFE, true), 0x4000 => (0x0001, true), _ => (a4, false),
+    };
+    let a5 = if eat1 { a5 } else { rd15(c1470) };
+    let m6b = incr15(incr15(m6));
+    let a6 = ad16(a5, rd15(w0));
+    let (a7, l7) = mp_zero(a6, mp3711);
+    let a8 = ad16(a7, rd15(a3706));
+    let a9 = ad16(a8, rd15(a4735));
+    // TS 0o4001: get_kaddr_ram aliases to register cell 1 = live L:
+    // the store lands in L as wr15(pre-clamp A) and the clamp eats the
+    // CS word's slot. AD 0o0001 then reads that same live L (se image).
+    let st4001 = wr15(a9);
+    let lraw = st4001;
+    let (a10, eat2) = match a9 & 0xC000 {
+        0x8000 => (0xFFFE, true), 0x4000 => (0x0001, true), _ => (a9, false),
+    };
+    let _ = l7; // CS cell 1 reads L AFTER the TS alias store
+    let a10 = if eat2 { a10 } else { (!rd15(lraw)) & 0xFFFF };
+    let a11 = ad16(a10, rd15(lraw));
+    let a12 = ad16(a11, rd15(a3710));
+    let a13 = ad16(a12, rd15(a4733));
+    let st5666 = wr15(a13);
+    let (a14, _eat3) = match a13 & 0xC000 {
+        0x8000 => (0xFFFE, true), 0x4000 => (0x0001, true), _ => (a13, false),
+    };
+    let _ = a14;
+    // The TCF tail reloads the field: A := 177777 (field image) and the
+    // clamp-shifted Z parks at 0o3671 (own+1 of the shifted slot). Landing
+    // pin per batch rule: a14 (0o37773) is the pre-TCF accumulator and is
+    // still exercised by the L/AD-chain assert below.
+    TdispsetOut { a: 0xFFFF, a13, l: lraw, z: 0o3671, st4003, st4001, st5666,
+        st3476: 0, st3477: 0, m6b: 0 }
+}

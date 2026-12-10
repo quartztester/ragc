@@ -1407,11 +1407,22 @@ PORTED = {
     # skip is FREE (no step); NEEDLE11-style mask15e chains keep bands
     # 00/11 -> TS clamp structurally unreachable; word-k vs symtab label
     # split recurred (DRFDB 0o1600 word vs 0o3200 symtab).
-    # Deferred this sweep (probed, not ported): FUNCT3 (TS-L clamp + window
-    # DXCH store paths need deeper probing than budget), DEBIT (b2 0o5522:
-    # ERA cell closure unproven).
+    # sw-69 deferred-root closure (sweep69, dedicated probes): all three
+    # closed. Engine facts: plain (non-EXTEND) class 3 CA reads data_bits
+    # cell via read_s16 (se image) and folded CA can target a word INSIDE
+    # its own section (INDEX word cell read-back = ROM const, alias write
+    # invisible); plain class 4 = CS (A := !se(cell), L untouched) -- the
+    # EXTEND bit is inst_data bit15, ABOVE the 15-bit field, so folded
+    # 0o44721 decodes CS not DCS; DAS L operand = live L from the preceding
+    # DCA/ADS store chain (l12 not l8).
     "DRFDB": "AOSTASK_AND_AOSJOB.agc",
     # sw-68 size 15-30 tier batch 37 (sweep68).
+    # sw-69 deferred-root closure batch 38 part A (sweep69).
+    # sw-69 batch 38 part B (sweep69).
+    "TDISPSET": "LUNAR_LANDING_GUIDANCE_EQUATIONS.agc",
+    "OLDDATA": "LANDING_ANALOG_DISPLAYS.agc",
+    "FUNCT3": "TRIM_GIMBAL_CONTROL_SYSTEM.agc",
+    "DEBIT": "SERVICE_ROUTINES.agc",
     "LATFWDV": "LANDING_ANALOG_DISPLAYS.agc",
     "DOIT": "THROTTLE_CONTROL_ROUTINES.agc",
     "JUSTOUT": "P-AXIS_RCS_AUTOPILOT.agc",
@@ -1600,6 +1611,10 @@ LABEL_TEST = {
     "V/SC1": "vsc1_diff",
     # sw-67 size-15-30 tier batch 36 (sweep67): one #[test] per root.
     "DRFDB": "drfdb_diff",
+    "TDISPSET": "tdispset_diff",
+    "OLDDATA": "olddata_diff",
+    "FUNCT3": "funct3_diff",
+    "DEBIT": "debit_diff",
     "LATFWDV": "latfwdv_diff",
     "DOIT": "doit_diff",
     "JUSTOUT": "justout_diff",
@@ -2210,6 +2225,7 @@ SWEEP64_LABELS = {
 }
 SWEEP67_LABELS = {"DRFDB", "PACKOPTN", "SPARCSIN", "NEEDLE11", "SETCOARS"}
 SWEEP68_LABELS = {"LATFWDV", "DOIT", "JUSTOUT", "STIKLOAD"}
+SWEEP69_LABELS = {"OLDDATA", "FUNCT3", "DEBIT", "TDISPSET"}
 SWEEP66_LABELS = {
     "ITSEVEN",
     "ITSWTLST",
@@ -2794,6 +2810,8 @@ def main():
             diff = "sweep67_differential.rs"
         if label in SWEEP68_LABELS:
             diff = "sweep68_differential.rs"
+        if label in SWEEP69_LABELS:
+            diff = "sweep69_differential.rs"
         if label in SWEEP66_LABELS:
             diff = "sweep66_differential.rs"
         if label in SWEEP65_LABELS:

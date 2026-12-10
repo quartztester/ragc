@@ -110,6 +110,7 @@ Comanche 055 section after comment/whitespace stripping.
 | `DATAOUT` | LANDING_ANALOG_DISPLAYS.agc | `agc-sw-support::dataout` | `dataout_diff` (sweep36_differential.rs) | ported+ROM-diffed |
 | `DBONE` | AOSTASK_AND_AOSJOB.agc | `agc-sw-support::dbone` | `dbone_diff` (sweep41_differential.rs) | ported+ROM-diffed |
 | `DCOMP` | INTERPRETER.agc | `agc-sw-support::dcomp` | `dcomp_diff` (sweep17_differential.rs) | ported+ROM-diffed · shared (verbatim w/ Comanche055) |
+| `DEBIT` | SERVICE_ROUTINES.agc | `agc-sw-support::debit` | `debit_diff` (sweep69_differential.rs) | ported+ROM-diffed |
 | `DECQTIMR` | P-AXIS_RCS_AUTOPILOT.agc | `agc-sw-support::decqtimr` | `decqtimr_diff` (sweep21_differential.rs) | ported+ROM-diffed |
 | `DECRTIMR` | P-AXIS_RCS_AUTOPILOT.agc | `agc-sw-support::decrtimr` | `decrtimr_diff` (sweep21_differential.rs) | ported+ROM-diffed |
 | `DEFUNCT` | TRIM_GIMBAL_CONTROL_SYSTEM.agc | `agc-sw-support::defunct` | `defunct_port_matches_rom` (sweep30_differential.rs) | ported+ROM-diffed |
@@ -178,6 +179,7 @@ Comanche 055 section after comment/whitespace stripping.
 | `FORCEONE` | EXTENDED_VERBS.agc | `agc-sw-support::forceone` | `forceone_matches_rom` (verbs_differential.rs) | ported+ROM-diffed |
 | `FORMULA1` | TJET_LAW.agc | `agc-sw-support::formula1` | `formula1_diff` (sweep37_differential.rs) | ported+ROM-diffed |
 | `FORMULA2` | TJET_LAW.agc | `agc-sw-support::formula2` | `formula2_diff` (sweep39_differential.rs) | ported+ROM-diffed |
+| `FUNCT3` | TRIM_GIMBAL_CONTROL_SYSTEM.agc | `agc-sw-support::funct3` | `funct3_diff` (sweep69_differential.rs) | ported+ROM-diffed |
 | `FXFX` | AGC_BLOCK_TWO_SELF-CHECK.agc | `agc-sw-support::fxfx` | `fxfx_diff` (sweep46_differential.rs) | ported+ROM-diffed · shared (verbatim w/ Comanche055) |
 | `G+N,AUTO` | R60,R62.agc | `agc-sw-support::gnauto` | `gnauto_diff` (sweep16_differential.rs) | ported+ROM-diffed |
 | `GCOMP1` | IMU_COMPENSATION_PACKAGE.agc | `agc-sw-support::gcomp1` | `gcomp1_diff` (sweep59_differential.rs) | ported+ROM-diffed · shared (verbatim w/ Comanche055) |
@@ -359,6 +361,7 @@ Comanche 055 section after comment/whitespace stripping.
 | `NXTBNK` | AGC_BLOCK_TWO_SELF-CHECK.agc | `agc-sw-support::nxtbnk` | `nxtbnk_diff` (sweep57_differential.rs) | ported+ROM-diffed · shared (verbatim w/ Comanche055) |
 | `OK2DELAY` | SERVICE_ROUTINES.agc | `agc-sw-support::ok2delay` | `ok2delay_diff` (sweep45_differential.rs) | ported+ROM-diffed · shared (verbatim w/ Comanche055) |
 | `OKTOENT` | DISPLAY_INTERFACE_ROUTINES.agc | `agc-sw-support::oktoent` | `oktoent_termate_proceed_ports_match_rom` (display_differential.rs) | ported+ROM-diffed · shared (verbatim w/ Comanche055) |
+| `OLDDATA` | LANDING_ANALOG_DISPLAYS.agc | `agc-sw-support::olddata` | `olddata_diff` (sweep69_differential.rs) | ported+ROM-diffed |
 | `ONEORTWO` | PHASE_TABLE_MAINTENANCE.agc | `agc-sw-support::oneortwo` | `oneortwo_diff` (sweep44_differential.rs) | ported+ROM-diffed · shared (verbatim w/ Comanche055) |
 | `ONLITES` | P20-P25.agc | `agc-sw-support::onlites` | `onlites_diff` (sweep35_differential.rs) | ported+ROM-diffed |
 | `ONULLAGE` | BURN,_BABY,_BURN_--_MASTER_IGNITION_ROUTINE.agc | `agc-sw-support::onullage` | `onullage_port_matches_rom` (small_roots_differential.rs) | ported+ROM-diffed |
@@ -521,6 +524,7 @@ Comanche 055 section after comment/whitespace stripping.
 | `TCQBNK00` | INTERPRETER.agc | `agc-sw-support::tcqbnk00` | `tcqbnk00_diff` (sweep13_differential.rs) | ported+ROM-diffed · shared (verbatim w/ Comanche055) |
 | `TCTSKOVR` | PINBALL_GAME__BUTTONS_AND_LIGHTS.agc | `agc-sw-support::tctskovr` | `tctskovr_diff` (sweep22_differential.rs) | ported+ROM-diffed · shared (verbatim w/ Comanche055) |
 | `TCWAIT` | PINBALL_GAME__BUTTONS_AND_LIGHTS.agc | `agc-sw-support::tcwait` | `tcwait_diff` (sweep29_differential.rs) | ported+ROM-diffed · shared (verbatim w/ Comanche055) |
+| `TDISPSET` | LUNAR_LANDING_GUIDANCE_EQUATIONS.agc | `agc-sw-support::tdispset` | `tdispset_diff` (sweep69_differential.rs) | ported+ROM-diffed |
 | `TERMATE` | DISPLAY_INTERFACE_ROUTINES.agc | `agc-sw-support::termate` | `oktoent_termate_proceed_ports_match_rom` (display_differential.rs) | ported+ROM-diffed · shared (verbatim w/ Comanche055) |
 | `TESTVB` | PINBALL_GAME__BUTTONS_AND_LIGHTS.agc | `agc-sw-support::testvb` | `testvb_diff` (sweep51_differential.rs) | ported+ROM-diffed · shared (verbatim w/ Comanche055) |
 | `TESTXACT` | EXTENDED_VERBS.agc | `agc-sw-support::testxact` | `testxact_port_matches_rom` (verbs_differential.rs) | ported+ROM-diffed |
@@ -803,11 +807,11 @@ From the sw-12 batch (branch sw-12-sweep): yaYUL emits `DXCH X` with operand X+1
 | KALCMANU_STEERING.agc | 15 | partial (5 verified) |
 | KALMAN_FILTER.agc | 5 | partial (2 verified) |
 | KEYRUPT,_UPRUPT.agc | 9 | partial (7 verified) |
-| LANDING_ANALOG_DISPLAYS.agc | 28 | partial (13 verified) |
+| LANDING_ANALOG_DISPLAYS.agc | 28 | partial (14 verified) |
 | LATITUDE_LONGITUDE_SUBROUTINES.agc | 4 | unported |
 | LEM_GEOMETRY.agc | 2 | unported |
 | LUNAR_AND_SOLAR_EPHEMERIDES_SUBROUTINES.agc | 0 | unported |
-| LUNAR_LANDING_GUIDANCE_EQUATIONS.agc | 76 | partial (7 verified) |
+| LUNAR_LANDING_GUIDANCE_EQUATIONS.agc | 76 | partial (8 verified) |
 | MAIN.agc | 0 | unported |
 | MEASUREMENT_INCORPORATION.agc | 12 | unported |
 | ORBITAL_INTEGRATION.agc | 16 | unported |
@@ -838,7 +842,7 @@ From the sw-12 batch (branch sw-12-sweep): yaYUL emits `DXCH X` with operand X+1
 | RTB_OP_CODES.agc | 16 | partial (3 verified) |
 | S-BAND_ANTENNA_FOR_LM.agc | 5 | unported |
 | SERVICER.agc | 98 | partial (35 verified) |
-| SERVICE_ROUTINES.agc | 14 | partial (4 verified) |
+| SERVICE_ROUTINES.agc | 14 | partial (5 verified) |
 | SINGLE_PRECISION_SUBROUTINES.agc | 4 | partial (5 verified) |
 | SPS_BACK-UP_RCS_CONTROL.agc | 12 | partial (7 verified) |
 | SYSTEM_TEST_STANDARD_LEAD_INS.agc | 4 | unported |
@@ -849,7 +853,7 @@ From the sw-12 batch (branch sw-12-sweep): yaYUL emits `DXCH X` with operand X+1
 | THROTTLE_CONTROL_ROUTINES.agc | 14 | partial (5 verified) |
 | TIME_OF_FREE_FALL.agc | 5 | unported |
 | TJET_LAW.agc | 28 | partial (15 verified) |
-| TRIM_GIMBAL_CONTROL_SYSTEM.agc | 41 | partial (18 verified) |
+| TRIM_GIMBAL_CONTROL_SYSTEM.agc | 41 | partial (19 verified) |
 | UPDATE_PROGRAM.agc | 22 | partial (4 verified) |
 | WAITLIST.agc | 27 | partial (28 verified) |
 | **total** | **2574** | |

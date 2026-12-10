@@ -1418,6 +1418,8 @@ PORTED = {
     "DRFDB": "AOSTASK_AND_AOSJOB.agc",
     # sw-68 size 15-30 tier batch 37 (sweep68).
     # sw-69 deferred-root closure batch 38 part A (sweep69).
+    # sw-69 batch 38 part B (sweep69).
+    "TDISPSET": "LUNAR_LANDING_GUIDANCE_EQUATIONS.agc",
     "OLDDATA": "LANDING_ANALOG_DISPLAYS.agc",
     "FUNCT3": "TRIM_GIMBAL_CONTROL_SYSTEM.agc",
     "DEBIT": "SERVICE_ROUTINES.agc",
@@ -1609,6 +1611,7 @@ LABEL_TEST = {
     "V/SC1": "vsc1_diff",
     # sw-67 size-15-30 tier batch 36 (sweep67): one #[test] per root.
     "DRFDB": "drfdb_diff",
+    "TDISPSET": "tdispset_diff",
     "OLDDATA": "olddata_diff",
     "FUNCT3": "funct3_diff",
     "DEBIT": "debit_diff",
@@ -2222,7 +2225,7 @@ SWEEP64_LABELS = {
 }
 SWEEP67_LABELS = {"DRFDB", "PACKOPTN", "SPARCSIN", "NEEDLE11", "SETCOARS"}
 SWEEP68_LABELS = {"LATFWDV", "DOIT", "JUSTOUT", "STIKLOAD"}
-SWEEP69_LABELS = {"OLDDATA", "FUNCT3", "DEBIT"}
+SWEEP69_LABELS = {"OLDDATA", "FUNCT3", "DEBIT", "TDISPSET"}
 SWEEP66_LABELS = {
     "ITSEVEN",
     "ITSWTLST",

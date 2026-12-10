@@ -1517,6 +1517,19 @@ PORTED = {
     "WAKETEST": "EXECUTIVE.agc",  # b0o1 @0o3045; Comanche VERBATIM -> shared
     "DOSHIFT": "TRIM_GIMBAL_CONTROL_SYSTEM.agc",  # b0o21 @0o3536; Comanche-absent
     "RADAREAD": "P20-P25.agc",  # b0o25 @0o3157; Comanche-absent
+    # sw-76 size 15-30 tier batch 45 (sweep76). Engine facts: DXCH/DCA
+    # pair loads A := se(C(k-1)) but L := RAW C(k) (REG_L write path
+    # oc(se(x)) & ~0x8000 round-trips 15-bit cells to raw); era cell
+    # store = reg & 0o77777 with NO overflow_correction (TS clamp only
+    # rewrites A: cell gets the pre-clamp raw image, se(-0) = 0o177777
+    # stores 0o77777); MASK pool constants read RAW (OCT14000 =
+    # 0o14000 = bit12|bit11, OCT60000 = 0o60000 = bit14|bit13).
+    # CULL carry-forward: ALGORTHM/ZONE1/ERROR/RATEBIAS/COARS1/
+    # FINETIME/IMUMON/1-PIPA1 stay out (batch-44 verdicts stand).
+    "SERVIDLE": "SERVICER.agc",  # b0o27 @0o3322; Comanche-absent
+    "ABTKLEAN": "FRESH_START_AND_RESTART.agc",  # b0o5 @0o2653; Comanche-absent
+    "PHSCHNG2": "PHASE_TABLE_MAINTENANCE.agc",  # b0o10 @0o2224; Comanche VERBATIM -> shared
+    "MARKCHEX": "AOTMARK.agc",  # b0o7 @0o2216; Comanche-absent
     # differs (CS ENGONBIT/MASK USEQRJTS tail) -> NOT shared.
     # CULL sw-70: ROT-TOUV (b0o17 @0o3200): TS 7 (DP register-class operand,
     # sw-59 class) on the hot leg + TS-clamp arms re-fold INDEX words into
@@ -1741,6 +1754,10 @@ LABEL_TEST = {
     "WAKETEST": "waketest_diff",
     "DOSHIFT": "doshift_diff",
     "RADAREAD": "radaread_diff",
+    "SERVIDLE": "servidle_diff",
+    "ABTKLEAN": "abtklean_diff",
+    "PHSCHNG2": "phschng2_diff",
+    "MARKCHEX": "markchex_diff",
     "NEGLMLV": "neglmlv_diff",
     "SURFAGAN": "surfagan_diff",
     "GOMANUR": "gomanur_diff",
@@ -2375,6 +2392,9 @@ SWEEP74_LABELS = {"RRAUTCHK", "RRCDUCHK", "RRGIMON", "MONREPOS"}
 # sw-75 batch 44 (sweep75): size 15-30 tier, per-root tests in one file.
 # Cull carry-forward checked: none of these appear in prior cull blocks.
 SWEEP75_LABELS = {"C13STAL1", "WAKETEST", "DOSHIFT", "RADAREAD"}
+# sw-76 batch 45 (sweep76): size 15-30 tier, per-root tests in one file.
+# Cull carry-forward checked: none of these appear in prior cull blocks.
+SWEEP76_LABELS = {"SERVIDLE", "ABTKLEAN", "PHSCHNG2", "MARKCHEX"}
 SWEEP66_LABELS = {
     "ITSEVEN",
     "ITSWTLST",
@@ -2800,6 +2820,10 @@ SHARED_ALIAS_ONLY.update({"R61TEST"})
 # sw-75 batch 44: WAKETEST verbatim vs Comanche055 EXECUTIVE.agc (full
 # label-to-next-label section, comment/whitespace-stripped).
 SHARED_VERBATIM.update({"WAKETEST"})
+# sw-76 batch 45: PHSCHNG2 verbatim vs Comanche055
+# PHASE_TABLE_MAINTENANCE.agc (comment/whitespace-stripped sections
+# identical; page-marker comments differ).
+SHARED_VERBATIM.update({"PHSCHNG2"})
 
 DETAIL_MODULES = [
     "SERVICER.agc",
@@ -2978,6 +3002,8 @@ def main():
             diff = "sw73_differential.rs"
         if label in SWEEP74_LABELS:
             diff = "sw74_differential.rs"
+        if label in SWEEP76_LABELS:
+            diff = "sw76_differential.rs"
         if label in SWEEP75_LABELS:
             diff = "sw75_differential.rs"
         if label in SWEEP66_LABELS:

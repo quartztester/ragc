@@ -14755,3 +14755,344 @@ pub fn nxtbnk(skeep4: u16, lstbnkch: u16, sbit11: u16) -> NxtbnkOut {
         }
     }
 }
+
+// ============ sw-58 real-logic tier batch 27 (sweep58) ====================
+
+/// Output of [`tjcalc`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct TjcalcOut {
+    /// C(0o1742) NUMBERT store: `wr15(a_in)` (clamp stores unconditionally).
+    pub numbert_st: u16,
+    /// Folded MP operand cell: `s15_idx(0o071566, C(0o1743)) & 0o7777`.
+    pub mp_cell: u16,
+    /// Folded AD operand cell: `s15_idx(0o061600, C(0o1745)) & 0o7777`.
+    pub ad_cell_idx: u16,
+    /// A at the branch/landing word.
+    pub a: u16,
+    /// L after `EXT MP` (write_dp lower half; untouched on armed-TS0 legs
+    /// where the CS is skipped but MP still writes L).
+    pub l: u16,
+    /// C(0o1740) FIREFCT store: `wr15(pre-clamp A)`.
+    pub firefct_st: u16,
+    /// Landed Z: 0o3575 (EXT BZMF raw land), 0o3416 (fall), or 0o3416 on
+    /// the armed-TS9 leg (the EXTEND is skipped, 0o063575 re-decodes as
+    /// plain AD 0o3575 of the pinned landing-region word, root ends at
+    /// 0o3416).
+    pub z: u16,
+    /// Executed instruction count.
+    pub steps: u8,
+}
+
+/// `TJCALC` @b17:0o3402 (TJET_LAW): `TS NUMBERT(0o1742) / CS EDOTSQ(0o1736)
+/// / EXTEND / INDEX ADRSDIF2(0o1743) / MP 1/ANET1(0o1566) / INDEX
+/// ADRSDIF1(0o1745) / AD FIREDB(0o1600) / EXTEND / SU E(0o1751) / TS
+/// FIREFCT(0o1740) / EXTEND / BZMF ZON1,2,3(0o3575)`.
+/// ragc quirks mirrored: TS NUMBERT clamps+skips the CS when the entry A
+/// lands in band 0x4000/0x8000 (skip slot consumed inside the TS step,
+/// 11 steps instead of 12); `su` (arith.rs) is the raw-16 form
+/// `A := s16a(A, !rd15(cell))` and its result CAN arm the TS FIREFCT
+/// clamp; when armed the EXTEND word is skipped and 0o063575 re-decodes
+/// as plain `AD 0o3575` (window word 0o003561) landing 0o3416 in 11 steps.
+/// COMANCHE-ABSENT.
+#[must_use]
+pub fn tjcalc(
+    a_in: u16,
+    edotsq: u16,
+    idx2: u16,
+    anet1: u16,
+    idx1: u16,
+    firedb: u16,
+    e_word: u16,
+) -> TjcalcOut {
+    let mp_cell = s15_idx(0o071566, idx2) & 0o7777;
+    let ad_cell_idx = s15_idx(0o061600, idx1) & 0o7777;
+    let (a1, numbert_st, armed0) = ts_cell(a_in);
+    let a2 = if armed0 { a1 } else { cs_cell(edotsq) };
+    let (a3, l) = mp_pair(a2, anet1);
+    let a4 = ad_cell(a3, firedb);
+    // ragc `su`: full 16-bit ones-complement `A + !(se(cell))`, raw write.
+    let a5 = s16a(a4, !rd15(e_word));
+    let (a5x, _, armed9) = ts_cell(a5);
+    let firefct_st = wr15(a5x);
+    if armed9 {
+        // EXTEND skipped -> 0o063575 plain-decodes as AD k=0o3575.
+        let a7 = ad_cell(a5x, 0o003561);
+        TjcalcOut {
+            numbert_st,
+            mp_cell,
+            ad_cell_idx,
+            a: a7,
+            l,
+            firefct_st,
+            z: 0o3416,
+            steps: if armed0 { 10 } else { 11 },
+        }
+    } else {
+        let (z, base) = if bzmf_raw(a5x) { (0o3575u16, 12u8) } else { (0o3416, 12) };
+        TjcalcOut {
+            numbert_st,
+            mp_cell,
+            ad_cell_idx,
+            a: a5x,
+            l,
+            firefct_st,
+            z,
+            steps: base - u8::from(armed0),
+        }
+    }
+}
+
+/// Output of [`scalloop`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct ScalloopOut {
+    /// EXT BZMF taken (raw 16-bit A test on the CS/AD result).
+    pub taken: bool,
+    /// CS operand cell `0o1750` (ind bit set but pending index unarmed).
+    pub cs_cell_idx: u16,
+    /// AD operand cell `s15_idx(0o735, C(0o1743)) & 0o3777` (RAM op).
+    pub ad_cell_idx: u16,
+    /// CA operand cell `s15_idx(0o4735, C(0o1743)) & 0o7777` (op 3).
+    pub ca_cell_idx: u16,
+    /// C(0o1746) after the XCH (`write_s16`: `oc(a3) & 0o77777`).
+    pub halfarg_st: u16,
+    /// A at landing: AD result (taken) or DV quotient (fall).
+    pub a: u16,
+    /// L after `EXT DV` (fall leg); engine L-seed passthrough (taken).
+    pub l: u16,
+    /// Landed Z: 0o3466 raw (MULBUSH) or 0o3506 (fall head).
+    pub z: u16,
+    /// Executed instruction count (5 taken / 12 fall).
+    pub steps: u8,
+}
+
+/// `SCALLOOP` @b21:0o3472 (TRIM_GIMBAL_CONTROL_SYSTEM): `CS FUNCTION /
+/// INDEX ININDEX(0o1743) / AD 0o735+IDX / EXTEND / BZMF MULBUSH(0o3466)
+/// / INDEX ININDEX / CA 0o4735+IDX / XCH HALFARG(0o1746) / EXTEND /
+/// DCA(0o1750/0o1751 pair) / EXTEND / DV 0o1746`. k-fields are engine
+/// decode truth, NOT the symtab labels: AD word 0o064735 -> RAM k 0o735
+/// + pending; op-5 extrabits give XCH k 0o1746 (10-bit field); INDEX
+/// words arm C(0o1743). Engine AD here carries OUT of bit15 WITHOUT
+/// end-around (`0xFFEF + 0xC000 -> 0xBFF0`), CS is `!rd15`, XCH swaps
+/// RAW cell words in and `oc(A)`-masked words out, DCA loads the raw
+/// pair. Pool C(0o735) = the 0o40000 -0 pattern keeps idx=0 vectors
+/// permanently taken; C(0o736) = 0o20001 makes idx=1 fall.
+/// COMANCHE-ABSENT.
+#[must_use]
+pub fn scalloop(
+    cs_word: u16,
+    ad_pool: u16,
+    inindex: u16,
+    ca_word: u16,
+    halfarg: u16,
+    dca_lo: u16,
+    dca_hi: u16,
+) -> ScalloopOut {
+    let cs_cell_idx = 0o1750;
+    // Engine folds pending into the IR WORD then masks: AD word 0o064735
+    // -> k = (0o64735 + C(0o1743)) & 0o7777 = 0o4735 + IDX (pool ROM).
+    let ad_cell_idx = s15_idx(0o04735, inindex) & 0o7777;
+    let ca_cell_idx = s15_idx(0o04735, inindex) & 0o7777;
+    // Engine ad(): res = A16 + read_s16(k); +1 on carry-out; mask 16.
+    // Engine cs(): A := !read_s16(k) full 16-bit.
+    let sum = (!sign_extend(cs_word)) as u32 + sign_extend(ad_pool) as u32;
+    let a2 = if sum & 0xFFFF0000 != 0 {
+        (sum + 1) as u16
+    } else {
+        sum as u16
+    };
+    if bzmf_raw(a2) {
+        ScalloopOut {
+            taken: true,
+            cs_cell_idx,
+            ad_cell_idx,
+            ca_cell_idx,
+            halfarg_st: halfarg,
+            a: a2,
+            l: 0,
+            z: 0o3466,
+            steps: 5,
+        }
+    } else {
+        // Engine-faithful fall leg.
+        let a3 = rd15(ca_word); // CAF: A := se(word)
+        let halfarg_st = wr15(a3); // XCH out: write_s16 = oc(A) & 0o77777
+        let l1 = dca_hi; // DCA: L := read_s16 RAW (DV masks to 15 bits)
+        let a5 = rd15(dca_lo); // DCA raw write; DV oc(&0x7FFF) == se path
+        let (a6, l6) = dv_pair(a5, l1, halfarg_st);
+        ScalloopOut {
+            taken: false,
+            cs_cell_idx,
+            ad_cell_idx,
+            ca_cell_idx,
+            halfarg_st,
+            a: a6,
+            l: l6,
+            z: 0o3506,
+            steps: 12,
+        }
+    }
+}
+
+/// Output of [`rufsetup`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct RufsetupOut {
+    pub rotst: u16,
+    pub numbert_st: u16,
+    pub firefct_st: u16,
+    /// A after the final TS (CAF-operand images: clamp unarmable,
+    /// bit15==bit14 on every leg).
+    pub a: u16,
+}
+
+/// `RUFSETUP` @b17:0o3745 (TJET_LAW): `CS ROTSENSE(0o1737) / TS ROTSENSE /
+/// CAF FOUR(0o4751) / TS NUMBERT(0o1742) / CAF NEGMAX(0o4735) / TS
+/// FIREFCT(0o1740) / TC Q`. TC parks Q := own+1 = 0o3754 and raw-lands the
+/// Q register cell: Z := 2. CS/CAF-fed TS legs are structurally unarmable.
+/// `+2` is an internal re-entry label (words 3.. run standalone elsewhere).
+/// COMANCHE-ABSENT. 7 steps.
+#[must_use]
+pub fn rufsetup(rot: u16, four: u16, negmax: u16) -> RufsetupOut {
+    let a1 = cs_cell(rot);
+    let rotst = ts15(a1);
+    let a2 = ca_cell(four);
+    let numbert_st = ts15(a2);
+    let a3 = ca_cell(negmax);
+    let firefct_st = ts15(a3);
+    RufsetupOut { rotst, numbert_st, firefct_st, a: a3 }
+}
+
+/// Output of [`getcomp`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct GetcompOut {
+    /// CAF operand cell after the MIXBR fold (`s15_idx(0o032514, C(0o140))`).
+    pub caf_cell: u16,
+    /// CA operand cell after the `INDEX A` fold (`C(A) & 0o7777`, folded
+    /// word must keep class 3 — raw-`A` folds past 0o10000 re-decode and
+    /// are OUT of the asserted vector space, #19/#20 class).
+    pub ca_fold_cell: u16,
+    /// A at the TC: `a2 & rd15(HI5)`.
+    pub a: u16,
+}
+
+/// `GETCOMP` @b41(super):0o2517 (PINBALL_GAME__BUTTONS_AND_LIGHTS):
+/// `INDEX MIXBR(0o140) / CAF COMPICK-1(0o2514) / INDEX A / CA 0 / MASK
+/// HI5(0o1350) / TC Q`. Two INDEX folds: the CAF word folds to a window
+/// ROM cell; `INDEX A` folds the RAW A register (CAF result) into `CA 0`.
+/// TC Q parks Q := own+1 = 0o2525 and raw-lands Z := 2. COMANCHE
+/// SHARED-VERBATIM. 6 steps.
+#[must_use]
+pub fn getcomp(mixbr: u16, compick: u16, ca_fold_word: u16, hi5: u16) -> GetcompOut {
+    let caf_cell = s15_idx(0o032514, mixbr) & 0o7777;
+    let a1 = ca_cell(compick);
+    let ca_fold_cell = s15_idx(0o030000, a1) & 0o7777;
+    let a2 = ca_cell(ca_fold_word);
+    // Engine mask(): n = oc(A) & (val & 0x7FFF); A := sign_extend(n).
+    let n = (a2 & 0o77777) & (hi5 & 0o77777);
+    let a3 = rd15(n);
+    GetcompOut { caf_cell, ca_fold_cell, a: a3 }
+}
+
+/// Output of [`goodneg`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct GoodnegOut {
+    pub taken: bool,
+    pub a: u16,
+    /// L after `EXT DV` (fall leg); 0 = untouched marker on the taken leg.
+    pub l: u16,
+    /// Q: taken leg untouched (caller passes seed back), fall leg the TC
+    /// park value own+1 = 0o3033.
+    pub q: Option<u16>,
+    pub z: u16,
+    pub steps: u8,
+}
+
+/// `GOODNEG` @b20:0o3024 (AOSTASK_AND_AOSJOB): `AD SCRATCHY(0o161) /
+/// EXTEND / BZMF MAKEMAX(0o3033) / CA SCRATCHX(0o160) / EXTEND / DV
+/// SCRATCHZ(0o162) / TC Q`. Taken: 3 steps, Z := 0o3033 raw, Q untouched.
+/// Fall: 7 steps, TC Q parks Q := 0o3033, Z := 2. COMANCHE-ABSENT.
+#[must_use]
+pub fn goodneg(a_in: u16, l_in: u16, scratchy: u16, scratchx: u16, scratchz: u16) -> GoodnegOut {
+    let a1 = ad_cell(a_in, scratchy);
+    if bzmf_raw(a1) {
+        GoodnegOut { taken: true, a: a1, l: l_in, q: None, z: 0o3033, steps: 3 }
+    } else {
+        let a2 = ca_cell(scratchx);
+        let (a3, l3) = dv_pair(a2, l_in, scratchz);
+        GoodnegOut { taken: false, a: a3, l: l3, q: Some(0o3033), z: 2, steps: 7 }
+    }
+}
+
+/// Output of [`zeroplus`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct ZeroplusOut {
+    pub taken: bool,
+    /// C(0o161) SCRATCHY store: `wr15(a_in)` (the XCH swap-out).
+    pub scratchy_st: u16,
+    /// A at the landing: `rd15(scratchy)` (taken) or `!a` (fall, CS A on
+    /// the RAW register). Both legs land Z := 0o3024 (GOODNEG head).
+    pub a: u16,
+    pub steps: u8,
+}
+
+/// `ZEROPLUS` @b20:0o3020 (AOSTASK_AND_AOSJOB): `XCH SCRATCHY(0o161) /
+/// EXTEND / BZMF GOODNEG(0o3024) / CS A`. Taken: 3 steps; fall: 4 steps
+/// and lands the same 0o3024 (GOODNEG is the next section head). Q
+/// untouched. COMANCHE-ABSENT.
+#[must_use]
+pub fn zeroplus(a_in: u16, scratchy: u16) -> ZeroplusOut {
+    let (a1, st) = xch_cell(a_in, scratchy);
+    if bzmf_raw(a1) {
+        ZeroplusOut { taken: true, scratchy_st: st, a: a1, steps: 3 }
+    } else {
+        ZeroplusOut { taken: false, scratchy_st: st, a: cs_raw(a1), steps: 4 }
+    }
+}
+
+/// Output of [`chklist`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct ChklistOut {
+    pub taken: bool,
+    pub a: u16,
+    pub z: u16,
+    pub steps: u8,
+}
+
+/// `CHKLIST` @b5:0o3537 (DOWN-TELEMETRY_PROGRAM): `CA CTLIST(0o334) /
+/// EXTEND / BZMF NEWLIST(0o3543) / TCF NEXTINCL(0o3550)`. Taken: 3 steps,
+/// Z := 0o3543; fall: 4 steps, Z := 0o3550 (TCF raw land, Q untouched).
+/// COMANCHE SHARED-VERBATIM.
+#[must_use]
+pub fn chklist(ctlist: u16) -> ChklistOut {
+    let a = ca_cell(ctlist);
+    if bzmf_raw(a) {
+        ChklistOut { taken: true, a, z: 0o3543, steps: 3 }
+    } else {
+        ChklistOut { taken: false, a, z: 0o3550, steps: 4 }
+    }
+}
+
+/// Output of [`setctr`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct SetctrOut {
+    /// Folded CA cell `s15_idx(0o033714, C(0o505)) & 0o7777`.
+    pub ca_cell_idx: u16,
+    /// Folded TS store cell `s15_idx(0o055767, C(0o505)) & 0o7777`.
+    pub ts_cell_idx: u16,
+    pub a: u16,
+}
+
+/// `SETCTR` @b21:0o3672 (SPS_BACK-UP_RCS_CONTROL): `INDEX AXISCTR(0o505) /
+/// CA UTIME(0o3714) / INDEX AXISCTR / TS UJETCTR(0o1767)`. Both k-fields
+/// fold C(0o505) via `s15_idx`; the CA image is bit15==bit14 so the TS
+/// clamp is unarmable. Falls through to 0o3676 (CAF ZERO head). 4 steps.
+/// COMANCHE-ABSENT.
+#[must_use]
+pub fn setctr(axisctr: u16, utime: u16) -> SetctrOut {
+    // Both INDEX words carry k-field 0o1505 (bits 10-0), NOT the symtab
+    // label AXISCTR@0o505 — engine folds C(0o1505) into CA 0o3714 and TS
+    // 0o1767 (RAM op, 11-bit k after the ind bit).
+    let ca_cell_idx = s15_idx(0o033714, axisctr) & 0o7777;
+    let ts_cell_idx = s15_idx(0o01767, axisctr) & 0o3777;
+    let a = ca_cell(utime);
+    SetctrOut { ca_cell_idx, ts_cell_idx, a }
+}

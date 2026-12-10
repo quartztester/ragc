@@ -1022,6 +1022,23 @@ PORTED = {
     # GOTOERS/GENSHFT2/DDV-BDDV/NOVAC-blacklist (live INTPRET/DCA).
     # Pool -0 CCS arms (LETABBIT/BIT13/BIT6/NOLRRBIT window words fixed
     # nonzero bits) structurally dead — documented per port, not asserted.
+    # sw-54 real-logic batch 23 (sweep54): SPS_BACK-UP b21 + T4RUPT b6 x2 +
+    # DISPLAY_INTERFACE b10 + PINBALL b40 + EXECUTIVE b1 + P20-P25 b25 +
+    # IMU_PERF_TESTS2 b37. Culls this batch: R04X / R04L / ENDNUM (CAF
+    # SIX/THREE k=0o624x -> 0o6000+ BANK_IDX_REF suspect path, #19 class);
+    # QUIKDSP / MAKEPRIO / NVMONOPT / DSPCOM2 / P32/P72A / ENTPASHI /
+    # SCALDONE / ALLDC/OC / SOPT / OKTOPLAY / PUTNORM / LANDISP (opaque
+    # timer TIME1 read) / STORTORK / BITSOFF / SIGN / SQRT / DDV/BDDV /
+    # T4RUPT / VMEASCHK / MKREJ / SIDLOOP / LEFTNCOM / NOUNTEST (dead-tail
+    # or interpreter machinery).
+    "PLUSFIRE": "SPS_BACK-UP_RCS_CONTROL.agc",
+    "SETGLOCK": "T4RUPT_PROGRAM.agc",
+    "TNONTEST": "T4RUPT_PROGRAM.agc",
+    "CHKPRIO": "DISPLAY_INTERFACE_ROUTINES.agc",
+    "VBRELDSP": "PINBALL_GAME__BUTTONS_AND_LIGHTS.agc",
+    "JOBWAKE3": "EXECUTIVE.agc",
+    "BEGDES": "P20-P25.agc",
+    "VERTDRFT": "IMU_PERFORMANCE_TESTS_2.agc",
     "REJECT": "AOTMARK.agc",
     "R21LEM5": "P20-P25.agc",
     "LEGAL?": "P70-P71.agc",
@@ -1187,6 +1204,14 @@ LABEL_TEST = {
     "GYROEXIT": "gyroexit_diff",
     "STRTGYRO": "strtgyro_diff",
     # sw-53 real-logic batch 22: one #[test] per root, `<fn>_diff` naming.
+    "PLUSFIRE": "plusfire_diff",
+    "SETGLOCK": "setglock_diff",
+    "TNONTEST": "tnontest_diff",
+    "CHKPRIO": "chkprio_diff",
+    "VBRELDSP": "vbreldsp_diff",
+    "JOBWAKE3": "jobwake3_diff",
+    "BEGDES": "begdes_diff",
+    "VERTDRFT": "vertdrft_diff",
     "REJECT": "reject_diff",
     "R21LEM5": "r21lem5_diff",
     "LEGAL?": "legalq_diff",
@@ -1713,6 +1738,10 @@ SWEEP49_LABELS = {
     "ENTPAS0", "11DSPIN", "NVSBCOM", "PIPUSE", "R24LEM1", "RRTRKF",
     "JOBSLEEP", "PROGLARM",
 }
+SWEEP54_LABELS = {
+    "PLUSFIRE", "SETGLOCK", "TNONTEST", "CHKPRIO", "VBRELDSP", "JOBWAKE3",
+    "BEGDES", "VERTDRFT",
+}
 SWEEP53_LABELS = {
     "REJECT", "R21LEM5", "LEGAL?", "CAGETSTJ", "DNPHASE1", "DNDUMP",
     "UPDATCHK", "GOGOMARK",
@@ -2009,6 +2038,13 @@ SHARED_VERBATIM.update({"ISWRETRN", "TESTVB", "VACDSP"})
 SHARED_VERBATIM.update({"SKIPSIM", "DSPOUTSB", "OK2DELAY", "TORQUE"})
 SHARED_VERBATIM.update({"COMMFX", "FXFX", "NOEBANK"})
 SHARED_VERBATIM.update({"UPDATVB", "0EBANK"})
+# sw-54 sweep-13 batch (sweep54 c055 diff): SETGLOCK/TNONTEST (T4RUPT),
+# VBRELDSP (PINBALL) and JOBWAKE3 (EXECUTIVE) sections byte-identical to
+# Comanche055; CHKPRIO alias-only (CM MASKs BIT3 where LM names MKOVBIT);
+# PLUSFIRE/BEGDES Comanche-absent; VERTDRFT genuinely differs (CM tail is
+# CA XSM+4 / EXTEND / BZF PON2).
+SHARED_VERBATIM.update({"SETGLOCK", "TNONTEST", "VBRELDSP", "JOBWAKE3"})
+SHARED_ALIAS_ONLY.update({"CHKPRIO"})
 SHARED_VERBATIM.update({"JOBWAKE2"})
 SHARED_VERBATIM.update({"ENTPAS0", "11DSPIN", "PIPUSE", "JOBSLEEP", "NVSBCOM"})
 # sw-48 sweep-19 batch: B5OFF/HIPRIO/ASKIFNRM/SWRETURN vs Comanche
@@ -2166,6 +2202,8 @@ def main():
             diff = "sweep51_differential.rs"
         if label in SWEEP52_LABELS:
             diff = "sweep52_differential.rs"
+        if label in SWEEP54_LABELS:
+            diff = "sweep54_differential.rs"
         if label in SWEEP53_LABELS:
             diff = "sweep53_differential.rs"
         if label in SWEEP48_LABELS:

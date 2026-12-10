@@ -1431,6 +1431,23 @@ PORTED = {
     "ENDTNON": "T4RUPT_PROGRAM.agc",  # b0o6 @0o2266; Comanche body differs (STATE/IMUSEFLG names)
     "RENDNOO": "FRESH_START_AND_RESTART.agc",  # b0o4 @0o2266; Comanche body differs
     "V37": "FRESH_START_AND_RESTART.agc",  # b0o4 @0o2040; Comanche body differs
+    # sw-72 size 15-30 tier batch 41 (sweep72). Engine facts: EXT READ
+    # ch 0o31 is a hardwired 0o77777 read (A := se = 0xFFFF constant);
+    # EXT RXOR ch 0o1 = CHANNEL_L returns the LIVE L register (mod.rs
+    # read_io route), so an RXOR-fed-by-own-TS-L root is L-self-contained;
+    # MASK/RAND/RXOR store write_s15 = se-form (rd15 tail, mask15e holds);
+    # ragc has NO CAF mnem (f-bit class 3 decodes plain CA load); TS/XCH
+    # 6-digit rope fields mask via get_kaddr_ram: CH31TEMP word TS 0o5443
+    # lands 0o1443, NEXTU/V 0o5473/5474 land 0o1473/474, AK+1/+2/AK
+    # 0o5761/5762/5760 land 0o1761/62/60 (EBANK window, 1:1 at EBANK 0).
+    # CULL sw-72: INTWAKE (b0o13 @0o3421): unconditional TC PHASCHNG at
+    # word 7/15 = dead-tail (live-landing rule); ROT-TOUV/SHORTT/SHORTV/
+    # SETUP70 stay culled (sw-70/sw-71 blocks).
+    "RENDVOO": "FRESH_START_AND_RESTART.agc",  # b0o4 @0o2232; Comanche055 body is the older PROG-20 test (already ported as RENDNOO) -> DIFFERS, not shared
+    "DAPDAT2": "EXTENDED_VERBS.agc",  # b0o1 @0o2253; Comanche-absent (label)
+    "ALTDSPLY": "DAPIDLER_PROGRAM.agc",  # b0o20 @0o2227; module Comanche-absent
+    "DETENTCK": "P-AXIS_RCS_AUTOPILOT.agc",  # b0o16 @0o3071; module Comanche-absent
+    "SENSEGET": "Q,R-AXES_RCS_AUTOPILOT.agc",  # b0o17 @0o2146; module Comanche-absent
     # differs (CS ENGONBIT/MASK USEQRJTS tail) -> NOT shared.
     # CULL sw-70: ROT-TOUV (b0o17 @0o3200): TS 7 (DP register-class operand,
     # sw-59 class) on the hot leg + TS-clamp arms re-fold INDEX words into
@@ -1637,6 +1654,12 @@ LABEL_TEST = {
     "ENDTNON": "endtnon_diff",
     "RENDNOO": "rendnoo_diff",
     "V37": "v37_diff",
+    # sw-72 size 15-30 tier batch 41 (sweep72): one #[test] per root.
+    "RENDVOO": "rendvoo_diff",
+    "DAPDAT2": "dapdat2_diff",
+    "ALTDSPLY": "altdsply_diff",
+    "DETENTCK": "detentck_diff",
+    "SENSEGET": "senseget_diff",
     "OLDDATA": "olddata_diff",
     "FUNCT3": "funct3_diff",
     "DEBIT": "debit_diff",
@@ -2255,6 +2278,9 @@ SWEEP70_LABELS = {"SNAPLOOP", "R04Z", "FAILOOP", "ENGINOF3"}
 # sw-71 batch 40 (sweep71): size 15-30 tier, per-root tests in one file.
 # Cull carry-forward checked: none of these appear in prior cull blocks.
 SWEEP71_LABELS = {"CHEKSTIK", "FIREQR", "ENDTNON", "RENDNOO", "V37"}
+# sw-72 batch 41 (sweep72): size 15-30 tier, per-root tests in one file.
+# Cull carry-forward checked: none of these appear in prior cull blocks.
+SWEEP72_LABELS = {"RENDVOO", "DAPDAT2", "ALTDSPLY", "DETENTCK", "SENSEGET"}
 SWEEP66_LABELS = {
     "ITSEVEN",
     "ITSWTLST",
@@ -2849,6 +2875,8 @@ def main():
             diff = "sweep70_differential.rs"
         if label in SWEEP71_LABELS:
             diff = "sw71_differential.rs"
+        if label in SWEEP72_LABELS:
+            diff = "sw72_differential.rs"
         if label in SWEEP66_LABELS:
             diff = "sweep66_differential.rs"
         if label in SWEEP65_LABELS:

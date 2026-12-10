@@ -18397,3 +18397,219 @@ pub fn v37(a_seed: u16, c1277: u16, c76: u16) -> V37Out {
     }
     V37Out { a: 0, z: 0o2072, steps: 20, st774 }
 }
+
+// ===========================================================================
+// sw-72 batch-41 roots (sweep72, size 15-30 tier): RENDVOO / DAPDAT2 /
+// ALTDSPLY / DETENTCK / SENSEGET. Constant args are engine cell views
+// pre-read on a bank-pinned CPU (rd15 for AD/CA consumers, RAW for MASK
+// operands, which read `C(k) & 0x7FFF` raw).
+// ===========================================================================
+
+/// Output of [`rendvoo`] (FRESH_START b0o4 @0o2232, Comanche DIFFERS).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct RendvooOut { pub a: u16, pub z: u16, pub steps: u32 }
+/// RENDVOO: CS 0o1010 / AD code-const 0o2332 / EXT BZF 0o2254 / CS 0o774 /
+/// AD code-const 0o2332 / EXT BZF 0o2254 / AD pool 0o7751 (NEG2) /
+/// EXT BZF 0o2266 (RENDNOO entry) / AD pool 0o4756 (FIVE) /
+/// EXT BZF 0o2266 / CA code-const 0o2330 (OCT500) / MASK 0o74 / CCS A /
+/// TCF 0o2263. BZF gates exercise the ±0 end-around edges. The tail CCS A
+/// sees `mask15e(0o500, c74)` which is always in the positive band
+/// (0o500 has no bit 14), so only the zero (skip TCF, Z = 0o2254) and
+/// positive (TCF fires, Z = 0o2263) arms exist; negative/-0 structurally
+/// unarmed.
+#[must_use]
+pub fn rendvoo(c1010: u16, c774: u16, c74: u16,
+    k2332: u16, k7751: u16, k2330: u16, k4756: u16) -> RendvooOut {
+    let a1 = ad16(cs15(c1010), k2332);
+    if a1 == 0 || a1 == 0xFFFF {
+        return RendvooOut { a: a1, z: 0o2254, steps: 4 };
+    }
+    let a2 = ad16(cs15(c774), k2332);
+    if a2 == 0 || a2 == 0xFFFF {
+        return RendvooOut { a: a2, z: 0o2254, steps: 8 };
+    }
+    let a3 = ad16(a2, k7751);
+    if a3 == 0 || a3 == 0xFFFF {
+        return RendvooOut { a: a3, z: 0o2266, steps: 11 };
+    }
+    let a4 = ad16(a3, k4756);
+    if a4 == 0 || a4 == 0xFFFF {
+        return RendvooOut { a: a4, z: 0o2266, steps: 14 };
+    }
+    let a5 = mask15e(k2330, c74); // CA 0o2330 / MASK c74 (raw cell view)
+    if a5 == 0 {
+        return RendvooOut { a: 0, z: 0o2254, steps: 17 }; // CCS zero skips TCF
+    }
+    RendvooOut { a: a5 - 1, z: 0o2263, steps: 18 }
+}
+
+/// Output of [`dapdat2`] (EXTENDED_VERBS b0o1 @0o2253).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Dapdat2Out { pub a: u16, pub z: u16, pub steps: u32 }
+/// DAPDAT2: CS 0o106 / MASK pool 0o4737 / CCS A / CA windowed-const 0o2000 /
+/// AD windowed-const 0o2001 / AD cell 0o1326 / EXT BZMF 0o2236 / CA 0o111 /
+/// MASK pool 0o4737 / EXT BZF 0o2274 (LEMALONE) / CS pool 0o4741 /
+/// AD cell 0o1327 / EXT BZMF 0o2236 / CA 0o1327 (root-final, Z = 0o2264).
+/// `CAE` assembles as a PLAIN class-3 CA (no EXTEND word in the rope).
+/// BZMF takes unless raw 0 < A < 0x8000. CCS A on the MASK-pool result is
+/// zero-or-positive only (pool single-bit mask), so the skip-1 arm just
+/// drops the CA 0o2000.
+#[must_use]
+pub fn dapdat2(c106: u16, c111: u16, c1326: u16, c1327: u16,
+    k4737: u16, k2000: u16, k2001: u16, k4741: u16) -> Dapdat2Out {
+    let a1 = mask15e(cs15(c106), k4737);
+    let zero = a1 == 0;
+    // CCS A: positive -> A := a1-1 then CA 0o2000 OVERWRITES A (the
+    // decrement is invisible); zero -> A := 0 and CA skipped.
+    let a2 = ad16(ad16(if zero { 0 } else { k2000 }, k2001), rd15(c1326));
+    let s0 = if zero { 3 } else { 4 }; // steps run through CA/AD-2001 point
+    if !(0 < a2 && a2 < 0x8000) {
+        return Dapdat2Out { a: a2, z: 0o2236, steps: s0 + 4 };
+    }
+    let a3 = mask15e(rd15(c111), k4737);
+    if a3 == 0 || a3 == 0xFFFF {
+        return Dapdat2Out { a: a3, z: 0o2274, steps: s0 + 8 };
+    }
+    let a4 = ad16(cs15(k4741), rd15(c1327));
+    if !(0 < a4 && a4 < 0x8000) {
+        return Dapdat2Out { a: a4, z: 0o2236, steps: s0 + 12 };
+    }
+    Dapdat2Out { a: rd15(c1327), z: 0o2264, steps: s0 + 13 }
+}
+
+/// Output of [`altdsply`] (DAPIDLER b0o20 @0o2227).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct AltdsplyOut {
+    pub a: u16, pub z: u16, pub steps: u32,
+    pub st_l: u16, pub st1262: u16, pub st761: u16, pub st762: u16,
+    pub st760: u16,
+}
+/// ALTDSPLY: CA 0o1262 / TS L(cell 1) / CA pool 0o4750 / EXT RXOR ch 0o1 /
+/// TS 0o1262 / MASK pool 0o4750 / CCS A / TCF 0o2336 / CS 0o74 /
+/// MASK pool 0o4735 / EXT BZF 0o2257 / CA 0o74 / MASK pool 0o4750 /
+/// CCS A / TCF 0o2266 / CS 0o1450 / TS 0o1761 / CS 0o1452 / TS 0o1762 /
+/// CS 0o1464 / XCH 0o1760 / TCF 0o2456. Engine facts: EXT RXOR ch 0o1 reads
+/// `read_io(1)` = the LIVE L register (CHANNEL_L), which this root's own
+/// `TS L` just stored — the root is L-self-contained, no external io seed.
+/// The RXOR/MASK results are se-image, so the TS clamp is structurally
+/// UNARMABLE (bands 00/11 only, sw-63 family) and both MASK-fed CCS gates
+/// arm zero/positive only. TS/XCH kaddrs go through the 11-bit mask: the
+/// rope's AK+1/+2/AK words 0o55761/0o55762/0o57760 land on 0o1761/0o1762/
+/// 0o1760.
+#[must_use]
+pub fn altdsply(c1262: u16, c74: u16, c1450: u16, c1452: u16, c1464: u16,
+    c1760: u16, c1761: u16, c1762: u16, k4750: u16,
+    k4735: u16) -> AltdsplyOut {
+    let a0 = rd15(c1262);
+    let st_l = wr15(a0); // TS L
+    let a2 = rd15((k4750 & 0x7FFF) ^ (st_l & 0x7FFF)); // ext RXOR ch L
+    let st1262 = wr15(a2);
+    let a4 = mask15e(a2, k4750);
+    if a4 != 0 {
+        return AltdsplyOut { a: a4 - 1, z: 0o2336, steps: 9, st_l, st1262,
+            st761: c1761, st762: c1762, st760: c1760 };
+    }
+    let a5 = mask15e(cs15(c74), k4735);
+    if a5 == 0 || a5 == 0xFFFF {
+        return AltdsplyOut { a: a5, z: 0o2257, steps: 12, st_l, st1262,
+            st761: c1761, st762: c1762, st760: c1760 };
+    }
+    let a8 = mask15e(rd15(c74), k4750);
+    if a8 != 0 {
+        return AltdsplyOut { a: a8 - 1, z: 0o2266, steps: 16, st_l, st1262,
+            st761: c1761, st762: c1762, st760: c1760 };
+    }
+    let st761 = wr15(cs15(c1450));
+    let st762 = wr15(cs15(c1452));
+    let (a9, st760) = xch_cell(cs15(c1464), c1760);
+    AltdsplyOut { a: a9, z: 0o2456, steps: 22, st_l, st1262, st761, st762, st760 }
+}
+
+/// Output of [`detentck`] (P-AXIS RCS AUTOPILOT b0o16 @0o3071).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct DetentckOut {
+    pub a: u16, pub z: u16, pub steps: u32,
+    pub st443: u16, pub st1262: u16,
+}
+/// DETENTCK: EXT READ CHAN31 (ragc io 0o31 read is HARDWIRED 0o77777 ->
+/// A := se = 0xFFFF CONSTANT, independent of entry A; MASK pool 0o4735
+/// (ROM 0o40000) then yields se(0x4000) = 0xC000 != 0, so the head BZF leg
+/// is engine-forced-fall by ROM constants) /
+/// TS 0o1443 (rope word TS 0o5443 -> 11-bit RAM mask) / MASK pool
+/// 0o4735 / EXT BZF 0o3223 /
+/// CAF pool 0o4740 / MASK 0o111 / EXT BZF 0o3467 / CA pool 0o4743 /
+/// MASK 0o1262 / EXT BZF 0o3120 / CAF pool 0o4737 / EXT RAND CHAN31
+/// (io hardwire, band-preserving on the se image: forced fall) /
+/// EXT BZF 0o3220 /
+/// CS cell 0o5014 / MASK 0o1262 / TS 0o1262 / TCF 0o3220. CAF decodes to CA
+/// in ragc (no CAF mnem). 0o3120/0o3220 land past the rope end (unported
+/// neighbours) — Z is still the raw field.
+#[must_use]
+pub fn detentck(c111: u16, c1262: u16, k4735: u16, k4740: u16,
+    k4743: u16, k4737: u16, k5014: u16) -> DetentckOut {
+    let a_read = 0xFFFF; // ext READ ch31 hardwire: se(0o77777)
+    let st443 = wr15(a_read); // TS CH31TEMP (cell 0o1443)
+    let a3 = mask15e(a_read, k4735);
+    if a3 == 0 || a3 == 0xFFFF {
+        return DetentckOut { a: a3, z: 0o3223, steps: 6, st443, st1262: c1262 };
+    }
+    let a7 = mask15e(rd15(k4740), c111);
+    if a7 == 0 || a7 == 0xFFFF {
+        return DetentckOut { a: a7, z: 0o3467, steps: 10, st443, st1262: c1262 };
+    }
+    let a11 = mask15e(rd15(k4743), c1262);
+    if a11 == 0 || a11 == 0xFFFF {
+        return DetentckOut { a: a11, z: 0o3120, steps: 14, st443, st1262: c1262 };
+    }
+    let a14 = rd15(k4737);
+    if a14 == 0 || a14 == 0xFFFF {
+        return DetentckOut { a: a14, z: 0o3220, steps: 19, st443, st1262: c1262 };
+    }
+    let a20 = mask15e(cs15(k5014), c1262);
+    let st1262 = wr15(a20);
+    DetentckOut { a: a20, z: 0o3220, steps: 23, st443, st1262 }
+}
+
+/// Output of [`senseget`] (Q,R-AXES RCS AUTOPILOT b0o17 @0o2146).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct SensegetOut {
+    pub a: u16, pub z: u16, pub steps: u32,
+    pub st473: u16, pub st474: u16,
+}
+/// SENSEGET: CA pool 0o4745 / EXT RAND CHAN31 / EXT BZF 0o2200 (forced
+/// (forced fall) / CA pool 0o4746 / MASK 0o111 / CCS A / TCF 0o2200 /
+/// TS 0o1473 / TS 0o1474 (rope words TS 0o5473/0o5474 -> 11-bit RAM mask) /
+/// CS 0o111 / MASK pool 0o4744 / EXT BZF 0o2176 /
+/// CA 0o106 / MASK pool 0o4737 / CCS A / CAF pool 0o4752. CCS A zero skips
+/// the CAF; both tail legs land on Z = 0o2176 = TSENSE (CAF fall-through
+/// and the zero-skip land on the same next-fetch word).
+#[must_use]
+pub fn senseget(c111: u16, c106: u16, k4745: u16, k4744: u16,
+    k4746: u16, k4737: u16, k4752: u16,
+    c473: u16, c474: u16) -> SensegetOut {
+    let _ = k4745; // head RAND legs are forced-fall (io hardwire), dead data
+    let a = mask15e(rd15(k4746), c111);
+    if a != 0 && a < 0x8000 {
+        return SensegetOut { a: a - 1, z: 0o2200, steps: 14,
+            st473: c473, st474: c474 };
+    }
+    let (ac, st473, st474, base) = if a == 0 {
+        (0u16, 0, 0, 15) // CCS zero: TCF skipped; TS pair runs A := 0
+    } else {
+        let neg = (a ^ 0xFFFF) - 1;
+        (neg, c473, wr15(neg), 15) // negative: TCF + TS 0o1473 skipped
+    };
+    let _ = ac;
+    let b = mask15e(cs15(c111), k4744);
+    if b == 0 || b == 0xFFFF {
+        return SensegetOut { a: b, z: 0o2176, steps: base + 4,
+            st473, st474 };
+    }
+    let c = mask15e(rd15(c106), k4737);
+    if c == 0 {
+        return SensegetOut { a: 0, z: 0o2176, steps: base + 7,
+            st473, st474 };
+    }
+    SensegetOut { a: rd15(k4752), z: 0o2176, steps: base + 8,
+        st473, st474 }
+}

@@ -14343,3 +14343,248 @@ pub fn cntrloop(
     // coverage therefore targets the CCS arm table, not the fold.
     CntrloopOut { a: a4, z, q, skeep2_st, fold: folded, cs_cell: ccell, steps }
 }
+
+// --- sweep-56 real-logic tier batch 25 (Luminary131, 2026-12-10) -----------
+
+/// Result of [`get2232`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Get2232Out {
+    pub a: u16,
+    pub ebank_st: u16,
+    pub itemp3_st: u16,
+    pub itemp4_st: u16,
+    pub z: u16,
+    pub steps: u8,
+}
+
+/// `GET22/32` (LANDING_ANALOG_DISPLAYS.agc): `CAF EBANK6 / TS EBANK /
+/// CA M22 / TS ITEMP3 / CA M32 / TS ITEMP4 / CAF EBANK7 / TS EBANK`.
+/// Both EBANK loads are `se`-form pool words so the TS clamp arms are
+/// structurally unreachable; each TS-EBANK store re-encodes through the
+/// bank port (`ts_eb`). Straight line: 8 steps, Z = 0o2561.
+pub fn get2232(ebank6: u16, ebank7: u16, m22: u16, m32: u16) -> Get2232Out {
+    let eb1 = ts_eb(ca_cell(ebank6));
+    let _ = eb1; // overwritten by the second TS EBANK before anyone reads
+    let itemp3_st = ts15(ca_cell(m22));
+    let a3 = ca_cell(m32);
+    let itemp4_st = ts15(a3);
+    let a = ca_cell(ebank7); // the closing CAF overwrites A
+    Get2232Out {
+        a,
+        ebank_st: ts_eb(a),
+        itemp3_st,
+        itemp4_st,
+        z: 0o2561,
+        steps: 8,
+    }
+}
+
+/// Result of [`v59gp63`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct V59Gp63Out {
+    pub a: u16,
+    pub ebank_st: u16,
+    pub rpcrtime_st: u16,
+    pub rpcrqsw_st: u16,
+    pub z: u16,
+    pub steps: u8,
+}
+
+/// `V59GP63` (P20-P25.agc): `CA EBANK7 / TS EBANK / CA POSMAX /
+/// TS RPCRTIME / CS BIT14 / TS RPCRTQSW`. `CA`/`CS` outputs are `se`-form
+/// (`bit15 == bit14`), so every TS clamp arm is structurally unreachable.
+/// 6 steps, Z = 0o3547.
+pub fn v59gp63(ebank7: u16, posmax: u16, bit14: u16) -> V59Gp63Out {
+    let ebank_st = ts_eb(ca_cell(ebank7));
+    let a2 = ca_cell(posmax);
+    let rpcrtime_st = ts15(a2);
+    let a3 = cs_cell(bit14);
+    let (a, rpcrqsw_st, _skip) = ts_cell(a3);
+    V59Gp63Out { a, ebank_st, rpcrtime_st, rpcrqsw_st, z: 0o3547, steps: 6 }
+}
+
+/// Result of [`desretrn`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct DesretrnOut {
+    pub a: u16,
+    pub z: u16,
+    pub q: u16,
+    pub steps: u8,
+}
+
+/// `DESRETRN` (P20-P25.agc): `CA RADCADR / EXTEND / BZF DESRTRN /
+/// TC ENDOFJOB`. ragc's EXTEND-BZF tests the raw A and does NOT
+/// decrement it on the fall leg (unlike plain CCS). Both zero arms
+/// (0, -0) land on 0o2463; the fall `TC ENDOFJOB` jumps to the
+/// *operand* 0o5155 and parks Q = own+1 = 0o2463 (ragc `tc` quirk).
+pub fn desretrn(radcadr: u16) -> DesretrnOut {
+    let a = ca_cell(radcadr);
+    if a == 0 || a == 0xFFFF {
+        DesretrnOut { a, z: 0o2463, q: 0, steps: 3 }
+    } else {
+        DesretrnOut { a, z: 0o5155, q: 0o2463, steps: 4 }
+    }
+}
+
+/// Result of [`mr_klean`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct MrKleanOut {
+    pub a: u16,
+    pub l: u16,
+    pub ph1_st: u16,
+    pub ph2_st: u16,
+    pub z: u16,
+    pub steps: u8,
+}
+
+/// `MR.KLEAN` (FRESH_START_AND_RESTART.agc): `INHINT / EXTEND /
+/// DCA NEG0 / DXCH -PHASE2`. ragc `dca` reads pair (k, k+1) with k =
+/// word&0o7777 - 1, so `DCA NEG0` (word 0o34755, k = 0o4754) loads A :=
+/// se(C 0o4754) = se(-0) = 0xFFFF raw-stored and L := wr15(se(C 0o4755))
+/// = wr15(ZERO). `DXCH -PHASE2` (word 0o52754) then swaps A/L with the
+/// pair (0o753, 0o754). 4 steps, Z = 0o2645.
+pub fn mr_klean(neg0: u16, zero: u16, ph1: u16, ph2: u16) -> MrKleanOut {
+    let a_dca = ca_cell(neg0); // A := se(C 0o4754), raw-stored
+    let l_dca = wr15(rd15(zero)); // L via the corrected 15-bit port
+    let (a, l, ph1_st, ph2_st) = dxch_pair(a_dca, l_dca, ph1, ph2);
+    MrKleanOut { a, l, ph1_st, ph2_st, z: 0o2645, steps: 4 }
+}
+
+/// Result of [`longclcl`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct LongclclOut {
+    pub a: u16,
+    pub l: u16,
+    pub goloc_st: u16,
+    pub z: u16,
+    pub q: u16,
+    pub steps: u8,
+}
+
+/// `LONGCLCL` (RESTARTS_ROUTINE.agc): `CA LGCLCADR / TS GOLOC-1 /
+/// EXTEND / DCA LONGTIME / TC GOLOC-1`. `TS GOLOC-1` (word 0o54704,
+/// get_kaddr_ram 11-bit) stores `wr15(se(C LGCLCADR))` into cell 0o704;
+/// `se`-form A keeps the TS clamp arms unreachable. `DCA LONGTIME`
+/// (word 0o31153, k = 0o1152) reloads A := se(C1152) raw, L :=
+/// wr15(se(C1153)). `TC GOLOC-1` lands raw on the operand 0o704 and
+/// parks Q = own+1 = 0o3735. 5 steps.
+pub fn longclcl(lgclcdr: u16, lt0: u16, lt1: u16) -> LongclclOut {
+    let a1 = ca_cell(lgclcdr);
+    let (a2, goloc_st, _skip) = ts_cell(a1);
+    let _ = a2; // DCA overwrites A next
+    let a = rd15(lt0);
+    let l = wr15(rd15(lt1));
+    LongclclOut { a, l, goloc_st, z: 0o704, q: 0o3735, steps: 5 }
+}
+
+/// Result of [`majp`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct MajpOut {
+    pub a: u16,
+    pub r70_st: u16,
+    pub r71_st: u16,
+    pub io14_st: u16,
+    pub z: u16,
+    pub steps: u8,
+}
+
+/// `MAJ+` (IMU_MODE_SWITCHING_ROUTINES.agc): `EXTEND / DCA GYROFRAC /
+/// DAS RUPTREG1 / CA ITEMP4 / EXTEND / WOR CHAN14 / CAF LOW7 /
+/// MASK RUPTREG2 / XCH RUPTREG2`. `DCA GYROFRAC` (word 0o33621, k =
+/// 0o3620) loads the (GYROFRAC, +1) pair; `DAS RUPTREG1` (word 0o20071,
+/// k = 0o70) adds the 16.16 pair (RUPTREG1, RUPTREG2) in place and sets
+/// A to the ragc overflow token (0/1/-2), L := 0. EXT WOR: A :=
+/// se(wr15(A) | (io14 & 0o77777)), io14 := the OR (visible on the VDC
+/// window read-back). MASK/XCH chain ends reading RUPTREG2 back. 9
+/// steps, Z = 0o3471 (landing PIN — next root `MINUS` is out of scope).
+pub fn majp(gyrofrac: u16, gf1: u16, itemp4: u16, io14: u16, low7: u16, r70: u16, r71: u16) -> MajpOut {
+    let a1 = rd15(gyrofrac); // DCA stores A raw: se(C 0o3620)
+    let l1 = wr15(rd15(gf1));
+    let (a2, _l0, r70_st, r71_st) = das_pair(a1, l1, r70, r71);
+    let _ = a2; // CA overwrites
+    let a3 = ca_cell(itemp4);
+    let n = wr15(a3) | (io14 & 0o77777); // ragc generic WOR: 15-bit OR
+    let a4 = rd15(n);
+    let _ = a4; // CAF overwrites
+    let a5 = ca_cell(low7);
+    let a6 = mask15(a5, r71_st);
+    let (a, r71_st) = xch_cell(a6, r71_st);
+    MajpOut { a, r70_st, r71_st, io14_st: n, z: 0o3471, steps: 9 }
+}
+
+/// Result of [`gtsqaxis`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct GtsqaxisOut {
+    pub a: u16,
+    pub l: u16,
+    pub w0_st: u16,
+    pub w1_st: u16,
+    pub kcentr_st: u16,
+    pub kq_cell: usize,
+    pub qdiff_cell: usize,
+    pub z: u16,
+    pub steps: u8,
+}
+
+/// `GTSQAXIS` (TRIM_GIMBAL_CONTROL_SYSTEM.agc): `DXCH WCENTRAL-1 /
+/// INDEX QRCNTR / CA KQ / TS KCENTRAL / EXTEND / BZF POSDRIVE+1 /
+/// INDEX QRCNTR / CA QDIFF`. ragc folds the INDEX offset into the whole
+/// instruction word BEFORE decode, so the CA cell is
+/// `s15_idx(word, C QRCNTR) & 0o7777`. The 8th word 0o31450 decodes as a
+/// plain CA (no EXTEND precedes it — ragc's own disassembler agrees) and
+/// loads se(C QDIFF). EXTEND-BZF taken on 0/-0 lands on 0o3575 (3-step
+/// head skipped → 6 steps, no Q park); fall-through ends 0o3142 after 8
+/// steps. `cell` reads the live b14 window (cells 0o1504/0o1450 area).
+pub fn gtsqaxis(a_in: u16, l_in: u16, w0: u16, w1: u16, qrcntr: u16, cell: &dyn Fn(usize) -> u16) -> GtsqaxisOut {
+    let (a1, l, w0_st, w1_st) = dxch_pair(a_in, rd15(l_in), w0, w1);
+    let _ = a1; // CA overwrites
+    let kq_cell = (s15_idx(0o31504, rd15(qrcntr)) & 0o7777) as usize;
+    let a2 = rd15(cell(kq_cell));
+    let kcentr_st = ts15(a2); // se-form -> TS clamp arms unreachable
+    let taken = a2 == 0 || a2 == 0xFFFF;
+    if taken {
+        return GtsqaxisOut {
+            a: a2, l, w0_st, w1_st, kcentr_st,
+            kq_cell, qdiff_cell: 0, z: 0o3575, steps: 6,
+        };
+    }
+    let qdiff_cell = (s15_idx(0o31450, rd15(qrcntr)) & 0o7777) as usize;
+    let a = rd15(cell(qdiff_cell));
+    GtsqaxisOut { a, l, w0_st, w1_st, kcentr_st, kq_cell, qdiff_cell, z: 0o3142, steps: 8 }
+}
+
+/// Result of [`dndump2`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Dndump2Out {
+    pub a: u16,
+    pub l: u16,
+    pub q: u16,
+    pub eb_st: u16,
+    pub cell1: usize,
+    pub cell2: usize,
+    pub z: u16,
+    pub steps: u8,
+}
+
+/// `DNDUMP2` (DOWN-TELEMETRY_PROGRAM.agc): `CA DUMPLOC / TS EBANK /
+/// MASK LOW8 / TS Q / CA NEG0 / TS L / INDEX Q / MASK 0o1401 / XCH L /
+/// INDEX Q / MASK 0o1400 / TCF DNTMEXIT`. `TS Q`/`TS L` write the raw
+/// 16-bit register ports; LOW8 (0o377) caps A at band 00 so the TS-Q
+/// clamp arm is structurally unreachable, and NEG0 is se-form so TS-L's
+/// is too. Both MASK words fold `C(Q)` into the whole instruction word
+/// first (`s15_idx`), so the accessed cells are 0o1400+Q / 0o1401+Q
+/// inside the live EBANK=1400 window. `TCF DNTMEXIT` (EXTEND-prefixed
+/// TCF) jumps to the operand 0o3713 WITHOUT parking Q. 12 steps.
+pub fn dndump2(dumploc: u16, low8: u16, neg0: u16, cell: &dyn Fn(usize) -> u16) -> Dndump2Out {
+    let a1 = ca_cell(dumploc);
+    let eb_st = ts_eb(a1);
+    let q = a1 & rd15(low8); // MASK LOW8, then TS Q stores A raw (band 00)
+    let a3 = ca_cell(neg0);
+    let l_st = wr15(a3); // TS L (band 11 -> no clamp)
+    let cell1 = (s15_idx(0o71401, q) & 0o7777) as usize;
+    let a4 = mask15(a3, cell(cell1));
+    let (a5, l) = xch_cell(a4, l_st); // A := se(stored L); L := wr15(a4)
+    let cell2 = (s15_idx(0o71400, q) & 0o7777) as usize;
+    let a = mask15(a5, cell(cell2));
+    Dndump2Out { a, l, q, eb_st, cell1, cell2, z: 0o3713, steps: 12 }
+}

@@ -12881,3 +12881,213 @@ pub fn rrtrkf(bit8_word: u16, c1372_word: u16, radmodes_cell: u16) -> RrtrkfOut 
     let taken = a3 == 0 || a3 == 0xFFFF;
     RrtrkfOut { a: a3, l, z: if taken { 0o4601 } else { 0o4576 }, steps: 6 }
 }
+
+// ---------------------------------------------------------------------------
+// sw-48 real-logic tier batch 19 (sweep50).
+// ---------------------------------------------------------------------------
+
+/// Result of [`b5off`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct B5offOut {
+    pub a: u16,
+    pub z: u16,
+    pub q: u16,
+    pub extvbact_st: u16,
+    pub steps: u8,
+}
+
+/// `B5OFF` @b2:0o5563 fixed (SERVICE_ROUTINES): `CS BIT5(0o4747 pool) /
+/// MASK EXTVBACT(0o1043 era) / TS EXTVBACT / TC ENDOFJOB(0o5155)`. CS and
+/// MASK both leave A with bit15==bit14, so the TS overflow arms are
+/// structurally UNARMABLE (sw-17/sw-43 mask15 form). `TC` parks
+/// Q := own+1 = 0o5567 and raw-lands Z = 0o5155 (ENDOFJOB entry, pinned).
+/// 4 steps, no legs. Comanche counterpart checked in the ledger.
+#[must_use]
+pub fn b5off(bit5_word: u16, extvbact_seed: u16) -> B5offOut {
+    let a1 = cs_cell(bit5_word);
+    let a2 = mask15(a1, extvbact_seed);
+    let extvbact_st = ts15(a2);
+    B5offOut { a: a2, z: 0o5155, q: 0o5567, extvbact_st, steps: 4 }
+}
+
+/// Result of [`statquo`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct StatquoOut {
+    pub a: u16,
+    pub flagwrd1_st: u16,
+    pub z: u16,
+    pub steps: u8,
+}
+
+/// `STATQUO` @b4:0o2310 (FRESH_START_AND_RESTART): `CS FLAGWRD1(0o0075) /
+/// MASK OCT120(0o4775 pool) / ADS FLAGWRD1 / TCF GOMOD(b4:0o2224)`. ADS
+/// re-reads the SAME cell the CS fed from (seed not dead), stores via the
+/// 11-bit RAM port (cell 0o0075 unaffected). TCF raw-lands Z = 0o2224, no
+/// Q park, unconditional. 4 steps, no legs.
+#[must_use]
+pub fn statquo(flagwrd1_seed: u16, oct120_word: u16) -> StatquoOut {
+    let a1 = cs_cell(flagwrd1_seed);
+    let a2 = mask15(a1, oct120_word);
+    let (a3, flagwrd1_st) = ads_cell(a2, flagwrd1_seed);
+    StatquoOut { a: a3, flagwrd1_st, z: 0o2224, steps: 4 }
+}
+
+/// Result of [`nodvmon2`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Nodvmon2Out {
+    pub a: u16,
+    pub flagwrd6_st: u16,
+    pub z: u16,
+    pub steps: u8,
+}
+
+/// `NODVMON2` @b33:0o2346 (SERVICER): `CS FLAGWRD6(0o0102) / MASK
+/// AUXFLBIT(0o4752 pool) / ADS FLAGWRD6 / TCF USEJETS(b33:0o2375)`. Same
+/// CS/MASK/ADS/TCF shape as [`statquo`]; TCF raw-lands Z = 0o2375
+/// (USEJETS entry). 4 steps.
+#[must_use]
+pub fn nodvmon2(flagwrd6_seed: u16, auxflbit_word: u16) -> Nodvmon2Out {
+    let a1 = cs_cell(flagwrd6_seed);
+    let a2 = mask15(a1, auxflbit_word);
+    let (a3, flagwrd6_st) = ads_cell(a2, flagwrd6_seed);
+    Nodvmon2Out { a: a3, flagwrd6_st, z: 0o2375, steps: 4 }
+}
+
+/// Result of [`enginof1`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Enginof1Out {
+    pub a: u16,
+    pub flagwrd7_st: u16,
+    pub z: u16,
+    pub q: u16,
+    pub steps: u8,
+}
+
+/// `ENGINOF1` @b36:0o3561 (P40-P47): `CS FLAGWRD7(0o0103) / MASK
+/// IDLEFBIT(0o4745 pool) / ADS FLAGWRD7 / TC NOULLAGE(0o2657)`. Terminal
+/// `TC` parks Q := own+1 = 0o3565, raw-lands Z = 0o2657 (NOULLAGE entry,
+/// b36 window). 4 steps. Comanche DIFFERS checked in ledger.
+#[must_use]
+pub fn enginof1(flagwrd7_seed: u16, idlefbit_word: u16) -> Enginof1Out {
+    let a1 = cs_cell(flagwrd7_seed);
+    let a2 = mask15(a1, idlefbit_word);
+    let (a3, flagwrd7_st) = ads_cell(a2, flagwrd7_seed);
+    Enginof1Out { a: a3, flagwrd7_st, z: 0o2657, q: 0o3565, steps: 4 }
+}
+
+/// Result of [`trkflon`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct TrkflonOut {
+    pub a: u16,
+    pub z: u16,
+    pub steps: u8,
+}
+
+/// `TRKFLON` @b2:0o4601 fixed (P20-P25): `CA L / AD DSPTAB+11D(0o1035) /
+/// MASK L / EXTEND / BZF TCQ(0o6745)`; fall to the FLIP head 0o4606
+/// (word 0o031035, pinned, NEVER executed). `CA L` loads A through the
+/// se() port: A := se(raw L). `MASK L` (k = 1, not A/Q) is the read_s15
+/// corner: `A := se((oc(A) & rawL) & 0x7FFF)` — NOT the memory-cell
+/// mask15 form. EXTEND is its own step (sw-47): 5 steps both legs; BZF
+/// branches A raw 0 or 0xFFFF, raw-land, no park (sw-20).
+#[must_use]
+pub fn trkflon(l_raw: u16, dsptab11_seed: u16) -> TrkflonOut {
+    let a1 = rd15(l_raw);
+    let a2 = s16a(a1, rd15(dsptab11_seed));
+    let m = (overflow_correction(a2) & 0x7FFF) & (l_raw & 0x7FFF) & 0x7FFF;
+    let a3 = sign_extend(m);
+    let taken = a3 == 0 || a3 == 0xFFFF;
+    TrkflonOut { a: a3, z: if taken { 0o6745 } else { 0o4606 }, steps: 5 }
+}
+
+/// Result of [`hiprio`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct HiprioOut {
+    pub a: u16,
+    pub z: u16,
+    pub steps: u8,
+}
+
+/// `HIPRIO` @b10:0o2523 (DISPLAY_INTERFACE_ROUTINES): `CA FLAGWRD4(0o0100)
+/// / MASK OCT40400(fixed-ROM cell 0o5632) / EXTEND / BZF ASKIFNRM(0o2531)`;
+/// fall to the SETMARK head 0o2527 (word 0o034755, pinned, NEVER
+/// executed). 4 steps both legs (EXTEND own step, sw-47); EXT BZF raw
+/// lands, no park.
+#[must_use]
+pub fn hiprio(flagwrd4_seed: u16, oct40400_word: u16) -> HiprioOut {
+    let a1 = ca_cell(flagwrd4_seed);
+    let a2 = mask15(a1, oct40400_word);
+    let taken = a2 == 0 || a2 == 0xFFFF;
+    HiprioOut { a: a2, z: if taken { 0o2531 } else { 0o2527 }, steps: 4 }
+}
+
+/// Result of [`askifnrm`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct AskifnrmOut {
+    pub a: u16,
+    pub z: u16,
+    pub steps: u8,
+}
+
+/// `ASKIFNRM` @b10:0o2531 (DISPLAY_INTERFACE_ROUTINES): `CA FLAGWRD4 /
+/// MASK OCT10200(b10 window cell 0o3541) / EXTEND / BZF OKTOCOPY(0o2537)`;
+/// fall to 0o2535 (word 0o034753, pinned, NEVER executed). HIPRIO's twin,
+/// windowed mask constant instead of fixed-bank. 4 steps both legs.
+#[must_use]
+pub fn askifnrm(flagwrd4_seed: u16, oct10200_word: u16) -> AskifnrmOut {
+    let a1 = ca_cell(flagwrd4_seed);
+    let a2 = mask15(a1, oct10200_word);
+    let taken = a2 == 0 || a2 == 0xFFFF;
+    AskifnrmOut { a: a2, z: if taken { 0o2537 } else { 0o2535 }, steps: 4 }
+}
+
+/// Result of [`swreturn`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct SwreturnOut {
+    pub a: u16,
+    pub z: u16,
+    pub q: u16,
+    pub buf2p1_st: u16,
+    pub fbank_st: u16,
+    pub ebank_st: u16,
+    pub bbank_st: u16,
+    pub steps: u8,
+}
+
+/// `SWRETURN` @b2:0o4631 fixed (INTER-BANK_COMMUNICATION): `XCH BUF2+1 /
+/// XCH FBANK(0o4) / XCH BUF2+1 / TC BUF2(0o133)`. XCH reads cells via
+/// se(), stores via oc() (sw-45 raw-16 only for A/Q). The XCH onto FBANK
+/// cell 0o4 MOVES the window: stored word w re-encodes cells
+/// FB := w & 0x7C00, BB := FB-view | (live ebank & 7) (sw-12), while the
+/// EBANK
+/// cell is left UNTOUCHED (only BBANK-cell stores drive ebank — probe
+/// proven sw-48); fetches keep working because every root word sits in
+/// fixed bank 2.
+/// Final A = se(wr15(A0)) — the round-trip oc-normalisation. Terminal TC
+/// parks Q := own+1 = 0o4635, raw-lands Z = 0o133 (BUF2 era cell seeded
+/// with word 0o2 = TC Q, NEVER executed). 4 steps.
+#[must_use]
+pub fn swreturn(a0: u16, buf2p1_seed: u16, fbank_view: u16, ebank_view: u16) -> SwreturnOut {
+    // XCH BUF2+1: cell := wr15(A0); A := se(C(0o134)).
+    let store1 = wr15(a0);
+    let a1 = rd15(buf2p1_seed);
+    // XCH FBANK: cell4 := wr15(A1) through the port re-encode; A := se(view).
+    let w = wr15(a1);
+    let fbank_st = w & 0x7C00;
+    let ebank_st = ebank_view;
+    let bbank_st = fbank_st | ((ebank_view >> 8) & 7);
+    let a2 = rd15(fbank_view);
+    // XCH BUF2+1 again: cell := wr15(A2); A := se(wr15(A0)).
+    let buf2p1_st = wr15(a2);
+    let a3 = rd15(store1);
+    SwreturnOut {
+        a: a3,
+        z: 0o133,
+        q: 0o4635,
+        buf2p1_st,
+        fbank_st,
+        ebank_st,
+        bbank_st,
+        steps: 4,
+    }
+}

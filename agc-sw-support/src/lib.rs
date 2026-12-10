@@ -16870,3 +16870,298 @@ pub fn vsc1(
         steps: 4,
     }
 }
+
+
+// ---------------------------------------------------------------------------
+// --- sw-65 real-logic tier batch 34 (sweep65) ------------------------------
+// MP/DCA tier: the GTSFOUT template (mp_pair / dxch_pair / fold_idx) reused.
+// Engine facts this batch: ragc `read_io(1)` is CHANNEL_L — `ROR LCHAN`
+// (SETISSW) ORs the LIVE L register into A, and the harness `write_io(1, v)`
+// lands in io_mem while the engine reads the register: the io_mem seed is
+// DEAD, feed the MP lower half through L. INDEX cell-arm offset is the RAW
+// memory read (`read(k)`, no se). `get_kaddr_ram` on QXCH/LXCH words strips
+// bit 11 of the full k field: QXCH RTRN (word 0o023465, RTRN = 0o3465)
+// lands on era cell 0o1465 (0o3465 & 0o1777), visible era store.
+// ---------------------------------------------------------------------------
+
+/// Output of [`gtsfin`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct GtsfinOut {
+    pub a: u16,
+    pub l: u16,
+    pub q: u16,
+    pub z: u16,
+    /// C(SFTEMP1 0o123) after the DXCH store.
+    pub st123: u16,
+    /// C(SFTEMP1+1 0o124) after the DXCH store.
+    pub st124: u16,
+    /// Windowed DCA low pair cell (fold-dependent, harness-asserted).
+    pub cell: usize,
+    pub steps: u8,
+}
+
+/// `GTSFIN` @b42:0o2147 (PINBALL_NOUN_TABLES.agc): `DXCH SFTEMP1 / EXTEND /
+/// INDEX A / DCA SFINTAB / TCF SFCOM`. SFTEMP1 pair 0o123/0o124 is erasable
+/// RAM (both stores visible). The DXCH-swapped A is the INDEX offset onto
+/// the windowed SFINTAB pair (0o2464+idx, 0o2465+idx, live b42 ROM reads).
+/// TCF raw-lands 0o2145, no Q park. 5 steps. Comanche055 VERBATIM (shared,
+/// full-section diff).
+#[must_use]
+pub fn gtsfin(
+    a_seed: u16,
+    l_raw: u16,
+    sf123: u16,
+    sf124: u16,
+    w_lo: u16,
+    w_hi: u16,
+    q: u16,
+) -> GtsfinOut {
+    // DXCH pair (0o123, 0o124): A <-> C(0o123), L <-> C(0o124).
+    let a1 = rd15(sf123);
+    let fold = fold_idx(0o032465, a1);
+    let k = fold & 0o7777;
+    assert!(
+        k >= 0o2465 && k - 0o2465 == (a1 & 0o7777) && a1 < 0o1313,
+        "GTSFIN fold class stability / windowed DCA pair range"
+    );
+    GtsfinOut {
+        a: rd15(w_lo),                    // DCA: A := read_s16(k-1)
+        l: wr15(rd15(w_hi)),              // DCA: L := C(k) through the oc port
+        q,                                // TCF never parks
+        z: 0o2145,
+        st123: wr15(a_seed),
+        st124: wr15(l_view_of(l_raw)),
+        cell: (k - 1) as usize,
+        steps: 5,
+    }
+}
+
+/// Output of [`setissw`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct SetisswOut {
+    pub a: u16,
+    /// C(REG_L): the MP lower half — nothing later touches L.
+    pub l: u16,
+    pub q: u16,
+    pub z: u16,
+    pub steps: u8,
+}
+
+/// `SETISSW` @b6:0o2703 (T4RUPT_PROGRAM.agc): `CAF OCT15 / MASK IMODES30 /
+/// EXT MP BIT10 / CA IMODES30 / EXT ROR LCHAN / COM / MASK OCT15000 / CCS A
+/// / TCF ISSWON`. ragc ROR channel 1 = the L register (CHANNEL_L), so the MP
+/// lower half flows back into A; the harness io_mem[1] seed is DEAD. MP
+/// upper half is overwritten by the CA — only the lower half (L) survives.
+/// The OCT15000 pool word 0o15000 has bit 14 clear, so the MASK output is
+/// always in the positive CCS band — the negative CCS arm is structurally
+/// DEAD (sw-63 family) and the zero arm runs on into ISSWOFF (out of root):
+/// assert-restricted per the sw-58 rule. Positive CCS: A := A-1, TCF lands
+/// 0o2726 (ISSWON pinned, never executed). 11 steps. Comanche055 VERBATIM
+/// (shared, full-section diff).
+#[must_use]
+pub fn setissw(im30: u16, oct15w: u16, bit10w: u16, oct15000w: u16, q: u16) -> SetisswOut {
+    let a1 = ca_cell(oct15w);
+    let a2 = mask15e(a1, im30);
+    let (mp_a, mp_l) = mp_pair(a2, bit10w);
+    let _ = mp_a; // A after MP is dead: the next CA replaces it
+    let a4 = rd15(im30); // CA IMODES30
+    // EXT ROR LCHAN: A := se((oc(A) & 0o77777) | io) with io = read_io(1) =
+    // the L register raw (mp_l is already a 15-bit stored word).
+    let a5 = rd15((overflow_correction(a4) & 0o77777 | mp_l) & 0o77777);
+    let a6 = !a5 & 0xFFFF; // COM = CS A
+    let a7 = mask15e(a6, oct15000w);
+    assert!(a7 != 0, "SETISSW CCS-A zero arm falls through into ISSWOFF (out of root)");
+    SetisswOut { a: a7 - 1, l: mp_l, q, z: 0o2726, steps: 11 }
+}
+
+/// Output of [`onenetmin`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct OnenetminOut {
+    pub a: u16,
+    pub l: u16,
+    pub q: u16,
+    pub z: u16,
+    /// Era cell the INDEX-folded MP reads (harness-asserted).
+    pub cell: usize,
+    pub steps: u8,
+}
+
+/// `1/NETMIN` @b20:0o3724 (AOSTASK_AND_AOSJOB.agc): `CA ANET / EXTEND /
+/// INDEX -SIGNAOS / MP 1/ACOSTT+1`. The INDEX cell arm reads C(0o164) RAW
+/// (ragc `read(k)`, no sign extend); the fold moves the MP operand onto era
+/// cell 0o130+idx. The root ENDS on the MP: ragc write_dp(REG_A, res) puts
+/// the product upper through `write_s15` into A and the lower into L, both
+/// observable; Z parks on the fall-through cell 0o3730 (DO1/NET+ head,
+/// pinned, never executed). 4 steps. COMANCHE-ABSENT.
+#[must_use]
+pub fn onenetmin(anet: u16, signaos: u16, acostt: u16, q: u16) -> OnenetminOut {
+    let a1 = rd15(anet);
+    let idx = signaos & 0o77777; // raw INDEX cell read
+    let fold = fold_idx(0o070130, idx);
+    let k = fold & 0o7777;
+    assert!(
+        k >= 0o130 && k - 0o130 == idx && k < 0o2000,
+        "1/NETMIN fold class stability / era MP operand"
+    );
+    let (a, l) = mp_pair(a1, acostt);
+    OnenetminOut { a, l, q, z: 0o3730, cell: k as usize, steps: 4 }
+}
+
+/// Output of [`comptgo`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct ComptgoOut {
+    pub a: u16,
+    pub l: u16,
+    pub q: u16,
+    pub z: u16,
+    /// C(RTRN era alias 0o1465) after the QXCH store.
+    pub st1465: u16,
+    /// C(DISPDEX 0o1162) after the TS store.
+    pub st1162: u16,
+    pub steps: u8,
+}
+
+/// `COMPTGO` @b35:0o2437 (P32-P35,_P72-P75.agc): `EXTEND / QXCH RTRN / CAF
+/// ZERO / TS DISPDEX / CAF BIT2 / INHINT / TC WAITLIST`. QXCH word 0o023465
+/// (RTRN = 0o3465): ragc get_kaddr_ram strips bit 11 — the swap lands on era
+/// cell 0o1465 (visible). TC raw-lands 0o5203 and parks Q := own+1 = 0o2446
+/// (octal adjacency, entry 0o2437 + word 6 = own 0o2445). 7 steps.
+/// The dead tail (2CADR data / TC 2PHSCHNG) is another caller's entry.
+/// Comanche055 DIFFERS (CM body: QXCH PHSPRDT6 / TC UPFLAG chain).
+#[must_use]
+pub fn comptgo(rtrn: u16, q_seed: u16, zero_w: u16, bit2_w: u16, l_seed: u16) -> ComptgoOut {
+    let q = rd15(rtrn); // QXCH: Q := read_s16(0o1465)
+    let st1465 = wr15(q_seed); // C(0o1465) := oc(Q_old)
+    let a1 = ca_cell(zero_w);
+    let (a2, st, armed) = ts_cell(a1);
+    assert!(!armed, "COMPTGO CAF ZERO (A=0) cannot arm the TS clamp");
+    let _ = a2;
+    let a = ca_cell(bit2_w);
+    ComptgoOut {
+        a,
+        l: l_seed, // QXCH touches Q, not L
+        q: 0o2446, // TC park own+1
+        z: 0o5203,
+        st1465,
+        st1162: st,
+        steps: 7,
+    }
+}
+
+/// Output of [`bufplus`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct BufplusOut {
+    pub a: u16,
+    pub l: u16,
+    pub q: u16,
+    pub z: u16,
+    /// C(0o133) after the DXCH stores.
+    pub st133: u16,
+    /// C(0o134) after the DXCH stores.
+    pub st134: u16,
+    pub steps: u8,
+}
+
+/// `/BUF+` @b0:0o2721 (INTERPRETER.agc): `EXTEND / DCA BUF / DXCH BUF2 /
+/// TCF /NORM`. DCA BUF (word k 0o131) reads the bias pair (0o130, 0o131):
+/// L := C(0o131), A := C(0o130). DXCH BUF2 (word 0o134) swaps the pair
+/// (0o133, 0o134): L <-> C(0o134), A <-> C(0o133) — C(0o133) receives the
+/// DCA-loaded A. TCF raw-lands 0o2732, no park. 4 steps. Comanche055
+/// VERBATIM (shared, full-section diff; Luminary INTERPRETER machinery).
+#[must_use]
+pub fn bufplus(b130: u16, b131: u16, b133: u16, b134: u16, q: u16) -> BufplusOut {
+    let a1 = rd15(b130); // DCA: A := read_s16(0o130)
+    let l1 = wr15(rd15(b131)); // DCA: L := C(0o131) through the oc port
+    let a = rd15(b133); // DXCH: A <- C(0o133)
+    let l = wr15(rd15(b134)); // DXCH: L <- C(0o134)
+    BufplusOut {
+        a,
+        l,
+        q,
+        z: 0o2732,
+        st133: wr15(a1),
+        st134: wr15(l_view_of(l1)),
+        steps: 4,
+    }
+}
+
+/// Output of [`mkvacfnd`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct MkvacfndOut {
+    pub a: u16,
+    pub l: u16,
+    pub q: u16,
+    pub z: u16,
+    /// C(MARKSTAT 0o1307): the AD-TWO result stored low-bias-9.
+    pub st1307: u16,
+    /// VACUSE cell the folded TS zeros (harness-asserted).
+    pub vacuse: usize,
+    pub stvac: u16,
+    pub steps: u8,
+}
+
+/// `MKVACFND` @b7:0o2031 (AOTMARK.agc): `AD TWO / TS MARKSTAT / CAF ZERO /
+/// INDEX MARKSTAT / TS 0 -1 / CAF PRIO15 / TC FINDVAC`. AD TWO reads the
+/// pool TWO word 0o4752 (plain AD, no store). The TS MARKSTAT store is the
+/// live INDEX offset (the seed is dead, sw-36); the folded TS word
+/// 0o053777+offset lands (via the 11-bit get_kaddr_ram) on VACUSE cell
+/// (via the 11-bit get_kaddr_ram) on VACUSE cell offset-1. Assert-restricted
+/// to stored values 1..=0o20 (TS class nibble stability + era range +
+/// clamp-free). TC raw-lands 0o5105, parks own+1 = 0o2040. 7 steps.
+/// Comanche055 DIFFERS (CM head has the CHECKMM/MM-guard preamble).
+#[must_use]
+pub fn mkvacfnd(a_seed: u16, two_w: u16, zero_w: u16, prio15_w: u16, l: u16) -> MkvacfndOut {
+    let a1 = ad_cell(a_seed, two_w);
+    let st1307 = wr15(a1);
+    assert!(
+        st1307 >= 1 && st1307 <= 0o20,
+        "MKVACFND fold class stability / clamp-free VAC adr range"
+    );
+    let a3 = ca_cell(zero_w); // CAF ZERO — clamp-free TS
+    let (a4, stvac, armed) = ts_cell(a3);
+    assert!(!armed, "MKVACFND CAF ZERO cannot arm the folded TS clamp");
+    let _ = a4;
+    let vacuse = ((0o3777 + st1307) & 0o1777) as usize;
+    let a = ca_cell(prio15_w);
+    MkvacfndOut { a, l, q: 0o2040, z: 0o5105, st1307, vacuse, stvac, steps: 7 }
+}
+
+/// Output of [`dynmdisp`] / [`r59ret`] (same shape family).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct BzfRetOut {
+    pub a: u16,
+    pub q: u16,
+    pub z: u16,
+    pub steps: u8,
+}
+
+/// `DYNMDISP` @b36:0o3365 (P40-P47.agc): `CA DISPDEX / EXTEND / BZMF
+/// ENDOFJOB / TC INTPRET`. ragc BZMF branches unless 0 < A_raw < 0x8000, so
+/// A = 0, A >= 0x8000 (seed 0o77777 -> 0xFFFF) take, positive falls through.
+/// Taken: raw-land 0o5155, no park, 3 steps. Fall: TC raw-lands 0o6042, Q
+/// parks own+1 = 0o3371, 4 steps. COMANCHE-ABSENT.
+#[must_use]
+pub fn dynmdisp(dispdex: u16, q: u16) -> BzfRetOut {
+    let a = rd15(dispdex);
+    let taken = !(a > 0 && a < 0x8000);
+    if taken {
+        BzfRetOut { a, q, z: 0o5155, steps: 3 }
+    } else {
+        BzfRetOut { a, q: 0o3371, z: 0o6042, steps: 4 }
+    }
+}
+
+/// `R59RET` @b15:0o3037 (P51-P53.agc): `CA STARIND / EXTEND / BZF ASTAR /
+/// TC PHASCHNG`. ragc extended BZF branches on raw A = 0 or 0xFFFF. Taken:
+/// raw-land 0o3052, 3 steps. Fall: TC raw-lands 0o5353, Q parks 0o3043,
+/// 4 steps. COMANCHE-ABSENT.
+#[must_use]
+pub fn r59ret(starind: u16, q: u16) -> BzfRetOut {
+    let a = rd15(starind);
+    let taken = a == 0 || a == 0xFFFF;
+    if taken {
+        BzfRetOut { a, q, z: 0o3052, steps: 3 }
+    } else {
+        BzfRetOut { a, q: 0o3043, z: 0o5353, steps: 4 }
+    }
+}

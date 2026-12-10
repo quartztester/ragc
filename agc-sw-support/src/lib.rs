@@ -12657,3 +12657,227 @@ pub fn jobwake2(a_in: u16, zero_pool: u16, nocores_word: u16) -> Jobwake2Out {
     let a3 = ca_cell(nocores_word);
     Jobwake2Out { a: a3, z: 0o3030, steps: if skip { 3 } else { 4 }, exectem1_st, locctr_st }
 }
+
+// --- sw-47 real-logic tier batch 18 (sweep49) --------------------------------
+// Eight self-contained roots: PINBALL b40/b41 superbank x2 + b2 fixed,
+// IMU_MODE b7, P20-P25 b24/b2 fixed, EXECUTIVE b2 fixed, ALARM_AND_ABORT
+// b2 fixed. Landing words pinned in the tests, NEVER executed.
+
+/// Result of [`entpas0`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Entpas0Out {
+    pub a: u16,
+    pub z: u16,
+    pub steps: u8,
+    pub decbrnch_st: u16,
+    pub dspcount_st: u16,
+}
+
+/// `ENTPAS0` @b41:0o2035 (PINBALL superbank): `CAF ZERO(0o4755 win) / TS
+/// DECBRNCH(0o0777) / CS VD1(0o4360 fixed) / TS DSPCOUNT(0o0776)`, falling
+/// through to the TESTVB head 0o2041 (`CS VERBREG` word 0o041000, pinned,
+/// NEVER executed). CAF- and CS-fed TS clamps unarmable (bit15 == bit14,
+/// sw-17/sw-30). 4 steps, single leg. SHARED VERBATIM with Comanche055.
+#[must_use]
+pub fn entpas0(zero_pool: u16, vd1_word: u16) -> Entpas0Out {
+    let a1 = ca_cell(zero_pool);
+    let decbrnch_st = ts15(a1);
+    let a2 = cs_cell(vd1_word);
+    let dspcount_st = ts15(a2);
+    Entpas0Out { a: a2, z: 0o2041, steps: 4, decbrnch_st, dspcount_st }
+}
+
+/// Result of [`dspin11`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Dspin11Out {
+    pub a: u16,
+    pub z: u16,
+    pub q: u16,
+    pub steps: u8,
+    pub dsrel_st: u16,
+    pub count_st: u16,
+    pub dsexit_st: u16,
+}
+
+/// `11DSPIN` @b40:0o3440 (PINBALL superbank): `TS DSREL(0o0141) / CAF
+/// TWO(0o4752 win) / TS COUNT(0o0143) / XCH Q / TS DSEXIT(0o0114) / TC
+/// DSPIN1(0o3403)`. TS-first raw-A root: both clamp arms live. An armed
+/// TS1 skips the CAF (one FEWER step, sw-45). `XCH Q` reads Q raw into A
+/// and stores `oc(A)` into Q raw-16 (sw-45); the raw-Q-fed A then arms or
+/// not at TS DSEXIT: an armed TS2 skips the `TC` entirely, so the root
+/// lands Z at cell 0o3446 (DSPOCTIN head word 0o003356, the landing cell,
+/// NEVER executed) and the XCH's oc(A) park survives in Q instead of the
+/// TC park 0o3446. TC leg: Q parks 0o3446, raw-lands Z 0o3403. SHARED
+/// VERBATIM with Comanche055.
+#[must_use]
+pub fn dspin11(a_in: u16, q_seed: u16, two_pool: u16) -> Dspin11Out {
+    let (a1, dsrel_st, s1) = ts_cell(a_in);
+    let a2 = if s1 { a1 } else { ca_cell(two_pool) };
+    let count_st = ts15(a2);
+    let q_mid = overflow_correction(a2); // XCH Q: oc pre-applied, raw-16 reg store
+    let (a4, dsexit_st, s2) = ts_cell(q_seed); // A := raw Q
+    let (z, q) = if s2 { (0o3446, q_mid) } else { (0o3403, 0o3446) };
+    Dspin11Out { a: a4, z, q, steps: 6 - u8::from(s1) - u8::from(s2), dsrel_st, count_st, dsexit_st }
+}
+
+/// Result of [`pipuse`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct PipuseOut {
+    pub a: u16,
+    pub z: u16,
+    pub steps: u8,
+}
+
+/// `PIPUSE` @b7:0o3264 (IMU_MODE_SWITCHING): `CS ZERO(0o4755 win) / TS
+/// PIPAX(0o0037) / TS PIPAY(0o0040) / TS PIPAZ(0o0041)`, falling through
+/// to the PIPUSE1 head 0o3270 (`TC CAGETSTQ` word 0o003637, pinned, NEVER
+/// executed). CS-fed TS clamps unarmable (sw-30: `~se(w)` keeps bit15 ==
+/// bit14). Cells 0o32..0o60 are ragc's SPECIAL-reg window (sw-40): all
+/// three TS stores are INVISIBLE there, so the port models only the live
+/// state (A, Z, 4 steps). SHARED VERBATIM with Comanche055.
+#[must_use]
+pub fn pipuse(zero_pool: u16) -> PipuseOut {
+    let a1 = cs_cell(zero_pool);
+    PipuseOut { a: a1, z: 0o3270, steps: 4 }
+}
+
+/// Result of [`r24lem1`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct R24lem1Out {
+    pub a: u16,
+    pub z: u16,
+    pub steps: u8,
+    pub datagood_st: u16,
+    pub omegad_st: u16,
+    pub omegad1_st: u16,
+}
+
+/// `R24LEM1` @b24:0o3214 (P20-P25): `CAF ZERO(0o4755 win) / TS
+/// DATAGOOD(0o3733) / TS OMEGAD(0o3734) / TS OMEGAD+1(0o3735)`, falling
+/// through to the R24LEM2 head 0o3220 (`TC PHASCHNG` word 0o005353,
+/// pinned, NEVER executed). Word truth: TS k-fields are 0o37xx (bit11 is
+/// ADDRESS, sw-30), but ragc `ts` stores through `get_kaddr_ram` — the
+/// 11-bit RAM mask moves the stores to 0o1733/0o1734/0o1735 (issue
+/// candidate, visible through the era slot). CAF-fed TS clamps unarmable.
+/// 4 steps, single leg. Comanche-absent.
+#[must_use]
+pub fn r24lem1(zero_pool: u16) -> R24lem1Out {
+    let a1 = ca_cell(zero_pool);
+    let datagood_st = ts15(a1);
+    let omegad_st = ts15(a1);
+    let omegad1_st = ts15(a1);
+    R24lem1Out { a: a1, z: 0o3220, steps: 4, datagood_st, omegad_st, omegad1_st }
+}
+
+/// Result of [`jobsleep`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct JobsleepOut {
+    pub a: u16,
+    pub z: u16,
+    pub steps: u8,
+    pub loc_st: u16,
+    pub fbank_st: u16,
+}
+
+/// `JOBSLEEP` @b2:0o5133 fixed (EXECUTIVE): `TS LOC(0o0164) / CAF
+/// EXECBANK(cell 0o5163, live ROM) / TS FBANK(cell 0o4) / TCF
+/// JOBSLP1(0o2777)`. TS-first raw-A root, both clamp arms live: armed TS
+/// skips only the CAF (sw-27), so TS FBANK stores `wr15(clamped A)` and
+/// the run takes 3 steps instead of 4. `TS FBANK` moves the window: cell
+/// 0o4 re-encodes as `w & 0x7C00` (fbank << 10). TCF unconditional, raw-
+/// lands Z 0o2777, no park. SHARED VERBATIM with Comanche055.
+#[must_use]
+pub fn jobsleep(a_in: u16, execbank_word: u16) -> JobsleepOut {
+    let (a1, loc_st, skip) = ts_cell(a_in);
+    let a2 = if skip { a1 } else { ca_cell(execbank_word) };
+    let fbank_st = wr15(a2) & 0x7C00;
+    JobsleepOut { a: a2, z: 0o2777, steps: if skip { 3 } else { 4 }, loc_st, fbank_st }
+}
+
+/// Result of [`progalarm`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct ProgalarmOut {
+    pub a: u16,
+    pub l: u16,
+    pub z: u16,
+    pub steps: u8,
+    pub failreg_st: u16,
+    pub dsptab_st: u16,
+}
+
+/// `PROGLARM` @b2:0o5614 fixed (ALARM_AND_ABORT): `LXCH FAILREG+2(0o0377)
+/// / CS DSPTAB+11D(0o1035 — 11 DECIMAL = 0o13, word truth) / MASK
+/// OCT40400(cell 0o5632, live ROM 0o40400) / ADS DSPTAB+11D`, falling
+/// through to the MULTEXIT head 0o5620 (`XCH ITEMP1` word 0o056061,
+/// pinned, NEVER executed). LXCH cell: L := `wr15(rd15(cell))`, cell :=
+/// `wr15(old L)`; MASK engine form `a & rd15` (sw-43); ADS stores
+/// `wr15(sum)`. No control words: 4 steps, single leg. COMANCHE DIFFERS
+/// (Comanche PROGLARM omits the LXCH word).
+#[must_use]
+pub fn progalarm(l_seed: u16, failreg_cell: u16, dsptab_cell: u16, oct40400_word: u16) -> ProgalarmOut {
+    // ragc lxch: lval = read_s16(REG_L) = se(raw L cell); cell :=
+    // write_s16(k, lval) = oc-port; L := write_s16(REG_L, rd15(cell)) =
+    // oc-port (L is NOT raw-exempt like A/Q).
+    let l_new = wr15(rd15(failreg_cell));
+    let failreg_st = wr15(rd15(l_seed));
+    let a2 = cs_cell(dsptab_cell);
+    let a3 = mask15(a2, oct40400_word);
+    let (a4, dsptab_st) = ads_cell(a3, dsptab_cell);
+    ProgalarmOut { a: a4, l: l_new, z: 0o5620, steps: 4, failreg_st, dsptab_st }
+}
+
+/// Result of [`nvsbcom`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct NvsbcomOut {
+    pub a: u16,
+    pub l: u16,
+    pub z: u16,
+    pub q: u16,
+    pub steps: u8,
+    pub nvqtem_st: u16,
+    pub monsave2_st: u16,
+}
+
+/// `NVSBCOM` @b2:0o4164 fixed (PINBALL): `AD Q / TS NVQTEM(0o1036) / LXCH
+/// MONSAVE2(0o1021) / TC KILMONON(0o4204)`. AD's Q operand reads Q RAW
+/// (register operand, end-around carry via `s16a`). TS clamp arms on the
+/// AD sum: armed skips the LXCH (MONSAVE2 untouched, L unchanged, 3
+/// steps). TC parks Q 0o4170, raw-lands Z 0o4204 (pin: landing word).
+/// SHARED VERBATIM with Comanche055.
+#[must_use]
+pub fn nvsbcom(a_in: u16, q_seed: u16, l_seed: u16, monsave2_cell: u16) -> NvsbcomOut {
+    let a1 = s16a(a_in, q_seed);
+    let (a2, nvqtem_st, skip) = ts_cell(a1);
+    let (l_new, monsave2_st) = if skip {
+        (wr15(rd15(l_seed)), wr15(rd15(monsave2_cell)))
+    } else {
+        (wr15(rd15(monsave2_cell)), wr15(rd15(l_seed)))
+    };
+    NvsbcomOut { a: a2, l: l_new, z: 0o4204, q: 0o4170, steps: if skip { 3 } else { 4 }, nvqtem_st, monsave2_st }
+}
+
+/// Result of [`rrtrkf`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct RrtrkfOut {
+    pub a: u16,
+    pub l: u16,
+    pub z: u16,
+    pub steps: u8,
+}
+
+/// `RRTRKF` @b2:0o4570 fixed (P20-P25): `CA BIT8(0o4744 win) / TS L / CAF
+/// 13,7,2(cell 0o4615, live ROM) / MASK RADMODES(0o0110 era) / EXTEND /
+/// BZF TRKFLON(0o4601)`; fall to the RRCHECK head 0o4576 (`CAF RRDATABT`
+/// word 0o034750, pinned, NEVER executed). `TS L` stores through the oc
+/// port; MASK engine form `a & rd15` (sw-43); EXT BZF branches on A raw 0
+/// or 0xFFFF, raw-land, NO park (sw-20). Taken: 5 steps, Z 0o4601.
+/// Comanche-absent.
+#[must_use]
+pub fn rrtrkf(bit8_word: u16, c1372_word: u16, radmodes_cell: u16) -> RrtrkfOut {
+    let a1 = ca_cell(bit8_word);
+    let l = ts15(a1);
+    let a2 = ca_cell(c1372_word);
+    let a3 = mask15(a2, radmodes_cell);
+    let taken = a3 == 0 || a3 == 0xFFFF;
+    RrtrkfOut { a: a3, l, z: if taken { 0o4601 } else { 0o4576 }, steps: 6 }
+}

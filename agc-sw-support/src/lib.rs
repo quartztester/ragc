@@ -14106,3 +14106,240 @@ pub fn vertdrft(dec3990_word: u16, positon: u16, pipindex: u16, cell: &dyn Fn(us
     };
     VertdrftOut { a: if skip == 3 { 0 } else { a6 }, z, folded_cell: folded as usize, len_ot_st, driftt_st, steps }
 }
+
+
+// ===========================================================================
+// sw-55 real-logic tier batch 24 (sweep55): seven self-contained LUMINARY131
+// roots across IMU_MODE_SWITCHING_ROUTINES, LANDING_ANALOG_DISPLAYS,
+// PINBALL_GAME__BUTTONS_AND_LIGHTS, P70-P71, T4RUPT_PROGRAM,
+// AGC_BLOCK_TWO_SELF-CHECK. All landings are pinned words, NEVER executed.
+// CCS cell-operand quirk (ragc cf.rs ccs): the test value is C(k) and the
+// ACCUMULATOR is overwritten from the CELL arm value (A := C(k)-1 on the
+// positive arm), not decremented from A — mirrored verbatim.
+// ===========================================================================
+
+/// Result of [`rndrefdr`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct RndrefdrOut {
+    pub a: u16,
+    pub z: u16,
+    pub q: u16,
+    pub fw1_st: u16,
+    pub fw2_st: u16,
+    pub fw3_st: u16,
+    pub steps: u8,
+}
+
+/// `RNDREFDR` @b7:0o3166 (IMU_MODE_SWITCHING_ROUTINES): `CS TRACKBIT(0o4747
+/// pool LIVE) / MASK FLAGWRD1(0o0075) / TS FLAGWRD1 / CS DRFTBIT(0o4735) /
+/// MASK FLAGWRD2(0o0076) / TS FLAGWRD2 / CS REFSMBIT(0o4737) / MASK
+/// FLAGWRD3(0o0077) / TS FLAGWRD3 / TC Q`. CS-fed MASK output keeps
+/// bit15==bit14, so every `TS` clamp arm is structurally unarmable (sw-17).
+/// `TC Q`: Z := raw operand 0o2, Q parks own+1 = 0o3200 (raw-land, sw-37).
+/// 10 steps.
+#[must_use]
+pub fn rndrefdr(
+    trackbit_pool: u16,
+    drftbit_pool: u16,
+    refsmbit_pool: u16,
+    fw1: u16,
+    fw2: u16,
+    fw3: u16,
+) -> RndrefdrOut {
+    let a1 = cs_cell(trackbit_pool);
+    let a2 = mask15(a1, fw1);
+    let fw1_st = ts15(a2);
+    let a3 = cs_cell(drftbit_pool);
+    let a4 = mask15(a3, fw2);
+    let fw2_st = ts15(a4);
+    let a5 = cs_cell(refsmbit_pool);
+    let a6 = mask15(a5, fw3);
+    let fw3_st = ts15(a6);
+    RndrefdrOut { a: a6, z: 0o2, q: 0o3200, fw1_st, fw2_st, fw3_st, steps: 10 }
+}
+
+/// Result of [`aborton`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct AbortonOut {
+    pub a: u16,
+    pub z: u16,
+    pub imodes33_st: u16,
+    pub fw1_st: u16,
+    pub steps: u8,
+}
+
+/// `ABORTON` @b21:0o3066 (LANDING_ANALOG_DISPLAYS): `CS BITS8/7(b21 window
+/// cell 0o3075, LIVE ROM) / MASK IMODES33(0o1300) / TS IMODES33 / CS
+/// DIDFLBIT(0o4736 pool) / MASK FLAGWRD1(0o0075) / TS FLAGWRD1 / TCF
+/// TASKOVER`. TCF raw-lands Z = 0o5261 (fixed, pinned, NEVER run), no Q
+/// park. TS clamp arms unarmable (CS/MASK chain keeps bit15==bit14). 7 steps.
+#[must_use]
+pub fn aborton(bits87_word: u16, imodes33: u16, didflbit_pool: u16, fw1: u16) -> AbortonOut {
+    let a1 = cs_cell(bits87_word);
+    let a2 = mask15(a1, imodes33);
+    let imodes33_st = ts15(a2);
+    let a3 = cs_cell(didflbit_pool);
+    let a4 = mask15(a3, fw1);
+    let fw1_st = ts15(a4);
+    AbortonOut { a: a4, z: 0o5261, imodes33_st, fw1_st, steps: 7 }
+}
+
+/// Result of [`reqex1`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Reqex1Out {
+    pub a: u16,
+    pub z: u16,
+    pub mpac_st: u16,
+    pub mpac4_st: u16,
+    pub steps: u8,
+}
+
+/// `REQEX1` @b41(superbank):0o3506 (PINBALL_GAME__BUTTONS_AND_LIGHTS):
+/// `TS MPAC(0o0154) / CS BIT1(0o4753 pool) / MASK DSPTEM1(0o1044) / TS
+/// MPAC+4(0o0160)`. Raw-A `TS` clamp arms LIVE: an armed clamp clamps A,
+/// stores wr15(pre-clamp), and skips the CS INSIDE its own step (sw-15:
+/// armed clamp skips only the adjacent word; MASK still runs on the clamped
+/// A; steps 3 vs 4). Fall land Z = own+1 = 0o3512 (pinned, NEVER run).
+#[must_use]
+pub fn reqex1(a_seed: u16, bit1_pool: u16, dsptem1: u16) -> Reqex1Out {
+    let (a1, mpac_st, skip) = ts_cell(a_seed);
+    let a2 = if skip { a1 } else { cs_cell(bit1_pool) };
+    let a3 = mask15(a2, dsptem1);
+    let mpac4_st = ts15(a3);
+    let steps = if skip { 3 } else { 4 };
+    Reqex1Out { a: a3, z: 0o3512, mpac_st, mpac4_st, steps }
+}
+
+/// Result of [`throtup`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct ThrotupOut {
+    pub a: u16,
+    pub z: u16,
+    pub q: u16,
+    pub chan14: u16,
+    pub steps: u8,
+}
+
+/// `THROTUP` @b32:0o3725 (P70-P71): `CAF BIT13(0o4737 pool) / TS
+/// THRUST(0o0055) / CAF BIT4(0o4750 pool) / EXTEND / WOR CHAN14 / TC Q`.
+/// Cell 0o55 sits in ragc's 0o32..0o60 special window: the THRUST store is
+/// INVISIBLE (sw-40), never asserted. io_mem WOR uses the FULL 0x7FFF mask
+/// (sw-49): n = oc(A)|(io&0x7FFF), se into A, n&0x7FFF back to ch14.
+/// EXTEND is its own step (sw-47): 6 steps. TC Q raw-lands Z=0o2, parks
+/// Q := own+1 = 0o3733.
+#[must_use]
+pub fn throtup(bit13_pool: u16, bit4_pool: u16, io14: u16) -> ThrotupOut {
+    let a1 = ca_cell(bit13_pool);
+    let _thrust_st = ts15(a1); // invisible store, ragc special window
+    let a2 = ca_cell(bit4_pool);
+    let n = (overflow_correction(a2) & 0x7FFF) | (io14 & 0x7FFF);
+    ThrotupOut { a: sign_extend(n), z: 0o2, q: 0o3733, chan14: n & 0x7FFF, steps: 6 }
+}
+
+/// Result of [`iturnon2`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Iturnon2Out {
+    pub a: u16,
+    pub z: u16,
+    pub imodes30_st: u16,
+    pub radmodes_st: u16,
+    pub steps: u8,
+}
+
+/// `ITURNON2` @b6:0o2556 (T4RUPT_PROGRAM): `CS IMODES30(0o1277) / MASK
+/// BIT7(0o4745 pool) / ADS IMODES30(0o1277 — ragc `ads` reads AND stores
+/// the SINGLE masked cell, sw-52) / CAF RRINIT(b6 window cell 0o2564, LIVE
+/// ROM) / TS RADMODES(0o0110) / TCF NXTIFAIL`. TS on the CAF-fed se-shaped
+/// A cannot arm. TCF raw-lands Z = 0o2225 (pinned, NEVER run). 6 steps.
+#[must_use]
+pub fn iturnon2(imodes30: u16, bit7_pool: u16, rrinit_word: u16) -> Iturnon2Out {
+    let a1 = cs_cell(imodes30);
+    let a2 = mask15(a1, bit7_pool);
+    let (a3, imodes30_st) = ads_cell(a2, imodes30);
+    let a4 = ca_cell(rrinit_word);
+    let (a5, radmodes_st, _skip) = ts_cell(a4);
+    Iturnon2Out { a: a5, z: 0o2225, imodes30_st, radmodes_st, steps: 6 }
+}
+
+/// Result of [`endimu`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct EndimuOut {
+    pub a: u16,
+    pub z: u16,
+    pub steps: u8,
+}
+
+/// `ENDIMU` @b7:0o3622 (IMU_MODE_SWITCHING_ROUTINES): `EXTEND / READ
+/// DSALMOUT(ch 0o11, plain io_mem in ragc, sw-13) / MASK BIT1(0o4753 pool)
+/// / CCS A / TCF IMUBAD`. EXT READ: A := se(io_raw) raw-16 store. Pool
+/// BIT1 is fixed 0o000001, so the CCS -0/skip-2 band is structurally DEAD
+/// in the LIVE window (documented, unasserted). CCS zero arm skips the TCF
+/// INSIDE its own step landing Z = 0o3630 with A := 0 in 4 steps (same
+/// cell as the TCF target!); non-zero arm runs the TCF: Z = 0o3630,
+/// A := a-1, 5 steps. Pin 0o3630 head, NEVER run.
+#[must_use]
+pub fn endimu(io11: u16, bit1_pool: u16) -> EndimuOut {
+    let a1 = sign_extend(io11);
+    let a2 = mask15(a1, bit1_pool);
+    let (a3, skip) = ccs4(a2);
+    let (z, steps) = if skip == 0 { (0o3630u16, 5u8) } else { (0o3627, 4) };
+    EndimuOut { a: a3, z, steps }
+}
+
+/// Result of [`cntrloop`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct CntrloopOut {
+    pub a: u16,
+    pub z: u16,
+    pub q: u16,
+    pub skeep2_st: u16,
+    pub fold: u16,
+    pub cs_cell: usize,
+    pub steps: u8,
+}
+
+/// `CNTRLOOP` @b43(superbank):0o3514 (AGC_BLOCK_TWO_SELF-CHECK): `TS
+/// SKEEP2(0o1372) / AD SBIT4(0o4750 word) / INDEX A / CS 0000 / CCS
+/// SKEEP2 / TC CNTRLOOP`. ragc quirks mirrored: `AD` reads through
+/// `get_kaddr_ram` (11-bit mask, sw-52), `INDEX A` folds RAW A into
+/// `calculate_instr_data` (sw-42), the folded CS operand re-masks, and
+/// `CCS SKEEP2` OVERWRITES A from the CELL value (ragc cf.rs: positive arm
+/// A := C(k)-1, negative arm A := (C(k)^0xFFFF)-1, zero/-0 arms A := 0).
+/// Arms: C(k)==0 skips the TC -> fall Z = 0o3522 (5 steps); positive -> TC
+/// raw-lands Z = 0o3514, Q := 0o3522 (6 steps); -0 (reachable via seed
+/// 0o77777, wr15 -> 0o77777 -> rd16 = 0xFFFF) skips TWO -> Z = 0o3525
+/// (5 steps). TS clamp arm (seed 0x4000) skips the AD inside its own step:
+/// A := +1 folds into the CS word, 5 steps, positive CCS arm (stores -1).
+#[must_use]
+pub fn cntrloop(
+    a_seed: u16,
+    ad_view: u16,
+    cell: &dyn Fn(usize) -> u16,
+) -> CntrloopOut {
+    let (a1, skeep2_st, skip_ad) = ts_cell(a_seed);
+    let a2 = if skip_ad { a1 } else { s16a(a1, rd15(ad_view)) };
+    let folded = s15_idx(0o040000, a2);
+    let ccell = (folded & 0o7777) as usize;
+    let a3 = cs_cell(cell(ccell));
+    let testv = rd15(skeep2_st);
+    let (a4, skip) = match testv {
+        0 => (0, 1u8),
+        0xFFFF => (0, 3),
+        v if v <= 0o077777 => (v - 1, 0),
+        v => ((v ^ 0xFFFF) - 1, 2),
+    };
+    let base = if skip_ad { 4u8 } else { 5 };
+    let (z, steps) = match skip {
+        0 => (0o3514u16, base + 1), // TC runs: raw-land own, Q := own+1
+        1 => (0o3522, base),        // zero arm skips TC: pc+1 = own+2
+        3 => (0o3524, base),        // -0 skips two: pc+3 = own+4
+        _ => (0o3523, base),        // negative skips one more: pc+2 = own+3
+    };
+    let q = if skip == 0 { 0o3522 } else { 0 };
+    // NOTE: `fold`/`cs_cell` are diagnostic only — the folded CS result
+    // flows ONLY into A, which the CCS cell arms OVERWRITE from the cell
+    // value, and the check_editing trace on cells 0o20..0o23 goes through
+    // ragc's opaque editing peripherals (writes re-encode). Mutation
+    // coverage therefore targets the CCS arm table, not the fold.
+    CntrloopOut { a: a4, z, q, skeep2_st, fold: folded, cs_cell: ccell, steps }
+}

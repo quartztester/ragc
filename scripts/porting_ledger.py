@@ -1357,6 +1357,30 @@ PORTED = {
     "DSPSCAN": "T4RUPT_PROGRAM.agc",
     "P71NOW?": "P70-P71.agc",
     "V/SC1": "INTERPRETER.agc",
+    # sw-65 real-logic tier batch 34 (sweep65). Comanche055 full-section diff:
+    # GTSFIN, SETISSW, /BUF+ VERBATIM (shared); COMPTGO, MKVACFND DIFFERS;
+    # 1/NETMIN, DYNMDISP, R59RET Comanche-absent. Engine facts this batch:
+    # ragc read_io(1) is CHANNEL_L — ROR LCHAN ORs the LIVE L register, the
+    # harness write_io(1, v) lands in io_mem and is DEAD for the engine;
+    # QXCH/LXCH get_kaddr_ram strips bit 11 of the full 12-bit k field (QXCH
+    # RTRN word 0o023465 lands on era 0o1465, visible store); INDEX cell-arm
+    # offset is the RAW memory read (no se); MP root-final is observable via
+    # write_dp(REG_A): A := se(upper15), L := lower (POLLEY mp_pair template).
+    # Culled this sweep: GRP2OFF (symtab win 0o2141 head word contradicts the
+    # PAL EXTEND head — wrong-anchor risk, prefer-unported rule), NOVAC3
+    # (NOVAC-machinery name class), NOTPLAN/N99LOOP (INDEX-fold/ADS re-decode
+    # chains, sw-62 family), +DOWN/NUDIRECT (chained EXT legs / WOR bank
+    # state), ACCEPTWD (mid-body unconditional TC = dead tail, sw-45).
+    # Still deferred: SHORTT/SHORTV (chained shift tails), SETUP70
+    # (dead-tail into DEC70 data).
+    "GTSFIN": "PINBALL_NOUN_TABLES.agc",
+    "SETISSW": "T4RUPT_PROGRAM.agc",
+    "1/NETMIN": "AOSTASK_AND_AOSJOB.agc",
+    "COMPTGO": "P32-P35,_P72-P75.agc",
+    "/BUF+": "INTERPRETER.agc",
+    "MKVACFND": "AOTMARK.agc",
+    "DYNMDISP": "P40-P47.agc",
+    "R59RET": "P51-P53.agc",
 }
 
 # Port fn / differential-test names that don't follow the label verbatim
@@ -1370,6 +1394,8 @@ FN_OVERRIDES = {
     "P70NOW?": "p70now",
     "P71NOW?": "p71nowq",
     "V/SC1": "vsc1",
+    "1/NETMIN": "onenetmin",
+    "/BUF+": "bufplus",
     "10,11": "ten11",
     "LEGAL?": "legalq",
     "11DSPIN": "dspin11",
@@ -1518,6 +1544,15 @@ LABEL_TEST = {
     "DSPSCAN": "dspscan_diff",
     "P71NOW?": "p71nowq_diff",
     "V/SC1": "vsc1_diff",
+    # sw-65 real-logic batch 34 (sweep65): one #[test] per root.
+    "GTSFIN": "gtsfin_diff",
+    "SETISSW": "setissw_diff",
+    "1/NETMIN": "onenetmin_diff",
+    "COMPTGO": "comptgo_diff",
+    "/BUF+": "bufplus_diff",
+    "MKVACFND": "mkvacfnd_diff",
+    "DYNMDISP": "dynmdisp_diff",
+    "R59RET": "r59ret_diff",
     # sw-59 real-logic batch 28 (sweep59): one #[test] per root.
     "GCOMP1": "gcomp1_diff",
     "INDERASE": "inderase_diff",
@@ -2101,6 +2136,16 @@ SWEEP64_LABELS = {
     "P71NOW?",
     "V/SC1",
 }
+SWEEP65_LABELS = {
+    "GTSFIN",
+    "SETISSW",
+    "1/NETMIN",
+    "COMPTGO",
+    "/BUF+",
+    "MKVACFND",
+    "DYNMDISP",
+    "R59RET",
+}
 
 SWEEP60_LABELS = {
     "PRIOCH2",
@@ -2307,6 +2352,9 @@ SHARED_VERBATIM = {
     "DIRADRES", "PUSHUP", "DOSTORE", "STORE",
 }
 SHARED_ALIAS_ONLY = {"KEYCOM", "UPOK", "TMFAIL2", "CLEARMRK"}
+
+# sw-65 batch 34: full-section Comanche055 diff strip-identical.
+SHARED_VERBATIM.update({"GTSFIN", "SETISSW", "/BUF+"})
 # sw-61 batch 30: full-section Comanche055 diff strip-identical (LRVEL absent).
 SHARED_VERBATIM.update({
     "/NORM2", "BUFNORM", "CHECKMM", "EJ2", "GTSFOUT", "GOSLEEPS", "ITSLGCL1",
@@ -2659,6 +2707,8 @@ def main():
             diff = "sweep63_differential.rs"
         if label in SWEEP64_LABELS:
             diff = "sweep64_differential.rs"
+        if label in SWEEP65_LABELS:
+            diff = "sweep65_differential.rs"
         if label in SWEEP58_LABELS:
             diff = "sweep58_differential.rs"
         if label in SWEEP54_LABELS:

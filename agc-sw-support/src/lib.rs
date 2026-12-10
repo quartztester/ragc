@@ -13492,3 +13492,308 @@ pub fn strtgyro(gdeselct_word: u16, io14: u16, q_seed: u16) -> StrtgyroOut {
     StrtgyroOut { a: sign_extend(n), z: 0o3632, q: 0o3402, chan14: n & 0x7FFF, steps: 4 }
 }
 
+
+// ===========================================================================
+// sw-53 real-logic tier batch 22 (sweep53): eight self-contained LUMINARY131
+// roots across AOTMARK, P20-P25, P70-P71, IMU_MODE_SWITCHING_ROUTINES,
+// DOWN-TELEMETRY, SERVICER, DISPLAY_INTERFACE_ROUTINES. All landings are
+// pinned words, NEVER executed. CCS A band table via ccs4 (sw-19/sw-20).
+// ===========================================================================
+
+/// Result of [`reject`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct RejectOut {
+    pub a: u16,
+    pub z: u16,
+    pub markstat_st: u16,
+    pub steps: u8,
+}
+
+/// `REJECT` @b7:0o2471 (AOTMARK): `CS PRIO30(fixed ROM 0o4355 LIVE) / MASK
+/// MARKSTAT(0o1307) / AD BIT13(pool 0o4737 LIVE) / XCH MARKSTAT / MASK BIT13
+/// / CCS A / TCF REJECT2(0o2504) / CS XYMARK(k-field 0o1551 LIVE)`. The CCS
+/// A operand is MASK-fed (se-shape), so the -0 and negative bands are
+/// structurally dead unless the LIVE BIT13 pool word is 0xFFFF (probe:
+/// fixed nonzero bit). skip-1 leg lands 0o2501 (RENEWMK head, pinned).
+/// A>0 (decrement, no skip) runs the TCF -> 0o2504; A=0 skips it and runs
+/// `CS XYMARK`, falling to the RENEWMK head 0o2501 (pinned). Both live legs
+/// 7 steps.
+#[must_use]
+pub fn reject(prio30_word: u16, markstat: u16, bit13_word: u16, xymark_word: u16) -> RejectOut {
+    let a1 = cs_cell(prio30_word);
+    let a2 = mask15(a1, markstat);
+    let a3 = ad_cell(a2, bit13_word);
+    let (a4, markstat_st) = xch_cell(a3, markstat);
+    let a5 = mask15(a4, bit13_word);
+    let (a6, skip) = ccs4(a5);
+    match skip {
+        0 => RejectOut { a: a6, z: 0o2504, markstat_st, steps: 7 },
+        1 => {
+            let a7 = cs_cell(xymark_word);
+            RejectOut { a: a7, z: 0o2501, markstat_st, steps: 7 }
+        }
+        _ => {
+            // -0 band (needs LIVE BIT13 = 0xFFFF): CCS lands 0o2502, whose
+            // real word is RENEWMK's TS — A = 0 (ccs4 -0), store invisible to
+            // us, Z = 0o2503. Dead arm unless the probe shows BIT13 = 0xFFFF.
+            RejectOut { a: 0, z: 0o2503, markstat_st, steps: 7 }
+        }
+    }
+}
+
+/// Result of [`r21lem5`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct R21lem5Out {
+    pub a: u16,
+    pub z: u16,
+    /// Q park value on the TC leg (`write(REG_LR, own+1)`); 0 on other legs.
+    pub l_park: u16,
+    pub tang_st: u16,
+    pub tang1_st: u16,
+    pub tang_exec: bool,
+    pub steps: u8,
+}
+
+/// `R21LEM5` @b24:0o2706 (P20-P25): `CAF BIT12(0o4740 LIVE) / MASK
+/// RADMODES(0o0110) / CCS A / TC R21LEM10(0o2726) / CAF BIT15(0o4735 LIVE) /
+/// TS TANG(0o1106) / CS HALF(0o4736 LIVE) / TS TANG+1(0o1107)`. TC parks
+/// Q := own+1 = 0o2712. CAF-fed TS clamp unarmable (sw-17). -0 band needs
+/// LIVE BIT12 = 0xFFFF (probe: fixed small bit). Fall land 0o2716
+/// (R21LEM6 head, pinned).
+#[must_use]
+pub fn r21lem5(bit12_word: u16, radmodes: u16, bit15_word: u16, half_word: u16) -> R21lem5Out {
+    let a1 = ca_cell(bit12_word);
+    let a2 = mask15(a1, radmodes);
+    let (a3, skip) = ccs4(a2);
+    match skip {
+        0 => R21lem5Out {
+            a: a3, z: 0o2726, l_park: 0o2712,
+            tang_st: 0, tang1_st: 0, tang_exec: false, steps: 4,
+        },
+        1 => {
+            let a4 = ca_cell(bit15_word);
+            let (_, tang_st, _) = ts_cell(a4);
+            let a6 = cs_cell(half_word);
+            let (_, tang1_st, _) = ts_cell(a6);
+            R21lem5Out {
+                a: a6, z: 0o2716, l_park: 0,
+                tang_st, tang1_st, tang_exec: true, steps: 7,
+            }
+        }
+        _ => {
+            // -0 band: PC := 0o2714, the CAF + TS TANG are skipped, only the
+            // CS HALF / TS TANG+1 pair runs (5 steps).
+            let a6 = cs_cell(half_word);
+            let (_, tang1_st, _) = ts_cell(a6);
+            R21lem5Out {
+                a: a6, z: 0o2716, l_park: 0,
+                tang_st: 0, tang1_st, tang_exec: false, steps: 5,
+            }
+        }
+    }
+}
+
+/// Result of [`legalq`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct LegalqOut {
+    pub a: u16,
+    pub z: u16,
+    pub q: u16,
+    pub steps: u8,
+}
+
+/// `LEGAL?` @b21:0o2105 (P70-P71): `CS MMNUMBER(0o0774) / AD MODREG(0o1010)
+/// / EXTEND / BZF ABORTALM(0o2121) / CS FLAGWRD9(0o0105) / MASK LETABBIT
+/// (0o4743 LIVE) / CCS A / TCF ABORTALM / CA FLAGWRD7(0o0103) / MASK
+/// AVEGFBIT(0o4747 LIVE) / CCS A / TC Q`. TC Q parks Q := own+1 = 0o2121 and
+/// lands Z on the RAW Q seed (probe-verified read-before-park). Skip
+/// landings that reach 0o2121 (ABORTALM head) stop there, NEVER executed.
+/// -0 bands need the LIVE LETABBIT/AVEGFBIT pool words = 0xFFFF (probe).
+#[must_use]
+pub fn legalq(mmnumber: u16, modreg: u16, flagwrd9: u16, letabit_word: u16, flagwrd7: u16, avegf_word: u16, q_seed: u16) -> LegalqOut {
+    let a1 = cs_cell(mmnumber);
+    let a2 = ad_cell(a1, modreg);
+    if bzf_raw(a2) {
+        return LegalqOut { a: a2, z: 0o2121, q: q_seed, steps: 4 };
+    }
+    let a3 = cs_cell(flagwrd9);
+    let a4 = mask15(a3, letabit_word);
+    let (a5, skip1) = ccs4(a4);
+    if skip1 == 0 {
+        return LegalqOut { a: a5, z: 0o2121, q: q_seed, steps: 8 };
+    }
+    if skip1 >= 3 {
+        // -0 band: PC := 0o2117 (CCS A), runs with A = 0 -> skips TC Q ->
+        // Z = 0o2121 pinned head, 8 steps (dead unless LIVE LETABBIT = 0xFFFF).
+        return LegalqOut { a: 0, z: 0o2121, q: q_seed, steps: 8 };
+    }
+    let a6 = ca_cell(flagwrd7);
+    let a7 = mask15(a6, avegf_word);
+    let (a8, skip2) = ccs4(a7);
+    if skip2 == 0 {
+        // ragc `tc`: lands PC on raw k = 0o2, parks own+1 = 0o2121 into Q
+        // via write(REG_LR).
+        return LegalqOut { a: a8, z: 0o2, q: 0o2121, steps: 11 };
+    }
+    LegalqOut { a: a8, z: 0o2121, q: q_seed, steps: 10 }
+}
+
+/// Result of [`cagetstj`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct CagetstjOut {
+    pub a: u16,
+    pub z: u16,
+    pub q: u16,
+    pub imucadr_st: u16,
+    pub steps: u8,
+}
+
+/// `CAGETSTJ` @b7:0o3644 (IMU_MODE_SWITCHING_ROUTINES): `CS IMODES30(0o1277)
+/// / MASK BIT6(0o4746 LIVE) / CCS A / TC Q / CS ZERO(0o4755 LIVE) / TS
+/// IMUCADR(0o1301) / TCF MODEEXIT(0o2746)`. CS-fed TS clamp unarmable (sw-30).
+/// TC Q lands raw k = 0o2, parks own+1 = 0o3650 into Q. -0 band -> PC
+/// := 0o3652 (TCF), TS skipped, 4 steps (dead unless LIVE BIT6 = 0xFFFF).
+#[must_use]
+pub fn cagetstj(imodes30: u16, bit6_word: u16, zero_word: u16, q_seed: u16) -> CagetstjOut {
+    let a1 = cs_cell(imodes30);
+    let a2 = mask15(a1, bit6_word);
+    let (a3, skip) = ccs4(a2);
+    match skip {
+        // ragc `tc` lands PC on the RAW 12-bit data bits (k = 0o2) and
+        // parks the in-flight PC cell (own+1 = 0o3650) into Q via
+        // write(REG_LR) (engine REG_LR = cell 2).
+        0 => CagetstjOut { a: a3, z: 0o2, q: q_seed, imucadr_st: 0, steps: 4 },
+        1 => {
+            let a4 = cs_cell(zero_word);
+            let (a5, imucadr_st, _) = ts_cell(a4);
+            CagetstjOut { a: a5, z: 0o2746, q: q_seed, imucadr_st, steps: 6 }
+        }
+        _ => CagetstjOut { a: a3, z: 0o2746, q: q_seed, imucadr_st: 0, steps: 4 },
+    }
+}
+
+/// Result of [`dnphase1`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Dnphase1Out {
+    pub a: u16,
+    pub z: u16,
+    pub sublst_st: u16,
+    pub dnecadr_st: u16,
+    pub dntmgoto_st: u16,
+    pub steps: u8,
+}
+
+/// `DNPHASE1` @b5:0o3522 (DOWN-TELEMETRY): `CA NEGONE(fixed 0o7752 LIVE) /
+/// TS SUBLIST(0o0337) / TS DNECADR(0o0336) / CA LDNPHAS2(cell 0o3652) / TS
+/// DNTMGOTO(0o0335) / TCF NEWLIST(0o3543)`. Both CA-fed TS clamps unarmable.
+/// TCF raw-lands 0o3543, Q untouched. 6 steps, single path.
+#[must_use]
+pub fn dnphase1(negone_word: u16, ldnphas2_word: u16) -> Dnphase1Out {
+    let a1 = ca_cell(negone_word);
+    let (_, sublst_st, _) = ts_cell(a1);
+    let (_, dnecadr_st, _) = ts_cell(a1);
+    let a3 = ca_cell(ldnphas2_word);
+    let (_, dntmgoto_st, _) = ts_cell(a3);
+    Dnphase1Out { a: a3, z: 0o3543, sublst_st, dnecadr_st, dntmgoto_st, steps: 6 }
+}
+
+/// Result of [`dndump`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct DndumpOut {
+    pub a: u16,
+    pub z: u16,
+    pub dumploc_st: u16,
+    pub steps: u8,
+}
+
+/// `DNDUMP` @b5:0o3734 (DOWN-TELEMETRY): `CA TWO(0o4752 LIVE) / ADS
+/// DUMPLOC(0o0336) / MASK LOW8(0o4355+2 window LIVE) / CCS A / TCF
+/// DNDUMP2(0o3750) / CA DUMPLOC / MASK BIT13(0o4737 LIVE) / EXTEND / BZF
+/// DNDUMPI+2(0o3723) / TCF DNPHASE1(0o3522)`. ragc `ads` reads AND stores
+/// the SINGLE 11-bit-masked cell (sw-52). The `CA DUMPLOC` at w5 reads the
+/// POST-ADS stored word. -0 band (LIVE LOW8 = 0xFFFF, probe) runs EXTEND +
+/// taken BZF with A = 0, 6 steps.
+#[must_use]
+pub fn dndump(two_word: u16, dumploc: u16, low8_word: u16, bit13_word: u16) -> DndumpOut {
+    let a1 = ca_cell(two_word);
+    let (a2, dumploc_st) = ads_cell(a1, dumploc);
+    let a3 = mask15(a2, low8_word);
+    let (a4, skip) = ccs4(a3);
+    match skip {
+        0 => DndumpOut { a: a4, z: 0o3750, dumploc_st, steps: 5 },
+        1 => {
+            let a5 = ca_cell(wr15(a2));
+            let a6 = mask15(a5, bit13_word);
+            if bzf_raw(a6) {
+                DndumpOut { a: a6, z: 0o3723, dumploc_st, steps: 8 }
+            } else {
+                DndumpOut { a: a6, z: 0o3522, dumploc_st, steps: 9 }
+            }
+        }
+        _ => DndumpOut { a: 0, z: 0o3723, dumploc_st, steps: 6 },
+    }
+}
+
+/// Result of [`updatchk`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct UpdatchkOut {
+    pub a: u16,
+    pub z: u16,
+    pub steps: u8,
+}
+
+/// `UPDATCHK` @b33:0o3115 (SERVICER): `CAF NOLRRBIT(0o4742 LIVE) / MASK
+/// FLGWRD11(0o0107) / CCS A / TCF CONTSERV(0o2545) / CAF RNGEDBIT(0o4750
+/// LIVE) / MASK FLGWRD11 / EXTEND / BZF VMEASCHK(0o3250)`; fall to the
+/// POSUPDAT head 0o3125 (pinned, NEVER executed). -0 band (LIVE NOLRRBIT =
+/// 0xFFFF, probe) skips CAF+MASK, runs EXTEND + taken BZF with A = 0.
+#[must_use]
+pub fn updatchk(nolrr_word: u16, flgwrds11: u16, rnged_word: u16) -> UpdatchkOut {
+    let a1 = ca_cell(nolrr_word);
+    let a2 = mask15(a1, flgwrds11);
+    let (a3, skip) = ccs4(a2);
+    match skip {
+        0 => UpdatchkOut { a: a3, z: 0o2545, steps: 4 },
+        1 => {
+            let a4 = ca_cell(rnged_word);
+            let a5 = mask15(a4, flgwrds11);
+            if bzf_raw(a5) {
+                UpdatchkOut { a: a5, z: 0o3250, steps: 7 }
+            } else {
+                UpdatchkOut { a: a5, z: 0o3125, steps: 7 }
+            }
+        }
+        _ => UpdatchkOut { a: 0, z: 0o3250, steps: 5 },
+    }
+}
+
+/// Result of [`gogomark`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct GogomarkOut {
+    pub a: u16,
+    pub z: u16,
+    pub marknv_st: u16,
+    pub steps: u8,
+}
+
+/// `GOGOMARK` @b10:0o2406 (DISPLAY_INTERFACE_ROUTINES): `CS MARKFLAG(0o1070)
+/// / MASK BIT5(0o4747 LIVE) / CCS A / TCF MARKCOP(0o2414) / CS MARKNV
+/// (0o0370) / TS MARKNV(0o0370)`. Both legs land 0o2414 (MARKCOP head,
+/// pinned, NEVER executed). CS-fed TS clamp unarmable (sw-30). -0 band
+/// (LIVE BIT5 = 0xFFFF, probe) lands straight INTO MARKCOP — outside the
+/// root, dead if the pool word is a fixed bit.
+#[must_use]
+pub fn gogomark(markflag: u16, bit5_word: u16, marknv: u16) -> GogomarkOut {
+    let a1 = cs_cell(markflag);
+    let a2 = mask15(a1, bit5_word);
+    let (a3, skip) = ccs4(a2);
+    match skip {
+        0 => GogomarkOut { a: a3, z: 0o2414, marknv_st: 0, steps: 4 },
+        1 => {
+            let a4 = cs_cell(marknv);
+            let (a5, marknv_st, _) = ts_cell(a4);
+            GogomarkOut { a: a5, z: 0o2414, marknv_st, steps: 5 }
+        }
+        _ => GogomarkOut { a: a3, z: 0o2414, marknv_st: 0, steps: 4 },
+    }
+}

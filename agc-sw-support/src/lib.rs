@@ -19850,3 +19850,183 @@ pub fn aug8192(a0: u16, l0: u16, q0: u16) -> (u16, u16, u16, u16, u32) {
     let _ = q0;
     (a0, l0, 0o3551, 0o3632, 1)
 }
+
+// --- sw-79 real-logic tier batch 48 (sweep79) ------------------------------
+
+// --- sw-79 real-logic tier batch 48 (sweep79) ------------------------------
+
+/// Output of [`negusum`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct NegusumOut {
+    pub a: u16, pub l: u16, pub q: u16, pub z: u16, pub steps: u32,
+}
+
+/// The NEGUSUM 9-word block (0o3565..0o3575) evaluated as a leg: returns
+/// (final A, dispatch count). Shared by [`negusum`] and [`additin`].
+/// VERIFIED placement: the `TCF +2` at 0o3567 lands ON 0o3571 — the second
+/// CCS block is the low-order sign test entered by the high word's zero
+/// arm; the high -0 arm (skip 3) dispatches that CCS directly. Ragc TCF
+/// unconditional + CCS cell skip table (pos 0, zero 1, neg 2, -0 3). Every
+/// leg terminates on the `TS L` (register cell 1 store) with Z = 0o3576;
+/// the A entering TS is {CA BIT1 1, CS BIT1 ~1, CCS-zero 0} — all outside
+/// the TS clamp bands (CA/CS/CCS arms leave bit15==bit14 or 0), so no leg
+/// skips.
+fn negusum_leg(k2th: u16, k2th1: u16, bit1: u16) -> (u16, u32) {
+    let (_a, sk) = ccs4(rd15(k2th));
+    match sk {
+        0 => (ca_cell(bit1), 5),                       // pos: TCF NEGDRIVE
+        2 => (!rd15(bit1), 4),                         // neg: TCF POSDRIVE
+        _ => {                                         // zero/-0: low test
+            let (_a2, skl) = ccs4(rd15(k2th1));
+            let base = if sk == 1 { 2 } else { 1 };
+            match skl {
+                0 => (ca_cell(bit1), base + 4),
+                2 => (!rd15(bit1), base + 3),
+                1 => (0, base + 3),
+                _ => (0, base + 2),
+            }
+        }
+    }
+}
+
+/// NEGUSUM (TRIM_GIMBAL_CONTROL_SYSTEM.agc b0o21 @0o3565, Comanche-absent):
+/// the 9-word live prefix `CCS K2THETA(1736) / TCF NEGDRIVE(3572) /
+/// TCF +2(3571) / TCF POSDRIVE(3574) / CCS K2THETA+1(1737) /
+/// CA BIT1(4753=0o000001) / TCF +2 / CS BIT1 / TS L`, legs per
+/// [`negusum_leg`]. A/L/Q entry seeds die at the first CCS/CA/CS rewrite;
+/// Q passes through (TCF parks nothing). Era cells 0o1736/0o1737.
+#[must_use]
+pub fn negusum(a0: u16, l0: u16, q0: u16, k2th: u16, k2th1: u16,
+               bit1: u16) -> NegusumOut {
+    let _ = (a0, l0);
+    let (a, steps) = negusum_leg(k2th, k2th1, bit1);
+    NegusumOut { l: wr15(a), a, q: q0, z: 0o3576, steps }
+}
+
+/// Output of [`additin`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct AdditinOut {
+    pub a: u16, pub l: u16, pub q: u16, pub z: u16, pub steps: u32,
+    pub k2c: u16, pub k2c1: u16,
+    pub k2th_m: u16, pub k2th1_m: u16,
+}
+
+/// ADDITIN (TRIM_GIMBAL_CONTROL_SYSTEM.agc b0o21 @0o3562, Comanche-absent):
+/// `EXTEND / DCA K2CNTRAL(1742 pair 1741/1742) / DAS K2THETA(1737 pair
+/// 1736/1737)` falling into the NEGUSUM block. Former ledger cull
+/// "ADDITIN->NEGUSUM live-chain DEFER-with-chain" LIFTED: the chain
+/// terminates on NEGUSUM's `TS L` — every leg breaks at Z = 0o3576 before
+/// the next-section `INDEX QRCNTR` (0o3576) dispatches, restricted arm
+/// documented per sw-58. ragc `dca`: A := se(C k-1) RAW into A, L := raw15
+/// C(k) (oc(se) is identity on the 15-bit cell). ragc `das` (sw-56/77):
+/// 16-bit se-image s16_add on both halves with the +1/-2 carry, L := 0,
+/// A := overflow token {1, 0xFFFE, 0}, pair cells REPLACED by wr15 of the
+/// sums (no increment). CCS K2THETA then tests the NEW high cell.
+#[must_use]
+pub fn additin(a0: u16, l0: u16, q0: u16, k2c: u16, k2c1: u16,
+               k2th: u16, k2th1: u16, bit1: u16) -> AdditinOut {
+    let _ = (a0, l0); // DCA overwrites both registers
+    // DAS: 16-bit end-around pair add A:L + C(1736):C(1737).
+    let a = rd15(k2c);            // DCA A (raw write of the se view)
+    let l = rd15(k2c1);           // DAS reads L via read_s16 = se(cell)
+    let mut ru = s16a(a, rd15(k2th));
+    let mut rl = s16a(l, rd15(k2th1));
+    // Carry fires ONLY on the true-overflow mirrors (bit15 != bit14): the
+    // se-image band 0xC000 takes NO arm (engine a6 trace).
+    rl = match rl & 0o140000 {
+        0o040000 => { ru = s16a(ru, 1); wr15(rl) }
+        0o100000 => { ru = s16a(ru, 0o177776); wr15(rl) }
+        _ => rl,
+    };
+    let a = match ru & 0o140000 {
+        0o040000 => 0o000001,
+        0o100000 => 0o177776,
+        _ => 0,
+    };
+    let _ = a; // the token A dies at the NEGUSUM CCS A write on every leg
+    // CCS tests the stored high cell; legs carry +3 (EXTEND/DCA/DAS).
+    let hi_m = wr15(ru);
+    let lo_m = wr15(rl);
+    let (a, steps) = negusum_leg(hi_m, lo_m, bit1);
+    AdditinOut { l: wr15(a), a, q: q0, z: 0o3576, steps: steps + 3,
+        k2c, k2c1, k2th_m: hi_m, k2th1_m: lo_m }
+}
+
+/// Output of [`rstofgts`].
+#[must_use]
+pub fn rstofgts(a0: u16, l0: u16, q0: u16) -> (u16, u16, u16, u16, u32) {
+    let _ = q0;
+    (a0, l0, 0o3524, 0o3440, 1)
+}
+
+/// Output of [`longgyro`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct LonggyroOut {
+    pub a: u16, pub l: u16, pub q: u16, pub z: u16, pub steps: u32,
+    pub gyrocmd: u16, pub lo_m: u16, pub hi_m: u16,
+}
+
+/// LONGGYRO (IMU_MODE_SWITCHING_ROUTINES.agc b0o7 @0o3534, Comanche-shared):
+/// `INDEX ITEMP1(61) / DXCH 1401(EB window pair) / CAF BIT14(4736=0o20000)
+/// / AD ITEMP2(62) / TS GYROCMD(47) / EXTEND / MP BIT10(4742) /
+/// AD NEG3(7750) / TC WAITLIST` (@0o3541..0o3544). Re-admitted from the sw-40 "multi
+/// INDEX-fold #19/#20" cull (conditional, sw-58): the single fold lands on
+/// the DXCH word only (one-shot latch), k = s15_add(0o53401, C61) & 0o1777
+/// stays in the EB window for C61 in the asserted band. CAF BIT14 loads
+/// 0x8000; AD on an se-image ITEMP2 can ONLY leave A in the 0x8000/0x4000
+/// bands: ITEMP2 raw15 in 0o20000..0o37777 lands the sum in the 0x4000
+/// band and ARMS the TS GYROCMD clamp (sw-58 restricted arm): it eats the
+/// EXTEND slot (sw-75/78), the MP word 0o74742 re-decodes PLAIN cls7 =
+/// MASK BIT10 (8 steps, L = DXCH load); every other ITEMP2 takes the
+/// latched MP leg (9 steps, L = MP lower). The GYROCMD 0o47 store lands on
+/// ragc SG_GYROCTR (special window, invisible, dead sink). TC parks
+/// Q = 0o3545 and lands WAITLIST 0o5203 (never executed); the 2CADR tail
+/// behind the TC is dead (sw-45 shape).
+#[allow(clippy::too_many_arguments)]
+#[must_use]
+pub fn longgyro(a0: u16, l0: u16, q0: u16, idx: u16, lo: u16, hi: u16,
+                bit14: u16, itemp2: u16, bit10: u16, neg3: u16)
+    -> LonggyroOut {
+    let _ = (q0, idx, lo); // A-side DXCH load dies at CAF BIT10 steps later
+    let l = rd15(hi) & 0o77777;
+    let hi_m = wr15(sign_extend(l0)); // DXCH reads L via read_s16 = se
+    let lo_m = wr15(a0);
+    let a = ca_cell(bit14);                    // CAF BIT14 -> 0x2000 (raw
+                                               // 0o20000, bit14 CLEAR)
+    let a = s16a(a, rd15(itemp2));             // AD ITEMP2
+    let (a_in, gyrocmd, skip) = ts_cell(a);    // TS GYROCMD
+    let (a, l, steps) = if skip {
+        // Clamp ate the EXTEND: the MP word re-decodes PLAIN cls7 = MASK.
+        (mask15e(a_in, bit10), l, 8)
+    } else {
+        let (ah, al) = mp_pair(a_in, bit10);   // latched MP BIT10
+        (ah, al, 9)
+    };
+    let a = s16a(a, rd15(neg3));               // AD NEG3
+    LonggyroOut { a, l, q: 0o3545, z: 0o5203, steps, gyrocmd, lo_m, hi_m }
+}
+
+/// Output of [`aug3`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Aug3Out {
+    pub a: u16, pub l: u16, pub q: u16, pub z: u16, pub steps: u32,
+}
+
+/// AUG3 (IMU_MODE_SWITCHING_ROUTINES.agc b0o7 @0o3539, Comanche-shared —
+/// inside the LONGGYRO..8192AUG section diff, word-identical):
+/// `EXTEND / MP BIT10(4742) /
+/// AD NEG3(7750) / TC WAITLIST` (@0o3541..0o3544). Re-admitted from the "EXT MP
+/// double-precision chains" cull (conditional, sw-58): entered at AUG3 the
+/// EXTEND latch is LIVE (no preceding clamp can eat it), so the class
+/// stays MP on every A seed — the re-decode risk that culled it only
+/// exists through the LONGGYRO TS entry (port there). MP BIT10 scales the
+/// live A seed; AD NEG3 (end-around) subtracts 3 wait-time units; TC parks
+/// Q = 0o3545, lands WAITLIST 0o5203 (never executed). L is the MP lower;
+/// the L/Q seeds die at MP/TC. 4 dispatches.
+#[must_use]
+pub fn aug3(a0: u16, l0: u16, q0: u16, bit10: u16, neg3: u16) -> Aug3Out {
+    let _ = (l0, q0);
+    let (a, l) = mp_pair(a0, bit10);           // EXTEND MP BIT10
+    let a = s16a(a, rd15(neg3));               // AD NEG3
+    Aug3Out { a, l, q: 0o3545, z: 0o5203, steps: 4 }
+}

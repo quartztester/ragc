@@ -537,7 +537,9 @@ PORTED = {
     # NEGFNCT2, RESETRPT). Culled from the size-4..8 SELFCHECK-OK pool
     # (ledger notes, not ported): live-chain fall-ins (COUNT'EM and
     # +AZ/-AZ/-EL end on CCS A and fall through to the next label;
-    # BOTHSGN->FIXCLPAS, ADDITIN->NEGUSUM, NEGEDOT tail, ZEROPLUS->
+    # BOTHSGN->FIXCLPAS, ADDITIN->NEGUSUM (ADDITIN later ported sw-79
+    # with its own harness entry: the fall-in chain is fully ROM-asserted),
+    # NEGEDOT tail, ZEROPLUS->
     # GOODNEG chain, SIGNMPAC fall-in — DEFER with their chains),
     # INTERPRETER/INTPRET+NOVAC legs (the whole bank-0/1/3 INTERPRETER
     # pool: ABS, DDV, DMP, DSU, REGUP, VLOAD, LXA, LXC, XSU, RIGHT-,
@@ -1565,6 +1567,25 @@ PORTED = {
     "AX*SR*T": "POWERED_FLIGHT_SUBROUTINES.agc",  # b0o23 @0o3677; Comanche VERBATIM -> shared
     "UPRPT1": "KEYRUPT,_UPRUPT.agc",  # b0o4 @0o3310; Comanche VERBATIM -> shared
     "DUMMYJOB": "EXECUTIVE.agc",  # b0o1 @0o3207; Comanche VERBATIM -> shared
+    # sw-79 batch 48 (sweep79). Named pool; NEGATE/GYROEXIT culled as
+    # already shipped (sweep38/sweep52); RSTOFGTS 1-word TC GTSQRT trampoline
+    # ported on its Z/Q/step-count sinks (not a no-op: TC parks Q=own+1 and
+    # stops BEFORE executing the landing word). Engine facts: pool BIT14
+    # 0o20000 is bit13 (bit14 CLEAR) so CAF BIT14 loads POSITIVE 0x2000 --
+    # LONGGYRO's TS clamp arms only when ITEMP2 raw15 lands the AD sum in the
+    # 0x4000 mirror (0o20000..0o37777): clamp eats the EXTEND and the MP word
+    # re-decodes PLAIN cls7 = MASK (8 steps); every other ITEMP2 takes the
+    # latched MP leg (9 steps, L = write_dp lower = (res & 0o37777) |
+    # (upper & 0o40000)). DAS reads L via se(cell), not the raw DCA store,
+    # and its carry arms fire ONLY on true-overflow mirrors (bit15 != bit14):
+    # the se-image 0xC000 band takes NO arm (a6 trace). NEGUSUM's second CCS
+    # block is LOW-order (cell 0o1737), entered by the high-order ZERO arm
+    # via TCF 0o3571. Cull carry-forward: DERCLOOP/USECOS/COARS1/IMUMON.
+    "NEGUSUM": "TRIM_GIMBAL_CONTROL_SYSTEM.agc",  # b0o21 @0o3565; Comanche-absent
+    "ADDITIN": "TRIM_GIMBAL_CONTROL_SYSTEM.agc",  # b0o21 @0o3562; Comanche-absent
+    "RSTOFGTS": "TRIM_GIMBAL_CONTROL_SYSTEM.agc",  # b0o21 @0o3523; Comanche-absent
+    "LONGGYRO": "IMU_MODE_SWITCHING_ROUTINES.agc",  # b0o7 @0o3534; Comanche VERBATIM -> shared
+    "AUG3": "IMU_MODE_SWITCHING_ROUTINES.agc",  # b0o7 @0o3541; Comanche VERBATIM -> shared
     # differs (CS ENGONBIT/MASK USEQRJTS tail) -> NOT shared.
     # CULL sw-70: ROT-TOUV (b0o17 @0o3200): TS 7 (DP register-class operand,
     # sw-59 class) on the hot leg + TS-clamp arms re-fold INDEX words into
@@ -1805,6 +1826,11 @@ LABEL_TEST = {
     "AX*SR*T": "axsrst_diff",
     "UPRPT1": "uprpt1_diff",
     "DUMMYJOB": "dummyjob_diff",
+    "NEGUSUM": "negusum_diff",
+    "ADDITIN": "additin_diff",
+    "RSTOFGTS": "rstofgts_diff",
+    "LONGGYRO": "longgyro_diff",
+    "AUG3": "aug3_diff",
     "NEGLMLV": "neglmlv_diff",
     "SURFAGAN": "surfagan_diff",
     "GOMANUR": "gomanur_diff",
@@ -2449,6 +2475,9 @@ SWEEP77_LABELS = {"STARTSB1", "DGCHECK", "CHKLASTY", "GLOCKCHK"}
 # Cull carry-forward checked: none of these appear in prior cull blocks.
 SWEEP78_LABELS = {"GETROOT", "GMERGE", "8192AUG", "AX*SR*T", "UPRPT1",
                   "DUMMYJOB"}
+# sw-79 batch 48 (sweep79): named pool, per-root tests in one file.
+# Cull carry-forward checked: none of these appear in prior cull blocks.
+SWEEP79_LABELS = {"NEGUSUM", "ADDITIN", "RSTOFGTS", "LONGGYRO", "AUG3"}
 SWEEP66_LABELS = {
     "ITSEVEN",
     "ITSWTLST",
@@ -2685,6 +2714,8 @@ SHARED_VERBATIM.update({"GTSFIN", "SETISSW", "/BUF+"})
 # sw-77 batch 46: GLOCKCHK verbatim vs Comanche055 T4RUPT_PROGRAM.agc
 # (comment/whitespace-stripped 14-word section identical).
 SHARED_VERBATIM.update({"GLOCKCHK"})
+# sw-79 batch 48: LONGGYRO..8192AUG section identical L131 vs Comanche055.
+SHARED_VERBATIM.update({"LONGGYRO", "AUG3"})
 # sw-61 batch 30: full-section Comanche055 diff strip-identical (LRVEL absent).
 SHARED_VERBATIM.update({
     "/NORM2", "BUFNORM", "CHECKMM", "EJ2", "GTSFOUT", "GOSLEEPS", "ITSLGCL1",
@@ -3066,6 +3097,8 @@ def main():
             diff = "sw77_differential.rs"
         if label in SWEEP78_LABELS:
             diff = "sw78_differential.rs"
+        if label in SWEEP79_LABELS:
+            diff = "sw79_differential.rs"
         if label in SWEEP75_LABELS:
             diff = "sw75_differential.rs"
         if label in SWEEP66_LABELS:

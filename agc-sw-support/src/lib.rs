@@ -15679,3 +15679,345 @@ pub fn dvoovsub(a_seed: u16, q_seed: u16, div1: u16, div2: u16, sz_seed: u16, on
         }
     }
 }
+
+// --- sw-61 real-logic batch 30 (sweep61_differential.rs) --------------------
+
+/// ragc `utils::s15_add`: 15-bit ones-complement add used by the INDEX
+/// instruction-data fold (`res += 1` when bit 15 set, then drop to 15 bits).
+#[must_use]
+pub fn fold_idx(ir: u16, idx: u16) -> u16 {
+    let mut res = ir as u32 + idx as u32;
+    if res & 0o100000 == 0o100000 {
+        res += 1;
+    }
+    (res & 0o77777) as u16
+}
+
+/// Output of [`norm2`] / [`bufnorm`] (identical bodies).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Norm2Out {
+    /// C(DVNORMCT 0o137) after AUG.
+    pub dvn: u16,
+    /// C(BUF 0o130) after the DAS pair store.
+    pub buf0: u16,
+    /// C(BUF+1 0o131) after the DAS pair store.
+    pub buf1: u16,
+    /// A: DAS overflow token (never a plain sum).
+    pub a: u16,
+    /// L: DAS zeroes it.
+    pub l: u16,
+    pub z: u16,
+    pub steps: u8,
+}
+
+fn norm2_core(dvn: u16, buf0: u16, buf1: u16) -> Norm2Core {
+    // AUG DVNORMCT: read_s15 raw-masked, +/-1, write_s15 raw (no oc port —
+    // observed -0-shaped word 0o77776 decrements in place). 0o37777 would
+    // fire the timer rupture (ragc aug timer_incr_rupt): never seeded.
+    assert!(dvn & 0x7FFF != 0o37777, "AUG timer-rupture seed banned");
+    let v = dvn & 0x7FFF;
+    let dvn_new = if v & 0o40000 != 0 { v - 1 } else { v + 1 };
+    // DCA BUF: k = get_kaddr - 1 = 0o130: A := read_s16(k) raw-16 (se),
+    // L := read_s16(k+1) through the oc store port.
+    let a1 = rd15(buf0);
+    let l1 = wr15(rd15(buf1));
+    // DAS BUF: pair (0o130, 0o131) += (A, L); A becomes the overflow token.
+    let (a, l, wu, wl) = das_pair(a1, l1, buf0, buf1);
+    Norm2Core {
+        dvn: dvn_new,
+        buf0: wu,
+        buf1: wl,
+        a,
+        l: wr15(l),
+    }
+}
+
+struct Norm2Core {
+    dvn: u16,
+    buf0: u16,
+    buf1: u16,
+    a: u16,
+    l: u16,
+}
+
+/// `/NORM2` @b0:0o2725 (INTERPRETER.agc): `EXTEND / AUG DVNORMCT / EXTEND /
+/// DCA BUF / DAS BUF` — normalize: bump the divisor-shift counter and double
+/// the BUF pair in place. Words 0o6 0o24137 0o6 0o30131 0o20131, landing
+/// word 0o30130 (`/NORM` head CA BUF) pinned NEVER run. 5 steps (each
+/// EXTEND is its own step). COMANCHE-ABSENT.
+#[must_use]
+pub fn norm2(dvn: u16, buf0: u16, buf1: u16) -> Norm2Out {
+    let c = norm2_core(dvn, buf0, buf1);
+    Norm2Out {
+        dvn: c.dvn,
+        buf0: c.buf0,
+        buf1: c.buf1,
+        a: c.a,
+        l: c.l,
+        z: 0o2732,
+        steps: 5,
+    }
+}
+
+/// `BUFNORM` @b0:0o2500 (INTERPRETER.agc): word-identical to [`norm2`]
+/// (same five ROM words), landing word 0o2505 (`DVNORM` head CA BUF) pinned.
+/// COMANCHE-ABSENT.
+#[must_use]
+pub fn bufnorm(dvn: u16, buf0: u16, buf1: u16) -> Norm2Out {
+    let c = norm2_core(dvn, buf0, buf1);
+    Norm2Out {
+        dvn: c.dvn,
+        buf0: c.buf0,
+        buf1: c.buf1,
+        a: c.a,
+        l: c.l,
+        z: 0o2505,
+        steps: 5,
+    }
+}
+
+/// Output of [`checkmm`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct CheckmmOut {
+    pub a: u16,
+    pub z: u16,
+    pub steps: u8,
+    /// True when the EXTEND BZF branch was taken.
+    pub taken: bool,
+}
+
+/// `CHECKMM` @b2(fixed):0o5321 (PHASE_TABLE_MAINTENANCE.agc): `INDEX Q /
+/// CS 0 / AD MODREG / EXTEND / BZF Q+2 / TCF Q+1`. Words 0o50002 0o40000
+/// 0o61010 0o6 0o16744 0o16742. The INDEX fold lands the CS on cell C(Q)
+/// (k=0 register arm survives the fold as CS A itself), CS is the ragc
+/// no-accumulate form A := !rd15(C(k)), AD is raw end-around, and BZF tests
+/// RAW A in {0, 0xFFFF} landing on the 12-bit data field 0o6744 (taken,
+/// 5 steps) vs the TCF 13-bit data land 0o6742 (fall, 6 steps). Fold class
+/// stability requires C(Q) < 0o4000 (larger folds re-decode the CS opcode
+/// nibble — #19 class, restricted arm documented). COMANCHE-ABSENT.
+#[must_use]
+pub fn checkmm(q_raw: u16, a_seed: u16, cs_cell_val: u16, modreg: u16) -> CheckmmOut {
+    let k = q_raw & 0o7777;
+    assert!(k < 0o4000, "CHECKMM CS-fold class stability (>=0o4000 re-decodes)");
+    let a1 = match k {
+        0 => !a_seed,  // folded k lands on REG_A: CS A complement of raw A
+        2 => !q_raw,   // folded k lands on REG_Q
+        _ => cs_cell(cs_cell_val),
+    };
+    let a = s16a(a1, rd15(modreg));
+    let taken = a == 0 || a == 0xFFFF;
+    CheckmmOut {
+        a,
+        z: if taken { 0o6744 } else { 0o6742 },
+        steps: if taken { 5 } else { 6 },
+        taken,
+    }
+}
+
+/// Output of [`ej2`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Ej2Out {
+    pub a: u16,
+    /// Final Q: the root-final TC parks own+1 over everything QXCH swapped.
+    pub q: u16,
+    /// L cell after the run (only the armed LXCH leg moves it).
+    pub l: u16,
+    /// C(BUF+1 0o131): the TS store.
+    pub st131: u16,
+    /// C(BUF 0o130): QXCH/LXCH destination and the INDEX fold source.
+    pub st130: u16,
+    pub z: u16,
+    pub steps: u8,
+}
+
+/// `EJ2` @b1:0o3202 (EXECUTIVE.agc): `TS BUF+1 / EXTEND / QXCH BUF /
+/// INDEX BUF / TC 2`. Words 0o54131 0o6 0o22130 0o50130 0o2. Unarmed: the
+/// EXTEND-latched 0o22130 runs as QXCH (swaps C(BUF) with Q), INDEX folds
+/// the just-swapped C(BUF) into `TC 2` -> Z = 2 + C(BUF)', 5 steps. Armed
+/// TS clamp EATS THE EXTEND WORD: 0o22130 then decodes as plain LXCH
+/// (swaps C(BUF) with the L cell — ragc `lxch`/`qxch` latch split), 4 steps.
+/// The final TC parks Q := 0o3207 (own+1) and raw-lands Z on the folded
+/// cell; the landing cell is REG_Q so the parked PC word is the next fetch
+/// (never run here). COMANCHE-ABSENT.
+#[must_use]
+pub fn ej2(a_seed: u16, q_seed: u16, l_raw: u16, buf0: u16) -> Ej2Out {
+    let (a, st131, armed) = ts_cell(a_seed);
+    let l_view = rd15(l_raw);
+    if armed {
+        // QXCH word decoded WITHOUT the extend latch = LXCH (L swap).
+        let st130 = wr15(l_view);
+        let l = wr15(rd15(buf0));
+        Ej2Out {
+            a,
+            q: 0o3207,
+            l,
+            st131,
+            st130,
+            z: fold_idx(0o2, st130) & 0o7777,
+            steps: 4,
+        }
+    } else {
+        // EXTEND-latched QXCH: C(BUF) <- oc(Q) and Q <- C(BUF); L untouched.
+        let st130 = wr15(q_seed);
+        Ej2Out {
+            a,
+            q: 0o3207,
+            l: l_raw & 0x7FFF,
+            st131,
+            st130,
+            z: fold_idx(0o2, st130) & 0o7777,
+            steps: 5,
+        }
+    }
+}
+
+/// Output of [`gtsfout`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct GtsfoutOut {
+    pub a: u16,
+    pub l: u16,
+    pub st123: u16,
+    pub st124: u16,
+    pub z: u16,
+    pub steps: u8,
+    /// Folded DCA low-cell address (windowed, pinned/NEVER-seeded ROM read).
+    pub cell: usize,
+}
+
+/// `GTSFOUT` @b42(superbank row 32):0o2141 (PINBALL_NOUN_TABLES.agc):
+/// `DXCH SFTEMP1 / EXTEND / INDEX A / DCA SFOUTAB`. Words 0o52124 0o6
+/// 0o50000 0o32557. DXCH pair (0o123, 0o124): L <-> C(0o124), A <-> C(0o123)
+/// (A raw-exempt, L through the oc port). The just-swapped A becomes the
+/// INDEX offset: DCA lands on windowed ROM cells (0o2556+A, 0o2557+A) —
+/// harness feeds the LIVE rope words. Fold class stability: A < 0o5221
+/// (larger crosses the DCA opcode nibble, #19 class). Section fall lands on
+/// SFCOM (0o2145, DXCH SFTEMP1) pinned NEVER run. 4 steps. COMANCHE-ABSENT.
+#[must_use]
+pub fn gtsfout(a_seed: u16, l_raw: u16, sf0: u16, sf1: u16, w_lo: u16, w_hi: u16) -> GtsfoutOut {
+    let a1 = rd15(sf0); // A := read_s16(0o123), raw-16 store into A
+    let k = fold_idx(0o32557, a1) & 0o7777;
+    assert!(k >= 0o2557 && k - 0o2557 == (a1 & 0o7777) && a1 < 0o5221,
+        "GTSFOUT fold class stability / windowed-pair range");
+    GtsfoutOut {
+        a: rd15(w_lo),
+        l: wr15(rd15(w_hi)),
+        st123: wr15(a_seed),
+        st124: wr15(l_view_of(l_raw)),
+        z: 0o2145,
+        steps: 4,
+        cell: (k - 1) as usize,
+    }
+}
+
+#[inline]
+fn l_view_of(l_raw: u16) -> u16 {
+    rd15(l_raw)
+}
+
+/// Output of [`gosleeps`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct GosleepsOut {
+    pub a: u16,
+    /// TC parks the Z cell (own+1) into Q.
+    pub q: u16,
+    pub z: u16,
+    pub steps: u8,
+}
+
+/// `GOSLEEPS` @b10:0o2755 (DISPLAY_INTERFACE_ROUTINES.agc): `INDEX
+/// COPINDEX / CA PRIOOCT / MASK WAITMASK / TC UPENT2`. Words 0o50164
+/// 0o33532 0o72761 0o3545. The fold moves the CA into the ROM priority
+/// vector PRIOOCT+COPINDEX (live window read, seed DEAD); MASK is the
+/// engine mask15e form against the ROM word 0o3004; final TC raw-lands
+/// 0o3545 and parks Q := 0o2761. Fold stability: COPINDEX < 0o4246.
+/// COMANCHE-ABSENT.
+#[must_use]
+pub fn gosleeps(copindex: u16, priooct_word: u16, waitmask: u16) -> GosleepsOut {
+    assert!(copindex < 0o4246, "GOSLEEPS fold class stability");
+    let a1 = rd15(priooct_word);
+    let a = mask15e(a1, waitmask);
+    GosleepsOut {
+        a,
+        q: 0o2761,
+        z: 0o3545,
+        steps: 4,
+    }
+}
+
+/// Output of [`lrvel`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct LrvelOut {
+    pub a: u16,
+    /// C(TIMEHOLD 0o1104): the TS store doubles as the TCF-fold offset.
+    pub st: u16,
+    pub z: u16,
+    pub steps: u8,
+}
+
+/// `LRVEL` @b25:0o3116 (P20-P25.agc): `TS TIMEHOLD / CAF FIVE / INDEX
+/// TIMEHOLD / TCF LRVELZ`. Words 0o55104 0o34756 0o51104 0o13104. TS cell
+/// is 0o1104 (bit-11-set TS word — the k=0o104 read is a decoy); the store
+/// feeds the INDEX fold straight into the TCF data field, so Z = 0o3104 +
+/// C(0o1104). Positive TS clamp skips CAF FIVE (A stays the +1 clamp,
+/// 3 steps); unarmed runs CAF FIVE (A = pool word, 4 steps). NEGATIVE TS
+/// clamp banned by assert: its 0o4xxx-class store re-decodes the TCF word
+/// as MASK 0o7xxx (#19 family — restricted arm documented per the sw-58
+/// rule). COMANCHE-ABSENT.
+#[must_use]
+pub fn lrvel(a_seed: u16, five_pool: u16) -> LrvelOut {
+    assert!(a_seed & 0xC000 != 0x8000, "LRVEL negative TS clamp = TCF MASK re-decode (cull arm)");
+    let (a, st, armed) = ts_cell(a_seed);
+    let a = if armed { a } else { rd15(five_pool) };
+    LrvelOut {
+        a,
+        st,
+        z: fold_idx(0o13104, st) & 0o7777,
+        steps: if armed { 3 } else { 4 },
+    }
+}
+
+/// Output of [`itslgcl1`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Itslgcl1Out {
+    pub l: u16,
+    /// C(GOLOC+1 0o706) after the double swap.
+    pub st706: u16,
+    /// BB cell 0o6 / EB 0o3 / FB 0o4 re-encoded by the middle LXCH store.
+    pub bb: u16,
+    pub eb: u16,
+    pub fb: u16,
+    pub z: u16,
+    pub steps: u8,
+}
+
+/// `ITSLGCL1` @b2(fixed):0o5445 (RESTARTS_ROUTINE.agc): `LXCH GOLOC+1 /
+/// LXCH BB / LXCH GOLOC+1 / EXTEND`. Words 0o22706 0o22006 0o22706 0o6.
+/// The middle LXCH stores the GOLOC bank word into the BB port: it drives
+/// ebank := v&7 and fbank := (v>>10)&0o37, cells 3/4/6 re-encode (BB =
+/// (v&0x7C00)|(ebank&7)) and the FBANK window MOVES — the landing word
+/// 0o5451 (word 0o50000, next section INDEX A) is pinned pre-run and NEVER
+/// executed (post-run reads of windowed cells are invalid). Root A/Q are
+/// untouched (LXCH is an L-side shuffle). COMANCHE-ABSENT.
+#[must_use]
+pub fn itslgcl1(l_raw: u16, c706: u16, bb_live: u16) -> Itslgcl1Out {
+    // LXCH 1: L <-> C(0o706). L cell store = wr15(read_s16 cell) below.
+    let l1 = rd15(c706);
+    let st706_1 = wr15(rd15(l_raw));
+    // LXCH BB (cell 6): value reaching the BB port = oc(read_s16(REG_L)).
+    let v = wr15(l1);
+    let ebank = v & 7;
+    let fbank = (v >> 10) & 0o37;
+    let l2 = rd15(bb_live);
+    // LXCH 3: L <-> C(0o706) again.
+    let st706 = wr15(l2);
+    let l = wr15(rd15(st706_1));
+    Itslgcl1Out {
+        l,
+        st706,
+        bb: (v & 0x7C00) | ebank,
+        eb: (ebank & 7) << 8,
+        fb: fbank << 10,
+        z: 0o5451,
+        steps: 4,
+    }
+}

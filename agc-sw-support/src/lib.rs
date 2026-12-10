@@ -137,7 +137,10 @@ fn ts_eb(a: u16) -> u16 {
     ts15(a) & 0o3400
 }
 
-/// CS k, memory operand (ragc `cs`): A := ~se(word), 16-bit.
+/// CS k, memory operand (ragc `cs`, se-image port): A := ~se(word).
+/// sw-67 finding: the CS operand read is CONTEXT-DEPENDENT in ragc — this
+/// se form matches LINUSCHR's era-cell CS; the SETCOARS window-cell pin
+/// (0o37400 -> A = 0o140377) matches the raw form `cs_raw` (!word).
 #[inline]
 fn cs_cell(word: u16) -> u16 {
     !rd15(word)
@@ -17387,4 +17390,262 @@ fn jam_body(pinsupbt: u16, decw: u16, vd1w: u16, _q: u16, park: u16) -> JamOut {
     assert!(ts_ovf(a3).is_none(), "JAM CS-fed A has bit15==bit14: TS clamp unarmable");
     let st776 = wr15(a3);
     JamOut { a: a3, q: park, z: 0o4635, st1012, st776, steps: 8 }
+}
+
+
+/// Output of [`drfdb`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct DrfdbOut {
+    pub a: u16,
+    /// A seen by TS #5..#9 (pre-clamp sum, or clamped value after TS #5).
+    pub a_mid: u16,
+    pub q: u16,
+    pub z: u16,
+    /// C(0o1600) group after the four DBVAL stores (all equal).
+    pub st_fire: u16,
+    /// C(0o1602)/C(0o1622)/C(0o1623) COASTDB stores (None cell = skipped).
+    pub st_coast: u16,
+    pub st_coast1: u16,
+    pub st_dist: u16,
+    pub clamp: bool,
+    pub steps: u8,
+}
+
+/// `DRFDB` @b20:0o3656 (AOSTASK_AND_AOSJOB.agc): `CA DBVAL1 / TS x4 (word-k
+/// cells 0o1600,1601,1620,1621 — symtab 0o3200 is a DEAD label view, word
+/// truth) / AD FLAT / TS x4 (0o1602,1603,1622,1623) / CAF ZERO / TS x4
+/// (0o1604,1605,1624,1625)`. Straight-line 15 words. The AD-fed TS #5
+/// clamps when the end-around sum lands in raw band 01/10: store stays
+/// wr15(pre-clamp RAW A), A := +1/-2, and TS #6 (cell 0o1603, stays seed)
+/// is skipped FREE (sw-66 skip-not-a-step): 14 executed, fall-through
+/// continues, Z = 0o3675. CA-fed band-11 se
+/// image never clamps at TS #1 (sw-17). Fall land 0o3675 (word 0o000004
+/// pinned, never run). COMANCHE-ABSENT.
+#[must_use]
+pub fn drfdb(dbval1: u16, flatw: u16, q: u16) -> DrfdbOut {
+    let a1 = ca_cell(dbval1);
+    assert!(ts_ovf(a1).is_none(), "DRFDB CA-fed A is a band-11/00 se image: TS #1 clamp unarmable");
+    let fire = wr15(a1);
+    let a2 = s16a(a1, rd15(flatw));
+    match ts_ovf(a2) {
+        Some(clamped) => DrfdbOut {
+            a: 0, // CAF ZERO runs after the clamp: final A is 0 either way
+            a_mid: clamped,
+            q,
+            z: 0o3675,
+            st_fire: fire,
+            st_coast: wr15(a2),
+            st_coast1: 0, // cell 0o1603 skipped: seed DEAD, not modelled
+            st_dist: wr15(0),
+            clamp: true,
+            steps: 14,
+        },
+        None => DrfdbOut {
+            a: 0,
+            a_mid: a2,
+            q,
+            z: 0o3675,
+            st_fire: fire,
+            st_coast: wr15(a2),
+            st_coast1: wr15(a2),
+            st_dist: wr15(0),
+            clamp: false,
+            steps: 15,
+        },
+    }
+}
+
+/// Output of [`packoptn`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct PackoptnOut {
+    pub a: u16,
+    pub q: u16,
+    pub z: u16,
+    pub st1143: u16,
+    pub st1144: u16,
+    pub st1145: u16,
+    pub steps: u8,
+}
+
+/// `PACKOPTN` @b15:0o3374 (P51-P53.agc): `CAF ZERO / TS OPTION1+1 / TS
+/// OPTION1+2 / CAF REFSMBIT / MASK FLAGWRD3 / CCS A / CAF BIT7 / ADS
+/// OPTION1+2 / CAF ATTFLBIT / MASK FLAGWRD6 / CCS A / CAF BIT4 / ADS
+/// OPTION1+2 / CAF BIT4 / TS OPTION1`. The ADS words are the ADRES class-2
+/// 0o27xxx family: k 0o7145 through the 11-bit RAM mask -> cell 0o1145.
+/// The early TS OPTION1+2 makes the OPTION1+2 seed DEAD. Pool words are
+/// small-bit se images (REFSMBIT 0o10000): MASK output < 0o4000, CCS
+/// negative/-0 arms unarmable (sw-63). A CCS zero arm skips its CAF FREE
+/// (no step, ADS then adds 0): steps = 15 - skips. Fall land 0o3413 (word
+/// 0o033634 pinned). COMANCHE-ABSENT.
+#[must_use]
+pub fn packoptn(f3: u16, f6: u16, refsmw: u16, bit7w: u16, attflw: u16, bit4w: u16, q: u16) -> PackoptnOut {
+    let mut st1145 = 0u16; // TS OPTION1+2 after CAF ZERO: seed DEAD
+    let a1 = ca_cell(refsmw);
+    let a2 = mask15e(a1, f3);
+    assert!(a2 & 0x8000 == 0, "PACKOPTN MASK se-image: no negative arm");
+    let mut steps = 15u8;
+    if a2 == 0 {
+        steps -= 1;
+        st1145 = wr15(s16a(0, rd15(st1145)));
+    } else {
+        st1145 = wr15(s16a(ca_cell(bit7w), rd15(st1145)));
+    }
+    let a5 = ca_cell(attflw);
+    let a6 = mask15e(a5, f6);
+    assert!(a6 & 0x8000 == 0, "PACKOPTN MASK2 se-image: no negative arm");
+    if a6 == 0 {
+        steps -= 1;
+        st1145 = wr15(s16a(0, rd15(st1145)));
+    } else {
+        st1145 = wr15(s16a(ca_cell(bit4w), rd15(st1145)));
+    }
+    let a9 = ca_cell(bit4w);
+    PackoptnOut { a: a9, q, z: 0o3413, st1143: wr15(a9), st1144: 0, st1145, steps }
+}
+
+/// Output of [`sparcsin`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct SparcsinOut {
+    pub a: u16,
+    pub l: u16,
+    pub q: u16,
+    pub z: u16,
+    pub st_tem1: u16,
+    pub steps: u8,
+}
+
+/// `SPARCSIN` @b30:0o3664 (FINDCDUW_-_GUIDAP_INTERFACE.agc): head `TS SR /
+/// TCF +4` — ragc TCF is UNCONDITIONAL, so the `INDEX A / CS LIMITS / TS SR`
+/// clamp words are DEAD and the live body is the Horner poly `EXT MP A / TS
+/// TEM1 / (EXT MP DPL9 / AD DPL7) / (EXT MP TEM1 / AD DPL5) / (EXT MP TEM1
+/// / AD DPL3) / (EXT MP TEM1 / AD DPL1) / EXT MP SR / TC Q`. MP leaves (A :=
+/// se(upper), L := lower) (write_dp/POLLEY template). MP A reads REG_A
+/// through oc&0x7FFF. DPL cells 0o3717..0o3713 are bank-0o30 window ROM
+/// (live rope reads). SR = era cell 0o21: the final `MP SR` reads the TS SR
+/// store through the raw&0x7FFF memory port. TC Q raw-lands Z = 2, parks
+/// Q := own+1 = 0o3713 (seeded Q DEAD). 20 steps (clamp trio dead under
+/// the unconditional TCF). COMANCHE-ABSENT.
+#[must_use]
+pub fn sparcsin(a_seed: u16, dpl9: u16, dpl7: u16, dpl5: u16, dpl3: u16, dpl1: u16, q: u16) -> SparcsinOut {
+    let _ = q; // seeded Q dies in the TC park
+    assert!(a_seed & 0xC000 != 0x4000 && a_seed & 0xC000 != 0x8000,
+        "SPARCSIN armed-TS leg (eats the TCF, revives the INDEX clamp trio) out of scope");
+    // cell 0o21 is an edit-register-class cell: TS store re-encodes as
+    // (oc(A) & 0x7FFF) >> 1 (engine readback, both probe vectors exact).
+    let sr = (overflow_correction(a_seed) & 0x7FFF) >> 1;
+    let (mut a, mut l) = mp_pair(a_seed, overflow_correction(a_seed) & 0x7FFF);
+    let st_tem1 = wr15(a);
+    let t = st_tem1 & 0x7FFF;
+    (a, l) = mp_pair(a, dpl9);
+    a = ad_cell(a, dpl7);
+    (a, l) = mp_pair(a, t);
+    a = ad_cell(a, dpl5);
+    (a, l) = mp_pair(a, t);
+    a = ad_cell(a, dpl3);
+    (a, l) = mp_pair(a, t);
+    a = ad_cell(a, dpl1);
+    (a, l) = mp_pair(a, sr);
+    SparcsinOut { a, l, q: 0o3713, z: 2, st_tem1, steps: 20 }
+}
+
+/// Output of [`needle11`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Needle11Out {
+    pub a: u16,
+    pub q: u16,
+    pub z: u16,
+    pub st1760: u16,
+    pub st_rcs: u16,
+    pub clamp: bool,
+    pub steps: u8,
+}
+
+/// `NEEDLE11` @b20:0o2350 (DAPIDLER_PROGRAM.agc): `CS ZERO / TS x6 (word-k
+/// cells 0o1760..1765 — symtab 0o3360 DEAD label view) / TS x3 onto CDU
+/// command cells 0o50..52 (ragc 0o32..0o60 special window: stores
+/// INVISIBLE, never asserted) / CS SIX / MASK RCSFLAGS / AD BIT2 / TS
+/// RCSFLAGS / TCF RETNMORE`. CS SIX reads fixed cell 0o6245 (value 0o6)
+/// through the full 12-bit get_kaddr. The TS clamp is STRUCTURALLY
+/// unreachable: cs_cell(SIX) pins A to 0xFFF9, mask15e only ever emits a
+/// sign-extended image of a subset of its bits {0,3..14} (bit14 set ->
+/// band 11, clear -> <= 0o37771 band 00), and the +BIT2 (0o2) leg can never
+/// carry into band 01/10. So the root is a single 15-step leg: TCF raw-
+/// lands Z = 0o2456 (RETNMORE cell), Q untouched. COMANCHE: differs only
+/// in the final leg (Comanche ends `TC Q`; Luminary `TCF RETNMORE`).
+#[must_use]
+pub fn needle11(zeroword: u16, sixw: u16, rcs: u16, bit2w: u16, q: u16) -> Needle11Out {
+    let a1 = cs_cell(zeroword);
+    let st1760 = wr15(a1);
+    let a2 = cs_cell(sixw);
+    let a3 = mask15e(a2, rcs);
+    let a4 = s16a(a3, rd15(bit2w));
+    assert!(ts_ovf(a4).is_none(), "NEEDLE11 band 00/11 invariant: TS clamp unreachable");
+    Needle11Out { a: a4, q, z: 0o2456, st1760, st_rcs: wr15(a4), clamp: false, steps: 15 }
+}
+
+/// Output of [`setcoars`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct SetcoarsOut {
+    pub a: u16,
+    pub q: u16,
+    pub z: u16,
+    pub ch12: u16,
+    pub ch14: u16,
+    pub st1035: u16,
+    pub st1300: u16,
+    pub st1277: u16,
+    pub steps: u8,
+}
+
+/// `SETCOARS` @b7:0o3135 (IMU_MODE_SWITCHING_ROUTINES.agc): `CAF BIT4 /
+/// EXTEND / RAND CHAN12 / CCS A / TC Q / CS BIT6 / EXT WAND CHAN12 / CS
+/// BIT10 / EXT WAND CHAN14 / CS ZERO / TS GYROCMD (era 0o47, INVISIBLE
+/// window, not asserted) / CAF BIT4 / EXT WOR CHAN12 / CS DSPTAB+11D /
+/// MASK OCT40010 (k 0o7200 full-12-bit raw index, live rope) / ADS
+/// DSPTAB+11D / CS
+/// IMODES33 / MASK BIT6 / ADS IMODES33 / CS IMODES30 / MASK BIT4 / ADS
+/// IMODES30`. ext-RAND = mask15e with NO writeback; A = BIT4 pool word
+/// (0o10) so arms are positive (TC Q exit: 5 steps, Z=2, Q parks 0o3142)
+/// or zero (skip TC Q free, 24 steps). ext-WAND writes the AND (oc(A) &
+/// (ch & 0x7FFF)) back through io_mem AND into A; the CS BIT10 between the
+/// two WANDs overwrites A, so ch14's AND comes off cs(BIT10), not off the
+/// ch12 WAND. ext-WOR writes (oc(A)|ch12_now) back; ch12/ch14 args are the
+/// harness read_io READBACKS (chan14 masks seed bits: 0o77400 -> 0o77600
+/// view? engine pin: 0o76400 after the AND). ADS = single-cell read+store
+/// (sw-52; -0 cell operand edge excluded, sw-54). MASK legs are class-7
+/// mask15 (A full pattern & se(cell)). ch12/ch14 = channel seeds == read-
+/// backs in these vectors; CS = raw-15 invert (cs_raw, sw-67 pin). ADS = single-cell
+/// read+store (sw-52). Fall land 0o3166 (0o044747 pinned). Negative/-0
+/// RAND arms unarmable (small pool word). COMANCHE VERBATIM
+/// (IMU_MODE_SWITCHING_ROUTINES.agc, 25 lines).
+#[must_use]
+pub fn setcoars(bit4w: u16, ch12: u16, ch14: u16, d1035: u16, im33: u16, im30: u16, octwin: u16, bit6w: u16, bit10w: u16, q: u16) -> SetcoarsOut {
+    let a1 = ca_cell(bit4w);
+    let a2 = mask15e(a1, ch12);
+    assert!(a2 & 0x8000 == 0 && a2 <= bit4w, "SETCOARS ext-RAND of small BIT4 pool word: pos/zero arms only");
+    if a2 != 0 {
+        return SetcoarsOut { a: a2 - 1, q: 0o3142, z: 2, ch12, ch14, st1035: d1035, st1300: im33, st1277: im30, steps: 5 };
+    }
+    // ext WAND legs are accumulator-only (PAL WAND != WRT): ragc writes NO
+    // channel back (engine: ch14 keeps its seed). Their A is overwritten by
+    // the CAF BIT4 before the ext WOR, so they model to nothing visible.
+    // ext WAND ch12: A := se(oc(A) & (ch12 & 0x7FFF)); ragc ALSO writes the
+    // AND back through io_mem (sw-67 engine: vec4 ch14 0o77400 -> 0o76400).
+    let n12 = (overflow_correction(cs_raw(bit6w)) & 0x7FFF) & (ch12 & 0x7FFF);
+    // CS BIT10 overwrites A; ext WAND ch14 reads THAT, not the WAND1 output.
+    let n14 = (overflow_correction(cs_raw(bit10w)) & 0x7FFF) & (ch14 & 0x7FFF);
+    let _ = cs_raw(0); // CS ZERO feeds the invisible GYROCMD TS
+    let nw = (overflow_correction(ca_cell(bit4w)) | n12) & 0x7FFF;
+    let a7 = cs_raw(d1035);
+    let a8 = mask15(a7, octwin);
+    let (a9, st1035) = ads_cell(a8, d1035);
+    let _ = a9;
+    let b1 = cs_raw(im33);
+    let b2 = mask15(b1, bit6w);
+    let (b3, st1300) = ads_cell(b2, im33);
+    let _ = b3;
+    let c1 = cs_raw(im30);
+    let c2 = mask15(c1, bit4w);
+    let (cf, st1277) = ads_cell(c2, im30);
+    SetcoarsOut { a: cf, q, z: 0o3166, ch12: nw, ch14: n14, st1035, st1300, st1277, steps: 24 }
 }

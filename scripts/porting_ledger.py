@@ -1241,6 +1241,35 @@ PORTED = {
     "SOMEERRR": "IMU_PERFORMANCE_TESTS_4.agc",
     "NVSUBCOM": "PINBALL_GAME__BUTTONS_AND_LIGHTS.agc",
     "DVOVSUB": "AOSTASK_AND_AOSJOB.agc",
+    # sw-61 real-logic batch 30 (sweep61). Comanche055 full-section diff:
+    # /NORM2 + BUFNORM (INTERPRETER) + CHECKMM (PHASE_TABLE) + EJ2
+    # (EXECUTIVE, whitespace-only drift) + GTSFOUT (PINBALL) + GOSLEEPS
+    # (DISPLAY_INTERFACE) + ITSLGCL1 (RESTARTS, trailing COUNT pseudo-op
+    # only) strip-identical (shared); LRVEL Comanche-absent. Engine facts
+    # this batch: INDEX folds idx into the whole instruction word via 15-bit
+    # s15_add and CF-class TC/TCF land on inst & 0o7777 (12-bit data), so
+    # LRVEL Z = 0o3104 + C(0o1104) and the TS store doubles as the fold;
+    # armed TS (neg or pos clamp) EATS the following EXTEND word, so EJ2's
+    # 0o22130 re-decodes as plain LXCH (L<->BUF) instead of QXCH (4 steps vs
+    # 5); a negative TS clamp storing 0o4xxx re-decodes a following TCF as
+    # MASK 0o7xxx (LRVEL negative arm banned by assert, #19 family); folded
+    # CS landing on REG_A/REG_Q executes the register arm (~raw) inside
+    # CHECKMM; DXCH's swapped A becomes GTSFOUT's INDEX offset onto live
+    # windowed ROM pair cells; LXCH into BB (cell 6) drives ebank/fbank and
+    # MOVES the FBANK window mid-run (ITSLGCL1 landing pinned PRE-run).
+    # Deferred this sweep (open in pool): SHORTT/SHORTV (INTERPRETER shift
+    # heads fall through into the shared TSSL/TSSR/VSSL/VSHRRND shift tails
+    # — chained sections, not self-contained roots), SETUP70 (TS Q/EXTEND
+    # DCA/AD Q/DTCB then falls into DEC70 data — dead-tail, no root TC),
+    # ENDJASK (DAP interrupt-swap block, lands TCF NOQRSM — batch-31 pool).
+    "/NORM2": "INTERPRETER.agc",
+    "BUFNORM": "INTERPRETER.agc",
+    "CHECKMM": "PHASE_TABLE_MAINTENANCE.agc",
+    "EJ2": "EXECUTIVE.agc",
+    "GTSFOUT": "PINBALL_NOUN_TABLES.agc",
+    "GOSLEEPS": "DISPLAY_INTERFACE_ROUTINES.agc",
+    "LRVEL": "P20-P25.agc",
+    "ITSLGCL1": "RESTARTS_ROUTINE.agc",
 }
 
 # Port fn / differential-test names that don't follow the label verbatim
@@ -1371,6 +1400,15 @@ LABEL_TEST = {
     "SOMEERRR": "someerrr_diff",
     "NVSUBCOM": "nvsubcom_diff",
     "DVOVSUB": "dvoovsub_diff",
+    # sw-61 real-logic batch 30 (sweep61): one #[test] per root.
+    "/NORM2": "norm2_diff",
+    "BUFNORM": "bufnorm_diff",
+    "CHECKMM": "checkmm_diff",
+    "EJ2": "ej2_diff",
+    "GTSFOUT": "gtsfout_diff",
+    "GOSLEEPS": "gosleeps_diff",
+    "LRVEL": "lrvel_diff",
+    "ITSLGCL1": "itslgcl1_diff",
     # sw-59 real-logic batch 28 (sweep59): one #[test] per root.
     "GCOMP1": "gcomp1_diff",
     "INDERASE": "inderase_diff",
@@ -1910,6 +1948,17 @@ SWEEP59_LABELS = {
     "R10,R11",
     "P70NOW?",
 }
+SWEEP61_LABELS = {
+    "/NORM2",
+    "BUFNORM",
+    "CHECKMM",
+    "EJ2",
+    "GTSFOUT",
+    "GOSLEEPS",
+    "LRVEL",
+    "ITSLGCL1",
+}
+
 SWEEP60_LABELS = {
     "PRIOCH2",
     "END29DOD",
@@ -2115,6 +2164,10 @@ SHARED_VERBATIM = {
     "DIRADRES", "PUSHUP", "DOSTORE", "STORE",
 }
 SHARED_ALIAS_ONLY = {"KEYCOM", "UPOK", "TMFAIL2", "CLEARMRK"}
+# sw-61 batch 30: full-section Comanche055 diff strip-identical (LRVEL absent).
+SHARED_VERBATIM.update({
+    "/NORM2", "BUFNORM", "CHECKMM", "EJ2", "GTSFOUT", "GOSLEEPS", "ITSLGCL1",
+})
 # EXTENDED_VERBS batch: CKMODCAD verbatim; OP/INERT restructured vs Comanche
 # (INCR Q / AD OPIMDIFF shape); TESTXACT CAF OCT25 vs OCT24; RDRUSECK and
 # CHECKRR are Luminary-only (no Comanche section).
@@ -2450,6 +2503,8 @@ def main():
             diff = "sweep59_differential.rs"
         if label in SWEEP60_LABELS:
             diff = "sweep60_differential.rs"
+        if label in SWEEP61_LABELS:
+            diff = "sweep61_differential.rs"
         if label in SWEEP58_LABELS:
             diff = "sweep58_differential.rs"
         if label in SWEEP54_LABELS:

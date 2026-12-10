@@ -1373,6 +1373,27 @@ PORTED = {
     # state), ACCEPTWD (mid-body unconditional TC = dead tail, sw-45).
     # Still deferred: SHORTT/SHORTV (chained shift tails), SETUP70
     # (dead-tail into DEC70 data).
+    # sw-66 real-logic tier batch 35 (sweep66). Widened all-module scan
+    # (2146 unported labels, 495 size-4-14 SELFCHECK-OK): the originally
+    # scanned modules' remainders confirmed dead-tail/re-decode; widened
+    # picks from RESTARTS/T4RUPT/P20-P25/PINBALL. Comanche055 full-section
+    # diff: ITSEVEN, ITSWTLST, JAMPROC, JAMTERM VERBATIM (shared); OPONLY
+    # ALIAS-ONLY (IMUSEFLG/STATE vs IMUSEBIT/FLAGWRD0, shared); NORRGMON,
+    # LUNSFCHK Comanche-absent. Engine facts this batch: PAL `CHAN12` is io
+    # channel OCTAL 0o12 (write_io(12) is the WRONG cell; harness must seed
+    # write_io(0o12)); ext-RAND = mask15e form with NO io writeback while
+    # ext-WOR writes se(oc(A)|io) back through io_mem (visible); PAL NOOP
+    # word 0o013132 is TCF own+1, its own step; TS clamp store = wr15
+    # (pre-clamp RAW A) through the oc bit-14 port (0x9073 -> 0o50163) and
+    # clamped A = -2; TC Q final leg parks Q := own+1 over the incremented
+    # value (seeded Q DEAD). Culled this sweep: DNDUMPI (TC SENDID at
+    # entry+2 mid-body = dead tail, sw-45), NEXTINSL/NEXTINCL (INDEX folds
+    # the zero word = self-modifying CA jump-table data walk, DECEND
+    # family), REDESMON/CHEKBITS (CHAN31 hardwired 0o77777 forces the head
+    # legs, sw-35), SETRRECR (RAND leaves BIT2 set -> CCS always positive
+    # -> mid-body TC Q dead tail), ERCOM (RELINT word 0o000003 executes as
+    # broken class-0 TC into register-cell re-decode, #19 family).
+    # Still deferred: SHORTT/SHORTV, SETUP70.
     "GTSFIN": "PINBALL_NOUN_TABLES.agc",
     "SETISSW": "T4RUPT_PROGRAM.agc",
     "1/NETMIN": "AOSTASK_AND_AOSJOB.agc",
@@ -1381,6 +1402,13 @@ PORTED = {
     "MKVACFND": "AOTMARK.agc",
     "DYNMDISP": "P40-P47.agc",
     "R59RET": "P51-P53.agc",
+    "ITSEVEN": "RESTARTS_ROUTINE.agc",
+    "ITSWTLST": "RESTARTS_ROUTINE.agc",
+    "OPONLY": "T4RUPT_PROGRAM.agc",
+    "NORRGMON": "T4RUPT_PROGRAM.agc",
+    "LUNSFCHK": "P20-P25.agc",
+    "JAMPROC": "PINBALL_GAME__BUTTONS_AND_LIGHTS.agc",
+    "JAMTERM": "PINBALL_GAME__BUTTONS_AND_LIGHTS.agc",
 }
 
 # Port fn / differential-test names that don't follow the label verbatim
@@ -1544,6 +1572,14 @@ LABEL_TEST = {
     "DSPSCAN": "dspscan_diff",
     "P71NOW?": "p71nowq_diff",
     "V/SC1": "vsc1_diff",
+    # sw-66 real-logic batch 35 (sweep66): one #[test] per root.
+    "ITSEVEN": "itseven_diff",
+    "ITSWTLST": "itswtlst_diff",
+    "OPONLY": "oponly_diff",
+    "NORRGMON": "norrgmon_diff",
+    "LUNSFCHK": "lunsfchk_diff",
+    "JAMPROC": "jamproc_diff",
+    "JAMTERM": "jamterm_diff",
     # sw-65 real-logic batch 34 (sweep65): one #[test] per root.
     "GTSFIN": "gtsfin_diff",
     "SETISSW": "setissw_diff",
@@ -2136,6 +2172,15 @@ SWEEP64_LABELS = {
     "P71NOW?",
     "V/SC1",
 }
+SWEEP66_LABELS = {
+    "ITSEVEN",
+    "ITSWTLST",
+    "OPONLY",
+    "NORRGMON",
+    "LUNSFCHK",
+    "JAMPROC",
+    "JAMTERM",
+}
 SWEEP65_LABELS = {
     "GTSFIN",
     "SETISSW",
@@ -2707,6 +2752,8 @@ def main():
             diff = "sweep63_differential.rs"
         if label in SWEEP64_LABELS:
             diff = "sweep64_differential.rs"
+        if label in SWEEP66_LABELS:
+            diff = "sweep66_differential.rs"
         if label in SWEEP65_LABELS:
             diff = "sweep65_differential.rs"
         if label in SWEEP58_LABELS:

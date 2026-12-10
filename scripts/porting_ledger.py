@@ -1090,6 +1090,25 @@ PORTED = {
     "ITURNON2": "T4RUPT_PROGRAM.agc",
     "ENDIMU": "IMU_MODE_SWITCHING_ROUTINES.agc",
     "CNTRLOOP": "AGC_BLOCK_TWO_SELF-CHECK.agc",
+    # sw-56 batch 25 (sweep56): eight self-contained real-logic roots.
+    # Comanche055 section diff: MR.KLEAN / LONGCLCL / MAJ+ / DNDUMP2 are
+    # VERBATIM (shared); GET22/32, V59GP63, DESRETRN, GTSQAXIS are
+    # Comanche-absent. Culled this sweep (dead-tail / INDEX-re-decode /
+    # pseudo-op / EXT-encoded, same rule families as sw-54/55):
+    # LODMIXNN (INDEX CAF re-decode folds CAe operands), FETCH2WD (TCF
+    # mid-root into INTPRET-ish DUMPCR chain), TJETLAW (CAE pseudo-op +
+    # BZMF landing into banked TCF chain), BLOAD / CLOAD / MASSMON
+    # (2CADR pseudo-op stream, EXT DCA lands on OCT pool), EJ1,
+    # PRERRORS (CADR pseudo-op tail), HIGATCHK (mid-body unconditional
+    # TC dead-tail), PUTXY, R29DODES (ADRES pool re-decode).
+    "GET22/32": "LANDING_ANALOG_DISPLAYS.agc",
+    "V59GP63": "P20-P25.agc",
+    "DESRETRN": "P20-P25.agc",
+    "MR.KLEAN": "FRESH_START_AND_RESTART.agc",
+    "LONGCLCL": "RESTARTS_ROUTINE.agc",
+    "MAJ+": "IMU_MODE_SWITCHING_ROUTINES.agc",
+    "GTSQAXIS": "TRIM_GIMBAL_CONTROL_SYSTEM.agc",
+    "DNDUMP2": "DOWN-TELEMETRY_PROGRAM.agc",
     "CAGESUB": "T4RUPT_PROGRAM.agc",
     "TESTVB": "PINBALL_GAME__BUTTONS_AND_LIGHTS.agc",
     "RESET22": "FRESH_START_AND_RESTART.agc",
@@ -1184,6 +1203,9 @@ FN_OVERRIDES = {
     "-XTRANS": "negxtrans",
     "360-CDU": "c360cdu",
     "R61C+L02": "r61c_l02",
+    "GET22/32": "get2232",
+    "MR.KLEAN": "mr_klean",
+    "MAJ+": "majp",
     "FLASHV?": "flashv",
     "ROUNDSUB": "rounds",
     "1STOR2ND": "stor2nd",
@@ -1252,6 +1274,14 @@ LABEL_TEST = {
     "ITURNON2": "iturnon2_diff",
     "ENDIMU": "endimu_diff",
     "CNTRLOOP": "cntrloop_diff",
+    "GET22/32": "get2232_diff",
+    "V59GP63": "v59gp63_diff",
+    "DESRETRN": "desretrn_diff",
+    "MR.KLEAN": "mr_klean_diff",
+    "LONGCLCL": "longclcl_diff",
+    "MAJ+": "majp_diff",
+    "GTSQAXIS": "gtsqaxis_diff",
+    "DNDUMP2": "dndump2_diff",
     "REJECT": "reject_diff",
     "R21LEM5": "r21lem5_diff",
     "LEGAL?": "legalq_diff",
@@ -1778,6 +1808,10 @@ SWEEP49_LABELS = {
     "ENTPAS0", "11DSPIN", "NVSBCOM", "PIPUSE", "R24LEM1", "RRTRKF",
     "JOBSLEEP", "PROGLARM",
 }
+SWEEP56_LABELS = {
+    "GET22/32", "V59GP63", "DESRETRN", "MR.KLEAN", "LONGCLCL", "MAJ+",
+    "GTSQAXIS", "DNDUMP2",
+}
 SWEEP55_LABELS = {
     "RNDREFDR", "ABORTON", "REQEX1", "THROTUP", "ITURNON2", "ENDIMU",
     "CNTRLOOP",
@@ -1870,6 +1904,10 @@ DEFAULT_DIFF_FILE = "small_roots_differential.rs"
 # names (same pool cells), vs genuinely different code (COPYPACS: Comanche
 # uses `CA EBANKSAV` where Luminary uses `CAF`).
 SHARED_VERBATIM = {
+    # sw-56 batch 25: full-section Comanche055 diff (sweep56_c055.py) —
+    # bodies strip-identical; GET22/32, V59GP63, DESRETRN, GTSQAXIS are
+    # Comanche-absent and stay unmarked.
+    "MR.KLEAN", "LONGCLCL", "MAJ+", "DNDUMP2",
     "KEYRUPT1", "UPRUPT", "CLUPLOCK", "UPTEST", "BLANKET", "COPYTOGO",
     "PURRS4", "SKIPADD", "WITCHONE", "XCHTOEND", "XCHNYLOC",
     # singles batch: whole module byte-identical apart from the COUNT header
@@ -2254,6 +2292,8 @@ def main():
             diff = "sweep52_differential.rs"
         if label in SWEEP55_LABELS:
             diff = "sweep55_differential.rs"
+        if label in SWEEP56_LABELS:
+            diff = "sweep56_differential.rs"
         if label in SWEEP54_LABELS:
             diff = "sweep54_differential.rs"
         if label in SWEEP53_LABELS:

@@ -86,6 +86,7 @@ Comanche 055 section after comment/whitespace stripping.
 | `CHECKMM` | PHASE_TABLE_MAINTENANCE.agc | `agc-sw-support::checkmm` | `checkmm_diff` (sweep61_differential.rs) | ported+ROM-diffed · shared (verbatim w/ Comanche055) |
 | `CHECKRR` | EXTENDED_VERBS.agc | `agc-sw-support::checkrr` | `checkrr_matches_rom` (verbs_differential.rs) | ported+ROM-diffed |
 | `CHEKSTIK` | Q,R-AXES_RCS_AUTOPILOT.agc | `agc-sw-support::chekstik` | `chekstik_diff` (sw71_differential.rs) | ported+ROM-diffed |
+| `CHKLASTY` | LANDING_ANALOG_DISPLAYS.agc | `agc-sw-support::chklasty` | `chklasty_diff` (sw77_differential.rs) | ported+ROM-diffed |
 | `CHKLIST` | DOWN-TELEMETRY_PROGRAM.agc | `agc-sw-support::chklist` | `chklist_diff` (sweep58_differential.rs) | ported+ROM-diffed · shared (verbatim w/ Comanche055) |
 | `CHKMINTJ` | TJET_LAW.agc | `agc-sw-support::chkmintj` | `chkmintj_diff` (sweep34_differential.rs) | ported+ROM-diffed |
 | `CHKPOOH` | EXTENDED_VERBS.agc | `agc-sw-support::chkpooh` | `chkpooh_ckmodcad_match_rom` (verbs_differential.rs) | ported+ROM-diffed |
@@ -123,6 +124,7 @@ Comanche 055 section after comment/whitespace stripping.
 | `DELLOOP` | SERVICE_ROUTINES.agc | `agc-sw-support::delloop` | `delloop_diff` (sweep62_differential.rs) | ported+ROM-diffed |
 | `DESRETRN` | P20-P25.agc | `agc-sw-support::desretrn` | `desretrn_diff` (sweep56_differential.rs) | ported+ROM-diffed |
 | `DETENTCK` | P-AXIS_RCS_AUTOPILOT.agc | `agc-sw-support::detentck` | `detentck_diff` (sw72_differential.rs) | ported+ROM-diffed |
+| `DGCHECK` | P20-P25.agc | `agc-sw-support::dgcheck` | `dgcheck_diff` (sw77_differential.rs) | ported+ROM-diffed |
 | `DIRADRES` | INTERPRETER.agc | `agc-sw-support::interp_diradres` | `diradres_diff` (interpreter_differential.rs) | ported+ROM-diffed · shared (verbatim w/ Comanche055) |
 | `DISPNOT` | BURN,_BABY,_BURN_--_MASTER_IGNITION_ROUTINE.agc | `agc-sw-support::dispnot` | `dispnot_diff` (sweep22_differential.rs) | ported+ROM-diffed |
 | `DISPRATE` | DAPIDLER_PROGRAM.agc | `agc-sw-support::disprate` | `disprate_diff` (sweep45_differential.rs) | ported+ROM-diffed |
@@ -203,6 +205,7 @@ Comanche 055 section after comment/whitespace stripping.
 | `GETINREL` | PINBALL_GAME__BUTTONS_AND_LIGHTS.agc | `agc-sw-support::getinrel` | `getinrel_diff` (sweep15_differential.rs) | ported+ROM-diffed · shared (verbatim w/ Comanche055) |
 | `GETMKS` | AOTMARK.agc | `agc-sw-support::getmks` | `getmks_diff` (sweep35_differential.rs) | ported+ROM-diffed |
 | `GLINVERT` | T4RUPT_PROGRAM.agc | `agc-sw-support::glinvert` | `glinvert_diff` (sweep57_differential.rs) | ported+ROM-diffed · shared (verbatim w/ Comanche055) |
+| `GLOCKCHK` | T4RUPT_PROGRAM.agc | `agc-sw-support::glockchk` | `glockchk_diff` (sw77_differential.rs) | ported+ROM-diffed · shared (verbatim w/ Comanche055) |
 | `GNUFAZE5` | SERVICER.agc | `agc-sw-support::gnufaze5` | `t_gnufaze5` (servicer_differential.rs) | ported+ROM-diffed |
 | `GNURVST` | SERVICER.agc | `agc-sw-support::gnurvst` | `t_gnurvst` (servicer_differential.rs) | ported+ROM-diffed |
 | `GNUTFAZ5` | SERVICER.agc | `agc-sw-support::gnutfaz5` | `t_gnutfaz5` (servicer_differential.rs) | ported+ROM-diffed |
@@ -527,6 +530,7 @@ Comanche 055 section after comment/whitespace stripping.
 | `SPVAC` | EXECUTIVE.agc | `agc-sw-support::spvac` | `spvac_port_matches_rom` (executive_differential.rs) | ported+ROM-diffed · shared (verbatim w/ Comanche055) |
 | `SPVACIN` | EXECUTIVE.agc | `agc-sw-support::spvacin` | `spvacin_port_matches_rom` (executive_differential.rs) | ported+ROM-diffed · shared (verbatim w/ Comanche055) |
 | `STARTPIP` | IMU_PERFORMANCE_TESTS_2.agc | `agc-sw-support::startpip` | `startpip_diff` (sweep20_differential.rs) | ported+ROM-diffed · shared (verbatim w/ Comanche055) |
+| `STARTSB1` | FRESH_START_AND_RESTART.agc | `agc-sw-support::startsb1` | `startsb1_diff` (sw77_differential.rs) | ported+ROM-diffed |
 | `STARTSW` | FRESH_START_AND_RESTART.agc | `agc-sw-support::startsw` | `startsw_diff` (sweep22_differential.rs) | ported+ROM-diffed · shared (verbatim w/ Comanche055) |
 | `STATQUO` | FRESH_START_AND_RESTART.agc | `agc-sw-support::statquo` | `statquo_diff` (sweep50_differential.rs) | ported+ROM-diffed |
 | `STIKLOAD` | EXTENDED_VERBS.agc | `agc-sw-support::stikload` | `stikload_diff` (sweep68_differential.rs) | ported+ROM-diffed |
@@ -821,7 +825,7 @@ From the sw-12 batch (branch sw-12-sweep): yaYUL emits `DXCH X` with operand X+1
 | FINDCDUW_-_GUIDAP_INTERFACE.agc | 17 | partial (2 verified) |
 | FIXED-FIXED_CONSTANT_POOL.agc | 0 | unported |
 | FLAGWORD_ASSIGNMENTS.agc | 0 | unported |
-| FRESH_START_AND_RESTART.agc | 61 | partial (13 verified) |
+| FRESH_START_AND_RESTART.agc | 61 | partial (14 verified) |
 | GIMBAL_LOCK_AVOIDANCE.agc | 0 | unported |
 | GROUND_TRACKING_DETERMINATION_PROGRAM_-_P21.agc | 4 | unported |
 | IMU_COMPENSATION_PACKAGE.agc | 17 | partial (5 verified) |
@@ -838,7 +842,7 @@ From the sw-12 batch (branch sw-12-sweep): yaYUL emits `DXCH X` with operand X+1
 | KALCMANU_STEERING.agc | 15 | partial (5 verified) |
 | KALMAN_FILTER.agc | 5 | partial (2 verified) |
 | KEYRUPT,_UPRUPT.agc | 9 | partial (7 verified) |
-| LANDING_ANALOG_DISPLAYS.agc | 28 | partial (15 verified) |
+| LANDING_ANALOG_DISPLAYS.agc | 28 | partial (16 verified) |
 | LATITUDE_LONGITUDE_SUBROUTINES.agc | 4 | unported |
 | LEM_GEOMETRY.agc | 2 | unported |
 | LUNAR_AND_SOLAR_EPHEMERIDES_SUBROUTINES.agc | 0 | unported |
@@ -848,7 +852,7 @@ From the sw-12 batch (branch sw-12-sweep): yaYUL emits `DXCH X` with operand X+1
 | ORBITAL_INTEGRATION.agc | 16 | unported |
 | P-AXIS_RCS_AUTOPILOT.agc | 45 | partial (16 verified) |
 | P12.agc | 2 | unported |
-| P20-P25.agc | 236 | partial (43 verified) |
+| P20-P25.agc | 236 | partial (44 verified) |
 | P30,P37.agc | 4 | unported |
 | P32-P35,_P72-P75.agc | 21 | partial (3 verified) |
 | P34-P35,_P74-P75.agc | 39 | partial (1 verified) |
@@ -877,7 +881,7 @@ From the sw-12 batch (branch sw-12-sweep): yaYUL emits `DXCH X` with operand X+1
 | SINGLE_PRECISION_SUBROUTINES.agc | 4 | partial (5 verified) |
 | SPS_BACK-UP_RCS_CONTROL.agc | 12 | partial (7 verified) |
 | SYSTEM_TEST_STANDARD_LEAD_INS.agc | 4 | unported |
-| T4RUPT_PROGRAM.agc | 50 | partial (18 verified) |
+| T4RUPT_PROGRAM.agc | 50 | partial (19 verified) |
 | T6-RUPT_PROGRAMS.agc | 7 | unported |
 | TAGS_FOR_RELATIVE_SETLOC_AND_BLANK_BANK_CARDS.agc | 0 | unported |
 | THE_LUNAR_LANDING.agc | 10 | unported |

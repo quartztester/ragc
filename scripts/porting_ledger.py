@@ -990,6 +990,25 @@ PORTED = {
     # LASTLRDT/UNZ2/IMUZERO2/ISSWON/TURNON/VBPROC/27TO30/MODESLP/TCGETCAD/
     # COARS/SENDPULS mid-body TC dead-tail or TC-head, CHANBITS chained,
     # STMIN- multi-INDEX).
+    # sw-52 real-logic batch 21 (sweep52): SERVICER b33 + R31 b37 +
+    # P70-P71 b21 + IMU_PERFORMANCE_TESTS_2 b37 + IMU_MODE_SWITCHING b7.
+    # COMANCHE: GYROEXIT/STRTGYRO SHARED-VERBATIM; PON2/PON4 DIFFERS
+    # (Comanche ERCOMP1 + swapped tails); HITEST/MUNG?/10,11
+    # COMANCHE-ABSENT. ragc `ads` reads AND stores the SINGLE cell at
+    # data & 0o1777 (bit 11 stripped only): ERCOMP+2 word 0o2565 drives
+    # era cell 0o1565, the 0o2xxx slot is never touched.
+    # Culls this batch: STMIN-/DO1/NET+/+XMIN/P32-P72A/1-NETMIN/FAIL-
+    # (carried), DPMODE + AFTRGUID/NEWPHASE/PREGUIDE/WHATDISP/WHATGUID/
+    # OKTOCOPY (mid-body unconditional TC/TCF dead tail = another
+    # caller's entry), R61C+L1 (BIT7+9PV pooled operand unresolved),
+    # V/SC1 (live INTPRET machinery).
+    "HITEST": "SERVICER.agc",
+    "MUNG?": "R31.agc",
+    "10,11": "P70-P71.agc",
+    "PON2": "IMU_PERFORMANCE_TESTS_2.agc",
+    "PON4": "IMU_PERFORMANCE_TESTS_2.agc",
+    "GYROEXIT": "IMU_MODE_SWITCHING_ROUTINES.agc",
+    "STRTGYRO": "IMU_MODE_SWITCHING_ROUTINES.agc",
     "B5OFF": "SERVICE_ROUTINES.agc",
     "STATQUO": "FRESH_START_AND_RESTART.agc",
     "NODVMON2": "SERVICER.agc",
@@ -1084,6 +1103,8 @@ PORTED = {
 # Port fn / differential-test names that don't follow the label verbatim
 # (digit-prefixed label, or several labels sharing one #[test]).
 FN_OVERRIDES = {
+    "MUNG?": "mung",
+    "10,11": "ten11",
     "11DSPIN": "dspin11",
     "1/PIPA": "onepipa",
     "1/ACCONT": "onepccont",
@@ -1135,6 +1156,14 @@ FN_OVERRIDES = {
     "GTSGO+ON": "gtsgo_on",
 }
 LABEL_TEST = {
+    # sw-52 real-logic batch 21: one #[test] per root, `<fn>_diff` naming.
+    "HITEST": "hitest_diff",
+    "MUNG?": "mung_diff",
+    "10,11": "ten11_diff",
+    "PON2": "pon2_diff",
+    "PON4": "pon4_diff",
+    "GYROEXIT": "gyroexit_diff",
+    "STRTGYRO": "strtgyro_diff",
     # sw-32 real-logic batch 3: one #[test] per root, `<fn>_diff` naming.
     "CHKMINTJ": "chkmintj_diff",
     "MAXJETS": "maxjets_diff",
@@ -1653,6 +1682,9 @@ SWEEP49_LABELS = {
     "ENTPAS0", "11DSPIN", "NVSBCOM", "PIPUSE", "R24LEM1", "RRTRKF",
     "JOBSLEEP", "PROGLARM",
 }
+SWEEP52_LABELS = {
+    "HITEST", "MUNG?", "10,11", "PON2", "PON4", "GYROEXIT", "STRTGYRO",
+}
 SWEEP51_LABELS = {
     "ISWRETRN", "LRHEIGHT", "R61C+L02", "RESET22", "TESTVB", "CAGESUB",
     "VACDSP", "FLASHV?", "NORBACK",
@@ -2097,6 +2129,8 @@ def main():
             diff = "sweep50_differential.rs"
         if label in SWEEP51_LABELS:
             diff = "sweep51_differential.rs"
+        if label in SWEEP52_LABELS:
+            diff = "sweep52_differential.rs"
         if label in SWEEP48_LABELS:
             diff = "sweep48_differential.rs"
         if label in SWEEP47_LABELS:

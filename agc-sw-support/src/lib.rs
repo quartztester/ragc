@@ -13338,3 +13338,157 @@ pub fn norback(a_raw: u16, bit2_pool: u16, q_seed: u16) -> NorbackOut {
         NorbackOut { a: a2, z: 0o2625, q: 0o3112, steps: 5 }
     }
 }
+
+/// Result of [`hitest`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct HitestOut {
+    pub a: u16,
+    pub z: u16,
+    pub steps: u8,
+}
+
+/// `HITEST` @b33:0o2516 (SERVICER): `CS FLGWRD11(0o0107) / MASK
+/// PSTHIBIT(0o4741 pool LIVE) / EXTEND / BZF POS2CHK(b33 0o2540)`; fall to
+/// the HIGATCHK head 0o2522 (word 0o031642, pinned, NEVER executed). MASK
+/// engine form a & rd15 (sw-43); EXT BZF branches on raw A 0 / 0xFFFF, raw
+/// land, no Q park. 4 steps both legs.
+#[must_use]
+pub fn hitest(flgwrd11_seed: u16, psthibit_pool: u16) -> HitestOut {
+    let a1 = cs_cell(flgwrd11_seed);
+    let a2 = mask15(a1, psthibit_pool);
+    HitestOut { a: a2, z: if a2 == 0 || a2 == 0xFFFF { 0o2540 } else { 0o2522 }, steps: 4 }
+}
+
+/// Result of [`mung`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct MungOut {
+    pub a: u16,
+    pub z: u16,
+    pub steps: u8,
+}
+
+/// `MUNG?` @b37:0o3377 (R31): `CS FLAGWRD6(0o0102) / MASK MUNFLBIT(0o4744
+/// pool LIVE) / EXTEND / BZF GETRVN(b37 0o3326)`; fall to the ONEBASE head
+/// 0o3403 (word 0o006042 TC INTPRET, pinned, NEVER executed). Same MASK +
+/// EXT-BZF family as `r61c_l02`; 4 steps both legs, no Q park.
+#[must_use]
+pub fn mung(flagwrd6_seed: u16, munflbit_pool: u16) -> MungOut {
+    let a1 = cs_cell(flagwrd6_seed);
+    let a2 = mask15(a1, munflbit_pool);
+    MungOut { a: a2, z: if a2 == 0 || a2 == 0xFFFF { 0o3326 } else { 0o3403 }, steps: 4 }
+}
+
+/// Result of [`ten11`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Ten11Out {
+    pub a: u16,
+    pub z: u16,
+    pub steps: u8,
+}
+
+/// `10,11` @b21:0o2037 (P70-P71): `CA FLAGWRD9(0o0105) / MASK
+/// LETABBIT(0o4743 pool LIVE) / EXTEND / BZF LANDISP(b21 0o2145)`; fall to
+/// the P71NOW? head 0o2043 (word 0o041010, pinned, NEVER executed). This
+/// root IS the FLASHV? BZF landing cell — the FLASHV? pin stays live.
+/// 4 steps both legs, no Q park.
+#[must_use]
+pub fn ten11(flagwrd9_seed: u16, letabbit_pool: u16) -> Ten11Out {
+    let a1 = ca_cell(flagwrd9_seed);
+    let a2 = mask15(a1, letabbit_pool);
+    Ten11Out { a: a2, z: if a2 == 0 || a2 == 0xFFFF { 0o2145 } else { 0o2043 }, steps: 4 }
+}
+
+/// Result of [`pon4`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Pon4Out {
+    pub a: u16,
+    pub z: u16,
+    pub e1565_st: u16,
+    pub e1563_st: u16,
+    pub steps: u8,
+}
+
+/// `PON4` @b37:0o2245 (IMU_PERFORMANCE_TESTS_2): `CS BIT5(0o4747 pool LIVE)
+/// / ADS ERCOMP+2 / CA BIT5 / ADS ERCOMP`, falling through to the PON head
+/// 0o2251 (word 0o002447 TC EARTHR*, pinned, NEVER executed). ragc `ads` is
+/// NOT the double-word pair op: it reads AND stores the SINGLE cell at
+/// `inst_data & 0o1777` (DATA_MASK_RAM, bits 0..10 — bit 11 stripped only), so the
+/// era-visible cells 0o1565 / 0o1563 — DATA_MASK_RAM=0o1777 strips only bit 11 — the 0o2xxx slot is never touched. 4 steps.
+#[must_use]
+pub fn pon4(bit5_pool: u16, e1565_seed: u16, e1563_seed: u16) -> Pon4Out {
+    let a1 = cs_cell(bit5_pool);
+    let (_a2, e1565_st) = ads_cell(a1, e1565_seed);
+    let a3 = ca_cell(bit5_pool);
+    let (a4, e1563_st) = ads_cell(a3, e1563_seed);
+    Pon4Out { a: a4, z: 0o2251, e1565_st, e1563_st, steps: 4 }
+}
+
+/// Result of [`pon2`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Pon2Out {
+    pub a: u16,
+    pub z: u16,
+    pub e1565_st: u16,
+    pub e1567_st: u16,
+    pub steps: u8,
+}
+
+/// `PON2` @b37:0o2240 (IMU_PERFORMANCE_TESTS_2): `CS BIT5(0o4747 pool LIVE)
+/// / ADS ERCOMP+2 / CA BIT5 / ADS ERCOMP+4 / TCF PON(b37 0o2251)`. Same ragc
+/// single-cell `ads` truth as [`pon4`]: era cells 0o1565 / 0o1567 (bit 11 only stripped). TCF lands
+/// raw on 0o2251 (word 0o002447, pinned, NEVER executed), Q untouched.
+/// 5 steps (EXTEND-free, one step per word).
+#[must_use]
+pub fn pon2(bit5_pool: u16, e1565_seed: u16, e1567_seed: u16) -> Pon2Out {
+    let a1 = cs_cell(bit5_pool);
+    let (_a2, e1565_st) = ads_cell(a1, e1565_seed);
+    let a3 = ca_cell(bit5_pool);
+    let (a4, e1567_st) = ads_cell(a3, e1567_seed);
+    Pon2Out { a: a4, z: 0o2251, e1565_st, e1567_st, steps: 5 }
+}
+
+/// Result of [`gyroexit`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct GyroexitOut {
+    pub a: u16,
+    pub z: u16,
+    pub chan14: u16,
+    pub steps: u8,
+}
+
+/// `GYROEXIT` @b7:0o3530 (IMU_MODE_SWITCHING_ROUTINES, COMANCHE-SHARED):
+/// `CAF BIT10(0o4742 pool LIVE) / EXTEND / WOR CHAN14 / TCF TASKOVER(0o5261
+/// fixed)`. io_mem WOR is accumulate-style with the FULL 15-bit mask (ragc
+/// io.rs: n = oc(A) | (io & 0x7FFF), se into A, n & 0x7FFF back to the
+/// channel). TCF raw-lands Z = 0o5261 (pinned, NEVER executed), no Q park.
+/// 4 steps (EXTEND own step).
+#[must_use]
+pub fn gyroexit(bit10_pool: u16, io14: u16) -> GyroexitOut {
+    let a1 = ca_cell(bit10_pool);
+    let n = (overflow_correction(a1) & 0x7FFF) | (io14 & 0x7FFF);
+    GyroexitOut { a: sign_extend(n), z: 0o5261, chan14: n & 0x7FFF, steps: 4 }
+}
+
+/// Result of [`strtgyro`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct StrtgyroOut {
+    pub a: u16,
+    pub z: u16,
+    pub q: u16,
+    pub chan14: u16,
+    pub steps: u8,
+}
+
+/// `STRTGYRO` @b7:0o3376 (IMU_MODE_SWITCHING_ROUTINES, COMANCHE-SHARED):
+/// `CS GDESELCT(b7 window cell 0o3617, LIVE ROM) / EXTEND / WAND CHAN14 /
+/// TC CAGETEST(b7 0o3632)`. WAND is accumulate-style AND with the full
+/// 0x7FFF io mask. TC parks Q := own+1 = 0o3402, raw-lands Z = 0o3632
+/// (pinned, NEVER executed). 4 steps.
+#[must_use]
+pub fn strtgyro(gdeselct_word: u16, io14: u16, q_seed: u16) -> StrtgyroOut {
+    let a1 = cs_cell(gdeselct_word);
+    let n = (overflow_correction(a1) & 0x7FFF) & (io14 & 0x7FFF);
+    let _ = q_seed;
+    StrtgyroOut { a: sign_extend(n), z: 0o3632, q: 0o3402, chan14: n & 0x7FFF, steps: 4 }
+}
+

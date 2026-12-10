@@ -1219,11 +1219,34 @@ PORTED = {
     "R29LOKON": "P20-P25.agc",
     "R10,R11": "P70-P71.agc",
     "P70NOW?": "P70-P71.agc",
+    # sw-60 real-logic batch 29 (sweep60). Comanche055 full-section diff:
+    # PRIOCH2 (EXECUTIVE) + NVSUBCOM (PINBALL) strip-identical (shared);
+    # SOMEERRR DIFFERS (CM head is bare TC ALARM); END29DOD / CONTDES2 /
+    # DVOVSUB Comanche-absent. Engine facts this batch: word 0o40000 decodes
+    # as COM (A := ^A raw) and EXECUTES inside PRIOCH2 (9 steps); cell 0o740
+    # (LOSCMBIT) is pool-ROM-backed — harness writes invisible (END29DOD CS
+    # seed DEAD); NVSUBCOM EXT WOR ch7 SUPERBNK read-back 0o100 (superbank
+    # re-encode, opaque, asserted engine-verbatim); class-0 TC parks Q even
+    # when Z raw-lands cell 0o2000 (NVSUBCOM); DVOVSUB second INDEX-A fold
+    # rides rd15(div1) into cell (0o30000+A)&0o7777. Culled this sweep:
+    # ITSLIKEB (RESTARTS: body falls through ITSAJOB into CHKNOVAC — chained
+    # section, not self-contained), TIMEDIDL (UPDATE_PROGRAM: DXCH TIME2
+    # loads A from the opaque timer register + COM/ZL dead-tail words),
+    # CHKCORS (IMU_MODE_SWITCHING: EXT INDEX MSU re-decode folds the MSU
+    # operand, sw-56 LODMIXNN family), RADIN (P20-P25: CAE/DOUBLE pseudo-op
+    # stream, sw-56 EJ1 family).
+    "PRIOCH2": "EXECUTIVE.agc",
+    "END29DOD": "P20-P25.agc",
+    "CONTDES2": "P20-P25.agc",
+    "SOMEERRR": "IMU_PERFORMANCE_TESTS_4.agc",
+    "NVSUBCOM": "PINBALL_GAME__BUTTONS_AND_LIGHTS.agc",
+    "DVOVSUB": "AOSTASK_AND_AOSJOB.agc",
 }
 
 # Port fn / differential-test names that don't follow the label verbatim
 # (digit-prefixed label, or several labels sharing one #[test]).
 FN_OVERRIDES = {
+    "DVOVSUB": "dvoovsub",
     "MUNG?": "mung",
     "R10,R11": "r10r11",
     "P70NOW?": "p70now",
@@ -1341,6 +1364,13 @@ LABEL_TEST = {
     "SETCTR": "setctr_diff",
     "UPDATCHK": "updatchk_diff",
     "GOGOMARK": "gogomark_diff",
+    # sw-60 real-logic batch 29 (sweep60): one #[test] per root.
+    "PRIOCH2": "prioch2_diff",
+    "END29DOD": "end29dod_diff",
+    "CONTDES2": "contdes2_diff",
+    "SOMEERRR": "someerrr_diff",
+    "NVSUBCOM": "nvsubcom_diff",
+    "DVOVSUB": "dvoovsub_diff",
     # sw-59 real-logic batch 28 (sweep59): one #[test] per root.
     "GCOMP1": "gcomp1_diff",
     "INDERASE": "inderase_diff",
@@ -1880,6 +1910,14 @@ SWEEP59_LABELS = {
     "R10,R11",
     "P70NOW?",
 }
+SWEEP60_LABELS = {
+    "PRIOCH2",
+    "END29DOD",
+    "CONTDES2",
+    "SOMEERRR",
+    "NVSUBCOM",
+    "DVOVSUB",
+}
 
 SWEEP58_LABELS = {
     "TJCALC", "SCALLOOP", "RUFSETUP", "GETCOMP", "GOODNEG", "ZEROPLUS",
@@ -1981,6 +2019,11 @@ DEFAULT_DIFF_FILE = "small_roots_differential.rs"
 # names (same pool cells), vs genuinely different code (COPYPACS: Comanche
 # uses `CA EBANKSAV` where Luminary uses `CAF`).
 SHARED_VERBATIM = {
+    # sw-60 batch 29: full-section Comanche055 diff (sweep60_c055.py) —
+    # PRIOCH2 (EXECUTIVE) and NVSUBCOM (PINBALL) strip-identical; SOMEERRR
+    # DIFFERS (CM section head differs, CM omits CA/TS prologue); END29DOD,
+    # CONTDES2, DVOVSUB Comanche-absent.
+    "PRIOCH2", "NVSUBCOM",
     # sw-59 batch 28: full-section Comanche055 diff (sweep59_c055.py) —
     # GCOMP1 (IMU_COMPENSATION) and INDERASE (INTERPRETER) strip-identical;
     # DISPRSET, R77CHECK, R29LOKON, R10,R11, P70NOW? Comanche-absent.
@@ -2405,6 +2448,8 @@ def main():
             diff = "sweep57_differential.rs"
         if label in SWEEP59_LABELS:
             diff = "sweep59_differential.rs"
+        if label in SWEEP60_LABELS:
+            diff = "sweep60_differential.rs"
         if label in SWEEP58_LABELS:
             diff = "sweep58_differential.rs"
         if label in SWEEP54_LABELS:

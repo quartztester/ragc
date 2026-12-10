@@ -19650,3 +19650,203 @@ pub fn glockchk(a0: u16, q0: u16, m70: u16, m15: u16, c12: u16)
     GlockchkOut { a: a - 1, q: q0, z: 0o2462, steps: 11 }    // pos: TCF NOGIMRUN
 }
 
+
+// --- sw-78 real-logic tier batch 47 (sweep78) ------------------------------
+
+/// Output of [`getroot`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct GetrootOut {
+    pub a: u16, pub l: u16, pub q: u16, pub z: u16, pub steps: u32,
+    pub fn0: u16, pub fn1: u16,
+}
+
+/// GETROOT (TRIM_GIMBAL_CONTROL_SYSTEM.agc b0o21 @0o3302, Comanche-absent):
+/// K2CNTRAL pair x KCENTRAL double MP, DXCH FUNCTION pair, ADS FUNCTION+1,
+/// TS L, `TCF +2` (ragc TCF is UNCONDITIONAL: word +10 `ADS FUNCTION` is
+/// skipped on every non-clamped leg), CCS DEL, TCF exits (RSTOFGTS 0o3523
+/// pos / NEGUSUM 0o3565 zero & -0 / NEGATE 0o3322 neg = section head).
+/// An armed TS clamp lands ON the skipped ADS FUNCTION word, restoring it
+/// (sw-75 slot rule), so every leg dispatches exactly 12 steps. Era cells
+/// K2CNTRAL 1741 / KCENTRAL 1740 / K2CNTRAL+1 1742 / DEL 1744 / FUNCTION
+/// 1750-1751 (EB window, EB stays 0). The DEL cell is never written.
+#[allow(clippy::too_many_arguments)]
+#[must_use]
+pub fn getroot(_a0: u16, _l0: u16, q0: u16, k2c: u16, k2c1: u16, kc: u16,
+               del: u16, _fn0_0: u16, _fn1_0: u16) -> GetrootOut {
+    let a = ca_cell(k2c);                          // CA K2CNTRAL
+    let (a1, l1) = mp_pair(a, kc);                 // MP KCENTRAL
+    // DXCH FUNCTION (pair 1750/1751): L<->C1751, then A<->C1750. The L
+    // side gets the MP1 lower (MP wrote L), so C1751 := oc(se(L)) = low;
+    // C1750 := oc(mp1 high). The DXCH's L/A loads (seeds fn1_0/fn0_0) are
+    // dead: the A one dies at CA K2CNTRAL+1, the L one at TS L below.
+    let fn1m = l1 & 0o77777;
+    let fn0m = wr15(a1);
+    let a = ca_cell(k2c1);                         // CA K2CNTRAL+1
+    let (a, _l) = mp_pair(a, kc);                  // MP KCENTRAL (2nd)
+    let a = s16a(a, rd15(fn1m));                   // ADS FUNCTION+1
+    let fn1 = wr15(a);
+    let l = wr15(a);                               // TS L -> L cell (raw oc)
+    let (mut a, skip) = match ts_ovf(a) {
+        Some(c) => (c, true),
+        None => (a, false),
+    };
+    let mut fn0 = fn0m;
+    if skip {                                      // ADS FUNCTION restored
+        a = s16a(a, rd15(fn0m));
+        fn0 = wr15(a);
+    }
+    // CCS DEL tests se(C1744); then the arm's next dispatched word is a TCF.
+    let (a, _sk) = ccs4(rd15(del));
+    let _ = _sk;
+    let z = match rd15(del) {
+        0 | 0o177777 => 0o3565,                    // NEGUSUM
+        0o000001..=0o077777 => 0o3523,             // RSTOFGTS
+        _ => 0o3322,                               // NEGATE (section head)
+    };
+    GetrootOut { a, l, q: q0, z, steps: 12, fn0, fn1 }
+}
+
+/// Output of [`gmerge`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct GmergeOut {
+    pub a: u16, pub l: u16, pub q: u16, pub z: u16, pub steps: u32,
+    pub itemp2: u16, pub ruptreg1: u16, pub ruptreg2: u16,
+}
+
+/// GMERGE (IMU_MODE_SWITCHING_ROUTINES.agc b0o7 @0o3471, Comanche-shared):
+/// three MP shift legs (x BIT8@4744=0o200, x BIT9@4743=0o400, x
+/// BIT14@4736=0o20000), TS ITEMP2(62) / TS RUPTREG1(70) — MP-fed A is
+/// se-image so both TS clamps are STRUCTURALLY UNARMABLE (arms dropped per
+/// sw-63) — ADS ITEMP2 (live re-read of the word-2 store, seed dead), EXT
+/// DCA RUPTREG1 pair (70,71), AD MINUS1 (pool 7752 = 0o77776), CCS A, TCF
+/// LONGGYRO. ragc TCF unconditional + CCS arms (CCS own = 0o3507): pos
+/// runs TCF (Z=0o3534, 16 steps); zero lands 0o3511, neg 0o3512, -0
+/// 0o3513, all 15 steps. A/L entry seeds die at CA/MP rewrites; Q kept.
+#[allow(clippy::too_many_arguments)]
+#[must_use]
+pub fn gmerge(a0: u16, l0: u16, q0: u16, ru1: u16, ru2: u16,
+              itemp2_0: u16, bit8: u16, bit9: u16, bit14: u16,
+              minus1: u16) -> GmergeOut {
+    let _ = itemp2_0;                              // overwritten at word 2
+    let (a, _l) = mp_pair(a0, bit8);               // MP BIT8
+    let mut itemp2 = wr15(a);                      // TS ITEMP2 (clamp off)
+    let a = ca_cell(ru1);                          // CA RUPTREG1
+    let (a, l9) = mp_pair(a, bit9);                // MP BIT9
+    let ruptreg1 = wr15(a);                        // TS RUPTREG1
+    let a = rd15(l9);                              // CA L (mp9 lower, se)
+    let (a, _l) = mp_pair(a, bit14);               // MP BIT14
+    let a = s16a(a, rd15(itemp2));                 // ADS ITEMP2 (live cell)
+    itemp2 = wr15(a);
+    // EXT DCA RUPTREG1 (pair 70/71): L := ru2 raw, A := se(stored RUPTREG1).
+    let l = rd15(ru2) & 0o77777;
+    let a = rd15(ruptreg1);
+    let a = s16a(a, rd15(minus1));                 // AD MINUS1
+    let (an, sk) = ccs4(a);
+    // sk==1 (CCS zero) is structurally UNREACHABLE here: AD MINUS1 on an
+    // se-image input can never yield A == 0 (end-around +1). Arm kept to
+    // mirror the engine table; unasserted by vectors.
+    let (z, steps) = match sk {
+        0 => (0o3534u16, 16u32),                   // TCF LONGGYRO runs
+        1 => (0o3511, 15),                         // zero: own+2
+        2 => (0o3512, 15),                         // neg: own+3
+        _ => (0o3513, 15),                         // -0: own+4
+    };
+    let _ = l0;
+    GmergeOut { a: an, l, q: q0, z, steps, itemp2, ruptreg1, ruptreg2: ru2 }
+}
+
+/// Output of [`axsrst`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct AxsrstOut {
+    pub a: u16, pub l: u16, pub q: u16, pub z: u16, pub steps: u32,
+    pub dexdex: u16, pub rtnsaver: u16,
+}
+
+/// AX*SR*T (POWERED_FLIGHT_SUBROUTINES.agc b0o23 @0o3677, Comanche-shared):
+/// the entry head `TS DEXDEX(142) / EXTEND / QXCH RTNSAVER(145)` (the
+/// matrix body runs via SMNB/NBSM re-entry elsewhere). ragc TS clamp arms
+/// eat the EXTEND slot: the same word then decodes PLAIN cls2-exb1 = LXCH,
+/// one fewer step, and swaps L instead of Q with C(145) — data-visible,
+/// both arms asserted. Landing: R*TL**P head 0o3702 (never executed).
+#[must_use]
+pub fn axsrst(a0: u16, l0: u16, q0: u16, r0: u16) -> AxsrstOut {
+    let (a, dexdex, skip) = ts_cell(a0);
+    let v = rd15(r0);                              // se(C145)
+    if skip {
+        // plain LXCH: L := oc(v) = raw cell, C145 := oc(se(L_raw)).
+        AxsrstOut { a, l: r0 & 0o77777, q: q0, z: 0o3702, steps: 2,
+            dexdex, rtnsaver: l0 & 0o77777 }
+    } else {
+        // extended QXCH (REG_LR = Q): Q := se(C145), C145 := oc(Q_raw).
+        AxsrstOut { a, l: l0, q: v, z: 0o3702, steps: 3,
+            dexdex, rtnsaver: wr15(q0) }
+    }
+}
+
+/// Output of [`uprpt1`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Uprpt1Out {
+    pub a: u16, pub l: u16, pub q: u16, pub z: u16, pub steps: u32,
+    pub keytemp1: u16, pub keytemp2: u16,
+}
+
+/// UPRPT1 (KEYRUPT,_UPRUPT.agc b0o4 @0o3310, Comanche-shared): `CAF LOW5(4346=0o37) / MASK
+/// KEYTEMP1(73) / XCH KEYTEMP1 / EXTEND / MP BIT10(4742=0o1000) / TS
+/// KEYTEMP2(332) / MASK LOW5 / AD HI10(3353 = ROM const word 0o77740 in
+/// the bank-4 window) / TC UPTEST`. ragc `tc` parks Q := 0o3321, lands
+/// 0o3350 (UPTEST; its words never run here). The PAL block behind the TC
+/// is another block's entry (dead tail for this root, sw-45 shape). TS
+/// clamp unarmable (MP-fed se-image A): every leg 9 steps. A/Q entry
+/// seeds die at CAF/TC; KEYTEMP1 seed feeds the MASK+XCH (live).
+#[must_use]
+pub fn uprpt1(a0: u16, q0: u16, low5: u16, kt1: u16, bit10: u16,
+              hi10: u16) -> Uprpt1Out {
+    let _ = (a0, q0);
+    let a = ca_cell(low5);                         // CAF LOW5
+    let a = mask15e(a, kt1);                       // MASK KEYTEMP1
+    let keytemp1 = wr15(a);                        // XCH store
+    let a = rd15(kt1);                             // XCH load (se)
+    let (a, l) = mp_pair(a, bit10);                // EXTEND MP BIT10
+    let keytemp2 = wr15(a);                        // TS KEYTEMP2 (no clamp)
+    let a = mask15e(a, low5);                      // MASK LOW5
+    let a = s16a(a, rd15(hi10));                   // AD HI10 (se read)
+    Uprpt1Out { a, l, q: 0o3321, z: 0o3350, steps: 9, keytemp1, keytemp2 }
+}
+
+/// Output of [`dummyjob`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct DummyjobOut {
+    pub a: u16, pub l: u16, pub q: u16, pub z: u16, pub steps: u32,
+    pub newjob: u16, pub io11: u16, pub gint: bool,
+}
+
+/// DUMMYJOB (EXECUTIVE.agc b0o1 @0o3207, Comanche-shared): `CS ZERO(4755)
+/// / TS NEWJOB(67) / RELINT / CS TWO(4752) / EXTEND / WAND DSALMOUT(11)`.
+/// ragc RELINT is a real op (gint := true, PC untouched) — the tail is
+/// LIVE (no class-0-TC cull). WAND ch11 is the plain io_mem cell:
+/// `n = oc(A)&(io&0x7FFF)`, A := se(n), channel := n&0x7FFF (write-back
+/// asserted). A/L/Q seeds die at the first CS. Landing: next-section head
+/// 0o3215 (CCS NEWJOB word never runs here). 6 dispatches.
+#[must_use]
+pub fn dummyjob(a0: u16, l0: u16, q0: u16, zero_cell: u16, two_cell: u16,
+                io11: u16) -> DummyjobOut {
+    let _ = a0;
+    let a = cs15(zero_cell);                       // CS ZERO
+    let newjob = wr15(a);                          // TS NEWJOB (clamp off)
+    let a = cs15(two_cell);                        // CS TWO
+    let n = (overflow_correction(a) & 0x7FFF) & (io11 & 0x7FFF);
+    let a = sign_extend(n & 0x7FFF);               // WAND A write-back
+    DummyjobOut { a, l: l0, q: q0, z: 0o3215, steps: 6, newjob,
+        io11: n & 0x7FFF, gint: true }
+}
+
+/// 8192AUG (IMU_MODE_SWITCHING_ROUTINES.agc b0o7 @0o3550, Comanche-shared):
+/// the entry is a single `TC CAGETEST` trampoline; the PAL block behind it
+/// belongs to the RAND-CHAN12/AUG chain (dead tail from this entry, the
+/// TC is unconditional — sw-45 shape). ragc `tc` parks Q := own+1 = 0o3551
+/// and lands PC on the raw operand 0o3632 (CAGETEST head, not executed).
+#[must_use]
+pub fn aug8192(a0: u16, l0: u16, q0: u16) -> (u16, u16, u16, u16, u32) {
+    let _ = q0;
+    (a0, l0, 0o3551, 0o3632, 1)
+}

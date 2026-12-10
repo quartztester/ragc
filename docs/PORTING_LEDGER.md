@@ -323,6 +323,7 @@ Comanche 055 section after comment/whitespace stripping.
 | `MIXAD` | PINBALL_GAME__BUTTONS_AND_LIGHTS.agc | `agc-sw-support::mixad` | `mixad_diff` (sweep29_differential.rs) | ported+ROM-diffed · shared (verbatim w/ Comanche055) |
 | `MKVACFND` | AOTMARK.agc | `agc-sw-support::mkvacfnd` | `mkvacfnd_diff` (sweep65_differential.rs) | ported+ROM-diffed |
 | `MONBUSY` | PINBALL_GAME__BUTTONS_AND_LIGHTS.agc | `agc-sw-support::monbusy` | `monbusy_diff` (sweep14_differential.rs) | ported+ROM-diffed |
+| `MONREPOS` | T4RUPT_PROGRAM.agc | `agc-sw-support::monrepos` | `monrepos_diff` (sw74_differential.rs) | ported+ROM-diffed |
 | `MONREQ` | PINBALL_GAME__BUTTONS_AND_LIGHTS.agc | `agc-sw-support::monreq` | `monreq_port_matches_rom` (executive_differential.rs) | ported+ROM-diffed · shared (verbatim w/ Comanche055) |
 | `MPACVBUF` | INTERPRETER.agc | `agc-sw-support::mpacvbuf` | `mpacvbuf_diff` (sweep15_differential.rs) | ported+ROM-diffed · shared (verbatim w/ Comanche055) |
 | `MR.KLEAN` | FRESH_START_AND_RESTART.agc | `agc-sw-support::mr_klean` | `mr_klean_diff` (sweep56_differential.rs) | ported+ROM-diffed · shared (verbatim w/ Comanche055) |
@@ -464,7 +465,10 @@ Comanche 055 section after comment/whitespace stripping.
 | `ROLLOVER` | P40-P47.agc | `agc-sw-support::rollover` | `rollover_diff` (sweep20_differential.rs) | ported+ROM-diffed |
 | `ROTORQUE` | KALMAN_FILTER.agc | `agc-sw-support::rotorque` | `rotorque_diff` (sweep42_differential.rs) | ported+ROM-diffed |
 | `ROUNDSUB` | INTERPRETER.agc | `agc-sw-support::rounds` | `roundsub_diff` (sweep14_differential.rs) | ported+ROM-diffed |
+| `RRAUTCHK` | T4RUPT_PROGRAM.agc | `agc-sw-support::rrautchk` | `rrautchk_diff` (sw74_differential.rs) | ported+ROM-diffed |
+| `RRCDUCHK` | T4RUPT_PROGRAM.agc | `agc-sw-support::rrcduchk` | `rrcduchk_diff` (sw74_differential.rs) | ported+ROM-diffed |
 | `RRDESDUN` | P20-P25.agc | `agc-sw-support::rrdesdun` | `rrdesdun_port_matches_rom` (sweep63_differential.rs) | ported+ROM-diffed |
+| `RRGIMON` | T4RUPT_PROGRAM.agc | `agc-sw-support::rrgimon` | `rrgimon_diff` (sw74_differential.rs) | ported+ROM-diffed |
 | `RRSPTODP` | PINBALL_GAME__BUTTONS_AND_LIGHTS.agc | `agc-sw-support::rrsptodp` | `rrsptodp_diff` (sweep15_differential.rs) | ported+ROM-diffed |
 | `RRTONLY` | P20-P25.agc | `agc-sw-support::rrtonly` | `rrtonly_diff` (sweep28_differential.rs) | ported+ROM-diffed |
 | `RRTRKF` | P20-P25.agc | `agc-sw-support::rrtrkf` | `rrtrkf_diff` (sweep49_differential.rs) | ported+ROM-diffed |
@@ -865,7 +869,7 @@ From the sw-12 batch (branch sw-12-sweep): yaYUL emits `DXCH X` with operand X+1
 | SINGLE_PRECISION_SUBROUTINES.agc | 4 | partial (5 verified) |
 | SPS_BACK-UP_RCS_CONTROL.agc | 12 | partial (7 verified) |
 | SYSTEM_TEST_STANDARD_LEAD_INS.agc | 4 | unported |
-| T4RUPT_PROGRAM.agc | 50 | partial (14 verified) |
+| T4RUPT_PROGRAM.agc | 50 | partial (18 verified) |
 | T6-RUPT_PROGRAMS.agc | 7 | unported |
 | TAGS_FOR_RELATIVE_SETLOC_AND_BLANK_BANK_CARDS.agc | 0 | unported |
 | THE_LUNAR_LANDING.agc | 10 | unported |

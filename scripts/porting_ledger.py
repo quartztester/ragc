@@ -1465,6 +1465,27 @@ PORTED = {
     "SURFAGAN": "AOTMARK.agc",  # b0o7 @0o2644; Comanche-absent
     "GOMANUR": "IMU_MODE_SWITCHING_ROUTINES.agc",  # b0o7 @0o3741; Comanche DIFFERS -> not shared
     "WDAGAIN": "PINBALL_GAME__BUTTONS_AND_LIGHTS.agc",  # b0o41 @0o3416; Comanche VERBATIM -> shared
+    # sw-74 size 15-30 tier batch 43 (sweep74). Engine facts: CHAN30 ext
+    # read = 0o37775 | DECEND-bit2 (ascend default 0o37775, NOT all-ones --
+    # sw-64's 0o77777 note applies to the read_s15 input mask path); CHAN33
+    # hardwired 0o77777 -> an RXOR-CHAN33 head complements C(k) so any
+    # later MASK re-testing the same bit is CONSTANT: RRAUTCHK MASK BIT2 is
+    # always 2 (CA OCT10001/ADS/CAF/TC tail + CCS zero arm structurally
+    # dead), RRCDUCHK MASK 13,7,2 always keeps the flipped 0o100 (CS
+    # FLAGWRD0/MASK RNDVZBIT/TC ALARM tail dead) -- assert-restricted legs;
+    # CCS-zero skips its TCF for FREE (RRGIMON cumulative legs 4/7+CAF/10/
+    # 13/13); the RRGIMON +5 TCF lands ON the CAF OCT32002 cell (landing
+    # word executes in the leg: A := 0o32002, Z = own-of-CAF+1); PAL CAE
+    # word 0o30101 is a PLAIN CA (word truth); MASK pool const 13,7,2 =
+    # cell 0o4615 = 0o10102; ext WAND A-input is oc(A)&0x7FFF (read_s15
+    # REG_A arm) with visible ch12 writeback; MONREPOS TC WAITLIST pin Q =
+    # 0o3124 Z = 0o5203; LXCH live-L swap feeds ext RXOR ch1.
+    # CULL carry-forward: INTWAKE (sw-72), ROT-TOUV (sw-70),
+    # SHORTT/SHORTV/SETUP70 deferred (sw-70/71 blocks).
+    "RRAUTCHK": "T4RUPT_PROGRAM.agc",  # b0o6 @0o3006; Comanche-absent
+    "RRCDUCHK": "T4RUPT_PROGRAM.agc",  # b0o6 @0o3037; Comanche-absent
+    "RRGIMON": "T4RUPT_PROGRAM.agc",  # b0o6 @0o3071; Comanche-absent
+    "MONREPOS": "T4RUPT_PROGRAM.agc",  # b0o6 @0o3115; Comanche-absent
     # differs (CS ENGONBIT/MASK USEQRJTS tail) -> NOT shared.
     # CULL sw-70: ROT-TOUV (b0o17 @0o3200): TS 7 (DP register-class operand,
     # sw-59 class) on the hot leg + TS-clamp arms re-fold INDEX words into
@@ -1679,6 +1700,11 @@ LABEL_TEST = {
     "SENSEGET": "senseget_diff",
     # sw-73 size 15-30 tier batch 42 (sweep73): one #[test] per root.
     "WHERETO": "whereto_diff",
+    # sw-74 size 15-30 tier batch 43 (sweep74): one #[test] per root.
+    "RRAUTCHK": "rrautchk_diff",
+    "RRCDUCHK": "rrcduchk_diff",
+    "RRGIMON": "rrgimon_diff",
+    "MONREPOS": "monrepos_diff",
     "NEGLMLV": "neglmlv_diff",
     "SURFAGAN": "surfagan_diff",
     "GOMANUR": "gomanur_diff",
@@ -2307,6 +2333,9 @@ SWEEP72_LABELS = {"RENDVOO", "DAPDAT2", "ALTDSPLY", "DETENTCK", "SENSEGET"}
 # sw-73 batch 42 (sweep73): size 15-30 tier, per-root tests in one file.
 # Cull carry-forward checked: none of these appear in prior cull blocks.
 SWEEP73_LABELS = {"WHERETO", "NEGLMLV", "SURFAGAN", "GOMANUR", "WDAGAIN"}
+# sw-74 batch 43 (sweep74): size 15-30 tier (MONREPOS size-7 fallback),
+# T4RUPT bank 0o6 cluster. Cull carry-forward checked: none listed.
+SWEEP74_LABELS = {"RRAUTCHK", "RRCDUCHK", "RRGIMON", "MONREPOS"}
 SWEEP66_LABELS = {
     "ITSEVEN",
     "ITSWTLST",
@@ -2905,6 +2934,8 @@ def main():
             diff = "sw72_differential.rs"
         if label in SWEEP73_LABELS:
             diff = "sw73_differential.rs"
+        if label in SWEEP74_LABELS:
+            diff = "sw74_differential.rs"
         if label in SWEEP66_LABELS:
             diff = "sweep66_differential.rs"
         if label in SWEEP65_LABELS:

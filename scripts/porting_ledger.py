@@ -1058,6 +1058,38 @@ PORTED = {
     "NORBACK": "PINBALL_GAME__BUTTONS_AND_LIGHTS.agc",
     "FLASHV?": "P70-P71.agc",
     "VACDSP": "DISPLAY_INTERFACE_ROUTINES.agc",
+    # sw-55 real-logic batch 24 (sweep55): IMU_MODE_SWITCHING b7 x2 +
+    # LANDING_ANALOG b21 + PINBALL b41 + P70-P71 b32 + T4RUPT b6 +
+    # BLOCK_TWO_SELF-CHECK b43. COMANCHE: REQEX1/ENDIMU/CNTRLOOP
+    # SHARED-VERBATIM; RNDREFDR ALIAS-ONLY (CM names the pool bits
+    # BIT5/BIT15/BIT13 vs LM TRACKBIT/DRFTBIT/REFSMBIT); ITURNON2 DIFFERS
+    # (CM drops CAF RRINIT/TS RADMODES); ABORTON/THROTUP COMANCHE-ABSENT.
+    # ragc `ccs` cell-operand quirk (cf.rs): the ACCUMULATOR is overwritten
+    # from the CELL test value (positive arm A := C(k)-1), not decremented
+    # from A — CNTRLOOP mirrors it verbatim. ragc `ad` reads through
+    # get_kaddr (12-bit k: AD SBIT4 reads the 0o4750 pool cell directly,
+    # NOT the 11-bit era alias — ADS alone uses kaddr_ram). ragc EXT READ:
+    # A := se(io_raw) raw-16 (read_instr). CCS zero-arm land = own+2 = the
+    # NEXT-section head (ENDIMU 0o3627), NOT the TCF target.
+    # Culls this batch: R04X/R04L/ENDNUM/QUIKDSP/MAKEPRIO/NVMONOPT/DSPCOM2/
+    # ENTPASHI/SCALDONE/ALLDC-OC/OKTOPLAY/PUTNORM/SOPT/MKREJ/SIDLOOP/
+    # LEFTNCOM/NOUNTEST/T4RUPT/DDV-BDDV/SQRT/LANDISP/STORTORK/BITSOFF/
+    # VMEASCHK (carried from sw-54 brief) + GOQTRIMG (2x INDEX fold +
+    # EXT-MP re-decode, #20 class) + dead-tail mid-body unconditional
+    # TC/TCF: MIXNN2, DSPMMJB, MAKEMARK, ENTER, RECAL1, DCTSTCYC, LEGALTST,
+    # PRSHRTMP, LASTOK, CONTINU, R02BOTH, IRIGX, IRIGY, IRIGZ, IMUPULSE,
+    # 5BLANK1, MOVEACSM, FLASHSUB, RELDSP1, VBRQEXEC, V1STO2S, 2V1STO2S,
+    # DSPDECVN + CHANDSP (EXT+INDEX folded READ operand re-decode) +
+    # +DECSGN/RROUT2/VARADAR (INDEX-re-decode class, KEEP-CULLED) +
+    # INTERPRETER.agc roots TSSR/DANZIG/GSHIFT/DSQ/BPL/-UP/BUF/MPAC (live
+    # INTPRET machinery).
+    "RNDREFDR": "IMU_MODE_SWITCHING_ROUTINES.agc",
+    "ABORTON": "LANDING_ANALOG_DISPLAYS.agc",
+    "REQEX1": "PINBALL_GAME__BUTTONS_AND_LIGHTS.agc",
+    "THROTUP": "P70-P71.agc",
+    "ITURNON2": "T4RUPT_PROGRAM.agc",
+    "ENDIMU": "IMU_MODE_SWITCHING_ROUTINES.agc",
+    "CNTRLOOP": "AGC_BLOCK_TWO_SELF-CHECK.agc",
     "CAGESUB": "T4RUPT_PROGRAM.agc",
     "TESTVB": "PINBALL_GAME__BUTTONS_AND_LIGHTS.agc",
     "RESET22": "FRESH_START_AND_RESTART.agc",
@@ -1212,6 +1244,14 @@ LABEL_TEST = {
     "JOBWAKE3": "jobwake3_diff",
     "BEGDES": "begdes_diff",
     "VERTDRFT": "vertdrft_diff",
+    # sw-55 real-logic batch 24: one #[test] per root, `<fn>_diff` naming.
+    "RNDREFDR": "rndrefdr_diff",
+    "ABORTON": "aborton_diff",
+    "REQEX1": "reqex1_diff",
+    "THROTUP": "throtup_diff",
+    "ITURNON2": "iturnon2_diff",
+    "ENDIMU": "endimu_diff",
+    "CNTRLOOP": "cntrloop_diff",
     "REJECT": "reject_diff",
     "R21LEM5": "r21lem5_diff",
     "LEGAL?": "legalq_diff",
@@ -1738,6 +1778,10 @@ SWEEP49_LABELS = {
     "ENTPAS0", "11DSPIN", "NVSBCOM", "PIPUSE", "R24LEM1", "RRTRKF",
     "JOBSLEEP", "PROGLARM",
 }
+SWEEP55_LABELS = {
+    "RNDREFDR", "ABORTON", "REQEX1", "THROTUP", "ITURNON2", "ENDIMU",
+    "CNTRLOOP",
+}
 SWEEP54_LABELS = {
     "PLUSFIRE", "SETGLOCK", "TNONTEST", "CHKPRIO", "VBRELDSP", "JOBWAKE3",
     "BEGDES", "VERTDRFT",
@@ -2045,6 +2089,12 @@ SHARED_VERBATIM.update({"UPDATVB", "0EBANK"})
 # CA XSM+4 / EXTEND / BZF PON2).
 SHARED_VERBATIM.update({"SETGLOCK", "TNONTEST", "VBRELDSP", "JOBWAKE3"})
 SHARED_ALIAS_ONLY.update({"CHKPRIO"})
+# sw-55 sweep-14 batch (sweep55 c055 diff): REQEX1 (PINBALL), ENDIMU
+# (IMU_MODE_SWITCHING) and CNTRLOOP (BLOCK_TWO_SELF-CHECK) sections
+# byte-identical to Comanche055; RNDREFDR alias-only (pool-bit names);
+# ITURNON2 DIFFERS (CM 4-word tail); ABORTON/THROTUP COMANCHE-ABSENT.
+SHARED_VERBATIM.update({"REQEX1", "ENDIMU", "CNTRLOOP"})
+SHARED_ALIAS_ONLY.update({"RNDREFDR"})
 SHARED_VERBATIM.update({"JOBWAKE2"})
 SHARED_VERBATIM.update({"ENTPAS0", "11DSPIN", "PIPUSE", "JOBSLEEP", "NVSBCOM"})
 # sw-48 sweep-19 batch: B5OFF/HIPRIO/ASKIFNRM/SWRETURN vs Comanche
@@ -2202,6 +2252,8 @@ def main():
             diff = "sweep51_differential.rs"
         if label in SWEEP52_LABELS:
             diff = "sweep52_differential.rs"
+        if label in SWEEP55_LABELS:
+            diff = "sweep55_differential.rs"
         if label in SWEEP54_LABELS:
             diff = "sweep54_differential.rs"
         if label in SWEEP53_LABELS:

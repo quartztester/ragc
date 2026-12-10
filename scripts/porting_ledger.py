@@ -1546,6 +1546,25 @@ PORTED = {
     "DGCHECK": "P20-P25.agc",  # b0o25 @0o3425; Comanche-absent
     "CHKLASTY": "LANDING_ANALOG_DISPLAYS.agc",  # b0o21 @0o2642; Comanche-absent
     "GLOCKCHK": "T4RUPT_PROGRAM.agc",  # b0o6 @0o2441; Comanche VERBATIM -> shared
+    # sw-78 batch 47 (sweep78). Size 15-16 named pool; all six ported.
+    # Engine facts: ragc TCF is UNCONDITIONAL (cf.rs tcf() always
+    # update_pc) -- mid-root `TCF +2` skip-targets never run on
+    # unclamped legs (GETROOT ADS FUNCTION); RELINT is a real mnemonic
+    # (gint := true, PC untouched) so DUMMYJOB's tail is LIVE; an armed
+    # TS clamp eats an EXTEND slot and the same EXT/QXCH word then
+    # decodes PLAIN cls2-exb1 = LXCH (swaps L not Q, one fewer step --
+    # data-visible, asserted); REG_LR = Q (TC park + QXCH swap with
+    # C(k), ldst.rs); MP-fed A is se-image so TS clamps after MP are
+    # structurally unarmable (arms dropped). Dead-tail notes (NOT culls:
+    # live prefixes ported): UPRPT1 words past `TC UPTEST` (sw-45 tail,
+    # block-2 entry); 8192AUG block behind the `TC CAGETEST` trampoline.
+    # Cull carry-forward: DERCLOOP/USECOS/COARS1/IMUMON stay out.
+    "GETROOT": "TRIM_GIMBAL_CONTROL_SYSTEM.agc",  # b0o21 @0o3302; Comanche-absent
+    "GMERGE": "IMU_MODE_SWITCHING_ROUTINES.agc",  # b0o7 @0o3471; Comanche VERBATIM -> shared
+    "8192AUG": "IMU_MODE_SWITCHING_ROUTINES.agc",  # b0o7 @0o3550; Comanche VERBATIM -> shared
+    "AX*SR*T": "POWERED_FLIGHT_SUBROUTINES.agc",  # b0o23 @0o3677; Comanche VERBATIM -> shared
+    "UPRPT1": "KEYRUPT,_UPRUPT.agc",  # b0o4 @0o3310; Comanche VERBATIM -> shared
+    "DUMMYJOB": "EXECUTIVE.agc",  # b0o1 @0o3207; Comanche VERBATIM -> shared
     # differs (CS ENGONBIT/MASK USEQRJTS tail) -> NOT shared.
     # CULL sw-70: ROT-TOUV (b0o17 @0o3200): TS 7 (DP register-class operand,
     # sw-59 class) on the hot leg + TS-clamp arms re-fold INDEX words into
@@ -1581,6 +1600,8 @@ PORTED = {
 # Port fn / differential-test names that don't follow the label verbatim
 # (digit-prefixed label, or several labels sharing one #[test]).
 FN_OVERRIDES = {
+    "AX*SR*T": "axsrst",
+    "8192AUG": "aug8192",
     "RESTART?": "restartq",
     "R29RRR?": "r29rrrq",
     "DVOVSUB": "dvoovsub",
@@ -1778,6 +1799,12 @@ LABEL_TEST = {
     "DGCHECK": "dgcheck_diff",
     "CHKLASTY": "chklasty_diff",
     "GLOCKCHK": "glockchk_diff",
+    "GETROOT": "getroot_diff",
+    "GMERGE": "gmerge_diff",
+    "8192AUG": "aug8192_diff",
+    "AX*SR*T": "axsrst_diff",
+    "UPRPT1": "uprpt1_diff",
+    "DUMMYJOB": "dummyjob_diff",
     "NEGLMLV": "neglmlv_diff",
     "SURFAGAN": "surfagan_diff",
     "GOMANUR": "gomanur_diff",
@@ -2418,6 +2445,10 @@ SWEEP76_LABELS = {"SERVIDLE", "ABTKLEAN", "PHSCHNG2", "MARKCHEX"}
 # sw-77 batch 46 (sweep77): size 15-35 tier, per-root tests in one file.
 # Cull carry-forward checked: none of these appear in prior cull blocks.
 SWEEP77_LABELS = {"STARTSB1", "DGCHECK", "CHKLASTY", "GLOCKCHK"}
+# sw-78 batch 47 (sweep78): size 15-16 named pool, per-root tests in one file.
+# Cull carry-forward checked: none of these appear in prior cull blocks.
+SWEEP78_LABELS = {"GETROOT", "GMERGE", "8192AUG", "AX*SR*T", "UPRPT1",
+                  "DUMMYJOB"}
 SWEEP66_LABELS = {
     "ITSEVEN",
     "ITSWTLST",
@@ -3033,6 +3064,8 @@ def main():
             diff = "sw76_differential.rs"
         if label in SWEEP77_LABELS:
             diff = "sw77_differential.rs"
+        if label in SWEEP78_LABELS:
+            diff = "sw78_differential.rs"
         if label in SWEEP75_LABELS:
             diff = "sw75_differential.rs"
         if label in SWEEP66_LABELS:

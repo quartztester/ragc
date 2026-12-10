@@ -1299,12 +1299,41 @@ PORTED = {
     "RESTART?": "LUNAR_LANDING_GUIDANCE_EQUATIONS.agc",
     "TRACE1S": "PINBALL_GAME__BUTTONS_AND_LIGHTS.agc",
     "DELLOOP": "SERVICE_ROUTINES.agc",
+    # sw-63 real-logic batch 32 (sweep63). Comanche055 full-section diff:
+    # WAKEPLAY verbatim (deferred-in-sw-62 re-proved self-contained this
+    # batch: TS TEMPOR2 + INDEX fold of the just-stored word, CA/AD of live
+    # pool/ROM operands, TC DOWNENT2 pinned — no DSP live state in the root);
+    # NOUVEAU alias-only (CM head is CAF RNDVZBIT, LUM CAF OCT500); HFAIL,
+    # VFAIL, ENDRADAR, R29RRR?, RRDESDUN, B2F8, STORE1S Comanche-absent.
+    # Engine facts this batch: MASK cell operand read raw&0x7FFF means the
+    # mask15e output is ALWAYS in the se-image ({<0x4000} u {>=0x8000}) —
+    # CCS-A negative arms and TS clamp bands (0x4000/0x8000) after MASK are
+    # structurally unarmable for small-bit pool masks (asserted in five
+    # roots); HFAIL/VFAIL word-k for LRRCTR/LRLCTR is 0o16xx (CS 11-bit k
+    # strips the era 0o36xx high bit — word truth, seed 0o1671 not 0o3671);
+    # NEG3 pool 0o77775 -> AND <= 0o77775 -> second EXT/BZF takes only on
+    # zero, never 0xFFFF; armed-BZF fall through to a live TC keeps the TC
+    # as its own step (park own+1). Culled this sweep: 2BLANK
+    # (DISPLAY_INTERFACE shape: TS/INDEX through SR = cell 0o21, the opaque
+    # edit/halving register — sw-55 never-assert rule, fold sink unreadable).
+    # Still deferred: SHORTT/SHORTV (chained shift tails), SETUP70 (dead-tail
+    # into DEC70 data).
+    "HFAIL": "SERVICER.agc",
+    "VFAIL": "SERVICER.agc",
+    "ENDRADAR": "P20-P25.agc",
+    "R29RRR?": "P20-P25.agc",
+    "RRDESDUN": "P20-P25.agc",
+    "B2F8": "P51-P53.agc",
+    "NOUVEAU": "FRESH_START_AND_RESTART.agc",
+    "STORE1S": "P20-P25.agc",
+    "WAKEPLAY": "DISPLAY_INTERFACE_ROUTINES.agc",
 }
 
 # Port fn / differential-test names that don't follow the label verbatim
 # (digit-prefixed label, or several labels sharing one #[test]).
 FN_OVERRIDES = {
     "RESTART?": "restartq",
+    "R29RRR?": "r29rrrq",
     "DVOVSUB": "dvoovsub",
     "MUNG?": "mung",
     "R10,R11": "r10r11",
@@ -2008,6 +2037,18 @@ SWEEP62_LABELS = {
     "TRACE1S",
     "DELLOOP",
 }
+# sw-63 real-logic batch 32 (sweep63): one #[test] per root.
+SWEEP63_LABELS = {
+    "HFAIL",
+    "VFAIL",
+    "ENDRADAR",
+    "R29RRR?",
+    "RRDESDUN",
+    "B2F8",
+    "NOUVEAU",
+    "STORE1S",
+    "WAKEPLAY",
+}
 
 SWEEP60_LABELS = {
     "PRIOCH2",
@@ -2562,6 +2603,8 @@ def main():
             diff = "sweep61_differential.rs"
         if label in SWEEP62_LABELS:
             diff = "sweep62_differential.rs"
+        if label in SWEEP63_LABELS:
+            diff = "sweep63_differential.rs"
         if label in SWEEP58_LABELS:
             diff = "sweep58_differential.rs"
         if label in SWEEP54_LABELS:

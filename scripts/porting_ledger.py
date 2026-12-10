@@ -1486,6 +1486,37 @@ PORTED = {
     "RRCDUCHK": "T4RUPT_PROGRAM.agc",  # b0o6 @0o3037; Comanche-absent
     "RRGIMON": "T4RUPT_PROGRAM.agc",  # b0o6 @0o3071; Comanche-absent
     "MONREPOS": "T4RUPT_PROGRAM.agc",  # b0o6 @0o3115; Comanche-absent
+    # sw-75 size 15-30 tier batch 44 (sweep75). Engine facts: NOOP
+    # assembles as an ext-BZF whose data lands own+1 (word 0o012031, the
+    # "prevent a TC trap" filler: always a no-op; plain word 0 would run
+    # as TC 0); ragc TCF is UNCONDITIONAL in tcf() (update_pc always, no
+    # Q park) -- the sw-73 "plus-A" note applies only to the NEGLMLV
+    # rope-word case, engine tcf() never tests A; ext READ = A :=
+    # se(read_io(k&0x1FF)) (C13STAL1 ch4 = LOSCALAR-4 seedable io cell);
+    # QXCH swaps C(k) with cell 2 (REG_LR/Q display), not A; DAS word k
+    # stores pair (k-1,k) with end-around carry and leaves A = overflow
+    # token, L := 0; DCA k=0o1454 (banked-era strip: TTOGO symtab 0o3453
+    # assembles k 0o1454 -- engine reads direct era 0o1453/0o1454, NOT
+    # the symtab cell: word truth); RAND/ROR io 15-bit path A :=
+    # se(oc(A)&0x7FFF op io&0x7FFF) -> TS clamp structurally unarmable
+    # after io-AND of a small pool const (0o7<=0o3FFF band).
+    # CULL carry-forward: INTWAKE (sw-72), ROT-TOUV (sw-70),
+    # SHORTT/SHORTV/SETUP70 deferred (sw-70/71 blocks); batch-43
+    # triage-outs stay out: CHKBIT10 (IBNKCALL-class), NOTMIN (dead-tail),
+    # FINDKEY (weak-leg), PAXFILT (opaque-timers).
+    # CULL sw-75 triage: ALGORTHM (LXCH 7 = DP-register cell, sw-59
+    # internal-register class); ZONE1 (SQUARE/DDOUBL pseudo-words run as
+    # mid-body broken TCs = dead-tail); ERROR (mid-body TC C13STALL);
+    # RATEBIAS (DOUBLE pseudo mid-body + CA TIME1 opaque timer); COARS1
+    # (DOUBLE pseudo mid-body); RADSTART (non-EXT READ decodes class-0
+    # TC mid-body, sw-43); FINETIME (LOSCALAR/HISCALAR downlink-timer
+    # reads, PAXFILT-class); IMUMON (INDEX-folded TC = jump-table
+    # re-decode into unported IFAILJMP + mid-body re-entry label);
+    # 1/PIPA1 (7 interleaved pseudo/data words run as mid-body TCs).
+    "C13STAL1": "P20-P25.agc",  # b0o17 @0o2022; Comanche-absent
+    "WAKETEST": "EXECUTIVE.agc",  # b0o1 @0o3045; Comanche VERBATIM -> shared
+    "DOSHIFT": "TRIM_GIMBAL_CONTROL_SYSTEM.agc",  # b0o21 @0o3536; Comanche-absent
+    "RADAREAD": "P20-P25.agc",  # b0o25 @0o3157; Comanche-absent
     # differs (CS ENGONBIT/MASK USEQRJTS tail) -> NOT shared.
     # CULL sw-70: ROT-TOUV (b0o17 @0o3200): TS 7 (DP register-class operand,
     # sw-59 class) on the hot leg + TS-clamp arms re-fold INDEX words into
@@ -1705,6 +1736,11 @@ LABEL_TEST = {
     "RRCDUCHK": "rrcduchk_diff",
     "RRGIMON": "rrgimon_diff",
     "MONREPOS": "monrepos_diff",
+    # sw-75 size 15-30 tier batch 44 (sweep75): one #[test] per root.
+    "C13STAL1": "c13stal1_diff",
+    "WAKETEST": "waketest_diff",
+    "DOSHIFT": "doshift_diff",
+    "RADAREAD": "radaread_diff",
     "NEGLMLV": "neglmlv_diff",
     "SURFAGAN": "surfagan_diff",
     "GOMANUR": "gomanur_diff",
@@ -2336,6 +2372,9 @@ SWEEP73_LABELS = {"WHERETO", "NEGLMLV", "SURFAGAN", "GOMANUR", "WDAGAIN"}
 # sw-74 batch 43 (sweep74): size 15-30 tier (MONREPOS size-7 fallback),
 # T4RUPT bank 0o6 cluster. Cull carry-forward checked: none listed.
 SWEEP74_LABELS = {"RRAUTCHK", "RRCDUCHK", "RRGIMON", "MONREPOS"}
+# sw-75 batch 44 (sweep75): size 15-30 tier, per-root tests in one file.
+# Cull carry-forward checked: none of these appear in prior cull blocks.
+SWEEP75_LABELS = {"C13STAL1", "WAKETEST", "DOSHIFT", "RADAREAD"}
 SWEEP66_LABELS = {
     "ITSEVEN",
     "ITSWTLST",
@@ -2758,6 +2797,9 @@ SHARED_ALIAS_ONLY.update({"R61TEST"})
 # ALIAS-ONLY (CM spells the first operand BIT15+6, Luminary BITS6&15:
 # identical assembled word 0o043003, so the shared-mark lands in the
 # alias bucket, not SHARED_VERBATIM).
+# sw-75 batch 44: WAKETEST verbatim vs Comanche055 EXECUTIVE.agc (full
+# label-to-next-label section, comment/whitespace-stripped).
+SHARED_VERBATIM.update({"WAKETEST"})
 
 DETAIL_MODULES = [
     "SERVICER.agc",
@@ -2936,6 +2978,8 @@ def main():
             diff = "sw73_differential.rs"
         if label in SWEEP74_LABELS:
             diff = "sw74_differential.rs"
+        if label in SWEEP75_LABELS:
+            diff = "sw75_differential.rs"
         if label in SWEEP66_LABELS:
             diff = "sweep66_differential.rs"
         if label in SWEEP65_LABELS:

@@ -18941,3 +18941,245 @@ pub fn monrepos(c110: u16, ch12: u16, k4741: u16, k20002: u16,
     MonreposOut { a: rd15(k4752), z: 0o5203, q: 0o3124, steps: 7,
         st110, ch12: wand }
 }
+
+// ============================================================================
+// sw-75 batch-44: C13STAL1 / WAKETEST / DOSHIFT / RADAREAD
+// ============================================================================
+
+/// ragc `ts` clamp arm: returns (new A, slot eaten). The cell store is
+/// wr15 of the PRE-clamp A (ts() mutates A in the arms but stores `a`).
+#[inline]
+fn ts_clamp75(a: u16) -> (u16, bool) {
+    match a & 0o140000 {
+        0o100000 => (0o177776, true),
+        0o040000 => (0o000001, true),
+        _ => (a, false),
+    }
+}
+
+/// ragc `bzf`: raw-register zero test (0 or ones-complement -0).
+#[inline]
+fn bzf75(a: u16) -> bool { a == 0 || a == 0xFFFF }
+
+/// ragc `bzmf`: jump unless 0 < A < 0x8000 (raw register).
+#[inline]
+fn bzmf_jump75(a: u16) -> bool { !(a > 0x0000 && a < 0x8000) }
+
+/// ragc `das k` (k > 0, bias k-1): DP ones-complement add of (A, L) plus
+/// (C(k-1), C(k)). Returns (A token, upper store, lower store); L becomes 0.
+fn das_pair75(a: u16, l: u16, w1: u16, w2: u16) -> (u16, u16, u16) {
+    let mut res_upper = s16a(a, rd15(w1));
+    let mut res_lower = s16a(rd15(l), rd15(w2));
+    match res_lower & 0o140000 {
+        0o040000 => {
+            res_upper = s16a(res_upper, 0o000001);
+            res_lower = overflow_correction(res_lower);
+        }
+        0o100000 => {
+            res_upper = s16a(res_upper, 0o177776);
+            res_lower = overflow_correction(res_lower);
+        }
+        _ => {}
+    }
+    let tok = match res_upper & 0o140000 {
+        0o040000 => 0o000001u16,
+        0o100000 => 0o177776u16,
+        _ => 0o000000u16,
+    };
+    (tok, wr15(res_upper), wr15(res_lower))
+}
+
+/// ragc CCS arms over a 15-bit cell: cells can only be 0 or positive, so
+/// the -0/negative arms are structurally dead; returns new A.
+#[inline]
+fn ccs75(c: u16) -> u16 {
+    if c == 0 { 0 } else { c - 1 }
+}
+
+/// Output of [`c13stal1`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct C13Stal1Out {
+    pub a: u16, pub z: u16, pub q: u16, pub l: u16, pub steps: u32,
+    pub fsav: u16,
+}
+
+/// C13STAL1 (P20-P25.agc b0o17 @0o2022, Comanche-absent): TS C13FSAV /
+/// CA BIT4 (pool 0o4750 = 0o10) / EXT RAND 13 / EXT BZF 0o2050. The BZF
+/// arm lands ON the shared tail LXCH Q @0o2050 (7 steps; 6 when the TS
+/// clamp eats the CA slot). Fall path: NOOP, EXT READ 4, AD RADTIME,
+/// AD BIT14 x2 (pool 0o4736 = 0o20000), XCH L, CA C13STALL (window ROM
+/// cell 0o2053 = 0o000440), AD RADDEL, EXT SU L, EXT BZMF 0o2050
+/// (jump unless 0<A<0x8000), AD window cell 0o2054 = 0o077754
+/// (rd15 = -0o13 ones-complement), EXT BZMF 0o2030 (in-band A falls),
+/// LXCH Q: Q := rd15(L cell), L := wr15(Q).
+#[must_use]
+pub fn c13stal1(a0: u16, io13: u16, io4: u16, radtime: u16, raddel: u16,
+    l0: u16, q0: u16) -> C13Stal1Out {
+    let fsav = wr15(a0);
+    let (a1, eat) = ts_clamp75(a0);
+    let mut steps = if eat { 1u32 } else { 2 };      // TS (+ CA if alive)
+    let a2 = if eat { a1 } else { rd15(0o000010) };
+    steps += 2;                                       // EXT + RAND 13
+    let a3 = rd15((overflow_correction(a2) & 0x7FFF) & (io13 & 0x7FFF));
+    steps += 2;                                       // EXT + BZF
+    let tail = |a: u16, lcell: u16, steps: u32| C13Stal1Out {
+        a, z: 0o2051, q: rd15(lcell), l: wr15(q0), steps: steps + 1, fsav };
+    if bzf75(a3) { return tail(a3, l0, steps); }
+    steps += 1;                                       // NOOP
+    steps += 2;                                       // EXT + READ 4
+    let mut a = rd15(io4);
+    a = s16a(a, rd15(radtime)); steps += 1;           // AD RADTIME (10)
+    a = s16a(a, rd15(0o020000)); steps += 1;          // AD BIT14 (11)
+    a = s16a(a, rd15(0o020000)); steps += 1;          // AD BIT14 (12)
+    let lcell = wr15(a);                              // XCH L (13)
+    a = rd15(l0); steps += 1;
+    a = rd15(0o000440); steps += 1;                   // CA C13STALL (14)
+    a = s16a(a, rd15(raddel)); steps += 1;            // AD RADDEL (15)
+    steps += 2;                                       // EXT + SU L (17)
+    a = s16a(a, !rd15(lcell));
+    steps += 2;                                       // EXT + BZMF (19)
+    if bzmf_jump75(a) { return tail(a, lcell, steps); } // -> 0o2050 tail
+    a = s16a(a, rd15(0o077754)); steps += 1;          // AD window 0o2054 (20)
+    steps += 2;                                       // EXT + BZMF (22)
+    if bzmf_jump75(a) {
+        // Would jump onto the NOOP at 0o2030; unreachable for in-band A.
+        return C13Stal1Out { a, z: 0o2030, q: q0, l: wr15(lcell),
+            steps, fsav };
+    }
+    tail(a, lcell, steps)                             // fall to LXCH Q (23)
+}
+
+/// Output of [`waketest`]. Cells not listed keep their seed values.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct WaketestOut {
+    pub a: u16, pub z: u16, pub steps: u32,
+    pub newprio: u16, pub newloc: u16, pub newloc1: u16, pub priority: u16,
+    pub hit170: bool,
+}
+
+/// WAKETEST (EXECUTIVE.agc b0o1 @0o3045, Comanche055-shared VERBATIM):
+/// CS NEWLOC / INDEX LOCCTR / AD LOC(idx) / EXT BZF +2 / TCF JOBWAKE3.
+/// Match (A = +-0): BZF lands on +07 (TCF free): the fold hits ONLY the
+/// word right after each INDEX (engine clears idx_val during the next
+/// decode), so CS PRIORITY reads C(0o167+idx) but TS NEWPRIO still writes
+/// cell 0o063. Chain: CS/MASK FBANKMSK(0o76000), MASK NEWLOC, AD 2K
+/// (pool 0o4741 = 0o2000), XCH NEWLOC, MASK FBANKMSK, AD BANKSET(0o165+idx),
+/// TS NEWLOC+1(0o066), CCS LOCCTR, TCF SETLOC (0o2662; skipped on the CCS
+/// zero arm -> TCF SPECTEST 0o2652). 20 steps; mismatch exits at 6 with
+/// the TCF JOBWAKE3 jump (Z = 0o3036).
+#[must_use]
+pub fn waketest(locctr: u16, c65: u16, c1xx: [u16; 8], fbanks: u16,
+    k2000: u16) -> WaketestOut {
+    let mut a = cs15(c65);
+    a = s16a(a, rd15(c1xx[locctr as usize & 3]));   // AD LOC 164+idx
+    if !bzf75(a) {
+        return WaketestOut { a, z: 0o3036, steps: 6, newprio: 0,
+            newloc: 0, newloc1: 0, priority: 0, hit170: false };
+    }
+    // 6 steps to here (CS INDEX AD EXT BZF-lands-on-+07).
+    let idx = locctr as usize & 3;
+    let cs2 = cs15(if idx == 1 { c1xx[4] } else { c1xx[3] }); // C(167+idx)
+    let cs3 = cs15(fbanks);
+    a = mask15e(cs3, c65);
+    a = s16a(a, rd15(k2000));                         // AD 2K
+    let newloc = wr15(a);                             // XCH NEWLOC stores it
+    a = rd15(c65);                                    // XCH loads old C65
+    a = mask15e(a, fbanks);
+    a = s16a(a, rd15(c1xx[1 + idx]));                // AD BANKSET 165+idx
+    let newloc1 = wr15(a);                            // TS 0o066
+    a = ccs75(locctr);
+    let z = if locctr == 0 { 0o2652 } else { 0o2662 };
+    WaketestOut { a, z, steps: 20, newprio: wr15(cs2), newloc, newloc1,
+        priority: wr15(cs2), hit170: (locctr & 1) == 1 }
+}
+
+/// Output of [`doshift`]. Cells not listed keep their seed values.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct DoshiftOut {
+    pub a: u16, pub z: u16, pub l: u16, pub steps: u32,
+    pub shftflag: u16, pub k2central: u16, pub k2theta: u16,
+    pub k2theta_1: u16,
+}
+
+/// DOSHIFT (TRIM_GIMBAL_CONTROL_SYSTEM.agc b0o21 @0o3536, Comanche-absent):
+/// CA ININDEX / EXT MP BIT14 (pool 0o4736 = 0o20000) / ADS SHFTFLAG /
+/// EXT BZF ADDITIN (0o3562: +-0 taken, 6 steps). Live path: INDEX SHFTFLAG
+/// (fold hits only the next CA: pool 0o4735+idx), XCH K2CNTRAL,
+/// EXT MP K2CNTRAL, DAS K2THETA (bias k-1 -> (1736,1737)), XCH K2CNTRAL,
+/// EXT MP K2CNTRAL+1, ADS K2THETA+1, TS L. TS then TCF +2 jumps to
+/// NEGUSUM-4 (Z = 0o3561, 18 steps; ADS K2THETA unrun). An armed TS clamp
+/// instead eats the TCF slot: leg ends Z = 0o3560 at 17 steps (vec d2).
+#[must_use]
+pub fn doshift(inindex: u16, shftflag: u16, k2central: u16,
+    k2central_1: u16, k2theta: u16, k2theta_1: u16,
+    poolfold: u16) -> DoshiftOut {
+    let a0 = rd15(inindex);
+    let (a1, l1) = mp_pair(a0, 0o020000);             // EXT MP BIT14
+    let a2 = s16a(a1, rd15(shftflag));                // ADS SHFTFLAG
+    let sf = wr15(a2);                                // stored SHFTFLAG
+    if bzf75(a2) {
+        return DoshiftOut { a: a2, z: 0o3562, l: l1, steps: 6, shftflag: sf,
+            k2central, k2theta, k2theta_1 };
+    }
+    let a3 = rd15(poolfold);                          // CA pool 0o4735+idx
+    let k0 = wr15(a3);                                // XCH K2CNTRAL stores
+    let a4 = rd15(k2central);
+    let (a5, l5) = mp_pair(a4, k0);                   // EXT MP K2CNTRAL
+    let (tok, up, lo) = das_pair75(a5, l5, k2theta, k2theta_1); // DAS
+    let a6 = rd15(k0);                                // XCH K2CNTRAL again
+    let (a7, _l7) = mp_pair(a6, k2central_1);         // EXT MP K2CNTRAL+1
+    let a8 = s16a(a7, rd15(lo));                      // ADS K2THETA+1
+    let t1 = wr15(a8);                                // cell 1737
+    let (a9, eat) = ts_clamp75(a8);                   // clamp value + slot eat
+    let lcell = wr15(a8);                             // TS L store (pre-clamp)
+    // Armed TS eats the TCF +2 slot (Z -> 0o3560, leg ends, 17 steps);
+    // unarmed: TCF +2 jumps to 0o3561 (18 steps).
+    let (z, steps) = if eat { (0o3560, 17) } else { (0o3561, 18) };
+    DoshiftOut { a: a9, z, l: lcell, steps, shftflag: sf,
+        k2central: wr15(tok), k2theta: up, k2theta_1: t1 }
+}
+
+/// Output of [`radaread`]. Cells not listed keep their seed values.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct RadareadOut {
+    pub a: u16, pub z: u16, pub q: u16, pub l: u16, pub steps: u32,
+    pub bankrupt: u16, pub qrupt: u16, pub dnindex: u16,
+    pub dnrrange_1: u16, pub ttotig: u16, pub ttotig_1: u16,
+    pub took_loop_leg: bool,
+}
+
+/// RADAREAD (P20-P25.agc b0o25 @0o3157, Comanche-absent): EXT ROR
+/// SUPERBNK (io ch7 = 0 while superbank is off -> A := se(oc(A) & 0x7FFF),
+/// which makes the following TS BANKRUPT clamp structurally dead),
+/// TS BANKRUPT, EXT QXCH QRUPT (cell 0o12 <-> Q), EXT DCA TTOGO (A :=
+/// C(0o1453), L := C(0o1454) via the k-1 bias), EXT DXCH TTOTIG (k-1 ->
+/// A <-> 1271, L <-> 1272), CA SEVEN, EXT RAND CHAN13, TS DNINDEX,
+/// EXT BZF TRYCOUNT (0o3200: 14 steps). Live leg: CA RNRAD, INDEX DNINDEX,
+/// TS DNRRANGE-1 (fold k = 0o1327 + idx): 17 steps, Z = 0o3200.
+#[must_use]
+pub fn radaread(a0: u16, io13: u16, qrupt: u16, l0: u16, q0: u16,
+    tto: (u16, u16), ttotig: (u16, u16), ca0: u16) -> RadareadOut {
+    let a1 = rd15((overflow_correction(a0) & 0x7FFF)); // EXT ROR ch7 = 0
+    let bankrupt = wr15(a1);                           // TS BANKRUPT (no clamp)
+    let q = rd15(qrupt);                               // EXT QXCH: Q := C(12)
+    let qrupt_new = wr15(q0);                          // C(12) := wr15(Q)
+    let (a2, l) = (rd15(tto.0), tto.1);                // EXT DCA (k-1, k)
+    // EXT DXCH TTOTIG: bias k-1 -> swap L <-> C(1272), A <-> C(1271).
+    let a3 = rd15(ttotig.0);
+    let t0 = wr15(a2);                                 // C(1271) := old A
+    let t1 = wr15(l);                                  // C(1272) := old L
+    let a4 = rd15(0o000007);                           // CA SEVEN
+    let a5 = rd15((overflow_correction(a4) & 0x7FFF) & (io13 & 0x7FFF));
+    let dnindex = wr15(a5);                            // TS DNINDEX
+    if bzf75(a5) {
+        return RadareadOut { a: a5, z: 0o3200, q, l: rd15(ttotig.1), steps: 14,
+            bankrupt, qrupt: qrupt_new, dnindex, dnrrange_1: 0,
+            ttotig: t0, ttotig_1: t1, took_loop_leg: false };
+    }
+    let a6 = rd15(ca0);                                 // CA C(0o46) hw reg
+    let _ = a3;
+    RadareadOut { a: a6, z: 0o3200, q, l: rd15(ttotig.1), steps: 17,
+        bankrupt, qrupt: qrupt_new, dnindex,
+        dnrrange_1: wr15(a6),                          // TS k = 0o1327+idx
+        ttotig: t0, ttotig_1: t1, took_loop_leg: true }
+}

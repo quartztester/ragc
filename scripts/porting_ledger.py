@@ -1425,6 +1425,12 @@ PORTED = {
     "R04Z": "EXTENDED_VERBS.agc",  # b0o43 @0o2461; Comanche-absent
     "FAILOOP": "Q,R-AXES_RCS_AUTOPILOT.agc",  # b0o17 @0o3237; module Comanche-absent
     "ENGINOF3": "P40-P47.agc",  # b0o36 @0o3570; Comanche SERVICER207 variant
+    # sw-71 size 15-30 tier batch 40 (sweep71).
+    "CHEKSTIK": "Q,R-AXES_RCS_AUTOPILOT.agc",  # b0o17 @0o2354; module Comanche-absent
+    "FIREQR": "Q,R-AXES_RCS_AUTOPILOT.agc",  # b0o17 @0o2257; module Comanche-absent
+    "ENDTNON": "T4RUPT_PROGRAM.agc",  # b0o6 @0o2266; Comanche body differs (STATE/IMUSEFLG names)
+    "RENDNOO": "FRESH_START_AND_RESTART.agc",  # b0o4 @0o2266; Comanche body differs
+    "V37": "FRESH_START_AND_RESTART.agc",  # b0o4 @0o2040; Comanche body differs
     # differs (CS ENGONBIT/MASK USEQRJTS tail) -> NOT shared.
     # CULL sw-70: ROT-TOUV (b0o17 @0o3200): TS 7 (DP register-class operand,
     # sw-59 class) on the hot leg + TS-clamp arms re-fold INDEX words into
@@ -1625,6 +1631,12 @@ LABEL_TEST = {
     "R04Z": "r04z_diff",
     "FAILOOP": "failoop_diff",
     "ENGINOF3": "enginof3_diff",
+    # sw-71 size 15-30 tier batch 40 (sweep71): one #[test] per root.
+    "CHEKSTIK": "chekstik_diff",
+    "FIREQR": "fireqr_diff",
+    "ENDTNON": "endtnon_diff",
+    "RENDNOO": "rendnoo_diff",
+    "V37": "v37_diff",
     "OLDDATA": "olddata_diff",
     "FUNCT3": "funct3_diff",
     "DEBIT": "debit_diff",
@@ -2240,6 +2252,9 @@ SWEEP67_LABELS = {"DRFDB", "PACKOPTN", "SPARCSIN", "NEEDLE11", "SETCOARS"}
 SWEEP68_LABELS = {"LATFWDV", "DOIT", "JUSTOUT", "STIKLOAD"}
 SWEEP69_LABELS = {"OLDDATA", "FUNCT3", "DEBIT", "TDISPSET"}
 SWEEP70_LABELS = {"SNAPLOOP", "R04Z", "FAILOOP", "ENGINOF3"}
+# sw-71 batch 40 (sweep71): size 15-30 tier, per-root tests in one file.
+# Cull carry-forward checked: none of these appear in prior cull blocks.
+SWEEP71_LABELS = {"CHEKSTIK", "FIREQR", "ENDTNON", "RENDNOO", "V37"}
 SWEEP66_LABELS = {
     "ITSEVEN",
     "ITSWTLST",
@@ -2832,6 +2847,8 @@ def main():
             diff = "sweep69_differential.rs"
         if label in SWEEP70_LABELS:
             diff = "sweep70_differential.rs"
+        if label in SWEEP71_LABELS:
+            diff = "sw71_differential.rs"
         if label in SWEEP66_LABELS:
             diff = "sweep66_differential.rs"
         if label in SWEEP65_LABELS:

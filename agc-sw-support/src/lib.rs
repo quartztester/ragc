@@ -16329,3 +16329,247 @@ pub fn delloop(a_seed: u16, l_seed: u16, q: u16, delayloc_idx: u16, buf2: u16, b
         DelloopOut { a, l, q: park, z: l_bail, r70, buf2: b0, buf2_1: b1, steps: 8 }
     }
 }
+
+// --- sw-63 real-logic tier batch 32 (sweep63) ------------------------------
+
+/// Output of [`hfail`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct HfailOut {
+    pub a: u16,
+    pub q: u16,
+    pub z: u16,
+    pub steps: u8,
+}
+
+/// `HFAIL` @b33:0o3520 (SERVICER.agc): `CS 0o1671(LRRCTR word-k) / EXTEND /
+/// BZF NORLITE(0o3532 pinned) / AD 0o1670(LRLCTR) / MASK NEG3(pool 0o7750) /
+/// EXTEND / BZF +2(0o3530 = TC UPFLAG runs live) / TCF NORLITE / TC UPFLAG`.
+/// NEG3 cell raw 0o77775 keeps the MASK result in the se-image (never 0xFFFF),
+/// so the second BZF takes only on zero. Legs: CS-zero 3 steps land 0o3532;
+/// MASK-zero 8 steps run `TC UPFLAG` (Q parks 0o3531, Z 0o5504); MASK-nonzero
+/// 8 steps land TCF 0o3532. The ADRES tail after the live TC is dead.
+#[must_use]
+pub fn hfail(
+    lrrctr: u16,
+    lrlctr: u16,
+    neg3_pool: u16,
+    q: u16,
+    l_norlite: u16,
+    l_up: u16,
+    park_up: u16,
+) -> HfailOut {
+    let a = cs_cell(lrrctr);
+    if bzf_raw(a) {
+        return HfailOut { a, q, z: l_norlite, steps: 3 };
+    }
+    let a = ad_cell(a, lrlctr);
+    let a = mask15e(a, neg3_pool);
+    assert!(a != 0xFFFF, "HFAIL MASK(NEG3<=0o3FFD) cannot yield 0xFFFF");
+    if a == 0 {
+        return HfailOut { a, q: park_up, z: l_up, steps: 8 };
+    }
+    HfailOut { a, q, z: l_norlite, steps: 8 }
+}
+
+/// Output of [`vfail`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct VfailOut {
+    pub a: u16,
+    pub q: u16,
+    pub z: u16,
+    pub steps: u8,
+}
+
+/// `VFAIL` @b33:0o3535 (SERVICER.agc): sibling of [`hfail`] — `CS
+/// 0o1673(LRSCTR) / EXTEND / BZF NOLITE(0o3547 pinned) / AD 0o1672(LRMCTR) /
+/// MASK NEG3 / EXTEND / BZF +2(= TC UPFLAG live) / TCF NOLITE / TC UPFLAG`.
+/// Legs 3 / 8 / 8 steps; TC parks Q 0o3546.
+#[must_use]
+pub fn vfail(
+    lrsctr: u16,
+    lrmctr: u16,
+    neg3_pool: u16,
+    q: u16,
+    l_nolite: u16,
+    l_up: u16,
+    park_up: u16,
+) -> VfailOut {
+    let a = cs_cell(lrsctr);
+    if bzf_raw(a) {
+        return VfailOut { a, q, z: l_nolite, steps: 3 };
+    }
+    let a = ad_cell(a, lrmctr);
+    let a = mask15e(a, neg3_pool);
+    assert!(a != 0xFFFF, "VFAIL MASK(NEG3<=0o3FFD) cannot yield 0xFFFF");
+    if a == 0 {
+        return VfailOut { a, q: park_up, z: l_up, steps: 8 };
+    }
+    VfailOut { a, q, z: l_nolite, steps: 8 }
+}
+
+/// Output of [`endradar`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct EndRadarOut {
+    pub a: u16,
+    pub q: u16,
+    pub z: u16,
+    pub steps: u8,
+}
+
+/// `ENDRADAR` @b25:0o3551 (P20-P25.agc): `CAF RCDUFBIT(pool 0o4745=0o100) /
+/// MASK RADMODES(0o110) / CCS A / TCF RGOODEND(0o3560) / TCF RDBADEND(0o3565)`.
+/// Pool bit 0o100 < 0o40000 keeps the MASK result out of the se-negative
+/// image, so the CCS negative/-0 arms are structurally unarmable (asserted).
+/// Bit set: A decrements, first TCF runs (4 steps, Z 0o3560); clear: CCS
+/// skips it FREE, second TCF runs (4 steps, Z 0o3565). TCF leaves Q alone.
+#[must_use]
+pub fn endradar(rcdufbit_pool: u16, radmodes: u16, q: u16) -> EndRadarOut {
+    let a = mask15e(ca_cell(rcdufbit_pool), radmodes);
+    assert!(a < 0x4000, "ENDRADAR negative CCS arm unreachable (pool bit small)");
+    if a == 0 {
+        return EndRadarOut { a: 0, q, z: 0o3565, steps: 4 };
+    }
+    EndRadarOut { a: a - 1, q, z: 0o3560, steps: 4 }
+}
+
+/// Output of [`r29rrrq`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct R29RrrqOut {
+    pub a: u16,
+    pub q: u16,
+    pub z: u16,
+    pub steps: u8,
+}
+
+/// `R29RRR?` @b24:0o3467 (P20-P25.agc): `CS FLAGWRD5(0o101) / MASK
+/// BIT10(pool 0o4742) / CCS A / TCF ENDRRD29(0o3476 pinned) / TC
+/// DOWNFLAG(0o5516)`. BIT10 < 0o40000 bans the CCS negative arms (asserted).
+/// Set: 4 steps, A-1, Z 0o3476; clear: CCS skips TCF FREE, TC runs (4 steps,
+/// Q parks 0o3474, Z 0o5516), ADRES/TCF R29RANGE tail dead.
+#[must_use]
+pub fn r29rrrq(flagwrd5: u16, bit10_pool: u16, q: u16) -> R29RrrqOut {
+    let a = mask15e(cs_cell(flagwrd5), bit10_pool);
+    assert!(a < 0x4000, "R29RRR? negative CCS arm unreachable (BIT10 small)");
+    if a == 0 {
+        return R29RrrqOut { a: 0, q: 0o3474, z: 0o5516, steps: 4 };
+    }
+    R29RrrqOut { a: a - 1, q, z: 0o3476, steps: 4 }
+}
+
+/// Output of [`rrdesdun`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct RrDesdunOut {
+    pub a: u16,
+    pub q: u16,
+    pub z: u16,
+    pub radmodes: u16,
+    pub steps: u8,
+}
+
+/// `RRDESDUN` @b25:0o3015 (P20-P25.agc): `CS BIT10(pool 0o4742) / MASK
+/// RADMODES(0o110) / INHINT / TS RADMODES / TC DOWNFLAG`. The MASK output is
+/// se-image so the TS clamp is unarmable (asserted); store is plain `wr15(A)`.
+/// 5 steps; TC parks Q 0o3021, Z 0o5516; ADRES/WAND tail dead.
+#[must_use]
+pub fn rrdesdun(bit10_pool: u16, radmodes: u16, q: u16) -> RrDesdunOut {
+    let a = mask15e(cs_cell(bit10_pool), radmodes);
+    let (a, st, arm) = ts_cell(a);
+    assert!(!arm, "RRDESDUN TS clamp unreachable (se-shaped MASK output)");
+    RrDesdunOut { a, q: 0o3022, z: 0o5516, radmodes: st, steps: 5 }
+}
+
+/// Output of [`b2f8`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct B2F8Out {
+    pub a: u16,
+    pub q: u16,
+    pub z: u16,
+    pub steps: u8,
+}
+
+/// `B2F8` @b15:0o3162 (P51-P53.agc): `CAF INITABIT(pool 0o4752) / MASK
+/// FLAGWRD8(0o104) / CCS A / TCF P57JUMP(0o3544 pinned) / TC INTPRET(0o6042)`.
+/// Small pool bit bans CCS negative arms (asserted). Set: 4 steps, A-1, Z
+/// 0o3544; clear: skip TCF FREE, `TC` runs raw-land Z 0o6042, Q parks 0o3167.
+#[must_use]
+pub fn b2f8(initabit_pool: u16, flagwrd8: u16, q: u16) -> B2F8Out {
+    let a = mask15e(ca_cell(initabit_pool), flagwrd8);
+    assert!(a < 0x4000, "B2F8 negative CCS arm unreachable (pool bit small)");
+    if a == 0 {
+        return B2F8Out { a: 0, q: 0o3167, z: 0o6042, steps: 4 };
+    }
+    B2F8Out { a: a - 1, q, z: 0o3544, steps: 4 }
+}
+
+/// Output of [`nouveau`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct NouveauOut {
+    pub a: u16,
+    pub q: u16,
+    pub z: u16,
+    pub steps: u8,
+}
+
+/// `NOUVEAU` @b4:0o2314 (FRESH_START_AND_RESTART.agc): `CAF OCT500(windowed
+/// ROM 0o2330) / MASK FLAGWRD0(0o74) / CCS A / TCF +3(0o2322 = INDEX word,
+/// pinned) / TC DOWNFLAG`. OCT500=0o500 bans CCS negative arms (asserted).
+/// Set: 4 steps, A-1, Z 0o2322; clear: skip TCF FREE, TC runs, Q parks
+/// 0o2321, Z 0o5516. The INDEX tail is pinned, never executed.
+#[must_use]
+pub fn nouveau(oct500_rom: u16, flagwrd0: u16, q: u16) -> NouveauOut {
+    let a = mask15e(ca_cell(oct500_rom), flagwrd0);
+    assert!(a < 0x4000, "NOUVEAU negative CCS arm unreachable (OCT500 small)");
+    if a == 0 {
+        return NouveauOut { a: 0, q: 0o2321, z: 0o5516, steps: 4 };
+    }
+    NouveauOut { a: a - 1, q, z: 0o2322, steps: 4 }
+}
+
+/// Output of [`store1s`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Store1SOut {
+    pub a: u16,
+    pub q: u16,
+    pub z: u16,
+    pub datagood: u16,
+    pub steps: u8,
+}
+
+/// `STORE1S` @b26:0o3667 (P20-P25.agc): `CAF ALL1S(fixed ROM 0o3703) / TS
+/// DATAGOOD(0o1733) / INHINT / TC KILLTASK(0o6032 pinned)`. A = 0xFFFF shape
+/// keeps the TS clamp unarmed (asserted); store is `wr15(0xFFFF)`. 4 steps;
+/// TC parks Q 0o3673. CADR tail dead.
+#[must_use]
+pub fn store1s(all1s_rom: u16, q: u16) -> Store1SOut {
+    let a = ca_cell(all1s_rom);
+    let (a, st, arm) = ts_cell(a);
+    assert!(!arm, "STORE1S TS clamp unreachable (C000-band A)");
+    Store1SOut { a, q: 0o3673, z: 0o6032, datagood: st, steps: 4 }
+}
+
+/// Output of [`wakeplay`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct WakePlayOut {
+    pub a: u16,
+    pub q: u16,
+    pub z: u16,
+    pub tempor2: u16,
+    pub steps: u8,
+}
+
+/// `WAKEPLAY` @b10:0o3025 (DISPLAY_INTERFACE_ROUTINES.agc): `TS TEMPOR2(0o160)
+/// / INDEX TEMPOR2 / CA 0o3525(BITS5+11 windowed ROM) / AD FOUR(pool 0o4751)
+/// / TC DOWNENT2(0o3555 pinned)`. The INDEX fold offset is the just-stored
+/// `wr15(A_seed)` (sw-36: the TS kills the TEMPOR2 seed); vectors stay in the
+/// class-stable arm (fold < 0o253 keeps the CA word nibble). 5 steps; TC parks
+/// Q 0o3032. Deferred-in-pool re-proved self-contained this batch.
+#[must_use]
+pub fn wakeplay(a_seed: u16, bits5_11_rom: u16, four_pool: u16, q: u16) -> WakePlayOut {
+    let (a1, temp2, arm) = ts_cell(a_seed);
+    assert!(!arm, "WAKEPLAY armed TS would eat the INDEX word (restricted arm)");
+    assert!(temp2 < 0o253, "WAKEPLAY INDEX fold must keep the CA class nibble");
+    let _ = a1;
+    let a = ca_cell(bits5_11_rom);
+    let a = ad_cell(a, four_pool);
+    WakePlayOut { a, q: 0o3032, z: 0o3555, tempor2: temp2, steps: 5 }
+}

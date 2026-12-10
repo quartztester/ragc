@@ -17649,3 +17649,166 @@ pub fn setcoars(bit4w: u16, ch12: u16, ch14: u16, d1035: u16, im33: u16, im30: u
     let (cf, st1277) = ads_cell(c2, im30);
     SetcoarsOut { a: cf, q, z: 0o3166, ch12: nw, ch14: n14, st1035, st1300, st1277, steps: 24 }
 }
+
+// --- sw-68 size-15-30 tier batch 37 (sweep68) ------------------------------
+
+/// Output of [`latfwdv`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct LatfwdvOut {
+    pub a: u16, pub q: u16, pub l: u16, pub z: u16,
+    pub st_ru1: u16, pub st_ru1b: u16, pub st_latvel: u16, pub st_forvel: u16,
+    pub st_itemp6: u16, pub steps: u8,
+}
+
+/// `LATFWDV` (LANDING_ANALOG_DISPLAYS.agc, bank 0o21 @ 0o2561): rotate
+/// (ITEMP4,ITEMP3) by AOG: two MP pairs summed into RUPTREG1, scaled by the
+/// VELCONV window word, DDOUBL-ed into LATVEL / FORVEL, tail
+/// `CS MAXVBITS / TS ITEMP6 / CAF ONE`, fall-through to the next section.
+/// Straight-line 30 steps, no skips. RUPTREG1 and LATVEL/FORVEL seeds are
+/// DEAD (every XCH writes before the following CA/ADS reload).
+pub fn latfwdv(itemp4: u16, itemp3: u16, vhy: u16, vhz: u16,
+               velconvw: u16, maxvw: u16, onew: u16, q: u16) -> LatfwdvOut {
+    // lateral leg: ITEMP4*VHY -> RUPTREG1, + ITEMP3*VHZ, x VELCONV, DDOUBL
+    let (a1, _l1) = mp_pair(rd15(itemp4), vhy);
+    let ru1 = wr15(a1); // XCH RUPTREG1 store (A reload is dead: CA follows)
+    let (a2, _l2) = mp_pair(rd15(itemp3), vhz);
+    // ADS RUPTREG1: reads raw, WRITES BACK (engine probe: cell 0o070 final
+    // carries the ADS sum -- the third MP's operand is the ADS value).
+    let (a3, st_ru1) = ads_cell(a2, ru1 & 0x7FFF);
+    let (a4, l4) = mp_pair(rd15(velconvw), st_ru1 & 0x7FFF);
+    let (a5, l5) = das_doubl(a4, l4);
+    let st_latvel = wr15(a5);
+    // forward leg: ITEMP4*VHZ - ITEMP3*VHY (CS A), x VELCONV, DDOUBL
+    let (b1, _m1) = mp_pair(rd15(itemp4), vhz);
+    let ru1b = wr15(b1);
+    let (b2, _m2) = mp_pair(rd15(itemp3), vhy);
+    let b3 = !b2; // CS A: one's complement of the raw accumulator
+    let (b4, st_ru1b) = ads_cell(b3, ru1b & 0x7FFF);
+    let (b5, l5f) = mp_pair(rd15(velconvw), st_ru1b & 0x7FFF);
+    let (b6, l6) = das_doubl(b5, l5f);
+    let st_forvel = wr15(b6);
+    // tail: CS MAXVBITS (window cell -> cs se-form), TS ITEMP6, CAF ONE
+    let c1 = cs_cell(maxvw);
+    assert!(ts_ovf(c1).is_none(), "LATFWDV tail TS clamp out of scope");
+    let st_itemp6 = wr15(c1);
+    let a = rd15(onew);
+    LatfwdvOut { a, q, l: l6, z: 0o2617, st_ru1, st_ru1b, st_latvel, st_forvel, st_itemp6, steps: 30 }
+}
+
+/// Output of [`doit`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct DoitOut {
+    pub a: u16, pub q: u16, pub z: u16,
+    pub st_pseudo55: u16, pub st_thrust: u16, // cell 0o55: 0o32..0o60 window, store INVISIBLE
+    pub st_tthrot: u16,
+    pub st_buf: u16, pub ch14: u16, pub steps: u8,
+}
+
+/// `DOIT` (THROTTLE_CONTROL_ROUTINES.agc, bank 0o31 @ 0o2251): copy
+/// PIF+PIFPSET to PSEUDO55/THRUST, ext-WOR CHAN14, latch TIME1 into TTHROT,
+/// seed BUF for P66 vs 2-s, then `EXT BZF FWCOMP` (taken: 15 steps, raw land
+/// 0o2274) or fall to `TCF FWCOMP+1` (19 steps, land 0o2275). All landing
+/// cells pinned, never executed.
+pub fn doit(pif: u16, pifpset: u16, bit4w: u16, time1w: u16, thistpip1: u16,
+            modreg: u16, dec66w: u16, piptime1: u16, foursecsw: u16,
+            ch14_seed: u16, q: u16) -> DoitOut {
+    let a0 = s16a(rd15(pif), rd15(pifpset)); // CA PIF / AD PIFPSET
+    assert!(ts_ovf(a0).is_none(), "DOIT TS-PSEUDO55/THRUST clamp leg out of scope");
+    let st_pseudo55 = wr15(a0);
+    let st_thrust = wr15(a0);
+    // CAF BIT4 / EXT WOR CHAN14 (io_mem accumulate form, sw-49/66)
+    let a1 = rd15(bit4w);
+    let w = (overflow_correction(a1) & 0x7FFF) | (ch14_seed & 0x7FFF);
+    let a2 = sign_extend(w & 0o77777);
+    let _ = a2;
+    let ch14 = w & 0x7FFF;
+    let a3 = rd15(time1w); // CA TIME1 (live timer-cell read)
+    let st_tthrot = wr15(a3);
+    let b0 = wr15(rd15(thistpip1)); // TS BUF (first seed)
+    let _ = b0;
+    let c0 = s16a(cs_cell(modreg), rd15(dec66w)); // CS MODREG / AD DEC66
+    if c0 == 0 || c0 == 0xFFFF {
+        // P66: BZF raw-lands 0o2274, BUF keeps THISTPIP+1
+        DoitOut { a: c0, q, z: 0o2274, st_pseudo55, st_thrust, st_tthrot,
+                  st_buf: wr15(rd15(thistpip1)), ch14, steps: 15 }
+    } else {
+        let d0 = rd15(piptime1);
+        assert!(ts_ovf(d0).is_none(), "DOIT TS-BUF clamp leg out of scope");
+        let st_buf = wr15(d0); // TS BUF overwrites the first seed
+        let a4 = rd15(foursecsw);
+        let _ = a4;
+        DoitOut { a: a4, q, z: 0o2275, st_pseudo55, st_thrust, st_tthrot,
+                  st_buf, ch14, steps: 19 }
+    }
+}
+
+/// Output of [`justout`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct JustoutOut {
+    pub a: u16, pub q: u16, pub z: u16,
+    pub st_dapbools: u16, pub st_zero11: u16, pub st_rcsflags: u16, pub steps: u8,
+}
+
+/// `JUSTOUT` (P-AXIS_RCS_AUTOPILOT.agc, bank 0o16 @ 0o3155): seed DAPBOOLS,
+/// zero 11 error/latch/counter cells, clear PQRBIT from RCSFLAGS
+/// (`MASK`+`TS`), then `TC ZEROENBL` (raw land, Q parks own+1 = 0o3177).
+/// The mask15e output keeps bands 00/11, so the TS clamp is structurally
+/// unreachable and the RELINT tail beyond the TC never runs (18 steps).
+pub fn justout(ourrcbitw: u16, dapbools: u16, zerow: u16, pqrw: u16,
+               rcsflags: u16, q: u16) -> JustoutOut {
+    let a0 = rd15(ourrcbitw);
+    let (a1, st_dapbools) = ads_cell(a0, dapbools);
+    let _ = a1;
+    let a2 = rd15(zerow);
+    let st_zero11 = wr15(a2); // one value into all 11 cells
+    let a3 = rd15(pqrw);
+    let a4 = mask15e(a3, rcsflags);
+    assert!(ts_ovf(a4).is_none(), "JUSTOUT TS clamp impossible on mask15e image");
+    let st_rcsflags = wr15(a4);
+    JustoutOut { a: a4, q: 0o3177, z: 0o3201, st_dapbools, st_zero11, st_rcsflags, steps: 18 }
+}
+
+/// Output of [`stikload`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct StikloadOut {
+    pub a: u16, pub q: u16, pub l: u16, pub z: u16,
+    pub st_stiksens: u16, pub st_ratedb: u16, pub eb: u16, pub steps: u8,
+}
+
+/// `STIKLOAD` (EXTENDED_VERBS.agc, bank 0o1 @ 0o2211): set EBANK=6 (window
+/// cells NORMAL/FINE/1-10/-0.6/-0.3 read live post-switch), scale STIKSENS
+/// by CCS A (NORMAL+FINE vs FINE alone), then `EXT BZF` on CSMDOCKD&DAPBOOLS:
+/// not docked -> raw land 0o2235 (13 steps); docked -> MP 1/10 path, then
+/// the RELINT `TC 3` runs (21 steps, Z raw 3, Q parks 0o2236).
+/// RHCSCALE pool raw has a single low bit, so the CCS negative arm is
+/// structurally dead (mask image is 0 or one positive bit).
+pub fn stikload(rhcw: u16, csmw: u16, normalw: u16, finew: u16,
+                onetenthw: u16, neg06w: u16, neg03w: u16,
+                dapbools: u16, q: u16) -> StikloadOut {
+    let m1 = mask15e(rd15(rhcw), dapbools);
+    assert!(m1 & 0xC000 != 0x8000, "STIKLOAD CCS negative arm impossible (pool bit)");
+    let (sens_pre, l0) = if m1 == 0 {
+        (rd15(finew), 0u16) // CCS-zero: CA NORMAL skipped free, A := 0
+    } else {
+        let _ = m1 - 1; // CCS positive decrement (no skip)
+        (s16a(rd15(normalw), rd15(finew)), 0u16)
+    };
+    let _ = l0;
+    assert!(ts_ovf(sens_pre).is_none(), "STIKLOAD TS-STIKSENS clamp out of scope");
+    let st_sens = wr15(sens_pre);
+    let r0 = rd15(neg06w);
+    let mut st_ratedb = wr15(r0);
+    let m2 = mask15e(rd15(csmw), dapbools);
+    if m2 == 0 || m2 == 0xFFFF {
+        StikloadOut { a: m2, q, l: 0, z: 0o2235, st_stiksens: st_sens, st_ratedb, eb: 0o3000, steps: 13 }
+    } else {
+        let (a1, l1) = mp_pair(rd15(st_sens), onetenthw);
+        assert!(ts_ovf(a1).is_none(), "STIKLOAD TS-STIKSENS2 clamp out of scope");
+        let st_sens = wr15(a1);
+        let r1 = rd15(neg03w);
+        st_ratedb = wr15(r1);
+        // RELINT word `TC 3` runs as a NO-ADVANCE-NO-PARK step in ragc (probe:
+        // Z = own+1 = 0o2236, A/Q untouched, Q never parked).
+        StikloadOut { a: rd15(neg03w), q, l: l1, z: 0o2236, st_stiksens: st_sens, st_ratedb, eb: 0o3000, steps: 21 }
+    }
+}

@@ -103,6 +103,7 @@ Comanche 055 section after comment/whitespace stripping.
 | `CLRADMOD` | P20-P25.agc | `agc-sw-support::clr_admod` | `clradmod_diff` (sweep19_differential.rs) | ported+ROM-diffed |
 | `CLUPLOCK` | KEYRUPT,_UPRUPT.agc | `agc-sw-support::cluplock` | `cluplock_port_matches_rom` (keyrupt_differential.rs) | ported+ROM-diffed · shared (verbatim w/ Comanche055) |
 | `CNTRLOOP` | AGC_BLOCK_TWO_SELF-CHECK.agc | `agc-sw-support::cntrloop` | `cntrloop_diff` (sweep55_differential.rs) | ported+ROM-diffed · shared (verbatim w/ Comanche055) |
+| `COARS2` | IMU_MODE_SWITCHING_ROUTINES.agc | `agc-sw-support::coars2` | `coars2_diff` (sw81_differential.rs) | ported+ROM-diffed |
 | `COARSERR` | IMU_MODE_SWITCHING_ROUTINES.agc | `agc-sw-support::coarserr` | `coarserr_diff` (sweep41_differential.rs) | ported+ROM-diffed · shared (verbatim w/ Comanche055) |
 | `COMFAIL3` | BURN,_BABY,_BURN_--_MASTER_IGNITION_ROUTINE.agc | `agc-sw-support::comfail3` | `comfail3_diff` (sweep21_differential.rs) | ported+ROM-diffed |
 | `COMFLAG` | SERVICE_ROUTINES.agc | `agc-sw-support::comflag` | `comflag_diff` (sweep40_differential.rs) | ported+ROM-diffed · shared (verbatim w/ Comanche055) |
@@ -265,8 +266,12 @@ Comanche 055 section after comment/whitespace stripping.
 | `IMMEDRET` | DISPLAY_INTERFACE_ROUTINES.agc | `agc-sw-support::immedret` | `unsetr1_immedret_ports_match_rom` (display_differential.rs) | ported+ROM-diffed · shared (verbatim w/ Comanche055) |
 | `IMUBACK` | IMU_PERFORMANCE_TESTS_2.agc | `agc-sw-support::imuback` | `imuback_diff` (sweep46_differential.rs) | ported+ROM-diffed |
 | `IMUBAD` | IMU_MODE_SWITCHING_ROUTINES.agc | `agc-sw-support::imubad` | `imubad_diff` (sweep22_differential.rs) | ported+ROM-diffed · shared (verbatim w/ Comanche055) |
+| `IMUCOARS` | IMU_MODE_SWITCHING_ROUTINES.agc | `agc-sw-support::imucoars` | `imucoars_diff` (sw81_differential.rs) | ported+ROM-diffed |
 | `IMUGOOD` | IMU_MODE_SWITCHING_ROUTINES.agc | `agc-sw-support::imugood` | `imugood_diff` (sweep22_differential.rs) | ported+ROM-diffed · shared (verbatim w/ Comanche055) |
 | `IMUZERO` | IMU_MODE_SWITCHING_ROUTINES.agc | `agc-sw-support::imuzero` | `imuzero_diff` (sw80_differential.rs) | ported+ROM-diffed · shared (verbatim w/ Comanche055) |
+| `IMUZERO2` | IMU_MODE_SWITCHING_ROUTINES.agc | `agc-sw-support::imuzero2` | `imuzero2_diff` (sw81_differential.rs) | ported+ROM-diffed |
+| `IMUZERO3` | IMU_MODE_SWITCHING_ROUTINES.agc | `agc-sw-support::imuzero3` | `imuzero3_diff` (sw81_differential.rs) | ported+ROM-diffed |
+| `IMUZEROA` | IMU_MODE_SWITCHING_ROUTINES.agc | `agc-sw-support::imuzeroa` | `imuzeroa_diff` (sw81_differential.rs) | ported+ROM-diffed |
 | `INDERASE` | INTERPRETER.agc | `agc-sw-support::inderase` | `inderase_diff` (sweep59_differential.rs) | ported+ROM-diffed · shared (verbatim w/ Comanche055) |
 | `ISITN00` | DISPLAY_INTERFACE_ROUTINES.agc | `agc-sw-support::isitn00` | `isitn00_port_matches_rom` (keyrupt_differential.rs) | ported+ROM-diffed · shared (verbatim w/ Comanche055) |
 | `ISITPRIO` | DISPLAY_INTERFACE_ROUTINES.agc | `agc-sw-support::isitprio` | `marsleep_isitprio_rest_ports_match_rom` (display_differential.rs) | ported+ROM-diffed · shared (verbatim w/ Comanche055) |
@@ -342,6 +347,7 @@ Comanche 055 section after comment/whitespace stripping.
 | `MINRTN` | Q,R-AXES_RCS_AUTOPILOT.agc | `agc-sw-support::minrtn` | `minrtn_diff` (sweep38_differential.rs) | ported+ROM-diffed |
 | `MIXAD` | PINBALL_GAME__BUTTONS_AND_LIGHTS.agc | `agc-sw-support::mixad` | `mixad_diff` (sweep29_differential.rs) | ported+ROM-diffed · shared (verbatim w/ Comanche055) |
 | `MKVACFND` | AOTMARK.agc | `agc-sw-support::mkvacfnd` | `mkvacfnd_diff` (sweep65_differential.rs) | ported+ROM-diffed |
+| `MODEEXIT` | IMU_MODE_SWITCHING_ROUTINES.agc | `agc-sw-support::modeexit` | `modeexit_diff` (sw81_differential.rs) | ported+ROM-diffed |
 | `MONBUSY` | PINBALL_GAME__BUTTONS_AND_LIGHTS.agc | `agc-sw-support::monbusy` | `monbusy_diff` (sweep14_differential.rs) | ported+ROM-diffed |
 | `MONREPOS` | T4RUPT_PROGRAM.agc | `agc-sw-support::monrepos` | `monrepos_diff` (sw74_differential.rs) | ported+ROM-diffed |
 | `MONREQ` | PINBALL_GAME__BUTTONS_AND_LIGHTS.agc | `agc-sw-support::monreq` | `monreq_port_matches_rom` (executive_differential.rs) | ported+ROM-diffed · shared (verbatim w/ Comanche055) |
@@ -846,7 +852,7 @@ From the sw-12 batch (branch sw-12-sweep): yaYUL emits `DXCH X` with operand X+1
 | GIMBAL_LOCK_AVOIDANCE.agc | 0 | unported |
 | GROUND_TRACKING_DETERMINATION_PROGRAM_-_P21.agc | 4 | unported |
 | IMU_COMPENSATION_PACKAGE.agc | 17 | partial (5 verified) |
-| IMU_MODE_SWITCHING_ROUTINES.agc | 71 | partial (27 verified) |
+| IMU_MODE_SWITCHING_ROUTINES.agc | 71 | partial (33 verified) |
 | IMU_PERFORMANCE_TESTS_2.agc | 31 | partial (11 verified) |
 | IMU_PERFORMANCE_TESTS_4.agc | 10 | partial (2 verified) |
 | INFLIGHT_ALIGNMENT_ROUTINES.agc | 2 | unported |

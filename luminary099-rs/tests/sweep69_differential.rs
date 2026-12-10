@@ -143,3 +143,24 @@ fn debit_diff() {
         assert_eq!(out.st_itemp3, c.read(0o63), "debit ITEMP3 store");
     }
 }
+
+const TDISPSET: [u16; 21] = [0o031642,0o000006,0o074750,0o053476,0o035014,
+    0o054003,0o031470,0o024006,0o024006,0o061642,0o000006,0o073711,0o063706,
+    0o064735,0o054001,0o040001,0o060001,0o063710,0o064733,0o055666,0o041666];
+#[test]
+fn tdispset_diff() {
+    let mut c = win(0o31, 0o3643, &TDISPSET);
+    let out = agc_sw_support::tdispset(c.read(0o1642), c.read(0o4750),
+        c.read(0o5014), c.read(0o1470), c.read(0o3476), c.read(0o3477),
+        c.read(0o3711), c.read(0o3706), c.read(0o4735), c.read(0o3710),
+        c.read(0o4733), c.read(6));
+    for _ in 0..19 { c.step(); }
+    assert_eq!(out.a13, c.read(REG_A), "tdispset A at word idx18 got {:06o}/{:04X} want {:06o}/{:04X}", c.read(REG_A), c.read(REG_A), out.a13, out.a13);
+    for _ in 0..2 { c.step(); }
+    let (z, a, l) = (c.read(REG_Z), c.read(REG_A), c.read(REG_L));
+    println!("TDISPSET a {:06o}/{:04X} l {:06o}/{:04X} z {:06o}/{:04X}", a, a, l, l, z, z);
+    assert_eq!(out.a, a, "tdispset A got {:06o}/{:04X} want {:06o}/{:04X} (z {:06o})", a, a, out.a, out.a, z);
+    assert_eq!(out.l, l, "tdispset L got {:06o}/{:04X} want {:06o}/{:04X}", l, l, out.l, out.l);
+    assert_eq!(out.z, z, "tdispset Z got {:06o} want {:06o}", z, out.z);
+    assert_eq!(out.st4001, c.read(REG_L), "tdispset TS 4001 alias-L store");
+}

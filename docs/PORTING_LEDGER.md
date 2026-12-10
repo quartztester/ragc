@@ -524,6 +524,7 @@ Comanche 055 section after comment/whitespace stripping.
 | `TCQBNK00` | INTERPRETER.agc | `agc-sw-support::tcqbnk00` | `tcqbnk00_diff` (sweep13_differential.rs) | ported+ROM-diffed · shared (verbatim w/ Comanche055) |
 | `TCTSKOVR` | PINBALL_GAME__BUTTONS_AND_LIGHTS.agc | `agc-sw-support::tctskovr` | `tctskovr_diff` (sweep22_differential.rs) | ported+ROM-diffed · shared (verbatim w/ Comanche055) |
 | `TCWAIT` | PINBALL_GAME__BUTTONS_AND_LIGHTS.agc | `agc-sw-support::tcwait` | `tcwait_diff` (sweep29_differential.rs) | ported+ROM-diffed · shared (verbatim w/ Comanche055) |
+| `TDISPSET` | LUNAR_LANDING_GUIDANCE_EQUATIONS.agc | `agc-sw-support::tdispset` | `tdispset_diff` (sweep69_differential.rs) | ported+ROM-diffed |
 | `TERMATE` | DISPLAY_INTERFACE_ROUTINES.agc | `agc-sw-support::termate` | `oktoent_termate_proceed_ports_match_rom` (display_differential.rs) | ported+ROM-diffed · shared (verbatim w/ Comanche055) |
 | `TESTVB` | PINBALL_GAME__BUTTONS_AND_LIGHTS.agc | `agc-sw-support::testvb` | `testvb_diff` (sweep51_differential.rs) | ported+ROM-diffed · shared (verbatim w/ Comanche055) |
 | `TESTXACT` | EXTENDED_VERBS.agc | `agc-sw-support::testxact` | `testxact_port_matches_rom` (verbs_differential.rs) | ported+ROM-diffed |
@@ -810,7 +811,7 @@ From the sw-12 batch (branch sw-12-sweep): yaYUL emits `DXCH X` with operand X+1
 | LATITUDE_LONGITUDE_SUBROUTINES.agc | 4 | unported |
 | LEM_GEOMETRY.agc | 2 | unported |
 | LUNAR_AND_SOLAR_EPHEMERIDES_SUBROUTINES.agc | 0 | unported |
-| LUNAR_LANDING_GUIDANCE_EQUATIONS.agc | 76 | partial (7 verified) |
+| LUNAR_LANDING_GUIDANCE_EQUATIONS.agc | 76 | partial (8 verified) |
 | MAIN.agc | 0 | unported |
 | MEASUREMENT_INCORPORATION.agc | 12 | unported |
 | ORBITAL_INTEGRATION.agc | 16 | unported |

@@ -15437,3 +15437,245 @@ pub fn p70now(modreg: u16, onedec70: u16, l_seed: u16, bit1: u16) -> P70nowOut {
 pub fn mask15e(a: u16, cell: u16) -> u16 {
     rd15(rd15(a) & (cell & 0x7FFF))
 }
+
+// --- sw-60 real-logic tier batch 29 (sweep60) ------------------------------
+
+/// Output of [`prioch2`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct PrioCh2Out {
+    pub st164: u16,
+    pub st130: u16,
+    pub st167: u16,
+    pub a: u16,
+    pub z: u16,
+    pub steps: u8,
+}
+
+/// `PRIOCH2` @b1:0o3073 (EXECUTIVE.agc): `TS 0o164 / CAF ZERO(0o4755) /
+/// TS BUF(0o130) / CAF 0o5004(LOW9, fixed-ROM read) / MASK PRIORITY(0o167)
+/// / AD NEWPRIO(0o63) / TS PRIORITY(0o167) / COM(0o40000 = ones-complement
+/// of raw A, ragc-executed) / TCF 0o3010`. TCF lands raw, NO Q park (TCF
+/// never parks; engine-probed Q stays 0). An armed TS at 0o164 skips the
+/// CAF (clamp 0xFFFE/1 then flows on); armed TS at 0o167 skips only the COM
+/// word — the TCF still runs (sw-27). 9 steps. COMANCHE-ABSENT (c055 diff).
+#[must_use]
+pub fn prioch2(a_seed: u16, low9: u16, prio: u16, newprio: u16) -> PrioCh2Out {
+    let (a1, st164, arm1) = ts_cell(a_seed);
+    let a2 = if arm1 { a1 } else { ca_cell(0) }; // CAF ZERO (pool 0)
+    let (a2, st130, _arm2) = ts_cell(a2); // ZERO-shaped A: unarmable
+    let a3 = ca_cell(low9); // CAF 0o5004 live word
+    let a4 = mask15e(a3, prio);
+    let a5 = s16a(a4, rd15(newprio)); // AD end-around
+    let (a6, st167, arm3) = ts_cell(a5);
+    let a = if arm3 { a6 } else { !a6 }; // COM unless the clamp skipped it
+    PrioCh2Out {
+        st164,
+        st130,
+        st167,
+        a,
+        z: 0o3010,
+        steps: 9,
+    }
+}
+
+/// Output of [`end29dod`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct End29DodOut {
+    pub st76: u16,
+    pub a: u16,
+    pub z: u16,
+    pub steps: u8,
+}
+
+/// `END29DOD` @b32:0o2772 (P20-P25.agc): `CS 0o740(FLAGWRD2) / MASK
+/// 0o76(FLAGWRD2 word operand, k=0o076 not 0o140) / TS 0o76 / TCF
+/// 0o5155(ENDOFJOB head, fixed bank-3 cell, pinned NEVER run)`. The
+/// MASK output is se-shaped so the TS clamp is structurally unarmable
+/// (engine-probed). TCF: raw land, no Q park. 4 steps. COMANCHE-ABSENT.
+#[must_use]
+pub fn end29dod(w740: u16, w76: u16) -> End29DodOut {
+    let a = cs_cell(w740); // !rd15(C(0o740))
+    let a = mask15e(a, w76);
+    let (a, st76, arm) = ts_cell(a);
+    assert!(!arm, "END29DOD TS clamp unreachable (se-shaped MASK output)");
+    End29DodOut {
+        st76,
+        a,
+        z: 0o5155,
+        steps: 4,
+    }
+}
+
+/// Output of [`contdes2`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct ContDes2Out {
+    pub st110: u16,
+    pub a: u16,
+    pub q: u16,
+    pub z: u16,
+    pub steps: u8,
+}
+
+/// `CONTDES2` @b26:0o3576 (P20-P25.agc): `CS 0o735(CDESBIT pool ROM
+/// 0o40000) / MASK RADMODES(0o110) / AD 0o735 (same pool cell — no store
+/// between) / TS RADMODES / TC 0o6042(bank-3 fixed cell, pinned)`. MASK A
+/// <= 0x3FFF (CS-fed) plus 0xC000 leaves the clamp bands: unarmable.
+/// `TC` parks Q 0o3603, Z raw 0o6042. 5 steps. COMANCHE-ABSENT.
+#[must_use]
+pub fn contdes2(cdesbit: u16, radmodes: u16) -> ContDes2Out {
+    let a = cs_cell(cdesbit); // !rd15(C(0o4735))
+    let a = mask15e(a, radmodes);
+    let a = s16a(a, rd15(cdesbit)); // AD reads the same pool cell (seed live)
+    let (a, st110, arm) = ts_cell(a);
+    assert!(!arm, "CONTDES2 TS clamp bands unreachable");
+    ContDes2Out {
+        st110,
+        a,
+        q: 0o3603,
+        z: 0o6042,
+        steps: 5,
+    }
+}
+
+/// Output of [`someerrr`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct SomeErrrOut {
+    pub eb_st: u16,
+    pub a: u16,
+    pub q: u16,
+    pub z: u16,
+    pub steps: u8,
+}
+
+/// `SOMEERRR` @b37:0o3040 (IMU_PERFORMANCE_TESTS_4.agc): `CA 0o5014
+/// (fixed-ROM 0o2400) / TS EBANK(0o3 re-encode = wr15(A)&0o3400) / CAF
+/// ONE(0o4753) / TS 0o5576 (OVFLOWCK lands in the ROM-region cell — ragc
+/// drops the store, invisible) / TC 0o5567(ALARM head, pinned)`. TC parks
+/// Q 0o3045. 5 steps. The only live sink is the EB cell read-back.
+/// COMANCHE-ABSENT.
+#[must_use]
+pub fn someerrr(rom5014: u16, one4753: u16) -> SomeErrrOut {
+    let a1 = ca_cell(rom5014);
+    let eb_st = ts_eb(a1);
+    let a = ca_cell(one4753);
+    SomeErrrOut {
+        eb_st,
+        a,
+        q: 0o3045,
+        z: 0o5567,
+        steps: 5,
+    }
+}
+
+/// Output of [`nvsubcom`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct NvSubComOut {
+    pub bb_st: u16,
+    pub eb_st: u16,
+    pub a: u16,
+    pub q: u16,
+    pub z: u16,
+    pub steps: u8,
+}
+
+/// `NVSUBCOM` @b2:0o4170 fixed (PINBALL_GAME__BUTTONS_AND_LIGHTS.agc):
+/// `CAF PINSUPBT(0o4201 = BBCON word 0o62101) / XCH BBANK(0o6: A := live
+/// cell-6 read; store drives the bank ports — EB cell 3 := (v&7)<<8, cell 6
+/// re-encode (v & 0x7C00)|(v&7)) / EXTEND / WOR SUPERBNK(ch7 special: A :=
+/// A_raw | (io & 0x7FFF); channel re-encode opaque, engine-read only) / TS
+/// 0o5037 (ROM region, store dropped) / CAF 0o4201 / EXTEND / WOR ch7 /
+/// TC 0o2000`. `TC` parks Q 0o4201, Z raw 0o2000. 9 steps. COMANCHE-ABSENT.
+#[must_use]
+pub fn nvsubcom(pinsupbt: u16, bb0: u16, io7: u16) -> NvSubComOut {
+    let _a1 = ca_cell(pinsupbt);
+    let ebank = pinsupbt & 7;
+    let bb_st = (pinsupbt & 0x7C00) | ebank;
+    let eb_st = (ebank & 7) << 8;
+    let a2 = bb0; // XCH: A := live cell-6 read
+    let _a3 = a2 | (io7 & 0x7FFF); // EXT WOR ch7 (raw-or into A)
+    let a = ca_cell(pinsupbt) | (io7 & 0x7FFF); // CAF + EXT WOR ch7 again
+    NvSubComOut {
+        bb_st,
+        eb_st,
+        a,
+        q: 0o4201,
+        z: 0o2000,
+        steps: 9,
+    }
+}
+
+/// Output of [`dvoovsub`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct DvoovsubOut {
+    pub st161: u16,
+    pub st160: u16,
+    pub st162: u16,
+    pub a: u16,
+    pub q: u16,
+    pub z: u16,
+    pub steps: u8,
+}
+
+/// `DVOVSUB` @b20:0o3002 (AOSTASK_AND_AOSJOB.agc): `TS SCRATCHX(0o161) /
+/// TS SCRATCHY(0o160) / INDEX Q / CA 0 (fold (0o30000+Q)&0o7777 = Q) /
+/// INCR Q / INDEX A / CA 0 (fold (0o30000+C(A))&0o7777 = A-word cell) /
+/// EXTEND / BZF MAXPLUS(0o3041, pinned) / TS SCRATCHZ(0o162) / CCS
+/// 0 (k=0: ragc reads cell 0 via get_kaddr_ram, NOT the A register) / AD
+/// ONE(0o4753) / TCF 0o3020 (ZEROPLUS head = XCH SCRATCHX, pinned)`.
+/// Harness keeps C(0)=0 (era RAM untouched): CCS zero-arm -> A=0,
+/// AD ONE -> 1, TCF, 13 steps on every fall leg; the -0/0 div2 arms go BZF
+/// taken (9 steps). CCS negative arm documented, unvectorized.
+/// Harness vectors keep the TS clamps unarmed (asserted). COMANCHE-ABSENT.
+#[must_use]
+pub fn dvoovsub(a_seed: u16, q_seed: u16, div1: u16, div2: u16, sz_seed: u16, one4753: u16) -> DvoovsubOut {
+    let (a1, st161, arm1) = ts_cell(a_seed);
+    assert!(!arm1, "DVOVSUB harness seeds keep TS SCRATCHX unarmed");
+    let (a1, st160, arm2) = ts_cell(a1);
+    assert!(!arm2, "DVOVSUB harness seeds keep TS SCRATCHY unarmed");
+    let k1 = (0o30000 + q_seed) & 0o7777;
+    assert_eq!(k1, q_seed & 0o7777, "DVOVSUB INDEX-Q fold slot");
+    let a2 = rd15(div1); // CA (Q)
+    let q = q_seed + 1; // INCR Q
+    let a3 = rd15(div2); // CA (A) — fold cell = C(A) word slot
+    if a3 == 0 || a3 == 0xFFFF {
+        return DvoovsubOut {
+            st161,
+            st160,
+            st162: sz_seed, // TS SCRATCHZ never runs
+            a: a3,
+            q,
+            z: 0o3041,
+            steps: 9,
+        };
+    }
+    let st162 = wr15(a3); // TS SCRATCHZ
+    // ragc CCS A (word 0o10000: k=0 and REG_A = cell 0 — the operand IS A;
+    // engine-probed). PC register during CCS = AD cell (0o3015), so cf.rs
+    // arms read: positive -> PC=pc (AD runs, +1 cancels the -1, 13 steps,
+    // TCF -> Z=0o3020); 0o100000..=0o177776 -> PC=pc+2 (skips AD AND TCF,
+    // A := (A^0xFFFF)-1, 11 steps, Z parks 0o3017 = next ROM word, pinned
+    // NEVER run).
+    if a3 & 0x8000 != 0 {
+        // negative leg (fall from BZF: a3 != 0xFFFF by construction)
+        DvoovsubOut {
+            st161,
+            st160,
+            st162,
+            a: ((a3 ^ 0xFFFF) - 1) & 0xFFFF,
+            q,
+            z: 0o3017,
+            steps: 11,
+        }
+    } else {
+        let _ = one4753; // AD ONE +1 exactly cancels CCS -1 (A' = a3)
+        DvoovsubOut {
+            st161,
+            st160,
+            st162,
+            a: a3,
+            q,
+            z: 0o3020,
+            steps: 13,
+        }
+    }
+}

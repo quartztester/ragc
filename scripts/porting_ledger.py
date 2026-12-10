@@ -998,6 +998,47 @@ PORTED = {
     "HIPRIO": "DISPLAY_INTERFACE_ROUTINES.agc",
     "ASKIFNRM": "DISPLAY_INTERFACE_ROUTINES.agc",
     "SWRETURN": "INTER-BANK_COMMUNICATION.agc",
+    "NORBACK": "PINBALL_GAME__BUTTONS_AND_LIGHTS.agc",
+    "FLASHV?": "P70-P71.agc",
+    "VACDSP": "DISPLAY_INTERFACE_ROUTINES.agc",
+    "CAGESUB": "T4RUPT_PROGRAM.agc",
+    "TESTVB": "PINBALL_GAME__BUTTONS_AND_LIGHTS.agc",
+    "RESET22": "FRESH_START_AND_RESTART.agc",
+    "R61C+L02": "P20-P25.agc",
+    "LRHEIGHT": "P20-P25.agc",
+    "ISWRETRN": "INTER-BANK_COMMUNICATION.agc",
+    # sw-49 real-logic batch 20 (sweep51): INTER-BANK b2 + P20-P25 b25/
+    # b23 + FRESH_START b4 + PINBALL b41 + T4RUPT b6 + DISPLAY_INTERFACE
+    # b10 + P70-P71 b21 + PINBALL b40. ISWRETRN (SWRETURN twin: XCH
+    # RUPTREG4/XCH FBANK live re-encode/XCH/TC onto RUPTREG3 reg cell —
+    # Q parks own+1 0o4713, Z raw 0o72 seeded TC-Q word, NEVER run);
+    # LRHEIGHT (CAF pool LIVE words, se-fed TS unarmable, TC parks
+    # 0o3277, raw-lands SCALECHK-1 0o3321); R61C+L02 (MASK engine form,
+    # EXT BZF raw-lands 0o2314, fall 0o2156 INTPRET-head word pinned,
+    # its INTPRET leg NOT executed); RESET22 (LIVE ARMED TS clamp leg:
+    # MASK drops the cs()-fed bit14 only via the cell -> band 0x4000
+    # arms, skip eats the TC inside the TS step, Z = own+2 = 0o2260,
+    # 3 steps; unarmed leg TC parks 0o2260 raw-lands 0o6011); TESTVB
+    # (ragc BZMF branches unless raw 0 < A < 0x8000 per cf.rs — taken on
+    # 0, negative AND >= 0x8000; AD of the LIVE window ROM word; fall
+    # own+1 = 0o2046); CAGESUB (WAND/WOR io_mem accumulate form uses the
+    # FULL 0x7FFF mask per ragc io.rs, NOT the DSKY wor15 0o7777 form —
+    # WOR re-reads the WAND write; fall 0o2743); VACDSP (io ch7 SUPERBNK
+    # writeback NOT visible through read_io — opaque, unasserted, sw-40
+    # lesson; TS L oc-store; TC parks 0o2666, lands 0o5116); FLASHV?
+    # (branch+join root: BZF 10,11 internal raw-land 0o2037 4 steps vs
+    # fall CA VLITE/TS L/TC FLIP 7 steps Q parks 0o2037); NORBACK (CS A
+    # complements RAW A — register operand skips correction; BZF +2
+    # raw-lands the ENDSCAL1 head 0o3112, fall TC parks own+1 = 0o3112,
+    # lands 360-CDU 0o2625).
+    # COMANCHE: ISWRETRN/TESTVB/VACDSP SHARED-VERBATIM; CAGESUB
+    # ALIAS-ONLY (CM spells the operand BIT15+6 vs BITS6&15, same value/
+    # words); LRHEIGHT/R61C+L02/RESET22/FLASHV?/NORBACK COMANCHE-ABSENT
+    # (full-section diff). CULLS honored verbatim from sw-48 brief
+    # (+RR1AXIS armed-TS-skip plain-decodes the QXCH word as AD = #20
+    # re-decode class; CHECKP CHAN31 hardwired 0o77777 + TC-head dead
+    # shape; TEMPOK/DOT6RUPT mid-body unconditional TC = dead tail;
+    # EXIT/RIGHT-/ENDTSLC/ZEROANS live INTPRET).
     # sw-39 real-logic batch 8 (sweep39): TJET_LAW b17 + Q,R-AXES b17 tail +
     # P-AXIS b16. ZONE2,3 (CS ZONE3LIM / AD TTOAXIS / EXT BZMF ZONE3,3 land /
     # CAE TTOAXIS / TCF RETURNTJ); Z123COMP (TS ROTSENSE through the 11-bit
@@ -1050,6 +1091,8 @@ FN_OVERRIDES = {
     "0EBANK": "zeroebank",
     "-XTRANS": "negxtrans",
     "360-CDU": "c360cdu",
+    "R61C+L02": "r61c_l02",
+    "FLASHV?": "flashv",
     "ROUNDSUB": "rounds",
     "1STOR2ND": "stor2nd",
     "NETZERO": "interp_netzero",
@@ -1230,6 +1273,16 @@ LABEL_TEST = {
     "HIPRIO": "hiprio_diff",
     "ASKIFNRM": "askifnrm_diff",
     "SWRETURN": "swreturn_diff",
+    # sw-49 real-logic batch 20: one #[test] per root, `<fn>_diff` naming.
+    "ISWRETRN": "iswretrn_diff",
+    "LRHEIGHT": "lrheight_diff",
+    "R61C+L02": "r61c_l02_diff",
+    "RESET22": "reset22_diff",
+    "TESTVB": "testvb_diff",
+    "CAGESUB": "cagesub_diff",
+    "VACDSP": "vacdsp_diff",
+    "FLASHV?": "flashv_diff",
+    "NORBACK": "norback_diff",
     # sw-39 real-logic batch 8: one #[test] per root, `<fn>_diff` naming.
     "ZONE2,3": "zone23_diff",
     "Z123COMP": "z123comp_diff",
@@ -1600,6 +1653,10 @@ SWEEP49_LABELS = {
     "ENTPAS0", "11DSPIN", "NVSBCOM", "PIPUSE", "R24LEM1", "RRTRKF",
     "JOBSLEEP", "PROGLARM",
 }
+SWEEP51_LABELS = {
+    "ISWRETRN", "LRHEIGHT", "R61C+L02", "RESET22", "TESTVB", "CAGESUB",
+    "VACDSP", "FLASHV?", "NORBACK",
+}
 SWEEP50_LABELS = {
     "B5OFF", "STATQUO", "NODVMON2", "ENGINOF1", "TRKFLON", "HIPRIO",
     "ASKIFNRM", "SWRETURN",
@@ -1875,6 +1932,8 @@ SHARED_VERBATIM.update({"COARSERR", "CHANG2", "CDUTRIGS", "AUG2"})
 # NBD2 DIFFERS (Comanche NBD2 is the CCS A elapsed-time routine);
 # DRFTSUB2 alias-names-only (MASK COMPCHK vs MASK NEGONE).
 SHARED_ALIAS_ONLY.update({"DRFTSUB2"})
+SHARED_ALIAS_ONLY.update({"CAGESUB"})
+SHARED_VERBATIM.update({"ISWRETRN", "TESTVB", "VACDSP"})
 # sw-43 batch 14: full-section word diff (comments/whitespace stripped,
 # indented continuation lines kept) vs Comanche055: SKIPSIM (FRESH_START),
 # DSPOUTSB (T4RUPT), OK2DELAY (SERVICE_ROUTINES), TORQUE
@@ -1891,6 +1950,11 @@ SHARED_VERBATIM.update({"ENTPAS0", "11DSPIN", "PIPUSE", "JOBSLEEP", "NVSBCOM"})
 # STATQUO DIFFERS (CM EXTEND/DCA NEG0/DXCH -PHASE4 insert); NODVMON2/
 # ENGINOF1/TRKFLON have no Comanche counterpart label.
 SHARED_VERBATIM.update({"B5OFF", "HIPRIO", "ASKIFNRM", "SWRETURN"})
+# sw-49 sweep-20 batch: ISWRETRN/TESTVB/VACDSP vs Comanche — full
+# label-to-next-label sections, comment/whitespace-stripped. CAGESUB is
+# ALIAS-ONLY (CM spells the first operand BIT15+6, Luminary BITS6&15:
+# identical assembled word 0o043003, so the shared-mark lands in the
+# alias bucket, not SHARED_VERBATIM).
 
 DETAIL_MODULES = [
     "SERVICER.agc",
@@ -2031,6 +2095,8 @@ def main():
             diff = "sweep49_differential.rs"
         if label in SWEEP50_LABELS:
             diff = "sweep50_differential.rs"
+        if label in SWEEP51_LABELS:
+            diff = "sweep51_differential.rs"
         if label in SWEEP48_LABELS:
             diff = "sweep48_differential.rs"
         if label in SWEEP47_LABELS:

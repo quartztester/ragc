@@ -1586,6 +1586,21 @@ PORTED = {
     "RSTOFGTS": "TRIM_GIMBAL_CONTROL_SYSTEM.agc",  # b0o21 @0o3523; Comanche-absent
     "LONGGYRO": "IMU_MODE_SWITCHING_ROUTINES.agc",  # b0o7 @0o3534; Comanche VERBATIM -> shared
     "AUG3": "IMU_MODE_SWITCHING_ROUTINES.agc",  # b0o7 @0o3541; Comanche VERBATIM -> shared
+    # sw-80 batch 49 (sw80_differential.rs): named pool; ROOTCYCL's ZL word
+    # 0o22007 decodes LXCH onto ragc REG_ZERO (cell 7 hardwired 0): L := 0,
+    # DV lower half forced 0; AD SR re-arms the edit SR via check_editing
+    # (double (v>>1)|(v&0o40000)). LOUPE's DTCB word 0o52006 has NO ragc
+    # DTCB: decodes DXCH 6 (L<->BB cell 6, A<->Z/PC cell 5, IR re-armed
+    # from Z; landing = oc(DCA upper) = 0o3270). CULLS: ROOTHALF (OCTAL
+    # data constant 0o26501, not a routine); COARS2 (bounded loop inlining
+    # the ported COMPOS/COMNEG/NEXTCDU sub-roots + 3 external exits —
+    # deferred batch 50). DERCLOOP/USECOS/COARS1/IMUMON carry-forward.
+    "LASTSEG": "IMU_MODE_SWITCHING_ROUTINES.agc",  # b0o7 @0o3521; Comanche VERBATIM -> shared
+    "IMUZERO": "IMU_MODE_SWITCHING_ROUTINES.agc",  # b0o7 @0o2705; prefix words 0o2705..0o2714; Comanche VERBATIM -> shared
+    "FUNCT2": "TRIM_GIMBAL_CONTROL_SYSTEM.agc",  # b0o21 @0o3246; Comanche-absent
+    "ROOTCYCL": "TRIM_GIMBAL_CONTROL_SYSTEM.agc",  # b0o21 @0o3635; Comanche-absent
+    "GTSQRT": "TRIM_GIMBAL_CONTROL_SYSTEM.agc",  # b0o21 @0o3440; head prefix 0o3440..0o3452; Comanche-absent
+    "LOUPE": "TRIM_GIMBAL_CONTROL_SYSTEM.agc",  # b0o21 @0o3620; Comanche-absent
     # differs (CS ENGONBIT/MASK USEQRJTS tail) -> NOT shared.
     # CULL sw-70: ROT-TOUV (b0o17 @0o3200): TS 7 (DP register-class operand,
     # sw-59 class) on the hot leg + TS-clamp arms re-fold INDEX words into
@@ -1831,6 +1846,12 @@ LABEL_TEST = {
     "RSTOFGTS": "rstofgts_diff",
     "LONGGYRO": "longgyro_diff",
     "AUG3": "aug3_diff",
+    "LASTSEG": "lastseg_diff",
+    "IMUZERO": "imuzero_diff",
+    "FUNCT2": "funct2_diff",
+    "ROOTCYCL": "rootcycl_diff",
+    "GTSQRT": "gtsqrt_diff",
+    "LOUPE": "loupe_diff",
     "NEGLMLV": "neglmlv_diff",
     "SURFAGAN": "surfagan_diff",
     "GOMANUR": "gomanur_diff",
@@ -2478,6 +2499,11 @@ SWEEP78_LABELS = {"GETROOT", "GMERGE", "8192AUG", "AX*SR*T", "UPRPT1",
 # sw-79 batch 48 (sweep79): named pool, per-root tests in one file.
 # Cull carry-forward checked: none of these appear in prior cull blocks.
 SWEEP79_LABELS = {"NEGUSUM", "ADDITIN", "RSTOFGTS", "LONGGYRO", "AUG3"}
+# sw-80 batch 49 (sw80): named pool; GTSQRT/IMUZERO port as bounded live
+# prefixes (batch 47/48 precedent), ROOTHALF culled (OCTAL data constant),
+# COARS2 deferred (inlines ported COMPOS/COMNEG/NEXTCDU sub-roots, 3 exits).
+SWEEP80_LABELS = {"LASTSEG", "IMUZERO", "FUNCT2", "ROOTCYCL", "GTSQRT",
+                  "LOUPE"}
 SWEEP66_LABELS = {
     "ITSEVEN",
     "ITSWTLST",
@@ -2716,6 +2742,7 @@ SHARED_VERBATIM.update({"GTSFIN", "SETISSW", "/BUF+"})
 SHARED_VERBATIM.update({"GLOCKCHK"})
 # sw-79 batch 48: LONGGYRO..8192AUG section identical L131 vs Comanche055.
 SHARED_VERBATIM.update({"LONGGYRO", "AUG3"})
+SHARED_VERBATIM.update({"LASTSEG", "IMUZERO"})
 # sw-61 batch 30: full-section Comanche055 diff strip-identical (LRVEL absent).
 SHARED_VERBATIM.update({
     "/NORM2", "BUFNORM", "CHECKMM", "EJ2", "GTSFOUT", "GOSLEEPS", "ITSLGCL1",
@@ -3099,6 +3126,8 @@ def main():
             diff = "sw78_differential.rs"
         if label in SWEEP79_LABELS:
             diff = "sw79_differential.rs"
+        if label in SWEEP80_LABELS:
+            diff = "sw80_differential.rs"
         if label in SWEEP75_LABELS:
             diff = "sw75_differential.rs"
         if label in SWEEP66_LABELS:

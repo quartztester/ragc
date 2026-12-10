@@ -197,6 +197,7 @@ Comanche 055 section after comment/whitespace stripping.
 | `FORCEONE` | EXTENDED_VERBS.agc | `agc-sw-support::forceone` | `forceone_matches_rom` (verbs_differential.rs) | ported+ROM-diffed |
 | `FORMULA1` | TJET_LAW.agc | `agc-sw-support::formula1` | `formula1_diff` (sweep37_differential.rs) | ported+ROM-diffed |
 | `FORMULA2` | TJET_LAW.agc | `agc-sw-support::formula2` | `formula2_diff` (sweep39_differential.rs) | ported+ROM-diffed |
+| `FUNCT2` | TRIM_GIMBAL_CONTROL_SYSTEM.agc | `agc-sw-support::funct2` | `funct2_diff` (sw80_differential.rs) | ported+ROM-diffed |
 | `FUNCT3` | TRIM_GIMBAL_CONTROL_SYSTEM.agc | `agc-sw-support::funct3` | `funct3_diff` (sweep69_differential.rs) | ported+ROM-diffed |
 | `FXFX` | AGC_BLOCK_TWO_SELF-CHECK.agc | `agc-sw-support::fxfx` | `fxfx_diff` (sweep46_differential.rs) | ported+ROM-diffed · shared (verbatim w/ Comanche055) |
 | `G+N,AUTO` | R60,R62.agc | `agc-sw-support::gnauto` | `gnauto_diff` (sweep16_differential.rs) | ported+ROM-diffed |
@@ -250,6 +251,7 @@ Comanche 055 section after comment/whitespace stripping.
 | `GTSFOUT` | PINBALL_NOUN_TABLES.agc | `agc-sw-support::gtsfout` | `gtsfout_diff` (sweep61_differential.rs) | ported+ROM-diffed · shared (verbatim w/ Comanche055) |
 | `GTSGO+ON` | TRIM_GIMBAL_CONTROL_SYSTEM.agc | `agc-sw-support::gtsgo_on` | `gtsgo_on_diff` (sweep26_differential.rs) | ported+ROM-diffed |
 | `GTSQAXIS` | TRIM_GIMBAL_CONTROL_SYSTEM.agc | `agc-sw-support::gtsqaxis` | `gtsqaxis_diff` (sweep56_differential.rs) | ported+ROM-diffed |
+| `GTSQRT` | TRIM_GIMBAL_CONTROL_SYSTEM.agc | `agc-sw-support::gtsqrt` | `gtsqrt_diff` (sw80_differential.rs) | ported+ROM-diffed |
 | `GUESS1` | IMU_PERFORMANCE_TESTS_2.agc | `agc-sw-support::guess1` | `guess1_diff` (sweep40_differential.rs) | ported+ROM-diffed · shared (verbatim w/ Comanche055) |
 | `GUIDSUB` | LUNAR_LANDING_GUIDANCE_EQUATIONS.agc | `agc-sw-support::guidsub` | `guidsub_diff` (sweep25_differential.rs) | ported+ROM-diffed |
 | `GYROEXIT` | IMU_MODE_SWITCHING_ROUTINES.agc | `agc-sw-support::gyroexit` | `gyroexit_diff` (sweep52_differential.rs) | ported+ROM-diffed |
@@ -264,6 +266,7 @@ Comanche 055 section after comment/whitespace stripping.
 | `IMUBACK` | IMU_PERFORMANCE_TESTS_2.agc | `agc-sw-support::imuback` | `imuback_diff` (sweep46_differential.rs) | ported+ROM-diffed |
 | `IMUBAD` | IMU_MODE_SWITCHING_ROUTINES.agc | `agc-sw-support::imubad` | `imubad_diff` (sweep22_differential.rs) | ported+ROM-diffed · shared (verbatim w/ Comanche055) |
 | `IMUGOOD` | IMU_MODE_SWITCHING_ROUTINES.agc | `agc-sw-support::imugood` | `imugood_diff` (sweep22_differential.rs) | ported+ROM-diffed · shared (verbatim w/ Comanche055) |
+| `IMUZERO` | IMU_MODE_SWITCHING_ROUTINES.agc | `agc-sw-support::imuzero` | `imuzero_diff` (sw80_differential.rs) | ported+ROM-diffed · shared (verbatim w/ Comanche055) |
 | `INDERASE` | INTERPRETER.agc | `agc-sw-support::inderase` | `inderase_diff` (sweep59_differential.rs) | ported+ROM-diffed · shared (verbatim w/ Comanche055) |
 | `ISITN00` | DISPLAY_INTERFACE_ROUTINES.agc | `agc-sw-support::isitn00` | `isitn00_port_matches_rom` (keyrupt_differential.rs) | ported+ROM-diffed · shared (verbatim w/ Comanche055) |
 | `ISITPRIO` | DISPLAY_INTERFACE_ROUTINES.agc | `agc-sw-support::isitprio` | `marsleep_isitprio_rest_ports_match_rom` (display_differential.rs) | ported+ROM-diffed · shared (verbatim w/ Comanche055) |
@@ -292,6 +295,7 @@ Comanche 055 section after comment/whitespace stripping.
 | `LASTCHG` | Q,R-AXES_RCS_AUTOPILOT.agc | `agc-sw-support::lastchg` | `lastchg_port_matches_rom` (small_roots_differential.rs) | ported+ROM-diffed |
 | `LASTNEGY` | LANDING_ANALOG_DISPLAYS.agc | `agc-sw-support::lastnegy` | `lastnegy_diff` (sweep33_differential.rs) | ported+ROM-diffed |
 | `LASTPOSY` | LANDING_ANALOG_DISPLAYS.agc | `agc-sw-support::lastposy` | `lastposy_diff` (sweep33_differential.rs) | ported+ROM-diffed |
+| `LASTSEG` | IMU_MODE_SWITCHING_ROUTINES.agc | `agc-sw-support::lastseg` | `lastseg_diff` (sw80_differential.rs) | ported+ROM-diffed · shared (verbatim w/ Comanche055) |
 | `LASTTIME` | WAITLIST.agc | `agc-sw-support::lasttime` | `lasttime_muchtime_longrtrn_ports_match_rom` (waitlist3_differential.rs) | ported+ROM-diffed · shared (verbatim w/ Comanche055) |
 | `LATFWDV` | LANDING_ANALOG_DISPLAYS.agc | `agc-sw-support::latfwdv` | `latfwdv_diff` (sweep68_differential.rs) | ported+ROM-diffed |
 | `LATVNEG` | LANDING_ANALOG_DISPLAYS.agc | `agc-sw-support::latvneg` | `latvneg_diff` (sweep32_differential.rs) | ported+ROM-diffed |
@@ -308,6 +312,7 @@ Comanche 055 section after comment/whitespace stripping.
 | `LONGGYRO` | IMU_MODE_SWITCHING_ROUTINES.agc | `agc-sw-support::longgyro` | `longgyro_diff` (sw79_differential.rs) | ported+ROM-diffed · shared (verbatim w/ Comanche055) |
 | `LONGPOOH` | WAITLIST.agc | `agc-sw-support::longpooh` | `longpooh_waitpooh_ports_match_rom` (executive_differential.rs) | ported+ROM-diffed |
 | `LONGRTRN` | WAITLIST.agc | `agc-sw-support::longrtrn` | `lasttime_muchtime_longrtrn_ports_match_rom` (waitlist3_differential.rs) | ported+ROM-diffed |
+| `LOUPE` | TRIM_GIMBAL_CONTROL_SYSTEM.agc | `agc-sw-support::loupe` | `loupe_diff` (sw80_differential.rs) | ported+ROM-diffed |
 | `LOWFCOLD` | THROTTLE_CONTROL_ROUTINES.agc | `agc-sw-support::lowfcold` | `lowfcold_diff` (sweep44_differential.rs) | ported+ROM-diffed |
 | `LRALT` | P20-P25.agc | `agc-sw-support::lralt` | `lralt_diff` (sweep31_differential.rs) | ported+ROM-diffed |
 | `LRHEIGHT` | P20-P25.agc | `agc-sw-support::lrheight` | `lrheight_diff` (sweep51_differential.rs) | ported+ROM-diffed |
@@ -481,6 +486,7 @@ Comanche 055 section after comment/whitespace stripping.
 | `RMODINV` | P20-P25.agc | `agc-sw-support::rmodinv` | `rmodinv_diff` (sweep19_differential.rs) | ported+ROM-diffed |
 | `RNDREFDR` | IMU_MODE_SWITCHING_ROUTINES.agc | `agc-sw-support::rndrefdr` | `rndrefdr_diff` (sweep55_differential.rs) | ported+ROM-diffed · shared (symbolic alias names only) |
 | `ROLLOVER` | P40-P47.agc | `agc-sw-support::rollover` | `rollover_diff` (sweep20_differential.rs) | ported+ROM-diffed |
+| `ROOTCYCL` | TRIM_GIMBAL_CONTROL_SYSTEM.agc | `agc-sw-support::rootcycl` | `rootcycl_diff` (sw80_differential.rs) | ported+ROM-diffed |
 | `ROTORQUE` | KALMAN_FILTER.agc | `agc-sw-support::rotorque` | `rotorque_diff` (sweep42_differential.rs) | ported+ROM-diffed |
 | `ROUNDSUB` | INTERPRETER.agc | `agc-sw-support::rounds` | `roundsub_diff` (sweep14_differential.rs) | ported+ROM-diffed |
 | `RRAUTCHK` | T4RUPT_PROGRAM.agc | `agc-sw-support::rrautchk` | `rrautchk_diff` (sw74_differential.rs) | ported+ROM-diffed |
@@ -840,7 +846,7 @@ From the sw-12 batch (branch sw-12-sweep): yaYUL emits `DXCH X` with operand X+1
 | GIMBAL_LOCK_AVOIDANCE.agc | 0 | unported |
 | GROUND_TRACKING_DETERMINATION_PROGRAM_-_P21.agc | 4 | unported |
 | IMU_COMPENSATION_PACKAGE.agc | 17 | partial (5 verified) |
-| IMU_MODE_SWITCHING_ROUTINES.agc | 71 | partial (25 verified) |
+| IMU_MODE_SWITCHING_ROUTINES.agc | 71 | partial (27 verified) |
 | IMU_PERFORMANCE_TESTS_2.agc | 31 | partial (11 verified) |
 | IMU_PERFORMANCE_TESTS_4.agc | 10 | partial (2 verified) |
 | INFLIGHT_ALIGNMENT_ROUTINES.agc | 2 | unported |
@@ -899,7 +905,7 @@ From the sw-12 batch (branch sw-12-sweep): yaYUL emits `DXCH X` with operand X+1
 | THROTTLE_CONTROL_ROUTINES.agc | 14 | partial (6 verified) |
 | TIME_OF_FREE_FALL.agc | 5 | unported |
 | TJET_LAW.agc | 28 | partial (15 verified) |
-| TRIM_GIMBAL_CONTROL_SYSTEM.agc | 41 | partial (24 verified) |
+| TRIM_GIMBAL_CONTROL_SYSTEM.agc | 41 | partial (28 verified) |
 | UPDATE_PROGRAM.agc | 22 | partial (4 verified) |
 | WAITLIST.agc | 27 | partial (28 verified) |
 | **total** | **2574** | |

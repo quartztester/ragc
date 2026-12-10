@@ -1394,6 +1394,27 @@ PORTED = {
     # -> mid-body TC Q dead tail), ERCOM (RELINT word 0o000003 executes as
     # broken class-0 TC into register-cell re-decode, #19 family).
     # Still deferred: SHORTT/SHORTV, SETUP70.
+    # sw-67 NEW TIER (size 15-30, sweep67): widened scan 303 candidates,
+    # triage v2 left 48 OK; 6 picks seeded+ROM-side-probed, 5 ported.
+    # Engine facts this batch: class-4 CS reads the cell RAW&0o77777 (NOT
+    # the se image: cell 0o37400 -> A = 0o140377; cs_cell fixed globally,
+    # bit-14-clear cells are identical under either); ext-WAND writes the
+    # AND back through io_mem AND the CS BIT10 between the two WANDs feeds
+    # the second one (ch14 AND comes off cs(BIT10), not off the ch12 WAND);
+    # edit-register cell 0o21 TS store re-encodes as (oc(A)&0o77777)>>1;
+    # armed-TS skip eats the NEXT word's step (TCF victim) and can revive
+    # "dead" skip-trio words (SPARCSIN clamp leg out of scope); CCS-zero CAF
+    # skip is FREE (no step); NEEDLE11-style mask15e chains keep bands
+    # 00/11 -> TS clamp structurally unreachable; word-k vs symtab label
+    # split recurred (DRFDB 0o1600 word vs 0o3200 symtab).
+    # Deferred this sweep (probed, not ported): FUNCT3 (TS-L clamp + window
+    # DXCH store paths need deeper probing than budget), DEBIT (b2 0o5522:
+    # ERA cell closure unproven).
+    "DRFDB": "AOSTASK_AND_AOSJOB.agc",
+    "PACKOPTN": "P51-P53.agc",
+    "SPARCSIN": "FINDCDUW_-_GUIDAP_INTERFACE.agc",
+    "NEEDLE11": "DAPIDLER_PROGRAM.agc",
+    "SETCOARS": "IMU_MODE_SWITCHING_ROUTINES.agc",
     "GTSFIN": "PINBALL_NOUN_TABLES.agc",
     "SETISSW": "T4RUPT_PROGRAM.agc",
     "1/NETMIN": "AOSTASK_AND_AOSJOB.agc",
@@ -1572,6 +1593,12 @@ LABEL_TEST = {
     "DSPSCAN": "dspscan_diff",
     "P71NOW?": "p71nowq_diff",
     "V/SC1": "vsc1_diff",
+    # sw-67 size-15-30 tier batch 36 (sweep67): one #[test] per root.
+    "DRFDB": "drfdb_diff",
+    "PACKOPTN": "packoptn_diff",
+    "SPARCSIN": "sparcsin_diff",
+    "NEEDLE11": "needle11_diff",
+    "SETCOARS": "setcoars_diff",
     # sw-66 real-logic batch 35 (sweep66): one #[test] per root.
     "ITSEVEN": "itseven_diff",
     "ITSWTLST": "itswtlst_diff",
@@ -2172,6 +2199,7 @@ SWEEP64_LABELS = {
     "P71NOW?",
     "V/SC1",
 }
+SWEEP67_LABELS = {"DRFDB", "PACKOPTN", "SPARCSIN", "NEEDLE11", "SETCOARS"}
 SWEEP66_LABELS = {
     "ITSEVEN",
     "ITSWTLST",
@@ -2752,6 +2780,8 @@ def main():
             diff = "sweep63_differential.rs"
         if label in SWEEP64_LABELS:
             diff = "sweep64_differential.rs"
+        if label in SWEEP67_LABELS:
+            diff = "sweep67_differential.rs"
         if label in SWEEP66_LABELS:
             diff = "sweep66_differential.rs"
         if label in SWEEP65_LABELS:

@@ -1411,6 +1411,11 @@ PORTED = {
     # DXCH store paths need deeper probing than budget), DEBIT (b2 0o5522:
     # ERA cell closure unproven).
     "DRFDB": "AOSTASK_AND_AOSJOB.agc",
+    # sw-68 size 15-30 tier batch 37 (sweep68).
+    "LATFWDV": "LANDING_ANALOG_DISPLAYS.agc",
+    "DOIT": "THROTTLE_CONTROL_ROUTINES.agc",
+    "JUSTOUT": "P-AXIS_RCS_AUTOPILOT.agc",
+    "STIKLOAD": "EXTENDED_VERBS.agc",
     "PACKOPTN": "P51-P53.agc",
     "SPARCSIN": "FINDCDUW_-_GUIDAP_INTERFACE.agc",
     "NEEDLE11": "DAPIDLER_PROGRAM.agc",
@@ -1595,6 +1600,10 @@ LABEL_TEST = {
     "V/SC1": "vsc1_diff",
     # sw-67 size-15-30 tier batch 36 (sweep67): one #[test] per root.
     "DRFDB": "drfdb_diff",
+    "LATFWDV": "latfwdv_diff",
+    "DOIT": "doit_diff",
+    "JUSTOUT": "justout_diff",
+    "STIKLOAD": "stikload_diff",
     "PACKOPTN": "packoptn_diff",
     "SPARCSIN": "sparcsin_diff",
     "NEEDLE11": "needle11_diff",
@@ -2200,6 +2209,7 @@ SWEEP64_LABELS = {
     "V/SC1",
 }
 SWEEP67_LABELS = {"DRFDB", "PACKOPTN", "SPARCSIN", "NEEDLE11", "SETCOARS"}
+SWEEP68_LABELS = {"LATFWDV", "DOIT", "JUSTOUT", "STIKLOAD"}
 SWEEP66_LABELS = {
     "ITSEVEN",
     "ITSWTLST",
@@ -2782,6 +2792,8 @@ def main():
             diff = "sweep64_differential.rs"
         if label in SWEEP67_LABELS:
             diff = "sweep67_differential.rs"
+        if label in SWEEP68_LABELS:
+            diff = "sweep68_differential.rs"
         if label in SWEEP66_LABELS:
             diff = "sweep66_differential.rs"
         if label in SWEEP65_LABELS:

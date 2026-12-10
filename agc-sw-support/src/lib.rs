@@ -16573,3 +16573,300 @@ pub fn wakeplay(a_seed: u16, bits5_11_rom: u16, four_pool: u16, q: u16) -> WakeP
     let a = ad_cell(a, four_pool);
     WakePlayOut { a, q: 0o3032, z: 0o3555, tempor2: temp2, steps: 5 }
 }
+
+// --- sw-64 real-logic tier batch 33 (sweep64) ------------------------------
+
+/// Output of [`p20lemb3`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct P20lemb3Out {
+    pub a: u16,
+    pub q: u16,
+    pub z: u16,
+    pub steps: u8,
+}
+
+/// `P20LEMB3` @b24:0o2170 (P20-P25.agc): `CS RADMODES(0o110) / MASK
+/// RCDU0BIT(pool 0o4737) / EXTEND / BZF P20LEMB4(0o2205) / CAF BIT13-14
+/// (pool word-k 0o4355) / MASK FLAGWRD2(0o76) / EXTEND / BZF P20LEMC3
+/// (0o2211) / TC DOWNFLAG(0o5516)`. Both MASK outputs ride small-bit pool
+/// cells in the se-image and never reach 0xFFFF (asserted), so each EXT BZF
+/// takes only on zero (sw-63 fact). Terminal TC parks Q own+1 = 0o2176.
+/// Legs 4 / 8 / 9 steps. COMANCHE-ABSENT.
+#[must_use]
+pub fn p20lemb3(
+    radmodes: u16,
+    rctu0bit_pool: u16,
+    bit1314_pool: u16,
+    flagwrd2: u16,
+    q: u16,
+    l_emb4: u16,
+    l_emc3: u16,
+    park: u16,
+) -> P20lemb3Out {
+    let a = mask15e(cs_cell(radmodes), rctu0bit_pool);
+    assert!(a != 0xFFFF, "P20LEMB3 MASK(small pool bit) never yields 0xFFFF");
+    if a == 0 {
+        return P20lemb3Out { a, q, z: l_emb4, steps: 4 };
+    }
+    let a = mask15e(ca_cell(bit1314_pool), flagwrd2);
+    assert!(a != 0xFFFF, "P20LEMB3 second MASK never yields 0xFFFF (A=0o14000)");
+    if a == 0 {
+        return P20lemb3Out { a, q, z: l_emc3, steps: 8 };
+    }
+    P20lemb3Out { a, q: park, z: 0o5516, steps: 9 }
+}
+
+/// Output of [`p52v`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct P52vOut {
+    pub a: u16,
+    pub q: u16,
+    pub z: u16,
+    pub steps: u8,
+}
+
+/// `P52V` @b15:0o2130 (P51-P53.agc): `CA OPTION2(0o1144) / MASK BIT2(pool
+/// 0o4752) / CCS A / TC P52W(0o2137) / TC INTPRET(0o6042)`. Small pool bit
+/// keeps the MASK output below the CCS negative bands (asserted). Set: A
+/// decrements, first TC runs (Q parks 0o2133, Z 0o2137); clear: CCS skips it
+/// FREE, `TC INTPRET` runs raw-land Z 0o6042, Q parks 0o2134. Both legs 4
+/// steps; the GOTO tail is dead. COMANCHE-ABSENT.
+#[must_use]
+pub fn p52v(option2: u16, bit2_pool: u16, q: u16) -> P52vOut {
+    let a = mask15e(ca_cell(option2), bit2_pool);
+    assert!(a < 0x4000, "P52V negative CCS arm unreachable (small pool bit)");
+    if a == 0 {
+        return P52vOut { a: 0, q: 0o2135, z: 0o6042, steps: 4 };
+    }
+    P52vOut { a: a - 1, q: 0o2134, z: 0o2137, steps: 4 }
+}
+
+/// Output of [`attached`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct AttachedOut {
+    pub a: u16,
+    pub q: u16,
+    pub z: u16,
+    pub steps: u8,
+}
+
+/// `ATTACHED` @b43:0o3163 (EXTENDED_VERBS.agc, superbank): `CS FLAGWRD8
+/// (0o104) / MASK SURFFBIT(pool 0o4744) / EXTEND / BZF ALM/END(0o2116) /
+/// CAF PRIO10(pool 0o4737, plain CA word 0o34737) / TC FINDVAC(0o5105)`.
+/// Small pool bit bans the 0xFFFF BZF leg (asserted). Taken: 4 steps, Z
+/// 0o2116, no park; fall: CAF + TC (Q parks own+1 = 0o3170, Z 0o5105), 6
+/// steps. CADR tail dead. COMANCHE DIFFERS (CM lacks the mask-test head).
+#[must_use]
+pub fn attached(
+    flagwrd8: u16,
+    surffbit_pool: u16,
+    prio10_pool: u16,
+    q: u16,
+    l_almend: u16,
+    park: u16,
+) -> AttachedOut {
+    let a = mask15e(cs_cell(flagwrd8), surffbit_pool);
+    assert!(a != 0xFFFF, "ATTACHED MASK(small pool bit) never yields 0xFFFF");
+    if a == 0 {
+        return AttachedOut { a, q, z: l_almend, steps: 4 };
+    }
+    let _a = ca_cell(prio10_pool);
+    AttachedOut { a: _a, q: park, z: 0o5105, steps: 6 }
+}
+
+/// Output of [`hbad`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct HbadOut {
+    pub a: u16,
+    pub q: u16,
+    pub z: u16,
+    pub steps: u8,
+}
+
+/// `HBAD` @b34:0o3620 (SERVICER.agc): `CA FLAGWRD5(0o101) / MASK RNGSCBIT
+/// (pool 0o4742) / EXTEND / BZF HSTILBAD-1(0o3627) / TC DOWNFLAG(0o5516)`.
+/// RNGSCBIT = BIT10 pool keeps the output in the small se-image (0xFFFF
+/// asserted dead). Taken: 4 steps Z 0o3627; fall: 5 steps, TC parks Q
+/// 0o3624. ADRES/TCF tail dead. COMANCHE-ABSENT.
+#[must_use]
+pub fn hbad(flagwrd5: u16, rngscbit_pool: u16, q: u16, park: u16) -> HbadOut {
+    let a = mask15e(ca_cell(flagwrd5), rngscbit_pool);
+    assert!(a != 0xFFFF, "HBAD MASK(BIT10 pool) never yields 0xFFFF");
+    if a == 0 {
+        return HbadOut { a, q, z: 0o3627, steps: 4 };
+    }
+    HbadOut { a, q: park, z: 0o5516, steps: 5 }
+}
+
+/// Output of [`jobwake4`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Jobwake4Out {
+    pub a: u16,
+    pub q: u16,
+    pub z: u16,
+    pub exectem2: u16,
+    pub steps: u8,
+}
+
+/// `JOBWAKE4` @b1:0o3030 (EXECUTIVE.agc): `TS EXECTEM2(0o62) / INDEX
+/// LOCCTR(0o64) / CCS PRIORITY(k 0o167) / TCF JOBWAKE3(0o3036)`. Vectors
+/// keep the raw-A TS clamp unarmed (asserted: armed TS would eat the INDEX
+/// word). The INDEX fold moves the CCS k to 0o167+C(LOCCTR) (one-shot,
+/// sw-31). `CCS PRIORITY` tests `se(C(k))` with no writeback ([`ccs4_cell`],
+/// sw-62); negative/-0 arms are culled by assert. Positive: TCF lands
+/// 0o3036 (no park); zero: the TCF is skipped FREE and the next-section
+/// word 0o000014 decodes class-0 as a broken TC — ragc verbatim: Z 0o14,
+/// Q parks own+1 = 0o3035 (sw-43 fact). Both legs 4 steps. Comanche VERBATIM.
+#[must_use]
+pub fn jobwake4(a_seed: u16, locctr: u16, priority: u16, q: u16) -> Jobwake4Out {
+    let (a1, tem2, armed) = ts_cell(a_seed);
+    assert!(!armed, "JOBWAKE4 armed TS would eat the INDEX word (restricted arm)");
+    let _ = a1;
+    assert!(locctr < 0o7600, "JOBWAKE4 INDEX fold class stability");
+    let (a, skip) = ccs4_cell(priority);
+    assert!(skip <= 1, "JOBWAKE4 negative CCS arms culled (seeds +/0 only)");
+    if skip == 0 {
+        Jobwake4Out { a, q, z: 0o3036, exectem2: tem2, steps: 4 }
+    } else {
+        Jobwake4Out { a, q: 0o3035, z: 0o0014, exectem2: tem2, steps: 4 }
+    }
+}
+
+/// Output of [`dspscan`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct DspscanOut {
+    pub a: u16,
+    pub q: u16,
+    pub z: u16,
+    pub steps: u8,
+}
+
+/// `DSPSCAN` @b6:0o2032 (T4RUPT_PROGRAM.agc): `INDEX DSPCNT(0o775) / CCS
+/// DSPTAB(k 0o1022) / CCS DSPCNT(0o775) / TCF +? DSPSCAN-2(0o2030) / TCF
+/// DSPLAY(0o2047)`. INDEX folds C(DSPCNT) into the first CCS k (class kept,
+/// asserted). Both CCS legs test `se(C(cell))` (no writeback); the -0 arms
+/// are culled by assert. DSPTAB negative: skips the second CCS AND the
+/// loop-back TCF -> `TCF DSPLAY` Z 0o2047 (3 steps); DSPTAB zero: skips the
+/// second CCS -> loop-back TCF Z 0o2030 (3); DSPTAB positive runs `CCS
+/// DSPCNT`: + -> loop-back (4), 0 -> DSPLAY (4), negative -> two TCFs
+/// skipped, the next-section word 0o000012 runs as a broken TC: Z 0o12, Q
+/// parks own+1 = 0o2040 (4, sw-43 verbatim). Comanche VERBATIM.
+#[must_use]
+pub fn dspscan(dspcnt: u16, dsptab: u16, q: u16) -> DspscanOut {
+    assert!(dspcnt < 0o0756, "DSPSCAN INDEX fold must keep the CCS class nibble");
+    assert!(dspcnt != 0o77777 && dsptab != 0o77777, "DSPSCAN -0 arms culled (walks past root)");
+    let (a, skip) = ccs4_cell(dsptab);
+    if skip == 2 {
+        return DspscanOut { a, q, z: 0o2047, steps: 3 };
+    }
+    if skip == 1 {
+        return DspscanOut { a, q, z: 0o2030, steps: 3 };
+    }
+    let (a, skip2) = ccs4_cell(dspcnt);
+    assert!(
+        skip2 <= 1,
+        "DSPSCAN DSPCNT negative arm needs raw >= 0o40000, but that value is also
+         the INDEX offset and re-decodes the folded CCS word (class cull)"
+    );
+    if skip2 == 0 {
+        DspscanOut { a, q, z: 0o2030, steps: 4 }
+    } else {
+        DspscanOut { a, q, z: 0o2047, steps: 4 }
+    }
+}
+
+/// Output of [`p71nowq`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct P71nowqOut {
+    pub a: u16,
+    pub q: u16,
+    pub z: u16,
+    pub l: u16,
+    pub steps: u8,
+}
+
+/// `P71NOW?` @b21:0o2043 (P70-P71.agc): `CS MODREG(0o1010) / AD 1DEC71(word
+/// k 0o2104, windowed ROM read LIVE) / EXTEND / BZF LANDISP(0o2145) /
+/// EXTEND / READ CHAN30 / COM / TS L / MASK BIT4(pool 0o4750) / CCS A / TCF
+/// P71A(0o2073)`. ragc `ad` reads via the 12-bit kaddr (1DEC71 window cell
+/// word LIVE). EXT BZF taken leg: 4 steps, Z 0o2145. Fall: ragc CHAN30 is
+/// HARDWIRED 0o77777 (write_io invisible — io.read returns all-ones, sw-35
+/// class): A := se(0x7FFF) then `write_s16(REG_A, ..)` lands A = 0x3FFF;
+/// COM A := ^A RAW (sw-60) = 0xC000 — MASK BIT4 (0o10) yields 0, so the CCS
+/// takes ONLY its zero arm: TCF P71A is skipped FREE, Z parks on the
+/// next-section cell 0o2056 (10 steps). The TS L clamp is unarmed at 0xC000
+/// (asserted); store is plain `wr15(0xC000)` = 0o040000. The BIT4-set arm
+/// is structurally DEAD in ragc (asserted) — unlike the PAL intent.
+/// COMANCHE-ABSENT.
+#[must_use]
+pub fn p71nowq(
+    modreg: u16,
+    dec71_rom: u16,
+    bit4_pool: u16,
+    q: u16,
+    l_landisp: u16,
+) -> P71nowqOut {
+    let a = ad_cell(cs_cell(modreg), dec71_rom);
+    if bzf_raw(a) {
+        return P71nowqOut { a, q, z: l_landisp, l: 0, steps: 4 };
+    }
+    let a = !0x3FFF; // EXT READ ch30 hardwired -> A = 0x3FFF; COM = ^A raw
+    let (a, lstore, armed) = ts_cell(a);
+    assert!(!armed, "P71NOW? TS L clamp unarmed at 0xC000");
+    let a = mask15e(a, bit4_pool);
+    assert!(a < 0x4000, "P71NOW? negative CCS arm unreachable (BIT4 small)");
+    let (a, skip) = ccs4(a);
+    assert_eq!(skip, 1, "P71NOW? BIT4-set arm dead: ragc CHAN30 all-ones");
+    P71nowqOut { a, q, z: 0o2056, l: lstore, steps: 10 }
+}
+
+/// Output of [`vsc1`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Vsc1Out {
+    pub a: u16,
+    pub l: u16,
+    pub q: u16,
+    pub z: u16,
+    pub buf: u16,
+    pub buf1: u16,
+    pub fbank: u16,
+    pub bb: u16,
+    pub steps: u8,
+}
+
+/// `V/SC1` @b3:0o3635 (INTERPRETER.agc): `DXCH BUF / CAF ZERO(pool 0o4755,
+/// plain CA) / TS FBANK(cell 0o4) / TCF V/SC2(0o2654)`. `DXCH BUF` word
+/// 0o52131 pairs (0o130, 0o131) via `get_kaddr_ram()-1` (sw-12/sw-18):
+/// A <-> C(0o130), L <-> C(0o131) through [`dxch_pair`]. CAF ZERO leaves A
+/// = se(live pool) = 0 so the TS clamp is unarmed (asserted). `TS FBANK`
+/// stores wr15(0) = 0 and MOVES the window: cell 0o4 reads 0, BB cell 0o6
+/// re-encodes to `(0 & 0x7C00) | (ebank & 7)` (sw-12/sw-47). The TCF lands
+/// the raw 0o2654 pin (post-move V/SC2 cell NEVER read). 4 steps. Comanche
+/// VERBATIM.
+#[must_use]
+pub fn vsc1(
+    a_seed: u16,
+    l_raw: u16,
+    buf: u16,
+    buf1: u16,
+    zero_pool: u16,
+    q: u16,
+    ebank: u16,
+) -> Vsc1Out {
+    let (a1, l1, b0, b1) = dxch_pair(a_seed, l_raw, buf, buf1);
+    let a2 = ca_cell(zero_pool);
+    let (a, st4, armed) = ts_cell(a2);
+    assert!(!armed, "V/SC1 CAF ZERO (A=0) cannot arm the TS clamp");
+    let _ = st4;
+    Vsc1Out {
+        a,
+        l: l1,
+        q,
+        z: 0o2654,
+        buf: b0,
+        buf1: b1,
+        fbank: 0,
+        bb: ebank & 7,
+        steps: 4,
+    }
+}

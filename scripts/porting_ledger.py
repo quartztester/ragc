@@ -1327,6 +1327,36 @@ PORTED = {
     "NOUVEAU": "FRESH_START_AND_RESTART.agc",
     "STORE1S": "P20-P25.agc",
     "WAKEPLAY": "DISPLAY_INTERFACE_ROUTINES.agc",
+    # sw-64 real-logic batch 33 (sweep64). Comanche055 full-section diff:
+    # JOBWAKE4, DSPSCAN, V/SC1 VERBATIM (shared); ATTACHED DIFFERS (CM body
+    # is the bare CAF PRIO10/TC FINDVAC tail — LUM adds the mask-test head);
+    # P20LEMB3, P52V, HBAD, P71NOW? Comanche-absent. Engine facts this
+    # batch: TC park = own+1 through OCTAL adjacency (P20LEMB3 TC own 0o2200
+    # parks 0o2201, not 0o2176 — decimal-add slip caught by pin assert);
+    # DSPSCAN DSPCNT negative arm self-culls (dspcnt is the INDEX offset and
+    # >= 0o40000 re-decodes the folded CCS word, class cull); JOBWAKE4 and
+    # DSPSCAN zero/negative CCS arms land on next-section data words that
+    # decode class-0 as broken TCs (word 0o000014 -> Z 0o14 parks 0o3035;
+    # ragc verbatim, sw-43 family); P71NOW? AD 1DEC71 word-k 0o2104 reads
+    # the windowed ROM data 0o107 LIVE; COM = ^A raw (sw-60); V/SC1 TS FBANK
+    # zeroes the window mid-run (cell 4 -> 0, BB -> ebank&7, sw-12/sw-47)
+    # and the V/SC2 landing is pinned PRE-move. Culled this sweep: N45PROC,
+    # TSNUMBRT, MONREPOS (ADS word 0o26110 class-2 re-decode risk, sw-62
+    # AUG family), DECEND (INDEX A / TC +0 jump-table walks data), LOADLV
+    # (CS-fed TS clamp unarmable makes mid-body TC dead -> dead tail),
+    # P3XORP7X, LRPOSOUT (CHAN33 hardwired 0o77777, sw-35 dead arm),
+    # AGSINIT (TC ALARM lands on OCT data word as broken TC chain).
+    # Still deferred: SHORTT/SHORTV (chained shift tails), SETUP70
+    # (dead-tail into DEC70 data). GTSFIN / SETISSW / 1-NETMIN survived
+    # triage (MP/DCA modeling) — next-batch pool.
+    "P20LEMB3": "P20-P25.agc",
+    "P52V": "P51-P53.agc",
+    "ATTACHED": "EXTENDED_VERBS.agc",
+    "HBAD": "SERVICER.agc",
+    "JOBWAKE4": "EXECUTIVE.agc",
+    "DSPSCAN": "T4RUPT_PROGRAM.agc",
+    "P71NOW?": "P70-P71.agc",
+    "V/SC1": "INTERPRETER.agc",
 }
 
 # Port fn / differential-test names that don't follow the label verbatim
@@ -1338,6 +1368,8 @@ FN_OVERRIDES = {
     "MUNG?": "mung",
     "R10,R11": "r10r11",
     "P70NOW?": "p70now",
+    "P71NOW?": "p71nowq",
+    "V/SC1": "vsc1",
     "10,11": "ten11",
     "LEGAL?": "legalq",
     "11DSPIN": "dspin11",
@@ -1477,6 +1509,15 @@ LABEL_TEST = {
     "RESTART?": "restartq_diff",
     "TRACE1S": "trace1s_diff",
     "DELLOOP": "delloop_diff",
+    # sw-64 real-logic batch 33 (sweep64): one #[test] per root.
+    "P20LEMB3": "p20lemb3_diff",
+    "P52V": "p52v_diff",
+    "ATTACHED": "attached_diff",
+    "HBAD": "hbad_diff",
+    "JOBWAKE4": "jobwake4_diff",
+    "DSPSCAN": "dspscan_diff",
+    "P71NOW?": "p71nowq_diff",
+    "V/SC1": "vsc1_diff",
     # sw-59 real-logic batch 28 (sweep59): one #[test] per root.
     "GCOMP1": "gcomp1_diff",
     "INDERASE": "inderase_diff",
@@ -2049,6 +2090,17 @@ SWEEP63_LABELS = {
     "STORE1S",
     "WAKEPLAY",
 }
+# sw-64 real-logic batch 33 (sweep64): one #[test] per root.
+SWEEP64_LABELS = {
+    "P20LEMB3",
+    "P52V",
+    "ATTACHED",
+    "HBAD",
+    "JOBWAKE4",
+    "DSPSCAN",
+    "P71NOW?",
+    "V/SC1",
+}
 
 SWEEP60_LABELS = {
     "PRIOCH2",
@@ -2605,6 +2657,8 @@ def main():
             diff = "sweep62_differential.rs"
         if label in SWEEP63_LABELS:
             diff = "sweep63_differential.rs"
+        if label in SWEEP64_LABELS:
+            diff = "sweep64_differential.rs"
         if label in SWEEP58_LABELS:
             diff = "sweep58_differential.rs"
         if label in SWEEP54_LABELS:

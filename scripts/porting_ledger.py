@@ -1448,6 +1448,23 @@ PORTED = {
     "ALTDSPLY": "DAPIDLER_PROGRAM.agc",  # b0o20 @0o2227; module Comanche-absent
     "DETENTCK": "P-AXIS_RCS_AUTOPILOT.agc",  # b0o16 @0o3071; module Comanche-absent
     "SENSEGET": "Q,R-AXES_RCS_AUTOPILOT.agc",  # b0o17 @0o2146; module Comanche-absent
+    # sw-73 size 15-30 tier batch 42 (sweep73). Engine facts: TS/XCH
+    # 11-bit get_kaddr_ram keeps bit 10 (TS 0o55606 lands 0o1606, windowed);
+    # TS EBANK latch = C(3) := A & 0o3400 and the latch shifts the
+    # banked-RAM window (windowed reads/writes after it hit the new bank);
+    # DXCH loads L with the RAW 15-bit cell value (no rd15); TCF jumps on
+    # plus-A (0o013023 lands 0o3023); EXTEND is consumed by the following
+    # jump word, so a plain CA after EXTEND+BZF stays CA (SURFAGAN);
+    # armed-TS clamp arms on raw A & 0xC000 == 0x4000 (0o77777 and 0o40000
+    # both clamp A := 1, eat next slot, store wr15(A) raw).
+    # RRCDUCHK (T4RUPT b0o6 @0o3037, n=25) stays unmined this batch.
+    # CULL carry-forward: INTWAKE (sw-72), ROT-TOUV (sw-70),
+    # SHORTT/SHORTV/SETUP70 deferred (sw-70/71 blocks).
+    "WHERETO": "THROTTLE_CONTROL_ROUTINES.agc",  # b0o31 @0o2203; Comanche-absent
+    "NEGLMLV": "LANDING_ANALOG_DISPLAYS.agc",  # b0o21 @0o2774; Comanche-absent
+    "SURFAGAN": "AOTMARK.agc",  # b0o7 @0o2644; Comanche-absent
+    "GOMANUR": "IMU_MODE_SWITCHING_ROUTINES.agc",  # b0o7 @0o3741; Comanche DIFFERS -> not shared
+    "WDAGAIN": "PINBALL_GAME__BUTTONS_AND_LIGHTS.agc",  # b0o41 @0o3416; Comanche VERBATIM -> shared
     # differs (CS ENGONBIT/MASK USEQRJTS tail) -> NOT shared.
     # CULL sw-70: ROT-TOUV (b0o17 @0o3200): TS 7 (DP register-class operand,
     # sw-59 class) on the hot leg + TS-clamp arms re-fold INDEX words into
@@ -1660,6 +1677,12 @@ LABEL_TEST = {
     "ALTDSPLY": "altdsply_diff",
     "DETENTCK": "detentck_diff",
     "SENSEGET": "senseget_diff",
+    # sw-73 size 15-30 tier batch 42 (sweep73): one #[test] per root.
+    "WHERETO": "whereto_diff",
+    "NEGLMLV": "neglmlv_diff",
+    "SURFAGAN": "surfagan_diff",
+    "GOMANUR": "gomanur_diff",
+    "WDAGAIN": "wdagain_diff",
     "OLDDATA": "olddata_diff",
     "FUNCT3": "funct3_diff",
     "DEBIT": "debit_diff",
@@ -2281,6 +2304,9 @@ SWEEP71_LABELS = {"CHEKSTIK", "FIREQR", "ENDTNON", "RENDNOO", "V37"}
 # sw-72 batch 41 (sweep72): size 15-30 tier, per-root tests in one file.
 # Cull carry-forward checked: none of these appear in prior cull blocks.
 SWEEP72_LABELS = {"RENDVOO", "DAPDAT2", "ALTDSPLY", "DETENTCK", "SENSEGET"}
+# sw-73 batch 42 (sweep73): size 15-30 tier, per-root tests in one file.
+# Cull carry-forward checked: none of these appear in prior cull blocks.
+SWEEP73_LABELS = {"WHERETO", "NEGLMLV", "SURFAGAN", "GOMANUR", "WDAGAIN"}
 SWEEP66_LABELS = {
     "ITSEVEN",
     "ITSWTLST",
@@ -2877,6 +2903,8 @@ def main():
             diff = "sw71_differential.rs"
         if label in SWEEP72_LABELS:
             diff = "sw72_differential.rs"
+        if label in SWEEP73_LABELS:
+            diff = "sw73_differential.rs"
         if label in SWEEP66_LABELS:
             diff = "sweep66_differential.rs"
         if label in SWEEP65_LABELS:

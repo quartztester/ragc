@@ -13091,3 +13091,250 @@ pub fn swreturn(a0: u16, buf2p1_seed: u16, fbank_view: u16, ebank_view: u16) -> 
         steps: 4,
     }
 }
+
+// --- sw-49 real-logic tier batch 20 (sweep51) --------------------------------
+
+/// Result of [`iswretrn`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct IswretrnOut {
+    pub a: u16,
+    pub z: u16,
+    pub q: u16,
+    pub ruptreg4_st: u16,
+    pub fbank_st: u16,
+    pub ebank_st: u16,
+    pub bbank_st: u16,
+    pub steps: u8,
+}
+
+/// `ISWRETRN` @b2:0o4707 fixed (INTER-BANK_COMMUNICATION): `XCH
+/// RUPTREG4(0o0073) / XCH FBANK(0o4) / XCH RUPTREG4 / TC RUPTREG3(0o0072)`.
+/// SWRETURN's twin: the XCH onto FBANK cell 4 MOVES the window
+/// (FB := w & 0x7C00, BB re-encodes from the LIVE ebank, EBANK cell
+/// untouched), fetches keep working from fixed bank 2. Terminal `TC` onto
+/// the RUPTREG3 era cell parks Q := own+1 = 0o4713 and raw-lands
+/// Z = 0o72 (cell seeded word 0o2 = TC Q, NEVER executed). 4 steps.
+#[must_use]
+pub fn iswretrn(a0: u16, ruptreg4_seed: u16, fbank_view: u16, ebank_view: u16) -> IswretrnOut {
+    let store1 = wr15(a0);
+    let a1 = rd15(ruptreg4_seed);
+    let w = wr15(a1);
+    let fbank_st = w & 0x7C00;
+    let bbank_st = fbank_st | ((ebank_view >> 8) & 7);
+    let a2 = rd15(fbank_view);
+    let ruptreg4_st = wr15(a2);
+    let a3 = rd15(store1);
+    IswretrnOut { a: a3, z: 0o0072, q: 0o4713, ruptreg4_st, fbank_st, ebank_st: ebank_view, bbank_st, steps: 4 }
+}
+
+/// Result of [`lrheight`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct LrheightOut {
+    pub a: u16,
+    pub z: u16,
+    pub q: u16,
+    pub itemp1_st: u16,
+    pub steps: u8,
+}
+
+/// `LRHEIGHT` @b25:0o3273 (P20-P25): `CAF BIT5(0o4747 pool LIVE) / TS
+/// ITEMP1(0o0061) / CAF BIT9(0o4743 pool LIVE) / TC SCALECHK-1(b25
+/// 0o3321)`. CAF feeds se()-shaped pool words: the TS clamp is
+/// structurally UNARMABLE (sw-17). TC parks Q := own+1 = 0o3277, raw-lands
+/// Z = 0o3321 (SCALECHK head, pinned, NEVER executed). 4 steps.
+#[must_use]
+pub fn lrheight(bit5_pool: u16, bit9_pool: u16, itemp1_seed: u16) -> LrheightOut {
+    let a1 = ca_cell(bit5_pool);
+    let (_a2, itemp1_st, _sk) = ts_cell(a1); // se-fed: dead arm
+    let a3 = ca_cell(bit9_pool);
+    LrheightOut { a: a3, z: 0o3321, q: 0o3277, itemp1_st, steps: 4 }
+}
+
+/// Result of [`r61c_l02`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct R61cL02Out {
+    pub a: u16,
+    pub z: u16,
+    pub steps: u8,
+}
+
+/// `R61C+L02` @b23:0o2152 (P20-P25): `CAF TRACKBIT(0o4747 pool LIVE) /
+/// MASK STATE+1(0o0075) / EXTEND / BZF R65WAIT(b23 0o2314)`; fall to the
+/// R61C+L03 head 0o2156 (word 0o006042, pinned, NEVER executed — its
+/// INTPRET leg is NOT executed). MASK engine form a & rd15 (sw-43); EXT
+/// BZF raw-lands, no park. 4 steps both legs.
+#[must_use]
+pub fn r61c_l02(trackbit_pool: u16, state1_seed: u16) -> R61cL02Out {
+    let a1 = ca_cell(trackbit_pool);
+    let a2 = mask15(a1, state1_seed);
+    let taken = a2 == 0 || a2 == 0xFFFF;
+    R61cL02Out { a: a2, z: if taken { 0o2314 } else { 0o2156 }, steps: 4 }
+}
+
+/// Result of [`reset22`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Reset22Out {
+    pub a: u16,
+    pub z: u16,
+    pub q: u16,
+    pub flagwrd0_st: u16,
+    pub steps: u8,
+}
+
+/// `RESET22` @b4:0o2254 (FRESH_START_AND_RESTART): `CS OCT700(b4 window
+/// cell 0o2374, LIVE ROM) / MASK FLAGWRD0(0o0074) / TS FLAGWRD0 / TC
+/// CLRADMOD(0o6011 fixed)`. cs() leaves bit15==bit14, but MASK drops a
+/// bit15=1 flagword's bit14 (a & rd15 keeps a's bit15, cell's bit14): a
+/// live ARMED clamp leg skips the TC — the skip slot is consumed inside
+/// the TS step (sw-44), Z = own+2 = 0o2261 (KILL2 EXTEND head, pinned,
+/// NEVER executed), 3 steps. Unarmed leg: TC parks Q := own+1 = 0o2260,
+/// raw-lands Z = 0o6011, 4 steps.
+#[must_use]
+pub fn reset22(oct700_word: u16, flagwrd0_seed: u16) -> Reset22Out {
+    let a1 = cs_cell(oct700_word);
+    let a2 = mask15(a1, flagwrd0_seed);
+    let (a3, flagwrd0_st, skip) = ts_cell(a2);
+    Reset22Out {
+        a: a3,
+        flagwrd0_st,
+        z: if skip { 0o2260 } else { 0o6011 },
+        q: if skip { 0o00000 } else { 0o2260 },
+        steps: if skip { 3 } else { 4 },
+    }
+}
+
+/// Result of [`testvb`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct TestvbOut {
+    pub a: u16,
+    pub z: u16,
+    pub verbsave_st: u16,
+    pub steps: u8,
+}
+
+/// `TESTVB` @b41:0o2041 superbank (PINBALL): `CS VERBREG(0o1000) / TS
+/// VERBSAVE(0o1040) / AD LOWVERB(b41 window cell 0o2034, LIVE ROM) /
+/// EXTEND / BZMF VERBFAN(b41 0o2133)`; fall to the TESTNN head 0o2130
+/// (word 0o000006 EXTEND, pinned, NEVER executed). cs()-fed TS arm
+/// UNARMABLE. ragc BZMF branches unless raw 0 < A < 0x8000 (cf.rs), raw
+/// land, no park. 5 steps both legs (EXTEND own step).
+#[must_use]
+pub fn testvb(verbreg_seed: u16, lowverb_word: u16, verbsave_seed: u16) -> TestvbOut {
+    let a1 = cs_cell(verbreg_seed);
+    let (a2, verbsave_st, _sk) = ts_cell(a1); // cs-fed: dead arm
+    let _ = verbsave_seed;
+    let a3 = s16a(a2, rd15(lowverb_word));
+    let taken = !(a3 > 0 && a3 < 0x8000);
+    TestvbOut { a: a3, z: if taken { 0o2133 } else { 0o2046 }, verbsave_st, steps: 5 }
+}
+
+/// Result of [`cagesub`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct CagesubOut {
+    pub a: u16,
+    pub z: u16,
+    pub chan12: u16,
+    pub steps: u8,
+}
+
+/// `CAGESUB` @b6:0o2735 (T4RUPT_PROGRAM): `CS BITS6&15(b6 window cell
+/// 0o3003, LIVE ROM) / EXTEND / WAND CHAN12 / CAF BITS4&5(0o4763 pool
+/// LIVE) / EXTEND / WOR CHAN12`, falling through to the CAGESUB1 head
+/// 0o2743 (word 0o041035, pinned, NEVER executed). WAND/WOR on io_mem
+/// channels are accumulate-style with the FULL 15-bit mask (ragc io.rs:
+/// `n = read_s15(A) op (io & 0x7FFF)`, se-written to A, `n & 0x7FFF` back
+/// to the channel) — NOT the DSKY `wor15` 0o7777 form. The WOR re-reads
+/// the value the WAND just wrote. 6 steps, EXTEND own steps both.
+#[must_use]
+pub fn cagesub(bits615_word: u16, bits45_pool: u16, io12: u16) -> CagesubOut {
+    let a1 = cs_cell(bits615_word);
+    let n1 = (overflow_correction(a1) & 0x7FFF) & (io12 & 0x7FFF);
+    let a2 = ca_cell(bits45_pool);
+    let n2 = (overflow_correction(a2) & 0x7FFF) | (n1 & 0x7FFF);
+    CagesubOut { a: sign_extend(n2), z: 0o2743, chan12: n2 & 0x7FFF, steps: 6 }
+}
+
+/// Result of [`vacdsp`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct VacdspOut {
+    pub a: u16,
+    pub z: u16,
+    pub q: u16,
+    pub l_st: u16,
+    pub chan7: u16,
+    pub steps: u8,
+}
+
+/// `VACDSP` @b10:0o2660 (DISPLAY_INTERFACE_ROUTINES): `CA BBANK(cell 6
+/// LIVE view) / EXTEND / ROR SUPERBNK(io ch7) / TS L / CAF MAKEGEN(b10
+/// window cell 0o3540, LIVE ROM) / TC SPVAC(0o5116 fixed)`. ROR is
+/// accumulate-style OR (ragc `wor15`), se-writing A so the TS L clamp is
+/// UNARMABLE; TS L stores through the oc port (L not raw-exempt, sw-47).
+/// TC parks Q := own+1 = 0o2666, raw-lands Z = 0o5116 (pinned). 6 steps.
+#[must_use]
+pub fn vacdsp(bbank_view: u16, io7: u16, makegen_word: u16) -> VacdspOut {
+    let a1 = ca_cell(bbank_view);
+    // io_mem accumulate-style OR, full 15-bit mask (ragc io.rs), not the
+    // DSKY `wor15` 0o7777 form.
+    let n = (overflow_correction(a1) & 0x7FFF) | (io7 & 0x7FFF);
+    let a2 = sign_extend(n); // se-written: TS L clamp dead (bit15==bit14)
+    let l_st = wr15(a2);
+    let a3 = ca_cell(makegen_word);
+    VacdspOut { a: a3, z: 0o5116, q: 0o2666, l_st, chan7: n & 0x7FFF, steps: 6 }
+}
+
+/// Result of [`flashv`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct FlashvOut {
+    pub a: u16,
+    pub z: u16,
+    pub q: u16,
+    pub l_st: u16,
+    pub steps: u8,
+}
+
+/// `FLASHV?` @b21:0o2030 (P70-P71): `CA VFLSHBIT(0o4752 pool LIVE) / MASK
+/// FLGWRD11(0o0107) / EXTEND / BZF 10,11(0o2037 internal)`; taken leg raw
+/// lands Z = 0o2037 (the 10,11 head word 0o030105, pinned, NEVER
+/// executed), 4 steps. Fall leg: `CA VLITE(0o4751 pool LIVE) / TS L / TC
+/// FLIP(0o4606 fixed)` — 7 steps, TC parks Q := own+1 = 0o2037. se-fed
+/// TS L arm UNARMABLE.
+#[must_use]
+pub fn flashv(vflshbit_pool: u16, flgwrdd11_seed: u16, vlite_pool: u16, q_seed: u16, l_seed: u16) -> FlashvOut {
+    let a1 = ca_cell(vflshbit_pool);
+    let a2 = mask15(a1, flgwrdd11_seed);
+    if a2 == 0 || a2 == 0xFFFF {
+        FlashvOut { a: a2, z: 0o2037, q: q_seed, l_st: l_seed, steps: 4 }
+    } else {
+        let a3 = ca_cell(vlite_pool);
+        let l_st = wr15(a3);
+        FlashvOut { a: a3, z: 0o4606, q: 0o2037, l_st, steps: 7 }
+    }
+}
+
+/// Result of [`norback`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct NorbackOut {
+    pub a: u16,
+    pub z: u16,
+    pub q: u16,
+    pub steps: u8,
+}
+
+/// `NORBACK` @b40:0o3105 superbank (PINBALL): `CS A / AD BIT2(0o4752 pool
+/// LIVE) / EXTEND / BZF +2(0o3112 own+2) / TC 360-CDU(0o2625)`. `CS A`
+/// complements the RAW A (register operand skips correction): A1 := !A0.
+/// Taken leg raw-lands Z = 0o3112 (the TC 360-CDU word 0o002625 at own+1
+/// +1, pinned, NEVER executed), 4 steps, Q untouched. Fall leg runs the
+/// TC: parks Q := own+1 = 0o3112, raw-lands Z = 0o2625 (b40 window cell,
+/// pinned), 5 steps.
+#[must_use]
+pub fn norback(a_raw: u16, bit2_pool: u16, q_seed: u16) -> NorbackOut {
+    let a1 = !a_raw;
+    let a2 = s16a(a1, rd15(bit2_pool));
+    if a2 == 0 || a2 == 0xFFFF {
+        NorbackOut { a: a2, z: 0o3112, q: q_seed, steps: 4 }
+    } else {
+        NorbackOut { a: a2, z: 0o2625, q: 0o3112, steps: 5 }
+    }
+}

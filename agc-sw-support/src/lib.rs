@@ -18784,3 +18784,160 @@ pub fn wdagain(a0: u16, c22: u16, c776: u16, k4757: u16, k4066: u16,
         st137: wr15(a0), st124: wr15(a8), st143: wr15(a9),
         st776: wr15(a8) }                    // CCS-zero skips the restore TS
 }
+
+// ============================================================================
+// sw-74 batch 43 (sweep74): RRAUTCHK / RRCDUCHK / RRGIMON / MONREPOS
+// (T4RUPT_PROGRAM.agc bank 0o6; all four Comanche-absent)
+// ============================================================================
+
+/// Output of [`rrautchk`] (T4RUPT_PROGRAM.agc b0o6 @0o3006; Comanche-absent).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct RrautchkOut {
+    pub a: u16, pub l: u16, pub z: u16, pub q: u16, pub steps: u32,
+    pub st110: u16,
+}
+/// RRAUTCHK: CA RADMODES / EXT RXOR CHAN33 / MASK AUTOMBIT / EXT BZF
+/// RRCDUCHK / LXCH RADMODES / EXT RXOR LCHAN / MASK OCT05776 / TS RADMODES /
+/// MASK BIT2 / CCS A / TCF RRCDUCHK-3 / CA OCT10001 / ADS RADMODES /
+/// CAF ONE / TC WAITLIST (EBANK=/2CADR tail dead behind the pin).
+/// CHAN33 read is hardwired 0o77777: RXOR complements RADMODES; MASK
+/// AUTOMBIT (0o2) -> BZF taken iff bit1 SET at entry (masked complement 0),
+/// landing Z = 0o3037 with no Q park at 6 steps. Fall: LXCH swaps L (raw
+/// seed view wr15(rd15(l0))) into RADMODES and moves C(110) into L raw;
+/// RXOR L XORs A(=2) with the just-swapped cell; MASK 0o5776 then TS store
+/// MASK BIT2: 0o5776 keeps bit 1, and BZF-fall means bit 1 CLEAR at entry,
+/// so the masked result is always 2: the CCS zero arm (CA OCT10001/ADS/CAF
+/// ONE/TC WAITLIST tail) and the CCS negative arm are structurally dead
+/// under ragc's hardwired CHAN33 read (asserted by the 14-step leg).
+/// Positive arm: A := 1, TCF lands Z = 0o3034 at 14 steps.
+#[must_use]
+pub fn rrautchk(c110: u16, l0: u16, k4752: u16, k5776: u16) -> RrautchkOut {
+    let c15 = c110 & 0o77777;
+    // RXOR CHAN33 (io hardwired 0o77777): 15-bit complement of C(110).
+    let a2 = mask15e(se16(c15 ^ 0o77777), k4752);
+    if a2 == 0 || a2 == 0xFFFF {
+        return RrautchkOut { a: a2, l: 0, z: 0o3037, q: 0, steps: 6,
+            st110: c110 };
+    }
+    // LXCH: cell := wr15(rd15(l0)), L raw := C(110).
+    let st110a = wr15(rd15(l0));
+    let a5 = se16((k4752 & 0x7FFF) ^ (c15 & 0x7FFF)); // RXOR L (= old cell)
+    let a6 = mask15e(a5, k5776);                      // MASK OCT05776
+    let st110b = wr15(a6);                            // TS (unarmable clamp)
+    let a8 = mask15e(st110b, k4752);                  // MASK BIT2 (== 2 here)
+    RrautchkOut { a: a8 - 1, l: c15, z: 0o3034, q: 0, steps: 14,
+        st110: st110b }
+}
+
+/// Output of [`rrcduchk`] (T4RUPT_PROGRAM.agc b0o6 @0o3037; Comanche-absent).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct RrcduchkOut {
+    pub a: u16, pub l: u16, pub z: u16, pub q: u16, pub steps: u32,
+    pub st110: u16,
+}
+/// RRCDUCHK: CA RADMODES / EXT RXOR CHAN30 / MASK RCDUFBIT / EXT BZF
+/// RRGIMON / CAF AUTOMBIT / MASK RADMODES / CCS A / TCF NORRGMON /
+/// CAF RCDUFBIT / LXCH RADMODES / EXT RXOR L / TS RADMODES / CA RADMODES /
+/// MASK 13,7,2 / CCS A / TCF TRKFLCDU / CS FLAGWRD0 / MASK RNDVZBIT /
+/// CCS A / TCF TRKFLCDU / TC ALARM (OCT + TRKFLCDU tail dead behind pins).
+/// CHAN30 read = 0o37775 (ascend engine) -> RXOR flips those bits of
+/// RADMODES; MASK RCDUFBIT (0o100) -> BZF taken iff bit7 CLEAR (6 steps,
+/// Z = 0o3071, no park). Fall: CAF AUTOMBIT(2) & MASK RADMODES leaves
+/// {0, 2} (negative arm unreachable): nonzero -> A := 1, TCF NORRGMON at
+/// 10 steps (Z = 0o3126); zero -> LXCH pair swap with live L, RXOR ch1 =
+/// LIVE L (= old cell110), TS (se-fed, unarmable) stores 0o100 ^ cell110,
+/// CA re-reads it, MASK 0o4615 = 0o10102: the BZF-fall gate forces bit
+/// 0o100 into the XORed value and 0o10102 keeps it, so the mask result is
+/// always nonzero — the CS FLAGWRD0 / MASK RNDVZBIT / TC ALARM words and
+/// the CCS zero/negative arms are structurally dead under ragc's 0o37775
+/// CHAN30 read (asserted by the 18-step leg): A-1, TCF TRKFLCDU
+/// Z = 0o3070 at 18 steps (the CCS-zero skip is free: word indices 0..18
+/// minus the skipped first TCF).
+#[must_use]
+pub fn rrcduchk(c110: u16, l0: u16, k4752: u16, k4745: u16,
+    k4615: u16, ch30: u16) -> RrcduchkOut {
+    let c15 = c110 & 0o77777;
+    let a2 = mask15e(se16(c15 ^ (ch30 & 0o77777)), k4745);
+    if a2 == 0 || a2 == 0xFFFF {
+        return RrcduchkOut { a: a2, l: 0, z: 0o3071, q: 0, steps: 6,
+            st110: c110 };
+    }
+    let a7 = mask15e(rd15(k4752), c15); // CAF AUTOMBIT / MASK RADMODES
+    if a7 != 0 {
+        return RrcduchkOut { a: a7 - 1, l: 0, z: 0o3126, q: 0, steps: 10,
+            st110: c110 };
+    }
+    // CCS zero arm: A := 0 then CAF RCDUFBIT (se 0o100), LXCH, RXOR live-L.
+    let st110a = wr15(rd15(l0));       let _ = st110a; // LXCH stores L view
+    let a9 = se16(rd15(k4745) ^ c15);  // RXOR L (live L = old C(110))
+    let st110b = wr15(a9);             // TS RADMODES (unarmable clamp)
+    let a11 = mask15e(rd15(st110b), k4615); // MASK 13,7,2 pool 0o4615 (!= 0)
+    RrcduchkOut { a: a11 - 1, l: c15, z: 0o3070, q: 0, steps: 18,
+        st110: st110b }
+}
+
+/// Output of [`rrgimon`] (T4RUPT_PROGRAM.agc b0o6 @0o3071; Comanche-absent).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct RrgimonOut { pub a: u16, pub z: u16, pub q: u16, pub steps: u32 }
+/// RRGIMON: CA FLAGWRD5 / MASK NORRMBIT / CCS A / TCF NORRGMON /
+/// CS FLAGWRD7 / MASK AVEGFBIT / CCS A / TCF +5 / CA FLAGWRD6 /
+/// MASK MUNFLBIT / CCS A / TCF NORRGMON / CAF OCT32002 / MASK RADMODES /
+/// CCS A / TCF NORRGMON / TC RRLIMCHK (ADRES/TCF tail dead behind pins).
+/// The CA head word 0o30101 is a PLAIN CA (word truth beats the PAL CAE
+/// text). Every gate mask is a single pool bit < 0o4000 (0o10/0o20/0o200)
+/// so only the CCS zero/positive arms are reachable (vectors keep RADMODES
+/// bit14 clear of the 0o32002 gate so the fourth CCS stays in-band too).
+/// Gates fire on MASK output NONZERO; the CS-fed gate 2 inverts: it fires
+/// iff FLAGWRD7's AVEGFBIT is CLEAR (CS = complement read).
+/// Every CCS-zero skip frees the skipped TCF's slot: cumulative executed-
+/// word legs gate1 -> 4 Z = 0o3126; gate3 -> 10 Z = 0o3126; gate4 -> 13
+/// Z = 0o3126; all pass -> TC RRLIMCHK at 13 Z = 0o4523 Q = 0o3112.
+/// Gate 2's TCF lands ON the CAF OCT32002 word (the +5 label == the CAF
+/// cell), so its leg executes that CAF too: 8 steps, A := C(0o3135) =
+/// 0o32002, Z = the MASK cell 0o3106.
+#[must_use]
+pub fn rrgimon(f101: u16, f102: u16, f103: u16, c110: u16, knorrmbit: u16,
+    kavegfbit: u16, kmunflbit: u16, k32002: u16) -> RrgimonOut {
+    let a2 = mask15e(rd15(f101), knorrmbit);
+    if a2 != 0 {
+        return RrgimonOut { a: a2 - 1, z: 0o3126, q: 0, steps: 4 };
+    }
+    let a6 = mask15e(cs15(f103), kavegfbit);
+    if a6 != 0 {
+        return RrgimonOut { a: rd15(k32002), z: 0o3106, q: 0, steps: 8 };
+    }
+    let a10 = mask15e(rd15(f102), kmunflbit);
+    if a10 != 0 {
+        return RrgimonOut { a: a10 - 1, z: 0o3126, q: 0, steps: 10 };
+    }
+    let a14 = mask15e(rd15(k32002), c110 & 0o77777);
+    if a14 != 0 {
+        return RrgimonOut { a: a14 - 1, z: 0o3126, q: 0, steps: 13 };
+    }
+    RrgimonOut { a: 0, z: 0o4523, q: 0o3112, steps: 13 }
+}
+
+/// Output of [`monrepos`] (T4RUPT_PROGRAM.agc b0o6 @0o3115; Comanche-absent).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct MonreposOut {
+    pub a: u16, pub z: u16, pub q: u16, pub steps: u32,
+    pub st110: u16, pub ch12: u16,
+}
+/// MONREPOS: CAF REPOSBIT / ADS RADMODES / CS OCT20002 / EXT WAND CHAN12 /
+/// CAF TWO / TC WAITLIST (EBANK=/2CADR tail dead behind the pin).
+/// Single leg: REPOSBIT (0o2000) + se(cell110) end-around ADS stores the
+/// sum in RADMODES; CS OCT20002 (se 0o20002 = 0xA002 -> complement 0x5FFD)
+/// ANDs with the seeded CHAN12 io cell (visible writeback, bits < 0o4000
+/// survive the se store); CAF TWO overwrites A; TC WAITLIST parks
+/// Q = 0o3124 and lands Z = 0o5203 at 7 steps.
+#[must_use]
+pub fn monrepos(c110: u16, ch12: u16, k4741: u16, k20002: u16,
+    k4752: u16) -> MonreposOut {
+    let sum = s16a(rd15(k4741), rd15(c110)); // CAF REPOSBIT / ADS
+    let st110 = wr15(sum);
+    let a3 = cs15(k20002);                   // CS OCT20002 window cell
+    // EXT WAND ch12: read_s15(REG_A) = overflow_correction(A) & 0x7FFF.
+    let wand = (overflow_correction(a3) & 0x7FFF) & (ch12 & 0x7FFF);
+    MonreposOut { a: rd15(k4752), z: 0o5203, q: 0o3124, steps: 7,
+        st110, ch12: wand }
+}

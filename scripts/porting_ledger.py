@@ -1195,6 +1195,22 @@ PORTED = {
     "NEGEDOT": "TJET_LAW.agc",
     "GLINVERT": "T4RUPT_PROGRAM.agc",
     "NXTBNK": "AGC_BLOCK_TWO_SELF-CHECK.agc",
+    # sw-58 real-logic batch 27 (sweep58).  GETCOMP/CHKLIST/ZEROPLUS/
+    # GOODNEG revisited from older cull notes: GETCOMP's #19-class leg is
+    # only live when C(A) is negative (fold crosses the opcode nibble) —
+    # vectors stay class-stable (a1 < 0o10000), the negative arm stays
+    # unported; CHKLIST's EXTEND re-decode is the sw-57-pinned BZMF form;
+    # ZEROPLUS->GOODNEG was DEFERed "with their chain" — both ports land
+    # in this batch so the chain is closed.  SCALLOOP's MULBUSH fall-in
+    # stays culled (landing-pin only).
+    "TJCALC": "TJET_LAW.agc",
+    "RUFSETUP": "TJET_LAW.agc",
+    "SCALLOOP": "TRIM_GIMBAL_CONTROL_SYSTEM.agc",
+    "GETCOMP": "PINBALL_GAME__BUTTONS_AND_LIGHTS.agc",
+    "GOODNEG": "AOSTASK_AND_AOSJOB.agc",
+    "ZEROPLUS": "AOSTASK_AND_AOSJOB.agc",
+    "CHKLIST": "DOWN-TELEMETRY_PROGRAM.agc",
+    "SETCTR": "SPS_BACK-UP_RCS_CONTROL.agc",
 }
 
 # Port fn / differential-test names that don't follow the label verbatim
@@ -1304,6 +1320,15 @@ LABEL_TEST = {
     "NEGEDOT": "negedot_diff",
     "GLINVERT": "glinvert_diff",
     "NXTBNK": "nxtbnk_diff",
+    # sw-58 real-logic batch 27 (sweep58): one #[test] per root.
+    "TJCALC": "tjcalc_diff",
+    "SCALLOOP": "scalloop_diff",
+    "RUFSETUP": "rufsetup_diff",
+    "GETCOMP": "getcomp_diff",
+    "GOODNEG": "goodneg_diff",
+    "ZEROPLUS": "zeroplus_diff",
+    "CHKLIST": "chklist_diff",
+    "SETCTR": "setctr_diff",
     "UPDATCHK": "updatchk_diff",
     "GOGOMARK": "gogomark_diff",
     # sw-32 real-logic batch 3: one #[test] per root, `<fn>_diff` naming.
@@ -1828,6 +1853,10 @@ SWEEP57_LABELS = {
     "LVMINLM", "NOTALLOW", "TIMQGMBL", "REVERSAL", "NEGEDOT", "GLINVERT",
     "NXTBNK",
 }
+SWEEP58_LABELS = {
+    "TJCALC", "SCALLOOP", "RUFSETUP", "GETCOMP", "GOODNEG", "ZEROPLUS",
+    "CHKLIST", "SETCTR",
+}
 SWEEP56_LABELS = {
     "GET22/32", "V59GP63", "DESRETRN", "MR.KLEAN", "LONGCLCL", "MAJ+",
     "GTSQAXIS", "DNDUMP2",
@@ -1934,6 +1963,13 @@ SHARED_VERBATIM = {
     # CCS operand, sw-56 LODMIXNN family), LVMINLM/NOTALLOW INDEX folds
     # kept ONLY because both fold targets are RAM/ROM-read cells here.
     "GLINVERT", "NXTBNK",
+    # sw-58 batch 27: full-section Comanche055 diff (sweep58_c055.py) —
+    # GETCOMP (PINBALL) and CHKLIST (DOWN-TELEMETRY) strip-identical;
+    # TJCALC, RUFSETUP, SCALLOOP, GOODNEG, ZEROPLUS, SETCTR are
+    # Comanche-absent.  Culled this sweep: COMPTST1 (INDEX CCS re-decode
+    # folds CCS operand, sw-56 LODMIXNN family), GETCOMP mixbr=0/-0 arms
+    # (#19 class, negative-a1 fold crosses opcode nibble).
+    "GETCOMP", "CHKLIST",
     # sw-56 batch 25: full-section Comanche055 diff (sweep56_c055.py) —
     # bodies strip-identical; GET22/32, V59GP63, DESRETRN, GTSQAXIS are
     # Comanche-absent and stay unmarked.
@@ -2326,6 +2362,8 @@ def main():
             diff = "sweep56_differential.rs"
         if label in SWEEP57_LABELS:
             diff = "sweep57_differential.rs"
+        if label in SWEEP58_LABELS:
+            diff = "sweep58_differential.rs"
         if label in SWEEP54_LABELS:
             diff = "sweep54_differential.rs"
         if label in SWEEP53_LABELS:

@@ -39,6 +39,7 @@ Comanche 055 section after comment/whitespace stripping.
 | `360-CDU` | PINBALL_GAME__BUTTONS_AND_LIGHTS.agc | `agc-sw-support::c360cdu` | `c360cdu_diff` (sweep42_differential.rs) | ported+ROM-diffed |
 | `360-CDUE` | PINBALL_GAME__BUTTONS_AND_LIGHTS.agc | `agc-sw-support::c360_cdue` | `c360_cdue_diff` (sweep22_differential.rs) | ported+ROM-diffed |
 | `ABORT2` | ALARM_AND_ABORT.agc | `agc-sw-support::abort2` | `abort2_diff` (sweep40_differential.rs) | ported+ROM-diffed |
+| `ABORTON` | LANDING_ANALOG_DISPLAYS.agc | `agc-sw-support::aborton` | `aborton_diff` (sweep55_differential.rs) | ported+ROM-diffed |
 | `ABRTJADR` | P70-P71.agc | `agc-sw-support::abrtjadr` | `abrtjadr_diff` (sweep21_differential.rs) | ported+ROM-diffed |
 | `ACCHERE` | AOSTASK_AND_AOSJOB.agc | `agc-sw-support::acchere` | `acchere_diff` (sweep22_differential.rs) | ported+ROM-diffed |
 | `ADDRESS` | INTERPRETER.agc | `agc-sw-support::interp_address` | `address_diff` (interpreter_differential.rs) | ported+ROM-diffed · shared (verbatim w/ Comanche055) |
@@ -84,6 +85,7 @@ Comanche 055 section after comment/whitespace stripping.
 | `CLR5` | PINBALL_GAME__BUTTONS_AND_LIGHTS.agc | `agc-sw-support::clr5` | `clr5_diff` (sweep14_differential.rs) | ported+ROM-diffed |
 | `CLRADMOD` | P20-P25.agc | `agc-sw-support::clr_admod` | `clradmod_diff` (sweep19_differential.rs) | ported+ROM-diffed |
 | `CLUPLOCK` | KEYRUPT,_UPRUPT.agc | `agc-sw-support::cluplock` | `cluplock_port_matches_rom` (keyrupt_differential.rs) | ported+ROM-diffed · shared (verbatim w/ Comanche055) |
+| `CNTRLOOP` | AGC_BLOCK_TWO_SELF-CHECK.agc | `agc-sw-support::cntrloop` | `cntrloop_diff` (sweep55_differential.rs) | ported+ROM-diffed · shared (verbatim w/ Comanche055) |
 | `COARSERR` | IMU_MODE_SWITCHING_ROUTINES.agc | `agc-sw-support::coarserr` | `coarserr_diff` (sweep41_differential.rs) | ported+ROM-diffed · shared (verbatim w/ Comanche055) |
 | `COMFAIL3` | BURN,_BABY,_BURN_--_MASTER_IGNITION_ROUTINE.agc | `agc-sw-support::comfail3` | `comfail3_diff` (sweep21_differential.rs) | ported+ROM-diffed |
 | `COMFLAG` | SERVICE_ROUTINES.agc | `agc-sw-support::comflag` | `comflag_diff` (sweep40_differential.rs) | ported+ROM-diffed · shared (verbatim w/ Comanche055) |
@@ -124,6 +126,7 @@ Comanche 055 section after comment/whitespace stripping.
 | `ENDCHKG` | IMU_PERFORMANCE_TESTS_2.agc | `agc-sw-support::endchkg` | `endchkg_diff` (sweep31_differential.rs) | ported+ROM-diffed · shared (verbatim w/ Comanche055) |
 | `ENDDPUSH` | INTERPRETER.agc | `agc-sw-support::endpush` | `endpush_diff` (sweep17_differential.rs) | ported+ROM-diffed · shared (verbatim w/ Comanche055) |
 | `ENDFIND` | EXECUTIVE.agc | `agc-sw-support::endfind` | `endofjob_endfind_ports_match_rom` (executive_differential.rs) | ported+ROM-diffed · shared (verbatim w/ Comanche055) |
+| `ENDIMU` | IMU_MODE_SWITCHING_ROUTINES.agc | `agc-sw-support::endimu` | `endimu_diff` (sweep55_differential.rs) | ported+ROM-diffed · shared (verbatim w/ Comanche055) |
 | `ENDLRH` | SERVICER.agc | `agc-sw-support::endlrh` | `endlrh_diff` (sweep29_differential.rs) | ported+ROM-diffed |
 | `ENDMARKS` | AOTMARK.agc | `agc-sw-support::endmarks` | `endmarks_diff` (sweep35_differential.rs) | ported+ROM-diffed |
 | `ENDOFJOB` | EXECUTIVE.agc | `agc-sw-support::endofjob` | `endofjob_endfind_ports_match_rom` (executive_differential.rs) | ported+ROM-diffed · shared (verbatim w/ Comanche055) |
@@ -207,6 +210,7 @@ Comanche 055 section after comment/whitespace stripping.
 | `ISITPRIO` | DISPLAY_INTERFACE_ROUTINES.agc | `agc-sw-support::isitprio` | `marsleep_isitprio_rest_ports_match_rom` (display_differential.rs) | ported+ROM-diffed · shared (verbatim w/ Comanche055) |
 | `ISSWOFF` | T4RUPT_PROGRAM.agc | `agc-sw-support::isswoff` | `isswoff_diff` (sweep16_differential.rs) | ported+ROM-diffed · shared (verbatim w/ Comanche055) |
 | `ISWRETRN` | INTER-BANK_COMMUNICATION.agc | `agc-sw-support::iswretrn` | `iswretrn_diff` (sweep51_differential.rs) | ported+ROM-diffed · shared (verbatim w/ Comanche055) |
+| `ITURNON2` | T4RUPT_PROGRAM.agc | `agc-sw-support::iturnon2` | `iturnon2_diff` (sweep55_differential.rs) | ported+ROM-diffed |
 | `JOBSLEEP` | EXECUTIVE.agc | `agc-sw-support::jobsleep` | `jobsleep_diff` (sweep49_differential.rs) | ported+ROM-diffed · shared (verbatim w/ Comanche055) |
 | `JOBSLP2` | EXECUTIVE.agc | `agc-sw-support::jobslp2` | `jobslp2_diff` (sweep25_differential.rs) | ported+ROM-diffed · shared (verbatim w/ Comanche055) |
 | `JOBWAKE2` | EXECUTIVE.agc | `agc-sw-support::jobwake2` | `jobwake2_diff` (sweep48_differential.rs) | ported+ROM-diffed · shared (verbatim w/ Comanche055) |
@@ -358,12 +362,14 @@ Comanche 055 section after comment/whitespace stripping.
 | `REPIP4` | SERVICER.agc | `agc-sw-support::repip4` | `t_repip4_plain` (servicer_differential.rs) | ported+ROM-diffed |
 | `REPOSRPT` | P20-P25.agc | `agc-sw-support::reposrpt` | `reposrpt_diff` (sweep43_differential.rs) | ported+ROM-diffed |
 | `REQDATX` | PINBALL_GAME__BUTTONS_AND_LIGHTS.agc | `agc-sw-support::reqdatx` | `reqdatx_diff` (sweep14_differential.rs) | ported+ROM-diffed |
+| `REQEX1` | PINBALL_GAME__BUTTONS_AND_LIGHTS.agc | `agc-sw-support::reqex1` | `reqex1_diff` (sweep55_differential.rs) | ported+ROM-diffed · shared (verbatim w/ Comanche055) |
 | `RESET22` | FRESH_START_AND_RESTART.agc | `agc-sw-support::reset22` | `reset22_diff` (sweep51_differential.rs) | ported+ROM-diffed |
 | `REST` | DISPLAY_INTERFACE_ROUTINES.agc | `agc-sw-support::rest` | `marsleep_isitprio_rest_ports_match_rom` (display_differential.rs) | ported+ROM-diffed · shared (verbatim w/ Comanche055) |
 | `RESUME` | WAITLIST.agc | `agc-sw-support::resume` | `taskover_resume_ports_match_rom` (executive_differential.rs) | ported+ROM-diffed · shared (verbatim w/ Comanche055) |
 | `RHCMOVED` | P-AXIS_RCS_AUTOPILOT.agc | `agc-sw-support::rhcmoved` | `rhcmoved_diff` (sweep39_differential.rs) | ported+ROM-diffed |
 | `RIGHT5` | PINBALL_GAME__BUTTONS_AND_LIGHTS.agc | `agc-sw-support::right5` | `right5_diff` (sweep15_differential.rs) | ported+ROM-diffed · shared (verbatim w/ Comanche055) |
 | `RMODINV` | P20-P25.agc | `agc-sw-support::rmodinv` | `rmodinv_diff` (sweep19_differential.rs) | ported+ROM-diffed |
+| `RNDREFDR` | IMU_MODE_SWITCHING_ROUTINES.agc | `agc-sw-support::rndrefdr` | `rndrefdr_diff` (sweep55_differential.rs) | ported+ROM-diffed · shared (symbolic alias names only) |
 | `ROLLOVER` | P40-P47.agc | `agc-sw-support::rollover` | `rollover_diff` (sweep20_differential.rs) | ported+ROM-diffed |
 | `ROTORQUE` | KALMAN_FILTER.agc | `agc-sw-support::rotorque` | `rotorque_diff` (sweep42_differential.rs) | ported+ROM-diffed |
 | `ROUNDSUB` | INTERPRETER.agc | `agc-sw-support::rounds` | `roundsub_diff` (sweep14_differential.rs) | ported+ROM-diffed |
@@ -435,6 +441,7 @@ Comanche 055 section after comment/whitespace stripping.
 | `TESTXACT` | EXTENDED_VERBS.agc | `agc-sw-support::testxact` | `testxact_port_matches_rom` (verbs_differential.rs) | ported+ROM-diffed |
 | `TGOFFNOW` | TRIM_GIMBAL_CONTROL_SYSTEM.agc | `agc-sw-support::tgoffnow` | `tgoffnow_diff` (sweep33_differential.rs) | ported+ROM-diffed |
 | `THDUMP` | THROTTLE_CONTROL_ROUTINES.agc | `agc-sw-support::thdump` | `thdump_diff` (sweep29_differential.rs) | ported+ROM-diffed |
+| `THROTUP` | P70-P71.agc | `agc-sw-support::throtup` | `throtup_diff` (sweep55_differential.rs) | ported+ROM-diffed |
 | `TICKTEST` | R30.agc | `agc-sw-support::ticktest` | `ticktest_diff` (sweep20_differential.rs) | ported+ROM-diffed · shared (verbatim w/ Comanche055) |
 | `TIMECHEK` | DISPLAY_INTERFACE_ROUTINES.agc | `agc-sw-support::timechek` | `timechek_port_matches_rom` (keyrupt_differential.rs) | ported+ROM-diffed · shared (verbatim w/ Comanche055) |
 | `TIMECHK` | KALCMANU_STEERING.agc | `agc-sw-support::timechk` | `timechk_diff` (sweep43_differential.rs) | ported+ROM-diffed · shared (verbatim w/ Comanche055) |
@@ -664,7 +671,7 @@ From the sw-12 batch (branch sw-12-sweep): yaYUL emits `DXCH X` with operand X+1
 
 | Module | Routine entries | Status |
 |---|---|---|
-| AGC_BLOCK_TWO_SELF-CHECK.agc | 42 | partial (6 verified) |
+| AGC_BLOCK_TWO_SELF-CHECK.agc | 42 | partial (7 verified) |
 | AGS_INITIALIZATION.agc | 7 | unported |
 | ALARM_AND_ABORT.agc | 25 | partial (6 verified) |
 | AOSTASK_AND_AOSJOB.agc | 50 | partial (11 verified) |
@@ -690,7 +697,7 @@ From the sw-12 batch (branch sw-12-sweep): yaYUL emits `DXCH X` with operand X+1
 | GIMBAL_LOCK_AVOIDANCE.agc | 0 | unported |
 | GROUND_TRACKING_DETERMINATION_PROGRAM_-_P21.agc | 4 | unported |
 | IMU_COMPENSATION_PACKAGE.agc | 17 | partial (4 verified) |
-| IMU_MODE_SWITCHING_ROUTINES.agc | 71 | partial (16 verified) |
+| IMU_MODE_SWITCHING_ROUTINES.agc | 71 | partial (18 verified) |
 | IMU_PERFORMANCE_TESTS_2.agc | 31 | partial (11 verified) |
 | IMU_PERFORMANCE_TESTS_4.agc | 10 | partial (1 verified) |
 | INFLIGHT_ALIGNMENT_ROUTINES.agc | 2 | unported |
@@ -703,7 +710,7 @@ From the sw-12 batch (branch sw-12-sweep): yaYUL emits `DXCH X` with operand X+1
 | KALCMANU_STEERING.agc | 15 | partial (5 verified) |
 | KALMAN_FILTER.agc | 5 | partial (2 verified) |
 | KEYRUPT,_UPRUPT.agc | 9 | partial (7 verified) |
-| LANDING_ANALOG_DISPLAYS.agc | 28 | partial (8 verified) |
+| LANDING_ANALOG_DISPLAYS.agc | 28 | partial (9 verified) |
 | LATITUDE_LONGITUDE_SUBROUTINES.agc | 4 | unported |
 | LEM_GEOMETRY.agc | 2 | unported |
 | LUNAR_AND_SOLAR_EPHEMERIDES_SUBROUTINES.agc | 0 | unported |
@@ -719,10 +726,10 @@ From the sw-12 batch (branch sw-12-sweep): yaYUL emits `DXCH X` with operand X+1
 | P34-P35,_P74-P75.agc | 39 | partial (1 verified) |
 | P40-P47.agc | 56 | partial (3 verified) |
 | P51-P53.agc | 100 | partial (1 verified) |
-| P70-P71.agc | 22 | partial (8 verified) |
+| P70-P71.agc | 22 | partial (9 verified) |
 | P76.agc | 4 | unported |
 | PHASE_TABLE_MAINTENANCE.agc | 18 | partial (2 verified) |
-| PINBALL_GAME__BUTTONS_AND_LIGHTS.agc | 277 | partial (46 verified) |
+| PINBALL_GAME__BUTTONS_AND_LIGHTS.agc | 277 | partial (47 verified) |
 | PINBALL_NOUN_TABLES.agc | 6 | unported |
 | PLANETARY_INERTIAL_ORIENTATION.agc | 2 | unported |
 | POWERED_FLIGHT_SUBROUTINES.agc | 17 | partial (1 verified) |
@@ -742,7 +749,7 @@ From the sw-12 batch (branch sw-12-sweep): yaYUL emits `DXCH X` with operand X+1
 | SINGLE_PRECISION_SUBROUTINES.agc | 4 | partial (5 verified) |
 | SPS_BACK-UP_RCS_CONTROL.agc | 12 | partial (6 verified) |
 | SYSTEM_TEST_STANDARD_LEAD_INS.agc | 4 | unported |
-| T4RUPT_PROGRAM.agc | 50 | partial (7 verified) |
+| T4RUPT_PROGRAM.agc | 50 | partial (8 verified) |
 | T6-RUPT_PROGRAMS.agc | 7 | unported |
 | TAGS_FOR_RELATIVE_SETLOC_AND_BLANK_BANK_CARDS.agc | 0 | unported |
 | THE_LUNAR_LANDING.agc | 10 | unported |

@@ -1420,6 +1420,15 @@ PORTED = {
     # sw-69 deferred-root closure batch 38 part A (sweep69).
     # sw-69 batch 38 part B (sweep69).
     "TDISPSET": "LUNAR_LANDING_GUIDANCE_EQUATIONS.agc",
+    # sw-70 size 15-30 tier batch 39 (sweep70).
+    "SNAPLOOP": "DOWN-TELEMETRY_PROGRAM.agc",  # b0o5 @0o3634; Comanche body verbatim
+    "R04Z": "EXTENDED_VERBS.agc",  # b0o43 @0o2461; Comanche-absent
+    "FAILOOP": "Q,R-AXES_RCS_AUTOPILOT.agc",  # b0o17 @0o3237; module Comanche-absent
+    "ENGINOF3": "P40-P47.agc",  # b0o36 @0o3570; Comanche SERVICER207 variant
+    # differs (CS ENGONBIT/MASK USEQRJTS tail) -> NOT shared.
+    # CULL sw-70: ROT-TOUV (b0o17 @0o3200): TS 7 (DP register-class operand,
+    # sw-59 class) on the hot leg + TS-clamp arms re-fold INDEX words into
+    # class-nibble re-decode (#19/#20 territory): no honest straight port.
     "OLDDATA": "LANDING_ANALOG_DISPLAYS.agc",
     "FUNCT3": "TRIM_GIMBAL_CONTROL_SYSTEM.agc",
     "DEBIT": "SERVICE_ROUTINES.agc",
@@ -1612,6 +1621,10 @@ LABEL_TEST = {
     # sw-67 size-15-30 tier batch 36 (sweep67): one #[test] per root.
     "DRFDB": "drfdb_diff",
     "TDISPSET": "tdispset_diff",
+    "SNAPLOOP": "snaploop_diff",
+    "R04Z": "r04z_diff",
+    "FAILOOP": "failoop_diff",
+    "ENGINOF3": "enginof3_diff",
     "OLDDATA": "olddata_diff",
     "FUNCT3": "funct3_diff",
     "DEBIT": "debit_diff",
@@ -2226,6 +2239,7 @@ SWEEP64_LABELS = {
 SWEEP67_LABELS = {"DRFDB", "PACKOPTN", "SPARCSIN", "NEEDLE11", "SETCOARS"}
 SWEEP68_LABELS = {"LATFWDV", "DOIT", "JUSTOUT", "STIKLOAD"}
 SWEEP69_LABELS = {"OLDDATA", "FUNCT3", "DEBIT", "TDISPSET"}
+SWEEP70_LABELS = {"SNAPLOOP", "R04Z", "FAILOOP", "ENGINOF3"}
 SWEEP66_LABELS = {
     "ITSEVEN",
     "ITSWTLST",
@@ -2449,6 +2463,10 @@ SHARED_VERBATIM = {
     # (comment/whitespace-stripped).
     "NETZERO", "IERASTST", "GEADDR", "DLOAD", "ADDRESS",
     "DIRADRES", "PUSHUP", "DOSTORE", "STORE",
+    # sw-70 batch 39: SNAPLOOP DOWN-TELEMETRY_PROGRAM full-section diff,
+    # comment/whitespace-stripped, byte-identical (ENGINOF3 Comanche body
+    # differs: CS ENGONBIT head variant, USEQRJTS/MASK tail).
+    "SNAPLOOP",
 }
 SHARED_ALIAS_ONLY = {"KEYCOM", "UPOK", "TMFAIL2", "CLEARMRK"}
 
@@ -2812,6 +2830,8 @@ def main():
             diff = "sweep68_differential.rs"
         if label in SWEEP69_LABELS:
             diff = "sweep69_differential.rs"
+        if label in SWEEP70_LABELS:
+            diff = "sweep70_differential.rs"
         if label in SWEEP66_LABELS:
             diff = "sweep66_differential.rs"
         if label in SWEEP65_LABELS:

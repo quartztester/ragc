@@ -18028,3 +18028,175 @@ pub fn tdispset(w0: u16, mp750: u16, c5014: u16, c1470: u16, d3476: u16,
     TdispsetOut { a: 0xFFFF, a13, l: lraw, z: 0o3671, st4003, st4001, st5666,
         st3476: 0, st3477: 0, m6b: 0 }
 }
+
+// --- sw-70 real-logic tier batch 39 (sweep70) ------------------------------
+
+/// ragc 15-bit sign-extend on a raw u16: mirror bit14 into bit15.
+#[inline]
+fn se16(x: u16) -> u16 {
+    x | ((x & 0x4000) << 1)
+}
+
+/// Cell-port store mask (probe: RAM cell write(177777) reads back 077777,
+/// write(100000) reads back 0): plain bit15 drop, NO overflow correction —
+/// differs from [`wr15`] exactly on band-01 words (bit14 set, bit15 clear).
+#[inline]
+fn cw15(v: u16) -> u16 {
+    v & 0x7FFF
+}
+
+/// CS with a cell operand: A := !rd15(cell), 16-bit complement.
+#[inline]
+fn cs15(c: u16) -> u16 {
+    (!rd15(c)) & 0xFFFF
+}
+
+/// Output of [`snaploop`] (DOWN-TELEMETRY_PROGRAM b0o5 @0o3634, Comanche-shared).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct SnaploopOut {
+    pub a: u16, pub l: u16, pub z: u16, pub steps: u32,
+    pub st3: u16, pub st336: u16,
+    pub a_mid: u16, pub l_mid: u16, pub a_fold: u16,
+}
+/// SNAPLOOP: TS EBANK / MASK LOW8 / EXTEND / INDEX A / [EXT]DCA / INDEX TMINDEX /
+/// DXCH / INCR / INCR. The EXTEND latch survives the (extended) INDEX word and
+/// lands on the DCA: ragc DCA (k = folded kaddr) loads L := C(k), A := C(k-1). The MASK
+/// LOW8 result is the INDEX A fold offset (DCA cell resolved live by caller).
+/// Fold operands (dca/dx cells) are pre-read by the harness.
+#[must_use]
+pub fn snaploop(a_seed: u16, low8: u16, tindex: u16,
+    dca_lo: u16, dca_hi: u16, dx_lo: u16, dx_hi: u16) -> SnaploopOut {
+    let st3 = cw15(a_seed);
+    let (a2, eat) = match a_seed & 0xC000 {
+        0x8000 => (0xFFFEu16, true), 0x4000 => (0x0001, true), _ => (a_seed, false),
+    };
+    // MASK LOW8: eaten whole if the TS clamp armed (skip slot inside own step).
+    let a3 = if eat { a2 } else { mask15e(a_seed, low8) };
+    // ragc DCA: L := C(k), A := C(k-1) — caller passes (C(k), C(k-1)).
+    let (l_mid, a4) = (dca_lo, dca_hi);
+    // DXCH (plain, latch consumed by DCA): A <-> C(k-1), L <-> C(k)
+    let a5 = dx_lo;
+    let l5 = dx_hi;
+    let st336 = cw15(incr15(incr15(tindex)));
+    SnaploopOut { a: a5, l: l5, z: 0o3645, steps: if eat { 8 } else { 9 },
+        st3, st336, a_mid: a4, l_mid, a_fold: a3 }
+}
+
+/// Output of [`r04z`] (EXTENDED_VERBS b0o43 @0o2461).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct R04zOut {
+    pub a: u16, pub z: u16, pub steps: u32,
+    pub st3: u16, pub st1777: u16, pub st1776: u16, pub st1775: u16,
+    pub a_mask: u16, pub st110a: u16, pub st110: u16, pub a_ccs: u16,
+}
+/// R04Z rendezvous init. CCS A arms: MASK R04FLBIT (cell 0o4743, bit14 clear)
+/// keeps A in {0} u {0x0100}: negative and -0 arms are structurally UNARMABLE
+/// (sw-63 MASK-image rule); the two live legs are positive (TCF R04K) and
+/// zero (free TCF skip, land 0o2505).
+#[must_use]
+pub fn r04z(c4741: u16, c2676: u16, c2677: u16, c4755: u16,
+    radmodes0: u16, c77: u16, c4743: u16, io33: u16) -> R04zOut {
+    let a1 = rd15(c4741); let st3 = cw15(a1);
+    let a2 = rd15(c2676); let st1777 = cw15(a2);
+    let a3 = rd15(c4755); let st1776 = cw15(a3); let st1775 = cw15(a3);
+    let a4 = cs15(c2677);
+    let a5 = mask15e(a4, radmodes0); let st110a = cw15(a5);
+    let a6 = rd15(c2677);
+    let a7 = a6 & se16(io33); // EXT RAND CHAN33: AND with se16 of the io view
+    let s = ad16(a7, st110a); // ADS RADMODES: cell holds the just-stored word
+    let st110 = cw15(s);
+    let a8 = cs15(c77);
+    let a9 = mask15e(a8, c4743);
+    let (a_ccs, z, steps) = if a9 == 0 { (0u16, 0o2505, 19) } else { (a9 - 1, 0o2633, 20) };
+    R04zOut { a: a_ccs, z, steps, st3, st1777, st1776, st1775,
+        a_mask: a5, st110a, st110, a_ccs }
+}
+
+/// Output of [`failoop`] (Q,R-AXES_RCS_AUTOPILOT b0o17 @0o3237).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct FailoopOut {
+    pub a: u16, pub z: u16, pub q: u16, pub steps: u32,
+    pub st_num: u16, pub st_poly: u16, pub st_poly1: u16,
+    pub st_tju: u16, pub tju_cell: u16,
+    pub a_gate: u16, pub a_ccs: u16,
+}
+/// FAILOOP: TS NUMBERT / INDEX ROTINDEX / CA ALLJETS / INDEX NUMBERT /
+/// MASK TYPEPOLY / TS POLYTEMP / MASK CH5MASK / EXT BZF / CCS NUMBERT /
+/// TCF FAILOOP / INDEX AXISCTR / TS TJU / TC ALARM.
+/// CCS cell arms: the TS store masks bit15 (cw15), so raw-negative cells are
+/// UNREACHABLE here; wr15-style 177777 seeds land on the -0 encode (cell
+/// 077777: A := 0, skip 3); cell 0 = zero arm (skip 1); positive cells count
+/// down one per loop pass (TCF tail re-TS stores the decremented A) and exit
+/// via the zero arm: 11*N+13 steps for N = C(NUMBERT) (loop pass = 11 words).
+/// TS clamp legs (seed band 01/10) re-fold MASK words into class-nibble
+/// re-decode (#19/#20 territory): NOT PORTED.
+#[must_use]
+pub fn failoop(a_seed: u16, ch5: u16, typepoly: u16, typepoly0: u16,
+    alljets: u16, axisctr: u16) -> FailoopOut {
+    // INDEX NUMBERT folds C(NUMBERT) into MASK TYPEPOLY's cell; a -0 cell
+    // (077777) folds as ZERO (ragc -0-as-0 quirk). `typepoly` is the cell the
+    // first pass reads (fold = cw15(a_seed) or 0); `typepoly0` the fold-0
+    // cell the countdown's final pass reads.
+    let st_num = cw15(a_seed);
+    let a1 = rd15(alljets);
+    let a2 = mask15e(a1, typepoly);
+    let st_poly1 = cw15(a2);
+    let st_poly = cw15(mask15e(a1, typepoly0));
+    let a_gate = mask15e(a2, ch5);
+    // BZF: fall iff 0 < A < 0x8000. Taken leg lands on cell 0o3235, two slots
+    // below the entry (block prologue region): a non-terminating landing pin.
+    if a_gate == 0 || a_gate >= 0x8000 {
+        return FailoopOut { a: a_gate, z: 0o3235, q: 0, steps: 9,
+            st_num, st_poly, st_poly1, st_tju: 0, tju_cell: 0, a_gate, a_ccs: 0 };
+    }
+    let (a_ccs, skip) = if st_num == 0x7FFF { (0u16, 3) }
+        else if st_num == 0 { (0u16, 1) }
+        else { (rd15(st_num).wrapping_sub(1), 0) };
+    match skip {
+        // -0: skip 3 lands straight on the block's TC ALARM (0o3254).
+        3 => FailoopOut { a: a_ccs, z: 0o5567, q: 0o3255, steps: 11, st_num, st_poly,
+            st_poly1, st_tju: 0, tju_cell: 0, a_gate, a_ccs },
+        // zero: skip 1 executes INDEX AXISCTR + TS TJU (folded cell) + TC
+        // ALARM, whose tail parks Q := own+1 = 0o3255 (ragc TC park quirk).
+        1 => FailoopOut { a: a_ccs, z: 0o5567, q: 0o3255, steps: 13, st_num, st_poly,
+            st_poly1, st_tju: cw15(a_ccs), tju_cell: (0o1525 + axisctr) & 0o1777,
+            a_gate, a_ccs },
+        // positive arm: the TCF tail re-runs TS NUMBERT with the DECREMENTED
+        // A, so the cell counts down one per loop pass and exits via the zero
+        // arm after st_num+1 CCS visits (10 steps each, +3 tail).
+        _ => FailoopOut { a: 0, z: 0o5567, q: 0o3255, steps: 11 * st_num as u32 + 13,
+            st_num: 0, st_poly, st_poly1, st_tju: cw15(0), a_gate, a_ccs,
+            tju_cell: (0o1525 + axisctr) & 0o1777 },
+    }
+}
+
+/// Output of [`enginof3`] (P40-P47 b0o36 @0o3570).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Enginof3Out {
+    pub a: u16, pub z: u16, pub steps: u32,
+    pub st101: u16, pub st111: u16, pub io11_wb: u16,
+    pub a_rnd: u16, pub a_wr: u16, pub a_ads_pre: u16,
+}
+/// ENGINOF3 straight line: CS/MASK/TS FLAGWRD5 / CS PRIO30 / EXT RAND DSALMOUT
+/// (A := C & se16(io)) / AD PRIO20 / EXT WRITE DSALMOUT (A unchanged, channel
+/// := cw15(A)) / CS DAPBOOLS / MASK USEQBITTS / ADS DAPBOOLS / CS HIRTHROT /
+/// TS THRUST (0o55 special window, store invisible) / CAF BIT4. TS clamp
+/// structurally unarmable (se-image CS-fed A, sw-63 style).
+#[must_use]
+pub fn enginof3(f5: u16, db: u16, io11: u16,
+    c4745: u16, c4355: u16, c4736: u16, c4737: u16, c4750: u16) -> Enginof3Out {
+    let a2 = mask15e(cs15(c4745), f5);
+    let st101 = cw15(a2);
+    let a3 = cs15(c4355);
+    let a_rnd = a3 & se16(io11); // EXT RAND: AND with se16 of the raw io view
+    let a_wr = ad16(a_rnd, c4736); // AD PRIO20 raw operand
+    let io11_wb = cw15(a_wr); // EXT WRITE: A unchanged, ch := cw15(A)
+    let a4 = cs15(db);
+    let a5 = mask15e(a4, c4736);
+    let s = ad16(a5, db); // ADS DAPBOOLS (cell still seed)
+    let st111 = cw15(s);
+    let _a6 = cs15(c4737); // TS THRUST: no clamp (se image), store invisible
+    let a = rd15(c4750); // CAF BIT4
+    Enginof3Out { a, z: 0o3607, steps: 15, st101, st111, io11_wb,
+        a_rnd, a_wr, a_ads_pre: s }
+}

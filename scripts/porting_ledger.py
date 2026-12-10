@@ -1187,6 +1187,14 @@ PORTED = {
     "TSNEXTP": "P-AXIS_RCS_AUTOPILOT.agc",
     "RUTH": "P-AXIS_RCS_AUTOPILOT.agc",
     "ZATTEROR": "DAP_INTERFACE_SUBROUTINES.agc",
+    # sw-57 real-logic batch 26 (sweep57).
+    "LVMINLM": "LANDING_ANALOG_DISPLAYS.agc",
+    "NOTALLOW": "TRIM_GIMBAL_CONTROL_SYSTEM.agc",
+    "TIMQGMBL": "TRIM_GIMBAL_CONTROL_SYSTEM.agc",
+    "REVERSAL": "TRIM_GIMBAL_CONTROL_SYSTEM.agc",
+    "NEGEDOT": "TJET_LAW.agc",
+    "GLINVERT": "T4RUPT_PROGRAM.agc",
+    "NXTBNK": "AGC_BLOCK_TWO_SELF-CHECK.agc",
 }
 
 # Port fn / differential-test names that don't follow the label verbatim
@@ -1288,6 +1296,14 @@ LABEL_TEST = {
     "CAGETSTJ": "cagetstj_diff",
     "DNPHASE1": "dnphase1_diff",
     "DNDUMP": "dndump_diff",
+    # sw-57 real-logic batch 26 (sweep57): one #[test] per root.
+    "LVMINLM": "lvminlm_diff",
+    "NOTALLOW": "notallow_diff",
+    "TIMQGMBL": "timqgmbl_diff",
+    "REVERSAL": "reversal_diff",
+    "NEGEDOT": "negedot_diff",
+    "GLINVERT": "glinvert_diff",
+    "NXTBNK": "nxtbnk_diff",
     "UPDATCHK": "updatchk_diff",
     "GOGOMARK": "gogomark_diff",
     # sw-32 real-logic batch 3: one #[test] per root, `<fn>_diff` naming.
@@ -1808,6 +1824,10 @@ SWEEP49_LABELS = {
     "ENTPAS0", "11DSPIN", "NVSBCOM", "PIPUSE", "R24LEM1", "RRTRKF",
     "JOBSLEEP", "PROGLARM",
 }
+SWEEP57_LABELS = {
+    "LVMINLM", "NOTALLOW", "TIMQGMBL", "REVERSAL", "NEGEDOT", "GLINVERT",
+    "NXTBNK",
+}
 SWEEP56_LABELS = {
     "GET22/32", "V59GP63", "DESRETRN", "MR.KLEAN", "LONGCLCL", "MAJ+",
     "GTSQAXIS", "DNDUMP2",
@@ -1904,6 +1924,16 @@ DEFAULT_DIFF_FILE = "small_roots_differential.rs"
 # names (same pool cells), vs genuinely different code (COPYPACS: Comanche
 # uses `CA EBANKSAV` where Luminary uses `CAF`).
 SHARED_VERBATIM = {
+    # sw-57 batch 26: full-section Comanche055 diff (sweep57_c055.py) —
+    # GLINVERT (T4RUPT) and NXTBNK (SELF-CHECK) strip-identical; LVMINLM,
+    # TIMQGMBL, NOTALLOW, REVERSAL, NEGEDOT (and TIMEGMBL/SPSRCS/GTS,
+    # not ported) are Comanche-absent. Culled this sweep: GTS (CA SR reads
+    # the ragc special halving counter at cell 0o21 — seed values mutate
+    # under reads, root not self-contained), TIMEGMBL (TCF +2 pseudo-op
+    # re-decode, sw-56 rule family), SPSRCS (INDEX CCS re-decode folds
+    # CCS operand, sw-56 LODMIXNN family), LVMINLM/NOTALLOW INDEX folds
+    # kept ONLY because both fold targets are RAM/ROM-read cells here.
+    "GLINVERT", "NXTBNK",
     # sw-56 batch 25: full-section Comanche055 diff (sweep56_c055.py) —
     # bodies strip-identical; GET22/32, V59GP63, DESRETRN, GTSQAXIS are
     # Comanche-absent and stay unmarked.
@@ -2294,6 +2324,8 @@ def main():
             diff = "sweep55_differential.rs"
         if label in SWEEP56_LABELS:
             diff = "sweep56_differential.rs"
+        if label in SWEEP57_LABELS:
+            diff = "sweep57_differential.rs"
         if label in SWEEP54_LABELS:
             diff = "sweep54_differential.rs"
         if label in SWEEP53_LABELS:

@@ -160,10 +160,12 @@ Comanche 055 section after comment/whitespace stripping.
 | `ENDSUMS` | EXTENDED_VERBS.agc | `agc-sw-support::endsums` | `endsums_diff` (sweep34_differential.rs) | ported+ROM-diffed · shared (verbatim w/ Comanche055) |
 | `ENDTPUSH` | INTERPRETER.agc | `agc-sw-support::endtpush` | `endtpush_diff` (sweep18_differential.rs) | ported+ROM-diffed · shared (verbatim w/ Comanche055) |
 | `ENGINOF1` | P40-P47.agc | `agc-sw-support::enginof1` | `enginof1_diff` (sweep50_differential.rs) | ported+ROM-diffed |
+| `ENGINOF3` | P40-P47.agc | `agc-sw-support::enginof3` | `engof3_diff` (sweep70_differential.rs) | ported+ROM-diffed |
 | `ENGOFTSK` | P40-P47.agc | `agc-sw-support::engoftsk` | `engoftsk_diff` (sweep20_differential.rs) | ported+ROM-diffed |
 | `ENTERDAT` | AOTMARK.agc | `agc-sw-support::enterdat` | `enterdat_diff` (sweep22_differential.rs) | ported+ROM-diffed |
 | `ENTPAS0` | PINBALL_GAME__BUTTONS_AND_LIGHTS.agc | `agc-sw-support::entpas0` | `entpas0_diff` (sweep49_differential.rs) | ported+ROM-diffed · shared (verbatim w/ Comanche055) |
 | `EXDSPRET` | DISPLAY_INTERFACE_ROUTINES.agc | `agc-sw-support::exdspret` | `exdspret_diff` (sweep28_differential.rs) | ported+ROM-diffed · shared (verbatim w/ Comanche055) |
+| `FAILOOP` | Q,R-AXES_RCS_AUTOPILOT.agc | `agc-sw-support::failoop` | `failoop_diff` (sweep70_differential.rs) | ported+ROM-diffed |
 | `FALTOF` | PINBALL_GAME__BUTTONS_AND_LIGHTS.agc | `agc-sw-support::faltof` | `faltof_diff` (sweep13_differential.rs) | ported+ROM-diffed · shared (verbatim w/ Comanche055) |
 | `FALTON` | PINBALL_GAME__BUTTONS_AND_LIGHTS.agc | `agc-sw-support::falton` | `falton_diff` (sweep13_differential.rs) | ported+ROM-diffed · shared (verbatim w/ Comanche055) |
 | `FCOMPSET` | THROTTLE_CONTROL_ROUTINES.agc | `agc-sw-support::fcompset` | `fcompset_port_matches_rom` (sweep30_differential.rs) | ported+ROM-diffed |
@@ -405,6 +407,7 @@ Comanche 055 section after comment/whitespace stripping.
 | `PUSHUP` | INTERPRETER.agc | `agc-sw-support::interp_pushup` | `pushup_diff` (interpreter_differential.rs) | ported+ROM-diffed · shared (verbatim w/ Comanche055) |
 | `QRTIME` | Q,R-AXES_RCS_AUTOPILOT.agc | `agc-sw-support::qrtime` | `qrtime_diff` (sweep39_differential.rs) | ported+ROM-diffed |
 | `QUIKFAZ5` | SERVICER.agc | `agc-sw-support::quikfaz5` | `t_quikfaz5` (servicer_differential.rs) | ported+ROM-diffed |
+| `R04Z` | EXTENDED_VERBS.agc | `agc-sw-support::r04z` | `r04z_diff` (sweep70_differential.rs) | ported+ROM-diffed |
 | `R10,R11` | P70-P71.agc | `agc-sw-support::r10r11` | `r10r11_diff` (sweep59_differential.rs) | ported+ROM-diffed |
 | `R12` | SERVICER.agc | `agc-sw-support::r12` | `r12_diff` (sweep48_differential.rs) | ported+ROM-diffed |
 | `R21LEM5` | P20-P25.agc | `agc-sw-support::r21lem5` | `r21lem5_diff` (sweep53_differential.rs) | ported+ROM-diffed |
@@ -492,6 +495,7 @@ Comanche 055 section after comment/whitespace stripping.
 | `SMALLTJU` | KALMAN_FILTER.agc | `agc-sw-support::smalltju` | `smalltju_diff` (sweep42_differential.rs) | ported+ROM-diffed |
 | `SMALRATE` | TJET_LAW.agc | `agc-sw-support::smalrate` | `smalrate_diff` (sweep35_differential.rs) | ported+ROM-diffed |
 | `SNAPEND` | DOWN-TELEMETRY_PROGRAM.agc | `agc-sw-support::snapend` | `snapend_diff` (sweep22_differential.rs) | ported+ROM-diffed · shared (verbatim w/ Comanche055) |
+| `SNAPLOOP` | DOWN-TELEMETRY_PROGRAM.agc | `agc-sw-support::snaploop` | `snaploop_diff` (sweep70_differential.rs) | ported+ROM-diffed · shared (verbatim w/ Comanche055) |
 | `SOMEAOS` | AOSTASK_AND_AOSJOB.agc | `agc-sw-support::someaos` | `someaos_diff` (sweep46_differential.rs) | ported+ROM-diffed |
 | `SOMEERRR` | IMU_PERFORMANCE_TESTS_4.agc | `agc-sw-support::someerrr` | `someerrr_diff` (sweep60_differential.rs) | ported+ROM-diffed |
 | `SPARCSIN` | FINDCDUW_-_GUIDAP_INTERFACE.agc | `agc-sw-support::sparcsin` | `sparcsin_diff` (sweep67_differential.rs) | ported+ROM-diffed |
@@ -782,11 +786,11 @@ From the sw-12 batch (branch sw-12-sweep): yaYUL emits `DXCH X` with operand X+1
 | DAPIDLER_PROGRAM.agc | 20 | partial (5 verified) |
 | DAP_INTERFACE_SUBROUTINES.agc | 7 | partial (3 verified) |
 | DISPLAY_INTERFACE_ROUTINES.agc | 117 | partial (70 verified) |
-| DOWN-TELEMETRY_PROGRAM.agc | 23 | partial (5 verified) |
+| DOWN-TELEMETRY_PROGRAM.agc | 23 | partial (6 verified) |
 | DOWNLINK_LISTS.agc | 0 | unported |
 | ERASABLE_ASSIGNMENTS.agc | 0 | unported |
 | EXECUTIVE.agc | 33 | partial (15 verified) |
-| EXTENDED_VERBS.agc | 101 | partial (15 verified) |
+| EXTENDED_VERBS.agc | 101 | partial (16 verified) |
 | FINDCDUW_-_GUIDAP_INTERFACE.agc | 17 | partial (2 verified) |
 | FIXED-FIXED_CONSTANT_POOL.agc | 0 | unported |
 | FLAGWORD_ASSIGNMENTS.agc | 0 | unported |
@@ -821,7 +825,7 @@ From the sw-12 batch (branch sw-12-sweep): yaYUL emits `DXCH X` with operand X+1
 | P30,P37.agc | 4 | unported |
 | P32-P35,_P72-P75.agc | 21 | partial (3 verified) |
 | P34-P35,_P74-P75.agc | 39 | partial (1 verified) |
-| P40-P47.agc | 56 | partial (4 verified) |
+| P40-P47.agc | 56 | partial (5 verified) |
 | P51-P53.agc | 100 | partial (5 verified) |
 | P70-P71.agc | 22 | partial (12 verified) |
 | P76.agc | 4 | unported |
@@ -830,7 +834,7 @@ From the sw-12 batch (branch sw-12-sweep): yaYUL emits `DXCH X` with operand X+1
 | PINBALL_NOUN_TABLES.agc | 6 | partial (2 verified) |
 | PLANETARY_INERTIAL_ORIENTATION.agc | 2 | unported |
 | POWERED_FLIGHT_SUBROUTINES.agc | 17 | partial (1 verified) |
-| Q,R-AXES_RCS_AUTOPILOT.agc | 50 | partial (21 verified) |
+| Q,R-AXES_RCS_AUTOPILOT.agc | 50 | partial (22 verified) |
 | R30.agc | 20 | partial (1 verified) |
 | R31.agc | 14 | partial (1 verified) |
 | R60,R62.agc | 26 | partial (2 verified) |

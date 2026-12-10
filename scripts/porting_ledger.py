@@ -1009,6 +1009,27 @@ PORTED = {
     "PON4": "IMU_PERFORMANCE_TESTS_2.agc",
     "GYROEXIT": "IMU_MODE_SWITCHING_ROUTINES.agc",
     "STRTGYRO": "IMU_MODE_SWITCHING_ROUTINES.agc",
+    # sw-53 real-logic batch 22 (sweep53): AOTMARK b7 + P20-P25 b24 +
+    # P70-P71 b21 + IMU_MODE_SWITCHING b7 + DOWN-TELEMETRY b5 + SERVICER
+    # b33 + DISPLAY_INTERFACE b10. COMANCHE: CAGETSTJ/DNPHASE1/GOGOMARK
+    # SHARED-VERBATIM; DNDUMP DIFFERS (CM MASK DUMPCNT/PRIO34 + swapped
+    # TCF tails); REJECT/R21LEM5/LEGAL?/UPDATCHK COMANCHE-ABSENT.
+    # Culls this batch: STMIN-/DO1/NET+/+XMIN/P32-P72A/1-NETMIN/FAIL-/
+    # DPMODE/AFTRGUID/NEWPHASE/PREGUIDE/WHATDISP/WHATGUID/OKTOCOPY/R61C+L1/
+    # V-SC1 (carried); P2CHK/POSGN/P32-P72A/P62-P72A (mid-body unconditional
+    # TC/TCF dead tail), IFLEGAL/SIGNTEST/UPEND72/V37RET/TSTAB/SOPTION
+    # (same dead-tail shape), DSPDCGET (self-loop + INDEX A fold),
+    # GOTOERS/GENSHFT2/DDV-BDDV/NOVAC-blacklist (live INTPRET/DCA).
+    # Pool -0 CCS arms (LETABBIT/BIT13/BIT6/NOLRRBIT window words fixed
+    # nonzero bits) structurally dead — documented per port, not asserted.
+    "REJECT": "AOTMARK.agc",
+    "R21LEM5": "P20-P25.agc",
+    "LEGAL?": "P70-P71.agc",
+    "CAGETSTJ": "IMU_MODE_SWITCHING_ROUTINES.agc",
+    "DNPHASE1": "DOWN-TELEMETRY_PROGRAM.agc",
+    "DNDUMP": "DOWN-TELEMETRY_PROGRAM.agc",
+    "UPDATCHK": "SERVICER.agc",
+    "GOGOMARK": "DISPLAY_INTERFACE_ROUTINES.agc",
     "B5OFF": "SERVICE_ROUTINES.agc",
     "STATQUO": "FRESH_START_AND_RESTART.agc",
     "NODVMON2": "SERVICER.agc",
@@ -1105,6 +1126,7 @@ PORTED = {
 FN_OVERRIDES = {
     "MUNG?": "mung",
     "10,11": "ten11",
+    "LEGAL?": "legalq",
     "11DSPIN": "dspin11",
     "1/PIPA": "onepipa",
     "1/ACCONT": "onepccont",
@@ -1164,6 +1186,15 @@ LABEL_TEST = {
     "PON4": "pon4_diff",
     "GYROEXIT": "gyroexit_diff",
     "STRTGYRO": "strtgyro_diff",
+    # sw-53 real-logic batch 22: one #[test] per root, `<fn>_diff` naming.
+    "REJECT": "reject_diff",
+    "R21LEM5": "r21lem5_diff",
+    "LEGAL?": "legalq_diff",
+    "CAGETSTJ": "cagetstj_diff",
+    "DNPHASE1": "dnphase1_diff",
+    "DNDUMP": "dndump_diff",
+    "UPDATCHK": "updatchk_diff",
+    "GOGOMARK": "gogomark_diff",
     # sw-32 real-logic batch 3: one #[test] per root, `<fn>_diff` naming.
     "CHKMINTJ": "chkmintj_diff",
     "MAXJETS": "maxjets_diff",
@@ -1682,6 +1713,10 @@ SWEEP49_LABELS = {
     "ENTPAS0", "11DSPIN", "NVSBCOM", "PIPUSE", "R24LEM1", "RRTRKF",
     "JOBSLEEP", "PROGLARM",
 }
+SWEEP53_LABELS = {
+    "REJECT", "R21LEM5", "LEGAL?", "CAGETSTJ", "DNPHASE1", "DNDUMP",
+    "UPDATCHK", "GOGOMARK",
+}
 SWEEP52_LABELS = {
     "HITEST", "MUNG?", "10,11", "PON2", "PON4", "GYROEXIT", "STRTGYRO",
 }
@@ -2131,6 +2166,8 @@ def main():
             diff = "sweep51_differential.rs"
         if label in SWEEP52_LABELS:
             diff = "sweep52_differential.rs"
+        if label in SWEEP53_LABELS:
+            diff = "sweep53_differential.rs"
         if label in SWEEP48_LABELS:
             diff = "sweep48_differential.rs"
         if label in SWEEP47_LABELS:

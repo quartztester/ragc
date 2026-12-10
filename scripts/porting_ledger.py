@@ -1211,12 +1211,22 @@ PORTED = {
     "ZEROPLUS": "AOSTASK_AND_AOSJOB.agc",
     "CHKLIST": "DOWN-TELEMETRY_PROGRAM.agc",
     "SETCTR": "SPS_BACK-UP_RCS_CONTROL.agc",
+    # sw-59 real-logic batch 28 (sweep59).
+    "GCOMP1": "IMU_COMPENSATION_PACKAGE.agc",
+    "INDERASE": "INTERPRETER.agc",
+    "DISPRSET": "LANDING_ANALOG_DISPLAYS.agc",
+    "R77CHECK": "P20-P25.agc",
+    "R29LOKON": "P20-P25.agc",
+    "R10,R11": "P70-P71.agc",
+    "P70NOW?": "P70-P71.agc",
 }
 
 # Port fn / differential-test names that don't follow the label verbatim
 # (digit-prefixed label, or several labels sharing one #[test]).
 FN_OVERRIDES = {
     "MUNG?": "mung",
+    "R10,R11": "r10r11",
+    "P70NOW?": "p70now",
     "10,11": "ten11",
     "LEGAL?": "legalq",
     "11DSPIN": "dspin11",
@@ -1331,6 +1341,14 @@ LABEL_TEST = {
     "SETCTR": "setctr_diff",
     "UPDATCHK": "updatchk_diff",
     "GOGOMARK": "gogomark_diff",
+    # sw-59 real-logic batch 28 (sweep59): one #[test] per root.
+    "GCOMP1": "gcomp1_diff",
+    "INDERASE": "inderase_diff",
+    "DISPRSET": "disprset_diff",
+    "R77CHECK": "r77check_diff",
+    "R29LOKON": "r29lokon_diff",
+    "R10,R11": "r10r11_diff",
+    "P70NOW?": "p70now_diff",
     # sw-32 real-logic batch 3: one #[test] per root, `<fn>_diff` naming.
     "CHKMINTJ": "chkmintj_diff",
     "MAXJETS": "maxjets_diff",
@@ -1853,6 +1871,16 @@ SWEEP57_LABELS = {
     "LVMINLM", "NOTALLOW", "TIMQGMBL", "REVERSAL", "NEGEDOT", "GLINVERT",
     "NXTBNK",
 }
+SWEEP59_LABELS = {
+    "GCOMP1",
+    "INDERASE",
+    "DISPRSET",
+    "R77CHECK",
+    "R29LOKON",
+    "R10,R11",
+    "P70NOW?",
+}
+
 SWEEP58_LABELS = {
     "TJCALC", "SCALLOOP", "RUFSETUP", "GETCOMP", "GOODNEG", "ZEROPLUS",
     "CHKLIST", "SETCTR",
@@ -1953,6 +1981,19 @@ DEFAULT_DIFF_FILE = "small_roots_differential.rs"
 # names (same pool cells), vs genuinely different code (COPYPACS: Comanche
 # uses `CA EBANKSAV` where Luminary uses `CAF`).
 SHARED_VERBATIM = {
+    # sw-59 batch 28: full-section Comanche055 diff (sweep59_c055.py) —
+    # GCOMP1 (IMU_COMPENSATION) and INDERASE (INTERPRETER) strip-identical;
+    # DISPRSET, R77CHECK, R29LOKON, R10,R11, P70NOW? Comanche-absent.
+    # Culled this sweep: NVSBWAIT (PINBALL, LXCH 7 — ragc get_kaddr_ram
+    # passes the full 12-bit data field so k lands on cell 0o7 = the DP
+    # register, an internal-register touch like the sw-57 cell-0o21 GTS
+    # cull: read/write side effects on bank state make the root not
+    # self-contained), ALL3DEC (dead tail: unconditional TC mid-body,
+    # sw-56 rule family), DFRNT / DVCNTSET / V82GOFLP / R29LOKON-adjacent
+    # DVCNTSET: DVCNTSET (RAND CHAN12 + BZF re-decode leg onto a data
+    # word, #19-adjacent), DFRNT (live NOVAC landing leg), V82GOFLP
+    # (INTPRET land, hard per sw-58 rule).
+    "GCOMP1", "INDERASE",
     # sw-57 batch 26: full-section Comanche055 diff (sweep57_c055.py) —
     # GLINVERT (T4RUPT) and NXTBNK (SELF-CHECK) strip-identical; LVMINLM,
     # TIMQGMBL, NOTALLOW, REVERSAL, NEGEDOT (and TIMEGMBL/SPSRCS/GTS,
@@ -2362,6 +2403,8 @@ def main():
             diff = "sweep56_differential.rs"
         if label in SWEEP57_LABELS:
             diff = "sweep57_differential.rs"
+        if label in SWEEP59_LABELS:
+            diff = "sweep59_differential.rs"
         if label in SWEEP58_LABELS:
             diff = "sweep58_differential.rs"
         if label in SWEEP54_LABELS:

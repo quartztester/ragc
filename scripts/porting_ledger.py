@@ -1270,11 +1270,41 @@ PORTED = {
     "GOSLEEPS": "DISPLAY_INTERFACE_ROUTINES.agc",
     "LRVEL": "P20-P25.agc",
     "ITSLGCL1": "RESTARTS_ROUTINE.agc",
+    # sw-62 real-logic batch 31 (sweep62). Comanche055 full-section diff:
+    # TRACE1S verbatim; R61TEST alias-only (MASK PDSPFBIT vs CM MASK BIT12);
+    # ISSERVON differs (CM appends INHINT/CS/MASK/TS FLAGWRD1 tail); DELLOOP
+    # differs (CM lacks DXCH BUF2 and lands TC BAILOUT, LUM TC BAILOUT1);
+    # ENDJASK, R22LEM3, NOLITE, RESTART? Comanche-absent. Engine facts this
+    # batch: LXCH Q swaps Q with the L cell — Q := se(L-view), L cell :=
+    # wr15(Q_old) — ENDJASK DAPZRUPT stores prove Q_old not Q_new; CCS on a
+    # CELL tests se(C(k)) with NO writeback (the sw-61 apparent cell
+    # decrement was loop re-entry executing TS again); RAM CCS -0 arms on
+    # cell raw 0o77777 (skip 3) and the true negative band needs bit 14
+    # (cell >= 0o40000; 0o20000-range cells stay +arm); ADRES pseudo-ops
+    # decode class-0 as plain TCs landing their raw 12-bit field (NOLITE
+    # VXINH 0o250, RESTART? 0o2457/0o3721 word truth); "CAF PRIO26" in
+    # R22LEM3 compiles to AUG microcode 0o37717 (ragc multi-cycle aug + the
+    # GOTO 0o77650 re-decoding as MASK) — third leg culled by assert;
+    # armed-TS store is plain wr15 so band-0x4000 A = 0o41234 stores
+    # 0o001234 into COUNT (oc truncates A & 0o3FFF) — TRACE1S proof;
+    # EXT BZF lands raw 12-bit data, no Q park, and costs its own step.
+    # Deferred this sweep (open in pool): SHORTT/SHORTV (still chained
+    # shift-tail sections), SETUP70 (still dead-tail into DEC70 data),
+    # WAKEPLAY (verbatim but lands into DSP queue live-state — next batch).
+    "ENDJASK": "Q,R-AXES_RCS_AUTOPILOT.agc",
+    "R61TEST": "R60,R62.agc",
+    "R22LEM3": "P20-P25.agc",
+    "ISSERVON": "FRESH_START_AND_RESTART.agc",
+    "NOLITE": "SERVICER.agc",
+    "RESTART?": "LUNAR_LANDING_GUIDANCE_EQUATIONS.agc",
+    "TRACE1S": "PINBALL_GAME__BUTTONS_AND_LIGHTS.agc",
+    "DELLOOP": "SERVICE_ROUTINES.agc",
 }
 
 # Port fn / differential-test names that don't follow the label verbatim
 # (digit-prefixed label, or several labels sharing one #[test]).
 FN_OVERRIDES = {
+    "RESTART?": "restartq",
     "DVOVSUB": "dvoovsub",
     "MUNG?": "mung",
     "R10,R11": "r10r11",
@@ -1409,6 +1439,15 @@ LABEL_TEST = {
     "GOSLEEPS": "gosleeps_diff",
     "LRVEL": "lrvel_diff",
     "ITSLGCL1": "itslgcl1_diff",
+    # sw-62 real-logic batch 31: one #[test] per root, `<fn>_diff` naming.
+    "ENDJASK": "endjask_diff",
+    "R61TEST": "r61test_diff",
+    "R22LEM3": "r22lem3_diff",
+    "ISSERVON": "isservon_diff",
+    "NOLITE": "nolite_diff",
+    "RESTART?": "restartq_diff",
+    "TRACE1S": "trace1s_diff",
+    "DELLOOP": "delloop_diff",
     # sw-59 real-logic batch 28 (sweep59): one #[test] per root.
     "GCOMP1": "gcomp1_diff",
     "INDERASE": "inderase_diff",
@@ -1958,6 +1997,17 @@ SWEEP61_LABELS = {
     "LRVEL",
     "ITSLGCL1",
 }
+# sw-62 real-logic batch 31 (sweep62): one #[test] per root.
+SWEEP62_LABELS = {
+    "ENDJASK",
+    "R61TEST",
+    "R22LEM3",
+    "ISSERVON",
+    "NOLITE",
+    "RESTART?",
+    "TRACE1S",
+    "DELLOOP",
+}
 
 SWEEP60_LABELS = {
     "PRIOCH2",
@@ -2344,6 +2394,11 @@ SHARED_VERBATIM.update({"ENTPAS0", "11DSPIN", "PIPUSE", "JOBSLEEP", "NVSBCOM"})
 # STATQUO DIFFERS (CM EXTEND/DCA NEG0/DXCH -PHASE4 insert); NODVMON2/
 # ENGINOF1/TRKFLON have no Comanche counterpart label.
 SHARED_VERBATIM.update({"B5OFF", "HIPRIO", "ASKIFNRM", "SWRETURN"})
+# sw-62 sweep-45 batch 31: TRACE1S verbatim vs PINBALL_GAME__BUTTONS_AND_
+# LIGHTS; R61TEST alias-only (MASK PDSPFBIT vs CM MASK BIT12, same cell
+# 0o4740). ISSERVON/DELLOOP differ; ENDJASK/R22LEM3/NOLITE/RESTART? absent.
+SHARED_VERBATIM.update({"TRACE1S"})
+SHARED_ALIAS_ONLY.update({"R61TEST"})
 # sw-49 sweep-20 batch: ISWRETRN/TESTVB/VACDSP vs Comanche — full
 # label-to-next-label sections, comment/whitespace-stripped. CAGESUB is
 # ALIAS-ONLY (CM spells the first operand BIT15+6, Luminary BITS6&15:
@@ -2505,6 +2560,8 @@ def main():
             diff = "sweep60_differential.rs"
         if label in SWEEP61_LABELS:
             diff = "sweep61_differential.rs"
+        if label in SWEEP62_LABELS:
+            diff = "sweep62_differential.rs"
         if label in SWEEP58_LABELS:
             diff = "sweep58_differential.rs"
         if label in SWEEP54_LABELS:

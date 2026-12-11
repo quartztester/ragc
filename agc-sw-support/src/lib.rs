@@ -21482,3 +21482,217 @@ pub fn r24lem4(a0: u16, l0: u16, q0: u16, zero_cell: u16) -> R24Lem4Out {
     let a = ca_cell(zero_cell);
     R24Lem4Out { a, l: l0, q: 0o3255, z: 0o3220, steps: 3, radcadr: ts15(a) }
 }
+
+// --- sw-86 batch 55 (IMU_MODE b0o7 / SERVICER b0o37) -----------------------
+
+/// Result of [`endmode`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct EndModeOut { pub a: u16, pub l: u16, pub q: u16, pub z: u16,
+                        pub steps: u32, pub modecadr_k: u16,
+                        pub modecadr: u16 }
+
+/// ENDMODE @b0o7:0o3677..0o3702 (COMANCHE differs — continuation-label
+/// style): `CA RUPTREG3 / INDEX RUPTREG2 / TS MODECADR(0o1301+fold) /
+/// TCF TASKOVER`. The CA se-image leaves TS clamp structurally unarmable;
+/// the INDEX fold is `s15f` end-around on the raw RUPTREG2 word. TCF
+/// raw-lands fixed 0o5261 (not entered), no Q park. 4 steps.
+#[must_use]
+pub fn endmode(a0: u16, l0: u16, q0: u16, ru2: u16, ru3: u16) -> EndModeOut {
+    let _ = a0;
+    let a = ca_cell(ru3);
+    let k = s15f(0o55301, ru2) & 0o1777;
+    let (a, mc, sk) = ts_cell(a);
+    assert!(!sk, "ENDMODE TS fed by CA se-image: clamp unarmable");
+    EndModeOut { a, l: l0, q: q0, z: 0o5261, steps: 4,
+                 modecadr_k: k, modecadr: mc }
+}
+
+/// Result of [`goodend`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct GoodEndOut { pub a: u16, pub l: u16, pub q: u16, pub z: u16,
+                        pub steps: u32, pub ru2: u16, pub ru3: u16,
+                        pub ccs_k: u16, pub xch_k: u16, pub mcadr: u16 }
+
+/// GOODEND @b0o7:0o3656..0o3670 (COMANCHE DIFFERS: `TCF +2`, no
+/// EXTEND/BZF pair — Luminary body is the source): `TS RUPTREG2 / CS ONE /
+/// TS RUPTREG3 / INDEX RUPTREG2 / CCS MODECADR(0o1301+fold) / TCF +4(0o3667)
+/// / TCF ENDMODE(0o3677) / EXTEND / BZF ENDMODE+1(0o3700) / CAF ZERO /
+/// INDEX RUPTREG2 / XCH MODECADR / TC JOBWAKE(0o5137, park 0o3673)`.
+/// CCS arms: pos -> TCF +4 wake chain; zero -> TCF ENDMODE raw land;
+/// neg -> EXTEND+BZF latched (taken only for cell image 0xFFFE, A=0);
+/// -0 -> skip 3 lands w8 UNLATCHED = plain TCF raw-land 0o3700 (the PAL
+/// comment "BZF = TCF if -0" holds via the skip, never via latch).
+/// The armed raw-A TS clamp leg is modeled but UNASSERTED: armed stores
+/// leave RUPTREG2 in the 0o40000..0o77777 band and the INDEX folds then
+/// re-decode the folded CCS/XCH words out of class (#19-class vectors
+/// excluded, rule 5b).
+/// Wake-chain fold cell feeds both the CCS test and the XCH swap (cell :=
+/// wr15(CAF ZERO image)).
+#[must_use]
+pub fn goodend(a0: u16, l0: u16, q0: u16, mcadr: u16,
+               one_pool: u16, zero_pool: u16) -> GoodEndOut {
+    let (a1, ru2, sk1) = ts_cell(a0);
+    let a2 = if sk1 { a1 } else { cs_cell(one_pool) };
+    let (_a3, ru3, sk2) = ts_cell(a2);
+    assert!(!sk2, "GOODEND TS RUPTREG3 fed by CS/clamp images: unarmable");
+    let idx = ru2;
+    let ccs_k = s15f(0o11301, idx) & 0o1777;
+    let xch_k = s15f(0o57301, idx) & 0o1777;
+    let (a4, skip) = ccs_cell(mcadr);
+    // steps: w0 TS, w1 CS (skipped by clamp), w2 TS, w3 INDEX, w4 CCS = 5
+    // (or 4 with clamp skip)
+    let mut steps: u32 = if sk1 { 4 } else { 5 };
+    let (a, z, q, mc, wake);
+    match skip {
+        0 => { steps += 1; wake = true; a = a4; z = 0; q = 0; mc = 0; }
+        1 => { steps += 1; wake = false; a = a4; z = 0o3677; q = q0; mc = mcadr; }
+        2 => {
+            steps += 2; // EXTEND + BZF latched
+            if a4 == 0 || a4 == 0xFFFF {
+                wake = false; a = a4; z = 0o3700; q = q0; mc = mcadr;
+            } else { wake = true; a = a4; z = 0; q = 0; mc = 0; }
+        }
+        _ => {
+            // -0: w5,w6,w7 all skipped; w8 runs unlatched as plain TCF.
+            steps += 1; wake = false; a = a4; z = 0o3700; q = q0; mc = mcadr;
+        }
+    }
+    if wake {
+        let a = ca_cell(zero_pool);
+        let (a, mc) = xch_cell(a, mcadr);
+        GoodEndOut { a, l: l0, q: 0o3673, z: 0o5137, steps: steps + 4,
+                     ru2, ru3, ccs_k, xch_k, mcadr: mc }
+    } else {
+        GoodEndOut { a, l: l0, q, z, steps, ru2, ru3, ccs_k, xch_k, mcadr: mc }
+    }
+}
+
+/// Result of [`majneg`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct MajNegOut { pub a: u16, pub l: u16, pub q: u16, pub z: u16,
+                       pub steps: u32, pub r1: u16, pub r2: u16,
+                       pub ch14: u16 }
+
+/// MAJ- @b0o7:0o3600..0o3616 (COMANCHE SHARED VERBATIM): `EXTEND / DCS
+/// GYROFRAC(0o3620 pair, ROM cells) / DAS RUPTREG1(pair 0o70,0o71) /
+/// CA ITEMP4 / AD BIT9(pool 0o4743) / EXTEND / WOR CHAN14 / CS RUPTREG1 /
+/// TS RUPTREG1 / CS RUPTREG2 / MASK LOW7(0o6077 pool) / COM(CS A) /
+/// XCH RUPTREG2 / COM / TCF GMERGE(0o3471)`. Straight-line, 15 dispatch
+/// steps; every TS here is CS-fed (clamp unarmable). DCS loads the raw
+/// GYROFRAC double complemented into A,L; DAS folds A*L into the
+/// RUPTREG pair leaving only the overflow token in A (L := 0).
+#[must_use]
+#[allow(clippy::too_many_arguments)]
+pub fn majneg(a0: u16, l0: u16, q0: u16, gyro_lo: u16, gyro_hi: u16,
+              r1_0: u16, r2_0: u16, itemp4: u16, bit9: u16, low7: u16,
+              ch14_0: u16) -> MajNegOut {
+    let _ = (a0, l0); // DCS overwrites both A and L: seeds are DEAD inputs
+    let (mut a, mut l) = dcs_pair(gyro_lo, gyro_hi);
+    let (a_t, l_z, r1, r2) = das_pair(a, l, r1_0, r2_0);
+    a = a_t; l = l_z;
+    a = ca_cell(itemp4);
+    a = ad_cell(a, bit9);
+    // EXT WOR CHAN14 (io_mem): n = (oc(A) & 0x7FFF) | (io & 0x7FFF)
+    let n = (overflow_correction(a) & 0x7FFF) | (ch14_0 & 0x7FFF);
+    a = sign_extend(n);
+    let ch14 = n & 0x7FFF;
+    a = cs_cell(r1);
+    let (a2, r1, sk) = ts_cell(a);
+    assert!(!sk, "MAJ- TS RUPTREG1 fed by CS image: clamp unarmable");
+    a = a2;
+    a = cs_cell(r2);
+    a = mask15e(a, low7);
+    a = !a & 0xFFFF; // COM = CS A (0o40000): raw complement
+    let (a2, r2) = xch_cell(a, r2);
+    let a = !a2 & 0xFFFF;
+    MajNegOut { a, l, q: q0, z: 0o3471, steps: 15, r1, r2, ch14 }
+}
+
+/// Result of [`chktemx`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct ChkTemxOut { pub a: u16, pub l: u16, pub q: u16, pub z: u16,
+                        pub steps: u32, pub delvx: u16, pub delvy: u16 }
+
+/// CHKTEMX @b0o37:0o3636..0o3652 (COMANCHE SHARED VERBATIM vs SERVICER207):
+/// `CCS TEMX(0o1253) / CS TEMX / TCF +3(0o3643) / TCF -2 / TCF REPIP1(0o3554)
+/// / TS DELVX(0o324) / CS TEMY(0o1254) / TS DELVY(0o326) / CS ZERO /
+/// DXCH PIPAX(pair 0o37,0o40 special-reg window) / TCF REPIP3(0o3562)`.
+/// Arms: pos falls to CS TEMX (DELVX = complement), zero/neg skip CS and
+/// TCF +3 stores the CCS arm's A; -0 skips 3 onto TCF REPIP1 (2 steps).
+/// The `TCF -2` word is dead on every arm. PIPAX cells sit in ragc's
+/// 0o32..0o60 special window: seed values are the LIVE pre-run reads.
+#[must_use]
+pub fn chktemx(a0: u16, l0: u16, q0: u16, temx: u16, temy: u16,
+               zero_pool: u16, pipax: u16, pipay: u16) -> ChkTemxOut {
+    let _ = a0;
+    let (a_arm, skip) = ccs_cell(temx);
+    // pos falls to CS TEMX; neg lands own+3 on the TCF -2 word, which
+    // raw-lands back onto CS TEMX (same store, +1 extra dispatch); only
+    // the zero arm skips CS and stores the CCS arm's A.
+    let a5 = if skip == 0 || skip == 2 { cs_cell(temx) } else { a_arm };
+    if skip == 3 {
+        return ChkTemxOut { a: a_arm, l: l0, q: q0, z: 0o3554, steps: 2,
+                            delvx: 0, delvy: 0 };
+    }
+    let (a1, delvx, sk1) = ts_cell(a5);
+    assert!(!sk1, "CHKTEMX TS DELVX fed by CCS/CS images: clamp unarmable");
+    let a2 = cs_cell(temy);
+    let (_a3, delvy, sk2) = ts_cell(a2);
+    assert!(!sk2, "CHKTEMX TS DELVY fed by CS image: clamp unarmable");
+    let (a, l, _c0, _c1) = dxch_pair(cs_cell(zero_pool), l0, pipax, pipay);
+    let steps = match skip { 0 => 9, 1 => 8, _ => 10 };
+    ChkTemxOut { a, l, q: q0, z: 0o3562, steps, delvx, delvy }
+}
+
+/// Result of [`nextcdu`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct NextCduOut { pub a: u16, pub l: u16, pub q: u16, pub z: u16,
+                        pub steps: u32, pub itemp1: u16 }
+
+/// NEXTCDU @b0o7:0o3051..0o3061 live 9-word root + DEC 150 tail
+/// (COMANCHE SHARED VERBATIM): `INCR ITEMP1(0o61) / AD NEG0(pool 0o4754) /
+/// INDEX CDUIND(0o1474) / TS CDUXCMD(0o50+fold, ragc special window:
+/// INVISIBLE store) / CCS CDUIND / TC COARS2+3(0o3034, park 0o3057) /
+/// CCS ITEMP1 / TCF SENDPULS(0o3124) / TC FIXDELAY(0o5221, park 0o3062)`.
+/// The AD NEG0 result reaches only the invisible CDUXCMD store (every CCS
+/// arm rewrites A): mutation sinks are the INCR-visible ITEMP1 cell, the
+/// per-step a_pinned final A, Z, Q and the step count. TS clamp (AD-fed
+/// raw-A band 0x4000/0x8000) skips CCS CDUIND inside its own step, landing
+/// the leg on TC COARS2+3.
+#[must_use]
+pub fn nextcdu(a0: u16, l0: u16, q0: u16, itemp1_0: u16, cduind: u16,
+               neg0_pool: u16) -> NextCduOut {
+    let itemp1 = incr15(itemp1_0);
+    let a1 = ad_cell(a0, neg0_pool);
+    // w2 INDEX folds w3 TS onto CDUXCMD+idx: invisible store, no A change.
+    let (a2, _cdux, sk) = ts_cell(a1);
+    let mut steps: u32 = 4; // INCR AD INDEX TS (clamp slot is in-TS)
+    if sk {
+        // CCS skipped: w5 TC COARS2+3 runs directly.
+        return NextCduOut { a: a2, l: l0, q: 0o3057, z: 0o3034,
+                            steps: steps + 1, itemp1 };
+    }
+    let (a3, skip) = ccs_cell(cduind);
+    match skip {
+        0 => NextCduOut { a: a3, l: l0, q: 0o3057, z: 0o3034,
+                          steps: steps + 2, itemp1 },
+        // neg arm lands own+3 on w7 TCF SENDPULS (CCS ITEMP1 skipped):
+        2 => NextCduOut { a: a3, l: l0, q: q0, z: 0o3124,
+                          steps: steps + 2, itemp1 },
+        3 => NextCduOut { a: a3, l: l0, q: 0o3062, z: 0o5221,
+                          steps: steps + 2, itemp1 },
+        _ => {
+            let (a4, skip2) = ccs_cell(itemp1);
+            match skip2 {
+                0 => NextCduOut { a: a4, l: l0, q: q0, z: 0o3124,
+                                  steps: steps + 3, itemp1 },
+                // ITEMP1 image -0: skip 3 lands past the DEC 150 word on
+                // the next-section head 0o3063 (not entered).
+                3 => NextCduOut { a: a4, l: l0, q: q0, z: 0o3063,
+                                  steps: steps + 2, itemp1 },
+                _ => NextCduOut { a: a4, l: l0, q: 0o3062, z: 0o5221,
+                                  steps: steps + 3, itemp1 },
+            }
+        }
+    }
+}

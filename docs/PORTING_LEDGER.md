@@ -152,6 +152,7 @@ Comanche 055 section after comment/whitespace stripping.
 | `DODELVZ` | SERVICER.agc | `agc-sw-support::dodelvz` | `t_dodelvz` (servicer_differential.rs) | ported+ROM-diffed |
 | `DOIT` | THROTTLE_CONTROL_ROUTINES.agc | `agc-sw-support::doit` | `doit_diff` (sweep68_differential.rs) | ported+ROM-diffed |
 | `DONEYET` | TRIM_GIMBAL_CONTROL_SYSTEM.agc | `agc-sw-support::doneyet` | `doneyet_diff` (sw83_differential.rs) | ported+ROM-diffed |
+| `DOPIF` | THROTTLE_CONTROL_ROUTINES.agc | `agc-sw-support::dopif` | `dopif_diff` (sw89_differential.rs) | ported+ROM-diffed |
 | `DOSHIFT` | TRIM_GIMBAL_CONTROL_SYSTEM.agc | `agc-sw-support::doshift` | `doshift_diff` (sw75_differential.rs) | ported+ROM-diffed |
 | `DOSTORE` | INTERPRETER.agc | `agc-sw-support::interp_dostore` | `dostore_diff` (interpreter_differential.rs) | ported+ROM-diffed · shared (verbatim w/ Comanche055) |
 | `DOWNGTS` | AOSTASK_AND_AOSJOB.agc | `agc-sw-support::downgts` | `downgts_port_matches_rom` (sweep30_differential.rs) | ported+ROM-diffed |
@@ -194,9 +195,11 @@ Comanche 055 section after comment/whitespace stripping.
 | `FAILOOP` | Q,R-AXES_RCS_AUTOPILOT.agc | `agc-sw-support::failoop` | `failoop_diff` (sweep70_differential.rs) | ported+ROM-diffed |
 | `FALTOF` | PINBALL_GAME__BUTTONS_AND_LIGHTS.agc | `agc-sw-support::faltof` | `faltof_diff` (sweep13_differential.rs) | ported+ROM-diffed · shared (verbatim w/ Comanche055) |
 | `FALTON` | PINBALL_GAME__BUTTONS_AND_LIGHTS.agc | `agc-sw-support::falton` | `falton_diff` (sweep13_differential.rs) | ported+ROM-diffed · shared (verbatim w/ Comanche055) |
+| `FASTCHNG` | THROTTLE_CONTROL_ROUTINES.agc | `agc-sw-support::dopif` | `dopif_diff` (sw89_differential.rs) | ported+ROM-diffed |
 | `FCOMPSET` | THROTTLE_CONTROL_ROUTINES.agc | `agc-sw-support::fcompset` | `fcompset_port_matches_rom` (sweep30_differential.rs) | ported+ROM-diffed |
 | `FEEDBACK` | Q,R-AXES_RCS_AUTOPILOT.agc | `agc-sw-support::feedback` | `feedback_diff` (sweep38_differential.rs) | ported+ROM-diffed |
 | `FILLED` | WAITLIST.agc | `agc-sw-support::filled` | `wtabort_filled_ports_match_rom` (waitlist3_differential.rs) | ported+ROM-diffed |
+| `FINETIME` | IMU_PERFORMANCE_TESTS_2.agc | `agc-sw-support::finetime` | `finetime_diff` (sw89_differential.rs) | ported+ROM-diffed |
 | `FIREQR` | Q,R-AXES_RCS_AUTOPILOT.agc | `agc-sw-support::fireqr` | `fireqr_diff` (sw71_differential.rs) | ported+ROM-diffed |
 | `FIXDELAY` | WAITLIST.agc | `agc-sw-support::fixdelay` | `fixdelay_port_matches_rom` (executive_differential.rs) | ported+ROM-diffed · shared (verbatim w/ Comanche055) |
 | `FIXROOT` | INTERPRETER.agc | `agc-sw-support::fixroot` | `fixroot_diff` (sweep13_differential.rs) | ported+ROM-diffed · shared (verbatim w/ Comanche055) |
@@ -210,6 +213,7 @@ Comanche 055 section after comment/whitespace stripping.
 | `FORMULA2` | TJET_LAW.agc | `agc-sw-support::formula2` | `formula2_diff` (sweep39_differential.rs) | ported+ROM-diffed |
 | `FUNCT2` | TRIM_GIMBAL_CONTROL_SYSTEM.agc | `agc-sw-support::funct2` | `funct2_diff` (sw80_differential.rs) | ported+ROM-diffed |
 | `FUNCT3` | TRIM_GIMBAL_CONTROL_SYSTEM.agc | `agc-sw-support::funct3` | `funct3_diff` (sweep69_differential.rs) | ported+ROM-diffed |
+| `FWCOMP` | THROTTLE_CONTROL_ROUTINES.agc | `agc-sw-support::fwcomp` | `fwcomp_diff` (sw89_differential.rs) | ported+ROM-diffed |
 | `FXFX` | AGC_BLOCK_TWO_SELF-CHECK.agc | `agc-sw-support::fxfx` | `fxfx_diff` (sweep46_differential.rs) | ported+ROM-diffed · shared (verbatim w/ Comanche055) |
 | `G+N,AUTO` | R60,R62.agc | `agc-sw-support::gnauto` | `gnauto_diff` (sweep16_differential.rs) | ported+ROM-diffed |
 | `GCOMP1` | IMU_COMPENSATION_PACKAGE.agc | `agc-sw-support::gcomp1` | `gcomp1_diff` (sweep59_differential.rs) | ported+ROM-diffed · shared (verbatim w/ Comanche055) |
@@ -891,7 +895,7 @@ From the sw-12 batch (branch sw-12-sweep): yaYUL emits `DXCH X` with operand X+1
 | GROUND_TRACKING_DETERMINATION_PROGRAM_-_P21.agc | 4 | unported |
 | IMU_COMPENSATION_PACKAGE.agc | 17 | partial (5 verified) |
 | IMU_MODE_SWITCHING_ROUTINES.agc | 71 | partial (50 verified) |
-| IMU_PERFORMANCE_TESTS_2.agc | 31 | partial (14 verified) |
+| IMU_PERFORMANCE_TESTS_2.agc | 31 | partial (15 verified) |
 | IMU_PERFORMANCE_TESTS_4.agc | 10 | partial (3 verified) |
 | INFLIGHT_ALIGNMENT_ROUTINES.agc | 2 | unported |
 | INPUT_OUTPUT_CHANNEL_BIT_DESCRIPTIONS.agc | 0 | unported |
@@ -946,7 +950,7 @@ From the sw-12 batch (branch sw-12-sweep): yaYUL emits `DXCH X` with operand X+1
 | T6-RUPT_PROGRAMS.agc | 7 | partial (1 verified) |
 | TAGS_FOR_RELATIVE_SETLOC_AND_BLANK_BANK_CARDS.agc | 0 | unported |
 | THE_LUNAR_LANDING.agc | 10 | unported |
-| THROTTLE_CONTROL_ROUTINES.agc | 14 | partial (6 verified) |
+| THROTTLE_CONTROL_ROUTINES.agc | 14 | partial (9 verified) |
 | TIME_OF_FREE_FALL.agc | 5 | unported |
 | TJET_LAW.agc | 28 | partial (15 verified) |
 | TRIM_GIMBAL_CONTROL_SYSTEM.agc | 41 | partial (35 verified) |

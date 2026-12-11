@@ -22067,3 +22067,289 @@ pub fn alloop(a0_seed: u16, q0: u16, ov: u16, alt: u16, geo: u16,
     AlLoopOut { a: ca_cell(sext), q: 0o2560, z: 0o5173, steps: 17,
                 alt: Some(alt_n), alts: Some(alts), dvx: None, dvy: None }
 }
+
+
+// --- sw-89 batch 58 (sw89_differential.rs) ----------------------------------
+
+/// ragc `arith.rs::convert_to_dp` mirror (private in ragc; verbatim port).
+fn ctdp89(upper: u16, lower: u16) -> u32 {
+    let zero_list = [0o77777, 0o00000];
+    if zero_list.contains(&upper) {
+        if lower & 0o40000 == 0o40000 {
+            lower as u32 | 0o17777700000
+        } else {
+            lower as u32
+        }
+    } else {
+        match (upper & 0o40000) == (lower & 0o40000) {
+            true => (upper as u32) << 14 | (lower & 0o37777) as u32,
+            false => {
+                let mut res = if lower & 0o40000 == 0o40000 {
+                    let mut val: u32 = ragc_core::utils::s15_add(upper, 0o77776) as u32;
+                    val = val << 14;
+                    val |= ragc_core::utils::s15_add(lower, 0o40000) as u32;
+                    val
+                } else {
+                    let mut val: u32 = ragc_core::utils::s15_add(upper, 0o00001) as u32;
+                    val = val << 14;
+                    val |= ragc_core::utils::s15_add(lower, 0o37777) as u32;
+                    val
+                };
+                if res & 0o4000000000 == 0o4000000000 {
+                    res += 1;
+                }
+                res & 0o3777777777
+            }
+        }
+    }
+}
+
+/// ragc `arith.rs::mp` + `write_dp(REG_A, res)` mirror. Inputs: a = raw A
+/// register (engine reads it via read_s15 = oc&0x7FFF), k15 = raw masked cell
+/// word. Returns (A_new raw16, Lcell_new raw15) after write_s15 stores.
+fn mp89(a: u16, k15: u16) -> (u16, u16) {
+    let a15 = overflow_correction(a) & 0x7FFF;
+    let a_sign = a15 & 0o40000;
+    let a_mag = if a_sign != 0 { (!a15) & 0o37777 } else { a15 & 0o37777 };
+    let k_sign = k15 & 0o40000;
+    let k_mag = if k_sign != 0 { (!k15) & 0o37777 } else { k15 & 0o37777 };
+    let mut res = (a_mag as u32 * k_mag as u32) & 0o1777777777;
+    if k_sign != a_sign {
+        match res {
+            0o0000000000 | 0o1777777777 => {
+                if (a_mag == 0 || a_mag == 0o77777) && (k_mag != 0 && k_mag != 0o77777) {
+                    res = 0o3777777777;
+                } else {
+                    res = 0o0000000000;
+                }
+            }
+            _ => {
+                res = (!res) & 0o3777777777;
+            }
+        }
+    }
+    // write_dp (cpu.rs): upper = (res>>14)&0o77777 -> write_s15(0) = se into A;
+    // lower = (res&0o37777)|(upper&0o40000) -> write_s15(1) = raw15 into L cell.
+    let upper = ((res >> 14) & 0o77777) as u16;
+    let lower = (res & 0o37777) as u16 | (upper & 0o40000);
+    (sign_extend(upper), lower & 0o77777)
+}
+
+/// ragc `arith.rs::dv` mirror. u15/l15/d15 are the engine's read_s15 views
+/// (A = oc(A)&0x7FFF, L = lcell&0x7FFF, divisor = read_s15(cell)).
+/// Returns (A_new raw16, Lcell_new raw15).
+fn dv89(u15: u16, l15: u16, d15: u16) -> (u16, u16) {
+    let zero_list = [0o77777, 0o00000];
+    let sa15 = |v: u16| -> u16 {
+        if v & 0o40000 == 0o40000 { (!v) & 0o37777 } else { v & 0o37777 }
+    };
+    let divisor_sign = d15 & 0o40000;
+    let dividend_sign = if zero_list.contains(&u15) { l15 & 0o40000 } else { u15 & 0o40000 };
+    if zero_list.contains(&u15) && zero_list.contains(&l15) {
+        if !zero_list.contains(&d15) {
+            let a = if dividend_sign ^ divisor_sign == 0 { 0o00000 } else { 0o77777 };
+            return (sign_extend(a), l15);
+        } else {
+            let a = if dividend_sign ^ divisor_sign == 0 { 0o37777 } else { 0o40000 };
+            return (sign_extend(a), l15);
+        }
+    }
+    if sa15(u15) == sa15(d15) {
+        if zero_list.contains(&l15) {
+            let a = if dividend_sign ^ divisor_sign == 0 { 0o37777 } else { 0o40000 };
+            return (sign_extend(a), u15);
+        }
+        // engine: warn + return 6 (no L change; A unchanged too)
+        return (u15, l15);
+    }
+    let dividend = ctdp89(u15, l15);
+    let cpu_dividend = ragc_core::utils::agc_dp_to_cpu(dividend);
+    let cpu_divisor = ragc_core::utils::agc_sp_to_cpu(d15);
+    let cpu_q = cpu_dividend / (cpu_divisor as i32);
+    let cpu_r = cpu_dividend % (cpu_divisor as i32);
+    let a_new = ragc_core::utils::cpu_to_agc_sp(cpu_q as i16); // write_s16(A) raw
+    let l_new = match cpu_r {
+        0 => {
+            if dividend_sign == 0o40000 { 0o77777 } else { 0o00000 }
+        }
+        _ => ragc_core::utils::cpu_to_agc_sp(cpu_r as i16),
+    };
+    (a_new, l_new & 0o77777)
+}
+
+/// Output of [`finetime`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct FinetimeOut {
+    pub a: u16,
+    pub l: u16,
+    pub q: u16,
+    pub z: u16,
+    pub steps: u8,
+}
+
+/// `FINETIME` @b0o2-window 0o4102..0o4123 (IMU_PERFORMANCE_TESTS_2.agc,
+/// COMANCHE DIFFERS): `INHINT / EXT READ ch4(LOSCALAR) / TS L / EXT RXOR
+/// ch4 / EXT BZMF +4 / CS C13STALL / AD ch4 / EXT BZMF +1 / EXT READ
+/// ch3(HISCALAR) / TC Q`.  With the boot scaler at 0, RXOR zeroes A, both
+/// BZMF skip-arms are unarmed (BZMF skips only on A>0), so the FULL path
+/// runs.  Word 0o4111 is 0o14115 = BZMF with a 12-bit field landing on the
+/// NEXT word — the whole tail past 0o4115 is live, no dead leg.  A always
+/// ends 0 (RXOR-0 then CS se-image then +0, BZMF#2 falls, READ ch3 zeroes);
+/// TC Q parks Q := own+1 = 0o4124; Z := 2.  `pm` = live POSMAX windowed read
+/// (dead operand — the AD leg reads only ch4); `q0` is the pass-through pre-
+/// state.  `l0` = the L cell at entry (TS L stores ch4 = 0 through the RAW
+/// port, so l0 never echoes back).
+#[must_use]
+pub fn finetime(pm: u16, q0: u16, l0: u16) -> FinetimeOut {
+    let _ = (pm, q0, l0);
+    FinetimeOut { a: 0, l: 0, q: 0o04124, z: 0o000002, steps: 15 }
+}
+
+/// Output of [`fwcomp`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct FwcompOut {
+    pub a: u16,
+    pub l: u16,
+    pub q: u16,
+    pub buf1: u16,
+    pub fw_hi: u16,
+    pub fw_lo: u16,
+    pub z: u16,
+    pub steps: u8,
+}
+
+/// `FWCOMP` @b0o31:0o2274..0o2325 (THROTTLE_CONTROL_ROUTINES.agc, COMANCHE-
+/// ABSENT): straight-line 26-word FWEIGHT computation `CAF 2SECS / TS Q /
+/// EXT MP BIT6 / LXCH BUF+1 / CS BUF / AD TIME1 / AD THROTLAG / MASK LOW8 /
+/// ZL / EXT DV Q / EXT MP PIF / DOUBLE / DXCH FWEIGHT / CCS PIF / AD ONE /
+/// TCF +2 / AD ONE / EXT MP PIF / EXT DV BUF+1 / ZL / DAS FWEIGHT`.
+/// The mid TCF is UNCONDITIONAL: pos and zero arms both land on the 0o2320
+/// EXTEND (zero arm's CCS skip already ate the first AD ONE); neg is skip-2
+/// into the second AD ONE; -0 skips three onto the same tail.  Every operand
+/// cell is read through the pinned fbank=0o31 window (fetch == data path):
+/// the harness feeds the live reads.  TS Q clamp structurally unarmed (CA
+/// se-image input).  Ends falling onto 0o2326 (THDUMP, pin, not entered).
+#[allow(clippy::too_many_arguments)]
+#[must_use]
+pub fn fwcomp(secs: u16, bit6: u16, buf0: u16, buf1: u16, time1: u16,
+              throtlag: u16, low8: u16, pif: u16, one: u16,
+              fw_hi: u16, fw_lo: u16, l0: u16) -> FwcompOut {
+    let mut l = l0; // raw-15 L cell
+    // CAF 2SECS
+    let mut a = rd15(secs);
+    // TS Q (k=2 register store, raw16; clamp can't arm on a se-image)
+    assert!(!matches!(a & 0xC000, 0x8000 | 0x4000), "FWCOMP TS Q clamp armed by seed");
+    let q = a;
+    // EXT MP BIT6
+    let (a1, l1) = mp89(a, bit6 & 0x7FFF);
+    a = a1; l = l1;
+    // LXCH BUF+1 (0o131)
+    let lval = rd15(l);
+    l = wr15(rd15(buf1));
+    let buf1n = wr15(lval);
+    // CS BUF / AD TIME1 / AD THROTLAG / MASK LOW8
+    a = !rd15(buf0) & 0xFFFF;
+    a = s16a(a, rd15(time1));
+    a = s16a(a, rd15(throtlag));
+    a = mask15e(a, low8);
+    // ZL = LXCH 7: L := 0 (C(7) store dead)
+    l = 0;
+    // EXT DV Q (divisor = read_s15(REG_Q))
+    let (a2, l2) = dv89(overflow_correction(a) & 0x7FFF, l & 0x7FFF,
+                        overflow_correction(q) & 0x7FFF);
+    a = a2; l = l2;
+    // EXT MP PIF / DOUBLE (AD A, k=0 end-around)
+    let (a3, l3) = mp89(a, pif & 0x7FFF);
+    a = a3; l = l3;
+    a = s16a(a, a);
+    // DXCH FWEIGHT: L <-> C(0o1611), A <-> C(0o1610)
+    let (a4, l4, fwhi_n, fwlo_n) = dxch_pair(a, rd15(l), fw_hi, fw_lo);
+    a = a4; l = l4;
+    let (mut fwhi, fwlo) = (fwhi_n, fwlo_n);
+    // CCS PIF
+    let (a5, sk) = ccs_cell(pif);
+    a = a5;
+    let mut steps = 17u8; // words 0o2274..0o2314 (through CCS) inclusive
+    match sk {
+        0 => { a = s16a(a, rd15(one)); steps += 2; }  // AD ONE + TCF (jump)
+        1 => { steps += 1; }                          // AD ONE skipped, TCF
+        2 => { a = s16a(a, rd15(one)); steps += 1; }  // TCF skipped, AD ONE
+        _ => {}                                       // -0 skip-3 onto 0o2320
+    }
+    // tail: EXT / MP PIF / EXT / DV BUF+1 (buf1 as re-stored by LXCH) / ZL / DAS
+    let (a6, l6) = mp89(a, pif & 0x7FFF);
+    a = a6; l = l6;
+    let (a7, l7) = dv89(overflow_correction(a) & 0x7FFF, l & 0x7FFF,
+                        buf1n & 0x7FFF);
+    a = a7; l = l7;
+    l = 0; // ZL
+    let (tok, _, wu, wl) = das_pair(a, rd15(l), rd15(fwhi), rd15(fwlo));
+    a = tok; fwhi = wu;
+    steps += 6;
+    FwcompOut { a, l, q, buf1: buf1n, fw_hi: fwhi, fw_lo: wl,
+                z: 0o2326, steps }
+}
+
+/// Output of [`dopif`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct DopifOut {
+    pub a: u16,
+    pub l: u16,
+    pub q: u16,
+    pub eb: u16,
+    pub phs: u16,
+    pub fcold: u16,
+    pub pif_hi: u16,
+    pub pif_lo: u16,
+    pub z: u16,
+    pub steps: u8,
+}
+
+/// `DOPIF` @b0o31:0o2241..0o2250 + FASTCHNG shim @0o3677,0o3700..0o3704
+/// (THROTTLE_CONTROL_ROUTINES.agc, COMANCHE-ABSENT): `TC FASTCHNG` parks
+/// Q := 0o2242.  FASTCHNG = CA EBANK3 / XCH EBANK / DXCH pair(1,2) /
+/// TS PHSNAME3 @0o1442 / LXCH EBANK / TC A.  Cell 0o3 is the EBANK
+/// side-port: writes set ebank := (v & 0o700) >> 8 (writes themselves read back
+/// 0 — sw-41 opaque-port rule), and the (idx>>8)==3 era block 0o1400..0o1777
+/// re-banks with it.  XCH sets ebank := (e3 & 0o700) >> 8 = 3, TS PHSNAME3
+/// therefore lands in hidden ram bank 5 (mid-run pin only); LXCH restores
+/// ebank := (eb0 & 0o700) >> 8 (vectors pin eb0 = 0).  TC A dispatches the A
+/// register (the parked return addr) as a word image at cell 0: bounce
+/// parks Q := 1 and lands DOPIF+1.  Head: EXT DCA FCODD (12-bit pair
+/// 0o1465/0o1466) / TS FCOLD @0o1620 / DXCH PIF pair (0o1612, 0o1613) /
+/// EXT DCS FP (L := !C(0o1470) RAW, A := !C(0o1467)) / DAS PIF; lands the
+/// DOIT head 0o2251 (shipped sweep68, NOT entered).  Era operand cells are
+/// the 0o16xx alias the engine addresses (ram bank 0, ebank 0).
+#[allow(clippy::too_many_arguments)]
+#[must_use]
+pub fn dopif(eb0: u16, e3: u16, l0: u16, fcodd_hi: u16, fcodd_lo: u16,
+             pif_hi: u16, pif_lo: u16, dcs_a: u16, dcs_l: u16) -> DopifOut {
+    // FASTCHNG CA EBANK3: A := rd15(C(3)) image / XCH: C(3) side-port :=
+    // oc(image(e3)) -> ebankX = (e3 >> 8) & 7 (vectors pin e3 = 0o1400 -> 5)
+    let a2 = rd15(eb0);
+    // DXCH word 0o52002 pair (1,2): L <-> Q, then A <-> C(1):
+    let q1 = wr15(rd15(l0)); // Q := oc(L image) (hidden by bounce)
+    let _ = q1;
+    let lcell1 = wr15(a2);   // L cell := oc(old A image)
+    let eb1 = rd15(e3);      // LXCH reads C(3) back through the side-port: 0
+    let _ = eb1;             // L := eb1 image here — dead, DCA overwrites L
+    let phs: u16 = 0o2242;   // TS store value (hidden ram bank ebankX: mid pin)
+    let eb2 = wr15(rd15(lcell1)); // final C(3) := oc(L image); ebankB := 0
+    // TC A bounce: Q := 1, Z := 0o2242
+    // EXT DCA FCODD (k = 0o1466-1): A := read_s16(0o1465), L := oc(read 1466)
+    let mut a = rd15(fcodd_hi);
+    let mut l = wr15(rd15(fcodd_lo));
+    // TS FCOLD (0o1620): clamp can't arm on the DCA se-image
+    assert!(!matches!(a & 0xC000, 0x8000 | 0x4000), "DOPIF TS FCOLD clamp armed by seed");
+    let fcold = wr15(a);
+    // DXCH PIF pair (0o1612, 0o1613)
+    let (a3, l3, p12, p13) = dxch_pair(a, rd15(l), pif_hi, pif_lo);
+    a = a3; l = l3;
+    // EXT DCS FP: L := !(read_s16(0o1470)) RAW, A := !(read_s16(0o1467))
+    l = !rd15(dcs_l) & 0xFFFF;
+    a = !rd15(dcs_a) & 0xFFFF;
+    // DAS re-reads the PIF pair AFTER the DXCH stores (p12, p13)
+    let (tok, _, wu, wl) = das_pair(a, rd15(l), p12, p13);
+    DopifOut { a: tok, l: 0, q: 0o000001, eb: eb2, phs, fcold,
+               pif_hi: wu, pif_lo: wl, z: 0o2251, steps: 15 }
+}

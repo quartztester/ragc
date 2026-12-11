@@ -44,6 +44,13 @@ PORTED = {
     "LASTCHG": "Q,R-AXES_RCS_AUTOPILOT.agc",
     "ZAPTJ": "SPS_BACK-UP_RCS_CONTROL.agc",
     "MARKTYPE": "AOTMARK.agc",
+    # sw-89 batch 58 (sw89_differential.rs): FINETIME COMANCHE DIFFERS
+    # (C055 uses BZF FINETIME+1 chain vs L131 BZMF +4); FWCOMP/DOPIF/
+    # FASTCHNG COMANCHE-ABSENT (THROTTLE_CONTROL_ROUTINES is L132-only).
+    "FINETIME": "IMU_PERFORMANCE_TESTS_2.agc",
+    "FWCOMP": "THROTTLE_CONTROL_ROUTINES.agc",
+    "DOPIF": "THROTTLE_CONTROL_ROUTINES.agc",
+    "FASTCHNG": "THROTTLE_CONTROL_ROUTINES.agc",
     # KEYRUPT/UPRUPT + DISPLAY_INTERFACE batch (keyrupt_differential.rs):
     "KEYCOM": "KEYRUPT,_UPRUPT.agc",
     "KEYRUPT1": "KEYRUPT,_UPRUPT.agc",
@@ -1774,6 +1781,7 @@ PORTED = {
 # Port fn / differential-test names that don't follow the label verbatim
 # (digit-prefixed label, or several labels sharing one #[test]).
 FN_OVERRIDES = {
+    "FASTCHNG": "dopif",  # shim modeled inside dopif (sw-89)
     "MAJ-": "majneg",
     "MIN-": "minneg",
     "COARS+1": "coarsp1",
@@ -1846,6 +1854,11 @@ FN_OVERRIDES = {
     "GTSGO+ON": "gtsgo_on",
 }
 LABEL_TEST = {
+    # sw-89 batch 58.
+    "FINETIME": "finetime_diff",
+    "FWCOMP": "fwcomp_diff",
+    "DOPIF": "dopif_diff",
+    "FASTCHNG": "dopif_diff",
     # sw-52 real-logic batch 21: one #[test] per root, `<fn>_diff` naming.
     "HITEST": "hitest_diff",
     "MUNG?": "mung_diff",
@@ -2706,6 +2719,8 @@ SWEEP86_LABELS = {"ENDMODE", "GOODEND", "MAJ-", "CHKTEMX",
 SWEEP87_LABELS = {"GOODENDTAIL", "GSELECT"}
 # sw-88 batch 57: cold-family GOCH56 + IMU_PERF_TESTS_2/4 roots.
 SWEEP88_LABELS = {"GOCH56", "PIPACHK", "PIPJOBB", "CHECKG", "ALLOOP"}
+# sw-89 batch 58: IMU_PERF_TESTS_2 FINETIME + THROTTLE FWCOMP / DOPIF shim.
+SWEEP89_LABELS = {"FINETIME", "FWCOMP", "DOPIF", "FASTCHNG"}
 SWEEP66_LABELS = {
     "ITSEVEN",
     "ITSWTLST",
@@ -3340,6 +3355,8 @@ def main():
             diff = "sw82_differential.rs"
         if label in SWEEP84_LABELS:
             diff = "sw84_differential.rs"
+        if label in SWEEP89_LABELS:
+            diff = "sw89_differential.rs"
         if label in SWEEP88_LABELS:
             diff = "sw88_differential.rs"
         if label in SWEEP87_LABELS:

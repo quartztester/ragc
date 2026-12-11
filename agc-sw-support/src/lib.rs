@@ -21714,3 +21714,126 @@ pub fn minneg(a0: u16, l0: u16, q0: u16, gyromin: u16) -> MinNegOut {
     let z = if bzmf_raw(a) { 0o3402 } else { 0o3600 };
     MinNegOut { a, l: l0, q: q0, z, steps: 3 }
 }
+
+
+// ---------------------------------------------------------------------------
+// sw-87 batch 56: GOODEND-tail slab entry + GSELECT multi-section root.
+// ---------------------------------------------------------------------------
+
+/// Result of [`goodendtail`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct GoodEndTailOut { pub a: u16, pub l: u16, pub q: u16, pub z: u16,
+                            pub steps: u32, pub ads_k: u16, pub loc: u16 }
+
+/// GOODEND-tail slab @b0o7:0o3673..0o3676 (IMU_MODE_SWITCHING_ROUTINES.agc,
+/// COMANCHE SHARED VERBATIM - word-identical tail; no symtab label). Entry
+/// proof: GOODEND wake-chain `TC JOBWAKE` (0o3672) parks Q := 0o3673, so the
+/// JOBWAKE `TC Q` return dispatch raw-lands exactly on this slab.
+/// `CS RUPTREG3 / INDEX LOCCTR / ADS LOC(0o164+fold) / TCF TASKOVER`.
+/// CS se-image leaves no TS here; the INDEX fold is `s15f` end-around on the
+/// raw LOCCTR word, ADS uses the 11-bit `get_kaddr_ram` field. TCF
+/// raw-lands fixed 0o5261 (not entered), no Q park. 4 steps.
+#[must_use]
+pub fn goodendtail(l0: u16, q0: u16, ru3: u16, locctr: u16,
+                   loc_cell: u16) -> GoodEndTailOut {
+    let a1 = cs_cell(ru3);
+    let ads_k = s15f(0o26164, locctr) & 0o1777;
+    let (a, loc) = ads_cell(a1, loc_cell);
+    GoodEndTailOut { a, l: l0, q: q0, z: 0o5261, steps: 4, ads_k, loc }
+}
+
+/// Result of [`gselect`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct GSelectOut { pub a: u16, pub l: u16, pub q: u16, pub z: u16,
+                        pub steps: u32,
+                        pub it4: u16, pub it4b: u16, pub it1: u16,
+                        pub eb: u16, pub lgyro: u16, pub r70: u16,
+                        pub r71: u16, pub dlo: u16, pub dhi: u16,
+                        pub sk2: bool, pub sk6: bool, pub dca_k: u16 }
+
+/// GSELECT @b0o7:0o3424..0o3454 (IMU_MODE_SWITCHING_ROUTINES.agc, COMANCHE
+/// SHARED VERBATIM, 25 words): gyro-select INDEX-fold chain + double CCS
+/// arm table. `INDEX Q / CAF 0` folds the CA kaddr onto the RAW Q register
+/// so the CA loads REG_A/REG_L/REG_Q by index (k 0/1/2). TS ITEMP4 clamp
+/// arms only on raw-register A legs (CA-of-Q/CA-of-A); the MASK/mask15e-fed
+/// TS legs are structurally unarmable (asserted). `INDEX ITEMP1` folds the
+/// latched DCA pair kaddr (k-1,k = era cells); DXCH RUPTREG1 pair
+/// CCS RUPTREG1 arms route to TCF pins MAJ+(0o3460) / the
+/// second-CCS word / MAJ-(0o3600); the second CCS (word k=0o071, WORD
+/// TRUTH, not cell 0o072) re-tests the same image and both its arms
+/// converge on STRTGYR2(0o3402). All legs end at a raw TCF landing
+/// (never entered). The TS EBANK store re-encodes the EBANK cell port on
+/// some engines: cell-3 readback is NOT asserted (sw-41 opaque-port rule).
+#[must_use]
+#[allow(clippy::too_many_arguments)]
+pub fn gselect(a0: u16, l0: u16, q0: u16, r70: u16, r71: u16,
+               lgyro: u16, seven: u16, bit13: u16, low8: u16,
+               dlo: u16, dhi: u16) -> GSelectOut {
+    let _ = l0;
+    // w0 INDEX Q folds w1 CAF 0; CA register-arm load by RAW Q index.
+    let k1 = s15f(0o30000, q0) & 0o7777;
+    let a1 = match k1 {
+        0 => a0,
+        1 => rd15(l0),
+        2 => q0,
+        _ => panic!("GSELECT fold k {k1:o}: RAM/edit-cell arm excluded (rule 5b)"),
+    };
+    // w2 TS ITEMP4 (clamp arms on raw-A legs only).
+    let (a2, it4, sk2) = ts_cell(a1);
+    let a3 = if sk2 { a2 } else { mask15e(a2, seven) };
+    // w4 AD BIT13 (pool, full-12 get_kaddr).
+    let a4 = s16a(a3, rd15(bit13));
+    // w5 ADS LGYRO (0o7311 -> era 0o1311 via get_kaddr_ram).
+    let (a5, lgy) = ads_cell(a4, lgyro);
+    // w6 TS EBANK (clamp leg modeled; cell-3 port view not asserted).
+    let (a6, eb, sk6) = ts_cell(a5);
+    let a7 = if sk6 { a6 } else { mask15e(a6, low8) };
+    // w8 TS ITEMP1: mask15e se-image -> clamp unarmable.
+    let (_a8, it1, sk8) = ts_cell(a7);
+    assert!(!sk8, "GSELECT TS ITEMP1 fed by mask15e se-image: unarmable");
+    // w9 CS SEVEN / w10 MASK (WORD TRUTH k=0o064: tests the w2 TS store
+    // word, the PAL `ITEMP1` label resolves to the 0o064 cell port) /
+    // w11 TS ITEMP4.
+    let a9 = cs_cell(seven);
+    let a10 = mask15e(a9, it4);
+    let (a11, it4b, sk11) = ts_cell(a10);
+    assert!(!sk11, "GSELECT TS ITEMP4(2) fed by mask15e se-image: unarmable");
+    // w13 INDEX ITEMP1 folds the latched DCA pair low cell k = kaddr-1.
+    let dca_k = (s15f(0o31401, it1) & 0o7777) - 1;
+    // w14 DCA pair (dlo at dca_k, dhi at dca_k+1): A se, L RAW.
+    let a12 = rd15(dlo);
+    let l12 = dhi;
+    // w15 DXCH RUPTREG1 pair (0o70,0o71): A<->C(70), L<->C(71); the
+    // stores get the DCA results (engine trace g-pos step 16).
+    let a13 = rd15(r70);
+    let r70n = wr15(a12);
+    let l13 = wr15(rd15(r71));
+    let r71n = wr15(l12);
+    // w16 CCS RUPTREG1 arms -> arm table (see arm comment in doc).
+    let (a14, s1) = ccs_cell(r71n);
+    // Each armed TS clamp ate one MASK dispatch inside its own step.
+    let eaten = (sk2 as u32) + (sk6 as u32);
+    let (z, steps, a, l, r70f, r71f) = match s1 {
+        0 => (0o3460u16, 18u32 - eaten, a14, l13, r70n, r71n),
+        2 => (0o3600, 18 - eaten, a14, l13, r70n, r71n),
+        1 | _ => {
+            // zero: skip TCF MAJ+, run TCF +2 (lands on the second CCS
+            // word); -0: skip 3, land on it directly. WORD TRUTH: that
+            // `CCS RUPTREG2` word 0o010071 reads cell 0o071 again, and
+            // nothing between the two CCS writes C(71), so the second
+            // test image == the first (s2 == s1 always) and A gets the
+            // same arm image. s2 arms: zero skips TCF MIN+, -0 skips 3;
+            // BOTH land on a `TCF STRTGYR2` running -> raw land 0o3402.
+            // MIN+(0o3455)/MIN-(0o3575) pins are UNREACHABLE from this
+            // root (dead table arms, engine-proved, no vectors exist).
+            let base: u32 = if s1 == 1 { 19 } else { 18 };
+            (0o3402u16, base + 1 - eaten, a14, l13, r70n, r71n)
+        }
+    };
+    // CCS RUPTREG2 A := arm image replaces any earlier accumulator tail;
+    // the DCA/DXCH A images are overwritten by the CCS arms (dead tails).
+    let _ = (a12, a13);
+    GSelectOut { a, l, q: q0, z, steps, it4, it4b, it1, eb,
+                 lgyro: lgy, r70: r70f, r71: r71f, dlo, dhi, sk2, sk6,
+                 dca_k }
+}

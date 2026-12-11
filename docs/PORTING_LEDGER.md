@@ -244,6 +244,7 @@ Comanche 055 section after comment/whitespace stripping.
 | `GOMARS` | DISPLAY_INTERFACE_ROUTINES.agc | `agc-sw-support::gomars` | `gomars_diff` (sweep22_differential.rs) | ported+ROM-diffed · shared (verbatim w/ Comanche055) |
 | `GOODARG` | TRIM_GIMBAL_CONTROL_SYSTEM.agc | `agc-sw-support::goodarg` | `goodarg_diff` (sweep38_differential.rs) | ported+ROM-diffed |
 | `GOODEND` | IMU_MODE_SWITCHING_ROUTINES.agc | `agc-sw-support::goodend` | `goodend_diff` (sw86_differential.rs) | ported+ROM-diffed |
+| `GOODENDTAIL` | IMU_MODE_SWITCHING_ROUTINES.agc | `agc-sw-support::goodendtail` | `goodendtail_diff` (sw87_differential.rs) | ported+ROM-diffed |
 | `GOODEPS1` | AOSTASK_AND_AOSJOB.agc | `agc-sw-support::goodeps1` | `goodeps1_diff` (sweep46_differential.rs) | ported+ROM-diffed |
 | `GOODEPS2` | AOSTASK_AND_AOSJOB.agc | `agc-sw-support::goodeps2` | `goodeps2_diff` (sweep46_differential.rs) | ported+ROM-diffed |
 | `GOODMANU` | KALCMANU_STEERING.agc | `agc-sw-support::goodmanu` | `goodmanu_diff` (sweep19_differential.rs) | ported+ROM-diffed |
@@ -258,6 +259,7 @@ Comanche 055 section after comment/whitespace stripping.
 | `GOQ` | PINBALL_GAME__BUTTONS_AND_LIGHTS.agc | `agc-sw-support::goq` | `goq_diff` (sweep14_differential.rs) | ported+ROM-diffed |
 | `GOREADAX` | SERVICER.agc | `agc-sw-support::goreadax` | `goreadax_diff` (sweep14_differential.rs) | ported+ROM-diffed |
 | `GOSLEEPS` | DISPLAY_INTERFACE_ROUTINES.agc | `agc-sw-support::gosleeps` | `gosleeps_diff` (sweep61_differential.rs) | ported+ROM-diffed · shared (verbatim w/ Comanche055) |
+| `GSELECT` | IMU_MODE_SWITCHING_ROUTINES.agc | `agc-sw-support::gselect` | `gselect_diff` (sw87_differential.rs) | ported+ROM-diffed |
 | `GTSFIN` | PINBALL_NOUN_TABLES.agc | `agc-sw-support::gtsfin` | `gtsfin_diff` (sweep65_differential.rs) | ported+ROM-diffed · shared (verbatim w/ Comanche055) |
 | `GTSFOUT` | PINBALL_NOUN_TABLES.agc | `agc-sw-support::gtsfout` | `gtsfout_diff` (sweep61_differential.rs) | ported+ROM-diffed · shared (verbatim w/ Comanche055) |
 | `GTSGO+ON` | TRIM_GIMBAL_CONTROL_SYSTEM.agc | `agc-sw-support::gtsgo_on` | `gtsgo_on_diff` (sweep26_differential.rs) | ported+ROM-diffed |
@@ -883,7 +885,7 @@ From the sw-12 batch (branch sw-12-sweep): yaYUL emits `DXCH X` with operand X+1
 | GIMBAL_LOCK_AVOIDANCE.agc | 0 | unported |
 | GROUND_TRACKING_DETERMINATION_PROGRAM_-_P21.agc | 4 | unported |
 | IMU_COMPENSATION_PACKAGE.agc | 17 | partial (5 verified) |
-| IMU_MODE_SWITCHING_ROUTINES.agc | 71 | partial (48 verified) |
+| IMU_MODE_SWITCHING_ROUTINES.agc | 71 | partial (50 verified) |
 | IMU_PERFORMANCE_TESTS_2.agc | 31 | partial (11 verified) |
 | IMU_PERFORMANCE_TESTS_4.agc | 10 | partial (2 verified) |
 | INFLIGHT_ALIGNMENT_ROUTINES.agc | 2 | unported |

@@ -25228,3 +25228,122 @@ pub fn r29dpas1_101(a0: u16, l0: u16, q0: u16, loss1: u16, loss2: u16,
     o.steps = match arm { 1 => 11, 2 => 10, _ => 9 };
     o
 }
+
+/// Result of [`storv_102`] — post-run tuple of every cell STORV touches.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Storv102Out {
+    pub a: u16, pub l: u16, pub q: u16, pub z: u16, pub steps: u32,
+    pub accswv: u16,
+    pub dst: [u16; 10],
+    pub flatemp_pair: (u16, u16),
+    pub flat_pair: (u16, u16),
+    pub pdb: [u16; 4],   // PDB1(0o1560) PDB2(0o1561) PDB3(0o1563) PDB4(0o1562)
+    pub paxdist: [u16; 2],
+    pub tail: [(u16, u16); 12], // post-state of the 12 deadband DXCH pairs
+}
+
+/// `STORV` @b0o20:0o3616..0o3655 (AOSTASK_AND_AOSJOB.agc, COMANCHE-ABSENT):
+/// `CA ACCSW / TS ACCSWV / CA NINE / TC GENTRAN+1 / ADRES 1/ATEM1(0o123) /
+/// ADRES 1/ANET1+16D(0o1606) /` [GENTRAN b2 0o5544: `TS ITEMP1(0o61) /
+/// INDEX Q / AD 0 -> ADRES L word fold / INDEX A / CA 0 -> src(n) / TS L /
+/// CA ITEMP1 / INDEX Q / AD 1 -> ADRES M fold / INDEX A / LXCH 0 -> folded
+/// dst cell / CCS ITEMP1 / TCF GENTRAN+1`] — 13 steps per iteration
+/// (count nine..=1) + 12 final + zero-arm exit, one MCT bubble step inside
+/// the loop (sw-94 rule 11). `Q` parked by the caller TC is the INDEX
+/// source (0o3622 = ADRES L cell; window-ROM reads of the two ADRES words
+/// are the fold deltas). `RETURN = TCF 0o6744`: bank-3 trampoline
+/// `INDEX Q / TC 2` folds Q into the literal TC -> Z = Q+2 = 0o3624
+/// (entered), Q re-parked 0o6746 by the trampoline TC (own+1). Then
+/// `DXCH FLATEMP(0o151) / DXCH FLAT(0o1554)` — the DXCH FLAT A-side store
+/// oc(se(C0o151)) drives `CCS FLAT`: pos -> `TCF DRFDB` lands 0o3656
+/// (150 steps, not entered); zero -> 12 `DXCH` deadband pairs + `TCF
+/// 1/ACCRET+1` land 0o3676 (162); neg skips TCF+first DXCH (161); -0 skips
+/// three (160). CCS arm table via ccs4_cell on the DXCH-written FLAT cell:
+/// FLATEMP seed selects the arm (0 -> zero, small -> pos, 0o70000 -> neg,
+/// 0o77777 -> -0 via oc).
+#[must_use]
+#[allow(clippy::too_many_arguments)]
+pub fn storv_102(accsw: u16, nine_pool: u16, src: [u16; 10], mut dst: [u16; 10],
+                 adres_l: u16, adres_m: u16,
+                 flatemp_pair: (u16, u16), flat_pair: (u16, u16),
+                 dbval1: u16, zero_cell: u16,
+                 tail_pairs: [(u16, u16); 12]) -> Storv102Out {
+    let mut o = Storv102Out {
+        a: 0, l: 0, q: 0o6746, z: 0, steps: 0, accswv: 0,
+        dst, flatemp_pair, flat_pair, pdb: [0; 4], paxdist: [0; 2],
+        tail: tail_pairs,
+    };
+    // prefix: CA ACCSW / TS ACCSWV / CA NINE / TC GENTRAN+1 (Q := 0o3622)
+    o.accswv = ts15(ca_cell(accsw));
+    // RAM-slot alias 0o1547 -> 0o147 (see below): visible from step 2.
+    o.tail[10].0 = o.accswv;
+    let mut a = ca_cell(nine_pool);
+    let mut l: u16 = 0; // L seed dead: TS L overwrites before first read
+    let mut femp = flatemp_pair;
+    let mut flt = flat_pair;
+    // GENTRAN loop: n = nine..=1 run 13 steps (CCS pos, TCF loop),
+    // final iteration n = 0: 12 steps + zero-arm exit.
+    let nine = a;
+    let mut c61: u16;
+    for n in (0..=nine).rev() {
+        c61 = ts15(n);                  // TS ITEMP1 (unclamped, n small)
+        let s_k = s16a(n, rd15(adres_l)); // AD 0 folded k = C(Q) = ADRES L
+        let data = ca_cell(src[(s_k - 0o123) as usize]); // CA 0 folded
+        l = ts15(data);                 // TS L
+        a = ca_cell(c61);               // CA ITEMP1
+        let d_k = s16a(a, rd15(adres_m)); // AD 1 folded -> dst cell
+        let dn = (d_k - 0o1606) as usize;
+        let lo_old = dst[dn];
+        let l_new = wr15(rd15(lo_old)); // LXCH folded: L <-> C(d_k)
+        dst[dn] = wr15(l);
+        l = l_new;
+        a = ccs4(rd15(c61)).0;          // CCS ITEMP1 (pos decrements)
+        if n != 0 { o.steps += 13; } else { o.steps += 12; }
+    }
+    o.steps += 4 + 3 + 1; // prefix, TCF 0o6744 + trampoline, MCT bubble
+    o.dst = dst;
+    // mid-section: DXCH FLATEMP / DXCH FLAT / CA DBVAL1 / TS PDB1/2 /
+    // AD FLAT / TS PDB3/4 / CA ZERO / TS PAXDIST x2 / CCS FLAT
+    let (a1, l1, lo1, hi1) = dxch_pair(a, l, femp.0, femp.1);
+    femp = (lo1, hi1);
+    let (a2, l2, lo2, hi2) = dxch_pair(a1, l1, flt.0, flt.1);
+    flt = (lo2, hi2);
+    a = ca_cell(dbval1);
+    let (ad, st, _) = ts_cell(a); a = ad; o.pdb[0] = st; o.pdb[1] = st;
+    let av = s16a(a, rd15(flt.0));      // AD FLAT reads the DXCH'd cell
+    let (ad, st, _) = ts_cell(av); a = ad; o.pdb[2] = st; o.pdb[3] = st;
+    let a0v = ca_cell(zero_cell);
+    let (ad, st, _) = ts_cell(a0v); a = ad; o.paxdist[0] = st; o.paxdist[1] = st;
+    let (ac, skip) = ccs4_cell(flt.0);
+    a = ac;
+    o.flatemp_pair = femp;
+    o.flat_pair = flt;
+    o.l = l2;
+    o.steps += 12;
+    if skip == 0 {                      // pos: TCF DRFDB, land not entered
+        o.a = a; o.z = 0o3656; o.steps += 1;
+        return o;
+    }
+    // zero: all 12 tail DXCHs; neg skips first (index 0); -0 skips two.
+    let start = match skip { 1 => 0, 2 => 1, _ => 2 };
+    // era-window RAM-slot alias (sw-41/sw-99 class): the TS ACCSWV store to
+    // cell 0o1547 lands on physical slot 0o147 == plain cell AXDSTEM(0o147),
+    // so the DXCH AXDSTEM A-side cell reads the ACCSWV image, not the seed.
+    let mut tp = tail_pairs;
+    tp[10].0 = o.accswv;
+    let mut aa = a;
+    let mut ll = l2;
+    for (i, pair) in tp.iter().enumerate() {
+        if i < start { continue; }
+        let (na, nl, lo, hi) = dxch_pair(aa, ll, pair.0, pair.1);
+        o.tail[i] = (lo, hi);
+        aa = na; ll = nl;
+        o.steps += 1;
+    }
+    o.steps += 1;                       // TCF 1/ACCRET+1 (land not entered)
+    o.a = aa; o.l = ll; o.z = 0o3676;
+    // shared-slot view: DXCH AXDSTEM's store is the last writer of slot
+    // 0o147, so the ACCSWV cell readback shows it on all tail legs.
+    o.accswv = o.tail[10].0;
+    o
+}

@@ -214,6 +214,17 @@ PORTED = {
     # on unlatched-misread grounds — re-probe proved finite).  STORV
     # deferred: GENTRAN INDEX-Q/cell-2-bounce chain needs a dedicated
     # probe.  Census: 41 survivors after batch 69 (triage-OK stable).
+    # sw-102 batch 71 (>30-band, STORV probe chain, sw102_differential.rs):
+    # STORV COMANCHE-ABSENT (Luminary-only AOSTASK).  GENTRAN block move:
+    # bank-3 TCF Q+2 = 0o6744 INDEX Q / TC 2 trampoline (Q folded into the
+    # literal TC, return = Q+2 entered, Q re-parked own+1 = 0o6746; no
+    # cell-2 bounce).  One MCT bubble step inside the 10-iter GENTRAN loop.
+    # CCS FLAT arm driven by the DXCH FLAT A-side store = oc(se(C FLATEMP)):
+    # pos TCF DRFDB 150 steps / zero 162 / neg 161 / -0 160 (land 0o3676).
+    # Era-window RAM-slot alias: TS ACCSWV (0o1547) clobbers plain cell
+    # 0o147 (AXDSTEM) — engine-true, modeled port-side.  Census: 38
+    # survivors after batch 70 (triage stable), 37 left for batch 72.
+    "STORV": "AOSTASK_AND_AOSJOB.agc",
     "GOTOGTS": "Q,R-AXES_RCS_AUTOPILOT.agc",
     "R29DPAS1": "P20-P25.agc",
     "C33TEST": "T4RUPT_PROGRAM.agc",
@@ -2037,6 +2048,7 @@ LABEL_TEST = {
     "REMODE": "sw99_remode_diff",
     "ZONE5": "sw99_zone5_diff",
     "SGNTST1": "sw99_sgntst1_diff",
+    "STORV": "sw102_storv_diff",
     "GOTOGTS": "sw101_gotogts_diff",
     "R29DPAS1": "sw101_r29dpas1_diff",
     "C33TEST": "sw101_c33test_diff",
@@ -3474,6 +3486,10 @@ def main():
         if label in ("IMUOP2", "CDUTRIGS", "CD*TR*GS", "SKIPDB1", "UPEND70",
                      "RRZEROSB", "TSTLTS3", "RESTARTS"):
             diff = "sw100_differential.rs"
+        if label in ("GOTOGTS", "C33TEST", "R29DPAS1"):
+            diff = "sw101_differential.rs"
+        if label in ("STORV",):
+            diff = "sw102_differential.rs"
         if label in ("KILLMON", "MONREQ"):
             diff = "executive_differential.rs"
         if label in ("WAIT2", "WTLST2", "WTLST4", "WTLST5", "WTABORT",

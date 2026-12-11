@@ -115,6 +115,18 @@ PORTED = {
     "DEGCOM": "PINBALL_GAME__BUTTONS_AND_LIGHTS.agc",
     "COMADRS": "AGC_BLOCK_TWO_SELF-CHECK.agc",
     "NXTSUPR": "AGC_BLOCK_TWO_SELF-CHECK.agc",
+    # sw-96 batch 65 (sw96_differential.rs): tier-pivot first port, first
+    # survivor of the >30-word census band (65 true-body >30 labels probed).
+    # DELGMBLP COMANCHE-ABSENT (FINDCDUW L131-only).  Multi-island root
+    # 0o3271..0o3431 b30: TEM2 countdown loop (19-dispatch passes, +1 TCF
+    # re-entry), TC 0o3720 limit island x3 (8 steps incl. cell-2 bounce,
+    # DV -0 -> CCS-A skip-3 leg), OMEGA tail.  Engine quirks: word 0o54321
+    # k-field = 0o4321 -> RAM alias cell 0o321 (12-bit k & 0o1777); EXTEND
+    # @0o3420 costs 2 dispatch cycles (probe st106/107); bare second
+    # `ADS 7642` at 0o3376 with no product refresh; loop TEM2 = 2 shifts
+    # the -DELGMB fold onto 0o1676 (pair doubles as countdown scratch).
+    # TS clamp at 0o3271 (seed 0o40000) left engine-probe-only.
+    "DELGMBLP": "FINDCDUW_-_GUIDAP_INTERFACE.agc",
     # KEYRUPT/UPRUPT + DISPLAY_INTERFACE batch (keyrupt_differential.rs):
     "KEYCOM": "KEYRUPT,_UPRUPT.agc",
     "KEYRUPT1": "KEYRUPT,_UPRUPT.agc",

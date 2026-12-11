@@ -23494,3 +23494,353 @@ fn ddoubl_pair(a16: u16, l16: u16) -> (u16, u16) {
     }
     (ru, overflow_correction(rl) & 0o77777)
 }
+
+// ---------------------------------------------------------------------------
+// sw-96 (batch 65): tier-pivot multi-island root from the >30-word band.
+// ---------------------------------------------------------------------------
+
+/// Result of [`delgmblp`]: register state plus every live era cell the root
+/// writes (the differential test asserts all of them against the engine).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct DelgmbOut {
+    pub a: u16,
+    pub l: u16,
+    pub q: u16,
+    pub z: u16,
+    /// Engine dispatch cycles consumed (includes the fixed +1 EXTEND bubble
+    /// at 0o3420 and one cycle per cell-2 return bounce).
+    pub steps: u32,
+    pub tem2: u16,   // 0o142
+    pub t1: u16,     // 0o141 (island TEM1)
+    pub cphi: u16,   // 0o1321 fold window 0o1321..0o1323
+    pub d1: u16,     // 0o1674 (-DELGMB)
+    pub d2: u16,     // 0o1675 (-DELGMBY)
+    pub d3: u16,     // 0o1676 (-DELGMBZ, LXCH target)
+    pub fgo: u16,    // 0o1650 FLAGOODW (only written on the BZMF fall leg)
+    pub omp: u16,    // 0o1642
+    pub omq: u16,    // 0o1643
+    pub omr: u16,    // 0o1644
+}
+
+/// `DELGMBLP` — FINDCDUW GUIDAP interface (bank 0o30, entry 0o3271, 96-cell
+/// rope region 0o3271..0o3431, terminal fallthrough into 0o3432), ported
+/// from `FINDCDUW_-_GUIDAP_INTERFACE.agc` (Comanche055 block 65 class:
+/// PGI/Guidance). Multi-island root: the TEM2 countdown loop at 0o3271, the
+/// `TC 0o3720` limit-subtract island entered three times (8 engine steps
+/// each, incl. the cell-2 bounce), and the OMEGA tail 0o3331..0o3431.
+/// Engine-pinned facts this replay mirrors (sw96 probes):
+/// * loop pass = 19 dispatches; re-entry adds TCF@0o3316 (+1);
+/// * CCS arms read the *cell* through `rd15` (CCS 0 reads the A cell);
+/// * `MP 0` (SQUARE) multiplier = C(0) = A raw15;
+/// * the EXTEND at 0o3420 costs 2 dispatch cycles (engine bubble, st106/107);
+/// * INDEX folds add into the kaddr end-around (s15f): TEM2 = 0o77777 wraps
+///   the 0o154/0o1321/0o1634/0o1674 folds back to base, TEM2 = 2 shifts them
+///   up by 2 cells (the -DELGMB pair doubles as loop scratch);
+/// * plain `TC k` never parks Q (sw-88); only the cell-2 close touches Q.
+/// Not modeled (asserted away): the TS clamp arm at 0o3271 (probe `loopneg`)
+/// and the BZMF fall leg (unreachable: SQUARE+HI5 is always raw >= 0o8000).
+#[allow(clippy::too_many_arguments)]
+pub fn delgmblp(
+    a_in: u16,
+    l_in: u16,
+    mpac: [u16; 3],      // cells 0o154..0o156 (CA 0o154 + TEM2 fold)
+    cduxd: [u16; 3],     // cells 0o1634..0o1636 (MSU 0o1634 + TEM2 fold)
+    cphi: [u16; 3],      // cells 0o1321..0o1323 (TS 0o1321 + TEM2 fold)
+    ndx: u16,            // cell 0o1647 NDXCDUW (0 or 2 supported)
+    m737: u16, m741: u16, m745: u16, m747: u16, // fixed pool trig cells
+    fw5: u16,            // cell 0o101 FLAGWRD5
+    fgo: u16,            // cell 0o1650 FLAGOODW seed
+    flpa: u16,           // cell 0o1651 FLPAUTNO
+    d: [u16; 3],         // cells 0o1674..0o1676 seeds (-DELGMB pair)
+    pool_daz: u16,       // linear cell 0o3760 (bank-30 window pool)
+    pool_day2: u16,      // linear cell 0o3762
+    pool_3764: u16,      // linear cell 0o3764 (NDXCDUW = 2 fold target)
+    hi5: u16,            // pool 0o4350
+    engon: u16,          // pool 0o4745 ENGONBIT
+    two: u16,            // pool 0o4752 TWO
+) -> DelgmbOut {
+    let mut a = a_in;
+    let mut l = overflow_correction(l_in) & 0o77777;
+    let mut q = 0u16;
+    let mut steps = 0u32;
+    let mut fgo = fgo;
+    let mut d = d;
+    let mut cphi = cphi;
+    let mut t1 = 0u16;
+    let mut omp = 0u16;
+    let mut omq = 0u16;
+    let mut omr = 0u16;
+    let fold = |base: u16, idx: u16, out: &str| -> usize {
+        let kf = s15f(base, idx);
+        let k = (kf - base) as usize;
+        assert!(k < 3, "{out}: fold kaddr 0o{kf:o} out of modeled window");
+        k
+    };
+
+    // ---- TEM2 countdown loop @0o3271 (19 dispatches per pass) ----
+    let mut tem2;
+    let exit_arm;
+    loop {
+        // 0o3271 TS TEM2
+        assert!(ts_ovf(a).is_none(), "TS clamp arm at 0o3271 not modeled");
+        tem2 = wr15(a);
+        steps += 1;
+        // 0o3272 CA L / 0o3273 EXTEND / 0o3274 MP 0 / 0o3275 AD HI5
+        a = rd15(l);
+        steps += 1;
+        steps += 1; // EXTEND
+        let (au, lu) = mp89(a, a & 0o77777); // SQUARE: multiplier = C(0) = A
+        a = au; l = lu;
+        steps += 1;
+        a = ad_cell(a, hi5);
+        steps += 1;
+        // 0o3276 EXTEND / 0o3277 BZMF 0o3302 (fall leg unreachable: SQUARE +
+        // HI5 is always raw >= 0o8000, pinned by probes zero-A/bigL)
+        steps += 1;
+        steps += 1;
+        assert!(bzmf_raw(a), "BZMF@0o3277 fall leg not modeled");
+        // 0o3302 INDEX TEM2 / 0o3303 CA MPAC(+TEM2)
+        steps += 1;
+        a = rd15(mpac[fold(0o154, tem2, "CA MPAC")]);
+        steps += 1;
+        // 0o3304 INDEX / 0o3305 TS (word 0o54321: k = 0o4321, RAM alias
+        // & 0o1777 = cell 0o321 "CPHI") + TEM2 fold
+        steps += 1;
+        let kc = {
+            let kf = s15f(0o4321, tem2) & 0o1777;
+            let k = (kf - 0o321) as usize;
+            assert!(k < 3, "TS CPHI: fold kaddr 0o{kf:o} out of window");
+            k
+        };
+        cphi[kc] = wr15(a);
+        steps += 1;
+        // 0o3306 EXTEND / 0o3307 EXT-INDEX TEM2 / 0o3310 MSU CDUXD(+TEM2)
+        steps += 1;
+        steps += 1;
+        a = msu15(a, cduxd[fold(0o1634, tem2, "MSU CDUXD")]);
+        steps += 1;
+        // 0o3311 CS 0 (C(0) = A cell) / 0o3312 INDEX / 0o3313 TS -DELGMB(+TEM2)
+        a = cs_cell(a);
+        steps += 1;
+        steps += 1;
+        let kd = fold(0o1674, tem2, "TS -DELGMB");
+        d[kd] = wr15(a);
+        steps += 1;
+        // 0o3314 TS L
+        assert!(ts_ovf(a).is_none(), "TS clamp arm at 0o3314 not modeled");
+        l = wr15(a);
+        steps += 1;
+        // 0o3315 CCS TEM2
+        let (a2, sk) = ccs4(rd15(tem2));
+        a = a2;
+        steps += 1;
+        if sk == 0 {
+            steps += 1; // 0o3316 TCF 0o3271, next pass
+            continue;
+        }
+        exit_arm = sk;
+        break;
+    }
+
+    // ---- autopilot gate ----
+    let mut at_mask = false;
+    if exit_arm == 1 {
+        // landed 0o3317 CCS FLPAUTNO
+        let (a2, sk) = ccs4(rd15(flpa));
+        a = a2;
+        steps += 1;
+        if sk == 0 {
+            steps += 1; // 0o3320 TCF 0o3743 (plain TC never parks Q)
+            return DelgmbOut { a, l, q: 0, z: 0o3743, steps, tem2, t1,
+                cphi: cphi[0], d1: d[0], d2: d[1], d3: d[2], fgo, omp, omq, omr };
+        }
+        // sk 1 -> 0o3321 CA FLAGWRD5 ; sk 3 (-0) -> 0o3321 ; sk 2 -> 0o3322
+        if sk == 2 {
+            at_mask = true; // landed on MASK, CA FLAGWRD5 skipped
+        }
+    } else if exit_arm == 2 {
+        // skipped TCF@0o3316 + CCS@0o3317, landed on 0o3320 TCF 0o3743
+        steps += 1;
+        return DelgmbOut { a, l, q: 0, z: 0o3743, steps, tem2, t1,
+            cphi: cphi[0], d1: d[0], d2: d[1], d3: d[2], fgo, omp, omq, omr };
+    }
+    // 0o3321 CA FLAGWRD5 / 0o3322 MASK ENGONBIT / 0o3323 EXT / 0o3324 BZF
+    if !at_mask {
+        a = rd15(fw5);
+        steps += 1;
+    }
+    a &= rd15(engon);
+    steps += 1;
+    steps += 1; // EXTEND
+    steps += 1;
+    if bzf_raw(a) {
+        return DelgmbOut { a, l, q: 0, z: 0o3743, steps, tem2, t1,
+            cphi: cphi[0], d1: d[0], d2: d[1], d3: d[2], fgo, omp, omq, omr };
+    }
+    // 0o3325 LXCH -DELGMBZ / 0o3326 INDEX NDXCDUW / 0o3327 CA DAZMAX(+NDX)
+    let old = d[2];
+    d[2] = l & 0o77777;
+    l = rd15(old);
+    steps += 1;
+    assert!(ndx == 0 || ndx == 2, "NDXCDUW fold 0o{ndx:o} not modeled");
+    steps += 1;
+    let pool1 = if ndx == 0 { pool_daz } else { pool_day2 };
+    a = rd15(pool1);
+    steps += 1;
+
+    // limit island @0o3720 (8 engine steps; -0 CCS leg pinned by probes)
+    macro_rules! island {
+        ($ret:expr) => {{
+            q = $ret;
+            steps += 1; // TC 0o3720
+            t1 = wr15(a);
+            steps += 1; // TS TEM1
+            a = 0;
+            steps += 1; // CA ZERO
+            steps += 1; // EXTEND
+            let (aq, lq) = dv89(0, l & 0o77777, rd15(t1));
+            a = aq; l = lq;
+            steps += 1; // DV TEM1
+            let (a2, sk) = ccs4(a); // CCS 0 (A cell)
+            assert!(sk == 3, "island CCS leg sk={sk} not modeled");
+            a = a2;
+            steps += 1; // CCS
+            a = rd15(l);
+            steps += 1; // 0o3730 CA L
+            steps += 2; // 0o3731 TC 2 + bounce
+            q = 3;
+        }};
+    }
+    // 0o3330 TC island (DAZ divisor)
+    island!(0o3331);
+    // 0o3331 TS -DELGMBZ / 0o3332 CA -DELGMBY / EXT / MP COSCDUZ / TS L
+    d[2] = wr15(a);
+    steps += 1;
+    a = rd15(d[1]);
+    steps += 1;
+    steps += 1; // EXTEND
+    let (au, lu) = mp89(a, rd15(m745) & 0o77777);
+    a = au; l = lu;
+    steps += 1;
+    assert!(ts_ovf(a).is_none(), "TS clamp arm at 0o3335 not modeled");
+    l = wr15(a);
+    steps += 1;
+    // 0o3336 INDEX / 0o3337 CA DAY2MAX(+NDX) / 0o3340 TC island
+    steps += 1;
+    let pool2 = if ndx == 0 { pool_day2 } else { pool_3764 };
+    a = rd15(pool2);
+    steps += 1;
+    island!(0o3341);
+    // 0o3341 EXT / 0o3342 DV COSCDUZ / 0o3343 XCH -DELGMBY
+    steps += 1;
+    let (aq, lq) = dv89(overflow_correction(a) & 0o77777, l & 0o77777, rd15(m745));
+    a = aq; l = lq;
+    steps += 1;
+    let old = d[1];
+    d[1] = overflow_correction(a) & 0o77777;
+    a = rd15(old);
+    steps += 1;
+    // 0o3344 EXT / 0o3345 MP SINCDUZ / 0o3346 DDOUBL / 0o3347 CS 0
+    steps += 1;
+    let (au, lu) = mp89(a, rd15(m737) & 0o77777);
+    a = au; l = lu;
+    steps += 1;
+    let (au, lu) = ddoubl_pair(a, l);
+    a = au; l = lu;
+    steps += 1;
+    a = cs_cell(a);
+    steps += 1;
+    // 0o3350 EXT / 0o3351 MSU -DELGMB (NO fold: no preceding INDEX) /
+    // 0o3352 TS L / 0o3353 INDEX / 0o3354 CA DAZMAX(+NDX) / 0o3355 TC island
+    steps += 1;
+    a = msu15(a, d[0]);
+    steps += 1;
+    assert!(ts_ovf(a).is_none(), "TS clamp arm at 0o3352 not modeled");
+    l = wr15(a);
+    steps += 1;
+    steps += 1;
+    a = rd15(pool1);
+    steps += 1;
+    island!(0o3356);
+    // 0o3356 TS -DELGMB / 0o3357 CCS FLAGOODW
+    d[0] = wr15(a);
+    steps += 1;
+    let (a2, sk) = ccs4(rd15(fgo));
+    a = a2;
+    steps += 1;
+    if sk == 0 {
+        a = cs_cell(d[0]); // 0o3360 CS -DELGMB
+        steps += 1;
+    }
+    if sk <= 1 {
+        d[0] = wr15(a);        // 0o3361 TS -DELGMB
+        steps += 1;
+        a = cs_cell(d[1]);     // 0o3362 CS -DELGMBY
+        steps += 1;
+    } else if sk == 2 {
+        a = cs_cell(d[1]);     // landed on 0o3362 CS -DELGMBY
+        steps += 1;
+    }
+    // 0o3363..0o3376 OMEGA-P block
+    steps += 1; // EXTEND
+    let (au, lu) = mp89(a, rd15(m737) & 0o77777);
+    a = au; l = lu;
+    steps += 1;
+    let (au, lu) = ddoubl_pair(a, l);
+    a = au; l = lu;
+    steps += 1;
+    let (an, sn) = ads_cell(a, d[0]); // 0o3366 ADS -DELGMB
+    a = an; d[0] = sn;
+    steps += 1;
+    a = cs_cell(d[0]); // 0o3367 CS -DELGMB
+    steps += 1;
+    assert!(ts_ovf(a).is_none(), "TS clamp arm at 0o3370 not modeled");
+    omp = wr15(a); // 0o3370 TS OMEGAPD
+    steps += 1;
+    // 0o3371 CS -DELGMBY / EXT / MP 0o737 / DAS / ADS OMEGAPD, then a bare
+    // second ADS at 0o3376 (no product refresh), then the Q build-up.
+    a = cs_cell(d[1]); steps += 1;
+    steps += 1; // EXTEND
+    let (au, lu) = mp89(a, rd15(m737) & 0o77777); a = au; l = lu; steps += 1;
+    let (au, lu) = ddoubl_pair(a, l); a = au; l = lu; steps += 1;
+    for _ in 0..2 {
+        let (an, sn) = ads_cell(a, omp); omp = sn; a = an; steps += 1; // ADS OMEGAPD
+    }
+    // 0o3377 CS -DELGMBY / EXT / MP 0o747 / DAS / EXT / MP COSCDUZ / TS OMEGAQD
+    a = cs_cell(d[1]); steps += 1;
+    steps += 1;
+    let (au, lu) = mp89(a, rd15(m747) & 0o77777); a = au; l = lu; steps += 1;
+    let (au, lu) = ddoubl_pair(a, l); a = au; l = lu; steps += 1;
+    steps += 1; // EXTEND
+    let (au, lu) = mp89(a, rd15(m745) & 0o77777); a = au; l = lu; steps += 1;
+    assert!(ts_ovf(a).is_none(), "TS clamp arm at 0o3405 not modeled");
+    omq = wr15(a); steps += 1;
+    // 0o3406 CS -DELGMBZ / EXT / MP 0o741 / ADS OMEGAQD x3
+    a = cs_cell(d[2]); steps += 1;
+    steps += 1;
+    let (au, lu) = mp89(a, rd15(m741) & 0o77777); a = au; l = lu; steps += 1;
+    for _ in 0..3 {
+        let (an, sn) = ads_cell(a, omq); omq = sn; a = an; steps += 1;
+    }
+    // 0o3414 CA -DELGMBY / EXT / MP 0o741 / DAS / EXT(+bubble) / MP COSCDUZ /
+    // TS OMegarD
+    a = rd15(d[1]); steps += 1;
+    steps += 1;
+    let (au, lu) = mp89(a, rd15(m741) & 0o77777); a = au; l = lu; steps += 1;
+    let (au, lu) = ddoubl_pair(a, l); a = au; l = lu; steps += 1;
+    steps += 2; // 0o3420 EXTEND: engine bubble, 2 cycles (probes st106/107)
+    let (au, lu) = mp89(a, rd15(m745) & 0o77777); a = au; l = lu; steps += 1;
+    assert!(ts_ovf(a).is_none(), "TS clamp arm at 0o3422 not modeled");
+    omr = wr15(a); steps += 1;
+    // 0o3423 CS -DELGMBZ / EXT / MP 0o747 / ADS OMEGAR x3 / CA TWO
+    a = cs_cell(d[2]); steps += 1;
+    steps += 1;
+    let (au, lu) = mp89(a, rd15(m747) & 0o77777); a = au; l = lu; steps += 1;
+    for _ in 0..3 {
+        let (an, sn) = ads_cell(a, omr); omr = sn; a = an; steps += 1;
+    }
+    a = rd15(two); steps += 1;
+    // terminal: CA TWO @0o3431 falls through to 0o3432 (window-edge rule)
+    DelgmbOut { a, l, q, z: 0o3432, steps, tem2, t1, cphi: cphi[0],
+        d1: d[0], d2: d[1], d3: d[2], fgo, omp, omq, omr }
+}

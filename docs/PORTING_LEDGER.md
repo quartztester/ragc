@@ -114,6 +114,7 @@ Comanche 055 section after comment/whitespace stripping.
 | `COARS+1` | IMU_MODE_SWITCHING_ROUTINES.agc | `agc-sw-support::coarsp1` | `coarsp1_diff` (sw82_differential.rs) | ported+ROM-diffed · shared (verbatim w/ Comanche055) |
 | `COARS2` | IMU_MODE_SWITCHING_ROUTINES.agc | `agc-sw-support::coars2` | `coars2_diff` (sw81_differential.rs) | ported+ROM-diffed |
 | `COARSERR` | IMU_MODE_SWITCHING_ROUTINES.agc | `agc-sw-support::coarserr` | `coarserr_diff` (sweep41_differential.rs) | ported+ROM-diffed · shared (verbatim w/ Comanche055) |
+| `COMADRS` | AGC_BLOCK_TWO_SELF-CHECK.agc | `agc-sw-support::comadrs` | `comadrs_diff` (small_roots_differential.rs) | ported+ROM-diffed |
 | `COMFAIL3` | BURN,_BABY,_BURN_--_MASTER_IGNITION_ROUTINE.agc | `agc-sw-support::comfail3` | `comfail3_diff` (sweep21_differential.rs) | ported+ROM-diffed |
 | `COMFLAG` | SERVICE_ROUTINES.agc | `agc-sw-support::comflag` | `comflag_diff` (sweep40_differential.rs) | ported+ROM-diffed · shared (verbatim w/ Comanche055) |
 | `COMMFX` | AGC_BLOCK_TWO_SELF-CHECK.agc | `agc-sw-support::commfx` | `commfx_diff` (sweep46_differential.rs) | ported+ROM-diffed · shared (verbatim w/ Comanche055) |
@@ -437,6 +438,7 @@ Comanche 055 section after comment/whitespace stripping.
 | `NVSUBB` | PINBALL_GAME__BUTTONS_AND_LIGHTS.agc | `agc-sw-support::nvsubb` | `nvsubb_diff` (sweep31_differential.rs) | ported+ROM-diffed · shared (verbatim w/ Comanche055) |
 | `NVSUBCOM` | PINBALL_GAME__BUTTONS_AND_LIGHTS.agc | `agc-sw-support::nvsubcom` | `nvsubcom_diff` (sweep60_differential.rs) | ported+ROM-diffed · shared (verbatim w/ Comanche055) |
 | `NXTBNK` | AGC_BLOCK_TWO_SELF-CHECK.agc | `agc-sw-support::nxtbnk` | `nxtbnk_diff` (sweep57_differential.rs) | ported+ROM-diffed · shared (verbatim w/ Comanche055) |
+| `NXTSUPR` | AGC_BLOCK_TWO_SELF-CHECK.agc | `agc-sw-support::nxtsupr` | `nxtsupr_diff` (small_roots_differential.rs) | ported+ROM-diffed |
 | `OK2DELAY` | SERVICE_ROUTINES.agc | `agc-sw-support::ok2delay` | `ok2delay_diff` (sweep45_differential.rs) | ported+ROM-diffed · shared (verbatim w/ Comanche055) |
 | `OKTOENT` | DISPLAY_INTERFACE_ROUTINES.agc | `agc-sw-support::oktoent` | `oktoent_termate_proceed_ports_match_rom` (display_differential.rs) | ported+ROM-diffed · shared (verbatim w/ Comanche055) |
 | `OLDDATA` | LANDING_ANALOG_DISPLAYS.agc | `agc-sw-support::olddata` | `olddata_diff` (sweep69_differential.rs) | ported+ROM-diffed |
@@ -878,7 +880,7 @@ From the sw-12 batch (branch sw-12-sweep): yaYUL emits `DXCH X` with operand X+1
 
 | Module | Routine entries | Status |
 |---|---|---|
-| AGC_BLOCK_TWO_SELF-CHECK.agc | 42 | partial (8 verified) |
+| AGC_BLOCK_TWO_SELF-CHECK.agc | 42 | partial (10 verified) |
 | AGS_INITIALIZATION.agc | 7 | unported |
 | ALARM_AND_ABORT.agc | 25 | partial (6 verified) |
 | AOSTASK_AND_AOSJOB.agc | 50 | partial (16 verified) |

@@ -1617,6 +1617,32 @@ PORTED = {
     "HUGEQUOT": "TRIM_GIMBAL_CONTROL_SYSTEM.agc",   # b0o21 @0o3177..0o3232; CA POSMAX/TS L/DXCH into quotient walk
     "HAVEQUOT": "TRIM_GIMBAL_CONTROL_SYSTEM.agc",   # b0o21 @0o3202..0o3232; MP/DCA/DXCH/BZMF arm walk to TS DEL
     "ACDT+C12": "TRIM_GIMBAL_CONTROL_SYSTEM.agc",   # b0o16 @0o3742..0o3775; 28 words; ch12 write seq, TC Q return
+    # sw-83 batch 52 (sw83_differential.rs): IMU_MODE_SWITCHING b0o7 +
+    # TRIM_GIMBAL b0o21 named pool. GWAKE/STRTGYR2/MODEGOOD SHARED-VERBATIM
+    # in Comanche055; MODABORT DIFFERS (TC BAILOUT1 target); DONEYET/
+    # ZEROLOUP/POSALPH COMANCHE-ABSENT (no TRIM file). MODEGOOD ports the
+    # MG2 0o3717..0o3721 tail as its zero/neg arm continuation; ZEROLOUP is
+    # a live 3-word PREFIX landing the PORTED LOUPE head 0o3620. GWAKE is a
+    # RESTRICTED port: pos/zero CCS arms only (neg/-0 skip onto the EXTEND
+    # word re-decodes TS MPAC+2 as extended-INDEX whose fold rides
+    # C(MPAC+2)-seed -- no ROM-reachable vector, LGYRO is a 0..3 counter).
+    # Engine fact: CCS on REG-A (k=0) uses the SAME arm table as cells:
+    # positive A := A-1, pc own+1 (cf.rs). CULLS this batch: MULBUSH
+    # (CA NEG2 operand k=0o7751 -> BANK_IDX_REF path, issue #19 class);
+    # GWAKE2 (TC-head 1-word root, mid-body TC dead-tail); IMUPULSE,
+    # MODESLP keep carry-forward hard culls (re-verified TC-head/mid-body
+    # shapes); CHKCORS KEEP-CULLED: its MSU word 0o20321 runs UNLATCHED as
+    # plain DAS 0o321+idx (sw-56 note said MSU-fold; worse) and the CCS A
+    # -0 arm loops CORSCHK2->CHKCORS forever; DONEYET tail CADR word is a
+    # data constant; STRTGYR2 legs +2/+6 land OCT table words 00202/00302
+    # running as broken class-0 TC lands (asserted verbatim).
+    "GWAKE": "IMU_MODE_SWITCHING_ROUTINES.agc",   # b0o7 @0o3365..0o3374; 8 words; restricted pos/zero arms
+    "STRTGYR2": "IMU_MODE_SWITCHING_ROUTINES.agc", # b0o7 @0o3402..0o3406; 5 words; MP+INDEX fold jump table
+    "MODEGOOD": "IMU_MODE_SWITCHING_ROUTINES.agc", # b0o7 @0o3722..0o3725 +MG2 tail 0o3717..0o3721; CCS A 4 arms
+    "MODABORT": "IMU_MODE_SWITCHING_ROUTINES.agc", # b0o7 @0o3732..0o3733; DXCH BUF2 + TC BAILOUT1 park 0o3734
+    "DONEYET": "TRIM_GIMBAL_CONTROL_SYSTEM.agc",   # b0o21 @0o3426..0o3432; CCS QRNDXER 4 arms, DXCH pairs
+    "ZEROLOUP": "TRIM_GIMBAL_CONTROL_SYSTEM.agc",  # b0o21 @0o3615..0o3617; prefix, land LOUPE head 0o3620
+    "POSALPH": "TRIM_GIMBAL_CONTROL_SYSTEM.agc",   # b0o21 @0o3370..0o3401; 10 words; MP/AD, BZMF 2 legs
     # sw-80 batch 49 (sw80_differential.rs): named pool; ROOTCYCL's ZL word
     # 0o22007 decodes LXCH onto ragc REG_ZERO (cell 7 hardwired 0): L := 0,
     # DV lower half forced 0; AD SR re-arms the edit SR via check_editing
@@ -1893,6 +1919,13 @@ LABEL_TEST = {
     "HUGEQUOT": "hugequot_diff",
     "HAVEQUOT": "havequot_diff",
     "ACDT+C12": "acdtpc12_diff",
+    "GWAKE": "gwake_diff",
+    "STRTGYR2": "strtgyr2_diff",
+    "MODEGOOD": "modegood_diff",
+    "MODABORT": "modabort_diff",
+    "DONEYET": "doneyet_diff",
+    "ZEROLOUP": "zeroloup_diff",
+    "POSALPH": "posalph_diff",
     "FUNCT2": "funct2_diff",
     "ROOTCYCL": "rootcycl_diff",
     "GTSQRT": "gtsqrt_diff",
@@ -2553,6 +2586,8 @@ SWEEP81_LABELS = {"MODEEXIT", "IMUCOARS", "IMUZEROA", "IMUZERO2",
                   "IMUZERO3", "COARS2"}
 SWEEP82_LABELS = {"SENDPULS", "COARS+1", "CORSCHK2",
                   "HUGEQUOT", "HAVEQUOT", "ACDT+C12"}
+SWEEP83_LABELS = {"GWAKE", "STRTGYR2", "MODEGOOD", "MODABORT",
+                  "DONEYET", "ZEROLOUP", "POSALPH"}
 SWEEP66_LABELS = {
     "ITSEVEN",
     "ITSWTLST",
@@ -2782,6 +2817,8 @@ SHARED_VERBATIM = {
     "SNAPLOOP",
 }
 SHARED_ALIAS_ONLY = {"KEYCOM", "UPOK", "TMFAIL2", "CLEARMRK"}
+# sw-83 batch 52: IMU_MODE_SWITCHING full-section diff vs Comanche055.
+SHARED_VERBATIM.update({"GWAKE", "STRTGYR2", "MODEGOOD"})
 
 # sw-65 batch 34: full-section Comanche055 diff strip-identical.
 SHARED_VERBATIM.update({"GTSFIN", "SETISSW", "/BUF+"})
@@ -3181,6 +3218,8 @@ def main():
             diff = "sw81_differential.rs"
         if label in SWEEP82_LABELS:
             diff = "sw82_differential.rs"
+        if label in SWEEP83_LABELS:
+            diff = "sw83_differential.rs"
         if label in SWEEP75_LABELS:
             diff = "sw75_differential.rs"
         if label in SWEEP66_LABELS:

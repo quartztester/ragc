@@ -23989,8 +23989,9 @@ pub fn fltrsub(a_in: u16, l_in: u16, q_in: u16, ndx: u16,
 
 // ---------------------------------------------------------------------------
 // sw-97 (batch 66): b16/b17 RCS autopilot roots (issue #32 tier band).
-// Engine facts: cell 0/1/2 = A/L/Q; TCF jumps iff A bit15 clear (else own+1);
-// TCF never parks Q; CCS arms on read_s16(k): 0 -> A=0 skip1,
+// Engine facts: cell 0/1/2 = A/L/Q; TCF is UNCONDITIONAL (cf.rs tcf(): PC := k,
+// never reads A, never parks Q).  Conditional *appearance* comes only from a
+// latched TCF inside a CCS pair being skipped by the CCS PC skip; CCS arms on read_s16(k): 0 -> A=0 skip1,
 // 1..077777 -> A=val-1 land own+1, 0100000..0177776 -> A=(val^0xFFFF)-1
 // skip2, 0177777 -> A=0 skip3, raw 040000..077776 pattern -> pass-through
 // (A unchanged, own+1); cell stores = raw16 & 0o77777; TC parks Q := own+1.
@@ -24104,9 +24105,9 @@ pub fn damping97(entry: bool, pzero: u16, shq0: u16, shr0: u16, stik0: u16,
     // Q leg
     let (na, skip) = ccs97(rd15(shq));
     a = na; o.steps += 1;
-    if skip < 3 { o.steps += 1; } // TCF 0o2403 dispatch (bit15 of A clear on pos/zero/neg arms? see note)
-    // NOTE: TCF after the CCS arms always jumps in the observed vectors (arm
-    // results are non-negative; engine jumps iff A bit15 clear).
+    if skip < 3 { o.steps += 1; } // TCF 0o2403 dispatch (unconditional; CCS skip above decides whether it runs)
+    // NOTE: standalone TCF is unconditional in ragc; arms above reach it or
+    // skip it via the CCS PC skip.
     for sh in 0..2u8 {
         let shv = if sh == 0 { shq } else { shr };
         if sh == 1 {
@@ -24245,8 +24246,8 @@ pub struct Pjetslec97Out {
 /// q := 3); pass-through/neg/-0 arms -> `TCF 0o3550 / CCS TEMPNUM` re-loop
 /// (tempnum decrement via TS NUMBERT/TEMPNUM) or exits `TC 0o5567` (raw
 /// land, q=0o3553) / `TC 0o2003` (raw land, q=0o3554) / `TCF 0o3446`
-/// (q=0o3555). Tail: `CS 0o6244 / AD NUMBERT / EXT / TCF 0o3403 (falls on
-/// negative A: bit15 set) / CS 0o4752 / AD 0o4751 / TS 0o1521 / CA
+/// (q=0o3555). Tail: `CS 0o6244 / AD NUMBERT / EXTEND / TCF 0o3403
+/// (unconditional jump; landing cell is the next sequential word) / CS 0o4752 / AD 0o4751 / TS 0o1521 / CA
 /// POLYTEMP / TC 0o5744`.
 pub fn pjetslec97(pone: u16, pjts_0: u16, r7_0: u16, rotidx0: u16,
                   numbert0: u16, ch6_0: u16, jetsall: [u16; 8],
@@ -24325,7 +24326,7 @@ pub fn pjetslec97(pone: u16, pjts_0: u16, r7_0: u16, rotidx0: u16,
         }
         // pos (0): TCF@0o3546 dispatch -> CCS TEMPNUM; neg (2): lands
         // 0o3550 directly.
-        if cskip == 0 { o.steps += 1; } // TCF@0o3546 (A bit15 clear)
+        if cskip == 0 { o.steps += 1; } // TCF@0o3546 runs unless CCS skipped it
         let (ta, tskip) = ccs97(rd(o.tempnum));
         a = ta; o.steps += 1;
         if tskip >= 1 {
@@ -24352,8 +24353,8 @@ pub fn pjetslec97(pone: u16, pjts_0: u16, r7_0: u16, rotidx0: u16,
     a = !rd(psix6244) & 0xFFFF; o.steps += 1; // CS 0o6244
     a = s16a(a, rd(o.numbert)); o.steps += 1; // AD NUMBERT
     o.steps += 1;                             // EXTEND
-    // TCF 0o3403: always one step; lands k when A bit15 clear, own+1
-    // when negative (observed fall at 0o3402 in every reachable vector).
+    // TCF 0o3403 (unconditional): landing cell == next sequential word, so
+    // the flow below holds regardless of the preceding EXT/arms.
     o.steps += 1;
     a = !rd(ptwo4752) & 0xFFFF; o.steps += 1; // CS 0o4752
     a = s16a(a, pfive4751); o.steps += 1;     // AD 0o4751 (raw pool word)

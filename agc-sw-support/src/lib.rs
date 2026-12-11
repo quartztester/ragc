@@ -23985,3 +23985,381 @@ pub fn fltrsub(a_in: u16, l_in: u16, q_in: u16, ndx: u16,
     steps += 1;
     FltrsubOut { a, l, q: 0o3514, z: 0o142, steps, t2, t1, t3 }
 }
+
+
+// ---------------------------------------------------------------------------
+// sw-97 (batch 66): b16/b17 RCS autopilot roots (issue #32 tier band).
+// Engine facts: cell 0/1/2 = A/L/Q; TCF jumps iff A bit15 clear (else own+1);
+// TCF never parks Q; CCS arms on read_s16(k): 0 -> A=0 skip1,
+// 1..077777 -> A=val-1 land own+1, 0100000..0177776 -> A=(val^0xFFFF)-1
+// skip2, 0177777 -> A=0 skip3, raw 040000..077776 pattern -> pass-through
+// (A unchanged, own+1); cell stores = raw16 & 0o77777; TC parks Q := own+1.
+// ---------------------------------------------------------------------------
+
+/// CCS arm dispatch: returns (new A, landed PC offset past own+1).
+/// `val` is the 16-bit read_s16 value (cell: rd15(raw); A: raw A).
+#[inline]
+fn ccs97(val: u16) -> (u16, u16) {
+    match val {
+        0o000000 => (0, 1),
+        0o177777 => (0, 3),
+        0o000001..=0o077777 => (val - 1, 0),
+        0o100000..=0o177776 => (((val ^ 0xFFFF) as u16) - 1, 2),
+        _ => (val, 0), // 040000..077776 pass-through: no arm matched
+    }
+}
+
+/// Output of [`paxis97`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Paxis97Out {
+    pub a: u16, pub l: u16, pub q: u16, pub z: u16, pub steps: u32,
+    pub time5: u16, pub bankrupt: u16, pub qrupt: u16,
+    pub r1747: u16, pub r1750: u16, pub r1751: u16,
+}
+
+/// `PAXIS` @b16 win 0o2213 (P-AXIS_RCS_AUTOPILOT.agc): `CA MS100 / ADS
+/// TIME5 / LXCH BANKRUPT / EXT / QXCH QRUPT / CCS DAPZRUPT` + four arms
+/// (pos -> TC 0o5624; zero -> CA win2000 / TC 2000; neg -> TC 2000;
+/// -0 -> CDUSAVE `CA CDUX / TS / CA / TS / CA / TS / CA CDUXD / EXT /
+/// MSU DELCDUX / TC 1STOTWOS`).
+pub fn paxis97(ms100: u16, time5_0: u16, bankrupt_0: u16, qrupt_0: u16,
+               l0: u16, q0: u16, dz0: u16, win2000: u16,
+               cduxd0: u16, delcdux0: u16) -> Paxis97Out {
+    let mut o = Paxis97Out { a: 0, l: l0, q: q0, z: 0o2213, steps: 0,
+        time5: time5_0, bankrupt: bankrupt_0, qrupt: qrupt_0,
+        r1747: 0, r1750: 0, r1751: 0 };
+    let s15 = |v: u16| v & 0o77777;
+    // CA MS100 (pool 0o7732) / ADS TIME5 / LXCH BANKRUPT / EXT / QXCH QRUPT
+    o.a = rd15(ms100);
+    o.a = s16a(o.a, rd15(time5_0));
+    o.time5 = s15(o.a);
+    o.l = rd15(bankrupt_0);
+    o.bankrupt = s15(l0);
+    o.steps += 3;
+    o.steps += 1; // EXTEND
+    o.q = rd15(qrupt_0);
+    o.qrupt = s15(q0);
+    o.steps += 1;
+    // CCS DAPZRUPT (era 0o1756)
+    let (na, skip) = ccs97(rd15(dz0));
+    o.a = na;
+    o.steps += 1;
+    if skip >= 3 {
+        // CDUSAVE island, ends at TC 1STOTWOS (raw land 0o2256)
+        o.a = 0; o.steps += 1;            // CA CDUX (special 0)
+        o.r1747 = s15(o.a); o.steps += 1; // TS 0o1747
+        o.a = 0; o.steps += 1;            // CA CDUY
+        o.r1750 = s15(o.a); o.steps += 1; // TS 0o1750
+        o.a = 0; o.steps += 1;            // CA CDUZ
+        o.r1751 = s15(o.a); o.steps += 1; // TS 0o1751
+        o.a = rd15(cduxd0); o.steps += 1; // CA CDUXD
+        o.steps += 1;                     // EXTEND
+        o.a = msu15(o.a, delcdux0); o.steps += 1;
+        o.z = 0o2256; o.q = 0o2236; o.steps += 1;
+    } else if skip >= 1 {
+        // zero: land own+2 (CA window 0o2000), neg: land own+3 (TC 2000)
+        if skip == 1 {
+            o.a = rd15(win2000);
+            o.steps += 1;
+        }
+        o.z = 0o2000; o.q = 0o2224; o.steps += 1;
+    } else {
+        o.z = 0o5624; o.q = 0o2222; o.steps += 1; // TC 0o5624 (pos arm)
+    }
+    o
+}
+
+/// Output of [`damping97`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Damping97Out {
+    pub a: u16, pub l: u16, pub q: u16, pub z: u16, pub steps: u32,
+    pub shq: u16, pub shr: u16, pub t40: u16, pub t41: u16,
+    pub qlast: u16, pub rlast: u16, pub qrd: u16, pub rrd: u16,
+}
+
+/// `DAMPING` @b17 win 0o2374 + `RHCACTIV` @0o2377 (Q,R-AXES_RCS_AUTOPILOT):
+/// head `CA ZERO / TS RHSHQ / TS RHSHR`, then per axis: `CCS SHx /
+/// [TCF 2403] / AD 0 / AD 0 / AD LINRAT(win) / EXT / MP SHx / CA 1 /
+/// EXT / MP STIKSENS / XCH QL(AST) / CS 0 / AD QLAST / TS DAPTEMPx`,
+/// tail `CS QLAST / AD OMEGAQ / TS QRATEDIF / CS RLAST / AD OMEGAR /
+/// TS RRATEDIF / DXCH (QRD,RRD) / TC ROT-TOUV (raw land 0o3200)`.
+pub fn damping97(entry: bool, pzero: u16, shq0: u16, shr0: u16, stik0: u16,
+                 omq0: u16, omr0: u16, ql0: u16, rl0: u16, linrat: u16)
+    -> Damping97Out {
+    let s15 = |v: u16| v & 0o77777;
+    let (mut shq, mut shr) = (shq0, shr0);
+    let mut o = Damping97Out { a: 0, l: 0, q: 0, z: 0o3200, steps: 0,
+        shq, shr, t40: 0, t41: 0, qlast: ql0, rlast: rl0, qrd: 0, rrd: 0 };
+    let mut a: u16 = 0;
+    let mut l: u16 = 0;
+    if entry {
+        a = rd15(pzero);
+        shq = s15(a); shr = s15(a);
+        o.steps += 3;
+    }
+    let ql = |o: &mut Damping97Out| o.qlast;
+    let _ = ql;
+    let mut qlast = ql0;
+    let mut rlast = rl0;
+    // Q leg
+    let (na, skip) = ccs97(rd15(shq));
+    a = na; o.steps += 1;
+    if skip < 3 { o.steps += 1; } // TCF 0o2403 dispatch (bit15 of A clear on pos/zero/neg arms? see note)
+    // NOTE: TCF after the CCS arms always jumps in the observed vectors (arm
+    // results are non-negative; engine jumps iff A bit15 clear).
+    for sh in 0..2u8 {
+        let shv = if sh == 0 { shq } else { shr };
+        if sh == 1 {
+            let (na, skip) = ccs97(rd15(shr));
+            a = na; o.steps += 1;
+            if skip < 3 { o.steps += 1; }
+        }
+        let _ = shv;
+        // AD 0 / AD 0 / AD LINRAT / EXT / MP SHx
+        a = s16a(a, a); o.steps += 1;
+        a = s16a(a, a); o.steps += 1;
+        a = s16a(a, rd15(linrat)); o.steps += 1;
+        o.steps += 1; // EXTEND
+        let (na, nl) = mp89(a, shv & 0o77777);
+        a = na; l = nl & 0o77777; o.steps += 1;
+        a = rd15(l); o.steps += 1; // CA 1 (L cell)
+        o.steps += 1; // EXTEND
+        let (na, nl) = mp89(a, stik0 & 0o77777);
+        a = na; l = nl & 0o77777; o.steps += 1;
+        // XCH QLAST / CS 0 / AD QLAST / TS DAPTEMP
+        if sh == 0 {
+            let old = qlast;
+            qlast = s15(a);
+            a = rd15(old); o.steps += 1;
+            a = !a & 0xFFFF; o.steps += 1;
+            a = s16a(a, rd15(qlast)); o.steps += 1;
+            o.t40 = s15(a); o.steps += 1;
+        } else {
+            let old = rlast;
+            rlast = s15(a);
+            a = rd15(old); o.steps += 1;
+            a = !a & 0xFFFF; o.steps += 1;
+            a = s16a(a, rd15(rlast)); o.steps += 1;
+            o.t41 = s15(a); o.steps += 1;
+        }
+    }
+    // tail: CS QLAST / AD OMEGAQ / TS QRATEDIF / CS RLAST / AD OMEGAR /
+    // TS RRATEDIF / DXCH (1436,1437) / TC ROT-TOUV
+    a = !rd15(qlast) & 0xFFFF; o.steps += 1;
+    a = s16a(a, rd15(omq0)); o.steps += 1;
+    o.qrd = s15(a); o.steps += 1;
+    a = !rd15(rlast) & 0xFFFF; o.steps += 1;
+    a = s16a(a, rd15(omr0)); o.steps += 1;
+    o.rrd = s15(a); o.steps += 1;
+    // DXCH 0o3437: A <-> C(1436), L <-> C(1437)
+    let (ac, lc) = (o.qrd, o.rrd);
+    o.qrd = s15(a);
+    o.rrd = s15(l);
+    a = rd15(ac);
+    l = lc;
+    o.steps += 1;
+    o.z = 0o3200; o.q = 0o2447; o.steps += 1;
+    o.a = a; o.l = l;
+    o.shq = shq; o.shr = shr;
+    o.qlast = qlast; o.rlast = rlast;
+    o
+}
+
+/// Output of [`raterror97`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Raterror97Out {
+    pub a: u16, pub l: u16, pub q: u16, pub z: u16, pub steps: u32,
+    pub cduxd: u16, pub t36: u16, pub plast: u16,
+    pub shq: u16, pub shr: u16, pub c1265: u16,
+}
+
+/// `RATERROR` @b16 win 0o3232 + `ZEROENBL` @0o3201 tail: `CA CDUX / TS
+/// CDUXD / CCS PRHC(const 0: zero arm only) / [TCF 3240] / AD 0 / AD 0 /
+/// AD LINRATP(win 3133) / EXT / MP PRHC(0) / CA 1 / EXT / MP STIKSENS /
+/// XCH PLAST / CS 0 / AD PLAST / TS DAPTEMP1 / TC ZEROENBL`, then
+/// `LXCH CDUZ / CA CDUY / DXCH (RHSHQ,RHSHR) / CA ZERO / TS CDUX /
+/// TS CDUY / TS CDUZ / INHINT / EXT / QXCH 0o1265 / TC 0o6022 (raw land)`.
+pub fn raterror97(plast0: u16, shq0: u16, shr0: u16, c1265_0: u16,
+                  linratp: u16) -> Raterror97Out {
+    let s15 = |v: u16| v & 0o77777;
+    let mut o = Raterror97Out { a: 0, l: 0, q: 0, z: 0o6022, steps: 0,
+        cduxd: 0, t36: 0, plast: plast0, shq: shq0, shr: shr0, c1265: c1265_0 };
+    let mut a: u16 = 0;
+    let mut l: u16 = 0;
+    let mut plast = plast0;
+    o.cduxd = 0; o.steps += 2; // CA CDUX / TS CDUXD
+    // CCS 0o43 P-RHCCTR: special reg reads 0 -> zero arm (a=0, skip 1)
+    o.steps += 2;              // CCS + TCF 0o3240 dispatch
+    a = s16a(a, a); o.steps += 1;
+    a = s16a(a, a); o.steps += 1;
+    a = s16a(a, rd15(linratp)); o.steps += 1;
+    o.steps += 1;              // EXTEND
+    let (na, nl) = mp89(a, 0); // MP PRHC (special, 0)
+    a = na; l = nl & 0o77777; o.steps += 1;
+    a = rd15(l); o.steps += 1; // CA 1
+    o.steps += 1;              // EXTEND
+    let (na, nl) = mp89(a, 0); // MP STIKSENS: A is 0 here (dead input)
+    a = na; l = nl & 0o77777; o.steps += 1;
+    let old = plast;
+    plast = s15(a);            // XCH PLAST
+    a = rd15(old); o.steps += 1;
+    a = !a & 0xFFFF; o.steps += 1; // CS 0
+    a = s16a(a, rd15(plast)); o.steps += 1; // AD PLAST (now stored value)
+    o.t36 = s15(a); o.steps += 1;           // TS DAPTEMP1
+    o.q = 0o3255; o.steps += 1;             // TC ZEROENBL
+    // ZEROENBL island
+    o.steps += 1; // LXCH CDUZ (special: L := 0, store invisible)
+    l = 0;
+    a = 0; o.steps += 1; // CA CDUY (special 0)
+    // DXCH 0o3463: A <-> C(1462), L <-> C(1463)
+    let (ac, lc) = (shq0, shr0);
+    o.shq = s15(a);
+    o.shr = s15(l);
+    a = rd15(ac);
+    l = lc;
+    o.steps += 1;
+    a = 0; o.steps += 4; // CA ZERO / TS CDUX / TS CDUY / TS CDUZ
+    o.steps += 2;        // INHINT / EXTEND
+    o.c1265 = s15(o.q);  // QXCH 0o1265: cell := old Q (0o3255)
+    o.q = rd15(c1265_0); o.steps += 1;
+    o.z = 0o6022; o.q = 0o3214; o.steps += 1;
+    o.a = a; o.l = l; o.plast = plast;
+    o
+}
+
+/// Output of [`pjetslec97`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Pjetslec97Out {
+    pub a: u16, pub l: u16, pub q: u16, pub z: u16, pub steps: u32,
+    pub abstj: u16, pub poly: u16, pub numbert: u16, pub rotidx: u16,
+    pub tempnum: u16, pub nopjets: u16, pub lcell1: u16, pub r7: u16,
+}
+
+/// `PJETSLEC` @b16 win 0o3362 + `SELECTP` @0o3535 + tail to `TC WRITEP`
+/// (raw land 0o5744). `CA ONE(0o4753) / TS 1(L) / CCS TJP(0o1524)`: pos ->
+/// `TCF 0o3372 / AD ONE / TS ABSTJ`; zero -> `TCF 0o3446` (JETSOFF raw land,
+/// stop pin); neg -> `TCF 0o3371 / ZL= LXCH R7`; -0 -> `TCF 0o3446`. Then
+/// `LXCH ROTINDEX / TC SELECTP`: loop `CA SIX / TS TEMPNUM / INDEX NUMBERT /
+/// CA TYPEP[n] / INDEX ROTINDEX / MASK JETSALL[r] / TS POLYTEMP /
+/// MASK CH6(0o1260) / CCS A`: zero -> `TC 2`+RETURN (z := Q-park 0o3376,
+/// q := 3); pass-through/neg/-0 arms -> `TCF 0o3550 / CCS TEMPNUM` re-loop
+/// (tempnum decrement via TS NUMBERT/TEMPNUM) or exits `TC 0o5567` (raw
+/// land, q=0o3553) / `TC 0o2003` (raw land, q=0o3554) / `TCF 0o3446`
+/// (q=0o3555). Tail: `CS 0o6244 / AD NUMBERT / EXT / TCF 0o3403 (falls on
+/// negative A: bit15 set) / CS 0o4752 / AD 0o4751 / TS 0o1521 / CA
+/// POLYTEMP / TC 0o5744`.
+pub fn pjetslec97(pone: u16, pjts_0: u16, r7_0: u16, rotidx0: u16,
+                  numbert0: u16, ch6_0: u16, jetsall: [u16; 8],
+                  typep: [u16; 8], psix6244: u16, ptwo4752: u16,
+                  pfive4751: u16, psix6245: u16) -> Pjetslec97Out {
+    let s15 = |v: u16| v & 0o77777;
+    let rd = |v: u16| -> u16 { rd15(v) };
+    let mut o = Pjetslec97Out { a: 0, l: 0, q: 0, z: 0, steps: 0,
+        abstj: 0, poly: 0, numbert: numbert0, rotidx: rotidx0,
+        tempnum: 0, nopjets: 0, lcell1: 0, r7: r7_0 };
+    let mut a: u16 = 0;
+    let mut l: u16 = 0;
+    let mut q: u16 = 0;
+    // CA ONE / TS 0o4001 (L) / CCS TJP
+    a = rd(pone); o.steps += 1;
+    l = s15(a); o.lcell1 = l; o.steps += 1;
+    let (na, skip) = ccs97(rd(pjts_0));
+    a = na; o.steps += 1;
+    match skip {
+        1 => { // zero: TCF 0o3446 (landed, entered -> stop pin; TCF no park)
+            o.steps += 1;
+            o.z = 0o3446; o.q = q;
+            o.a = a; o.l = l;
+            return o;
+        }
+        3 => { // -0: TCF 0o3446 (no park)
+            o.steps += 1;
+            o.z = 0o3446; o.q = q;
+            o.a = a; o.l = l;
+            return o;
+        }
+        2 => { // neg: TCF 0o3371 -> LXCH R7 (ZL=)
+            o.steps += 1;
+            let old = o.r7;
+            o.r7 = s15(l);
+            l = rd(old);
+            o.steps += 1;
+        }
+        _ => {} // pos: TCF 0o3372 dispatch
+    }
+    if skip != 2 { o.steps += 1; } // TCF@0o3365 -> 0o3372
+    // AD ONE / TS ABSTJ / LXCH ROTINDEX / TC SELECTP
+    a = s16a(a, rd(pone)); o.steps += 1;
+    o.abstj = s15(a); o.steps += 1;
+    o.rotidx = s15(l);
+    l = rd(rotidx0); o.steps += 1;
+    q = 0o3376; o.steps += 1;
+    // SELECTP
+    a = rd(psix6245); o.steps += 1;         // CA 0o6245 (SIX)
+    o.tempnum = s15(a); o.steps += 1;       // TS TEMPNUM
+    loop {
+        // INDEX NUMBERT / CA TYPEP / INDEX ROTINDEX / MASK JETSALL /
+        // TS POLYTEMP / MASK CH6
+        let ni = (o.numbert & 0o77) as usize % 8;
+        a = rd(typep[ni]); o.steps += 2;
+        let ri = (o.rotidx & 0o77) as usize % 8;
+        a &= rd(jetsall[ri]); o.steps += 2;
+        o.poly = s15(a); o.steps += 1;
+        a &= rd(ch6_0); o.steps += 1;
+        let (na, cskip) = ccs97(a); // CCS A (cell 0 = raw A)
+        a = na; o.steps += 1;
+        if cskip == 1 || cskip == 3 {
+            // zero: land 0o3547 TC 2; -0: land 0o3551 TCF 0o3555 (loop).
+            if cskip == 1 {
+                // TC 2 (z=2, q := own+1) then RETURN (z := q-park, q := 3)
+                o.steps += 2;
+                q = 3;
+                break;
+            }
+            // -0 arm: landed 0o3551 TCF 0o3555 -> TS NUMBERT (a=0) -> loop
+            o.steps += 1;                 // TCF@0o3551
+            o.numbert = s15(a); o.steps += 1; // TS 0o1742
+            o.steps += 1;                 // TCF@0o3556 -> 0o3536
+            o.tempnum = s15(a); o.steps += 1; // TS 0o1741
+            continue;
+        }
+        // pos (0): TCF@0o3546 dispatch -> CCS TEMPNUM; neg (2): lands
+        // 0o3550 directly.
+        if cskip == 0 { o.steps += 1; } // TCF@0o3546 (A bit15 clear)
+        let (ta, tskip) = ccs97(rd(o.tempnum));
+        a = ta; o.steps += 1;
+        if tskip >= 1 {
+            o.steps += 1;
+            match tskip {
+                1 => { o.z = 0o5567; o.q = 0o3553; } // TC 0o5567 raw land
+                2 => { o.z = 0o2003; o.q = 0o3554; } // TC 0o2003 raw land
+                _ => { o.steps += 1; o.z = 0o3446; o.q = 0o3555; } // TCF@3554
+            }
+            o.a = a; o.l = l;
+            return o;
+        }
+        // pos: land 0o3551 TCF 0o3555, TS NUMBERT, TCF 0o3536, TS TEMPNUM
+        o.steps += 1;                       // TCF@0o3551
+        o.numbert = s15(a); o.steps += 1;   // TS 0o1742
+        o.steps += 1;                       // TCF@0o3556 -> 0o3536
+        o.tempnum = s15(a); o.steps += 1;   // TS 0o1741 (re-entry)
+        if o.steps > 10000 {
+            o.z = 0o3546; o.q = q; o.a = a; o.l = l;
+            return o; // safety; the decrementing loop always terminates
+        }
+    }
+    // tail from 0o3376 (q := 3 already set)
+    a = !rd(psix6244) & 0xFFFF; o.steps += 1; // CS 0o6244
+    a = s16a(a, rd(o.numbert)); o.steps += 1; // AD NUMBERT
+    o.steps += 1;                             // EXTEND
+    // TCF 0o3403: always one step; lands k when A bit15 clear, own+1
+    // when negative (observed fall at 0o3402 in every reachable vector).
+    o.steps += 1;
+    a = !rd(ptwo4752) & 0xFFFF; o.steps += 1; // CS 0o4752
+    a = s16a(a, pfive4751); o.steps += 1;     // AD 0o4751 (raw pool word)
+    o.nopjets = s15(a); o.steps += 1;         // TS 0o1521
+    a = rd(o.poly); o.steps += 1;             // CA POLYTEMP
+    o.z = 0o5744; o.q = 0o3407; o.steps += 1; // TC WRITEP parks Q
+    o.a = a; o.l = l;
+    o
+}

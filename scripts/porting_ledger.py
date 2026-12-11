@@ -145,6 +145,25 @@ PORTED = {
     # (DELGMBLP, FLTRSUB), 3 candidates confirmed foreign-exit glue on
     # bounded probe (SETBANK EBANK-hazard, R21LEM7/R29 INTPRET re-entry).
     "FLTRSUB": "FINDCDUW_-_GUIDAP_INTERFACE.agc",
+    # sw-97 batch 66 (sw97_differential.rs): b16/b17 RCS autopilot family,
+    # all four COMANCHE-ABSENT (no C055 counterpart module).  PAXIS
+    # @b16 0o2213 (19 words incl CDUSAVE island 0o2224): ADS TIME5 +
+    # four CCS DAPZRUPT arms.  PJETSLEC @0o3362 + SELECTP @0o3535 loop +
+    # tail to TC WRITEP (raw land 0o5744): TS ABSTJ word 0o55736 -> RAM
+    # alias cell 0o1736 (probe read of symtab 0o1525 is an artifact).
+    # DAMPING @b17 0o2374 / RHCACTIV @0o2377: per-axis CCS RHSHx arms +
+    # DXCH 0o3437 pair (0o1436,0o1437).  RATERROR @0o3232 + ZEROENBL
+    # @0o3201 island, QXCH 0o1265, TC 0o6022 raw-land stop pin.
+    # Engine quirks ratified: TCF jumps iff A bit15 clear (else own+1,
+    # never parks Q); CCS cell read = rd15 so 0o76000 raw lands the NEG
+    # arm (A := (val^0xFFFF)-1); CCS on raw A has a 5th pass-through
+    # region (0o40000..0o77776 matches no arm: A untouched, own+1);
+    # cell stores = raw & 0o77777 (no overflow_correction); pool words
+    # SIX@0o6245=6, TWO@0o4752=2, 0o4751=4 (misnamed FIVE).
+    "PAXIS": "P-AXIS_RCS_AUTOPILOT.agc",
+    "PJETSLEC": "P-AXIS_RCS_AUTOPILOT.agc",
+    "RATERROR": "P-AXIS_RCS_AUTOPILOT.agc",
+    "DAMPING": "Q,R-AXES_RCS_AUTOPILOT.agc",
     # KEYRUPT/UPRUPT + DISPLAY_INTERFACE batch (keyrupt_differential.rs):
     "KEYCOM": "KEYRUPT,_UPRUPT.agc",
     "KEYRUPT1": "KEYRUPT,_UPRUPT.agc",
@@ -1950,6 +1969,11 @@ FN_OVERRIDES = {
     "GTSGO+ON": "gtsgo_on",
 }
 LABEL_TEST = {
+    # sw-97 batch 66 (tier-pivot, b16 RCS autopilot family).
+    "PAXIS": "sw97_paxis_four_arms",
+    "PJETSLEC": "sw97_pjetslec_four_arms",
+    "DAMPING": "sw97_damping_five_arms",
+    "RATERROR": "sw97_raterror_islands",
     # sw-96 batch 65 (tier-pivot).
     "DELGMBLP": "sw96_delgmblp_legs",
     "FLTRSUB": "sw96_fltrsub_legs",
@@ -3356,6 +3380,8 @@ def main():
             diff = "sw95_differential.rs"
         if label in ("DELGMBLP", "FLTRSUB"):
             diff = "sw96_differential.rs"
+        if label in ("PAXIS", "PJETSLEC", "DAMPING", "RATERROR"):
+            diff = "sw97_differential.rs"
         if label in ("KILLMON", "MONREQ"):
             diff = "executive_differential.rs"
         if label in ("WAIT2", "WTLST2", "WTLST4", "WTLST5", "WTABORT",

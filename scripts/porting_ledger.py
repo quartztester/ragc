@@ -1601,6 +1601,22 @@ PORTED = {
     "IMUZERO2": "IMU_MODE_SWITCHING_ROUTINES.agc",  # b0o7 @0o2752..0o2756; continuation prefix after 2 TC bounces
     "IMUZERO3": "IMU_MODE_SWITCHING_ROUTINES.agc",  # b0o7 @0o2760..0o2766; continuation prefix after TC CAGETEST
     "COARS2": "IMU_MODE_SWITCHING_ROUTINES.agc",  # b0o7 @0o3034..0o3061 + 0o3110..0o3123; bounded walk root
+    # sw-82 batch 51 (sw82_differential.rs): IMU_MODE_SWITCHING b0o7 named
+    # pool + TRIM_GIMBAL b0o21/b0o16 quotient tails. SENDPULS/COARS+1/
+    # CORSCHK2 Comanche VERBATIM -> shared; HUGEQUOT/HAVEQUOT/ACDT+C12
+    # Comanche-absent. Pool culls: COARSERR/VARDELAY already PORTED (ledger
+    # dedup; VARDELAY kept only as SENDPULS landing pin); CHNL12 is
+    # `EQUALS ITEMP6` and NEG1/NEG3 pool words are DATA labels, not code;
+    # CORSCHK2 includes the COARSERR AD/BZMF words only as its negative-arm
+    # continuation (COARSERR entry ported separately, no root duplicate).
+    # COARS+1 and SENDPULS are live PREFIX roots (COARS1 body stays culled
+    # carry-forward; SENDPULS tail after TCF lands the VARDELAY trampoline).
+    "SENDPULS": "IMU_MODE_SWITCHING_ROUTINES.agc",  # b0o7 @0o3124..0o3130; 5 words; TCF raw-lands 0o3030
+    "COARS+1": "IMU_MODE_SWITCHING_ROUTINES.agc",   # b0o7 @0o3002..0o3006; continuation prefix, land COARS1 head 0o3007
+    "CORSCHK2": "IMU_MODE_SWITCHING_ROUTINES.agc",  # b0o7 @0o3076..0o3104; CCS ITEMP1 4-leg arm table
+    "HUGEQUOT": "TRIM_GIMBAL_CONTROL_SYSTEM.agc",   # b0o21 @0o3177..0o3232; CA POSMAX/TS L/DXCH into quotient walk
+    "HAVEQUOT": "TRIM_GIMBAL_CONTROL_SYSTEM.agc",   # b0o21 @0o3202..0o3232; MP/DCA/DXCH/BZMF arm walk to TS DEL
+    "ACDT+C12": "TRIM_GIMBAL_CONTROL_SYSTEM.agc",   # b0o16 @0o3742..0o3775; 28 words; ch12 write seq, TC Q return
     # sw-80 batch 49 (sw80_differential.rs): named pool; ROOTCYCL's ZL word
     # 0o22007 decodes LXCH onto ragc REG_ZERO (cell 7 hardwired 0): L := 0,
     # DV lower half forced 0; AD SR re-arms the edit SR via check_editing
@@ -1651,6 +1667,8 @@ PORTED = {
 # Port fn / differential-test names that don't follow the label verbatim
 # (digit-prefixed label, or several labels sharing one #[test]).
 FN_OVERRIDES = {
+    "COARS+1": "coarsp1",
+    "ACDT+C12": "acdtpc12",
     "AX*SR*T": "axsrst",
     "8192AUG": "aug8192",
     "RESTART?": "restartq",
@@ -1869,6 +1887,12 @@ LABEL_TEST = {
     "IMUZERO2": "imuzero2_diff",
     "IMUZERO3": "imuzero3_diff",
     "COARS2": "coars2_diff",
+    "SENDPULS": "sendpuls_diff",
+    "COARS+1": "coarsp1_diff",
+    "CORSCHK2": "corschk2_diff",
+    "HUGEQUOT": "hugequot_diff",
+    "HAVEQUOT": "havequot_diff",
+    "ACDT+C12": "acdtpc12_diff",
     "FUNCT2": "funct2_diff",
     "ROOTCYCL": "rootcycl_diff",
     "GTSQRT": "gtsqrt_diff",
@@ -2527,6 +2551,8 @@ SWEEP80_LABELS = {"LASTSEG", "IMUZERO", "FUNCT2", "ROOTCYCL", "GTSQRT",
                   "LOUPE"}
 SWEEP81_LABELS = {"MODEEXIT", "IMUCOARS", "IMUZEROA", "IMUZERO2",
                   "IMUZERO3", "COARS2"}
+SWEEP82_LABELS = {"SENDPULS", "COARS+1", "CORSCHK2",
+                  "HUGEQUOT", "HAVEQUOT", "ACDT+C12"}
 SWEEP66_LABELS = {
     "ITSEVEN",
     "ITSWTLST",
@@ -3153,6 +3179,8 @@ def main():
             diff = "sw80_differential.rs"
         if label in SWEEP81_LABELS:
             diff = "sw81_differential.rs"
+        if label in SWEEP82_LABELS:
+            diff = "sw82_differential.rs"
         if label in SWEEP75_LABELS:
             diff = "sw75_differential.rs"
         if label in SWEEP66_LABELS:
@@ -3346,5 +3374,13 @@ def main():
     print(f"| **total** | **{total['Comanche055']}** | |")
 
 
+# sw-82 batch 51: SENDPULS/COARS+1/CORSCHK2 sections (label -> next col-1
+# label, comments/whitespace stripped) diff-clean vs Comanche055
+# IMU_MODE_SWITCHING_ROUTINES.agc; TRIM_GIMBAL quotient tails/ACDT+C12 have
+# no Comanche counterpart.
+SHARED_VERBATIM.update({"SENDPULS", "COARS+1", "CORSCHK2"})
+
+
 if __name__ == "__main__":
     main()
+

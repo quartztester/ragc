@@ -22833,3 +22833,113 @@ pub fn incr_dcdu(a0: u16, bcdu: u16, ncdu: u16, dtt: u16,
     IncrDcduOut { a, l, spndx: idx, k_b, k_m, k_d, dcdel,
                   z: if sk == 3 { 0o3055 } else { 0o3056 }, steps }
 }
+
+// --- sw-93 batch 62 (PEGI/CDUWXFR tier) ------------------------------------
+
+/// Output of [`pegi`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct PegiOut {
+    pub a: u16,
+    pub l: u16,
+    pub q: u16,
+    pub cduxd: u16,    // C(0o1634) after TS CDUXD
+    pub dxerr: u16,    // C(0o1446) = C(0o1447) = C(0o1464) ZERO-train store
+    pub absotp: u16,   // C(0o1736) TS ABSEDOTP pre-clamp store
+    pub rcsflags: u16, // C(0o1262) final (fire ADS set / LAST TS clear)
+    pub z: u16,
+    pub steps: u8,
+}
+
+/// `PEGI` @fb 0o16:0o3304..0o3340, terminal `TC 0o2310` (OVERSUB raw land,
+/// Q parked 0o3341), P-AXIS_RCS_AUTOPILOT.agc, COMANCHE-ABSENT.
+/// Machine-word truth (engine-probe decoded, sw-92 table):
+/// CA CDUX(special 0o32) / TS CDUXD(0o1634) / CA ZERO(0o4755 pool) /
+/// TS DXERROR(0o1446) / TS DXERROR+1(0o1447) / TS PERROR(0o1464) /
+/// CCS EDOTP(0o1427): pos runs TC@3313 (Q 3314), zero runs TC@3314 (Q 3315),
+/// neg runs TC@3315 (Q 3316), -0 lands direct on TS ABSEDOTP(0o1736) --
+/// all four arms converge there / AD TARGETDB(0o1476) / EXT / BZMF 0o3331 /
+/// CA TCP(0o1445) / EXT / BZMF 0o3331 / CS RCSFLAGS / MASK PBIT(0o4742) /
+/// ADS RCSFLAGS / TCF 0o3334 || LAST(0o3331): CS PBIT / MASK RCSFLAGS
+/// (0o1262 full-12) / TS RCSFLAGS / join: CS EDOTP / EXT / MP 1-ANETP
+/// (era 0o1550) / DAS word 0o20001 k=1 = the (A,L) register pair:
+/// ru = A+A end-around, rl = L+L with the 0o040000/0o100000 carry fix;
+/// FINAL A := ru RAW (the overflow-token write_s16 into k=0 = REG_A is
+/// overwritten by the res_upper store), L := wr15(rl) / TC 0o2310.
+/// TS clamp arms: TS@3305/07/10/11 are structurally UNARMABLE (CA-fed
+/// se-images keep bit15==bit14); TS@3316 arms whenever the CCS result hits
+/// the 0o4000/0o177776 raw bands and then eats AD TARGETDB, landing the
+/// root directly on the EXTEND word (probe: EDOTP 0o60000 leg).
+#[must_use]
+pub fn pegi(cdux32: u16, zero_pool: u16, edotp: u16, tdb: u16,
+            tcp: u16, rcsf: u16, pbit: u16, anetp: u16) -> PegiOut {
+    let mut steps: u8 = 2; // CA CDUX @0o3304 + TS CDUXD @0o3305
+    let a = ca_cell(cdux32);
+    let cduxd = wr15(a);
+    let zero_v = ca_cell(zero_pool);
+    steps += 1; // CA ZERO @0o3306
+    let dxerr = wr15(zero_v);
+    steps += 3; // TS DXERROR / +1 / PERROR (0o3307, 0o3310, 0o3311)
+    let mut a = zero_v;
+    // CCS EDOTP @0o3312; all arms converge on TS ABSEDOTP @0o3316.
+    let (av, arm) = ccs_cell(edotp);
+    a = av;
+    steps += 1;
+    if arm <= 2 {
+        steps += 1; // the arm's TC 0o3316 word dispatches (own+1 parks Q)
+    }
+    // TS ABSEDOTP @0o3316 (armed clamp eats AD TARGETDB).
+    let (av, absotp, clmp) = ts_cell(a);
+    a = av;
+    steps += 1;
+    if !clmp {
+        a = ad_cell(a, tdb);
+        steps += 1;
+    }
+    // EXTEND @0o3320 + BZMF @0o3321.
+    steps += 2;
+    let mut rcs = rcsf;
+    if !bzmf_raw(a) {
+        // CA TCP / EXTEND / BZMF @0o3322..0o3324.
+        a = ca_cell(tcp);
+        steps += 3;
+        if !bzmf_raw(a) {
+            // FIRE: CS RCSFLAGS / MASK PBIT / ADS RCSFLAGS / TCF 0o3334.
+            a = cs_cell(rcs);
+            a = mask15e(a, pbit);
+            let (av, st) = ads_cell(a, rcs);
+            a = av;
+            rcs = st;
+            steps += 4;
+            return peg_tail(cduxd, dxerr, absotp, edotp, rcs, anetp,
+                            steps);
+        }
+    }
+    // LAST @0o3331: CS PBIT / MASK RCSFLAGS(0o1262) / TS RCSFLAGS, join.
+    a = cs_cell(pbit);
+    a = mask15e(a, rcs);
+    let (av, st, _) = ts_cell(a);
+    a = av;
+    rcs = st;
+    steps += 3;
+    peg_tail(cduxd, dxerr, absotp, edotp, rcs, anetp, steps)
+}
+
+fn peg_tail(cduxd: u16, dxerr: u16, absotp: u16, edotp: u16,
+            rcs: u16, anetp: u16, mut steps: u8) -> PegiOut {
+    // CS EDOTP @0o3334 / EXTEND / MP 1-ANETP / DAS (A,L) / TC 0o2310.
+    let a = cs_cell(edotp);
+    let (mut a, mut l) = mp89(a, anetp & 0x7FFF);
+    steps += 3; // CS + EXTEND + MP
+    let mut ru = s16a(a, a);
+    let mut rl = s16a(rd15(l), rd15(l));
+    match rl & 0o140000 {
+        0o040000 => { ru = s16a(ru, 1); rl = wr15(rl); }
+        0o100000 => { ru = s16a(ru, 0o177776); rl = wr15(rl); }
+        _ => {}
+    }
+    a = ru;
+    l = wr15(rl);
+    steps += 2; // DAS + terminal TC
+    PegiOut { a, l, q: 0o3341, cduxd, dxerr, absotp, rcsflags: rcs,
+              z: 0o2310, steps }
+}

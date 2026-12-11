@@ -94,6 +94,10 @@ PORTED = {
     # GRP2OFF b21:0o2141 kept-candidate (4-step constant-ROM-output root,
     # no seed variety: DCA overwrites A/L before DXCH swaps window ROM
     # words; window writes invisible) - parked, not ported this batch.
+    # DEGCOM SHARED-VERBATIM with Comanche055 PINBALL. Engine quirks:
+    # ec_flag survives INDEX (DCA decodes EXTENDED); DXCH k = 11-bit
+    # get_kaddr_ram -> MPAC era pair 0o154/155, NOT 0o2154/55.
+    "DEGCOM": "PINBALL_GAME__BUTTONS_AND_LIGHTS.agc",
     "COMADRS": "AGC_BLOCK_TWO_SELF-CHECK.agc",
     "NXTSUPR": "AGC_BLOCK_TWO_SELF-CHECK.agc",
     # KEYRUPT/UPRUPT + DISPLAY_INTERFACE batch (keyrupt_differential.rs):
@@ -2065,6 +2069,7 @@ LABEL_TEST = {
     "PEGI": "pegi_diff",
     "ALGORTHM": "algorthm_diff",
     "CDUWXFR": "cduwxfr_diff",
+    "DEGCOM": "degcom_diff",
     "COMADRS": "comadrs_diff",
     "NXTSUPR": "nxtsupr_diff",
     "ACDT+C12": "acdtpc12_diff",
@@ -3290,6 +3295,8 @@ def main():
         diff = DIFF_FILE_BY_MODULE.get(mod, DEFAULT_DIFF_FILE)
         if mod == "DISPLAY_INTERFACE_ROUTINES.agc" and label in LABEL_TEST:
             diff = "display_differential.rs"
+        if label in ("CDUWXFR", "COMADRS", "NXTSUPR", "DEGCOM"):
+            diff = "sw94_differential.rs"
         if label in ("KILLMON", "MONREQ"):
             diff = "executive_differential.rs"
         if label in ("WAIT2", "WTLST2", "WTLST4", "WTLST5", "WTABORT",

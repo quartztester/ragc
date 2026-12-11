@@ -184,3 +184,54 @@ fn nxtsupr_diff() {
         ck!("z", c.read(REG_Z), p.z);
     }
 }
+
+// ---- DEGCOM (PINBALL_GAME__BUTTONS_AND_LIGHTS.agc, b40, SHARED-VERBATIM)
+use agc_sw_support::degcom;
+
+fn b40(c: &mut AgcCpu<'static>) {
+    c.write_io(0o7, 0o000100); // superbank bit (b40 >= 0o40)
+    c.write(0o4, (0o40 - 0o10) << 10);
+}
+
+#[test]
+fn degcom_diff() {
+    let mut chk = cpu();
+    b40(&mut chk);
+    for (i, w) in [0o000006u16, 0o050156, 0o032730, 0o052155, 0o007312]
+        .iter().enumerate()
+    {
+        assert_eq!(chk.read(0o2717 + i), *w, "SELFCHECK 0o{:o}", 0o2717 + i);
+    }
+    for (tag, t, mh, ml) in [
+        ("t0",     0o0000u16, 0o000000u16, 0o000000u16),
+        ("t1",     0o0001,    0o012345,    0o037777),
+        ("t2",     0o0002,    0o040001,    0o000012),
+        ("t3",     0o0003,    0o077777,    0o040010),
+        ("t3b",    0o0003,    0o000000,    0o000001),
+        ("bit15",  0o0001,    0o140000,    0o160001),
+    ] {
+        let mut c = cpu();
+        b40(&mut c);
+        c.write(0o156, t);
+        c.write(0o154, mh);
+        c.write(0o155, ml);
+        c.write(REG_A, 0o33333);
+        c.write(REG_L, 0o44444);
+        let p = degcom(c.read(0o2727 + t as usize), c.read(0o2730 + t as usize),
+                       c.read(0o154), c.read(0o155));
+        c.update_pc(0o2717);
+        let mut n = 0u32;
+        while n < 20 { c.step(); n += 1; if c.read(REG_Z) == 0o7312 { break; } }
+        macro_rules! ck {
+            ($n:expr, $e:expr, $v:expr) => {
+                assert_eq!($e, $v, "{tag} {}: eng {:06o} port {:06o}", $n, $e, $v);
+            };
+        }
+        ck!("steps", n, p.steps);
+        ck!("a", c.read(REG_A), p.a);
+        ck!("l", c.read(REG_L), p.l);
+        ck!("154", c.read(0o154), p.cell154);
+        ck!("155", c.read(0o155), p.cell155);
+        ck!("q", c.read(REG_Q), p.q);
+    }
+}

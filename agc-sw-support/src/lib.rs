@@ -23285,3 +23285,39 @@ pub fn nxtsupr(a0: u16, skeep4: u16, skeep7: u16, suprcon: u16, one: u16,
                      cell4, q: 0o3713, z: 0o3570, steps: 4 }
     }
 }
+
+/// sw-94 (batch 63): DEGCOM — PINBALL_GAME__BUTTONS_AND_LIGHTS.agc degree
+/// convert (b40, SHARED-VERBATIM with Comanche055).  Root 0o2717..0o2723:
+/// `EXTEND / INDEX MPAC+2 / DCA DEGTAB / DXCH MPAC / TC SHORTMP` (raw land
+/// 0o7312, Q parks 0o2724).  ragc model: EXTEND's ec_flag survives the
+/// INDEX step (only non-INDEX words clear it), so DCA decodes in the
+/// EXTENDED table; INDEX sets idx = memory[0o156] (cell VALUE, full 12-bit
+/// read) which folds into DCA k: pair = (0o2727+t, 0o2730+t) window-ROM
+/// DEGTAB entries.  DXCH k uses `get_kaddr_ram` = 11-bit field = 0o155, so
+/// the pair is the ERASABLE MPAC (0o154/0o155), not 0o2154/55.  Final A/L =
+/// MPAC seeds' se-images; MPAC cells get the DEGTAB pair's raw 15-bit
+/// images (oc\u2218se identity).  Cell args are engine `read()` values.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct DegcomOut {
+    pub a: u16,
+    pub l: u16,
+    pub cell154: u16,
+    pub cell155: u16,
+    pub q: u16,
+    pub z: u16,
+    pub steps: u32,
+}
+
+pub fn degcom(deg_hi: u16, deg_lo: u16, mpac_hi: u16, mpac_lo: u16) -> DegcomOut {
+    // DCA pair -> A/L (se-images), then DXCH swaps them with MPAC cells:
+    // cell154 := oc(se(deg_hi)) & 0o77777 = raw 15-bit image, ditto 155.
+    DegcomOut {
+        a: sign_extend(mpac_hi),
+        l: overflow_correction(sign_extend(mpac_lo)) & 0o77777,
+        cell154: deg_hi & 0o77777,
+        cell155: deg_lo & 0o77777,
+        q: 0o2724,
+        z: 0o7312,
+        steps: 5,
+    }
+}

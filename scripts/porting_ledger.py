@@ -200,6 +200,21 @@ PORTED = {
     "REMODE": "P20-P25.agc",
     "ZONE5": "TJET_LAW.agc",
     "SGNTST1": "PINBALL_GAME__BUTTONS_AND_LIGHTS.agc",
+    # sw-100 batch 69 (>30-band named pool, sw100_differential.rs):
+    # IMUOP2/CDUTRIGS/CD*TR*GS/UPEND70/RESTARTS SHARED-VERBATIM with
+    # Comanche055; SKIPDB1/RRZEROSB COMANCHE-ABSENT; TSTLTS3 COMANCHE
+    # DIFFERS (C055 lacks the TC C13STALL in the leg).  HMSOUT culled:
+    # TC BANKCALL/CADR glue head, zero self-contained arithmetic.
+    # Cull re-checks: CDUTRIGS TS words k 0o47xx land era 0o7xx (bit-11
+    # drop), CDUSPOT = era 0o765.
+    "IMUOP2": "T4RUPT_PROGRAM.agc",
+    "CDUTRIGS": "POWERED_FLIGHT_SUBROUTINES.agc",
+    "CD*TR*GS": "POWERED_FLIGHT_SUBROUTINES.agc",
+    "SKIPDB1": "AOSTASK_AND_AOSJOB.agc",
+    "UPEND70": "UPDATE_PROGRAM.agc",
+    "RRZEROSB": "P20-P25.agc",
+    "TSTLTS3": "PINBALL_GAME__BUTTONS_AND_LIGHTS.agc",
+    "RESTARTS": "RESTARTS_ROUTINE.agc",
     # KEYRUPT/UPRUPT + DISPLAY_INTERFACE batch (keyrupt_differential.rs):
     "KEYCOM": "KEYRUPT,_UPRUPT.agc",
     "KEYRUPT1": "KEYRUPT,_UPRUPT.agc",
@@ -2012,6 +2027,14 @@ LABEL_TEST = {
     "REMODE": "sw99_remode_diff",
     "ZONE5": "sw99_zone5_diff",
     "SGNTST1": "sw99_sgntst1_diff",
+    "IMUOP2": "sw100_imuop2_diff",
+    "CDUTRIGS": "sw100_cdutrigs_diff",
+    "CD*TR*GS": "sw100_cdtrgs_diff",
+    "SKIPDB1": "sw100_skipdb1_diff",
+    "UPEND70": "sw100_upend70_diff",
+    "RRZEROSB": "sw100_rizerosb_diff",
+    "TSTLTS3": "sw100_tstlts3_diff",
+    "RESTARTS": "sw100_restarts_diff",
     # sw-98 batch 67 (tier-pivot, >30-band).
     "QUADGUID": "sw98_quadguid_diff",
     "BACKP": "sw98_backp_diff",
@@ -3435,6 +3458,9 @@ def main():
         if label in ("R29DPAS2", "BOTHAXES", "ACCTHERE", "REMODE", "ZONE5",
                      "SGNTST1"):
             diff = "sw99_differential.rs"
+        if label in ("IMUOP2", "CDUTRIGS", "CD*TR*GS", "SKIPDB1", "UPEND70",
+                     "RRZEROSB", "TSTLTS3", "RESTARTS"):
+            diff = "sw100_differential.rs"
         if label in ("KILLMON", "MONREQ"):
             diff = "executive_differential.rs"
         if label in ("WAIT2", "WTLST2", "WTLST4", "WTLST5", "WTABORT",

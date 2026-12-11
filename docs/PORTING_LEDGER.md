@@ -53,6 +53,7 @@ Comanche 055 section after comment/whitespace stripping.
 | `ADR77770` | ALARM_AND_ABORT.agc | `agc-sw-support::adr77770` | `adr77770_diff` (sweep22_differential.rs) | ported+ROM-diffed |
 | `ADSUM` | AGC_BLOCK_TWO_SELF-CHECK.agc | `agc-sw-support::adsum` | `adsum_diff` (sweep16_differential.rs) | ported+ROM-diffed · shared (verbatim w/ Comanche055) |
 | `AFTERTJ` | Q,R-AXES_RCS_AUTOPILOT.agc | `agc-sw-support::aftertj` | `aftertj_diff` (sweep39_differential.rs) | ported+ROM-diffed |
+| `ALGORTHM` | TRIM_GIMBAL_ALGORITHM.agc | `agc-sw-support::algorthm` | `algorthm_diff` (small_roots_differential.rs) | ported+ROM-diffed |
 | `ALLOOP` | IMU_PERFORMANCE_TESTS_4.agc | `agc-sw-support::alloop` | `alloop_diff` (sw88_differential.rs) | ported+ROM-diffed |
 | `ALM/END` | EXTENDED_VERBS.agc | `agc-sw-support::almend` | `almend_gopin_match_rom` (verbs_differential.rs) | ported+ROM-diffed |
 | `ALTDSPLY` | DAPIDLER_PROGRAM.agc | `agc-sw-support::altdsply` | `altdsply_diff` (sw72_differential.rs) | ported+ROM-diffed |
@@ -456,6 +457,7 @@ Comanche 055 section after comment/whitespace stripping.
 | `P73` | P32-P35,_P72-P75.agc | `agc-sw-support::p73` | `p73_diff` (sweep29_differential.rs) | ported+ROM-diffed · shared (verbatim w/ Comanche055) |
 | `P74` | P34-P35,_P74-P75.agc | `agc-sw-support::p74` | `p74_diff` (sweep31_differential.rs) | ported+ROM-diffed · shared (verbatim w/ Comanche055) |
 | `PACKOPTN` | P51-P53.agc | `agc-sw-support::packoptn` | `packoptn_diff` (sweep67_differential.rs) | ported+ROM-diffed |
+| `PEGI` | P-AXIS_RCS_AUTOPILOT.agc | `agc-sw-support::pegi` | `pegi_diff` (small_roots_differential.rs) | ported+ROM-diffed |
 | `PERFCHEK` | DISPLAY_INTERFACE_ROUTINES.agc | `agc-sw-support::perfchek` | `perfchek_goanidle_ports_match_rom` (display_differential.rs) | ported+ROM-diffed · shared (verbatim w/ Comanche055) |
 | `PHSCHNG2` | PHASE_TABLE_MAINTENANCE.agc | `agc-sw-support::phschng2` | `phschng2_diff` (sw76_differential.rs) | ported+ROM-diffed · shared (verbatim w/ Comanche055) |
 | `PIPACHK` | IMU_PERFORMANCE_TESTS_2.agc | `agc-sw-support::pipachk` | `pipachk_diff` (sw88_differential.rs) | ported+ROM-diffed |
@@ -922,7 +924,7 @@ From the sw-12 batch (branch sw-12-sweep): yaYUL emits `DXCH X` with operand X+1
 | MAIN.agc | 0 | unported |
 | MEASUREMENT_INCORPORATION.agc | 12 | unported |
 | ORBITAL_INTEGRATION.agc | 16 | unported |
-| P-AXIS_RCS_AUTOPILOT.agc | 45 | partial (16 verified) |
+| P-AXIS_RCS_AUTOPILOT.agc | 45 | partial (17 verified) |
 | P12.agc | 2 | unported |
 | P20-P25.agc | 236 | partial (48 verified) |
 | P30,P37.agc | 4 | unported |

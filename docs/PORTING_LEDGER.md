@@ -139,6 +139,7 @@ Comanche 055 section after comment/whitespace stripping.
 | `DEFUNCT` | TRIM_GIMBAL_CONTROL_SYSTEM.agc | `agc-sw-support::defunct` | `defunct_port_matches_rom` (sweep30_differential.rs) | ported+ROM-diffed |
 | `DEGCOM` | PINBALL_GAME__BUTTONS_AND_LIGHTS.agc | `agc-sw-support::degcom` | `degcom_diff` (sw94_differential.rs) | ported+ROM-diffed |
 | `DELAYEX` | WAITLIST.agc | `agc-sw-support::delayex` | `delayex_port_matches_rom` (executive_differential.rs) | ported+ROM-diffed · shared (verbatim w/ Comanche055) |
+| `DELGMBLP` | FINDCDUW_-_GUIDAP_INTERFACE.agc | `agc-sw-support::delgmblp` | `delgmblp_port_matches_rom` (small_roots_differential.rs) | ported+ROM-diffed |
 | `DELLOOP` | SERVICE_ROUTINES.agc | `agc-sw-support::delloop` | `delloop_diff` (sweep62_differential.rs) | ported+ROM-diffed |
 | `DESRETRN` | P20-P25.agc | `agc-sw-support::desretrn` | `desretrn_diff` (sweep56_differential.rs) | ported+ROM-diffed |
 | `DETENTCK` | P-AXIS_RCS_AUTOPILOT.agc | `agc-sw-support::detentck` | `detentck_diff` (sw72_differential.rs) | ported+ROM-diffed |
@@ -904,7 +905,7 @@ From the sw-12 batch (branch sw-12-sweep): yaYUL emits `DXCH X` with operand X+1
 | ERASABLE_ASSIGNMENTS.agc | 0 | unported |
 | EXECUTIVE.agc | 33 | partial (19 verified) |
 | EXTENDED_VERBS.agc | 101 | partial (17 verified) |
-| FINDCDUW_-_GUIDAP_INTERFACE.agc | 17 | partial (4 verified) |
+| FINDCDUW_-_GUIDAP_INTERFACE.agc | 17 | partial (5 verified) |
 | FIXED-FIXED_CONSTANT_POOL.agc | 0 | unported |
 | FLAGWORD_ASSIGNMENTS.agc | 0 | unported |
 | FRESH_START_AND_RESTART.agc | 61 | partial (15 verified) |

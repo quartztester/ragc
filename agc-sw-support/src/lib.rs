@@ -21359,3 +21359,126 @@ pub fn t4jump(a0: u16, l0: u16, q0: u16, ruptreg1: u16) -> T4JumpOut {
     let z = s15f(0o12120, ruptreg1) & 0xFFF;
     T4JumpOut { a: a0, l: l0, q: q0, z, steps: 2 }
 }
+
+// ---------------------------------------------------------------------------
+// sw-85 batch-54 (luminary099-rs/tests/sw85_differential.rs): MODE2CHK +
+// RRLIMOK (P20-P25.agc fixed bank 2, COMANCHE-ABSENT), CHANGEVB (AOTMARK.agc
+// b0o7, COMANCHE-ABSENT, composes the ported MARKTYPE), GOCLOSE
+// (TRIM_GIMBAL_CONTROL_SYSTEM.agc b0o21, COMANCHE-ABSENT), R24LEM4
+// (P20-P25.agc b0o24, COMANCHE-ABSENT).
+// ---------------------------------------------------------------------------
+
+/// Result of [`mode2chk`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Mode2ChkOut { pub a: u16, pub l: u16, pub q: u16, pub z: u16,
+                         pub steps: u32 }
+
+/// `MODE2CHK` @fixed b2:0o4550..0o4557 (P20-P25.agc, COMANCHE-ABSENT):
+/// `CAF 82DEGS / AD ITEMP2 / TC MAGSUB` — live 3-word prefix; the MAGSUB
+/// tail raw-lands 0o6744/0o6742 (fixed b3 relays, never entered), so the
+/// remaining PAL words (`TC L / CA ITEMP1 / TC MAGSUB / DEC`) are a dead
+/// tail in ragc (TCF/BZMF are unconditional, MAGSUB never returns into the
+/// section). Composes the ported [`magsub`]: 3 entry steps + 7/8 MAGSUB
+/// steps; Q stays parked at the DEC cell 0o4553 (0o4552's TC own+1).
+#[must_use]
+pub fn mode2chk(a0: u16, l0: u16, q0: u16, itemp2: u16, degs82: u16,
+                qconst: u16) -> Mode2ChkOut {
+    let _ = (a0, q0);
+    let a = ca_cell(degs82);
+    let a = s16a(a, rd15(itemp2));
+    let m = magsub(a, l0, 0o4553, qconst);
+    Mode2ChkOut { a: m.a, l: m.l, q: m.q, z: m.z, steps: 3 + m.steps }
+}
+
+/// Result of [`rrlimok`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct RrLimOkOut { pub a: u16, pub l: u16, pub q: u16, pub z: u16,
+                        pub steps: u32 }
+
+/// `RRLIMOK` @fixed b2:0o4560..0o4561 (P20-P25.agc, COMANCHE-ABSENT):
+/// `INDEX L / TC L` — the sw-84 `s15f` fold `s15_add(0o00001, raw C(L))`
+/// then the class-0 TC raw-lands Z = folded value. Q parks 0o4562. 2 steps;
+/// A/L untouched. Restricted to ROM-reachable legs raw L <= 0o07776: a
+/// larger raw L folds the word into nibble >= 1 (e.g. 0o177776 -> folded
+/// 0o77777 = MASK 0o7777, A clobbered, engine-verified) — #19-class
+/// re-decode, vectors excluded per the sw-84 NEXTCORE precedent.
+#[must_use]
+pub fn rrlimok(a0: u16, l0: u16, q0: u16) -> RrLimOkOut {
+    let z = s15f(0o00001, l0) & 0xFFF;
+    RrLimOkOut { a: a0, l: l0, q: 0o4562, z, steps: 2 }
+}
+
+/// Result of [`changevb`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct ChangeVbOut { pub a: u16, pub l: u16, pub q: u16, pub z: u16,
+                         pub steps: u32 }
+
+/// `CHANGEVB` @b0o7:0o2610..0o2614 (AOTMARK.agc, COMANCHE-ABSENT):
+/// `TC MARKTYPE / TCF DSPV6N79 / INDEX MKDEX / CAF MKVB54 / TC PASTIT`.
+/// MARKTYPE (ported fn) branches on FLAGWRD8&MASK-cell:
+/// * inflight (masked A > 0): `INCR Q` makes Q = 0o2612; `TC Q` re-arms IR
+///   from read(REG_Q) *before* clobbering Q, so the cell-2 fetch executes
+///   the word-image 0o2612 = class-0 `TC 0o2612` → lands back on INDEX
+///   (TCF word never runs); INDEX FOLDS the CAF kaddr (it does NOT skip —
+///   engine-proved: A = C(0o2615 + MKDEX folded)), then `TC PASTIT` parks
+///   Q=0o2615, Z=0o2211 raw. 10 steps (CAF runs, folded). MKDEX restricted 0..2 (folded k stays
+///   in the VN data row, class nibble stable).
+/// * surface (masked A = 0): CCS-zero skips INCR+step; Q stays 0o2611 →
+///   bounce lands Z=0o2611, Q := bounce own+1 = 3; the real `TCF DSPV6N79`
+///   word runs and raw-lands Z=0o2626 (DSPV6N79 head, not entered). 7 steps.
+#[must_use]
+pub fn changevb(a0: u16, l0: u16, q0: u16, flagwrd8: u16, bit8_cell: u16,
+                mkdex: u16, vnrow: [u16; 4]) -> ChangeVbOut {
+    let _ = (a0, q0);
+    let m = marktype(flagwrd8, bit8_cell, 0o2611);
+    if m.q == 0o2611 {
+        // surface leg
+        ChangeVbOut { a: 0, l: l0, q: 3, z: 0o2626, steps: 7 }
+    } else {
+        // inflight leg: folded CAF kaddr = s15f(word, raw MKDEX) & 0o7777
+        let k = s15f(0o32615, mkdex) & 0o7777;
+        let a = ca_cell(vnrow[(k - 0o2615) as usize]);
+        ChangeVbOut { a, l: l0, q: 0o2615, z: 0o2211, steps: 10 }
+    }
+}
+
+/// Result of [`goclose`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct GoCloseOut { pub a: u16, pub l: u16, pub q: u16, pub z: u16,
+                        pub steps: u32 }
+
+/// `GOCLOSE` @b0o21:0o3624..0o3626 (TRIM_GIMBAL_CONTROL_SYSTEM.agc,
+/// COMANCHE-ABSENT; the LOUPE zero-arm continuation, LOUPE itself ends
+/// 0o3623): `EXTEND / DCA CLOSEADR / DTCB`. DCA word k=0o3630 (yaYUL +1
+/// convention): A := se(C(0o3627)) = the `2CADR CLOSEOUT` word, L := raw
+/// C(0o3630). DTCB = word 0o52006 runs as DXCH 6 (sw-80): L <-> BB cell 6
+/// (bank-port re-encode moves the window), A <-> Z cell (Z := oc(A), IR
+/// re-armed from the new Z through the MOVED window; execution leaves at
+/// Z=0o3627->0o3270 without the leg entering the landing). 3 steps; the
+/// leg returns A = old Z cell (DTCB own+1 = 0o3627), L = pre-DXCH BB
+/// readback.
+#[must_use]
+pub fn goclose(a0: u16, l0: u16, q0: u16, cadr_cell: u16,
+               bb_live: u16) -> GoCloseOut {
+    let _ = (a0, l0);
+    let a1 = ca_cell(cadr_cell); // DCA A side = se(C(k-1))
+    GoCloseOut { a: 0o3627, l: bb_live, q: q0, z: a1, steps: 3 }
+}
+
+/// Result of [`r24lem4`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct R24Lem4Out { pub a: u16, pub l: u16, pub q: u16, pub z: u16,
+                        pub steps: u32, pub radcadr: u16 }
+
+/// `R24LEM4` @b0o24:0o3252..0o3254 (P20-P25.agc, COMANCHE-ABSENT):
+/// `CAF ZERO / TS RADCADR / TC R24LEM2`. Pool CAF reads cell 0o4755 live
+/// (= 0); TS k = get_kaddr_ram 0o55303 & 0o1777 = era 0o1303 (RADCADR);
+/// A = 0 so the TS clamp is unarmed. `TC 0o3220` raw-lands R24LEM2 (not
+/// entered), Q parks 0o3255. 3 steps; V16N80 data word at 0o3255 is the
+/// next section's, never fetched.
+#[must_use]
+pub fn r24lem4(a0: u16, l0: u16, q0: u16, zero_cell: u16) -> R24Lem4Out {
+    let _ = a0;
+    let a = ca_cell(zero_cell);
+    R24Lem4Out { a, l: l0, q: 0o3255, z: 0o3220, steps: 3, radcadr: ts15(a) }
+}

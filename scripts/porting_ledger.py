@@ -1663,6 +1663,26 @@ PORTED = {
     "NEXTCORE": "EXECUTIVE.agc",                   # b0o1 @0o2675..0o2703; Comanche DIFFERS (TCF NOVAC3 tail)
     "CORFOUND": "EXECUTIVE.agc",                   # b0o1 @0o2637..0o2651; Comanche VERBATIM
     "T4JUMP": "T4RUPT_PROGRAM.agc",                # b0o6 @0o2116..0o2117; INDEX+TCF fold table; Comanche DIFFERS
+    # sw-85 batch 54 (sw85_differential.rs): named pool MODE2CHK/CHANGEVB/
+    # GOCLOSE/R24LEM4 (+ RRLIMOK mined from the MODE2CHK section end).
+    # CULLS: ISSZERO (TC IBNKCALL/NOATTOFF + TC WAITLIST multi-bank
+    # executive chain, not self-contained), R24END (word-0 TC KILLTASK
+    # head, TC CLRADMOD/TCF P20LEM1 dead tail), R24LEM2 (TC-head + OCT
+    # data word, same shape). MARKTYPE/SURFSTOR/HUGEQUOT/TGOFFNOW/ZEROOT/
+    # POSFNCT1/NEGFNCT1/NEGUSUM/POSDRIVE/DONEYET already PORTED
+    # (ledger-dedup catches). Engine facts this batch: TC Q re-arms IR
+    # from read(REG_Q) BEFORE clobbering Q, so the cell-2 fetch executes
+    # the return-address word IMAGE as a class-0 TC landing at its own
+    # value (CHANGEVB surface bounce parks Q=3 at the bounce step); INDEX
+    # FOLDS the next kaddr but the next word RUNS (CHANGEVB CAF executes
+    # with folded k); folded-nibble re-decode caps RRLIMOK legs at raw
+    # L <= 0o07776 (0o177776 folds the TC word into MASK 0o7777,
+    # engine-proved).
+    "MODE2CHK": "P20-P25.agc",                     # fixed b2 @0o4550..0o4557 (3-word live prefix, MAGSUB tail); Comanche-absent
+    "RRLIMOK": "P20-P25.agc",                      # fixed b2 @0o4560..0o4561; INDEX L fold trampoline; Comanche-absent
+    "CHANGEVB": "AOTMARK.agc",                     # b0o7 @0o2610..0o2614; TC Q bounce legs via MARKTYPE; Comanche-absent
+    "GOCLOSE": "TRIM_GIMBAL_CONTROL_SYSTEM.agc",   # b0o21 @0o3624..0o3626; EXTEND/DCA/DTCB bank-move; Comanche-absent
+    "R24LEM4": "P20-P25.agc",                      # b0o24 @0o3252..0o3254; CAF ZERO/TS RADCADR/TC; Comanche-absent
     # sw-80 batch 49 (sw80_differential.rs): named pool; ROOTCYCL's ZL word
     # 0o22007 decodes LXCH onto ragc REG_ZERO (cell 7 hardwired 0): L := 0,
     # DV lower half forced 0; AD SR re-arms the edit SR via check_editing
@@ -1953,6 +1973,11 @@ LABEL_TEST = {
     "NEXTCORE": "nextcore_diff",
     "CORFOUND": "corfound_diff",
     "T4JUMP": "t4jump_diff",
+    "MODE2CHK": "mode2chk_diff",
+    "RRLIMOK": "rrlimok_diff",
+    "CHANGEVB": "changevb_diff",
+    "GOCLOSE": "goclose_diff",
+    "R24LEM4": "r24lem4_diff",
     "FUNCT2": "funct2_diff",
     "ROOTCYCL": "rootcycl_diff",
     "GTSQRT": "gtsqrt_diff",
@@ -2617,6 +2642,8 @@ SWEEP83_LABELS = {"GWAKE", "STRTGYR2", "MODEGOOD", "MODABORT",
                   "DONEYET", "ZEROLOUP", "POSALPH"}
 SWEEP84_LABELS = {"GYROBUSY", "REGSLEEP", "GYROAGRE", "MAGSUB",
                   "NEXTCORE", "CORFOUND", "T4JUMP"}
+SWEEP85_LABELS = {"MODE2CHK", "RRLIMOK", "CHANGEVB", "GOCLOSE",
+                  "R24LEM4"}
 SWEEP66_LABELS = {
     "ITSEVEN",
     "ITSWTLST",
@@ -3249,6 +3276,8 @@ def main():
             diff = "sw82_differential.rs"
         if label in SWEEP84_LABELS:
             diff = "sw84_differential.rs"
+        if label in SWEEP85_LABELS:
+            diff = "sw85_differential.rs"
         if label in SWEEP83_LABELS:
             diff = "sw83_differential.rs"
         if label in SWEEP75_LABELS:

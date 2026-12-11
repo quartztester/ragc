@@ -23844,3 +23844,144 @@ pub fn delgmblp(
     DelgmbOut { a, l, q, z: 0o3432, steps, tem2, t1, cphi: cphi[0],
         d1: d[0], d2: d[1], d3: d[2], fgo, omp, omq, omr }
 }
+
+/// sw-96 (batch 65): FLTRSUB — FINDCDUW/GUIDAP CDU filter-increment root
+/// (bank 0o30 window, cells 0o3474..0o3513, `FINDCDUW_-_GUIDAP_INTERFACE.agc`).
+/// 17-word body: `EXTEND / QXCH TEM2 / TS TEM3 / COM / AD L / EXTEND /
+/// INDEX NDXCDUW / MP GAINFLTR / TS L / CA DUNFVLIM / TC LIMITSUB /
+/// AD TEM3 / TS L / CA UNFVLIM / TC LIMITSUB / TC TEM2`.  The MASK word
+/// 0o73753 runs EXTENDED after the surviving ec_flag (INDEX does not clear
+/// it, sw-94) = MP with kaddr s15f(0o73753, ndx)&0o7777: ndx 0 selects the
+/// window-ROM constant cell 0o3753 (0o06315); an ndx folding below 0o2000
+/// hits an era seed cell instead (vector ndx-era-fold).  LIMITSUB @0o3720
+/// (shared island, sw-94/sw-96): TS TEM1, CA ZERO, EXT/DV TEM1, CCS A
+/// four-arm table (pos: LXCH TEM1 -> L := limit, CA L; zero: CA L; neg:
+/// CS TEM1 = -limit; -0: CA L one step cheaper).  Terminal `TC TEM2`
+/// (word 0o00142) raw-lands Z = 0o142 with Q := 0o3514; the harness stops
+/// AT the landing (landing word not entered, sw-83).  QXCH TEM2 leaves
+/// C(0o142) = oc(Q_seed) (write_s16 oc-port) — the only sink for the Q
+/// seed.  TS clamp arms structurally unarmable in both islands (limit ROM
+/// consts 0o00071/0o02041 < 0o20000); root TS TEM3 asserts the seed band.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct FltrsubOut {
+    pub a: u16,
+    pub l: u16,
+    pub q: u16,
+    pub z: u16,
+    pub steps: u32,
+    /// C(0o142) after QXCH (oc of the Q seed).
+    pub t2: u16,
+    /// C(0o141) island scratch after the last island.
+    pub t1: u16,
+    /// C(0o143) saved original offset.
+    pub t3: u16,
+}
+
+/// LIMITSUB island pass.  Entry: a = limit value (se image), l = value to
+/// clamp (15-bit cell view).  Returns (a, l, tem1, steps) at the return
+/// landing (island `TC 2` + cell-2 bounce included, Q := 3 semantics are
+/// caller-implicit because the next parking TC overwrites Q).
+fn limit_island96(a0: u16, l0: u16) -> (u16, u16, u16, u32) {
+    let mut a = a0;
+    let mut l = l0;
+    assert!(ts_ovf(a).is_none(), "island TS TEM1 clamp arm needs limit >= 0o20000");
+    let mut t1 = wr15(a); // TS TEM1 @0o3720
+    let mut steps = 1u32;
+    a = ca_cell(0); // CA ZERO (pool 0o4755 = 0) @0o3721
+    steps += 1;
+    let (qa, ql) = dv89(0, l & 0o77777, t1 & 0o77777); // EXT/DV TEM1 @0o3722-3
+    a = qa;
+    l = ql;
+    steps += 2;
+    if a >= 0x8000 && a != 0xFFFF {
+        // neg arm: A := (A^FFFF)-1, skip LXCH+TCF(3726) -> TCF @0o3727 -> CS TEM1
+        a = (a ^ 0xFFFF).wrapping_sub(1);
+        steps += 1; // CCS
+        steps += 1; // TCF 0o3727
+        a = cs_cell(t1); // CS TEM1 @0o3732 = -limit
+        steps += 1;
+    } else if a == 0xFFFF {
+        // -0 arm: A := 0, skip LXCH+TCF3726+TCF3727 -> CA L @0o3730
+        a = 0;
+        steps += 1; // CCS
+        a = rd15(l); // CA L @0o3730 (register cell 1)
+        steps += 1;
+    } else if a == 0 {
+        // zero arm: skip LXCH only; TCF @0o3726 still runs
+        steps += 1; // CCS (free skip, own step)
+        steps += 1; // TCF 0o3726
+        a = rd15(l); // CA L @0o3730
+        steps += 1;
+    } else {
+        // pos arm: A := A-1, LXCH TEM1 (both sides raw15, sw-93), TCF3726, CA L
+        a -= 1;
+        let nc = l & 0o77777;
+        l = t1 & 0o77777;
+        t1 = nc;
+        steps += 2; // CCS + LXCH
+        steps += 1; // TCF 0o3726
+        a = rd15(l); // CA L @0o3730
+        steps += 1;
+    }
+    steps += 2; // island TC 2 @0o3731/0o3733 + cell-2 bounce back to caller
+    (a, l, t1, steps)
+}
+
+pub fn fltrsub(a_in: u16, l_in: u16, q_in: u16, ndx: u16,
+               gain: u16, dunf: u16, unfv: u16) -> FltrsubOut {
+    assert!(ts_ovf(a_in).is_none(), "root TS TEM3 clamp arm not seeded in-band");
+    let mut steps = 0u32;
+    // EXTEND @0o3474 / QXCH TEM2 @0o3475 (k 0o142 RAM): cell := oc(Q),
+    // Q := se(C(0o142)_old) — Q side overwritten by the first island return,
+    // cell side is the only observable sink.
+    let t2 = overflow_correction(q_in) & 0o77777;
+    steps += 2;
+    // TS TEM3 @0o3476 (k 0o4143 & 0o1777 = 0o143): save original offset.
+    let t3 = wr15(a_in);
+    let mut a = a_in;
+    steps += 1;
+    // COM @0o3477 (CS 0): A := !read_s15(REG_A) = !(oc(A) & 0x77777)-image.
+    a = cs_cell(wr15(a));
+    steps += 1;
+    // AD L @0o3500 (k 0o00001 = REG_L, read_s16 L oc-corrected, sw-12).
+    a = ad_cell(a, overflow_correction(l_in) & 0o77777);
+    steps += 1;
+    // EXTEND @0o3501 / EXT-INDEX NDXCDUW @0o3502 (idx = raw cell 0o1647) /
+    // MASK word 0o73753 re-decoded MP (ec survives INDEX, sw-94) with
+    // folded k — engine reads C(s15f(0o73753, ndx) & 0o7777) live; the
+    // caller passes that read as `gain`.
+    let _kmp = s15f(0o73753, ndx) & 0o7777;
+    let (pa, _pl) = mp89(a, gain & 0o77777);
+    a = pa;
+    steps += 3;
+    // TS L @0o3504 (k 0o4001 & 0o1777 = 1): L := oc(A) & 0o77777.
+    let mut l = overflow_correction(a) & 0o77777;
+    steps += 1;
+    // CA DUNFVLIM @0o3505 (window ROM 0o3755) / TC LIMITSUB @0o3506.
+    a = ca_cell(dunf);
+    steps += 1;
+    steps += 1; // TC parks Q := 0o3507 (overwritten later)
+    let (a1, l1, t1x, ist) = limit_island96(a, l);
+    a = a1;
+    l = l1;
+    let mut t1 = t1x;
+    steps += ist;
+    // AD TEM3 @0o3507 / TS L @0o3510.
+    a = ad_cell(a, t3);
+    steps += 1;
+    l = overflow_correction(a) & 0o77777;
+    steps += 1;
+    // CA UNFVLIM @0o3511 (window ROM 0o3756) / TC LIMITSUB @0o3512.
+    a = ca_cell(unfv);
+    steps += 1;
+    steps += 1; // TC parks Q := 0o3513
+    let (a2, l2, t1x2, ist) = limit_island96(a, l);
+    let a = a2;
+    let l = l2;
+    let t1 = t1x2;
+    steps += ist;
+    // TC TEM2 @0o3513: raw land Z := 0o142, Q := own+1 = 0o3514; the
+    // landing word C(0o142) is NOT entered (harness stop pin).
+    steps += 1;
+    FltrsubOut { a, l, q: 0o3514, z: 0o142, steps, t2, t1, t3 }
+}

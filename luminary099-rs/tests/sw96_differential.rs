@@ -101,3 +101,61 @@ fn sw96_delgmblp_legs() {
     // terminates the loop via clamp-skip; left engine-probe-only, port
     // asserts it away.
 }
+
+// ---- sw-96 (batch 65) FLTRSUB vectors -------------------------------------
+use agc_sw_support::fltrsub;
+
+#[allow(clippy::too_many_arguments)]
+fn fvector(tag: &str, a_in: u16, l_in: u16, q_in: u16, ndx: u16, gain_seed: Option<u16>,
+           want_steps: u32) {
+    let mut c = cpu();
+    c.write(0o4, 0o30 << 10); // fb 0o30 window for the bank-ROM pool cells
+    let kmp = { // engine MP fold: s15f(0o73753, ndx) & 0o7777
+        let mut s = 0o73753u32 + ndx as u32;
+        if s & 0o100000 != 0 { s += 1; }
+        ((s & 0o77777) as u16) & 0o7777
+    };
+    if let Some(g) = gain_seed { c.write(kmp as usize, g); }
+    let (gain, dunf, unfv) = (c.read(kmp as usize) as u16,
+                              c.read(0o3755) as u16, c.read(0o3756) as u16);
+    c.write(0o1647, ndx);
+    c.write(REG_A, a_in);
+    c.write(REG_L, l_in);
+    c.write(REG_Q, q_in);
+    c.update_pc(0o3474);
+    let mut steps = 0u32;
+    loop {
+        let z = c.read(REG_Z) as u16;
+        if z == 0o142 && steps > 0 { break; }
+        assert!(steps < 80, "{tag}: engine not finite");
+        c.step();
+        steps += 1;
+    }
+    let eng = (steps, c.read(REG_A) as u16, c.read(REG_L) as u16, c.read(REG_Q) as u16,
+               c.read(0o142) as u16, c.read(0o141) as u16, c.read(0o143) as u16);
+    let got = fltrsub(a_in, l_in, q_in, ndx, gain, dunf, unfv);
+    assert_eq!(got.steps, eng.0, "{tag}: steps");
+    assert_eq!(got.z, 0o142, "{tag}: z");
+    assert_eq!(got.a, eng.1, "{tag}: a={:o} engine {:o}", got.a, eng.1);
+    assert_eq!(got.l, eng.2, "{tag}: l={:o} engine {:o}", got.l, eng.2);
+    assert_eq!(got.q, eng.3, "{tag}: q");
+    assert_eq!(got.t2, eng.4, "{tag}: t2={:o} engine {:o}", got.t2, eng.4);
+    assert_eq!(got.t1, eng.5, "{tag}: t1={:o} engine {:o}", got.t1, eng.5);
+    assert_eq!(got.t3, eng.6, "{tag}: t3");
+    assert_eq!(got.steps, want_steps, "{tag}: want steps");
+}
+
+#[test]
+fn sw96_fltrsub_legs() {
+    // island1 zero (DV 0/lim +0) + island2 -0 truncation arm
+    fvector("tiny-0-neg0", 0o000004, 0o000010, 0o07654, 0, None, 33);
+    // island1 pos arm clamp (|MP L| >= DUNFVLIM), island2 -0 arm
+    fvector("clamp1-pos", 0o177077, 0o000010, 0o07654, 0, None, 34);
+    // island1 pos clamp + island2 -0 truncation (|A1+a_in| < UNFVLIM)
+    fvector("clamp-neg2", 0o176000, 0o000010, 0o07654, 0, None, 34);
+    // island1 pos clamp + island2 neg arm (|A1+a_in| >= UNFVLIM,
+    // A := -UNFVLIM via skip-to CS TEM1)
+    fvector("clamp-neg3", 0o175517, 0o000010, 0o07654, 0, None, 35);
+    // NDXCDUW fold lands MP on era cell 0o1234 (seeded gain 0o02000)
+    fvector("ndx-era-fold", 0o177077, 0o000010, 0o07654, 0o75260, Some(0o02000), 32);
+}

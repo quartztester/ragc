@@ -127,6 +127,24 @@ PORTED = {
     # the -DELGMB fold onto 0o1676 (pair doubles as countdown scratch).
     # TS clamp at 0o3271 (seed 0o40000) left engine-probe-only.
     "DELGMBLP": "FINDCDUW_-_GUIDAP_INTERFACE.agc",
+    # sw-96 batch 65 port 2 (same suite): FLTRSUB COMANCHE-ABSENT.  Root
+    # 0o3474..0o3513 b30 (17 words): QXCH TEM2 save + computed `TC TEM2`
+    # terminal (raw land 0o142, harness stop pin, Q := 0o3514); MASK word
+    # 0o73753 re-decodes MP after ec-surviving INDEX (ndx 0 -> window-ROM
+    # GAINFLTR cell 0o3753 = 0o06315; ndx 0o75260 folds to era 0o1234);
+    # two TC-LIMITSUB clamp passes, all four CCS-A arms vectorized (pos/
+    # zero/-0/neg; ragc DV truncation makes small negative dividends land
+    # on the -0 arm via cpu_to_agc_sp(0) = -0).  Island2 pos arm
+    # structurally unreachable with ROM limits (clamped A <= 0o71 + a_in
+    # can never reach UNFVLIM 0o2041 before the value clamps neg) —
+    # modeled, documented unasserted.  TS clamp arms unarmable (limits
+    # < 0o20000).  >30-band census: 192 anchor-gap/PAL>30 candidates,
+    # scripted triage culled 122 (67 data-tail gap, 13 w0-TC, 11
+    # interpreter-module, 17 INTPRET/NOVAC calls, 5 timer-opaque, 14
+    # misc), 70 survivors probed-by-hand ranking; 2 ported this batch
+    # (DELGMBLP, FLTRSUB), 3 candidates confirmed foreign-exit glue on
+    # bounded probe (SETBANK EBANK-hazard, R21LEM7/R29 INTPRET re-entry).
+    "FLTRSUB": "FINDCDUW_-_GUIDAP_INTERFACE.agc",
     # KEYRUPT/UPRUPT + DISPLAY_INTERFACE batch (keyrupt_differential.rs):
     "KEYCOM": "KEYRUPT,_UPRUPT.agc",
     "KEYRUPT1": "KEYRUPT,_UPRUPT.agc",
@@ -1932,6 +1950,9 @@ FN_OVERRIDES = {
     "GTSGO+ON": "gtsgo_on",
 }
 LABEL_TEST = {
+    # sw-96 batch 65 (tier-pivot).
+    "DELGMBLP": "sw96_delgmblp_legs",
+    "FLTRSUB": "sw96_fltrsub_legs",
     # sw-89 batch 58.
     "DRIFTSUB": "driftsub_diff",
     "DVBYCOSM": "dvbycosm_diff",
@@ -3333,6 +3354,8 @@ def main():
             diff = "sw94_differential.rs"
         if label in ("SUPDACAL", "LAST", "SETINFL", "ZONE1"):
             diff = "sw95_differential.rs"
+        if label in ("DELGMBLP", "FLTRSUB"):
+            diff = "sw96_differential.rs"
         if label in ("KILLMON", "MONREQ"):
             diff = "executive_differential.rs"
         if label in ("WAIT2", "WTLST2", "WTLST4", "WTLST5", "WTABORT",

@@ -139,7 +139,7 @@ Comanche 055 section after comment/whitespace stripping.
 | `DEFUNCT` | TRIM_GIMBAL_CONTROL_SYSTEM.agc | `agc-sw-support::defunct` | `defunct_port_matches_rom` (sweep30_differential.rs) | ported+ROM-diffed |
 | `DEGCOM` | PINBALL_GAME__BUTTONS_AND_LIGHTS.agc | `agc-sw-support::degcom` | `degcom_diff` (sw94_differential.rs) | ported+ROM-diffed |
 | `DELAYEX` | WAITLIST.agc | `agc-sw-support::delayex` | `delayex_port_matches_rom` (executive_differential.rs) | ported+ROM-diffed · shared (verbatim w/ Comanche055) |
-| `DELGMBLP` | FINDCDUW_-_GUIDAP_INTERFACE.agc | `agc-sw-support::delgmblp` | `delgmblp_port_matches_rom` (small_roots_differential.rs) | ported+ROM-diffed |
+| `DELGMBLP` | FINDCDUW_-_GUIDAP_INTERFACE.agc | `agc-sw-support::delgmblp` | `sw96_delgmblp_legs` (sw96_differential.rs) | ported+ROM-diffed |
 | `DELLOOP` | SERVICE_ROUTINES.agc | `agc-sw-support::delloop` | `delloop_diff` (sweep62_differential.rs) | ported+ROM-diffed |
 | `DESRETRN` | P20-P25.agc | `agc-sw-support::desretrn` | `desretrn_diff` (sweep56_differential.rs) | ported+ROM-diffed |
 | `DETENTCK` | P-AXIS_RCS_AUTOPILOT.agc | `agc-sw-support::detentck` | `detentck_diff` (sw72_differential.rs) | ported+ROM-diffed |
@@ -216,6 +216,7 @@ Comanche 055 section after comment/whitespace stripping.
 | `FLASHON` | PINBALL_GAME__BUTTONS_AND_LIGHTS.agc | `agc-sw-support::flashon` | `flashon_diff` (sweep13_differential.rs) | ported+ROM-diffed · shared (verbatim w/ Comanche055) |
 | `FLASHV?` | P70-P71.agc | `agc-sw-support::flashv` | `flashv_diff` (sweep51_differential.rs) | ported+ROM-diffed |
 | `FLIP` | P20-P25.agc | `agc-sw-support::flip` | `flip_diff` (sweep20_differential.rs) | ported+ROM-diffed |
+| `FLTRSUB` | FINDCDUW_-_GUIDAP_INTERFACE.agc | `agc-sw-support::fltrsub` | `sw96_fltrsub_legs` (sw96_differential.rs) | ported+ROM-diffed |
 | `FORCEONE` | EXTENDED_VERBS.agc | `agc-sw-support::forceone` | `forceone_matches_rom` (verbs_differential.rs) | ported+ROM-diffed |
 | `FORMULA1` | TJET_LAW.agc | `agc-sw-support::formula1` | `formula1_diff` (sweep37_differential.rs) | ported+ROM-diffed |
 | `FORMULA2` | TJET_LAW.agc | `agc-sw-support::formula2` | `formula2_diff` (sweep39_differential.rs) | ported+ROM-diffed |
@@ -905,7 +906,7 @@ From the sw-12 batch (branch sw-12-sweep): yaYUL emits `DXCH X` with operand X+1
 | ERASABLE_ASSIGNMENTS.agc | 0 | unported |
 | EXECUTIVE.agc | 33 | partial (19 verified) |
 | EXTENDED_VERBS.agc | 101 | partial (17 verified) |
-| FINDCDUW_-_GUIDAP_INTERFACE.agc | 17 | partial (5 verified) |
+| FINDCDUW_-_GUIDAP_INTERFACE.agc | 17 | partial (6 verified) |
 | FIXED-FIXED_CONSTANT_POOL.agc | 0 | unported |
 | FLAGWORD_ASSIGNMENTS.agc | 0 | unported |
 | FRESH_START_AND_RESTART.agc | 61 | partial (15 verified) |

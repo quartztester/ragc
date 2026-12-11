@@ -20662,3 +20662,305 @@ pub fn coars2(a0: u16, l0: u16, q0: u16, cmd0: [u16; 3], itemp1_0: u16,
     }
 }
 
+
+// --- sw-82 batch 51: IMU_MODE_SWITCHING b7 + TRIM_GIMBAL b0o21 ------------
+
+/// Result of [`sendpuls`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct SendpulsOut { pub a: u16, pub l: u16, pub q: u16, pub z: u16,
+                         pub steps: u32, pub ch14: u16 }
+
+/// SENDPULS @b7:0o3124..0o3130 (SHARED-VERBATIM Comanche055):
+/// `CAF 13,14,15 / EXTEND / WOR CHAN14 / CAF 600MS / TCF COARS2-1`.
+/// The TCF lands the raw 12-bit field 0o3030 (VARDELAY trampoline), no Q
+/// park. WOR is the ext io_mem arm: A := se(oc(A)|ch14), ch14 := n&0x7FFF.
+#[must_use]
+pub fn sendpuls(a0: u16, l0: u16, q0: u16, caf_1315: u16, caf_600: u16,
+                ch14_0: u16) -> SendpulsOut {
+    let _ = a0;
+    let a = ca_cell(caf_1315);
+    let n = (overflow_correction(a) & 0x7FFF) | (ch14_0 & 0x7FFF);
+    let a = ca_cell(caf_600);
+    SendpulsOut { a, l: l0, q: q0, z: 0o3030, steps: 5, ch14: n & 0x7FFF }
+}
+
+/// Result of [`coarsp1`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct CoarsP1Out { pub a: u16, pub l: u16, pub q: u16, pub z: u16,
+                        pub steps: u32, pub ch12: u16, pub cduind: u16 }
+
+/// COARS+1 live continuation @b7:0o3002..0o3006 (SHARED-VERBATIM):
+/// `CAF BIT6 / EXTEND / WOR CHAN12 / CAF TWO / TS CDUIND`. The TS lands on
+/// the COARS1 head (0o3007, body culled carry-forward); CDUIND cell 0o1474
+/// EB-window era alias, VISIBLE at latch 0. A = se(2) so the TS clamp is
+/// structurally unarmable.
+#[must_use]
+pub fn coarsp1(a0: u16, l0: u16, q0: u16, caf_bit6: u16, caf_two: u16,
+               ch12_0: u16) -> CoarsP1Out {
+    let _ = a0;
+    let a = ca_cell(caf_bit6);
+    let n = (overflow_correction(a) & 0x7FFF) | (ch12_0 & 0x7FFF);
+    let a = ca_cell(caf_two);
+    let (a, cduind, skip) = ts_cell(a);
+    debug_assert!(!skip, "CAF-TWO-fed TS clamp unarmable");
+    CoarsP1Out { a, l: l0, q: q0, z: 0o3007, steps: 5,
+                 ch12: n & 0x7FFF, cduind }
+}
+
+/// Result of [`corschk2`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct CorsChk2Out { pub a: u16, pub l: u16, pub q: u16, pub z: u16,
+                         pub steps: u32 }
+
+/// CORSCHK2 @b7:0o3076..0o3104 (SHARED-VERBATIM): `CCS ITEMP1 / TCF CHKCORS
+/// / TCF ENDIMU` then the COARSERR words AD COARSTOL / EXTEND / BZMF
+/// CORSCHK2 / TC ALARM as the negative-arm continuation (COARSERR entry
+/// itself already PORTED, no root duplication). CCS cell arms: positive
+/// falls to TCF CHKCORS (Z=0o3064 raw), zero skips to TCF ENDIMU
+/// (Z=0o3622), -0 skips 3 to the EXTEND and re-enters at 0o3076 (A=0 takes
+/// BZMF), negative skips into AD COARSTOL (window word fed live) then
+/// either BZMF re-entry (raw sum >= 0x8000) or the TC ALARM fall
+/// (Q parks own+1 = 0o3105).
+#[must_use]
+pub fn corschk2(a0: u16, l0: u16, q0: u16, itemp1_0: u16,
+                coarstol: u16) -> CorsChk2Out {
+    let _ = a0;
+    let (a, skip) = ccs_cell(itemp1_0);
+    match skip {
+        0 => CorsChk2Out { a, l: l0, q: q0, z: 0o3064, steps: 2 },
+        1 => CorsChk2Out { a, l: l0, q: q0, z: 0o3622, steps: 2 },
+        3 => CorsChk2Out { a, l: l0, q: q0, z: 0o3076, steps: 3 },
+        _ => {
+            let a = ad_cell(a, coarstol);
+            if bzmf_raw(a) {
+                CorsChk2Out { a, l: l0, q: q0, z: 0o3076, steps: 4 }
+            } else {
+                CorsChk2Out { a, l: l0, q: 0o3105, z: 0o5567, steps: 5 }
+            }
+        }
+    }
+}
+
+/// One pass of the TRIM_GIMBAL quotient-tail walk (shared by
+/// [`havequot`]/[`hugequot`]): CA WCENTRAL / EXT MP BIT9 / DXCH K2CNTRAL /
+/// EXT DCA K2CNTRAL / DXCH FUNCTION / CA ACENTRAL / EXT BZMF +4, the BZMF
+/// branch leg (EXT DCS A2CNTRAL) or fall leg (EXT DCA A2CNTRAL / TCF), the
+/// DAS FUNCTION merge, then the CCS FUNCTION arm table ending at TS DEL
+/// (Z lands 0o3233). All pair cells live in the plain-era aliases
+/// (0o1741..0o1751) the code words address; state is threaded live.
+#[allow(clippy::too_many_arguments)]
+fn quot_tail(_a: u16, l: u16, bit9: u16, mut c1741: u16, mut c1742: u16,
+             ac: u16, mut c1745: u16, mut c1746: u16, mut c1750: u16,
+             mut c1751: u16, bit1: u16, mut steps: u32)
+    -> (u16, u16, [u16; 6], u16, u16, u32) {
+    // CA WCENTRAL(0o1742) / EXT / MP BIT9 pool / DXCH K2CNTRAL(1741,1742)
+    let mut a = ca_cell(c1742);
+    steps += 1;
+    let (a2, l2) = mp_pair(a, bit9);
+    a = a2; let mut l = l;    let (a3, l3, c1, c2) = dxch_pair(a, l2, c1741, c1742);
+    // EXT + MP + DXCH: 3 steps (EXTEND is its own step, sw-47)
+    steps += 3;
+    a = a3; l = l3; c1741 = c1; c1742 = c2;
+    // EXT / DCA(1741,1742): A := se(C(1741)), L := raw C(1742)
+    let a4 = ca_cell(c1741);
+    let l4 = c1742 & 0x7FFF;
+    steps += 2;
+    // DXCH FUNCTION(1750,1751)
+    let (a5, l5, c5, c6) = dxch_pair(a4, l4, c1750, c1751);
+    steps += 1;
+    // CA ACENTRAL / EXT / BZMF
+    let a6 = ca_cell(ac);
+    steps += 3;
+    let mut c1750n = c5; let mut c1751n = c6;
+    let (a7, l7, steps7);
+    if bzmf_raw(a6) {
+        // branch -> 0o3217: EXT / DCS A2CNTRAL(1745,1746) -> falls to DAS
+        let (ua, ul) = dcs_pair(c1745, c1746);
+        steps += 2;
+        (a7, l7) = (ua, ul);
+        steps7 = steps;
+    } else {
+        // fall -> 0o3214: EXT / DCA A2CNTRAL / TCF 0o3221
+        let ua = ca_cell(c1745);
+        let ul = c1746 & 0x7FFF;
+        steps += 3;
+        (a7, l7) = (ua, ul);
+        steps7 = steps;
+    }
+    let _ = steps7;
+    // DAS FUNCTION(1750,1751)
+    let (a8, l8, d5, d6) = das_pair(a7, l7, c1750n, c1751n);
+    steps += 1;
+    c1750n = d5; c1751n = d6;
+    let a_after_das = a8;
+    let l_after_das = l8;
+    // CCS FUNCTION cell 0o1750 (post-DAS value)
+    let (mut a9, skip) = ccs4(rd15(c1750n));
+    steps += 1;
+    let mut z;
+    // arm walk; pos -> TCF 0o3227 CAF; zero -> TCF 0o3226 CCS2; neg -> TCF
+    // 0o3231 CS; -0 -> CCS2 with A=0. CCS2 arms on C(1751).
+    let mut a_arm = a9;
+    loop {
+        match skip {
+            0 => { // pos: TCF 0o3227, CAF BIT1, TCF 0o3232 (TS below)
+                steps += 3;
+                a_arm = ca_cell(bit1);
+                z = 0o3233;
+                break;
+            }
+            1 => { // zero: TCF 0o3226 -> CCS2 0o1751
+                steps += 2;
+                let (s2, k2) = ccs4(rd15(c1751n));
+                a_arm = s2;
+                steps += 1;
+                match k2 {
+                    0 => { steps += 2; a_arm = ca_cell(bit1); z = 0o3233; }
+                    1 => { steps += 1; z = 0o3233; }       // TCF 0o3232
+                    2 => { steps += 1; a_arm = cs_cell(bit1); z = 0o3233; }
+                    _ => { z = 0o3233; }                   // TS direct
+                }
+                break;
+            }
+            2 => { // neg: TCF 0o3231, CS BIT1 (TS below)
+                steps += 2;
+                a_arm = cs_cell(bit1);
+                z = 0o3233;
+                break;
+            }
+            _ => { // -0: A=0, skip3 -> CCS2 0o3226
+                steps += 1;
+                let (s2, k2) = ccs4(rd15(c1751n));
+                a_arm = s2;
+                steps += 1;
+                match k2 {
+                    0 => { steps += 2; a_arm = ca_cell(bit1); z = 0o3233; }
+                    1 => { steps += 1; z = 0o3233; }
+                    2 => { steps += 1; a_arm = cs_cell(bit1); z = 0o3233; }
+                    _ => { z = 0o3233; }
+                }
+                break;
+            }
+        }
+    }
+    // TS DEL (cell 0o1744): clamp unarmable on se/CS-fed images
+    let (a10, del, sk) = ts_cell(a_arm);
+    debug_assert!(!sk, "quotient-tail TS DEL clamp fed by CA/CS images");
+    steps += 1;
+    _ = l_after_das;
+    (a10, l_after_das, [c1741, c1742, c1745, c1746, c1750n, c1751n], z,
+     del, steps)
+}
+
+/// Result of [`havequot`] / [`hugequot`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct QuotOut { pub a: u16, pub l: u16, pub q: u16, pub z: u16,
+                     pub steps: u32, pub cells: [u16; 6], pub del: u16 }
+
+/// HAVEQUOT @b0o21:0o3202 — TRIM_GIMBAL quotient-tail walk (COMANCHE-ABSENT)
+/// entering at `CA WCENTRAL`; region 0o3202..0o3232, all legs end Z=0o3233
+/// after TS DEL. Cells order: (1741,1742,1745,1746,1750,1751).
+#[must_use]
+pub fn havequot(a0: u16, l0: u16, q0: u16, wcentral: u16, bit9: u16,
+                ac: u16, c1741: u16, c1742: u16, c1745: u16, c1746: u16,
+                c1750: u16, c1751: u16, bit1: u16) -> QuotOut {
+    let _ = a0;
+    // WCENTRAL is the high alias: quot_tail re-reads c1742 as its first CA.
+    let _ = wcentral;
+    let (a, l, cells, z, del, steps) =
+        quot_tail(0, l0, bit9, c1741, c1742, ac, c1745, c1746, c1750,
+                  c1751, bit1, 0);
+    QuotOut { a, l, q: q0, z, steps, cells, del }
+}
+
+/// Result of [`hugequot`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct HugeQuotOut { pub a: u16, pub l: u16, pub q: u16, pub z: u16,
+                         pub steps: u32, pub cells: [u16; 6], pub del: u16 }
+
+/// HUGEQUOT @b0o21:0o3177 (COMANCHE-ABSENT): `CA POSMAX / TS L / DXCH
+/// A2CNTRAL` into the HAVEQUOT walk; region 0o3177..0o3232.
+#[must_use]
+pub fn hugequot(a0: u16, l0: u16, q0: u16, posmax: u16, bit9: u16,
+                ac: u16, c1741: u16, c1742: u16, c1745: u16, c1746: u16,
+                c1750: u16, c1751: u16, bit1: u16) -> HugeQuotOut {
+    let _ = a0;
+    let a = ca_cell(posmax);
+    // TS L (cell 0o1) through the plain store port, POSMAX image unarmable.
+    let (a, l, skip) = ts_cell(a);
+    debug_assert!(!skip, "POSMAX TS clamp unarmable");
+    let (a2, l2, c5n, c6n) = dxch_pair(a, l, c1745, c1746);
+    let (a3, _l3, cells, z, del, steps) =
+        quot_tail(a2, l2, bit9, c1741, c1742, ac, c5n, c6n, c1750, c1751,
+                  bit1, 3);
+    HugeQuotOut { a: a3, l: _l3, q: q0, z, steps, cells, del }
+}
+
+/// Result of [`acdtpc12`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct AcdtC12Out { pub a: u16, pub l: u16, pub q: u16, pub z: u16,
+                        pub steps: u32, pub ch12: u16, pub chnl12: u16,
+                        pub rcsflags: u16, pub qaccdot: u16,
+                        pub raccdot: u16 }
+
+/// ACDT+C12 @b0o16:0o3742..0o3775 (COMANCHE-ABSENT, 26-word full root,
+/// terminates TC Q): the ch12 gimbal-drive write sequence. EB-window era
+/// cells visible at latch 0.
+#[must_use]
+#[allow(clippy::too_many_arguments)]
+pub fn acdtpc12(a0: u16, l0: u16, q0: u16, neguq: u16, accdotq: u16,
+                negur: u16, accdotr: u16, qaccdot0: u16, raccdot0: u16,
+                chnl12_0: u16, bgim: u16, callgmbl: u16, rcsflags_0: u16,
+                bit10: u16, bit9p: u16, bit12: u16, bit11p: u16,
+                ch12_0: u16) -> AcdtC12Out {
+    let _ = a0;
+    let a = cs_cell(neguq);
+    let (a, l) = mp_pair(a, accdotq);
+    let mut steps: u32 = 4; // CS EXT MP LXCH
+    let qaccdot = l & 0x7FFF;
+    let mut l = qaccdot0 & 0x7FFF;
+    let a = cs_cell(negur);
+    let (a, l2) = mp_pair(a, accdotr);
+    let raccdot = l2 & 0x7FFF;
+    l = raccdot0 & 0x7FFF;
+    steps += 4;
+    // CCS NEGUQ arms -> TS CHNL12 value
+    let (a1, sk1) = ccs4(rd15(neguq));
+    let _ = a1;
+    let av = match sk1 { 0 => ca_cell(bit10), 1 | 3 => 0,
+                         _ => ca_cell(bit9p) };
+    steps += match sk1 { 0 => 3, 1 | 2 => 2, _ => 1 };
+    let (av, chnl12_1, sk) = ts_cell(av);
+    debug_assert!(!sk, "pool-fed TS clamp unarmable");
+    steps += 1;
+    // CCS NEGUR arms -> ADS CHNL12 addend
+    let (a2, sk2) = ccs4(rd15(negur));
+    let _ = a2;
+    let bv = match sk2 { 0 => ca_cell(bit12), 1 | 3 => 0,
+                         _ => ca_cell(bit11p) };
+    steps += match sk2 { 0 => 3, 1 | 2 => 2, _ => 1 };
+    let (bv, chnl12) = ads_cell(bv, chnl12_1);
+    steps += 1;
+    let a = cs_cell(bgim);
+    steps += 2;
+    let n = (overflow_correction(a) & 0x7FFF) & (ch12_0 & 0x7FFF);
+    let a = sign_extend(n & 0x7FFF);
+    steps += 1;
+    let a = ad_cell(a, chnl12);
+    steps += 2;
+    let ch12 = overflow_correction(a) & 0x7FFF;
+    steps += 1; // the WOR/WRITE step
+    let a = cs_cell(callgmbl);
+    steps += 1;
+    let a = mask15e(a, rcsflags_0);
+    steps += 1;
+    let (a, rcs, sk) = ts_cell(a);
+    steps += 1;
+    if sk {
+        return AcdtC12Out { a, l, q: q0, z: 0o3776, steps,
+                            ch12: ch12 & 0x7FFF, chnl12, rcsflags: rcs,
+                            qaccdot, raccdot };
+    }
+    AcdtC12Out { a, l, q: 0o3776, z: 0o2, steps: steps + 1, ch12,
+                 chnl12, rcsflags: rcs, qaccdot, raccdot }
+}

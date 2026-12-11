@@ -207,6 +207,15 @@ PORTED = {
     # TC BANKCALL/CADR glue head, zero self-contained arithmetic.
     # Cull re-checks: CDUTRIGS TS words k 0o47xx land era 0o7xx (bit-11
     # drop), CDUSPOT = era 0o765.
+    # sw-101 batch 70 (>30-band survivor re-mine, sw101_differential.rs):
+    # GOTOGTS/C33TEST both COMANCHE-ABSENT (no label in any Comanche055
+    # module).  GOTOGTS = GOCLOSE-shape 2CADR DTCB dispatch; C33TEST scan
+    # loop exits via TS-A self-clamp eating TCF 0o2423 (prior cull rested
+    # on unlatched-misread grounds — re-probe proved finite).  STORV
+    # deferred: GENTRAN INDEX-Q/cell-2-bounce chain needs a dedicated
+    # probe.  Census: 41 survivors after batch 69 (triage-OK stable).
+    "GOTOGTS": "Q,R-AXES_RCS_AUTOPILOT.agc",
+    "C33TEST": "T4RUPT_PROGRAM.agc",
     "IMUOP2": "T4RUPT_PROGRAM.agc",
     "CDUTRIGS": "POWERED_FLIGHT_SUBROUTINES.agc",
     "CD*TR*GS": "POWERED_FLIGHT_SUBROUTINES.agc",
@@ -2027,6 +2036,8 @@ LABEL_TEST = {
     "REMODE": "sw99_remode_diff",
     "ZONE5": "sw99_zone5_diff",
     "SGNTST1": "sw99_sgntst1_diff",
+    "GOTOGTS": "sw101_gotogts_diff",
+    "C33TEST": "sw101_c33test_diff",
     "IMUOP2": "sw100_imuop2_diff",
     "CDUTRIGS": "sw100_cdutrigs_diff",
     "CD*TR*GS": "sw100_cdtrgs_diff",

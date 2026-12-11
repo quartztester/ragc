@@ -83,6 +83,7 @@ Comanche 055 section after comment/whitespace stripping.
 | `BRSPOT1` | LUNAR_LANDING_GUIDANCE_EQUATIONS.agc | `agc-sw-support::brspot1` | `brspot1_diff` (sweep21_differential.rs) | ported+ROM-diffed |
 | `BUFNORM` | INTERPRETER.agc | `agc-sw-support::bufnorm` | `bufnorm_diff` (sweep61_differential.rs) | ported+ROM-diffed · shared (verbatim w/ Comanche055) |
 | `C13STAL1` | P20-P25.agc | `agc-sw-support::c13stal1` | `c13stal1_diff` (sw75_differential.rs) | ported+ROM-diffed |
+| `C33TEST` | T4RUPT_PROGRAM.agc | `agc-sw-support::c33test` | `sw101_c33test_diff` (small_roots_differential.rs) | ported+ROM-diffed |
 | `CA+ECE` | IMU_MODE_SWITCHING_ROUTINES.agc | `agc-sw-support::ca_ece` | `ca_ece_diff` (sweep19_differential.rs) | ported+ROM-diffed · shared (verbatim w/ Comanche055) |
 | `CAGESUB` | T4RUPT_PROGRAM.agc | `agc-sw-support::cagesub` | `cagesub_diff` (sweep51_differential.rs) | ported+ROM-diffed · shared (symbolic alias names only) |
 | `CAGESUB2` | T4RUPT_PROGRAM.agc | `agc-sw-support::cagesub2` | `cagesub2_diff` (sweep16_differential.rs) | ported+ROM-diffed · shared (verbatim w/ Comanche055) |
@@ -282,6 +283,7 @@ Comanche 055 section after comment/whitespace stripping.
 | `GOQ` | PINBALL_GAME__BUTTONS_AND_LIGHTS.agc | `agc-sw-support::goq` | `goq_diff` (sweep14_differential.rs) | ported+ROM-diffed |
 | `GOREADAX` | SERVICER.agc | `agc-sw-support::goreadax` | `goreadax_diff` (sweep14_differential.rs) | ported+ROM-diffed |
 | `GOSLEEPS` | DISPLAY_INTERFACE_ROUTINES.agc | `agc-sw-support::gosleeps` | `gosleeps_diff` (sweep61_differential.rs) | ported+ROM-diffed · shared (verbatim w/ Comanche055) |
+| `GOTOGTS` | Q,R-AXES_RCS_AUTOPILOT.agc | `agc-sw-support::gotogts` | `sw101_gotogts_diff` (small_roots_differential.rs) | ported+ROM-diffed |
 | `GSELECT` | IMU_MODE_SWITCHING_ROUTINES.agc | `agc-sw-support::gselect` | `gselect_diff` (sw87_differential.rs) | ported+ROM-diffed |
 | `GTSFIN` | PINBALL_NOUN_TABLES.agc | `agc-sw-support::gtsfin` | `gtsfin_diff` (sweep65_differential.rs) | ported+ROM-diffed · shared (verbatim w/ Comanche055) |
 | `GTSFOUT` | PINBALL_NOUN_TABLES.agc | `agc-sw-support::gtsfout` | `gtsfout_diff` (sweep61_differential.rs) | ported+ROM-diffed · shared (verbatim w/ Comanche055) |
@@ -970,7 +972,7 @@ From the sw-12 batch (branch sw-12-sweep): yaYUL emits `DXCH X` with operand X+1
 | PINBALL_NOUN_TABLES.agc | 6 | partial (2 verified) |
 | PLANETARY_INERTIAL_ORIENTATION.agc | 2 | unported |
 | POWERED_FLIGHT_SUBROUTINES.agc | 17 | partial (3 verified) |
-| Q,R-AXES_RCS_AUTOPILOT.agc | 50 | partial (26 verified) |
+| Q,R-AXES_RCS_AUTOPILOT.agc | 50 | partial (27 verified) |
 | R30.agc | 20 | partial (1 verified) |
 | R31.agc | 14 | partial (1 verified) |
 | R60,R62.agc | 26 | partial (3 verified) |
@@ -986,7 +988,7 @@ From the sw-12 batch (branch sw-12-sweep): yaYUL emits `DXCH X` with operand X+1
 | SINGLE_PRECISION_SUBROUTINES.agc | 4 | partial (5 verified) |
 | SPS_BACK-UP_RCS_CONTROL.agc | 12 | partial (7 verified) |
 | SYSTEM_TEST_STANDARD_LEAD_INS.agc | 4 | unported |
-| T4RUPT_PROGRAM.agc | 50 | partial (21 verified) |
+| T4RUPT_PROGRAM.agc | 50 | partial (22 verified) |
 | T6-RUPT_PROGRAMS.agc | 7 | partial (1 verified) |
 | TAGS_FOR_RELATIVE_SETLOC_AND_BLANK_BANK_CARDS.agc | 0 | unported |
 | THE_LUNAR_LANDING.agc | 10 | unported |

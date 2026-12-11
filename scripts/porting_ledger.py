@@ -164,6 +164,28 @@ PORTED = {
     "PJETSLEC": "P-AXIS_RCS_AUTOPILOT.agc",
     "RATERROR": "P-AXIS_RCS_AUTOPILOT.agc",
     "DAMPING": "Q,R-AXES_RCS_AUTOPILOT.agc",
+    # sw-98 batch 67 (sw98_differential.rs): >30-band pivot, all four
+    # COMANCHE-ABSENT.  QUADGUID @b31 0o3066 (32-word linear coefficient
+    # chain, TS-L clamp leg + EXT DV + SQUARE + XCH + 3x INDEX FIXLOC
+    # folded stores, tail TC INTPRETX raw land 0o3636 Q=0o3126).
+    # BACKP @b16 0o2316 (37-word linear DAP rate head, 3 MP + 2 MSU +
+    # 3 ADS + 2 LXCH + DXCH 0o3427 pair (0o1426,0o1427), tail TC
+    # SUBDIVDE+3 raw land 0o2266 Q=0o2363; TS clamp structurally
+    # unarmed: all TS inputs se-images).  ZEROING1 @b37 0o2371 (countdown
+    # loop: ragc TCF unconditional -> exit only via CCS arms; pos arm
+    # re-stores the decremented A each pass; INCR L walks folded TS 0
+    # stores; neg/-0 arms raw-land 0o2401/0o2402 not-entered).
+    # ENDBALL @b26 0o2352 (CA BALLEXIT + TC 0o4640 full-12 raw land).
+    # CULLS this batch: CGCALC @b31 (CAF EBANK5/TS EBANK head =
+    # EBANK-hazard prefix + double-INDEX DCA + NOVAC INTPRETX tail);
+    # BALLANGS @b26 (head TC MAKECADR dead-tail + NOVAC INTPRET body);
+    # ENTERJMP @b40 (1-word TC POSTJUMP = constant-output glue, GRP2OFF
+    # class).  >30-band census: 61 survivors entering batch 67, 4
+    # ported, 3 culled -> 54 left for batch 68.
+    "QUADGUID": "LUNAR_LANDING_GUIDANCE_EQUATIONS.agc",
+    "BACKP": "P-AXIS_RCS_AUTOPILOT.agc",
+    "ZEROING1": "IMU_PERFORMANCE_TESTS_2.agc",
+    "ENDBALL": "R60,R62.agc",
     # KEYRUPT/UPRUPT + DISPLAY_INTERFACE batch (keyrupt_differential.rs):
     "KEYCOM": "KEYRUPT,_UPRUPT.agc",
     "KEYRUPT1": "KEYRUPT,_UPRUPT.agc",
@@ -1969,6 +1991,11 @@ FN_OVERRIDES = {
     "GTSGO+ON": "gtsgo_on",
 }
 LABEL_TEST = {
+    # sw-98 batch 67 (tier-pivot, >30-band).
+    "QUADGUID": "sw98_quadguid_diff",
+    "BACKP": "sw98_backp_diff",
+    "ZEROING1": "sw98_zeroing1_diff",
+    "ENDBALL": "sw98_endball_diff",
     # sw-97 batch 66 (tier-pivot, b16 RCS autopilot family).
     "PAXIS": "sw97_paxis_four_arms",
     "PJETSLEC": "sw97_pjetslec_four_arms",
@@ -3382,6 +3409,8 @@ def main():
             diff = "sw96_differential.rs"
         if label in ("PAXIS", "PJETSLEC", "DAMPING", "RATERROR"):
             diff = "sw97_differential.rs"
+        if label in ("QUADGUID", "BACKP", "ZEROING1", "ENDBALL"):
+            diff = "sw98_differential.rs"
         if label in ("KILLMON", "MONREQ"):
             diff = "executive_differential.rs"
         if label in ("WAIT2", "WTLST2", "WTLST4", "WTLST5", "WTABORT",

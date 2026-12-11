@@ -71,6 +71,7 @@ Comanche 055 section after comment/whitespace stripping.
 | `AX*SR*T` | POWERED_FLIGHT_SUBROUTINES.agc | `agc-sw-support::axsrst` | `axsrst_diff` (sw78_differential.rs) | ported+ROM-diffed |
 | `B2F8` | P51-P53.agc | `agc-sw-support::b2f8` | `b2f8_port_matches_rom` (sweep63_differential.rs) | ported+ROM-diffed |
 | `B5OFF` | SERVICE_ROUTINES.agc | `agc-sw-support::b5off` | `b5off_diff` (sweep50_differential.rs) | ported+ROM-diffed · shared (verbatim w/ Comanche055) |
+| `BACKP` | P-AXIS_RCS_AUTOPILOT.agc | `agc-sw-support::backp` | `sw98_backp_diff` (sw98_differential.rs) | ported+ROM-diffed |
 | `BADEND` | IMU_MODE_SWITCHING_ROUTINES.agc | `agc-sw-support::badend` | `badend_port_matches_rom` (sweep30_differential.rs) | ported+ROM-diffed · shared (verbatim w/ Comanche055) |
 | `BEGDES` | P20-P25.agc | `agc-sw-support::begdes` | `begdes_diff` (sweep54_differential.rs) | ported+ROM-diffed |
 | `BIBIBIAS` | SERVICER.agc | `agc-sw-support::bibibias` | `t_bibibias` (servicer_differential.rs) | ported+ROM-diffed |
@@ -179,6 +180,7 @@ Comanche 055 section after comment/whitespace stripping.
 | `END29DOD` | P20-P25.agc | `agc-sw-support::end29dod` | `end29dod_diff` (sweep60_differential.rs) | ported+ROM-diffed |
 | `END2DEC` | PINBALL_GAME__BUTTONS_AND_LIGHTS.agc | `agc-sw-support::end2dec` | `end2dec_diff` (sweep31_differential.rs) | ported+ROM-diffed · shared (verbatim w/ Comanche055) |
 | `ENDALL` | PINBALL_GAME__BUTTONS_AND_LIGHTS.agc | `agc-sw-support::endall` | `endall_diff` (sweep14_differential.rs) | ported+ROM-diffed |
+| `ENDBALL` | R60,R62.agc | `agc-sw-support::endball` | `sw98_endball_diff` (sw98_differential.rs) | ported+ROM-diffed |
 | `ENDCHKG` | IMU_PERFORMANCE_TESTS_2.agc | `agc-sw-support::endchkg` | `endchkg_diff` (sweep31_differential.rs) | ported+ROM-diffed · shared (verbatim w/ Comanche055) |
 | `ENDDPUSH` | INTERPRETER.agc | `agc-sw-support::endpush` | `endpush_diff` (sweep17_differential.rs) | ported+ROM-diffed · shared (verbatim w/ Comanche055) |
 | `ENDFIND` | EXECUTIVE.agc | `agc-sw-support::endfind` | `endofjob_endfind_ports_match_rom` (executive_differential.rs) | ported+ROM-diffed · shared (verbatim w/ Comanche055) |
@@ -496,6 +498,7 @@ Comanche 055 section after comment/whitespace stripping.
 | `PURRS4` | DISPLAY_INTERFACE_ROUTINES.agc | `agc-sw-support::purrs4` | `purrs4_port_matches_rom` (keyrupt_differential.rs) | ported+ROM-diffed · shared (verbatim w/ Comanche055) |
 | `PUSHUP` | INTERPRETER.agc | `agc-sw-support::interp_pushup` | `pushup_diff` (interpreter_differential.rs) | ported+ROM-diffed · shared (verbatim w/ Comanche055) |
 | `QRTIME` | Q,R-AXES_RCS_AUTOPILOT.agc | `agc-sw-support::qrtime` | `qrtime_diff` (sweep39_differential.rs) | ported+ROM-diffed |
+| `QUADGUID` | LUNAR_LANDING_GUIDANCE_EQUATIONS.agc | `agc-sw-support::quadguid` | `sw98_quadguid_diff` (sw98_differential.rs) | ported+ROM-diffed |
 | `QUIKFAZ5` | SERVICER.agc | `agc-sw-support::quikfaz5` | `t_quikfaz5` (servicer_differential.rs) | ported+ROM-diffed |
 | `R04Z` | EXTENDED_VERBS.agc | `agc-sw-support::r04z` | `r04z_diff` (sweep70_differential.rs) | ported+ROM-diffed |
 | `R10,R11` | P70-P71.agc | `agc-sw-support::r10r11` | `r10r11_diff` (sweep59_differential.rs) | ported+ROM-diffed |
@@ -730,6 +733,7 @@ Comanche 055 section after comment/whitespace stripping.
 | `ZERODATA` | LANDING_ANALOG_DISPLAYS.agc | `agc-sw-support::zerodata` | `zerodata_port_matches_rom` (sweep30_differential.rs) | ported+ROM-diffed |
 | `ZEROHIGH` | TRIM_GIMBAL_CONTROL_SYSTEM.agc | `agc-sw-support::zerohigh` | `zerohigh_diff` (sweep32_differential.rs) | ported+ROM-diffed |
 | `ZEROICDU` | IMU_MODE_SWITCHING_ROUTINES.agc | `agc-sw-support::zeroicdu` | `zeroicdu_port_matches_rom` (small_roots_differential.rs) | ported+ROM-diffed |
+| `ZEROING1` | IMU_PERFORMANCE_TESTS_2.agc | `agc-sw-support::zeroing1` | `sw98_zeroing1_diff` (sw98_differential.rs) | ported+ROM-diffed |
 | `ZEROLOUP` | TRIM_GIMBAL_CONTROL_SYSTEM.agc | `agc-sw-support::zeroloup` | `zeroloup_diff` (sw83_differential.rs) | ported+ROM-diffed |
 | `ZEROOT` | TRIM_GIMBAL_CONTROL_SYSTEM.agc | `agc-sw-support::zeroot` | `zeroot_diff` (sweep19_differential.rs) | ported+ROM-diffed |
 | `ZEROPLUS` | AOSTASK_AND_AOSJOB.agc | `agc-sw-support::zeroplus` | `zeroplus_diff` (sweep58_differential.rs) | ported+ROM-diffed |
@@ -918,7 +922,7 @@ From the sw-12 batch (branch sw-12-sweep): yaYUL emits `DXCH X` with operand X+1
 | GROUND_TRACKING_DETERMINATION_PROGRAM_-_P21.agc | 4 | unported |
 | IMU_COMPENSATION_PACKAGE.agc | 17 | partial (7 verified) |
 | IMU_MODE_SWITCHING_ROUTINES.agc | 71 | partial (50 verified) |
-| IMU_PERFORMANCE_TESTS_2.agc | 31 | partial (15 verified) |
+| IMU_PERFORMANCE_TESTS_2.agc | 31 | partial (16 verified) |
 | IMU_PERFORMANCE_TESTS_4.agc | 10 | partial (3 verified) |
 | INFLIGHT_ALIGNMENT_ROUTINES.agc | 2 | unported |
 | INPUT_OUTPUT_CHANNEL_BIT_DESCRIPTIONS.agc | 0 | unported |
@@ -934,11 +938,11 @@ From the sw-12 batch (branch sw-12-sweep): yaYUL emits `DXCH X` with operand X+1
 | LATITUDE_LONGITUDE_SUBROUTINES.agc | 4 | unported |
 | LEM_GEOMETRY.agc | 2 | unported |
 | LUNAR_AND_SOLAR_EPHEMERIDES_SUBROUTINES.agc | 0 | unported |
-| LUNAR_LANDING_GUIDANCE_EQUATIONS.agc | 76 | partial (8 verified) |
+| LUNAR_LANDING_GUIDANCE_EQUATIONS.agc | 76 | partial (9 verified) |
 | MAIN.agc | 0 | unported |
 | MEASUREMENT_INCORPORATION.agc | 12 | unported |
 | ORBITAL_INTEGRATION.agc | 16 | unported |
-| P-AXIS_RCS_AUTOPILOT.agc | 45 | partial (21 verified) |
+| P-AXIS_RCS_AUTOPILOT.agc | 45 | partial (22 verified) |
 | P12.agc | 2 | unported |
 | P20-P25.agc | 236 | partial (48 verified) |
 | P30,P37.agc | 4 | unported |
@@ -956,7 +960,7 @@ From the sw-12 batch (branch sw-12-sweep): yaYUL emits `DXCH X` with operand X+1
 | Q,R-AXES_RCS_AUTOPILOT.agc | 50 | partial (26 verified) |
 | R30.agc | 20 | partial (1 verified) |
 | R31.agc | 14 | partial (1 verified) |
-| R60,R62.agc | 26 | partial (2 verified) |
+| R60,R62.agc | 26 | partial (3 verified) |
 | R63.agc | 4 | unported |
 | RADAR_LEADIN_ROUTINES.agc | 4 | partial (1 verified) |
 | RCS_FAILURE_MONITOR.agc | 3 | partial (1 verified) |

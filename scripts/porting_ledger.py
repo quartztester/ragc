@@ -1700,6 +1700,24 @@ PORTED = {
     "CHKTEMX": "SERVICER.agc",                     # b0o37 @0o3636..0o3652; CCS TEMX arms + DXCH PIPAX special window; Comanche VERBATIM
     "NEXTCDU": "IMU_MODE_SWITCHING_ROUTINES.agc",  # b0o7 @0o3051..0o3061; TS CDUXCMD invisible (special window), INCR/A-pinned sinks; Comanche VERBATIM
     "MIN-": "IMU_MODE_SWITCHING_ROUTINES.agc",      # b0o7 @0o3575..0o3577; AD -GYROMIN + EXT BZMF STRTGYR2, fall = window-edge land 0o3600; Comanche VERBATIM
+    # sw-87 batch 56 (sw87_differential.rs): slab-entry + multi-section pivot.
+    # GOODENDTAIL has NO symtab label: resolved by rom PATS at 0o3673..0o3676
+    # with the GOODEND wake-chain `TC JOBWAKE` park Q=0o3673 as entry proof
+    # (JOBWAKE TC Q return-dispatch raw-lands on the slab). GSELECT word
+    # truths: w10 `MASK ITEMP1` word 0o070064 tests cell 0o064 (the w2 TS
+    # store); the second `CCS RUPTREG2` word 0o010071 reads cell 0o071
+    # AGAIN, so s2 == s1 always and both arms converge on STRTGYR2 (0o3402)
+    # - MIN+/MIN- table pins UNREACHABLE from this root (engine-proved).
+    # TS EBANK clamp legs ate one MASK dispatch each (steps -1 per arm).
+    # CULLS this batch: DRIVEON (b21 0o3424: TC IBNKCALL inter-bank exit);
+    # IFAILOK/IMUFINE (head TC external + TAXI/WAITLIST data-entry chains);
+    # POSTCOM/SCALPREP/POSTAND/PRESTAND (b37: TIME2/TIME1 opaque timer
+    # cells + BANKCALL/TC chains); b21 ROOTCYCL tail 0o3645+ = 2CADR/data
+    # block, not code; NEGFNCT2/ALPHATRY were already culled (ledger
+    # comments), GTS/GOQTRIMG/ALGORTHM/TIMEGMBL/MULBUSH/SCALDONE/PRODUCT
+    # carry-forward culled - TRIM_GIMBAL b21 band now fully mined.
+    "GOODENDTAIL": "IMU_MODE_SWITCHING_ROUTINES.agc",  # b0o7 @0o3673..0o3676 slab, symtab-absent, TC JOBWAKE park entry; CS RUPTREG3 / INDEX LOCCTR / ADS LOC / TCF TASKOVER; Comanche VERBATIM (word-identical tail)
+    "GSELECT": "IMU_MODE_SWITCHING_ROUTINES.agc",      # b0o7 @0o3424..0o3454; INDEX Q reg-load folds, TS EBANK, DCA pair fold, DXCH RUPTREG1, double CCS arm table; Comanche SHARED VERBATIM (25 words, zero diff)
     # sw-80 batch 49 (sw80_differential.rs): named pool; ROOTCYCL's ZL word
     # 0o22007 decodes LXCH onto ragc REG_ZERO (cell 7 hardwired 0): L := 0,
     # DV lower half forced 0; AD SR re-arms the edit SR via check_editing
@@ -2003,6 +2021,8 @@ LABEL_TEST = {
     "CHKTEMX": "chktemx_diff",
     "NEXTCDU": "nextcdu_diff",
     "MIN-": "minneg_diff",
+    "GOODENDTAIL": "goodendtail_diff",
+    "GSELECT": "gselect_diff",
     "FUNCT2": "funct2_diff",
     "ROOTCYCL": "rootcycl_diff",
     "GTSQRT": "gtsqrt_diff",
@@ -2672,6 +2692,7 @@ SWEEP85_LABELS = {"MODE2CHK", "RRLIMOK", "CHANGEVB", "GOCLOSE",
 # sw-86 batch 55: IMU_MODE b0o7 pool + SERVICER b0o37 CHKTEMX.
 SWEEP86_LABELS = {"ENDMODE", "GOODEND", "MAJ-", "CHKTEMX",
                   "NEXTCDU", "MIN-"}
+SWEEP87_LABELS = {"GOODENDTAIL", "GSELECT"}
 SWEEP66_LABELS = {
     "ITSEVEN",
     "ITSWTLST",
@@ -3305,6 +3326,8 @@ def main():
             diff = "sw82_differential.rs"
         if label in SWEEP84_LABELS:
             diff = "sw84_differential.rs"
+        if label in SWEEP87_LABELS:
+            diff = "sw87_differential.rs"
         if label in SWEEP86_LABELS:
             diff = "sw86_differential.rs"
         if label in SWEEP85_LABELS:

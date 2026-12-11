@@ -22353,3 +22353,191 @@ pub fn dopif(eb0: u16, e3: u16, l0: u16, fcodd_hi: u16, fcodd_lo: u16,
     DopifOut { a: tok, l: 0, q: 0o000001, eb: eb2, phs, fcold,
                pif_hi: wu, pif_lo: wl, z: 0o2251, steps: 15 }
 }
+
+
+// --- sw-90 batch 59 (sw90_differential.rs) ----------------------------------
+//
+// ragc write_s16 non-A/Q store is a raw & 0o77777 mask with NO overflow
+// correction (sw-87 "era store = reg & 0o77777 no oc"); every store below
+// that targets a cell or REG_L mirrors exactly that, not `wr15` (oc).
+
+/// Engine `das` (arith.rs:135) verbatim.  a16/l16 are the raw 16-bit A/L
+/// register images as read_s16 returns them (L is already 15-bit, A may be a
+/// se image); w1/w2 are the RAW pair cells (engine reads them through
+/// read_s16 = rd15).  Returns (A_out, L_out, cell(k-1), cell(k)) with the two
+/// stores masked exactly like write_s16: upper RAW (no oc), lower after
+/// overflow_correction then masked.
+fn das90(a16: u16, l16: u16, w1: u16, w2: u16) -> (u16, u16, u16, u16) {
+    let mut ru = s16a(a16, rd15(w1));
+    let mut rl = s16a(rd15(l16), rd15(w2));
+    match rl & 0o140000 {
+        0o040000 => { ru = s16a(ru, 0o000001); rl = wr15(rl); }
+        0o100000 => { ru = s16a(ru, 0o177776); rl = wr15(rl); }
+        _ => {}
+    }
+    let a_out = match ru & 0o140000 {
+        0o040000 => 0o000001,
+        0o100000 => 0o177776,
+        _ => 0o000000,
+    };
+    (a_out, 0, wr15(ru), wr15(rl))
+}
+
+/// Result of [`driftsub`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct DriftsubOut {
+    pub a: u16,
+    pub l: u16,
+    pub q: u16,
+    pub buf1: u16,   // cell BUF+1 after QXCH
+    pub mpac1: u16,  // cell MPAC+1 after LXCH
+    pub das_lo: u16, // folded DAS lower cell after 2nd DAS
+    pub das_hi: u16, // folded DAS upper cell after 2nd DAS
+    pub das_k: u16,  // folded kaddr (0o21472 + BUF, 11-bit field)
+    pub z: u16,
+    pub steps: u8,
+}
+
+/// `DRIFTSUB` @fb 0o6:0o3462..0o3501, fall 0o3502 (IMU_COMPENSATION_PACKAGE
+/// .agc, COMANCHE SHARED VERBATIM).  Machine-word truth (probe-decoded):
+/// EXT / QXCH BUF+1(0o131) / EXT / MP 1/PIPADT(0o1074) / LXCH MPAC+1(0o155) /
+/// EXT / MP BIT4(0o4750 pool-ROM, C=0o10) / INDEX BUF(0o130) /
+/// DAS fold(0o21472+BUF) pair (k-1,k) / CA 0o155 / EXT / MP BIT4 /
+/// TS L(cell 1) / CA ZERO(0o4755 pool-ROM, C=0) / INDEX BUF / DAS.
+/// Straight-line 16 dispatches.  QXCH writes REG_Q RAW (read_s16 = se image),
+/// LXCH/TS stores are raw masks, DAS upper store skips oc.  No TS clamp arm
+/// reachable: every A entering TS-L is an MP se image (bit15==bit14).
+pub fn driftsub(a0: u16, q0: u16, buf: u16, buf1: u16, pipadt: u16,
+                mpac1: u16, bit4: u16, zero_cell: u16,
+                das_lo: u16, das_hi: u16) -> DriftsubOut {
+    // w1 QXCH BUF+1: cell := Q & 0o77777 ; Q := se(C(BUF+1)) raw16.
+    let buf1w = wr15(q0);
+    let q = rd15(buf1);
+    // w3 MP 1/PIPADT (dp := oc(A) x C).
+    let (mut a, mut l) = mp89(a0, pipadt & 0x7FFF);
+    // w4 LXCH MPAC+1: cell := write_s16 = oc(se(L)) & 0o77777 (se re-signs
+    // the dp lower before oc sees it); L := C155 raw.
+    let mpac1w = wr15(rd15(l));
+    l = mpac1;
+    // w6 MP BIT4.
+    let (a1, l1) = mp89(a, bit4 & 0x7FFF);
+    a = a1; l = l1;
+    // w7 INDEX BUF / w8 DAS pair (k-1,k), k = (0o21472 + BUF) & 0o1777.
+    let dk = s15f(0o21472, buf) & 0o1777;
+    let (a1, l1, lo1, hi1) = das90(a, l, das_lo, das_hi);
+    a = a1; l = l1;
+    // w9 CA 0o155 (live post-LXCH value).
+    a = rd15(mpac1w);
+    // w11 MP BIT4.
+    let (a1, l1) = mp89(a, bit4 & 0x7FFF);
+    a = a1; l = l1;
+    // w12 TS L: L := write_s16 store = oc(A) & 0o77777.
+    l = wr15(a);
+    // w13 CA ZERO pool.
+    a = rd15(zero_cell);
+    // w14 INDEX BUF / w15 DAS same pair, live post-first values.
+    let (a1, l2, lo2, hi2) = das90(a, l, lo1, hi1);
+    DriftsubOut { a: a1, l: l2, q, buf1: buf1w, mpac1: mpac1w,
+                  das_lo: hi2, das_hi: lo2, das_k: dk, z: 0o3502, steps: 16 }
+}
+
+/// Result of [`dvbycosm`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct DvbycosmOut {
+    pub a: u16,
+    pub l: u16,
+    pub addrwd: u16, // cell 0o116 after TS
+    pub ca_k: u16,   // folded CA kaddr (first INDEX leg)
+    pub z: u16,
+    pub steps: u8,
+}
+
+/// `DVBYCOSM` @fb 0o30:0o3571..0o3607, fall 0o3610
+/// (FINDCDUW_-_GUIDAP_INTERFACE.agc, COMANCHE-ABSENT).  Machine-word truth:
+/// AD 0o120 / TS ADDRWD(0o116) / INDEX 0o116 / CA fold(0o30000+idx) / EXT /
+/// BZMF 0o3600 / CS A(0o40000 = cell 0) / AD TEM5(0o145) / EXT / BZMF 0o3610
+/// / EXT / INDEX 0o116 (ec survives INDEX) / DCA fold(0o30001+idx) pair
+/// (k-1,k) / EXT / DV TEM5 (armed cls1 = DV per engine disasm, not BZF).
+/// The head TS clamp CAN arm (AD produces raw16): eats the first INDEX so the
+/// CA runs PLAIN k=0 (self-load of the clamped A).  BZMF jump operand is the
+/// full 12-bit field; taken iff NOT 0 < raw A < 0x8000.
+pub fn dvbycosm(a0: u16, l0: u16, c120: u16, ca_cellv: u16, l1_cellv: u16,
+                tem5: u16) -> DvbycosmOut {
+    // w0 AD 0o120: A := (A + se(C)) end-around, raw16.
+    let mut res: u32 = a0 as u32 + rd15(c120) as u32;
+    if res & 0xFFFF0000 != 0 { res += 1; }
+    let a = (res & 0xFFFF) as u16;
+    // w1 TS 0o116: cell := A & 0o77777 (pre-clamp value stored).
+    let aw = wr15(a);
+    let clamp = match a & 0xC000 {
+        0x8000 => Some(0xFFFEu16),
+        0x4000 => Some(0o000001),
+        _ => None,
+    };
+    let ca_k = if clamp.is_some() { 0 } else { s15f(0o30000, aw) & 0o7777 };
+    let (mut a, mut steps) = match clamp {
+        Some(c) => (c, 3), // w0, w1 + w3 CA(0) self-load (w2 eaten)
+        None => (rd15(ca_cellv), 4),
+    };
+    // w4 EXT / w5 BZMF 0o3600.
+    steps += 2;
+    if !(a > 0x0000 && a < 0x8000) {
+        return DvbycosmOut { a, l: l0, addrwd: aw, ca_k, z: 0o3600, steps };
+    }
+    // w6 CS A(0): A := !A & 0xFFFF / w7 AD TEM5.
+    a = !a & 0xFFFF;
+    let mut res = a as u32 + rd15(tem5) as u32;
+    if res & 0xFFFF0000 != 0 { res += 1; }
+    a = (res & 0xFFFF) as u16;
+    // w8 EXT / w9 BZMF 0o3610.
+    steps += 4;
+    if !(a > 0x0000 && a < 0x8000) {
+        return DvbycosmOut { a, l: l0, addrwd: aw, ca_k, z: 0o3610, steps };
+    }
+    // w10 EXT / w11 INDEX 0o116 / w12 DCA pair (k-1,k), k = fold&0o7777:
+    // A := se(C(k-1)) = same cell as ca_k; L := C(k) & 0o77777.
+    a = rd15(ca_cellv);
+    let l = l1_cellv & 0o77777;
+    steps += 3;
+    // w13 EXT / w14 DV TEM5: dividend dp(A,L) read_s15, divisor C(0o145).
+    let (a2, l2) = dv89(overflow_correction(a) & 0x7FFF,
+                        overflow_correction(l) & 0x7FFF, tem5 & 0x7FFF);
+    DvbycosmOut { a: a2, l: l2, addrwd: aw, ca_k, z: 0o3610, steps: steps + 2 }
+}
+
+/// Result of [`looprate`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct LooprateOut {
+    pub a: u16,
+    pub l: u16,
+    pub ts_k: u16,     // folded TS kaddr (era cell)
+    pub ts_store: u16, // value written at ts_k
+    pub z: u16,
+    pub steps: u8,
+}
+
+/// `LOOPRATE` @fb 0o16:0o3674..0o3705, fall 0o3706 (KALMAN_FILTER.agc,
+/// COMANCHE-ABSENT).  Machine-word truth (probe-decoded): EXT /
+/// INDEX DTIME6(0o1743) / MP fold(0o71521+idx, armed cls7 = MP, NOT MASK)
+/// k=0o1521+idx / CA L(0o30001 -> cell 1) / INDEX 0o1743 /
+/// TS fold(0o55736+idx) k=0o1736+idx / EXT / MP BIT10(0o4742 pool-ROM C=0o1000)
+/// / EXT / BZMF 0o3736.  10 dispatches on every leg.  TS clamp unarmable
+/// (CA L loads the 15-bit L).  DTIME6 / MP-k / TS cells are 0o1400-block era
+/// cells; ebank stays 0, so harness writes/reads at the era addresses are
+/// symmetric.
+pub fn looprate(a0: u16, l0: u16, dt6: u16, mp_k: u16,
+                bit10: u16) -> LooprateOut {
+    // w0 EXT / w1 INDEX (ec survives) / w2 MP folded: dp := oc(A) x C(k).
+    let (mut a, mut l) = mp89(a0, mp_k & 0x7FFF);
+    // w3 CA L: A := se(L) raw16.
+    a = rd15(l);
+    // w4 INDEX / w5 TS: cell := A & 0o77777 (unarmable clamp, see doc).
+    let ts_k = s15f(0o55736, dt6) & 0o1777;
+    let ts_store = wr15(a);
+    // w6 EXT / w7 MP BIT10.
+    let (a2, l2) = mp89(a, bit10 & 0x7FFF);
+    // w8 EXT / w9 BZMF 0o3736.
+    let z = if !(a2 > 0x0000 && a2 < 0x8000) { 0o3736 } else { 0o3706 };
+    let _ = l0;
+    LooprateOut { a: a2, l: l2, ts_k, ts_store, z, steps: 10 }
+}

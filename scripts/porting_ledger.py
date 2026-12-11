@@ -51,6 +51,12 @@ PORTED = {
     "FWCOMP": "THROTTLE_CONTROL_ROUTINES.agc",
     "DOPIF": "THROTTLE_CONTROL_ROUTINES.agc",
     "FASTCHNG": "THROTTLE_CONTROL_ROUTINES.agc",
+    # sw-90 batch 59 (sw90_differential.rs): DRIFTSUB COMANCHE SHARED
+    # VERBATIM; DVBYCOSM/LOOPRATE COMANCHE-ABSENT.  MASSMON culled: census
+    # symtab cell 0o2233@b33 word-0 SELFCHECK fails (bogus address).
+    "DRIFTSUB": "IMU_COMPENSATION_PACKAGE.agc",
+    "DVBYCOSM": "FINDCDUW_-_GUIDAP_INTERFACE.agc",
+    "LOOPRATE": "KALMAN_FILTER.agc",
     # KEYRUPT/UPRUPT + DISPLAY_INTERFACE batch (keyrupt_differential.rs):
     "KEYCOM": "KEYRUPT,_UPRUPT.agc",
     "KEYRUPT1": "KEYRUPT,_UPRUPT.agc",
@@ -1855,6 +1861,9 @@ FN_OVERRIDES = {
 }
 LABEL_TEST = {
     # sw-89 batch 58.
+    "DRIFTSUB": "driftsub_diff",
+    "DVBYCOSM": "dvbycosm_diff",
+    "LOOPRATE": "looprate_diff",
     "FINETIME": "finetime_diff",
     "FWCOMP": "fwcomp_diff",
     "DOPIF": "dopif_diff",

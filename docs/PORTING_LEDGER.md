@@ -160,9 +160,11 @@ Comanche 055 section after comment/whitespace stripping.
 | `DPAGREE` | INTERPRETER.agc | `agc-sw-support::dpagree` | `dpagree_diff` (sweep17_differential.rs) | ported+ROM-diffed · shared (verbatim w/ Comanche055) |
 | `DRFDB` | AOSTASK_AND_AOSJOB.agc | `agc-sw-support::drfdb` | `drfdb_diff` (sweep67_differential.rs) | ported+ROM-diffed |
 | `DRFTSUB2` | IMU_COMPENSATION_PACKAGE.agc | `agc-sw-support::drftsub2` | `drftsub2_diff` (sweep42_differential.rs) | ported+ROM-diffed · shared (symbolic alias names only) |
+| `DRIFTSUB` | IMU_COMPENSATION_PACKAGE.agc | `agc-sw-support::driftsub` | `driftsub_diff` (small_roots_differential.rs) | ported+ROM-diffed |
 | `DSPOUTSB` | T4RUPT_PROGRAM.agc | `agc-sw-support::dspoutsb` | `dspoutsb_diff` (sweep45_differential.rs) | ported+ROM-diffed · shared (verbatim w/ Comanche055) |
 | `DSPSCAN` | T4RUPT_PROGRAM.agc | `agc-sw-support::dspscan` | `dspscan_diff` (sweep64_differential.rs) | ported+ROM-diffed |
 | `DUMMYJOB` | EXECUTIVE.agc | `agc-sw-support::dummyjob` | `dummyjob_diff` (sw78_differential.rs) | ported+ROM-diffed |
+| `DVBYCOSM` | FINDCDUW_-_GUIDAP_INTERFACE.agc | `agc-sw-support::dvbycosm` | `dvbycosm_diff` (small_roots_differential.rs) | ported+ROM-diffed |
 | `DVMON` | SERVICER.agc | `agc-sw-support::dvmon` | `dvmon_diff` (sweep48_differential.rs) | ported+ROM-diffed |
 | `DVOVSUB` | AOSTASK_AND_AOSJOB.agc | `agc-sw-support::dvoovsub` | `dvoovsub_diff` (sweep60_differential.rs) | ported+ROM-diffed |
 | `DYNMDISP` | P40-P47.agc | `agc-sw-support::dynmdisp` | `dynmdisp_diff` (sweep65_differential.rs) | ported+ROM-diffed |
@@ -341,6 +343,7 @@ Comanche 055 section after comment/whitespace stripping.
 | `LONGGYRO` | IMU_MODE_SWITCHING_ROUTINES.agc | `agc-sw-support::longgyro` | `longgyro_diff` (sw79_differential.rs) | ported+ROM-diffed · shared (verbatim w/ Comanche055) |
 | `LONGPOOH` | WAITLIST.agc | `agc-sw-support::longpooh` | `longpooh_waitpooh_ports_match_rom` (executive_differential.rs) | ported+ROM-diffed |
 | `LONGRTRN` | WAITLIST.agc | `agc-sw-support::longrtrn` | `lasttime_muchtime_longrtrn_ports_match_rom` (waitlist3_differential.rs) | ported+ROM-diffed |
+| `LOOPRATE` | KALMAN_FILTER.agc | `agc-sw-support::looprate` | `looprate_diff` (small_roots_differential.rs) | ported+ROM-diffed |
 | `LOUPE` | TRIM_GIMBAL_CONTROL_SYSTEM.agc | `agc-sw-support::loupe` | `loupe_diff` (sw80_differential.rs) | ported+ROM-diffed |
 | `LOWFCOLD` | THROTTLE_CONTROL_ROUTINES.agc | `agc-sw-support::lowfcold` | `lowfcold_diff` (sweep44_differential.rs) | ported+ROM-diffed |
 | `LRALT` | P20-P25.agc | `agc-sw-support::lralt` | `lralt_diff` (sweep31_differential.rs) | ported+ROM-diffed |
@@ -887,13 +890,13 @@ From the sw-12 batch (branch sw-12-sweep): yaYUL emits `DXCH X` with operand X+1
 | ERASABLE_ASSIGNMENTS.agc | 0 | unported |
 | EXECUTIVE.agc | 33 | partial (19 verified) |
 | EXTENDED_VERBS.agc | 101 | partial (17 verified) |
-| FINDCDUW_-_GUIDAP_INTERFACE.agc | 17 | partial (2 verified) |
+| FINDCDUW_-_GUIDAP_INTERFACE.agc | 17 | partial (3 verified) |
 | FIXED-FIXED_CONSTANT_POOL.agc | 0 | unported |
 | FLAGWORD_ASSIGNMENTS.agc | 0 | unported |
 | FRESH_START_AND_RESTART.agc | 61 | partial (14 verified) |
 | GIMBAL_LOCK_AVOIDANCE.agc | 0 | unported |
 | GROUND_TRACKING_DETERMINATION_PROGRAM_-_P21.agc | 4 | unported |
-| IMU_COMPENSATION_PACKAGE.agc | 17 | partial (5 verified) |
+| IMU_COMPENSATION_PACKAGE.agc | 17 | partial (6 verified) |
 | IMU_MODE_SWITCHING_ROUTINES.agc | 71 | partial (50 verified) |
 | IMU_PERFORMANCE_TESTS_2.agc | 31 | partial (15 verified) |
 | IMU_PERFORMANCE_TESTS_4.agc | 10 | partial (3 verified) |
@@ -905,7 +908,7 @@ From the sw-12 batch (branch sw-12-sweep): yaYUL emits `DXCH X` with operand X+1
 | INTERPRETIVE_CONSTANTS.agc | 0 | unported |
 | INTERRUPT_LEAD_INS.agc | 0 | unported |
 | KALCMANU_STEERING.agc | 15 | partial (5 verified) |
-| KALMAN_FILTER.agc | 5 | partial (2 verified) |
+| KALMAN_FILTER.agc | 5 | partial (3 verified) |
 | KEYRUPT,_UPRUPT.agc | 9 | partial (8 verified) |
 | LANDING_ANALOG_DISPLAYS.agc | 28 | partial (16 verified) |
 | LATITUDE_LONGITUDE_SUBROUTINES.agc | 4 | unported |

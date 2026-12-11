@@ -70,7 +70,11 @@ PORTED = {
     # `CCS ITEMP2 / TCF QUICTRIG+4` constant-cell loop is ragc-infinite,
     # DACLOOP/1-GYRO class, KEEP-CULLED); NVDSP b10:0o3071 (head `TC
     # COPYPACS` + live-chained glue into NVMONOPT/CLEANEND/FLASHOFF/
-    # COPYTOGO, not self-contained per rule 5b).
+    # COPYTOGO, not self-contained per rule 5b).  ALGORTHM COMANCHE-ABSENT;
+    # root = prefix 0o3142..0o3176 + HUGEQUOT island 0o3177..0o3201, land
+    # pin 0o3202 (HAVEQUOT, ported).
+    "PEGI": "P-AXIS_RCS_AUTOPILOT.agc",
+    "ALGORTHM": "TRIM_GIMBAL_ALGORITHM.agc",
     # KEYRUPT/UPRUPT + DISPLAY_INTERFACE batch (keyrupt_differential.rs):
     "KEYCOM": "KEYRUPT,_UPRUPT.agc",
     "KEYRUPT1": "KEYRUPT,_UPRUPT.agc",
@@ -2038,6 +2042,7 @@ LABEL_TEST = {
     "HUGEQUOT": "hugequot_diff",
     "HAVEQUOT": "havequot_diff",
     "PEGI": "pegi_diff",
+    "ALGORTHM": "algorthm_diff",
     "ACDT+C12": "acdtpc12_diff",
     "GWAKE": "gwake_diff",
     "STRTGYR2": "strtgyr2_diff",

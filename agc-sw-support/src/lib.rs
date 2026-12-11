@@ -22943,3 +22943,125 @@ fn peg_tail(cduxd: u16, dxerr: u16, absotp: u16, edotp: u16,
     PegiOut { a, l, q: 0o3341, cduxd, dxerr, absotp, rcsflags: rcs,
               z: 0o2310, steps }
 }
+
+/// Result of [`algorthm`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct AlgorthmOut {
+    pub a: u16,
+    pub l: u16,
+    pub q: u16,
+    pub z: u16,
+    pub k2l: u16,    // C(0o1736) after the DXCH pair swap
+    pub k2u: u16,    // C(0o1737) after DXCH + ADS
+    pub a2l: u16,    // C(0o1745) after the XCH
+    pub a2u: u16,    // C(0o1746) after XCH (straight) or DXCH (take)
+    pub steps: u8,
+}
+
+/// `ALGORTHM` prefix @fb 0o21:0o3142..0o3176 + HUGEQUOT island
+/// 0o3177..0o3201, landing pin 0o3202 (HAVEQUOT, already ported),
+/// TRIM_GIMBAL_ALGORITHM.agc, COMANCHE-ABSENT.  Straight path is 29 words
+/// ending `TCF 0o3202` (Q parked 0o3203); the BZMF-taken path runs the
+/// island (CA POSMAX pool / TS L-register cell 0o0001 / DXCH A2CNTRAL pair)
+/// and FALLS into 0o3202 (22 words, Q still 0o3202's fetch, pinned as
+/// Z=0o3202 only -- Q is untouched by the fall, keep z-pin as the sink).
+/// Q: ragc TCF does NOT park Q (only dispatched TC words do) -- neither leg
+/// runs a TC, so Q stays untouched (0 in the harness; the root's z-pin is
+/// the sink).  Machine-word truth (engine-probe decoded through disasm.rs):
+/// EXT / MP KCENTRAL(0o1740) / LXCH K2THETA(0o1736) / EXT / MP BIT5 pool
+/// (0o4747 = 0o20) / DXCH (0o1736,0o1737) / EXT / MP BIT5 / ADS 0o1737 /
+/// CS ACENTRAL(0o1743) / EXT / MP BIT14 pool (0o4736 = 0o20000) / EXT /
+/// MP ACENTRAL / AD KCENTRAL / EXT / BZMF 0o3177 / EXT / DCS k=0001 ->
+/// pair bias (0,1) = (A,L) complements / AD KCENTRAL / EXT / DV KCENTRAL /
+/// XCH A2CNTRAL(0o1745) / CA L-register cell / LXCH k=2007 (cell 7 =
+/// REG_ZERO: L := 0, store invisible) / EXT / DV KCENTRAL / XCH 0o1746 /
+/// TCF 0o3202.
+#[must_use]
+pub fn algorthm(a_in: u16, l_in: u16, kc: u16, ac: u16, k2l0: u16,
+                k2u0: u16, a2l0: u16, a2u0: u16, bit5: u16, bit14: u16,
+                posmax: u16) -> AlgorthmOut {
+    let mut a = a_in;
+    let mut l = l_in;
+    let (mut k2l, mut k2u) = (k2l0, k2u0);
+    let (mut a2l, mut a2u) = (a2l0, a2u0);
+    let mut steps: u8 = 2; // EXT @0o3142 + MP KCENTRAL @0o3143
+    (a, l) = mp_pair(a, kc);
+    // LXCH K2THETA @0o3144.  L-side cell store = oc(se(L)) = L RAW kept
+    // (engine reads L through read_s16 se-image, oc round-trips it; wr15
+    // would wrongly clamp the 0o40000-0o77777 band — kc-neg vector).
+    let nl = rd15(k2l);
+    k2l = l & 0o77777;
+    l = nl;
+    steps += 2; // LXCH + EXT
+    (a, l) = mp_pair(a, bit5);
+    steps += 1;
+    // DXCH (0o1736, 0o1737) @0o3147 (L-side raw store, A-side oc+mask).
+    let nl = rd15(k2u);
+    let nk1 = rd15(k2l);
+    k2u = l & 0o77777;
+    k2l = wr15(a);
+    l = nl;
+    a = nk1;
+    steps += 2; // DXCH + EXT
+    (a, l) = mp_pair(a, bit5);
+    steps += 1;
+    // ADS 0o1737 @0o3152.
+    (a, k2u) = ads_cell(a, k2u);
+    steps += 1;
+    a = cs_cell(ac);
+    steps += 1;
+    steps += 1; // EXT @0o3154
+    (a, l) = mp_pair(a, bit14);
+    steps += 2; // MP + EXT
+    (a, l) = mp_pair(a, ac);
+    steps += 1;
+    a = ad_cell(a, kc);
+    steps += 2; // AD + EXT
+    steps += 1; // BZMF @0o3162 (taken costs its own dispatch)
+    if bzmf_raw(a) {
+        // HUGEQUOT island @0o3177..0o3201, then FALL into 0o3202.
+        a = ca_cell(posmax);
+        l = wr15(a); // TS k=4001 -> cell 0o0001 = L register (oc store)
+        steps += 2;
+        let nl = rd15(a2u);
+        let nk1 = rd15(a2l);
+        a2u = l & 0o77777;
+        a2l = wr15(a);
+        l = nl;
+        a = nk1;
+        steps += 1; // DXCH dispatch; landing 0o3202 is the next fetch
+        return AlgorthmOut { a, l, q: 0, z: 0o3202, k2l, k2u, a2l, a2u,
+                             steps };
+    }
+    steps += 1; // EXT @0o3163
+    // DCS k=0001 @0o3164: pair bias (0,1) = (A,L), raw 16-bit complements.
+    // L lands through the 15-bit RAM port (masked); A through the raw
+    // 16-bit A-port (bit15 kept) — mem/ram.rs treats only REG_A/REG_Q raw.
+    let nl = (!rd15(l)) & 0o77777;
+    a = (!rd15(a)) & 0xFFFF;
+    l = nl;
+    steps += 1;
+    a = ad_cell(a, kc);
+    steps += 2; // AD + EXT
+    (a, l) = dv_pair(a, l, kc);
+    steps += 1;
+    // XCH 0o1745 @0o3170.
+    let nv = rd15(a2l);
+    a2l = wr15(a);
+    a = nv;
+    steps += 1;
+    // CA k=0001 @0o3171: read_s16 of the L register itself.
+    a = if l & 0o40000 != 0 { l | 0x8000 } else { l & 0o77777 };
+    steps += 1;
+    // LXCH k=2007 @0o3172: cell 7 (REG_ZERO) -> L := 0, store invisible.
+    l = 0;
+    steps += 2; // LXCH + EXT
+    (a, l) = dv_pair(a, l, kc);
+    steps += 1;
+    // XCH 0o1746 @0o3175.
+    let nv = rd15(a2u);
+    a2u = wr15(a);
+    a = nv;
+    steps += 2; // XCH + TCF 0o3202 (TCF does not park Q in ragc)
+    AlgorthmOut { a, l, q: 0, z: 0o3202, k2l, k2u, a2l, a2u, steps }
+}

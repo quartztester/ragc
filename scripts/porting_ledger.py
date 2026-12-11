@@ -81,6 +81,21 @@ PORTED = {
     # four INDEX-fold sites per pass; ~120-step state machine, budget-cut.
     "PEGI": "P-AXIS_RCS_AUTOPILOT.agc",
     "ALGORTHM": "TRIM_GIMBAL_ALGORITHM.agc",
+    # sw-95 batch 64 (sw95_differential.rs): SUPDACAL SHARED-VERBATIM with
+    # Comanche055 INTER-BANK_COMMUNICATION (section diff word-verbatim).
+    # LAST/SETINFL/ZONE1 COMANCHE-ABSENT (no C055 module counterpart).
+    # SUPDACAL b2 fixed 0o4651..0o4673, 19 steps closing at the TC-Q RETURN
+    # dispatch (Z:=2, Q:=0o4674); fetch = FB-window 0o2000+reladr at the
+    # INDEX-folded `CA 0o2000` word 0o32000; TS-clamp skip legs for
+    # FCADR/old-FBANK banks >= 0o20 are caller-contract-out (01 band).
+    # ZONE1 CULL REVERSAL (batch-44/45 verdict corrected): DDOUBL 0o20001
+    # unlatched = plain DAS k=1 onto the (A,L) register pair, NOT a broken
+    # mid-body TC; 9-step closure probe-traced (sw-91 pair formula, engine-
+    # verified incl. end-around fold-ew vectors).
+    "SUPDACAL": "INTER-BANK_COMMUNICATION.agc",
+    "LAST": "P-AXIS_RCS_AUTOPILOT.agc",
+    "SETINFL": "FRESH_START_AND_RESTART.agc",
+    "ZONE1": "TJET_LAW.agc",
     # sw-94 batch 63 (sw94_differential.rs): CDUWXFR COMANCHE-ABSENT
     # (FINDCDUW_-_GUIDAP_INTERFACE is L131-only).  Root CA TWO 0o3431..TC
     # INTPRET 0o3470 raw-land 0o6042 + ONESTO2S/LIMITSUB islands; ONESTO2S
@@ -1564,7 +1579,9 @@ PORTED = {
     # FINDKEY (weak-leg), PAXFILT (opaque-timers).
     # CULL sw-75 triage: ALGORTHM (LXCH 7 = DP-register cell, sw-59
     # internal-register class); ZONE1 (SQUARE/DDOUBL pseudo-words run as
-    # mid-body broken TCs = dead-tail); ERROR (mid-body TC C13STALL);
+    # mid-body broken TCs = dead-tail; CORRECTED sw-95: DDOUBL = DAS k=1 on
+    # the (A,L) pair, root is self-contained — PORTED batch 64);
+    # ERROR (mid-body TC C13STALL);
     # RATEBIAS (DOUBLE pseudo mid-body + CA TIME1 opaque timer); COARS1
     # (DOUBLE pseudo mid-body); RADSTART (non-EXT READ decodes class-0
     # TC mid-body, sw-43); FINETIME (LOSCALAR/HISCALAR downlink-timer
@@ -2069,6 +2086,10 @@ LABEL_TEST = {
     "PEGI": "pegi_diff",
     "ALGORTHM": "algorthm_diff",
     "CDUWXFR": "cduwxfr_diff",
+    "SUPDACAL": "supdacal_diff",
+    "LAST": "last_diff",
+    "SETINFL": "setinfl_diff",
+    "ZONE1": "zone1_diff",
     "DEGCOM": "degcom_diff",
     "COMADRS": "comadrs_diff",
     "NXTSUPR": "nxtsupr_diff",
@@ -3022,6 +3043,7 @@ SHARED_VERBATIM.update({"LONGGYRO", "AUG3"})
 SHARED_VERBATIM.update({"LASTSEG", "IMUZERO"})
 SHARED_VERBATIM.update({"MAJ-", "CHKTEMX", "NEXTCDU", "MIN-"})  # sw-86 batch 55
 SHARED_VERBATIM.update({"CHECKG"})  # sw-88 batch 57 (IMU_PERF_TESTS_2 == Comanche055 verbatim)
+SHARED_VERBATIM.update({"SUPDACAL"})  # sw-95 batch 64 (INTER-BANK_COMMUNICATION word-verbatim)
 # sw-61 batch 30: full-section Comanche055 diff strip-identical (LRVEL absent).
 SHARED_VERBATIM.update({
     "/NORM2", "BUFNORM", "CHECKMM", "EJ2", "GTSFOUT", "GOSLEEPS", "ITSLGCL1",
@@ -3297,6 +3319,8 @@ def main():
             diff = "display_differential.rs"
         if label in ("CDUWXFR", "COMADRS", "NXTSUPR", "DEGCOM"):
             diff = "sw94_differential.rs"
+        if label in ("SUPDACAL", "LAST", "SETINFL", "ZONE1"):
+            diff = "sw95_differential.rs"
         if label in ("KILLMON", "MONREQ"):
             diff = "executive_differential.rs"
         if label in ("WAIT2", "WTLST2", "WTLST4", "WTLST5", "WTABORT",

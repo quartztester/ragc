@@ -330,6 +330,7 @@ Comanche 055 section after comment/whitespace stripping.
 | `KILLMON` | PINBALL_GAME__BUTTONS_AND_LIGHTS.agc | `agc-sw-support::killmon` | `killmon_port_matches_rom` (executive_differential.rs) | ported+ROM-diffed · shared (verbatim w/ Comanche055) |
 | `KILMONON` | PINBALL_GAME__BUTTONS_AND_LIGHTS.agc | `agc-sw-support::kilmonon` | `kilmonon_port_matches_rom` (small_roots_differential.rs) | ported+ROM-diffed |
 | `LAMPTEST` | T4RUPT_PROGRAM.agc | `agc-sw-support::lamptest` | `lamptest_diff` (sweep16_differential.rs) | ported+ROM-diffed |
+| `LAST` | P-AXIS_RCS_AUTOPILOT.agc | `agc-sw-support::last` | `last_diff` (sw95_differential.rs) | ported+ROM-diffed |
 | `LASTCHG` | Q,R-AXES_RCS_AUTOPILOT.agc | `agc-sw-support::lastchg` | `lastchg_port_matches_rom` (small_roots_differential.rs) | ported+ROM-diffed |
 | `LASTNEGY` | LANDING_ANALOG_DISPLAYS.agc | `agc-sw-support::lastnegy` | `lastnegy_diff` (sweep33_differential.rs) | ported+ROM-diffed |
 | `LASTPOSY` | LANDING_ANALOG_DISPLAYS.agc | `agc-sw-support::lastposy` | `lastposy_diff` (sweep33_differential.rs) | ported+ROM-diffed |
@@ -571,6 +572,7 @@ Comanche 055 section after comment/whitespace stripping.
 | `SETCTR` | SPS_BACK-UP_RCS_CONTROL.agc | `agc-sw-support::setctr` | `setctr_diff` (sweep58_differential.rs) | ported+ROM-diffed |
 | `SETEBANK` | PINBALL_GAME__BUTTONS_AND_LIGHTS.agc | `agc-sw-support::setebank` | `setebank_port_matches_rom` (small_roots_differential.rs) | ported+ROM-diffed |
 | `SETGLOCK` | T4RUPT_PROGRAM.agc | `agc-sw-support::setglock` | `setglock_diff` (sweep54_differential.rs) | ported+ROM-diffed · shared (verbatim w/ Comanche055) |
+| `SETINFL` | FRESH_START_AND_RESTART.agc | `agc-sw-support::setinfl` | `setinfl_diff` (sw95_differential.rs) | ported+ROM-diffed |
 | `SETISSW` | T4RUPT_PROGRAM.agc | `agc-sw-support::setissw` | `setissw_diff` (sweep65_differential.rs) | ported+ROM-diffed · shared (verbatim w/ Comanche055) |
 | `SETLOC` | EXECUTIVE.agc | `agc-sw-support::setloc` | `setloc_port_matches_rom` (executive_differential.rs) | ported+ROM-diffed · shared (verbatim w/ Comanche055) |
 | `SETMARK` | DISPLAY_INTERFACE_ROUTINES.agc | `agc-sw-support::setmark` | `setmark_diff` (sweep26_differential.rs) | ported+ROM-diffed · shared (verbatim w/ Comanche055) |
@@ -613,6 +615,7 @@ Comanche 055 section after comment/whitespace stripping.
 | `STRTGYR2` | IMU_MODE_SWITCHING_ROUTINES.agc | `agc-sw-support::strtgyr2` | `strtgyr2_diff` (sw83_differential.rs) | ported+ROM-diffed · shared (verbatim w/ Comanche055) |
 | `STRTGYRO` | IMU_MODE_SWITCHING_ROUTINES.agc | `agc-sw-support::strtgyro` | `strtgyro_diff` (sweep52_differential.rs) | ported+ROM-diffed |
 | `SUBTR` | INTERPRETER.agc | `agc-sw-support::subtr` | `subtr_diff` (sweep18_differential.rs) | ported+ROM-diffed · shared (verbatim w/ Comanche055) |
+| `SUPDACAL` | INTER-BANK_COMMUNICATION.agc | `agc-sw-support::supdacal` | `supdacal_diff` (sw95_differential.rs) | ported+ROM-diffed · shared (verbatim w/ Comanche055) |
 | `SUPDXCHZ` | EXECUTIVE.agc | `agc-sw-support::supdxchz` | `supdxchz_port_matches_rom` (executive_differential.rs) | ported+ROM-diffed · shared (verbatim w/ Comanche055) |
 | `SUPERSW` | INTER-BANK_COMMUNICATION.agc | `agc-sw-support::supersw` | `supersw_diff` (sweep19_differential.rs) | ported+ROM-diffed · shared (verbatim w/ Comanche055) |
 | `SURFAGAN` | AOTMARK.agc | `agc-sw-support::surfagan` | `surfagan_diff` (sw73_differential.rs) | ported+ROM-diffed |
@@ -724,6 +727,7 @@ Comanche 055 section after comment/whitespace stripping.
 | `ZEROLOUP` | TRIM_GIMBAL_CONTROL_SYSTEM.agc | `agc-sw-support::zeroloup` | `zeroloup_diff` (sw83_differential.rs) | ported+ROM-diffed |
 | `ZEROOT` | TRIM_GIMBAL_CONTROL_SYSTEM.agc | `agc-sw-support::zeroot` | `zeroot_diff` (sweep19_differential.rs) | ported+ROM-diffed |
 | `ZEROPLUS` | AOSTASK_AND_AOSJOB.agc | `agc-sw-support::zeroplus` | `zeroplus_diff` (sweep58_differential.rs) | ported+ROM-diffed |
+| `ZONE1` | TJET_LAW.agc | `agc-sw-support::zone1` | `zone1_diff` (sw95_differential.rs) | ported+ROM-diffed |
 | `ZONE2,3` | TJET_LAW.agc | `agc-sw-support::zone2,3` | `zone23_diff` (sweep39_differential.rs) | ported+ROM-diffed |
 | `ZONE4,4` | TJET_LAW.agc | `agc-sw-support::zone44` | `zone44_diff` (sweep37_differential.rs) | ported+ROM-diffed |
 
@@ -903,7 +907,7 @@ From the sw-12 batch (branch sw-12-sweep): yaYUL emits `DXCH X` with operand X+1
 | FINDCDUW_-_GUIDAP_INTERFACE.agc | 17 | partial (4 verified) |
 | FIXED-FIXED_CONSTANT_POOL.agc | 0 | unported |
 | FLAGWORD_ASSIGNMENTS.agc | 0 | unported |
-| FRESH_START_AND_RESTART.agc | 61 | partial (14 verified) |
+| FRESH_START_AND_RESTART.agc | 61 | partial (15 verified) |
 | GIMBAL_LOCK_AVOIDANCE.agc | 0 | unported |
 | GROUND_TRACKING_DETERMINATION_PROGRAM_-_P21.agc | 4 | unported |
 | IMU_COMPENSATION_PACKAGE.agc | 17 | partial (7 verified) |
@@ -913,7 +917,7 @@ From the sw-12 batch (branch sw-12-sweep): yaYUL emits `DXCH X` with operand X+1
 | INFLIGHT_ALIGNMENT_ROUTINES.agc | 2 | unported |
 | INPUT_OUTPUT_CHANNEL_BIT_DESCRIPTIONS.agc | 0 | unported |
 | INTEGRATION_INITIALIZATION.agc | 22 | unported |
-| INTER-BANK_COMMUNICATION.agc | 14 | partial (5 verified) |
+| INTER-BANK_COMMUNICATION.agc | 14 | partial (6 verified) |
 | INTERPRETER.agc | 240 | partial (33 verified) |
 | INTERPRETIVE_CONSTANTS.agc | 0 | unported |
 | INTERRUPT_LEAD_INS.agc | 0 | unported |
@@ -928,7 +932,7 @@ From the sw-12 batch (branch sw-12-sweep): yaYUL emits `DXCH X` with operand X+1
 | MAIN.agc | 0 | unported |
 | MEASUREMENT_INCORPORATION.agc | 12 | unported |
 | ORBITAL_INTEGRATION.agc | 16 | unported |
-| P-AXIS_RCS_AUTOPILOT.agc | 45 | partial (17 verified) |
+| P-AXIS_RCS_AUTOPILOT.agc | 45 | partial (18 verified) |
 | P12.agc | 2 | unported |
 | P20-P25.agc | 236 | partial (48 verified) |
 | P30,P37.agc | 4 | unported |
@@ -965,7 +969,7 @@ From the sw-12 batch (branch sw-12-sweep): yaYUL emits `DXCH X` with operand X+1
 | THE_LUNAR_LANDING.agc | 10 | unported |
 | THROTTLE_CONTROL_ROUTINES.agc | 14 | partial (9 verified) |
 | TIME_OF_FREE_FALL.agc | 5 | unported |
-| TJET_LAW.agc | 28 | partial (15 verified) |
+| TJET_LAW.agc | 28 | partial (16 verified) |
 | TRIM_GIMBAL_CONTROL_SYSTEM.agc | 41 | partial (35 verified) |
 | UPDATE_PROGRAM.agc | 22 | partial (4 verified) |
 | WAITLIST.agc | 27 | partial (28 verified) |

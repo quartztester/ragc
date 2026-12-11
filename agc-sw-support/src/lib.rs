@@ -23321,3 +23321,176 @@ pub fn degcom(deg_hi: u16, deg_lo: u16, mpac_hi: u16, mpac_lo: u16) -> DegcomOut
         steps: 5,
     }
 }
+
+// --- sw-95 batch 64 (sw95_differential.rs) ---------------------------------
+
+/// Result of [`supdacal`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct SupdacalOut {
+    pub a: u16,
+    pub l: u16,
+    pub mptemp: u16, // cell 0o135 final
+    pub fbank_st: u16, // cell 0o4 readback after restore
+    pub io7_st: u16,   // write-io SUPERBNK final value (pre-mask)
+    pub q: u16,
+    pub z: u16,
+    pub steps: u8,
+}
+
+/// `SUPDACAL` @bank2 fixed 0o4651..0o4673 (INTER-BANK_COMMUNICATION.agc,
+/// COMANCHE-ABSENT in the census).  Supervisor data call: TS MPTEMP /
+/// XCH FBANK / EXT ROR SUPERBNK(7) / XCH MPTEMP / MASK LOW10(0o5012 pool) /
+/// XCH L / INHINT / EXT WRITE 7 / INDEX L / CA 0o2000+L (FB-window fetch) /
+/// XCH MPTEMP / EXT WRITE 7 / RELINT / TS FBANK / CA MPTEMP / TC Q.
+/// 19 steps, ends at the RETURN dispatch: Z := 2, Q := 0o4674.
+/// `data` is the engine fetch: se-view of the FB-window cell 0o2000+reladr
+/// with fbank = FCADR bank bits (harness pre-reads through a pinned cpu).
+/// Caller contract (vector-restricted): FCADR bank <= 0o017 and old FBANK <=
+/// 0o017 — banks >= 0o020 set the 01 band and arm both TS clamps (engine-true
+/// skip legs, out of scope).  Latch effect of the mid WRITE on the fetch row
+/// is the harness`'s job (data arg), banks <= 0o017 ignore superbank anyway.
+pub fn supdacal(fcad: u16, l_sup: u16, oldfb: u16, sb0: u16, low10: u16, data: u16) -> SupdacalOut {
+    let mptemp0 = wr15(fcad); // 0o4651 TS MPTEMP (no clamp: fcad 00 band)
+    let a1 = sign_extend(oldfb); // 0o4652 XCH FBANK: A := old window cell view
+    let a2 = sign_extend(rd15(a1) | (sb0 & 0x7777)); // 0o4654 EXT ROR ch7
+    let a3 = sign_extend(mptemp0); // 0o4655 XCH MPTEMP
+    let a4 = mask15e(a3, low10); // 0o4656 MASK LOW10 (pool 0o5012, full-12 k)
+    let l = overflow_correction(a4) & 0o77777; // 0o4657 XCH L
+    let a5 = sign_extend(l_sup); // A := se(old L) (superbits)
+    // 0o4660 INHINT, 0o4661 EXTEND, 0o4662 EXT WRITE 7 (latch := a5 bit 0o100)
+    // 0o4663 INDEX L / 0o4664 CA (0o2000+L) folded window fetch
+    let _ = a5;
+    let a7 = sign_extend(data & 0o77777);
+    let save = overflow_correction(a2) & 0o77777; // 0o4665 XCH MPTEMP store
+    let a8 = sign_extend(save);
+    // 0o4666 EXTEND / 0o4667 EXT WRITE 7: io7 := oc(a8) & 0x7777
+    let io7 = overflow_correction(a8) & 0x7777;
+    // 0o4670 RELINT, 0o4671 TS FBANK (no clamp: save 00 band): fbank reg
+    // := (oc(a8) & 0x7C00) >> 10, cell readback = reg << 10
+    let fbank_st = save & 0x7C00; // == readback (fbank reg << 10)
+    // 0o4672 CA MPTEMP: A := se(cell) = a7; 0o4673 TC Q (RETURN)
+    SupdacalOut {
+        a: sign_extend(save_data_view(data)),
+        l,
+        mptemp: save_data_view(data),
+        fbank_st,
+        io7_st: io7,
+        q: 0o4674,
+        z: 0o2,
+        steps: 19,
+    }
+}
+
+#[inline]
+fn save_data_view(data: u16) -> u16 {
+    // MPTEMP cell final: write_s16(oc(se(data)))&0o77777 = raw-15 data image
+    data & 0o77777
+}
+
+/// Result of [`last`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct LastOut {
+    pub a: u16,
+    pub l: u16,
+    pub rcsflags_st: u16,
+    pub z: u16,
+    pub steps: u8,
+}
+
+/// `LAST` @fb 0o16:0o3331..0o3336, fall 0o3337 (P-AXIS_RCS_AUTOPILOT.agc,
+/// COMANCHE-ABSENT).  CS PBIT(0o4742 pool) / MASK RCSFLAGS(0o1262) /
+/// TS RCSFLAGS / CS EDOTP(0o1427) / EXTEND / MP 1/ANETP(0o1550).
+/// TS clamp structurally unarmable (MASK output is an se-image).
+/// `anetp` is the engine read_s15 view: C(0o1550) & 0x7FFF.
+pub fn last(rcsflags: u16, edotp: u16, anetp: u16, pbit: u16) -> LastOut {
+    let a1 = cs_cell(pbit); // 0o3331 CS PBIT (pool, full-12)
+    let a2 = mask15e(a1, rcsflags); // 0o3332 MASK RCSFLAGS (full-12 k)
+    let (a3, rcs_st, _) = ts_cell(a2); // 0o3333 TS RCSFLAGS (11-bit k same cell)
+    let a4 = cs_cell(edotp); // 0o3334 CS EDOTP
+    let _ = a3;
+    let (a5, l5) = mp89(a4, anetp); // 0o3336 EXT MP 1/ANETP
+    LastOut { a: a5, l: l5, rcsflags_st: rcs_st, z: 0o3337, steps: 6 }
+}
+
+/// Result of [`setinfl`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct SetinflOut {
+    pub a: u16,
+    pub flgwr10_st: u16,
+    pub z: u16,
+    pub steps: u8,
+}
+
+/// `SETINFL` @fb 0o5:0o2727..0o2731, fall 0o2732 (FRESH_START_AND_RESTART
+/// .agc, COMANCHE-ABSENT).  CS INTFLBIT(0o4736 pool = 0o020000) /
+/// MASK FLGWRD10(0o106) / TS FLGWRD10.  TS clamp unarmable (se-image in).
+pub fn setinfl(flgwr10: u16, intflbit: u16) -> SetinflOut {
+    let a1 = cs_cell(intflbit);
+    let a2 = mask15e(a1, flgwr10);
+    let (_, st, _) = ts_cell(a2);
+    SetinflOut { a: a2, flgwr10_st: st, z: 0o2732, steps: 3 }
+}
+
+/// Result of [`zone1`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Zone1Out {
+    pub a: u16,
+    pub l: u16,
+    pub su_k: u16,  // folded SU kaddr (0o1604 + C(ADRSDIF1))
+    pub mp_k: u16,  // folded MP kaddr (0o1574 + C(ADRSDIF2))
+    pub hh1_st: u16, // cell 0o1746 after DXCH
+    pub hh2_st: u16, // cell 0o1747 after DXCH
+    pub z: u16,
+    pub steps: u8,
+}
+
+/// `ZONE1` @fb 0o17:0o3615..0o3625, fall 0o3626 (TJET_LAW.agc,
+/// COMANCHE-ABSENT).  EXTEND / INDEX ADRSDIF1(0o1745) / SU AXISDIST /
+/// EXTEND / INDEX ADRSDIF2(0o1743) / MP ACCFCTZ1(0o1574) / DDOUBL / DDOUBL /
+/// DXCH HH(0o1746/0o1747).  9 steps.  `ax`/`cf` are the folded cells`
+/// engine read_s16 / read_s15 views; `dif1`/`dif2` the INDEX cell values.
+/// DDOUBL = unlatched 0o20001 = plain DAS k=1 onto the (A,L) register pair:
+/// (A,L) := (A,L) + (A,L) with s16a end-around and the rl-band fixups;
+/// stores write_s16(REG_A) raw / write_s16(REG_L) oc&0o77777.
+pub fn zone1(a_in: u16, dif1: u16, dif2: u16, ax: u16, cf: u16, hh1: u16, hh2: u16) -> Zone1Out {
+    let su_kf = s15f(0o61604, dif1) & 0o1777;
+    // 0o3617 SU: A := A + !se(C(k)) end-around (raw A in, raw store)
+    let a1 = s16a(a_in, !sign_extend(ax & 0o77777) & 0xFFFF);
+    let mp_k = s15f(0o71574, dif2) & 0o7777;
+    let (a2, l2) = mp89(a1, cf & 0x7FFF);
+    // DDOUBL #1 (0o3623): pair (A,L) += (A,L)
+    let (a3, l3) = ddoubl_pair(a2, l2);
+    let (a4, l4) = ddoubl_pair(a3, l3);
+    // 0o3625 DXCH HH: L <-> C(0o1747), A <-> C(0o1746)
+    let l4se = sign_extend(l4);
+    let hh2_st = overflow_correction(l4se) & 0o77777;
+    let l_new = sign_extend(hh2 & 0o77777);
+    let hh1_st = overflow_correction(a4) & 0o77777;
+    let a_new = sign_extend(hh1 & 0o77777);
+    Zone1Out {
+        a: a_new,
+        l: l_new,
+        su_k: su_kf,
+        mp_k,
+        hh1_st,
+        hh2_st,
+        z: 0o3626,
+        steps: 9,
+    }
+}
+
+/// ragc unlatched-DDOUBL engine mirror: DAS k=1 on the (A,L) register pair.
+#[inline]
+fn ddoubl_pair(a16: u16, l16: u16) -> (u16, u16) {
+    // engine das: a = read_s16(REG_A) raw; l = read_s16(REG_L) = se; both
+    // word1/word2 alias the registers themselves (k-1=0, k=1).
+    let mut ru = s16a(a16, a16);
+    let lse = sign_extend(l16);
+    let mut rl = s16a(lse, lse);
+    match rl & 0o140000 {
+        0o040000 => { ru = s16a(ru, 0o000001); rl = overflow_correction(rl); }
+        0o100000 => { ru = s16a(ru, 0o177776); rl = overflow_correction(rl); }
+        _ => {}
+    }
+    (ru, overflow_correction(rl) & 0o77777)
+}

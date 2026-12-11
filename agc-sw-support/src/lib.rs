@@ -25092,3 +25092,91 @@ pub fn restarts_100(mpac5: u16, tempphs: u16, phs2: u16, rtrn: u16,
     }
     o
 }
+
+// --- sw-101 batch 70 (>30-band survivor re-mine) ---------------------------
+
+/// Result of [`gotogts_101`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct GoToGts101Out { pub a: u16, pub l: u16, pub q: u16, pub z: u16,
+                           pub steps: u32 }
+
+/// `GOTOGTS` @b0o17:0o2636..0o2640 (Q,R-AXES_RCS_AUTOPILOT.agc):
+/// `EXTEND / DCA GTSCADR / DTCB` — the 2CADR dispatch shape proven by
+/// GOCLOSE (sw-85): DCA word k=0o2654 (yaYUL +1 convention):
+/// A := se(C(0o2653)) = `2CADR GTS` address word 0o03076, L := raw
+/// C(0o2654) = bank word 0o42106. DTCB = word 0o52006 runs as DXCH 6:
+/// L <-> BB cell 6 (bank-port re-encode moves the window), A <-> Z cell
+/// (Z := oc(A), IR re-armed through the MOVED window, landing NOT
+/// entered). 3 steps; final A = old Z cell (DTCB own+1 = 0o2641),
+/// L = pre-DXCH BB readback, Q untouched.
+#[must_use]
+pub fn gotogts_101(a0: u16, l0: u16, q0: u16, cadr_addr_word: u16,
+                   bb_live: u16) -> GoToGts101Out {
+    let _ = (a0, l0);
+    let z = ca_cell(cadr_addr_word); // 2CADR address field (se-image land)
+    GoToGts101Out { a: 0o2641, l: bb_live, q: q0, z, steps: 3 }
+}
+
+/// Result of [`c33test_101`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct C33Test101Out { pub a: u16, pub l: u16, pub q: u16, pub z: u16,
+                           pub steps: u32, pub imode_new: u16,
+                           pub r70: u16, pub taken: bool }
+
+/// `C33TEST` @b0o6:0o2374..0o2431 (T4RUPT_PROGRAM.agc): Chan33 change
+/// scanner. `CA IMODES33 / MASK 33RDMSK / TS L / CAF 33RDMSK / EXT WAND
+/// CHAN33 / EXT RXOR LCHAN / EXT BZF GLOCKMON / TS RUPTREG1 / LXCH
+/// IMODES33 / EXT RXOR LCHAN / TS IMODES33 / CAF ZERO / XCH RUPTREG1 /
+/// DOUBLE / TCF 0o2421 / [loop: AD A / TS A (clamp eats TCF exit) / INCR
+/// RUPTREG1] / XCH RUPTREG2 / INDEX RUPTREG1 / CAF BIT13 / MASK
+/// IMODES33 / INDEX RUPTREG1 / TC C33JMP`.
+/// CHAN33 is hardwired all-ones (sw-74) so the WAND is A := se(wr15(A));
+/// RXOR ch1 XORs the LIVE L display (sw-72). EXT BZF takes on changed==0
+/// (raw-lands 0o2434 GLOCKMON, no park, 10 steps). The scan loop exits
+/// through the TS-A self-store clamp (raw band 0x4000/0x8000) eating the
+/// TCF 0o2423 slot (sw-27: skip is own+1 only); clamp A lands in the
+/// RUPTREG2 store which is a transient XCH bank-index sink (QUIKFAZ5
+/// rule: not asserted). The INCR count indexes the folded `CAF BIT13`
+/// pool ladder 0o4737/0o4740/0o4741 (<= 2 here) and the folded TC land
+/// 0o2763+count, Q parks 0o2432. Fall leg = 27 + 4*INCR steps.
+#[must_use]
+pub fn c33test_101(im0: u16, r70_seed: u16, r71_seed: u16, q0: u16,
+                   mask_cell: u16, zero_cell: u16,
+                   pool_bit13: u16, pool_oct4000: u16,
+                   pool_oct2000: u16) -> C33Test101Out {
+    let a0 = ca_cell(im0);                     // CA IMODES33 (se image)
+    let m = mask15e(a0, mask_cell);            // MASK 33RDMSK (pool raw)
+    let l1 = ts15(m);                          // TS L (cell 1 = live L)
+    let a1 = ca_cell(mask_cell);               // CAF 33RDMSK
+    let a2 = ca_cell(wr15(a1) & 0o77777);      // EXT WAND CHAN33 (all-ones)
+    let changed = a2 ^ rd15(l1);               // EXT RXOR LCHAN
+    if changed == 0 || changed == 0xFFFF {     // EXT BZF GLOCKMON taken
+        return C33Test101Out { a: changed, l: l1, q: q0, z: 0o2434,
+                               steps: 10, imode_new: im0 & 0o77777,
+                               r70: r70_seed & 0o77777, taken: true };
+    }
+    // TS RUPTREG1 (0o70): store raw&77777, clamp unarmed (< 0x4000)
+    let l2 = overflow_correction(rd15(im0)) & 0o77777; // LXCH IMODES33: L
+    let a4 = changed ^ rd15(im0);              // EXT RXOR LCHAN (live L)
+    let imode_new = a4 & 0o77777;              // TS IMODES33 (cell store)
+    let a5 = ca_cell(zero_cell);               // CAF ZERO
+    let _ = a5; // XCH RUPTREG1: cell 0o70 := wr15(a5), A := C(0o70)
+    let mut a = rd15(changed);                 //   (loaded RUPTREG1 word)
+    a = s16a(a, a);                            // DOUBLE (AD A)
+    let mut n_incr: u16 = 0;
+    loop {
+        a = s16a(a, a);                        // loop AD A @0o2421
+        if matches!(a & 0xC000, 0x4000 | 0x8000) { break; } // TS A clamp
+        n_incr += 1;                           // INCR RUPTREG1 @0o2420
+    }
+    // XCH RUPTREG2: cell 0o71 := clamp value (transient sink, unasserted),
+    // A := old RUPTREG2 (dead — the folded CAF reloads A next step).
+    let _a7 = rd15(r71_seed);
+    let a8 = ca_cell(match n_incr {
+        0 => pool_bit13, 1 => pool_oct4000, _ => pool_oct2000 });
+    let a9 = mask15e(a8, imode_new);           // MASK IMODES33
+    let z = s15f(0o02763, n_incr) & 0o7777;    // INDEX-folded TC C33JMP
+    C33Test101Out { a: a9, l: l2, q: 0o2432, z,
+                    steps: 27 + 4 * n_incr as u32,
+                    imode_new, r70: n_incr, taken: false }
+}

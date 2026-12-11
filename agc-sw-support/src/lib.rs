@@ -21837,3 +21837,233 @@ pub fn gselect(a0: u16, l0: u16, q0: u16, r70: u16, r71: u16,
                  lgyro: lgy, r70: r70f, r71: r71f, dlo, dhi, sk2, sk6,
                  dca_k }
 }
+
+// --- sw-88 batch-57: IMU_PERF cold family + T6 RUPT + THROTTLE -------------
+
+/// Result of [`goch56`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct GoCh56Out { pub a: u16, pub l: u16, pub q: u16, pub z: u16,
+                       pub steps: u32, pub land: u16 }
+
+/// GOCH56 @b0o17:0o2115..0o2116 (T6-RUPT_PROGRAMS.agc, COMANCHE ABSENT):
+/// `INDEX L / TCF WRITEP-1`. INDEX folds the RAW L register into the TCF
+/// IR word (s15f, sw-84); the TCF raw-lands the 12-bit field at bank-2
+/// fixed WRITEP-1 (0o5743) or the EXTEND word (L=1). Landing slab
+/// `CA NEXTP(0o1472) / EXTEND / WRITE CHAN6 / TC Q`: the TC Q
+/// return-dispatch parks Q := 0o5747 and leaves Z=2 with IR = the Q seed's
+/// word image (sw-85; the bounce step is NOT entered). Vectors restricted
+/// to land in {0o5743, 0o5744} (class-stable arms; other folds walk into
+/// unmodeled bank-2 code, rule 5b). WRITE CHAN6 bank-port writeback is
+/// invisible through cell readback here (probe-proved) — not asserted.
+#[must_use]
+pub fn goch56(a0: u16, l0: u16, q0: u16, nextp: u16) -> GoCh56Out {
+    let _ = q0;
+    let land = s15f(0o015743, l0) & 0o7777;
+    let (a, steps) = match land {
+        0o5743 => (ca_cell(nextp), 6),
+        0o5744 => (a0, 5),
+        k => panic!("GOCH56 fold land 0o{k:o}: slab arms only"),
+    };
+    // Engine `tc` is naive: Z := the ROM word's data bits — WRITEP's
+    // `TC Q` assembles to the literal `TC 2` (cell image of Q).
+    GoCh56Out { a, l: l0, q: 0o5747, z: 0o0002, steps, land }
+}
+
+/// Result of [`pipachk`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct PipChkOut { pub a: u16, pub q: u16, pub z: u16, pub steps: u32,
+                       pub dp4: Option<u16>, pub len: Option<u16>,
+                       pub rct: Option<u16>, pub dp: Option<u16> }
+
+/// PIPACHK @b0o37:0o2126..0o2137 (IMU_PERFORMANCE_TESTS_2.agc, Comanche
+/// DIFFERS DEC17/DEC58 vs DEC57): `INDEX NDXCTR / TC +1` jump table.
+/// ndx=0 lands TC EARTHR* (raw land 0o2447 pin, Q parked); ndx=1/2 land
+/// the constant-load chunk; the chunk ends `TC CHECKG` (0o2332 raw land,
+/// Q parks 0o2144) — CHECKG entered no further. TS PIPAX store hits the
+/// special-reg window (cell 0o37) and is INVISIBLE (sweep49 PIPUSE
+/// precedent): modeled as a store value but not cell-asserted. DEC17
+/// (pool 0o4361) and DEC58 (window ROM 0o2474) are pre-read live.
+#[must_use]
+pub fn pipachk(a0: u16, ndx: u16, dec17: u16, dec58: u16) -> PipChkOut {
+    let land = s15f(0o002130, ndx) & 0o7777;
+    match land {
+        0o2130 => PipChkOut { a: a0, q: 0o2131, z: 0o2447, steps: 3,
+                              dp4: None, len: None, rct: None, dp: None },
+        0o2131 => {
+            // ndx=2 lands the TS DATAPL+4 word (armed-clamp leg, rule 5b
+            // excluded: the clamp eats the shared TC dispatch step).
+            let x = ca_cell(dec17);
+            let dp4 = wr15(x);                 // TS DATAPL+4
+            let a5 = ca_cell(dec58);
+            let len = wr15(a5);                // TS LENGTHOT
+            let rct = wr15(ca_cell(0o000001)); // CA ONE (pool 0o4753 = 1)
+            let a = ca_cell(0o000000);         // CA ZERO (pool 0o4755 = 0)
+            // INDEX PIPINDEX (idx 0 here: harness seeds 0) folds TS PIPAX;
+            // TS PIPAX invisible; TS DATAPL stores the CA-ZERO image.
+            PipChkOut { a, q: 0o2144, z: 0o2332, steps: 13,
+                        dp4: Some(dp4), len: Some(len), rct: Some(rct),
+                        dp: Some(wr15(a)) }
+        }
+        k => panic!("PIPACHK fold land 0o{k:o}: class-stable arms only"),
+    }
+}
+
+/// Result of [`pipjobb`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct PipJobbOut { pub a: u16, pub l: u16, pub q: u16, pub z: u16,
+                        pub steps: u32, pub rct: Option<u16>,
+                        pub dp: Option<u16>, pub dp1: Option<u16>,
+                        pub dp4: Option<u16>, pub dp5: Option<u16> }
+
+/// PIPJOBB @b0o37:0o2166..0o2207 (IMU_PERFORMANCE_TESTS_2.agc, Comanche
+/// DIFFERS tail): INDEX NDXCTR jump table (0=TC EARTHR* pin; 1=CA LENGTHOT
+/// + EXT BZMF leg; 5=CA FIVE exit; 0o10=CCS DATAPL+1 arm table). CCS arms:
+/// pos no-skip → `TC +4` (Q parks 0o2202) landing EXTEND@0o2205; zero/neg
+/// skip TC+4 → `TC CCSHOLE` runs (Z raw-lands 0o5675, Q parks 0o2203,
+/// never entered); -0 skips 3 → TS DATAPL+4 runs at 0o2204 (dead-seed
+/// store 0, sw-36). DCS pair (0o1472,0o1473), DAS pair (0o1476,0o1477)
+/// unlatched class-2; leg ends after DAS with Z = next linear 0o2210
+/// (TC INTPRET and the NOVAC block past it NOT entered).
+#[must_use]
+pub fn pipjobb(ndx: u16, len: u16, dp0: u16, dp1: u16,
+               dp4: u16, dp5: u16) -> PipJobbOut {
+    let land = s15f(0o002170, ndx) & 0o7777;
+    let dead = PipJobbOut { a: 0, l: 0, q: 0, z: 0, steps: 0,
+                            rct: None, dp: None, dp1: None,
+                            dp4: None, dp5: None };
+    match land {
+        0o2170 => PipJobbOut { q: 0o2171, z: 0o2447, steps: 3, ..dead },
+        0o2171 => {
+            // The jump lands ON the `CA LENGTHOT` word; a raw seed
+            // >= 0o10000 wrapped the 15-bit cell port, so the live cell
+            // read (bit-14 set) re-decodes the landing word's class
+            // nibble (WORD TRUTH) — engine-verified by j-taken.
+            let a = ca_cell(len & 0o77777);
+            if bzmf_raw(a) {
+                let a5 = ca_cell(0o000005);       // CA FIVE (pool)
+                let rct = wr15(a5);
+                PipJobbOut { a: a5, l: 0, q: 0o2200, z: 0o2332, steps: 8,
+                             rct: Some(rct), dp: None, dp1: None,
+                             dp4: None, dp5: None }
+            } else {
+                PipJobbOut { a, l: 0, q: 0o2175, z: 0o5155, steps: 6,
+                             ..dead }
+            }
+        }
+        0o2175 => PipJobbOut { a: ca_cell(0o000005), l: 0, q: 0o2200,
+                               z: 0o2332, steps: 5,
+                               rct: Some(wr15(ca_cell(0o000005))),
+                               ..dead },
+        0o2200 => {
+            let (a1, sk) = ccs_cell(dp1);
+            let (dp4i, tail, park) = match sk {
+                0 => (dp4, true, 0o2202),    // pos: TC+4 -> EXTEND tail
+                3 => (0, true, 0o2170),      // -0: TS@0o2204, TC+4 skipped
+                _ => (dp4, false, 0o2203),   // 0 / neg: TC CCSHOLE pin leg
+            };
+            if !tail {
+                return PipJobbOut { a: a1, l: 0, q: park, z: 0o5675,
+                                    steps: 4, ..dead };
+            }
+            let (dcs_a, dcs_l) = dcs_pair(dp0, dp1);
+            let (da, dl, dp4n, dp5n) = das_pair(dcs_a, dcs_l, dp4i, dp5);
+            PipJobbOut { a: da, l: dl, q: park, z: 0o2210, steps: 7,
+                         rct: None, dp: Some(dp0), dp1: Some(dp1),
+                         dp4: Some(dp4n), dp5: Some(dp5n) }
+        }
+        k => panic!("PIPJOBB fold land 0o{k:o}: class-stable arms only"),
+    }
+}
+
+/// Result of [`checkg`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct CheckGOut { pub a: u16, pub l: u16, pub q: u16, pub z: u16,
+                       pub steps: u32, pub qp: u16, pub zp: u16 }
+
+/// CHECKG @b0o37:0o2332..0o2353 (IMU_PERFORMANCE_TESTS_2.agc, COMANCHE
+/// SHARED VERBATIM): `EXTEND / QXCH QPLACE(0o1417) / TC +6(→INHINT
+/// 0o2342!)` prologue, then the pulse-catching scan: INDEX PIPINDEX folds
+/// CS/CA onto pool cell 0o4037+idx (WORD TRUTH: folded k keeps the 0o4xxx
+/// pool nibble), TS ZERONDX(0o1571), INDEX+CA re-read, AD ZERONDX,
+/// EXT BZF CHECKG1. With the pool image fed back, AD leaves -0 EVERY
+/// iteration (engine-proved): the loop only escapes on the CA NEWJOB
+/// re-test — NEWJOB image in (0,0x8000) falls the iter-2 BZMF to
+/// `TC CHANG1` (Z raw-lands 0o5122 fixed bank 2, Q parks 0o2342, CHANG1
+/// body not entered: LXCH Q/XCH BBANK/TCF tail external); non-positive
+/// NEWJOB takes to INHINT 0o2346 (17-step boundary, INHINT not yet
+/// dispatched). pcell bit-14 legs (BZF fall → TC FINETIME) excluded per
+/// rule 5b — asserted. QXCH: QPLACE := wr15(q0), Q := se(qp).
+#[must_use]
+pub fn checkg(q0: u16, qp: u16, nj: u16, pcell: u16) -> CheckGOut {
+    let qp_st = wr15(q0);
+    let _qc = rd15(qp);
+    // ragc `cs` keeps negative zero: CS(-0) = -0 (engine zp sink proves
+    // it; shared cs_cell helper left untouched for shipped ports).
+    let zp = if rd15(pcell) == 0xFFFF { 0o77777 } else { wr15(cs_cell(pcell)) };
+    let a_ad = s16a(rd15(pcell), rd15(zp));
+    assert!(bzf_raw(a_ad), "CHECKG AD must -0 (engine loop invariant)");
+    let a2 = ca_cell(nj);
+    let chg = !bzmf_raw(a2);
+    CheckGOut {
+        a: a2, l: 0,
+        q: if chg { 0o2342 } else { 0o2335 },
+        z: if chg { 0o5122 } else { 0o2346 },
+        steps: if chg { 18 } else { 17 },
+        qp: qp_st, zp,
+    }
+}
+
+/// Result of [`alloop`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct AlLoopOut { pub a: u16, pub q: u16, pub z: u16, pub steps: u32,
+                       pub alt: Option<u16>, pub alts: Option<u16>,
+                       pub dvx: Option<u16>, pub dvy: Option<u16> }
+
+/// ALLOOP @b0o37:0o2536..0o2557+0o2562..0o2566 (IMU_PERFORMANCE_TESTS_4
+/// .agc, Comanche DIFFERS head): `CA OVFLOWCK / EXT BZF +2` gate — NOT
+/// taken falls `TC TASKOVER` (raw land 0o5261 pin, Q parks 0o2542, 4
+/// steps, TASKOVER not entered). Taken lands the CCS ALTIM(0o1530) word
+/// itself (WORD TRUTH +2 field): pos arm → ALTIMS/ALTIM rewrite (alts :=
+/// wr15(alt-1), alt := wr15(!(alt-1))), `CS ONE / AD GEOCOMPS(0o1562)`,
+/// `EXT BZF +4`: taken → CA 1SECXT + TC TWIDDLE (14 steps); fall → CA
+/// LENGTHOT(0o1412) + `EXT BZMF` absolute 0o2562: not taken → CA 1SECXT
+/// + TC TWIDDLE (17 steps); taken (LENGTHOT raw ≥ 0x8000) → XCH PIPAX /
+/// TS DELVX / CA ZERO / XCH PIPAY / TS DELVY chain (special-reg XCH cell
+/// stores INVISIBLE, 20 steps, Q unparked = q0, ends BEFORE the
+/// `CA 0o4736` EDIT-redirect word, sw-75 exclusion). TWIM fall-in: Z =
+/// 0o5173 raw land, Q parks 0o2560. CCS ALTIM non-pos arms excluded
+/// (asserted, rule 5b).
+#[must_use]
+#[allow(clippy::too_many_arguments)]
+pub fn alloop(a0_seed: u16, q0: u16, ov: u16, alt: u16, geo: u16,
+              len: u16, sext: u16, pax: u16, pay: u16) -> AlLoopOut {
+    let a0 = ca_cell(ov);
+    if !bzf_raw(a0) {
+        return AlLoopOut { a: a0, q: 0o2542, z: 0o5261, steps: 4,
+                           alt: None, alts: None, dvx: None, dvy: None };
+    }
+    let _ = a0_seed;
+    let (a1, sk) = ccs_cell(alt);
+    assert!(sk == 0, "ALLOOP CCS ALTIM non-positive arm excluded");
+    let alts = wr15(a1);                     // TS ALTIMS
+    let alt_n = wr15(!rd15(a1));             // CS A then TS ALTIM
+    let a3 = cs_cell(0o000001);              // CS ONE (pool 0o4753 = 1)
+    let a4 = s16a(a3, geo);                  // AD GEOCOMPS (raw cell)
+    if bzf_raw(a4) {
+        return AlLoopOut { a: ca_cell(sext), q: 0o2560, z: 0o5173,
+                           steps: 14, alt: Some(alt_n), alts: Some(alts),
+                           dvx: None, dvy: None };
+    }
+    let a5 = ca_cell(len);
+    if bzmf_raw(a5) {
+        let ax = rd15(pax);                  // XCH PIPAX (store invisible)
+        let dvx = wr15(ax);                  // TS DELVX
+        let ay = rd15(pay);                  // CA ZERO then XCH PIPAY
+        let dvy = wr15(ay);                  // TS DELVY (chain end)
+        return AlLoopOut { a: ay, q: q0, z: 0o2567, steps: 20,
+                           alt: Some(alt_n), alts: Some(alts),
+                           dvx: Some(dvx), dvy: Some(dvy) };
+    }
+    AlLoopOut { a: ca_cell(sext), q: 0o2560, z: 0o5173, steps: 17,
+                alt: Some(alt_n), alts: Some(alts), dvx: None, dvy: None }
+}

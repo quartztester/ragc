@@ -1700,6 +1700,12 @@ PORTED = {
     "CHKTEMX": "SERVICER.agc",                     # b0o37 @0o3636..0o3652; CCS TEMX arms + DXCH PIPAX special window; Comanche VERBATIM
     "NEXTCDU": "IMU_MODE_SWITCHING_ROUTINES.agc",  # b0o7 @0o3051..0o3061; TS CDUXCMD invisible (special window), INCR/A-pinned sinks; Comanche VERBATIM
     "MIN-": "IMU_MODE_SWITCHING_ROUTINES.agc",      # b0o7 @0o3575..0o3577; AD -GYROMIN + EXT BZMF STRTGYR2, fall = window-edge land 0o3600; Comanche VERBATIM
+    # sw-88 batch 57 (sw88_differential.rs): cold-family IMU/T6/THROTTLE.
+    "GOCH56": "T6-RUPT_PROGRAMS.agc",   # b0o17 @0o2115..0o2116; INDEX L fold -> TCF WRITEP-1 slab, naive TC-2 Z pin, TC-Q park 0o5747; Comanche ABSENT
+    "PIPACHK": "IMU_PERFORMANCE_TESTS_2.agc",  # b0o37 @0o2126..0o2142; INDEX NDXCTR table, DEC17 pool/DEC58 window-ROM CA, TS PIPAX invisible; Comanche DIFFERS
+    "PIPJOBB": "IMU_PERFORMANCE_TESTS_2.agc",  # b0o37 @0o2166..0o2207; NDXCTR table + CCS DATAPL+1 arm table + DCS/DAS pairs; Comanche DIFFERS
+    "CHECKG": "IMU_PERFORMANCE_TESTS_2.agc",   # b0o37 @0o2332..0o2352 (scan tail to 0o2356); QXCH prologue, folded-pool pulse scan (CS -0 keeps -0), TC CHANG1 pin; Comanche VERBATIM
+    "ALLOOP": "IMU_PERFORMANCE_TESTS_4.agc",   # b0o37 @0o2536..0o2566; OVFLOWCK gate, CCS ALTIM rewrite, BZMF DELVX/DELVY chain; Comanche DIFFERS
     # sw-87 batch 56 (sw87_differential.rs): slab-entry + multi-section pivot.
     # GOODENDTAIL has NO symtab label: resolved by rom PATS at 0o3673..0o3676
     # with the GOODEND wake-chain `TC JOBWAKE` park Q=0o3673 as entry proof
@@ -2019,6 +2025,11 @@ LABEL_TEST = {
     "GOODEND": "goodend_diff",
     "MAJ-": "majneg_diff",
     "CHKTEMX": "chktemx_diff",
+    "GOCH56": "goch56_diff",
+    "PIPACHK": "pipachk_diff",
+    "PIPJOBB": "pipjobb_diff",
+    "CHECKG": "checkg_diff",
+    "ALLOOP": "alloop_diff",
     "NEXTCDU": "nextcdu_diff",
     "MIN-": "minneg_diff",
     "GOODENDTAIL": "goodendtail_diff",
@@ -2693,6 +2704,8 @@ SWEEP85_LABELS = {"MODE2CHK", "RRLIMOK", "CHANGEVB", "GOCLOSE",
 SWEEP86_LABELS = {"ENDMODE", "GOODEND", "MAJ-", "CHKTEMX",
                   "NEXTCDU", "MIN-"}
 SWEEP87_LABELS = {"GOODENDTAIL", "GSELECT"}
+# sw-88 batch 57: cold-family GOCH56 + IMU_PERF_TESTS_2/4 roots.
+SWEEP88_LABELS = {"GOCH56", "PIPACHK", "PIPJOBB", "CHECKG", "ALLOOP"}
 SWEEP66_LABELS = {
     "ITSEVEN",
     "ITSWTLST",
@@ -2935,6 +2948,7 @@ SHARED_VERBATIM.update({"GLOCKCHK"})
 SHARED_VERBATIM.update({"LONGGYRO", "AUG3"})
 SHARED_VERBATIM.update({"LASTSEG", "IMUZERO"})
 SHARED_VERBATIM.update({"MAJ-", "CHKTEMX", "NEXTCDU", "MIN-"})  # sw-86 batch 55
+SHARED_VERBATIM.update({"CHECKG"})  # sw-88 batch 57 (IMU_PERF_TESTS_2 == Comanche055 verbatim)
 # sw-61 batch 30: full-section Comanche055 diff strip-identical (LRVEL absent).
 SHARED_VERBATIM.update({
     "/NORM2", "BUFNORM", "CHECKMM", "EJ2", "GTSFOUT", "GOSLEEPS", "ITSLGCL1",
@@ -3326,6 +3340,8 @@ def main():
             diff = "sw82_differential.rs"
         if label in SWEEP84_LABELS:
             diff = "sw84_differential.rs"
+        if label in SWEEP88_LABELS:
+            diff = "sw88_differential.rs"
         if label in SWEEP87_LABELS:
             diff = "sw87_differential.rs"
         if label in SWEEP86_LABELS:

@@ -215,6 +215,7 @@ PORTED = {
     # deferred: GENTRAN INDEX-Q/cell-2-bounce chain needs a dedicated
     # probe.  Census: 41 survivors after batch 69 (triage-OK stable).
     "GOTOGTS": "Q,R-AXES_RCS_AUTOPILOT.agc",
+    "R29DPAS1": "P20-P25.agc",
     "C33TEST": "T4RUPT_PROGRAM.agc",
     "IMUOP2": "T4RUPT_PROGRAM.agc",
     "CDUTRIGS": "POWERED_FLIGHT_SUBROUTINES.agc",
@@ -2037,6 +2038,7 @@ LABEL_TEST = {
     "ZONE5": "sw99_zone5_diff",
     "SGNTST1": "sw99_sgntst1_diff",
     "GOTOGTS": "sw101_gotogts_diff",
+    "R29DPAS1": "sw101_r29dpas1_diff",
     "C33TEST": "sw101_c33test_diff",
     "IMUOP2": "sw100_imuop2_diff",
     "CDUTRIGS": "sw100_cdutrigs_diff",

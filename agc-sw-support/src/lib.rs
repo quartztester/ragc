@@ -25180,3 +25180,51 @@ pub fn c33test_101(im0: u16, r70_seed: u16, r71_seed: u16, q0: u16,
                     steps: 27 + 4 * n_incr as u32,
                     imode_new, r70: n_incr, taken: false }
 }
+
+/// Result of [`r29dpas1_101`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct R29dpas1_101Out { pub a: u16, pub l: u16, pub q: u16, pub z: u16,
+                             pub steps: u32, pub pair_hi: u16,
+                             pub pair_lo: u16 }
+
+/// `R29DPAS1` @b0o32:0o2564..0o2577 (P20-P25.agc, COMANCHE-ABSENT — the
+/// C055 site differs): `EXTEND / INDEX Q / DCA LOSSM(0o1101+Q) / INDEX Q /
+/// DXCH MPAC+1(0o156+Q: pair k-1,k) / CCS TANG(0o1106) / TCF R29DVEND /
+/// EXTEND / INDEX Q / DCA LOSVDT/4(0o1761+Q) / INDEX Q / DAS MPAC+1`.
+/// Every INDEX folds Q into the next operand (sw-85 INDEX-Q; ec survives
+/// the EXT-INDEX so the latched CA words run as DCA, sw-94). CCS-TANG
+/// arms: pos (A:=C-1) runs the unconditional TCF — 7 steps; zero skips
+/// TCF only and the EXTEND still dispatches (11 steps, DCA2 pair);
+/// neg lands the PLAIN INDEX (no ec — the following CA is plain, A :=
+/// C(0o1761+Q), 10 steps); -0 skips three onto the unlatched CA word
+/// (9 steps). All non-pos legs end DAS on the Q-folded pair; the root
+/// ends at R29DVEND 0o2600 (TCF land or window-edge fall, not entered).
+#[must_use]
+pub fn r29dpas1_101(a0: u16, l0: u16, q0: u16, loss1: u16, loss2: u16,
+                    vdt1: u16, vdt2: u16, plain_ca: u16, pair1: u16,
+                    pair2: u16, tang: u16) -> R29dpas1_101Out {
+    let _ = a0;
+    // DCA LOSSM: A := se(C(k-1)), L := raw C(k); then DXCH MPAC+1 on the
+    // same Q-folded pair (k-1, k).
+    let (mut a, mut l, mut ph, mut pl) =
+        dxch_pair(ca_cell(loss1), loss2, pair1, pair2);
+    let (an, arm) = ccs4(rd15(tang));
+    let mut o = R29dpas1_101Out { a: 0, l, q: q0, z: 0o2600, steps: 7,
+                                  pair_hi: ph, pair_lo: pl };
+    if arm == 0 {                      // pos: A := C-1, TCF R29DVEND
+        o.a = an;
+        return o;
+    }
+    // zero runs DCA2 (A := se(C(k-1)), L := raw C(k)); neg lands the
+    // plain INDEX (idx = Q, folded); -0 skips three onto the unlatched
+    // CA word with idx already consumed (Q-fold NOT applied).
+    match arm {
+        1 => { a = ca_cell(vdt1); l = vdt2; }
+        2 => a = ca_cell(vdt2),
+        _ => a = ca_cell(plain_ca),
+    }
+    let (tok, l0z, hi, lo) = das90(a, l, ph, pl);
+    o.a = tok; o.l = l0z; o.pair_hi = hi; o.pair_lo = lo;
+    o.steps = match arm { 1 => 11, 2 => 10, _ => 9 };
+    o
+}

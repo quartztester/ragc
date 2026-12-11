@@ -1699,6 +1699,7 @@ PORTED = {
     "MAJ-": "IMU_MODE_SWITCHING_ROUTINES.agc",     # b0o7 @0o3600..0o3616; EXT DCS GYROFRAC / DAS pair / WOR CH14 / MASK+COM+XCH; Comanche VERBATIM
     "CHKTEMX": "SERVICER.agc",                     # b0o37 @0o3636..0o3652; CCS TEMX arms + DXCH PIPAX special window; Comanche VERBATIM
     "NEXTCDU": "IMU_MODE_SWITCHING_ROUTINES.agc",  # b0o7 @0o3051..0o3061; TS CDUXCMD invisible (special window), INCR/A-pinned sinks; Comanche VERBATIM
+    "MIN-": "IMU_MODE_SWITCHING_ROUTINES.agc",      # b0o7 @0o3575..0o3577; AD -GYROMIN + EXT BZMF STRTGYR2, fall = window-edge land 0o3600; Comanche VERBATIM
     # sw-80 batch 49 (sw80_differential.rs): named pool; ROOTCYCL's ZL word
     # 0o22007 decodes LXCH onto ragc REG_ZERO (cell 7 hardwired 0): L := 0,
     # DV lower half forced 0; AD SR re-arms the edit SR via check_editing
@@ -1750,6 +1751,7 @@ PORTED = {
 # (digit-prefixed label, or several labels sharing one #[test]).
 FN_OVERRIDES = {
     "MAJ-": "majneg",
+    "MIN-": "minneg",
     "COARS+1": "coarsp1",
     "ACDT+C12": "acdtpc12",
     "AX*SR*T": "axsrst",
@@ -2000,6 +2002,7 @@ LABEL_TEST = {
     "MAJ-": "majneg_diff",
     "CHKTEMX": "chktemx_diff",
     "NEXTCDU": "nextcdu_diff",
+    "MIN-": "minneg_diff",
     "FUNCT2": "funct2_diff",
     "ROOTCYCL": "rootcycl_diff",
     "GTSQRT": "gtsqrt_diff",
@@ -2668,7 +2671,7 @@ SWEEP85_LABELS = {"MODE2CHK", "RRLIMOK", "CHANGEVB", "GOCLOSE",
                   "R24LEM4"}
 # sw-86 batch 55: IMU_MODE b0o7 pool + SERVICER b0o37 CHKTEMX.
 SWEEP86_LABELS = {"ENDMODE", "GOODEND", "MAJ-", "CHKTEMX",
-                  "NEXTCDU"}
+                  "NEXTCDU", "MIN-"}
 SWEEP66_LABELS = {
     "ITSEVEN",
     "ITSWTLST",
@@ -2910,7 +2913,7 @@ SHARED_VERBATIM.update({"GLOCKCHK"})
 # sw-79 batch 48: LONGGYRO..8192AUG section identical L131 vs Comanche055.
 SHARED_VERBATIM.update({"LONGGYRO", "AUG3"})
 SHARED_VERBATIM.update({"LASTSEG", "IMUZERO"})
-SHARED_VERBATIM.update({"MAJ-", "CHKTEMX", "NEXTCDU"})  # sw-86 batch 55
+SHARED_VERBATIM.update({"MAJ-", "CHKTEMX", "NEXTCDU", "MIN-"})  # sw-86 batch 55
 # sw-61 batch 30: full-section Comanche055 diff strip-identical (LRVEL absent).
 SHARED_VERBATIM.update({
     "/NORM2", "BUFNORM", "CHECKMM", "EJ2", "GTSFOUT", "GOSLEEPS", "ITSLGCL1",

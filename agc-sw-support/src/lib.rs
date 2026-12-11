@@ -21696,3 +21696,21 @@ pub fn nextcdu(a0: u16, l0: u16, q0: u16, itemp1_0: u16, cduind: u16,
         }
     }
 }
+
+/// Result of [`minneg`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct MinNegOut { pub a: u16, pub l: u16, pub q: u16, pub z: u16,
+                       pub steps: u32 }
+
+/// MIN- @b0o7:0o3575..0o3577 (COMANCHE SHARED VERBATIM, MAJ-'s twin):
+/// `AD -GYROMIN(cell 0o3511 ROM const) / EXTEND / BZMF STRTGYR2`.
+/// Both legs are 3 steps: taken raw-lands 0o3402 (STRTGYR2 head, ported
+/// label, not entered); the fall leg's PC wrap goes 0o3577 -> 0o3600 (the
+/// MAJ- EXTEND head, window edge, NOT entered -- engine-trace verified:
+/// the window wraps to the next linear cell, no re-fetch of w2).
+#[must_use]
+pub fn minneg(a0: u16, l0: u16, q0: u16, gyromin: u16) -> MinNegOut {
+    let a = ad_cell(a0, gyromin);
+    let z = if bzmf_raw(a) { 0o3402 } else { 0o3600 };
+    MinNegOut { a, l: l0, q: q0, z, steps: 3 }
+}

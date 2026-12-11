@@ -21170,3 +21170,192 @@ pub fn posalph(a0: u16, l0: u16, q0: u16, qrndxer0: u16, bit1: u16,
     let z = if bzmf_raw(a) { 0o3416 } else { 0o3402 };
     PosAlphOut { a, l, q: q0, z, steps: 10, itemp2, neguq, neguq_k: k }
 }
+
+// --- sw-84 batch 53 (IMU_MODE b7 / EXECUTIVE b1 / T4RUPT b6 / P20-P25 b2) --
+
+/// Result of [`gyrobusy`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct GyroBusyOut { pub a: u16, pub l: u16, pub q: u16, pub z: u16,
+                         pub steps: u32, pub mpac: u16, pub mpac_1: u16 }
+
+/// `GYROBUSY` @b0o7:0o3360..0o3364 (IMU_MODE_SWITCHING_ROUTINES.agc,
+/// SHARED-VERBATIM in Comanche055): `EXTEND / DCA BUF2(word 0o30134, pair
+/// C(0o133)->A, C(0o134)->L) / DXCH MPAC(0o52155, pair 154/155) / CAF LGWAKE
+/// (window cell 0o3375 CADR word) / TCF JOBSLEEP`. Parks the SWRETURN pair
+/// into MPAC and sleeps the caller: Z=0o5133 raw land, Q untouched (TCF no
+/// park), 5 steps.
+#[must_use]
+pub fn gyrobusy(a0: u16, l0: u16, q0: u16, swreturn: u16, buf2: u16,
+                mpac: u16, mpac_1: u16, lgwake: u16) -> GyroBusyOut {
+    let _ = (a0, l0);
+    let a = rd15(swreturn);
+    let l = wr15(rd15(buf2));
+    let (a, l, mpac_n, mpac1_n) = dxch_pair(a, l, mpac, mpac_1);
+    let a = ca_cell(lgwake);
+    GyroBusyOut { a, l, q: q0, z: 0o5133, steps: 5,
+                  mpac: mpac_n, mpac_1: mpac1_n }
+}
+
+/// Result of [`regsleep`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct RegSleepOut { pub a: u16, pub l: u16, pub q: u16, pub z: u16,
+                         pub steps: u32 }
+
+/// `REGSLEEP` @b0o7:0o3363..0o3364 (SHARED-VERBATIM; the sleep loop target
+/// of ported GWAKE's TCF): `CAF LGWAKE(cell 0o3375) / TCF JOBSLEEP`. 2
+/// steps, Z=0o5133.
+#[must_use]
+pub fn regsleep(a0: u16, l0: u16, q0: u16, lgwake: u16) -> RegSleepOut {
+    let _ = a0;
+    RegSleepOut { a: ca_cell(lgwake), l: l0, q: q0, z: 0o5133, steps: 2 }
+}
+
+/// Result of [`gyroagre`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct GyroAgreOut { pub a: u16, pub l: u16, pub q: u16, pub z: u16,
+                         pub steps: u32, pub mpac3: u16, pub mpac4: u16,
+                         pub mpac: u16, pub mpac_1: u16, pub idx: u16 }
+
+/// `GYROAGRE` @b0o7:0o3337..0o3347 live PREFIX (SHARED-VERBATIM; return leg
+/// from TPAGREE lands mid-body at 0o3350, ported separately by its own
+/// root): `TS MPAC+3 / DOUBLE(= AD A, word 0o60000) / AD ITEMP1 / TS MPAC+4 /
+/// EXTEND / INDEX A / DCA 1400(word 0o31401+idx, EB-window pair
+/// 1400+idx/1401+idx — the EXTEND latch survives the INDEX word) / DXCH
+/// MPAC / TC TPAGREE(0o7262)`. 9 steps; TC parks Q=0o3350. Fold-restricted
+/// legs: raw A (and so the DCA fold idx) kept in-band, TS clamps excluded.
+#[must_use]
+#[allow(clippy::too_many_arguments)]
+pub fn gyroagre(a0: u16, l0: u16, q0: u16, itemp1: u16, win: [u16; 4],
+                mpac: u16, mpac_1: u16) -> GyroAgreOut {
+    let _ = q0;
+    let (a, mpac3, sk) = ts_cell(a0);
+    assert!(!sk, "GYROAGRE TS MPAC+3 clamp excluded (restricted legs)");
+    let a = s16a(a, a);
+    let a = ad_cell(a, itemp1);
+    let (a, mpac4, sk) = ts_cell(a);
+    assert!(!sk, "GYROAGRE TS MPAC+4 clamp excluded (restricted legs)");
+    let idx = rd15(a);
+    assert!(idx < 3, "GYROAGRE DCA fold restricted to the 4-cell window");
+    let a = rd15(win[idx as usize]);
+    let l = wr15(rd15(win[idx as usize + 1]));
+    let (a, l, mpac_n, mpac1_n) = dxch_pair(a, l, mpac, mpac_1);
+    GyroAgreOut { a, l, q: 0o3350, z: 0o7262, steps: 9,
+                  mpac3, mpac4, mpac: mpac_n, mpac_1: mpac1_n, idx }
+}
+
+/// Result of [`magsub`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct MagsubOut { pub a: u16, pub l: u16, pub q: u16, pub z: u16,
+                       pub steps: u32 }
+
+/// `MAGSUB` @b0o2:0o4512..0o4522 fixed (COMANCHE-ABSENT): `EXTEND / BZMF +2 /
+/// TCF +2 / COM(=CS A, raw 16-bit complement) / INDEX Q / AD 0(folds to
+/// AD C(Q), Q = caller's parked DEC cell) / EXTEND / BZMF Q+2 / TCF Q+1`.
+/// Q is the module constant 0o6742-family here only via the parked-PC fold;
+/// both tail legs raw-land Z=0o6744 (|A|<=const, taken) or Z=0o6742 (fall).
+/// Steps: tail-BZMF taken 7, tail fall (terminal TCF runs) 8, both first-leg
+/// variants identical.
+#[must_use]
+pub fn magsub(a0: u16, l0: u16, q0: u16, qconst: u16) -> MagsubOut {
+    let first_taken = bzmf_raw(a0);
+    let a = if first_taken { !a0 } else { a0 };
+    let a = s16a(a, rd15(qconst));
+    let taken = bzmf_raw(a);
+    let z = if taken { 0o6744 } else { 0o6742 };
+    let steps = if taken { 7 } else { 8 };
+    MagsubOut { a, l: l0, q: q0, z, steps }
+}
+
+/// Result of [`nextcore`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct NextcoreOut { pub a: u16, pub l: u16, pub q: u16, pub z: u16,
+                         pub steps: u32, pub locctr: u16, pub exectem1: u16 }
+
+/// `NEXTCORE` @b0o1:0o2675..0o2703 (EXECUTIVE.agc, COMANCHE DIFFERS: no
+/// LXCH/CA Q pair): `CAF COREINC(pool 0o3034) / ADS LOCCTR / CCS EXECTEM2 /
+/// TCF NOVAC3(0o2631 raw land) / LXCH EXECTEM1 / CA Q / TC BAILOUT1`. CCS
+/// arms: pos decrements and raw-lands NOVAC3 (4 steps); zero runs
+/// LXCH+CA Q+TC (6); neg skips to CA Q (5, CCS A-writeback dead under the
+/// CA); -0 skips to the TC (4, A=0). Parked legs: Z=0o5706, Q=0o2704.
+#[must_use]
+#[allow(clippy::too_many_arguments)]
+pub fn nextcore(a0: u16, l0: u16, q0: u16, coreinc: u16, locctr0: u16,
+                exectem2: u16, exectem1_0: u16) -> NextcoreOut {
+    let _ = a0;
+    let a = ca_cell(coreinc);
+    let (a, locctr) = ads_cell(a, locctr0);
+    let (a, skip) = ccs_cell(exectem2);
+    let (a, l, q, z, steps, exectem1) = match skip {
+        0 => (a, l0, q0, 0o2631u16, 4u32, exectem1_0),
+        1 => (q0, wr15(rd15(exectem1_0)), 0o2704, 0o5706, 6,
+              wr15(rd15(l0))),
+        2 => (q0, l0, 0o2704, 0o5706, 5, exectem1_0),
+        _ => (0, l0, 0o2704, 0o5706, 4, exectem1_0),
+    };
+    NextcoreOut { a, l, q, z, steps, locctr, exectem1 }
+}
+
+/// ragc `calculate_instr_data` fold: `s15_add(ir, idx)` — one's-complement
+/// 15-bit end-around add of the raw cell/index value.
+#[inline]
+fn s15f(ir: u16, idx: u16) -> u16 {
+    let mut r = ir as u32 + idx as u32;
+    if r & 0o100000 != 0 { r += 1; }
+    (r & 0o77777) as u16
+}
+
+/// Result of [`corfound`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct CorFoundOut { pub a: u16, pub l: u16, pub q: u16, pub z: u16,
+                         pub steps: u32, pub prio_k: u16, pub push_k: u16,
+                         pub prio: u16, pub push: u16, pub ovfind: u16,
+                         pub fixloc: u16 }
+
+/// `CORFOUND` @b0o1:0o2637..0o2651 + landing pin 0o2652 (SPECTEST head,
+/// EXECUTIVE.agc, SHARED-VERBATIM): `CA NEWPRIO / INDEX LOCCTR / TS
+/// PRIORITY(0o167+idx mod 0o2000) / MASK LOW9(pool 0o5004) / INDEX LOCCTR /
+/// TS PUSHLOC(0o166+idx) / CCS LOCCTR / TCF SETLOC(0o2662 raw land) / TS
+/// OVFIND(0o121) / CA PUSHLOC(0o166) / TS FIXLOC(0o120)`. CCS arms: pos ->
+/// TCF (8 steps, Z=0o2662); zero -> OVFIND+CA+FIX (10, Z=0o2652); neg ->
+/// CA+FIX (9); -0 -> FIX with A=0 (8). The store kaddrs fold via
+/// `s15f(0o5416x, raw C(LOCCTR)) & 0o1777`, so negative seeds WALK the
+/// stores (0o77776 -> k 166/165, -0 0o77777 -> 167/166).
+#[must_use]
+#[allow(clippy::too_many_arguments)]
+pub fn corfound(a0: u16, l0: u16, q0: u16, newprio: u16, locctr0: u16,
+                low9: u16, pushloc_166: u16, ovfind_121: u16,
+                fixloc_120: u16) -> CorFoundOut {
+    let _ = (a0, l0, q0);
+    let m = mask15e(ca_cell(newprio), low9);
+    // engine fold: calculate_instr_data = s15_add(ir, raw cell) (end-around
+    // 15-bit), kaddr_ram & 0o1777: 0o77776 -> ir-1, -0 -> ir (+0).
+    let prio_k = s15f(0o54167, locctr0) & 0o1777;
+    let push_k = s15f(0o54166, locctr0) & 0o1777;
+    let c166 = if prio_k == 0o166 || push_k == 0o166 { m } else { pushloc_166 };
+    let (a, skip) = ccs_cell(locctr0);
+    let (a, q, z, steps, ovfind, fixloc) = match skip {
+        0 => (a, q0, 0o2662u16, 8u32, ovfind_121, fixloc_120),
+        1 => (rd15(c166), q0, 0o2652, 10, 0, wr15(rd15(c166))),
+        2 => (rd15(c166), q0, 0o2652, 9, ovfind_121, wr15(rd15(c166))),
+        _ => (0, q0, 0o2652, 8, ovfind_121, 0),
+    };
+    CorFoundOut { a, l: l0, q, z, steps, prio_k, push_k,
+                  prio: m, push: m, ovfind, fixloc }
+}
+
+/// Result of [`t4jump`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct T4JumpOut { pub a: u16, pub l: u16, pub q: u16, pub z: u16,
+                       pub steps: u32 }
+
+/// `T4JUMP` @b0o6:0o2116..0o2117 (T4RUPT_PROGRAM.agc, COMANCHE DIFFERS:
+/// table entries target OPTTEST/OPTMON/RESUME): `INDEX RUPTREG1 / TCF +1` —
+/// the folded TCF raw-lands Z = (0o12120 + RUPTREG1) & 0xFFF into the
+/// 8-entry TC/TCF table 0o2120..0o2127 (never entered, asserted verbatim).
+/// Restricted legs: RUPTREG1 in 0..7 (class nibble stable). 2 steps; the
+/// INDEX word touches nothing else.
+#[must_use]
+pub fn t4jump(a0: u16, l0: u16, q0: u16, ruptreg1: u16) -> T4JumpOut {
+    let z = s15f(0o12120, ruptreg1) & 0xFFF;
+    T4JumpOut { a: a0, l: l0, q: q0, z, steps: 2 }
+}

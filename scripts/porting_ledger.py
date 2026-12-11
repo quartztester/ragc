@@ -1643,6 +1643,26 @@ PORTED = {
     "DONEYET": "TRIM_GIMBAL_CONTROL_SYSTEM.agc",   # b0o21 @0o3426..0o3432; CCS QRNDXER 4 arms, DXCH pairs
     "ZEROLOUP": "TRIM_GIMBAL_CONTROL_SYSTEM.agc",  # b0o21 @0o3615..0o3617; prefix, land LOUPE head 0o3620
     "POSALPH": "TRIM_GIMBAL_CONTROL_SYSTEM.agc",   # b0o21 @0o3370..0o3401; 10 words; MP/AD, BZMF 2 legs
+    # sw-84 batch 53 (sw84_differential.rs): named pool GYROBUSY/REGSLEEP/
+    # GYROAGRE (IMU_MODE_SWITCHING b0o7, DOUBLE pseudo-op resolved: PAL
+    # emits it as AD A machine word 0o60000) + fresh tier mining over the
+    # 1090 SELFCHECK-OK unported labels (87 in-family size 8-40). CULLS
+    # this batch: FINDVAC2 (label-only map line, dump-unsafe), NORMT4
+    # (pseudo-op word tail runs as live junk), NOEND (section-extract
+    # 1-word, chained tail), SOMEKEY (ch16 RAND hardwired 0 => single weak
+    # leg, deferred to weak-leg tier). GYROAGRE ported as live 9-word
+    # prefix ending TC TPAGREE (TPAGREE ported; 0o3350 mid-body return leg
+    # stays open). NEXTCORE -0 arm: TC at 0o2703 runs INSIDE the leg
+    # (CCS skip-3 lands on it): 4 steps, Q parked. Engine INDEX fold =
+    # s15_add(ir, raw cell) end-around (utils.rs calculate_instr_data):
+    # seed 0o77776 -> ir-1, -0 0o77777 -> ir+0 (CORFOUND/T4JUMP folds).
+    "GYROBUSY": "IMU_MODE_SWITCHING_ROUTINES.agc", # b0o7 @0o3360..0o3364; 5 words; Comanche VERBATIM
+    "REGSLEEP": "IMU_MODE_SWITCHING_ROUTINES.agc", # b0o7 @0o3363..0o3364; 2 words; Comanche VERBATIM
+    "GYROAGRE": "IMU_MODE_SWITCHING_ROUTINES.agc", # b0o7 @0o3337..0o3347 prefix; TC TPAGREE; Comanche VERBATIM
+    "MAGSUB": "P20-P25.agc",                      # b0o2 @0o4512..0o4522; 9 words; Comanche-absent
+    "NEXTCORE": "EXECUTIVE.agc",                   # b0o1 @0o2675..0o2703; Comanche DIFFERS (TCF NOVAC3 tail)
+    "CORFOUND": "EXECUTIVE.agc",                   # b0o1 @0o2637..0o2651; Comanche VERBATIM
+    "T4JUMP": "T4RUPT_PROGRAM.agc",                # b0o6 @0o2116..0o2117; INDEX+TCF fold table; Comanche DIFFERS
     # sw-80 batch 49 (sw80_differential.rs): named pool; ROOTCYCL's ZL word
     # 0o22007 decodes LXCH onto ragc REG_ZERO (cell 7 hardwired 0): L := 0,
     # DV lower half forced 0; AD SR re-arms the edit SR via check_editing
@@ -1926,6 +1946,13 @@ LABEL_TEST = {
     "DONEYET": "doneyet_diff",
     "ZEROLOUP": "zeroloup_diff",
     "POSALPH": "posalph_diff",
+    "GYROBUSY": "gyrobusy_diff",
+    "REGSLEEP": "regsleep_diff",
+    "GYROAGRE": "gyroagre_diff",
+    "MAGSUB": "magsub_diff",
+    "NEXTCORE": "nextcore_diff",
+    "CORFOUND": "corfound_diff",
+    "T4JUMP": "t4jump_diff",
     "FUNCT2": "funct2_diff",
     "ROOTCYCL": "rootcycl_diff",
     "GTSQRT": "gtsqrt_diff",
@@ -2588,6 +2615,8 @@ SWEEP82_LABELS = {"SENDPULS", "COARS+1", "CORSCHK2",
                   "HUGEQUOT", "HAVEQUOT", "ACDT+C12"}
 SWEEP83_LABELS = {"GWAKE", "STRTGYR2", "MODEGOOD", "MODABORT",
                   "DONEYET", "ZEROLOUP", "POSALPH"}
+SWEEP84_LABELS = {"GYROBUSY", "REGSLEEP", "GYROAGRE", "MAGSUB",
+                  "NEXTCORE", "CORFOUND", "T4JUMP"}
 SWEEP66_LABELS = {
     "ITSEVEN",
     "ITSWTLST",
@@ -3218,6 +3247,8 @@ def main():
             diff = "sw81_differential.rs"
         if label in SWEEP82_LABELS:
             diff = "sw82_differential.rs"
+        if label in SWEEP84_LABELS:
+            diff = "sw84_differential.rs"
         if label in SWEEP83_LABELS:
             diff = "sw83_differential.rs"
         if label in SWEEP75_LABELS:
@@ -3418,6 +3449,10 @@ def main():
 # IMU_MODE_SWITCHING_ROUTINES.agc; TRIM_GIMBAL quotient tails/ACDT+C12 have
 # no Comanche counterpart.
 SHARED_VERBATIM.update({"SENDPULS", "COARS+1", "CORSCHK2"})
+# sw-84 batch 53: IMU_MODE_SWITCHING trio + EXECUTIVE CORFOUND word-for-
+# word identical in Comanche055 EXECUTIVE.agc (SPECTEST head follows
+# FIXLOC there too). NEXTCORE/T4JUMP differ; MAGSUB absent.
+SHARED_VERBATIM.update({"GYROBUSY", "REGSLEEP", "GYROAGRE", "CORFOUND"})
 
 
 if __name__ == "__main__":

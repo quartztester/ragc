@@ -1683,6 +1683,22 @@ PORTED = {
     "CHANGEVB": "AOTMARK.agc",                     # b0o7 @0o2610..0o2614; TC Q bounce legs via MARKTYPE; Comanche-absent
     "GOCLOSE": "TRIM_GIMBAL_CONTROL_SYSTEM.agc",   # b0o21 @0o3624..0o3626; EXTEND/DCA/DTCB bank-move; Comanche-absent
     "R24LEM4": "P20-P25.agc",                      # b0o24 @0o3252..0o3254; CAF ZERO/TS RADCADR/TC; Comanche-absent
+    # sw-86 batch 55 (sw86_differential.rs): named pool. Batch-54's
+    # "ENMODE" typo resolves to ENDMODE (symtab-absent as written). NEXTCDU
+    # ported standalone (it previously existed only inlined inside COARS2,
+    # no standalone test). CHKTEMX is b0o37 = plain FBANK window (banks
+    # >0o33 read straight through; no superbank row remap). NEW ENGINE
+    # FACT: ragc CCS NEG arm lands own+3 (PC cell +2), so CHKTEMX's
+    # `TCF -2` is LIVE on the neg leg (raw-lands back onto CS TEMX, 10
+    # steps) and NEXTCDU's neg arm skips CCS ITEMP1 onto TCF SENDPULS.
+    # GOODEND's armed-clamp leg is EXCLUDED: an armed raw-A TS leaves
+    # RUPTREG2 in the 0o40000..0o77777 band whose INDEX folds re-decode the
+    # folded CCS/XCH words out of class (#19-class, rule 5b cull).
+    "ENDMODE": "IMU_MODE_SWITCHING_ROUTINES.agc",  # b0o7 @0o3677..0o3702; folded-TS MODECADR walk + TCF TASKOVER; Comanche DIFFERS (continuation-label style)
+    "GOODEND": "IMU_MODE_SWITCHING_ROUTINES.agc",  # b0o7 @0o3656..0o3672; CCS MODECADR arms, -0 leg = unlatched BZF-as-TCF; Comanche DIFFERS (TCF +2, no EXTEND/BZF)
+    "MAJ-": "IMU_MODE_SWITCHING_ROUTINES.agc",     # b0o7 @0o3600..0o3616; EXT DCS GYROFRAC / DAS pair / WOR CH14 / MASK+COM+XCH; Comanche VERBATIM
+    "CHKTEMX": "SERVICER.agc",                     # b0o37 @0o3636..0o3652; CCS TEMX arms + DXCH PIPAX special window; Comanche VERBATIM
+    "NEXTCDU": "IMU_MODE_SWITCHING_ROUTINES.agc",  # b0o7 @0o3051..0o3061; TS CDUXCMD invisible (special window), INCR/A-pinned sinks; Comanche VERBATIM
     # sw-80 batch 49 (sw80_differential.rs): named pool; ROOTCYCL's ZL word
     # 0o22007 decodes LXCH onto ragc REG_ZERO (cell 7 hardwired 0): L := 0,
     # DV lower half forced 0; AD SR re-arms the edit SR via check_editing
@@ -1733,6 +1749,7 @@ PORTED = {
 # Port fn / differential-test names that don't follow the label verbatim
 # (digit-prefixed label, or several labels sharing one #[test]).
 FN_OVERRIDES = {
+    "MAJ-": "majneg",
     "COARS+1": "coarsp1",
     "ACDT+C12": "acdtpc12",
     "AX*SR*T": "axsrst",
@@ -1978,6 +1995,11 @@ LABEL_TEST = {
     "CHANGEVB": "changevb_diff",
     "GOCLOSE": "goclose_diff",
     "R24LEM4": "r24lem4_diff",
+    "ENDMODE": "endmode_diff",
+    "GOODEND": "goodend_diff",
+    "MAJ-": "majneg_diff",
+    "CHKTEMX": "chktemx_diff",
+    "NEXTCDU": "nextcdu_diff",
     "FUNCT2": "funct2_diff",
     "ROOTCYCL": "rootcycl_diff",
     "GTSQRT": "gtsqrt_diff",
@@ -2644,6 +2666,9 @@ SWEEP84_LABELS = {"GYROBUSY", "REGSLEEP", "GYROAGRE", "MAGSUB",
                   "NEXTCORE", "CORFOUND", "T4JUMP"}
 SWEEP85_LABELS = {"MODE2CHK", "RRLIMOK", "CHANGEVB", "GOCLOSE",
                   "R24LEM4"}
+# sw-86 batch 55: IMU_MODE b0o7 pool + SERVICER b0o37 CHKTEMX.
+SWEEP86_LABELS = {"ENDMODE", "GOODEND", "MAJ-", "CHKTEMX",
+                  "NEXTCDU"}
 SWEEP66_LABELS = {
     "ITSEVEN",
     "ITSWTLST",
@@ -2885,6 +2910,7 @@ SHARED_VERBATIM.update({"GLOCKCHK"})
 # sw-79 batch 48: LONGGYRO..8192AUG section identical L131 vs Comanche055.
 SHARED_VERBATIM.update({"LONGGYRO", "AUG3"})
 SHARED_VERBATIM.update({"LASTSEG", "IMUZERO"})
+SHARED_VERBATIM.update({"MAJ-", "CHKTEMX", "NEXTCDU"})  # sw-86 batch 55
 # sw-61 batch 30: full-section Comanche055 diff strip-identical (LRVEL absent).
 SHARED_VERBATIM.update({
     "/NORM2", "BUFNORM", "CHECKMM", "EJ2", "GTSFOUT", "GOSLEEPS", "ITSLGCL1",
@@ -3276,6 +3302,8 @@ def main():
             diff = "sw82_differential.rs"
         if label in SWEEP84_LABELS:
             diff = "sw84_differential.rs"
+        if label in SWEEP86_LABELS:
+            diff = "sw86_differential.rs"
         if label in SWEEP85_LABELS:
             diff = "sw85_differential.rs"
         if label in SWEEP83_LABELS:

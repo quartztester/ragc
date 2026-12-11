@@ -24627,3 +24627,248 @@ pub fn backp98(daptemp1_0: u16, jacc: u16, daptreg4_0: u16, oldxforp_0: u16,
     o.a = a; o.l = l;
     o
 }
+
+
+// --- sw-99 (batch 68): >30-band re-mine, Luminary131 -----------------------
+// ACCTHERE (AOSTASK_AND_AOSJOB b20 0o3467, COMANCHE-ABSENT): INDEX-folded
+// TS pair store into the Z5TEM/1-ATEM2 buffers, then ABSAOS + 1JACCU + BIT9.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Accthere99Out {
+    pub z5tem: u16,   // C(0o134) after
+    pub z5tem1: u16,  // C(0o135) after
+    pub atem2: u16,   // C(0o126) after
+    pub atem21: u16,  // C(0o127) after
+    pub a: u16,
+    pub z: u16,
+    pub steps: u32,
+}
+
+/// ACCTHERE b20 @0o3467. `negsignaos` = C(0o164) raw (the -SIGNAOS index),
+/// `anet` = C(0o160), `absaos` = C(0o162), `jaccu` = C(0o1533) raw,
+/// `bit9` = pool C(0o4743) raw, `buf*` = pre-run buffer cells.
+pub fn accthere99(a_seed: u16, negsignaos: u16, anet: u16, absaos: u16,
+                  jaccu: u16, bit9: u16,
+                  buf0: u16, buf1: u16, buf2: u16, buf3: u16) -> Accthere99Out {
+    let mut o = Accthere99Out { z5tem: buf0, z5tem1: buf1, atem2: buf2,
+        atem21: buf3, a: a_seed, z: 0, steps: 0 };
+    let idx = (negsignaos & 0o77777) as u16; // INDEX -SIGNAOS (raw cell)
+    o.steps += 1;                            // INDEX
+    // TS Z5TEM+2: word 0o54134 folded by idx -> cell 0o134+idx
+    let (a2, stored, _clamp) = ts_cell(o.a); o.a = a2; o.steps += 1;
+    // kaddr = ((0o54134 + idx) & 0o7777) & 0o1777 = 0o134+idx for idx in {0,1}
+    if idx & 1 == 0 { o.z5tem = stored; } else { o.z5tem1 = stored; }
+    o.a = ca_cell(anet); o.steps += 1;       // CA 1/ANET
+    o.steps += 1;                            // INDEX -SIGNAOS
+    let (a3, stored, _clamp) = ts_cell(o.a); o.a = a3; o.steps += 1;
+    if idx & 1 == 0 { o.atem2 = stored; } else { o.atem21 = stored; }
+    o.a = ca_cell(absaos); o.steps += 1;     // CA ABSAOS
+    o.a = s16a(o.a, rd15(jaccu)); o.steps += 1;      // AD 1JACCU (era 0o1533)
+    o.a = s16a(o.a, rd15(bit9));  o.steps += 1;      // AD BIT9 (pool 0o4743)
+    o.z = 0o3477;                                    // pin: next-word dispatch
+    o
+}
+
+// BOTHAXES (AOSTASK_AND_AOSJOB b20 0o3324, COMANCHE-ABSENT): sign extract
+// with INDEX-folded CCS on AOSU/AOSV, DBB1/DBB2 priming, BZMF tail pinned
+// at the NOTMUCH raw land (taken) or own+1 (fall).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Bothaxes99Out {
+    pub signaos: u16,  // C(0o163)
+    pub absaos: u16,   // C(0o162)
+    pub nsignaos: u16, // C(0o164)
+    pub dbb1: u16,     // C(0o143)
+    pub dbb2: u16,     // C(0o144)
+    pub a: u16,
+    pub z: u16,
+    pub q: u16,
+    pub steps: u32,
+}
+
+/// BOTHAXES b20 @0o3324. `aos` = the folded-target cell C(0o1542+uv) raw,
+/// `one` = pool C(0o4753) raw, `dbval1` = C(0o1343) raw, `cst3770` = window
+/// const C(0o3770) raw. TS SIGNAOS clamp legs are caller-contract-out
+/// (sign seed is 0/1); INCR stays off 0o37777 (timer rupture).
+pub fn bothaxes99(a_seed: u16, uv: u16, aos: u16, one: u16, dbval1: u16,
+                  cst3770: u16) -> Bothaxes99Out {
+    let mut o = Bothaxes99Out { signaos: 0, absaos: 0, nsignaos: 0,
+        dbb1: 0, dbb2: 0, a: a_seed, z: 0, q: 0, steps: 0 };
+    let (a2, stored, _clamp) = ts_cell(o.a); o.a = a2;   // TS SIGNAOS
+    o.signaos = stored; o.steps += 1;
+    o.steps += 1;                                        // INDEX UV
+    let test = rd15(aos);                                // CCS (k=0o1542+uv)
+    let mut steps_here: u32 = 1;
+    let mut pc = 0o3326u16;                              // CCS own address
+    match test {
+        0o000000 => { o.a = 0; pc += 2; }                        // skip AD ONE -> 3330
+        0o177777 => { o.a = 0; pc += 4; }                        // skip AD/TCF/AD -> 3332
+        0o000001..=0o077777 => { o.a = test - 1; }               // no skip
+        _ => { o.a = (test ^ 0xFFFF) - 1; pc += 3; }             // skip AD+TCF -> 3331
+    }
+    o.steps += 1;
+    // Execute the landing sequence from `pc` (only the words that remain
+    // inside the bounded root): 0o3327 AD ONE, 0o3330 TCF 3333, 0o3331 AD
+    // ONE, 0o3332 INCR SIGNAOS, then common tail from 0o3333.
+    if pc == 0o3326 { o.a = s16a(o.a, rd15(one)); o.steps += 1; pc = 0o3330; } // AD ONE
+    if pc == 0o3330 { o.steps += 1; pc = 0o3333; }                             // TCF
+    if pc == 0o3331 { o.a = s16a(o.a, rd15(one)); o.steps += 1; pc = 0o3332; } // AD ONE
+    if pc == 0o3332 {                                                // INCR SIGNAOS
+        o.signaos = if o.signaos == 0o37777 { 0 } else { (o.signaos + 1) & 0o77777 };
+        o.steps += 1; pc = 0o3333;
+    }
+    let (a3, stored, _c) = ts_cell(o.a); o.a = a3; o.absaos = stored; o.steps += 1; // TS ABSAOS
+    o.a = cs_cell(o.signaos); o.steps += 1;                            // CS SIGNAOS
+    let (a4, stored, _c) = ts_cell(o.a); o.a = a4; o.nsignaos = stored; o.steps += 1; // TS -SIGNAOS
+    o.a = ca_cell(dbval1); o.steps += 1;                               // CA DBVAL1
+    let (a5, stored, _c) = ts_cell(o.a); o.a = a5; o.dbb1 = stored; o.steps += 1; // TS DBB1
+    o.dbb2 = stored; o.steps += 1;                                     // TS DBB2
+    o.a = ca_cell(o.absaos); o.steps += 1;                             // CA ABSAOS
+    o.a = s16a(o.a, rd15(cst3770)); o.steps += 1;                      // AD 0o3770
+    o.steps += 1;                                                      // EXTEND
+    // EXT BZMF 0o3436: taken iff NOT 0 < raw A < 0x8000.
+    o.z = if o.a == 0 || o.a >= 0x8000 { 0o3436 } else { 0o3345 };
+    o.steps += 1;
+    o
+}
+
+// REMODE (P20-P25 b25 0o2202, COMANCHE-ABSENT): ANTENBIT masked with
+// RADMODES then CCS-A arm table onto the RRTONLY/RRSONLY jump pair.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Remode99Out { pub a: u16, pub z: u16, pub q: u16, pub steps: u32 }
+
+/// REMODE b25 @0o2202. `radmodes` = C(0o110) raw, `antenbit`/`bit15`/`neg45`
+/// are the pool operands C(0o4740)/C(0o4735)/C(0o7743) raw. With the ROM
+/// ANTENBIT = 0o4000 the MASK output is {0, 0o4000}: the neg/-0 legs are
+/// structurally unreachable, modeled to mirror the engine table.
+pub fn remode99(radmodes: u16, antenbit: u16, bit15: u16, neg45: u16) -> Remode99Out {
+    let mut o = Remode99Out { a: 0, z: 0, q: 0, steps: 0 };
+    o.a = ca_cell(antenbit); o.steps += 1;                 // CA pool 0o4740
+    o.a = mask15e(o.a, radmodes); o.steps += 1;            // MASK RADMODES
+    match o.a {                                            // CCS A (raw)
+        0 => { o.a = 0; o.steps += 1;                      // skip CAF BIT15
+               o.z = 0o2252; o.q = 0o2207; o.steps += 1; } // TC 0o2252
+        0o177777 => { o.a = 0; o.steps += 1;               // skip CAF/TC/CAF
+               o.z = 0o2255; o.q = 0o2211; o.steps += 1; } // TC 0o2255
+        0o000001..=0o077777 => { o.a -= 1; o.steps += 1;   // A := A-1
+               o.a = ca_cell(bit15); o.steps += 1;         // CAF 0o4735
+               o.z = 0o2252; o.q = 0o2207; o.steps += 1; } // TC 0o2252
+        _ => { o.a = (o.a ^ 0xFFFF) - 1; o.steps += 1;     // skip CAF+TC
+               o.a = ca_cell(neg45); o.steps += 1;         // CAF -45DEGSR
+               o.z = 0o2255; o.q = 0o2211; o.steps += 1; } // TC 0o2255
+    }
+    o
+}
+
+// ZONE5 (TJET_LAW b17 0o3461, COMANCHE-ABSENT): TS L then the CCS ROTSENSE
+// arm table over the TCF +4 / TC CCSHOLE / raw-land pair.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Zone5_99Out { pub a: u16, pub l: u16, pub z: u16, pub q: u16, pub steps: u32 }
+
+/// ZONE5 b17 @0o3461. `rotsense` = C(0o1737) raw. TCF/TC and the neg/-0
+/// raw lands end the root (landing word not entered, sw-83 rule).
+pub fn zone5_99(a_seed: u16, rotsense: u16) -> Zone5_99Out {
+    let mut o = Zone5_99Out { a: a_seed, l: 0, z: 0, q: 0, steps: 0 };
+    let (a2, stored, _c) = ts_cell(o.a); o.a = a2; o.l = stored; o.steps += 1; // TS L
+    let test = rd15(rotsense);                               // CCS ROTSENSE
+    o.steps += 1;
+    match test {
+        0o000000 => { o.a = 0;                              // skip TCF -> TC 0o5675
+               o.z = 0o5675; o.q = 0o3465; o.steps += 1; }  // TC raw-lands 0o5675
+        0o177777 => { o.a = 0; o.z = 0o3466; }              // -0: own+4 (ADS word)
+        0o000001..=0o077777 => { o.a = test - 1; o.z = 0o3467; o.steps += 1; } // TCF runs
+        _ => { o.a = (test ^ 0xFFFF) - 1; o.z = 0o3465; }   // own+3 raw land (CS word)
+    }
+    o
+}
+
+// SGNTST1 (PINBALL b40 0o2462, SHARED-VERBATIM with Comanche055): sign
+// legality gate - AD DSPCOUNT then EXT BZF onto the TC-L return, fall to TC-Q.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Sgntst1_99Out { pub a: u16, pub z: u16, pub q: u16, pub steps: u32 }
+
+/// SGNTST1 b40 @0o2462. `dspcount` = C(0o776) raw. BZF taken (A raw 0 or
+/// -0) lands raw on 0o2466 (TC L word, not entered); the fall dispatches
+/// TC 2 (Z := 2, Q parks 0o2466) and stops at that step (sw-95 RETURN rule).
+pub fn sgntst1_99(a_seed: u16, dspcount: u16) -> Sgntst1_99Out {
+    let mut o = Sgntst1_99Out { a: a_seed, z: 0, q: 0, steps: 0 };
+    o.a = s16a(o.a, rd15(dspcount)); o.steps += 1; // AD DSPCOUNT
+    o.steps += 1;                                  // EXTEND
+    o.steps += 1;                                  // EXT BZF 0o2466
+    if o.a == 0 || o.a == 0xFFFF {
+        o.z = 0o2466;                              // taken: raw land on TC L
+    } else {
+        o.z = 2; o.q = 0o2466; o.steps += 1;       // fall: TC 2 dispatched
+    }
+    o
+}
+
+// R29DPAS2 (P20-P25 b32 0o2703, COMANCHE-ABSENT): 32-word R-29 shaft/trunnion
+// command chain: three MP pairs, two DAS accumulations onto (TANG pair,
+// MPAC pair), DXCH staging, RR29GAIN gain products, TS stores of the
+// refined commands. Fully linear, no control flow.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct R29dpas2_99Out {
+    pub a: u16, pub l: u16, pub q: u16, pub z: u16, pub steps: u32,
+    pub tang: u16,    // C(0o1106)
+    pub tang1: u16,   // C(0o1107)
+    pub mpac: u16,    // C(0o154)
+    pub mpac1: u16,   // C(0o155)
+    pub shaftcmd: u16,  // C(0o1355)
+    pub trunncmd: u16,  // C(0o1354)
+}
+
+/// R29DPAS2 b32 @0o2703..0o2742. Cell operands raw as the harness reads
+/// them; `rr29gain` = the live window-const C(0o2777) (fbank 0o32 ROM).
+pub fn r29dpas2_99(savcdut: u16, savcdut1: u16, vbuf: u16, vbuf2: u16,
+                   vbuf4: u16, mode: u16, pushloc: u16, rr29gain: u16,
+                   mut tang: u16, mut tang1: u16,
+                   mut mpac: u16, mut mpac1: u16,
+                   a0: u16, l0: u16) -> R29dpas2_99Out {
+    let mut a = a0; let mut l = l0;
+    let mut o = R29dpas2_99Out { a: 0, l: 0, q: 0, z: 0o2743, steps: 0,
+        tang: 0, tang1: 0, mpac: 0, mpac1: 0, shaftcmd: 0, trunncmd: 0 };
+    a = rd15(savcdut1); o.steps += 1;                        // CA SAVECDUT+1
+    o.steps += 1;                                            // EXTEND
+    let (na, nl) = mp89(a, vbuf & 0o77777); a = na; l = nl; o.steps += 1; // MP VBUF
+    // DXCH TANG (0o3107 -> pair 0o1106/0o1107)
+    (a, l, tang, tang1) = { let (na, nl, nc, nc1) = dxch_pair(a, l, tang, tang1); (na, nl, nc, nc1) };
+    o.steps += 1;
+    a = cs_cell(savcdut); o.steps += 1;                      // CS SAVECDUT
+    o.steps += 1;                                            // EXTEND
+    let (na, nl) = mp89(a, vbuf4 & 0o77777); a = na; l = nl; o.steps += 1; // MP VBUF+4
+    // DAS TANG onto (0o1106, 0o1107)
+    { let (tok, _l0, hi, lo) = das90(a, l, tang, tang1); a = tok; l = 0; tang = hi; tang1 = lo; }
+    o.steps += 1;
+    a = cs_cell(mode); o.steps += 1;                         // CS MODE
+    o.steps += 1;                                            // EXTEND
+    let (na, nl) = mp89(a, savcdut & 0o77777); a = na; l = nl; o.steps += 1; // MP SAVECDUT
+    o.steps += 1;                                            // EXTEND
+    let (na, nl) = mp89(a, vbuf & 0o77777); a = na; l = nl; o.steps += 1;    // MP VBUF
+    // DXCH MPAC (0o2155 -> 0o1777 mask -> pair 0o154/0o155)
+    { let (na, nl, nc, nc1) = dxch_pair(a, l, mpac, mpac1); a = na; l = nl; mpac = nc; mpac1 = nc1; }
+    o.steps += 1;
+    a = ca_cell(pushloc); o.steps += 1;                      // CA PUSHLOC
+    o.steps += 1;                                            // EXTEND
+    let (na, nl) = mp89(a, vbuf2 & 0o77777); a = na; l = nl; o.steps += 1;   // MP VBUF+2
+    { let (tok, _l0, hi, lo) = das90(a, l, mpac, mpac1); a = tok; l = 0; mpac = hi; mpac1 = lo; }
+    o.steps += 1;                                            // DAS MPAC
+    a = cs_cell(mode); o.steps += 1;                         // CS MODE
+    o.steps += 1;                                            // EXTEND
+    let (na, nl) = mp89(a, savcdut1 & 0o77777); a = na; l = nl; o.steps += 1;// MP SAVECDUT+1
+    o.steps += 1;                                            // EXTEND
+    let (na, nl) = mp89(a, vbuf4 & 0o77777); a = na; l = nl; o.steps += 1;   // MP VBUF+4
+    { let (tok, _l0, hi, lo) = das90(a, l, mpac, mpac1); a = tok; l = 0; mpac = hi; mpac1 = lo; }
+    o.steps += 1;                                            // DAS MPAC
+    a = ca_cell(mpac); o.steps += 1;                         // CA MPAC (upper)
+    o.steps += 1;                                            // EXTEND
+    let (na, nl) = mp89(a, rr29gain & 0o77777); a = na; l = nl; o.steps += 1;// MP RR29GAIN
+    { let (a2, stored, _c) = ts_cell(a); a = a2; o.trunncmd = stored; }
+    o.steps += 1;                                            // TS TRUNNCMD
+    a = ca_cell(tang); o.steps += 1;                         // CA TANG (upper)
+    o.steps += 1;                                            // EXTEND
+    let (na, nl) = mp89(a, rr29gain & 0o77777); a = na; l = nl; o.steps += 1;// MP RR29GAIN
+    { let (a2, stored, _c) = ts_cell(a); a = a2; o.shaftcmd = stored; }
+    o.steps += 1;                                            // TS SHAFTCMD
+    o.a = a; o.l = l; o.q = 0;
+    o.tang = tang; o.tang1 = tang1; o.mpac = mpac; o.mpac1 = mpac1;
+    o
+}

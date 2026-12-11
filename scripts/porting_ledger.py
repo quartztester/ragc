@@ -72,7 +72,13 @@ PORTED = {
     # COPYPACS` + live-chained glue into NVMONOPT/CLEANEND/FLASHOFF/
     # COPYTOGO, not self-contained per rule 5b).  ALGORTHM COMANCHE-ABSENT;
     # root = prefix 0o3142..0o3176 + HUGEQUOT island 0o3177..0o3201, land
-    # pin 0o3202 (HAVEQUOT, ported).
+    # pin 0o3202 (HAVEQUOT, ported).  VUPDAT b33:0o3375 CULLED (TCF-jungle:
+    # head DCS A / MP BIT8 then TCF 0o3426/0o3431/0o3441/0o3454 islands, none
+    # ported - not self-contained per rule 5b).  CDUWXFR b30:0o3431 DEFERRED
+    # to batch 63: finite 121-step root (probe-proven closes at TC 0o6042
+    # raw pin, TEM2 2->1->0 walk via CCS-A/DCS self-decrement + TC 0o2 = TC
+    # Q island returns), spans ONESTO2S(0o3734)/LIMITSUB(0o3720) islands +
+    # four INDEX-fold sites per pass; ~120-step state machine, budget-cut.
     "PEGI": "P-AXIS_RCS_AUTOPILOT.agc",
     "ALGORTHM": "TRIM_GIMBAL_ALGORITHM.agc",
     # KEYRUPT/UPRUPT + DISPLAY_INTERFACE batch (keyrupt_differential.rs):

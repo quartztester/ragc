@@ -87,6 +87,15 @@ PORTED = {
     # -0 arm skips AD+TC 2 to 0o3740 TC 2 (same cost as zero arm), neg arm
     # lands EXT MP k=0 @0o3737 self-square then its own TC 2.
     "CDUWXFR": "FINDCDUW_-_GUIDAP_INTERFACE.agc",
+    # sw-94 batch 63 cont: COMADRS/NXTSUPR SHARED-VERBATIM
+    # (AGC_BLOCK_TWO_SELF-CHECK identical in Comanche055).  MASK word
+    # 0o74350 k-field = 12-bit 0o4350 (HI5 pool 0o76000), NOT 0o0350.
+    # CULL INDEXI b23:0o3765 (pool word `DEC 4`, not a routine).  CULL
+    # GRP2OFF b21:0o2141 kept-candidate (4-step constant-ROM-output root,
+    # no seed variety: DCA overwrites A/L before DXCH swaps window ROM
+    # words; window writes invisible) - parked, not ported this batch.
+    "COMADRS": "AGC_BLOCK_TWO_SELF-CHECK.agc",
+    "NXTSUPR": "AGC_BLOCK_TWO_SELF-CHECK.agc",
     # KEYRUPT/UPRUPT + DISPLAY_INTERFACE batch (keyrupt_differential.rs):
     "KEYCOM": "KEYRUPT,_UPRUPT.agc",
     "KEYRUPT1": "KEYRUPT,_UPRUPT.agc",
@@ -2056,6 +2065,8 @@ LABEL_TEST = {
     "PEGI": "pegi_diff",
     "ALGORTHM": "algorthm_diff",
     "CDUWXFR": "cduwxfr_diff",
+    "COMADRS": "comadrs_diff",
+    "NXTSUPR": "nxtsupr_diff",
     "ACDT+C12": "acdtpc12_diff",
     "GWAKE": "gwake_diff",
     "STRTGYR2": "strtgyr2_diff",

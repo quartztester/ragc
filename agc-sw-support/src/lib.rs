@@ -23218,3 +23218,70 @@ pub fn cduwxfr(two: u16, one: u16, dt_delt: u16, bit11: u16, zero: u16,
     steps += 1; // ragc MCT TIME-PINC unprog bubble (engine timing quirk)
     CduwxfrOut { a, l, q, z: 0o6042, steps, tem2, tem3, delcdux, delperor }
 }
+
+/// sw-94 (batch 63): COMADRS — AGC_BLOCK_TWO_SELF-CHECK superbank address
+/// compute (b43, SHARED-VERBATIM with Comanche055).  Root 0o3560..0o3564:
+/// `CA SKEEP4 / TS L / MASK HI5 / AD SKEEP3 / TC SUPDACAL` (raw land
+/// 0o4651, Q parks 0o3565).  MASK k field is the FULL 12 bits = pool cell
+/// 0o4350 (HI5 = 0o76000), not 0o0350.  TS L here is a plain L-cell store
+/// (`write_s16` oc-image); the superbank side-port recipe (EXT WRITE ch7
+/// + cell 0o4) is set up by the caller, and no later fetch in this root
+/// reads the window, so it is unobservable inside the root.  Cell args are
+/// engine `read()` values (test seeds store RAW 16-bit, engine reads
+/// se/oc-convert — pass raw, convert here).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct ComadrsOut {
+    pub a: u16,
+    pub l: u16,
+    pub q: u16,
+    pub z: u16,
+    pub steps: u32,
+}
+
+pub fn comadrs(skeep4: u16, skeep3: u16, hi5: u16) -> ComadrsOut {
+    let a0 = ca_cell(skeep4); // CA 0o1374: A := se(cell)
+    let l = overflow_correction(a0) & 0o77777; // TS L @0o3561
+    // MASK @0o3562: read_s15(A) = oc(A) & 0o7777; n = a15 & (val & 0x7FFF);
+    // A := write_s15 image = se(n).
+    let n = (overflow_correction(a0) & 0o77777) & (hi5 & 0o77777);
+    let a1 = sign_extend(n & 0o77777);
+    let a = s16a(a1, rd15(skeep3)); // AD 0o1373 @0o3563 (end-around)
+    ComadrsOut { a, l, q: 0o3565, z: 0o4651, steps: 5 }
+}
+
+/// sw-94 (batch 63): NXTSUPR + GONXTBNK prefix — AGC_BLOCK_TWO_SELF-CHECK
+/// supervisor-bank advance (b43, SHARED-VERBATIM).  Root 0o3705..:
+/// `AD SUPRCON / ADS SKEEP4 / CCS SKEEP7` then CCS arm: positive arm runs
+/// `TC COMMFX` (raw land 0o3552); zero arm skips it, runs `CA ONE` +
+/// `TC FXFX` (raw land 0o3570); negative arm skips `TC`+`CA`, dispatches
+/// `TC FXFX` (0o3570); -0 arm skips all three, runs the next label's
+/// `CA BIT-cell 0o4745` + `TC COMMFX` (0o3552).  SUPRCON is a WINDOW ROM
+/// constant (0o3264: 0o60017) read live.  Cell args are engine `read()`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct NxtsuprOut {
+    pub a: u16,
+    pub cell4: u16,
+    pub q: u16,
+    pub z: u16,
+    pub steps: u32,
+}
+
+pub fn nxtsupr(a0: u16, skeep4: u16, skeep7: u16, suprcon: u16, one: u16,
+               pool100: u16) -> NxtsuprOut {
+    let a = s16a(a0, rd15(suprcon)); // AD SUPRCON @0o3705
+    let b = s16a(a, rd15(skeep4));   // ADS SKEEP4 @0o3706 (store oc-image)
+    let cell4 = overflow_correction(b) & 0o77777;
+    let t = rd15(skeep7);
+    if t == 0xFFFF {
+        // -0 arm: A := 0, skips TC/CA/TC, runs CA 0o4745 + TC COMMFX.
+        NxtsuprOut { a: ca_cell(pool100), cell4, q: 0o3715, z: 0o3552, steps: 5 }
+    } else if t == 0 {
+        NxtsuprOut { a: ca_cell(one), cell4, q: 0o3713, z: 0o3570, steps: 5 }
+    } else if t < 0x8000 {
+        NxtsuprOut { a: sign_extend((t.wrapping_sub(1)) & 0o77777), cell4,
+                     q: 0o3711, z: 0o3552, steps: 4 }
+    } else {
+        NxtsuprOut { a: sign_extend(((t ^ 0xFFFF).wrapping_sub(1)) & 0o77777),
+                     cell4, q: 0o3713, z: 0o3570, steps: 4 }
+    }
+}

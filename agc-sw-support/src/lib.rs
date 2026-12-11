@@ -22541,3 +22541,295 @@ pub fn looprate(a0: u16, l0: u16, dt6: u16, mp_k: u16,
     let _ = l0;
     LooprateOut { a: a2, l: l2, ts_k, ts_store, z, steps: 10 }
 }
+
+/// Result of [`gcompsub`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct GcompsubOut {
+    pub a: u16,
+    pub l: u16,
+    pub q: u16,
+    pub mpac: u16,    // C(0o154) after XCH store
+    pub vbuf_hi: u16, // C(0o122) after DXCH+DAS
+    pub vbuf_lo: u16, // C(0o123) after DXCH+DAS
+    pub gc_hi: u16,   // folded DAS pair cell k-1 (0o1471+BUF)
+    pub gc_lo: u16,   // folded DAS pair cell k   (0o1472+BUF)
+    pub das_k: u16,
+    pub z: u16,
+    pub steps: u8,
+}
+
+/// `GCOMPSUB` @fb 0o6:0o3433..0o3461 (GYRO_COMP_ROUTINES? no -- bank 6
+/// gyro-comp section, COMANCHE-ABSENT).  Machine-word truth: XCH MPAC(0o154)
+/// / EXT / MP MPAC / DXCH VBUF(pair 0o122,0o123) / CA MPAC+1(0o155) / EXT /
+/// MP MPAC / TS L / CAF ZERO(0o4755 pool-ROM) / DAS VBUF pair / CA VBUF /
+/// EXT / MP BIT9(0o4743 pool-ROM) / INDEX BUF(0o130) /
+/// DAS fold(0o21472+BUF) pair (k-1,k) / CA VBUF+1 / EXT / MP BIT9 / TS L /
+/// CAF ZERO / INDEX BUF / DAS / TC Q(0o00002).  Straight-line 23 dispatches;
+/// terminal naive `TC 2` leaves Z=0o0002, Q parked 0o3462.  TS clamp
+/// unarmable (every TS-fed A is an MP se-image or CAF-ZERO).
+pub fn gcompsub(a0: u16, l0: u16, mpac: u16, mpac1: u16, vbuf_hi: u16,
+                vbuf_lo: u16, buf: u16, zero: u16, bit9: u16,
+                gc_hi: u16, gc_lo: u16) -> GcompsubOut {
+    // w0 XCH MPAC: A := se(C(0o154)); cell := oc(A_old).
+    let mut l = l0;
+    let mut a = rd15(mpac);
+    let mpacw = wr15(a0);
+    // w1 EXT / w2 MP MPAC (live post-XCH cell = mpacw).
+    let (a1, l1) = mp89(a, mpacw & 0x7FFF);
+    a = a1; l = l1;
+    // w3 DXCH VBUF: A <-> C(0o122), L <-> C(0o123); cell stores are RAW
+    // oc(A)/oc(L) 16-bit (sw-84 write_s16), register loads are se-images.
+    let a_new = rd15(vbuf_hi);
+    let vbh = a & 0xFFFF;
+    let vbl = l & 0xFFFF;
+    a = a_new;
+    l = rd15(vbuf_lo);
+    // w4 CA MPAC+1 / w5 EXT / w6 MP MPAC (live C154 = mpacw).
+    a = rd15(mpac1);
+    let (a1, l1) = mp89(a, mpacw & 0x7FFF);
+    a = a1; l = l1;
+    // w7 TS L / w8 CAF ZERO / w9 DAS VBUF pair.
+    l = wr15(a);
+    a = rd15(zero);
+    let (a1, l1, vbh2, vbl2) = das90(a, l, vbh, vbl);
+    a = a1; l = l1;
+    // w10 CA VBUF (hi cell post-DAS) / w11 EXT / w12 MP BIT9.
+    a = rd15(vbh2);
+    let (a1, l1) = mp89(a, bit9 & 0x7FFF);
+    a = a1; l = l1;
+    // w13 INDEX BUF / w14 DAS folded GCOMP pair (k-1,k).
+    let dk = s15f(0o21472, buf) & 0o1777;
+    let (a1, l1, gh1, gl1) = das90(a, l, gc_hi, gc_lo);
+    a = a1; l = l1;
+    // w15 CA VBUF+1 (lo cell post-DAS) / w16 EXT / w17 MP BIT9.
+    a = rd15(vbl2);
+    let (a1, l1) = mp89(a, bit9 & 0x7FFF);
+    a = a1; l = l1;
+    // w18 TS L / w19 CAF ZERO / w20 INDEX BUF / w21 DAS pair (live).
+    l = wr15(a);
+    a = rd15(zero);
+    let (a1, l1, gh2, gl2) = das90(a, l, gh1, gl1);
+    // w22 TC Q (word 0o00002): Z := data bits, Q parked own+1.
+    GcompsubOut { a: a1, l: l1, q: 0o3462, mpac: mpacw, vbuf_hi: vbh2,
+                  vbuf_lo: vbl2, gc_hi: gh2, gc_lo: gl2, das_k: dk,
+                  z: 0o0002, steps: 23 }
+}
+
+/// Result of [`arcomp`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct ArcompOut {
+    pub a: u16,
+    pub l: u16,
+    pub rupt: u16,    // C(0o70) final (w17 XCH store)
+    pub altrate: u16, // C(0o1711) TS store
+    pub z: u16,
+    pub steps: u8,
+}
+
+/// `ARCOMP` @fb 0o21:0o2167..0o2216, fall 0o2217 (COMANCHE-ABSENT).
+/// Machine-word truth: 3x (CA RUNIT+i / EXT / MP VVECT+i) accumulating into
+/// RUPTREG1(0o70) via XCH/ADS/ADS / CA ARCONV(0o2000 windowed-ROM fb 0o21) /
+/// EXT / MP RUPTREG1 / DDOUBL(0o20001) x2 (16.16 shift left) /
+/// XCH RUPTREG1 / CA DALTRATE(0o1716) / EXT / MP DT(0o1715) /
+/// AD RUPTREG1 / TS ALTRATE(0o1711) / CS ALTRATE.  Straight line, 24
+/// dispatches; TS clamp on the AD raw result would eat the terminal CS
+/// inside its own step (vectors keep A out of the clamp bands).
+pub fn arcomp(r0: u16, r1: u16, r2: u16, v0: u16, v1: u16, v2: u16,
+              rupt0: u16, arconv: u16, daltrate: u16, dtv: u16) -> ArcompOut {
+    // w0 CA RUNIT / w1 EXT / w2 MP VVECT.
+    let (mut a, mut l) = mp89(rd15(r0), v0 & 0x7FFF);
+    // w3 XCH RUPTREG1: A := se(C); cell := oc(A_old).
+    let mut c70 = wr15(a);
+    a = rd15(rupt0);
+    // w4 CA RUNIT+1 / w5 EXT / w6 MP VVECT+1 / w7 ADS RUPTREG1.
+    a = rd15(r1);
+    let (a1, l1) = mp89(a, v1 & 0x7FFF);
+    a = a1; l = l1;
+    let (a1, c70n) = ads_cell(a, c70);
+    a = a1; c70 = c70n;
+    // w8 CA RUNIT+2 / w9 EXT / w10 MP VVECT+2 / w11 ADS.
+    a = rd15(r2);
+    let (a1, l1) = mp89(a, v2 & 0x7FFF);
+    a = a1; l = l1;
+    let (a1, c70n) = ads_cell(a, c70);
+    a = a1; c70 = c70n;
+    // w12 CA ARCONV / w13 EXT / w14 MP RUPTREG1.
+    a = rd15(arconv);
+    let (a1, l1) = mp89(a, c70 & 0x7FFF);
+    a = a1; l = l1;
+    // w15/w16 DDOUBL x2: plain-decoded 0o20001 = DAS k=0o01 = the register
+    // pair (A,L) itself (das90 cell-math, inline; its (out0,out1) slots are
+    // the overflow TOKEN + 0, not the new regs).  15-bit end-around.
+    for _ in 0..2 {
+        let mut ru = s16a(a, rd15(a));
+        let mut rl = s16a(l, rd15(l));
+        match rl & 0o140000 {
+            0o040000 => { ru = s16a(ru, 0o000001); rl = wr15(rl); }
+            0o100000 => { ru = s16a(ru, 0o177776); rl = wr15(rl); }
+            _ => {}
+        }
+        // No pair-overflow token leg (A stays oc(ru) raw; clamp band avoid).
+        a = ru & 0xFFFF;
+        l = rl & 0xFFFF;
+    }
+    // w17 XCH RUPTREG1: A := se(C(0o70)); cell := oc(A_old).
+    let pre = c70;
+    c70 = wr15(a);
+    a = rd15(pre);
+    // w18 CA DALTRATE / w19 EXT / w20 MP DT / w21 AD RUPTREG1.
+    a = rd15(daltrate);
+    let (a1, l1) = mp89(a, dtv & 0x7FFF);
+    a = a1; l = l1;
+    a = s16a(a, rd15(c70));
+    // w22 TS ALTRATE (store = wr15(A); clamp leg documented unasserted)
+    // / w23 CS ALTRATE: A := !se(C(0o1711)).
+    let al = wr15(a);
+    a = cs_cell(al);
+    ArcompOut { a, l, rupt: c70, altrate: al, z: 0o2217, steps: 24 }
+}
+
+/// Result of [`rateloop`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct RateloopOut {
+    pub a: u16,
+    pub q: u16,
+    pub t6: u16,   // C(0o1743) DAPTEMP6 TS store (always 4)
+    pub tjv: u16,  // C(0o1526) after optional mid ADS
+    pub z: u16,    // landing Z cell (0o3674 fall or 0o3713 BZMF pin)
+    pub steps: u8,
+}
+
+/// `RATELOOP` @fb 0o16:0o3645..0o3673 (KALMAN_FILTER.agc, COMANCHE-ABSENT).
+/// Machine-word truth: CA TWO(0o4752 pool-ROM) / TS DAPTEMP6(0o1743) /
+/// DOUBLE(=AD A, word 0o60000) / TS Q(0o54002) / INDEX DAPTEMP6 /
+/// CCS TJP word 0o11524 FOLDED to cell 0o1524+2 = 0o1526 (TJV) /
+/// TCF +2(lands 0o3655, UNCONDITIONAL) / TCF LOOPRATE(lands 0o3674) /
+/// AD -100MST6(0o3735 windowed-ROM) / EXT / BZMF 0o3713(SMALLTJU pin) /
+/// INDEX / CCS 0o1526 / CA -100MST6 / TCF +2(lands 0o3665) /
+/// CS -100MST6 / INDEX / ADS 0o1526 / INDEX / CCS 0o1526 (post-ADS!) /
+/// CS -100MS(0o3621) / TCF +2(lands 0o3674) / CA -100MS.
+/// All legs terminate at Z=0o3674 (LOOPRATE head, entered NOT) or the
+/// BZMF raw land 0o3713.  CCS arm skips eat the skipped words' steps (sw-82).
+pub fn rateloop(two: u16, tjv0: u16, mst6: u16, ms100: u16) -> RateloopOut {
+    // w0 CA TWO / w1 TS DAPTEMP6 / w2 AD A (DOUBLE) / w3 TS Q.
+    let mut a = rd15(two);
+    let t6 = wr15(a);
+    a = s16a(a, a);
+    let q = wr15(a);
+    let mut steps: u8 = 4; // 0o3645..0o3650
+    // w4 INDEX / w5 CCS TJV folded (k = 0o1524 + C(0o1743) = 0o1526).
+    steps += 2;
+    let (a1, sk) = ccs_cell(tjv0);
+    a = a1;
+    // arm landing after CCS: word 0o3653 + sk.  sk0 -> TCF +2 runs and
+    // lands 0o3655 (own step); sk1 -> TCF LOOPRATE lands 0o3674 (end leg);
+    // sk2 -> AD at 0o3655; sk3 -> EXTEND at 0o3656 (AD skipped too).
+    if sk == 1 {
+        steps += 1; // TCF LOOPRATE
+        return RateloopOut { a, q, t6, tjv: tjv0, z: 0o3674, steps };
+    }
+    if sk == 0 { steps += 1; } // TCF +2 ran (its own step), lands 0o3655
+    // AD -100MST6 (the -0 arm skipped past it: a stays 0).
+    if sk != 3 {
+        a = s16a(a, rd15(mst6));
+        steps += 1;
+    }
+    // EXTEND / BZMF 0o3713.
+    steps += 2;
+    if bzmf_raw(a) {
+        return RateloopOut { a, q, t6, tjv: tjv0, z: 0o3713, steps };
+    }
+    // INDEX / CCS TJV (second time, seed cell unchanged yet).
+    steps += 2;
+    let (a1, sk2) = ccs_cell(tjv0);
+    a = a1;
+    match sk2 {
+        0 => { steps += 1; a = rd15(mst6); }        // CA -100MST6
+        1 => {}                                      // CA skipped, TCF lands 0o3665
+        2 => { a = cs_cell(mst6); steps += 1; }      // CS -100MST6 leg
+        _ => {}                                      // -0: land on INDEX 0o3665
+    }
+    if sk2 <= 1 { steps += 1; } // TCF +2 ran (sk0/sk1), lands 0o3665
+    // INDEX / ADS TJV / INDEX / CCS TJV (post-ADS cell!).
+    steps += 2;
+    let (a1, tjv) = ads_cell(a, tjv0);
+    a = a1;
+    steps += 2;
+    let (a1, sk3) = ccs_cell(tjv);
+    a = a1;
+    match sk3 {
+        0 => { steps += 1; a = cs_cell(ms100); steps += 1; } // CS + TCF land
+        1 => { steps += 1; }                                 // CS skipped, TCF
+        2 => { steps += 1; a = rd15(ms100); }                // CA -100MS last word
+        _ => {}                                              // -0: land 0o3674
+    }
+    // Legs end: sk0/1 by TCF +2 raw-landing 0o3674 (counted), sk2 by the
+    // CA fall (its word counted above), -0 by the skip-3 land.
+    RateloopOut { a, q, t6, tjv, z: 0o3674, steps }
+}
+
+/// Result of [`incr_dcdu`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct IncrDcduOut {
+    pub a: u16,
+    pub l: u16,
+    pub spndx: u16,    // C(0o1261) TS store (INDEX fold input)
+    pub k_b: u16,      // folded CA/... kaddr of BCDU side (12-bit field)
+    pub k_m: u16,      // folded MSU kaddr
+    pub k_d: u16,      // folded TS DELDCDU kaddr (11-bit RAM mask)
+    pub dcdel: u16,    // C(k_d) store
+    pub z: u16,
+    pub steps: u8,
+}
+
+/// `INCRDCDU` @fb 0o22:0o3035..0o3055, land 0o3056 (KALCMANU_STEERING.agc
+/// area, COMANCHE-ABSENT).  Machine-word truth: TS SPNDX(0o1261) /
+/// INDEX SPNDX / CA BCDU fold / EXT / INDEX SPNDX (latched, ec survives) /
+/// MSU NCDU fold / EXT / SETLOC word 0o73121 = MP 0o3121 (DT/TAU
+/// windowed-ROM! sw-90 wrong-mnemonic class) / BANK word 0o13051 = plain
+/// TCF raw-land 0o3051 / INDEX / TS DELDCDU fold(0o1637+idx, 11-bit) /
+/// INDEX / CA NCDU fold / INDEX (terminal, fold pending).  CCS A (word
+/// 0o10000, register arm) sits between MP and the TCF: positive runs AD ONE
+/// (pool 0o4753); zero skips it (TCF still runs); neg lands on the COM word
+/// 0o40000 = CS A; -0 lands directly on INDEX 0o3051.  Terminal INDEX ends
+/// the root with Z = 0o3056 (window-edge land, not entered).
+pub fn incr_dcdu(a0: u16, bcdu: u16, ncdu: u16, dtt: u16,
+                 one: u16) -> IncrDcduOut {
+    // w0 TS SPNDX: cell := wr15(A) (clamp bands avoided; raw A seed).
+    let idx = wr15(a0);
+    // w1 INDEX / w2 CA BCDU (fold full 12-bit field).
+    let k_b = s15f(0o31675, idx) & 0o7777;
+    let mut a = rd15(bcdu);
+    // w3 EXT / w4 latched INDEX / w5 MSU NCDU: A := A - read_s15(k).
+    let k_m = s15f(0o21702, idx) & 0o7777;
+    a = s16a(a, !rd15(ncdu) & 0xFFFF);
+    if a == 0xFFFF { a = 0; } // engine MSU normalizes -0 to +0 (probe)
+    // w6 EXT / w7 MP DT/TAU (0o3121 windowed-ROM operand, engine-read).
+    let (a1, mut l) = mp89(a, dtt & 0x7FFF);
+    // Engine normalizes a zero MSU −0 to +0 before the MP (probe-verified).
+    a = a1;
+    // w8 CCS A (raw register arm) + ragc arm table.
+    let (a1, sk) = ccs4(a);
+    a = a1;
+    let mut steps: u8 = 9; // words 0o3035..0o3045
+    match sk {
+        0 => { a = s16a(a, rd15(one)); steps += 1; } // pos: AD ONE runs
+        1 => {} // zero arm: AD skipped, latched TCF still runs (ragc)
+        2 => { a = !a & 0xFFFF; steps += 1; } // COM CS A@0o3050: A := !A
+        _ => {}                                       // -0: AD+TCF eaten
+    }
+    // w10 TCF 0o13051: raw-land 0o3051.  Runs on pos/zero arms; the neg
+    // 2-skip lands past it on COM; the -0 arm eats it.
+    if sk <= 1 { steps += 1; }
+    // w11 INDEX / w12 TS DELDCDU / w13 INDEX / w14 CA NCDU / w15 INDEX.
+    // The -0 arm ate the latched TCF too, so it lands ON INDEX 0o3055
+    // un-dispatched (15 steps, Z = 0o3055); the other arms run 0o3055.
+    let k_d = s15f(0o55637, idx) & 0o1777;
+    let dcdel = wr15(a);
+    steps += 3; // INDEX 0o3051 / TS DELDCDU / INDEX 0o3053
+    a = rd15(ncdu);
+    steps += 1; // CA NCDU 0o3054
+    if sk != 3 { steps += 1; } // terminal INDEX 0o3055 (pos/neg/zero arms)
+    IncrDcduOut { a, l, spndx: idx, k_b, k_m, k_d, dcdel,
+                  z: if sk == 3 { 0o3055 } else { 0o3056 }, steps }
+}

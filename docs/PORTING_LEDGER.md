@@ -88,6 +88,7 @@ Comanche 055 section after comment/whitespace stripping.
 | `CAGETSTQ` | IMU_MODE_SWITCHING_ROUTINES.agc | `agc-sw-support::cagetstq` | `cagetstq_diff` (sweep16_differential.rs) | ported+ROM-diffed · shared (verbatim w/ Comanche055) |
 | `CALCPERR` | P-AXIS_RCS_AUTOPILOT.agc | `agc-sw-support::calcperr` | `calcperr_diff` (sweep42_differential.rs) | ported+ROM-diffed |
 | `CDUTRIGS` | POWERED_FLIGHT_SUBROUTINES.agc | `agc-sw-support::cdutrigs` | `cdutrigs_diff` (sweep41_differential.rs) | ported+ROM-diffed · shared (verbatim w/ Comanche055) |
+| `CDUWXFR` | FINDCDUW_-_GUIDAP_INTERFACE.agc | `agc-sw-support::cduwxfr` | `cduwxfr_diff` (small_roots_differential.rs) | ported+ROM-diffed |
 | `CHANG1` | EXECUTIVE.agc | `agc-sw-support::chang1` | `chang1_port_matches_rom` (executive_differential.rs) | ported+ROM-diffed · shared (verbatim w/ Comanche055) |
 | `CHANG2` | EXECUTIVE.agc | `agc-sw-support::chang2` | `chang2_diff` (sweep41_differential.rs) | ported+ROM-diffed · shared (verbatim w/ Comanche055) |
 | `CHANGEVB` | AOTMARK.agc | `agc-sw-support::changevb` | `changevb_diff` (sw85_differential.rs) | ported+ROM-diffed |
@@ -896,7 +897,7 @@ From the sw-12 batch (branch sw-12-sweep): yaYUL emits `DXCH X` with operand X+1
 | ERASABLE_ASSIGNMENTS.agc | 0 | unported |
 | EXECUTIVE.agc | 33 | partial (19 verified) |
 | EXTENDED_VERBS.agc | 101 | partial (17 verified) |
-| FINDCDUW_-_GUIDAP_INTERFACE.agc | 17 | partial (3 verified) |
+| FINDCDUW_-_GUIDAP_INTERFACE.agc | 17 | partial (4 verified) |
 | FIXED-FIXED_CONSTANT_POOL.agc | 0 | unported |
 | FLAGWORD_ASSIGNMENTS.agc | 0 | unported |
 | FRESH_START_AND_RESTART.agc | 61 | partial (14 verified) |

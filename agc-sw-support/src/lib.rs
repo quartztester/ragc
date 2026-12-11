@@ -23065,3 +23065,156 @@ pub fn algorthm(a_in: u16, l_in: u16, kc: u16, ac: u16, k2l0: u16,
     steps += 2; // XCH + TCF 0o3202 (TCF does not park Q in ragc)
     AlgorthmOut { a, l, q: 0, z: 0o3202, k2l, k2u, a2l, a2u, steps }
 }
+
+/// sw-94 (batch 63): CDUWXFR — FINDCDUW-GUIDAP-interface CDU W/X delta
+/// transfer (Luminary131 bank 30, COMANCHE-ABSENT).  Root = the `CA TWO`
+/// entry word at 0o3431 through `TC INTPRET` at 0o3470 (raw land Z 0o6042,
+/// Q parks 0o3471).  Three TEM2-indexed passes (TWO=2 -> 1 -> 0 via the
+/// CCS-TEM2 self-decrement arm), each calling the ONESTO2S (0o3734) and
+/// LIMITSUB (0o3720) islands; every island return is `TC 2` = the cell-2
+/// dispatch bounce (2 steps, lands the caller-park address, Q := 3, sw-85).
+/// Steps = dispatches + 1: the ragc MCT pump injects exactly one TIME-PINC
+/// unprogrammed bubble step (observed mid LIMITSUB pass 3, engine-probe
+/// sw94: deterministic for the cold-MCT profile of this root).
+/// Restricted arms (asserted): CCS-OMEGAPD negative arm would land the AD
+/// at 0o3446 and could drive a negative DV/LIMITSUB result whose CCS-A
+/// skip lands inside the island (`TC 2` early return); vectors stay in the
+/// zero/positive arms.  Cells 0o4xxx operands are pool ROM: the caller
+/// passes engine `read()` values.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct CduwxfrOut {
+    pub a: u16,
+    pub l: u16,
+    pub q: u16,
+    pub z: u16,
+    pub steps: u32,
+    pub tem2: u16,
+    pub tem3: u16,
+    pub delcdux: [u16; 3],
+    pub delperor: [u16; 3],
+}
+
+#[allow(clippy::too_many_arguments)]
+pub fn cduwxfr(two: u16, one: u16, dt_delt: u16, bit11: u16, zero: u16,
+               delerlim: u16, ecdusw: u16,
+               delgmb: [u16; 3], omegapd: [u16; 3], jacc: [u16; 3])
+    -> CduwxfrOut {
+    let mut a = ca_cell(two); // CA TWO @0o3431
+    let mut l: u16 = 0;
+    let mut q: u16 = 0;
+    let mut steps: u32 = 1;
+    let mut tem2: u16 = 0;
+    let mut tem3: u16 = 0;
+    let mut delcdux = [0u16; 3];
+    let mut delperor = [0u16; 3];
+    loop {
+        // TS TEM2 @0o3432.
+        tem2 = wr15(a);
+        steps += 1;
+        let i = (tem2 & 0o17) as usize;
+        assert!(i < 3 && omegapd.iter().all(|w| w & 0o40000 == 0));
+        // INDEX TEM2 / CA -DELGMB+i @0o3433..0o3434.
+        a = ca_cell(delgmb[i]);
+        steps += 2;
+        // EXTEND / MP DT/DELT @0o3435..0o3436.
+        (a, l) = mp89(a, dt_delt & 0o77777);
+        steps += 2;
+        // TC ONESTO2S @0o3437: parks Q := 0o3440, then the island runs
+        // CCS A / AD ONE / TC 2 (zero arm skips the AD).
+        q = 0o3440;
+        steps += 1;
+        if a == 0 || a == 0xFFFF {
+            // zero/-0 arm: A := 0, AD skipped, TC 2 + bounce (2 steps).
+            a = 0;
+            steps += 3;
+        } else if a < 0x8000 {
+            a = ad_cell(a.wrapping_sub(1), one); // pos arm A-1, then AD ONE
+            steps += 4;
+        } else {
+            // neg arm: A := (A^FFFF)-1, skips AD AND TC 2, lands on the
+            // EXT MP (k=0, i.e. A*A) at 0o3737, then its own TC 2 + bounce.
+            a = (a ^ 0xFFFF).wrapping_sub(1);
+            (a, l) = mp89(a, overflow_correction(a) & 0o77777);
+            steps += 4; // CCS + EXT/MP + TC 2 + bounce
+        }
+        q = 3; // bounce dispatch parks Q := cell-2 + 1
+        // INDEX TEM2 @0o3440 / TS DELCDUX+i @0o3441 (INDEX folded).
+        delcdux[i] = wr15(a);
+        steps += 2;
+        // INDEX @0o3442 / CCS OMEGAPD+i @0o3443.
+        let d = rd15(omegapd[i]);
+        if d == 0 || d == 0xFFFF {
+            a = 0;
+            steps += 3; // INDEX + CCS + TCF +2 (AD skipped)
+        } else {
+            assert!(d < 0x8000, "CCS-OMEGAPD negative arm not modelled");
+            a = ad_cell(d.wrapping_sub(1), one);
+            steps += 4; // INDEX + CCS + AD + TCF
+        }
+        // EXT/INDEX/MP OMEGAPD+i, EXT/MP BIT11, EXT/INDEX/DV 1JACC+i
+        // @0o3447..0o3456: ABS(OMEGAPD) * OMEGAPD / 16 / accel unit.
+        (a, l) = mp89(a, omegapd[i] & 0o77777);
+        steps += 3; // EXT + INDEX + MP
+        (a, l) = mp89(a, bit11 & 0o77777);
+        steps += 2; // EXT + MP
+        (a, l) = dv89(overflow_correction(a) & 0o77777, l & 0o77777,
+                      jacc[i] & 0o77777);
+        steps += 3; // EXT + INDEX + DV
+        assert!(a < 0x8000, "negative DV result breaks LIMITSUB leg");
+        // TS L @0o3457 (write_s16 = oc & 0o77777 into the L cell).
+        l = overflow_correction(a) & 0o77777;
+        steps += 1;
+        // CA DELERLIM @0o3460, TC LIMITSUB @0o3461 (parks Q := 0o3462).
+        a = ca_cell(delerlim);
+        q = 0o3462;
+        steps += 2;
+        // LIMITSUB @0o3720..0o3731: TS TEM3, CA ZERO, EXT/DV TEM3, CCS A,
+        // LXCH TEM3, TCF +2, CA L, TC 2.
+        tem3 = wr15(a);
+        steps += 1;
+        a = ca_cell(zero);
+        steps += 1;
+        (a, l) = dv89(overflow_correction(a) & 0o77777, l & 0o77777,
+                      tem3 & 0o77777);
+        steps += 2; // EXT + DV
+        assert!(a < 0x8000, "negative LIMITSUB quotient breaks leg");
+        if a == 0 {
+            // zero arm: skips LXCH, ragc TCF still runs.
+            steps += 1;
+        } else {
+            // pos arm: A := A-1, then LXCH TEM3 (L-side cell store = raw15,
+            // sw-93; L load = C(k) small-value identity).
+            a = a.wrapping_sub(1);
+            let nc = l & 0o77777;
+            l = tem3 & 0o77777;
+            tem3 = nc;
+            steps += 2; // CCS + LXCH
+        }
+        steps += 1; // TCF 0o3730
+        a = rd15(l & 0o77777); // CA L @0o3730
+        steps += 1;
+        steps += 2; // TC 2 @0o3731 + bounce (lands 0o3462)
+        q = 3;
+        // INDEX TEM2 @0o3462 / TS DELPEROR+i @0o3463.
+        delperor[i] = wr15(a);
+        steps += 2;
+        // CCS TEM2 @0o3464: self-decrement arm (A := C(TEM2)-1 / 0).
+        let t = rd15(tem2);
+        if t == 0 || t == 0xFFFF {
+            a = 0;
+            steps += 1; // zero arm: TCF CDUWXFR skipped
+            // TCQCDUW @0o3466: CA ECDUWUSR, TS EBANK (side-port, invisible).
+            a = ca_cell(ecdusw);
+            steps += 1;
+            steps += 1; // TS EBANK
+            // TC INTPRET @0o3470: raw land Z 0o6042, Q parks own+1.
+            q = 0o3471;
+            steps += 1;
+            break;
+        }
+        a = t.wrapping_sub(1);
+        steps += 2; // CCS + TCF CDUWXFR
+    }
+    steps += 1; // ragc MCT TIME-PINC unprog bubble (engine timing quirk)
+    CduwxfrOut { a, l, q, z: 0o6042, steps, tem2, tem3, delcdux, delperor }
+}

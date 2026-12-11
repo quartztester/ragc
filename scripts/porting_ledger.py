@@ -81,6 +81,12 @@ PORTED = {
     # four INDEX-fold sites per pass; ~120-step state machine, budget-cut.
     "PEGI": "P-AXIS_RCS_AUTOPILOT.agc",
     "ALGORTHM": "TRIM_GIMBAL_ALGORITHM.agc",
+    # sw-94 batch 63 (sw94_differential.rs): CDUWXFR COMANCHE-ABSENT
+    # (FINDCDUW_-_GUIDAP_INTERFACE is L131-only).  Root CA TWO 0o3431..TC
+    # INTPRET 0o3470 raw-land 0o6042 + ONESTO2S/LIMITSUB islands; ONESTO2S
+    # -0 arm skips AD+TC 2 to 0o3740 TC 2 (same cost as zero arm), neg arm
+    # lands EXT MP k=0 @0o3737 self-square then its own TC 2.
+    "CDUWXFR": "FINDCDUW_-_GUIDAP_INTERFACE.agc",
     # KEYRUPT/UPRUPT + DISPLAY_INTERFACE batch (keyrupt_differential.rs):
     "KEYCOM": "KEYRUPT,_UPRUPT.agc",
     "KEYRUPT1": "KEYRUPT,_UPRUPT.agc",
@@ -2049,6 +2055,7 @@ LABEL_TEST = {
     "HAVEQUOT": "havequot_diff",
     "PEGI": "pegi_diff",
     "ALGORTHM": "algorthm_diff",
+    "CDUWXFR": "cduwxfr_diff",
     "ACDT+C12": "acdtpc12_diff",
     "GWAKE": "gwake_diff",
     "STRTGYR2": "strtgyr2_diff",

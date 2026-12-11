@@ -8,7 +8,7 @@
 //! is a code heading. ENDMODE was carried in the batch-54 pool as "ENMODE"
 //! (typo; label absent from symtab — resolved to ENDMODE @0o3677).
 
-use agc_sw_support::{chktemx, endmode, goodend, majneg, nextcdu};
+use agc_sw_support::{chktemx, endmode, goodend, majneg, minneg, nextcdu};
 use luminary099_rs::addr::{REG_A, REG_L, REG_Q, REG_Z};
 use ragc_core::cpu::AgcCpu;
 use ragc_core::mem::periph::AgcIoPeriph;
@@ -161,6 +161,17 @@ fn goodend_diff() {
 // LOW7(pool 0o6077) / COM / XCH RUPTREG2 / COM / TCF GMERGE 0o3471.
 // Straight-line 15 steps; A/L seeds DEAD (DCS overwrites both).
 // ---------------------------------------------------------------------------
+/// MAJ-'s MASK LOW7 pool operand: the engine's `mask` masks via
+/// `get_kaddr()` (FULL 12 bits, instr/logic.rs), so this reads fixed-bank
+/// 3 cell 0o6077, NOT the &0o1777 era alias 0o0077.
+#[test]
+fn maj_low7_full12_mask_addr() {
+    let mut c = cpu();
+    assert_eq!(c.read(0o6077), 0o000177, "MASK k=0o6077 pool read");
+    c.write(0o0077, 0o000000);
+    assert_eq!(c.read(0o6077), 0o000177, "alias write must not touch pool");
+}
+
 const MAJ_W: [u16; 15] = [0o000006, 0o043621, 0o020071, 0o030064,
                           0o064743, 0o000006, 0o005014, 0o040070,
                           0o054070, 0o040071, 0o076077, 0o040000,
@@ -170,7 +181,7 @@ const MAJ_W: [u16; 15] = [0o000006, 0o043621, 0o020071, 0o030064,
 fn majneg_diff() {
     let low7 = { let mut c = cpu(); c.read(0o6077) };
     let bit9 = { let mut c = cpu(); c.read(0o4743) };
-    assert_eq!(low7, 0o000177); assert_eq!(bit9, 0o000400);
+    assert_eq!(low7, 0o000177); assert_eq!(bit9, 0o000400); // full-12-bit pool addr (see maj_low7_full12_mask_addr)
     for (tag, r1, r2, it4, ch) in [
         ("m0", 0o000000u16, 0o000000u16, 0o000001u16, 0o000000u16),
         ("m1", 0o000007u16, 0o017777u16, 0o000004u16, 0o040000u16),
@@ -305,4 +316,47 @@ fn nextcdu_diff() {
         // landing-cell sanity: TC parks are own+1 in OCTAL
         assert!(p.z != 0o3061, "{tag}: never run the DEC data word");
     }
+}
+
+// ---------------------------------------------------------------------------
+// MIN- @b7:0o3575..0o3577 COMANCHE SHARED VERBATIM: AD -GYROMIN(0o3511) /
+// EXTEND / BZMF STRTGYR2 (3 steps both legs). Both legs across vectors.
+// ---------------------------------------------------------------------------
+const MIN_W: [u16; 3] = [0o063511, 0o000006, 0o063402];
+
+#[test]
+fn minneg_diff() {
+    let mut lands = std::collections::HashSet::new();
+    for (tag, a0) in [("M-taken", 0o000000u16), ("M-fall", 0o001000u16),
+                      ("M-taken2", 0o177776u16)] {
+        let mut c = win(0o7, 0o3575, &MIN_W);
+        let gm = c.read(0o3511); // ROM const via window
+        c.write(REG_A, a0); c.write(REG_L, 0o02222);
+        c.write(REG_Q, 0o03333);
+        let a0r = c.read(REG_A); let l0 = c.read(REG_L); let q0 = c.read(REG_Q);
+        let mut steps = 0u32;
+        loop {
+            let z = c.read(REG_Z);
+            if !(0o3575..=0o3577).contains(&z) { break; }
+            c.step(); steps += 1;
+            assert!(steps < 8, "{tag}: runaway");
+        }
+        let p = minneg(a0r, l0, q0, gm);
+        ck!(tag, "a", eng c.read(REG_A), port p.a);
+        ck!(tag, "l", eng c.read(REG_L), port p.l);
+        ck!(tag, "q", eng c.read(REG_Q), port p.q);
+        ck!(tag, "z", eng c.read(REG_Z), port p.z);
+        ck!(tag, "steps", eng steps, port p.steps);
+        assert!(p.z == 0o3402 || p.z == 0o3600, "{tag}: BZMF legs");
+        if p.z == 0o3600 {
+            // the fall leg's next word is MAJ-'s own EXTEND head: assert
+            // the landing is the real ROM word, not a phantom cell.
+            let mut e2 = cpu();
+            e2.write(0o4, 0o7 << 10);
+            assert_eq!(e2.read(0o3600usize), 0o000006, "{tag}: MAJ- head");
+        }
+        lands.insert(p.z);
+    }
+    assert!(lands.contains(&0o3402) && lands.contains(&0o3600),
+        "both MIN- legs exercised");
 }

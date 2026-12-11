@@ -360,6 +360,7 @@ Comanche 055 section after comment/whitespace stripping.
 | `MAXJETS` | TJET_LAW.agc | `agc-sw-support::maxjets` | `maxjets_diff` (sweep34_differential.rs) | ported+ROM-diffed |
 | `MIDORLST` | Q,R-AXES_RCS_AUTOPILOT.agc | `agc-sw-support::midorlst` | `midorlst_diff` (sweep19_differential.rs) | ported+ROM-diffed |
 | `MIMRET` | Q,R-AXES_RCS_AUTOPILOT.agc | `agc-sw-support::mimret` | `mimret_diff` (sweep38_differential.rs) | ported+ROM-diffed |
+| `MIN-` | IMU_MODE_SWITCHING_ROUTINES.agc | `agc-sw-support::minneg` | `minneg_diff` (sw86_differential.rs) | ported+ROM-diffed · shared (verbatim w/ Comanche055) |
 | `MINQR` | Q,R-AXES_RCS_AUTOPILOT.agc | `agc-sw-support::minqr` | `minqr_diff` (sweep38_differential.rs) | ported+ROM-diffed |
 | `MINRTN` | Q,R-AXES_RCS_AUTOPILOT.agc | `agc-sw-support::minrtn` | `minrtn_diff` (sweep38_differential.rs) | ported+ROM-diffed |
 | `MIXAD` | PINBALL_GAME__BUTTONS_AND_LIGHTS.agc | `agc-sw-support::mixad` | `mixad_diff` (sweep29_differential.rs) | ported+ROM-diffed · shared (verbatim w/ Comanche055) |
@@ -882,7 +883,7 @@ From the sw-12 batch (branch sw-12-sweep): yaYUL emits `DXCH X` with operand X+1
 | GIMBAL_LOCK_AVOIDANCE.agc | 0 | unported |
 | GROUND_TRACKING_DETERMINATION_PROGRAM_-_P21.agc | 4 | unported |
 | IMU_COMPENSATION_PACKAGE.agc | 17 | partial (5 verified) |
-| IMU_MODE_SWITCHING_ROUTINES.agc | 71 | partial (47 verified) |
+| IMU_MODE_SWITCHING_ROUTINES.agc | 71 | partial (48 verified) |
 | IMU_PERFORMANCE_TESTS_2.agc | 31 | partial (11 verified) |
 | IMU_PERFORMANCE_TESTS_4.agc | 10 | partial (2 verified) |
 | INFLIGHT_ALIGNMENT_ROUTINES.agc | 2 | unported |

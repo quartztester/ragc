@@ -4,7 +4,7 @@
 //! T4RUPT_PROGRAM.agc). Engine = ground truth; ports in agc-sw-support
 //! must match cell-for-cell.
 
-use agc_sw_support::{c33test_101, gotogts_101};
+use agc_sw_support::{c33test_101, gotogts_101, r29dpas1_101};
 use luminary099_rs::addr::{REG_A, REG_L, REG_Q, REG_Z};
 use ragc_core::cpu::AgcCpu;
 use ragc_core::mem::periph::AgcIoPeriph;
@@ -144,5 +144,60 @@ fn sw101_c33test_diff() {
         ck!(tag, "r70", eng c.read(0o70) as u16, port p.r70);
         assert!((z == 0o2434 && p.taken) || (z >= 0o2763 && z <= 0o2765),
             "{tag}: landing 0o{z:o} not a C33TEST exit");
+    }
+}
+
+// ---------------------------------------------------------------------------
+// R29DPAS1 @b0o32:0o2564..0o2577 (P20-P25.agc, COMANCHE-ABSENT):
+// EXTEND / INDEX Q / DCA LOSSM / INDEX Q / DXCH MPAC+1 / CCS TANG /
+// TCF R29DVEND / EXTEND / INDEX Q / DCA LOSVDT/4 / INDEX Q / DAS MPAC+1.
+// Q folds every operand; CCS arms: pos 7 steps (TCF), zero 11 (EXTEND
+// leg, DCA2), neg 10 (plain INDEX leg, unlatched CA), -0 9 (skip-3 onto
+// the plain CA word). All non-pos legs DAS the Q-folded pair; root ends
+// at R29DVEND 0o2600 (window-edge fall, not entered).
+// ---------------------------------------------------------------------------
+const R29DPAS1_W: [u16; 12] = [0o000006, 0o050002, 0o031101, 0o050002,
+                               0o052156, 0o011106, 0o012600, 0o000006,
+                               0o050002, 0o031761, 0o050002, 0o020156];
+
+#[test]
+fn sw101_r29dpas1_diff() {
+    for (tag, q0, tang) in [("pos", 0o0002u16, 0o000005u16),
+                            ("zero", 0o0002, 0o000000),
+                            ("neg", 0o0000, 0o040000),
+                            ("m0", 0o0001, 0o077777)] {
+        let mut c = win(0o32, 0o2564, &R29DPAS1_W);
+        c.write(REG_Q, q0);
+        c.write(REG_A, 0o31234);
+        c.write(REG_L, 0o42222);
+        c.write(0o1100, 0o11101); c.write(0o1101, 0o11102);
+        c.write(0o1102, 0o11103); c.write(0o1103, 0o11104);
+        c.write(0o1760, 0o17610); c.write(0o1761, 0o17611);
+        c.write(0o1762, 0o17612); c.write(0o1763, 0o17613);
+        c.write(0o154, 0o01554); c.write(0o155, 0o01555);
+        c.write(0o156, 0o01556); c.write(0o157, 0o01557);
+        c.write(0o160, 0o01560);
+        c.write(0o1106, tang);
+        // capture operands BEFORE update_pc (sw-99 store-alias rule)
+        let i1 = q0 as usize;
+        let (l1, l2) = (c.read(0o1100 + i1) as u16, c.read(0o1101 + i1) as u16);
+        let (v1, v2) = (c.read(0o1760 + i1) as u16, c.read(0o1761 + i1) as u16);
+        let (m1, m2) = (c.read(0o155 + i1) as u16, c.read(0o156 + i1) as u16);
+        let tg = c.read(0o1106) as u16;
+        let pca = c.read(0o1761) as u16; // -0 leg CA runs UNfolded (idx consumed)
+        let mut steps = 0u32;
+        for _ in 0..24 {
+            let z = c.read(REG_Z) as u16;
+            if z < 0o2564 || z > 0o2577 { break; }
+            c.step(); steps += 1;
+        }
+        assert!(steps < 24, "{tag}: watchdog {steps}");
+        let port = r29dpas1_101(0o31234, 0o42222, q0, l1, l2, v1, v2, pca, m1, m2, tg);
+        assert_eq!((c.read(REG_Z) as u16, c.read(REG_A) as u16,
+                    c.read(REG_L) as u16, c.read(REG_Q) as u16, steps),
+                   (port.z, port.a, port.l, port.q, port.steps),
+                   "{tag} regs");
+        assert_eq!((c.read(0o155 + i1) as u16, c.read(0o156 + i1) as u16),
+                   (port.pair_hi, port.pair_lo), "{tag} MPAC pair");
     }
 }

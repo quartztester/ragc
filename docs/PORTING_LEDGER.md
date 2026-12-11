@@ -514,6 +514,7 @@ Comanche 055 section after comment/whitespace stripping.
 | `R24LEM1` | P20-P25.agc | `agc-sw-support::r24lem1` | `r24lem1_diff` (sweep49_differential.rs) | ported+ROM-diffed |
 | `R24LEM4` | P20-P25.agc | `agc-sw-support::r24lem4` | `r24lem4_diff` (sw85_differential.rs) | ported+ROM-diffed |
 | `R297` | SERVICER.agc | `agc-sw-support::r297` | `r297_diff` (sweep43_differential.rs) | ported+ROM-diffed |
+| `R29DPAS1` | P20-P25.agc | `agc-sw-support::r29dpas1` | `sw101_r29dpas1_diff` (small_roots_differential.rs) | ported+ROM-diffed |
 | `R29DPAS2` | P20-P25.agc | `agc-sw-support::r29dpas2` | `sw99_r29dpas2_diff` (sw99_differential.rs) | ported+ROM-diffed |
 | `R29LOKON` | P20-P25.agc | `agc-sw-support::r29lokon` | `r29lokon_diff` (sweep59_differential.rs) | ported+ROM-diffed |
 | `R29NODES` | SERVICER.agc | `agc-sw-support::r29nodes` | `t_r29nodes` (servicer_differential.rs) | ported+ROM-diffed |
@@ -959,7 +960,7 @@ From the sw-12 batch (branch sw-12-sweep): yaYUL emits `DXCH X` with operand X+1
 | ORBITAL_INTEGRATION.agc | 16 | unported |
 | P-AXIS_RCS_AUTOPILOT.agc | 45 | partial (22 verified) |
 | P12.agc | 2 | unported |
-| P20-P25.agc | 236 | partial (51 verified) |
+| P20-P25.agc | 236 | partial (52 verified) |
 | P30,P37.agc | 4 | unported |
 | P32-P35,_P72-P75.agc | 21 | partial (3 verified) |
 | P34-P35,_P74-P75.agc | 39 | partial (1 verified) |

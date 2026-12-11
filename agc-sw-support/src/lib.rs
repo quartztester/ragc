@@ -20964,3 +20964,209 @@ pub fn acdtpc12(a0: u16, l0: u16, q0: u16, neguq: u16, accdotq: u16,
     AcdtC12Out { a, l, q: 0o3776, z: 0o2, steps: steps + 1, ch12,
                  chnl12, rcsflags: rcs, qaccdot, raccdot }
 }
+
+
+// --- sw-83 batch 52: IMU_MODE_SWITCHING b7 + TRIM_GIMBAL b0o21 --------------
+
+/// Result of [`gwake`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct GwakeOut { pub a: u16, pub l: u16, pub q: u16, pub z: u16,
+                      pub steps: u32, pub mpac2: u16,
+                      pub b2lo: u16, pub b2hi: u16 }
+
+/// GWAKE @b7:0o3365..0o3374 (SHARED-VERBATIM Comanche055): `CCS LGYRO /
+/// TCF REGSLEEP / TS MPAC+2 / EXTEND / DCA MPAC / DXCH BUF2 / CAF ONE /
+/// TCF GWAKE2`. RESTRICTED ARMS: positive arm runs the raw-land TCF 0o3363
+/// (ragc TCF unconditional); zero arm skips it and unwinds the saved
+/// SWRETURN pair. Negative/-0 arms skipped onto the EXTEND re-decode the
+/// TS word as extended-INDEX (class-5 ext) whose fold is C(MPAC+2)-seeded:
+/// no ROM-reachable vector (LGYRO is a 0..3 counter), assert-fires.
+#[must_use]
+pub fn gwake(a0: u16, l0: u16, q0: u16, lgyro0: u16, c154: u16, c155: u16,
+             b2lo: u16, b2hi: u16, caf_one: u16) -> GwakeOut {
+    let _ = a0;
+    let (a, skip) = ccs_cell(lgyro0);
+    match skip {
+        0 => GwakeOut { a, l: l0, q: q0, z: 0o3363, steps: 2,
+                        mpac2: 0, b2lo, b2hi },
+        1 => {
+            // TS MPAC+2: A=0 stored; clamp unarmable on +0.
+            let mpac2 = wr15(a);
+            // EXT / DCA MPAC: A := se(C(154)), L := raw C(155)
+            let a = ca_cell(c154);
+            let l = c155 & 0x7FFF;
+            // DXCH BUF2 pair (133,134)
+            let (a, l, b2lo, b2hi) = dxch_pair(a, l, b2lo, b2hi);
+            // CAF ONE (pool live) / TCF GWAKE2 raw land
+            let a = ca_cell(caf_one);
+            GwakeOut { a, l, q: q0, z: 0o3325, steps: 7, mpac2, b2lo, b2hi }
+        }
+        _ => {
+            assert!(false, "GWAKE neg/-0 arms run the EXTEND-redecoded \
+extended-INDEX leg (fold from C(MPAC+2) seed): no ROM-reachable vector");
+            GwakeOut { a, l: l0, q: q0, z: 0, steps: 0, mpac2: 0,
+                       b2lo, b2hi }
+        }
+    }
+}
+
+/// Result of [`strtgyr2`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct StrtGyr2Out { pub a: u16, pub l: u16, pub q: u16, pub z: u16,
+                         pub steps: u32 }
+
+/// STRTGYR2 @b7:0o3402..0o3406 (SHARED-VERBATIM): `CA LGYRO / EXTEND /
+/// MP BIT4 / INDEX A / TCF +1` — the phase-counter jump table. ragc MP
+/// A-side is `rd15((mag*8)>>14)`, so LGYRO raw 0o20/0o40/0o60 (positive)
+/// give A = 2/4/6; the INDEX fold lands the TCF raw at 0o3407+A (the +2/+6
+/// arms land the OCT table words 0o00202/0o00302 running as broken
+/// class-0 TCs — asserted verbatim, landings never executed here).
+#[must_use]
+pub fn strtgyr2(a0: u16, l0: u16, q0: u16, lgyro0: u16,
+                bit4: u16) -> StrtGyr2Out {
+    let _ = (a0, l0);
+    let a = ca_cell(lgyro0);
+    let (a, l) = mp_pair(a, bit4);
+    let f = (0o13407u32 + a as u32) & 0o177777;
+    assert!((f >> 12) == 1, "STRTGYR2 TCF fold class stays class-1 \
+for LGYRO < 0o4000");
+    StrtGyr2Out { a, l, q: q0, z: (f & 0o7777) as u16, steps: 5 }
+}
+
+/// Result of [`modegood`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct ModeGoodOut { pub a: u16, pub l: u16, pub q: u16, pub z: u16,
+                         pub steps: u32, pub buf2: u16, pub modecadr: u16,
+                         pub modecadr_k: u16 }
+
+/// MODEGOOD @b7:0o3722..0o3725 with the MG2 0o3717..0o3721 negative/zero
+/// tail (SHARED-VERBATIM): `CCS A` register arms. pos -> TCF MODABORT raw
+/// 0o3732; zero -> INCR BUF2 then TCF MG2; neg -> skip2 into TCF MG2; -0 ->
+/// skip3 lands the MODESLP TC head 0o3726 (window edge, TC never entered).
+/// The MG2 INDEX RUPTREG2 fold rides C(0o71) into TS MODECADR k=0o1301+idx.
+#[must_use]
+pub fn modegood(a0: u16, l0: u16, q0: u16, ruptreg2: u16,
+                buf2_0: u16) -> ModeGoodOut {
+    let (a, skip) = ccs4(a0);
+    match skip {
+        0 => ModeGoodOut { a, l: l0, q: q0, z: 0o3732, steps: 2,
+                           buf2: buf2_0, modecadr: 0, modecadr_k: 0 },
+        1 => {
+            // INCR BUF2 (no 0o37777 seed: timer rupture avoided by vectors)
+            let buf2 = (buf2_0 + 1) & 0o77777;
+            // TCF MG2 -> INDEX RUPTREG2 / TS MODECADR / TCF MODEEXIT
+            let k = (0o55301u16.wrapping_add(ruptreg2) & 0o1777);
+            let (a, mc, sk) = ts_cell(a);
+            assert!(!sk, "MODEGOOD TS MODECADR clamp unarmable on +0");
+            ModeGoodOut { a, l: l0, q: q0, z: 0o2746, steps: 6, buf2,
+                          modecadr: mc, modecadr_k: k }
+        }
+        2 => {
+            let k = (0o55301u16.wrapping_add(ruptreg2) & 0o1777);
+            let (a, mc, sk) = ts_cell(a);
+            assert!(!sk, "MODEGOOD neg-arm A=0 clamp unarmable");
+            ModeGoodOut { a, l: l0, q: q0, z: 0o2746, steps: 5,
+                          buf2: buf2_0, modecadr: mc, modecadr_k: k }
+        }
+        _ => ModeGoodOut { a, l: l0, q: q0, z: 0o3726, steps: 1,
+                           buf2: buf2_0, modecadr: 0, modecadr_k: 0 },
+    }
+}
+
+/// Result of [`modabort`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct ModAbortOut { pub a: u16, pub l: u16, pub q: u16, pub z: u16,
+                         pub steps: u32, pub b2lo: u16, pub b2hi: u16 }
+
+/// MODABORT @b7:0o3732..0o3733 (COMANCHE DIFFERS — CM target operand):
+/// `DXCH BUF2 / TC BAILOUT1`. DXCH pair (0o133,0o134); the TC parks Q at
+/// own+1 = 0o3734 and raw-lands 0o5706 (fixed pool window). The OCT 31210
+/// word after the TC is a data constant (dead tail).
+#[must_use]
+pub fn modabort(a0: u16, l0: u16, q0: u16, b2lo: u16,
+                b2hi: u16) -> ModAbortOut {
+    let (a, l, b2lo, b2hi) = dxch_pair(a0, l0, b2lo, b2hi);
+    ModAbortOut { a, l, q: 0o3734, z: 0o5706, steps: 2, b2lo, b2hi }
+}
+
+/// Result of [`doneyet`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct DoneyetOut { pub a: u16, pub l: u16, pub q: u16, pub z: u16,
+                        pub steps: u32, pub r3lo: u16, pub r3hi: u16,
+                        pub i2lo: u16, pub i2hi: u16 }
+
+/// DONEYET @b0o21:0o3426..0o3432 (COMANCHE-ABSENT): `CCS QRNDXER / TCF
+/// TIMQGMBL / DXCH RUPTREG3 / DXCH ITEMP2 / TC IBNKCALL` (CADR low word is
+/// the dead tail). CCS cell arms: pos raw-lands TCF 0o3335; zero skips the
+/// TCF and runs both DXCH pairs; neg skips TCF+DXCH RUPTREG3; -0 skips to
+/// the TC head. All skip arms end at TC IBNKCALL: Z=0o4674, Q=0o3433.
+#[must_use]
+#[allow(clippy::too_many_arguments)]
+pub fn doneyet(a0: u16, l0: u16, q0: u16, qrndxer0: u16, r3lo: u16,
+               r3hi: u16, i2lo: u16, i2hi: u16) -> DoneyetOut {
+    let (mut a, skip) = ccs_cell(qrndxer0);
+    let (mut l, mut r3lo, mut r3hi, mut i2lo, mut i2hi, steps, z) =
+        match skip {
+            0 => (l0, r3lo, r3hi, i2lo, i2hi, 2u32, 0o3335u16),
+            1 => (l0, r3lo, r3hi, i2lo, i2hi, 4u32, 0o4674u16),
+            2 => (l0, r3lo, r3hi, i2lo, i2hi, 3u32, 0o4674u16),
+            _ => (l0, r3lo, r3hi, i2lo, i2hi, 2u32, 0o4674u16),
+        };
+    if skip == 1 {
+        let (a2, l2, rl, rh) = dxch_pair(a, l, r3lo, r3hi);
+        let (a3, l3, il, ih) = dxch_pair(a2, l2, i2lo, i2hi);
+        (a, l, r3lo, r3hi, i2lo, i2hi) = (a3, l3, rl, rh, il, ih);
+    } else if skip == 2 {
+        let (a2, l2, il, ih) = dxch_pair(a, l, i2lo, i2hi);
+        (a, l, i2lo, i2hi) = (a2, l2, il, ih);
+    }
+    let q = if skip == 0 { q0 } else { 0o3433 };
+    DoneyetOut { a, l, q, z, steps, r3lo, r3hi, i2lo, i2hi }
+}
+
+/// Result of [`zeroloup`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct ZeroLoupOut { pub a: u16, pub l: u16, pub q: u16, pub z: u16,
+                         pub steps: u32, pub rcsflags: u16 }
+
+/// ZEROLOUP @b0o21:0o3615..0o3617 live 3-word PREFIX (COMANCHE-ABSENT):
+/// `CS RCSFLAGS / MASK CALLGMBL(pool 0o4747 raw) / ADS RCSFLAGS`, landing
+/// on the PORTED LOUPE head 0o3620 (tail beyond is LOUPE's own root).
+#[must_use]
+pub fn zeroloup(a0: u16, l0: u16, q0: u16, rcsflags_0: u16,
+                callgmbl: u16) -> ZeroLoupOut {
+    let _ = a0;
+    let a = cs_cell(rcsflags_0);
+    let a = mask15e(a, callgmbl);
+    let (a, rcsflags) = ads_cell(a, rcsflags_0);
+    ZeroLoupOut { a, l: l0, q: q0, z: 0o3620, steps: 3, rcsflags }
+}
+
+/// Result of [`posalph`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct PosAlphOut { pub a: u16, pub l: u16, pub q: u16, pub z: u16,
+                        pub steps: u32, pub itemp2: u16, pub neguq: u16,
+                        pub neguq_k: u16 }
+
+/// POSALPH @b0o21:0o3370..0o3401 (COMANCHE-ABSENT): `TS ITEMP2 / CA BIT1 /
+/// INDEX QRNDXER / TS NEGUQ(0o1501+idx, EB window latch-0 visible) / CA
+/// NZACCDOT / EXT MP BIT12 / AD ITEMP2 / EXT BZMF NOTALLOW`. Both BZMF legs
+/// cost 10 steps; taken raw-lands 0o3416, fall Z=0o3402 (CS ITEMP2 head,
+/// not entered). Vectors keep the TS words clamp-free (raw A outside the
+/// 0x4000/0x8000 bands).
+#[must_use]
+pub fn posalph(a0: u16, l0: u16, q0: u16, qrndxer0: u16, bit1: u16,
+               nzaccdot: u16, bit12: u16) -> PosAlphOut {
+    let (a, itemp2, sk) = ts_cell(a0);
+    assert!(!sk, "POSALPH TS ITEMP2 clamp excluded (raw-A bands)");
+    let _ = a; // A replaced by the CA BIT1 below; store keeps wr15(a0)
+    let a = ca_cell(bit1);
+    let k = (0o55501u16.wrapping_add(qrndxer0) & 0o1777);
+    let (a, neguq, sk) = ts_cell(a);
+    assert!(!sk, "POSALPH TS NEGUQ fed by CA pool image: unarmable");
+    let a = ca_cell(nzaccdot);
+    let (a, l) = mp_pair(a, bit12);
+    let a = ad_cell(a, itemp2);
+    let z = if bzmf_raw(a) { 0o3416 } else { 0o3402 };
+    PosAlphOut { a, l, q: q0, z, steps: 10, itemp2, neguq, neguq_k: k }
+}

@@ -24364,3 +24364,266 @@ pub fn pjetslec97(pone: u16, pjts_0: u16, r7_0: u16, rotidx0: u16,
     o.a = a; o.l = l;
     o
 }
+
+
+// ---------------------------------------------------------------------------
+// sw-98 (batch 67): >30-band pivot roots ENDBALL, ZEROING1, QUADGUID, BACKP.
+// ---------------------------------------------------------------------------
+
+/// Output of [`endball98`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Endball98Out { pub a: u16, pub z: u16, pub q: u16, pub steps: u32 }
+
+/// `ENDBALL` @b0o26 win 0o2352 (R60,R62.agc, LUMINARY-ONLY): `CA BALLEXIT /
+/// TC BANKJUMP`.  Word 2 is 0o004640: the class-0 TC raw-lands its FULL
+/// 12-bit data field (Z := 0o4640, fixed bank-3 code area, landing word not
+/// entered) and parks Q := own+1 = 0o2354.
+pub fn endball98(ballexit: u16) -> Endball98Out {
+    Endball98Out { a: rd15(ballexit), z: 0o4640, q: 0o2354, steps: 2 }
+}
+
+/// Output of [`zeroing1_98`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Zeroing198Out {
+    pub a: u16, pub l: u16, pub q: u16, pub z: u16, pub steps: u32,
+    pub zerondx: u16, pub buf: [u16; 4],
+}
+
+/// `ZEROING1` @b0o37 win 0o2371 (IMU_PERFORMANCE_TESTS_2.agc, LUMINARY-ONLY):
+/// `TS ZERONDX / CAF ZERO / INDEX L / TS 0 / INCR L / CCS ZERONDX /
+/// TCF ZEROING1 / TC Q` (8 words @0o2371..0o2376+TC@0o2400).  ragc's TCF is
+/// UNCONDITIONAL, so the loop terminates only through the CCS arm skips:
+/// pos arm re-runs the head (each pass the head `TS ZERONDX` re-stores the
+/// CCS-decremented A = countdown); zero arm skips the TCF into `TC Q`
+/// (Z := 2, Q := 0o2401); neg arm raw-lands 0o2401 not-entered; -0 arm
+/// skip-3 lands 0o2402 not-entered.  INDEX folds cell L raw into the
+/// `TS 0` word (0o54000), storing A(=0) at cell (L&0o1777); INCR L counts
+/// the walk.  `buf` models cells k..k+3 (k = L seed, k < 0o20 in vectors).
+pub fn zeroing1_98(a0: u16, l0: u16, zero_pool: u16, buf0: [u16; 4]) -> Zeroing198Out {
+    let mut o = Zeroing198Out { a: a0, l: l0, q: 0, z: 0o2371, steps: 0,
+                                zerondx: 0, buf: buf0 };
+    let mut a = a0;
+    let mut l = l0;
+    let mut zerondx: u16 = 0;
+    let kbase = (l & 0o1777) as usize;
+    let mut buf = buf0;
+    loop {
+        // TS ZERONDX (0o55571): store, clamp check on raw A.
+        zerondx = wr15(a);
+        o.steps += 1;
+        let mut skip = 0u32;
+        if let Some(c) = ts_ovf(a) { a = c; skip = 1; }
+        // CAF ZERO (skipped by an armed clamp)
+        if skip == 0 { a = rd15(zero_pool); o.steps += 1; } else { skip = 0; }
+        // INDEX L: idx = raw L cell
+        let idx = l;
+        o.steps += 1;
+        // folded TS 0 -> cell (0o54000+idx)&0o1777
+        let cell = s15f(0o54000, idx) & 0o1777;
+        if let Some(i) = (kbase..kbase + 4).position(|c| (c as u16) == cell) {
+            buf[i] = wr15(a);
+        }
+        o.steps += 1;
+        // INCR L (cell 1, non-A/Q arm)
+        l = match l { 0o37777 => 0, 0o77777 => 1, v => (v + 1) & 0o77777 };
+        o.steps += 1;
+        // CCS ZERONDX cell
+        let (na, ccs_skip) = ccs97(rd15(zerondx));
+        a = na;
+        o.steps += 1;
+        match ccs_skip {
+            0 => { o.steps += 1; continue; }         // unconditional TCF back
+            1 => { o.z = 2; o.q = 0o2401; o.steps += 1; } // TC Q ran
+            2 => { o.z = 0o2401; }                   // raw land, not entered
+            _ => { o.z = 0o2402; }                   // -0 skip-3
+        }
+        break;
+    }
+    o.a = a; o.l = l; o.zerondx = zerondx; o.buf = buf;
+    o
+}
+
+/// Output of [`quadguid98`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Quadguid98Out {
+    pub a: u16, pub l: u16, pub z: u16, pub q: u16, pub steps: u32,
+    pub buf: u16, pub buf1: u16, pub mpac: u16, pub mode: u16,
+    /// coefficient cell stores (26D/28D/30D k + fixloc fold); `None` when
+    /// the folded address lands in the 0o20..=0o60 special-reg invisible
+    /// window.
+    pub c32: Option<u16>, pub c34: Option<u16>, pub c36: Option<u16>,
+}
+
+/// `QUADGUID` @b0o31 win 0o3066..0o3125 (LUNAR_LANDING_GUIDANCE_EQUATIONS
+/// .agc, LUMINARY-ONLY): 32-word fully-linear coefficient chain ending
+/// `TC INTPRETX` raw land 0o3636, Q parked 0o3126.  Contains the only live
+/// TS-L clamp leg (CS/AD POSMAX leaves A in the 0x4000..0x7FFF band on most
+/// seeds: A := 1 and CS L is skipped), `EXT DV TTF/8`, `EXT SQUARE`
+/// (MP k=0 self-product), XCH BUF+1, and three `INDEX FIXLOC / TS 2xD`
+/// folded stores.
+pub fn quadguid98(ttf8: u16, leadtime: u16, posmax: u16, fixloc: u16,
+                  buf0: u16, buf10: u16, mpac0: u16, zero_pool: u16)
+    -> Quadguid98Out {
+    let rd = |w: u16| rd15(w);
+    let _ = mpac0;
+    let mut o = Quadguid98Out { a: 0, l: 0, z: 0o3636, q: 0o3126, steps: 0,
+        buf: buf0, buf1: buf10, mpac: mpac0, mode: 0,
+        c32: None, c34: None, c36: None };
+    let mut a: u16;
+    let mut l: u16 = 0;
+    let mut buf = buf0;
+    let mut buf1 = buf10;
+    // CS TTF/8 / AD LEADTIME / AD POSMAX
+    a = !rd(ttf8) & 0xFFFF; o.steps += 1;
+    a = s16a(a, rd(leadtime)); o.steps += 1;
+    a = s16a(a, rd(posmax)); o.steps += 1;
+    // TS L (clamp arms on raw A)
+    l = wr15(a);
+    let mut skip = false;
+    if let Some(c) = ts_ovf(a) { a = c; skip = true; }
+    o.steps += 1;
+    // CS L (skipped when clamped) / AD L
+    if skip { skip = false; } else { a = !rd(l) & 0xFFFF; o.steps += 1; }
+    a = s16a(a, rd(l)); o.steps += 1;
+    // ZL = LXCH 7: L := C(7) = 0, cell-7 store dead
+    l = 0; o.steps += 1;
+    // EXTEND / DV TTF/8
+    o.steps += 1;
+    let (na, nl) = dv89(overflow_correction(a) & 0x7FFF,
+                        overflow_correction(l) & 0x7FFF, ttf8 & 0o77777);
+    a = na; l = nl; o.steps += 1;
+    // TS BUF
+    buf = wr15(a); o.steps += 1;
+    // EXTEND / SQUARE (MP k=0: multiplicand = read_s15(REG_A))
+    o.steps += 1;
+    let (na, nl) = mp89(a, overflow_correction(a) & 0x7FFF);
+    a = na; l = nl; o.steps += 1;
+    // TS BUF+1 / AD BUF / XCH BUF+1 / AD BUF+1 / TS MPAC / AD BUF+1
+    buf1 = wr15(a); o.steps += 1;
+    a = s16a(a, rd(buf)); o.steps += 1;
+    let b1_new = overflow_correction(a) & 0o77777; // XCH: cell := oc(A)
+    a = rd(buf1); buf1 = b1_new; o.steps += 1;
+    a = s16a(a, rd(buf1)); o.steps += 1;
+    o.mpac = wr15(a); o.steps += 1;
+    let mut skip21 = false;
+    if let Some(c) = ts_ovf(a) { a = c; skip21 = true; }
+    if skip21 { } else { a = s16a(a, rd(buf1)); o.steps += 1; }
+    // INDEX FIXLOC / TS 26D (folded k 0o32)
+    let idx = fixloc;
+    o.steps += 1;
+    let k32 = s15f(0o54032, idx) & 0o1777;
+    if !(0o20..=0o60).contains(&k32) { o.c32 = Some(wr15(a)); }
+    o.steps += 1;
+    a = s16a(a, rd(buf1)); o.steps += 1;
+    // INDEX / TS 28D (0o34)
+    o.steps += 1;
+    let k34 = s15f(0o54034, idx) & 0o1777;
+    if !(0o20..=0o60).contains(&k34) { o.c34 = Some(wr15(a)); }
+    o.steps += 1;
+    // AD BUF / AD POSMAX / AD BUF+1 / AD BUF+1
+    a = s16a(a, rd(buf)); o.steps += 1;
+    a = s16a(a, rd(posmax)); o.steps += 1;
+    a = s16a(a, rd(buf1)); o.steps += 1;
+    a = s16a(a, rd(buf1)); o.steps += 1;
+    // INDEX / TS 30D (0o36)
+    o.steps += 1;
+    let k36 = s15f(0o54036, idx) & 0o1777;
+    if !(0o20..=0o60).contains(&k36) { o.c36 = Some(wr15(a)); }
+    o.steps += 1;
+    // CAF ZERO / TS MODE / TC INTPRETX
+    a = rd15(zero_pool); o.steps += 1;
+    o.mode = wr15(a); o.steps += 1;
+    o.steps += 1;
+    o.buf = buf; o.buf1 = buf1;
+    o.a = a; o.l = l;
+    o
+}
+
+/// Output of [`backp98`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Backp98Out {
+    pub a: u16, pub l: u16, pub z: u16, pub q: u16, pub steps: u32,
+    pub jetrate: u16, pub daptemp1: u16, pub daptreg4: u16,
+    pub oldxforp: u16, pub trapdp: u16, pub trapdq: u16, pub trapdr: u16,
+    pub daptemp2: u16, pub oldyforp: u16, pub omegau: u16, pub omegau1: u16,
+}
+
+/// `BACKP` @b0o16 win 0o2316..0o2362 (P-AXIS_RCS_AUTOPILOT.agc,
+/// LUMINARY-ONLY): 37-word fully-linear DAP rate-derivation head ending
+/// `TC SUBDIVDE+3` raw land 0o2266, Q parked 0o2363.  Every TS input is a
+/// CA/CS/MSU/MP se-image, so the TS clamp is structurally unarmed.
+/// `w3624` = windowed `1/40` const (live fb0o16 read), `bit14` = pool
+/// 0o4736, `nbit14` = fixed bank-3 cell 0o7741 (`-BIT14`).
+#[allow(clippy::too_many_arguments)]
+pub fn backp98(daptemp1_0: u16, jacc: u16, daptreg4_0: u16, oldxforp_0: u16,
+               jetrate_0: u16, trapdp_0: u16, jetrateq: u16, aosqterm: u16,
+               trapdq_0: u16, jetrater: u16, aosrterm: u16, trapdr_0: u16,
+               daptreg5: u16, oldyforp_0: u16, m11: u16, omegau_0: u16,
+               omegau1_0: u16, w3624: u16, bit14: u16, nbit14: u16)
+    -> Backp98Out {
+    let rd = |w: u16| rd15(w);
+    let mut o = Backp98Out { a: 0, l: 0, z: 0o2266, q: 0o2363, steps: 37,
+        jetrate: jetrate_0, daptemp1: daptemp1_0, daptreg4: daptreg4_0,
+        oldxforp: oldxforp_0, trapdp: trapdp_0, trapdq: trapdq_0,
+        trapdr: trapdr_0, daptemp2: 0, oldyforp: oldyforp_0,
+        omegau: omegau_0, omegau1: omegau1_0 };
+    let mut a = rd(daptemp1_0); o.steps = 1;          // CA DAPTEMP1
+    o.steps += 1;                                      // EXTEND
+    let (na, nl) = mp89(a, jacc & 0o77777);            // MP 1JACC
+    a = na; let mut l = nl; o.steps += 1;
+    o.jetrate = wr15(a); o.steps += 1;                 // TS JETRATE
+    a = rd(daptreg4_0); o.steps += 1;                  // CA DAPTREG4
+    l = wr15(a); o.steps += 1;                         // TS L
+    o.steps += 1;                                      // EXTEND
+    a = msu15(a, oldxforp_0); o.steps += 1;            // EXT MSU OLDXFORP
+    // LXCH OLDXFORP: L (<=0o77777 here) <-> cell through the oc port = swap
+    let t = l; l = o.oldxforp; o.oldxforp = t; o.steps += 1;
+    o.daptemp1 = wr15(a); o.steps += 1;                // TS DAPTEMP1
+    a = rd(w3624); o.steps += 1;                       // CA 1/40 (window)
+    o.daptreg4 = wr15(a); o.steps += 1;                // TS DAPTREG4
+    a = !rd(o.jetrate) & 0xFFFF; o.steps += 1;         // CS JETRATE
+    o.steps += 1;                                      // EXTEND
+    let (na, nl) = mp89(a, bit14 & 0o77777);           // MP BIT14
+    a = na; l = nl; o.steps += 1;
+    // ADS TRAPEDP (end-around, A raw + se cell, store oc)
+    let mut r = a as u32 + rd(o.trapdp) as u32;
+    if r & 0xFFFF_0000 != 0 { r += 1; }
+    a = (r & 0xFFFF) as u16; o.trapdp = overflow_correction(a) & 0o77777;
+    o.steps += 1;
+    a = rd(jetrateq); o.steps += 1;                    // CA JETRATEQ
+    a = s16a(a, rd(aosqterm)); o.steps += 1;           // AD AOSQTERM
+    o.steps += 1;                                      // EXTEND
+    let (na, nl) = mp89(a, nbit14 & 0o77777);          // MP -BIT14
+    a = na; l = nl; o.steps += 1;
+    r = a as u32 + rd(o.trapdq) as u32;
+    if r & 0xFFFF_0000 != 0 { r += 1; }
+    a = (r & 0xFFFF) as u16; o.trapdq = overflow_correction(a) & 0o77777;
+    o.steps += 1;
+    a = rd(jetrater); o.steps += 1;                    // CA JETRATER
+    a = s16a(a, rd(aosrterm)); o.steps += 1;           // AD AOSRTERM
+    o.steps += 1;                                      // EXTEND
+    let (na, nl) = mp89(a, nbit14 & 0o77777);          // MP -BIT14
+    a = na; l = nl; o.steps += 1;
+    r = a as u32 + rd(o.trapdr) as u32;
+    if r & 0xFFFF_0000 != 0 { r += 1; }
+    a = (r & 0xFFFF) as u16; o.trapdr = overflow_correction(a) & 0o77777;
+    o.steps += 1;
+    a = rd(daptreg5); o.steps += 1;                    // CA DAPTREG5
+    l = wr15(a); o.steps += 1;                         // TS L
+    o.steps += 1;                                      // EXTEND
+    a = msu15(a, oldyforp_0); o.steps += 1;            // EXT MSU OLDYFORP
+    let t = l; l = o.oldyforp; o.oldyforp = t; o.steps += 1; // LXCH OLDYFORP
+    o.daptemp2 = wr15(a); o.steps += 1;                // TS DAPTEMP2
+    o.steps += 1;                                      // EXTEND
+    let (na, nl) = mp89(a, m11 & 0o77777);             // MP M11
+    a = na; l = nl; o.steps += 1;
+    a = s16a(a, rd(o.daptemp1)); o.steps += 1;         // AD DAPTEMP1
+    // DXCH 0o3427 -> pair (0o1426, 0o1427): L<->k2 swap, A-side cell := oc(A)
+    let t = l; l = o.omegau1; o.omegau1 = t;
+    let k1 = rd(o.omegau);
+    o.omegau = overflow_correction(a) & 0o77777; a = k1;
+    o.steps += 1;
+    o.steps += 1;                                      // TC SUBDIVDE+3
+    o.a = a; o.l = l;
+    o
+}

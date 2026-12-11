@@ -64,6 +64,13 @@ PORTED = {
     "ARCOMP": "LANDING_ANALOG_DISPLAYS.agc",
     "RATELOOP": "KALMAN_FILTER.agc",
     "INCRDCDU": "KALCMANU_STEERING.agc",
+    # sw-93 batch 62 (sw93_differential.rs): PEGI COMANCHE-ABSENT
+    # (P-AXIS_RCS_AUTOPILOT has no Comanche counterpart).  CULLS this
+    # batch: QUICTRIG b23:0o3617 (ragc CCS cell has NO writeback -> its
+    # `CCS ITEMP2 / TCF QUICTRIG+4` constant-cell loop is ragc-infinite,
+    # DACLOOP/1-GYRO class, KEEP-CULLED); NVDSP b10:0o3071 (head `TC
+    # COPYPACS` + live-chained glue into NVMONOPT/CLEANEND/FLASHOFF/
+    # COPYTOGO, not self-contained per rule 5b).
     # KEYRUPT/UPRUPT + DISPLAY_INTERFACE batch (keyrupt_differential.rs):
     "KEYCOM": "KEYRUPT,_UPRUPT.agc",
     "KEYRUPT1": "KEYRUPT,_UPRUPT.agc",
@@ -2030,6 +2037,7 @@ LABEL_TEST = {
     "CORSCHK2": "corschk2_diff",
     "HUGEQUOT": "hugequot_diff",
     "HAVEQUOT": "havequot_diff",
+    "PEGI": "pegi_diff",
     "ACDT+C12": "acdtpc12_diff",
     "GWAKE": "gwake_diff",
     "STRTGYR2": "strtgyr2_diff",

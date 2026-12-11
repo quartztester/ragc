@@ -24872,3 +24872,223 @@ pub fn r29dpas2_99(savcdut: u16, savcdut1: u16, vbuf: u16, vbuf2: u16,
     o.tang = tang; o.tang1 = tang1; o.mpac = mpac; o.mpac1 = mpac1;
     o
 }
+
+
+// --- sw-100 (batch 69): >30-band pool, Luminary131 --------------------------
+
+// IMUOP2 (T4RUPT_PROGRAM b6 0o2643, SHARED-VERBATIM with Comanche055):
+// MASK gate on IMODES30 bit1 feeding the CCS-A arm table; TCF is ragc-
+// unconditional, so the zero arm skips TCF1 onto TCF2 (ITURNON2).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Imuop2_100Out { pub a: u16, pub z: u16, pub steps: u32 }
+
+/// IMUOP2 b6 @0o2643. `bit2pool` = live C(0o4752), `imodes` = C(0o1277)
+/// raw. MASK output is <= 0o77777 so the neg/-0 CCS arms are structurally
+/// unreachable (assert-restricted).
+pub fn imuop2_100(bit2pool: u16, imodes: u16) -> Imuop2_100Out {
+    let mut a = ca_cell(bit2pool); let mut steps = 1u32;   // CA pool 0o4752
+    a = mask15e(a, imodes); steps += 1;                    // MASK IMODES30
+    steps += 1;                                            // CCS A
+    if a == 0 {
+        Imuop2_100Out { a: 0, z: 0o2556, steps: steps + 1 } // skip TCF1, TCF2 runs
+    } else {
+        Imuop2_100Out { a: a - 1, z: 0o2225, steps: steps + 1 } // TCF1 raw land
+    }
+}
+
+// CDUTRIGS (POWERED_FLIGHT_SUBROUTINES b23 0o3551, SHARED-VERBATIM):
+// CDU x/y/z staging: CA CDUX/Y/Z (special-reg window cells 0o32..34, live
+// views) then TS into the CDUSPOT slots at the 11-bit RAM aliases
+// 0o765/0o767/0o771 (word k 0o4765/0o4767/0o4771: & 0o1777 drops bit 11).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Cdutrigs_100Out {
+    pub cduspot: u16,   // C(0o765)
+    pub cduspot2: u16,  // C(0o767)
+    pub cduspot4: u16,  // C(0o771)
+    pub a: u16, pub z: u16, pub steps: u32,
+}
+
+/// CDUTRIGS b23 @0o3551. `cdux/y/z` = live harness read() views of the
+/// special-reg cells 0o32/0o33/0o34. CA-fed A never arms the TS clamp.
+pub fn cdutrigs_100(cdux: u16, cduy: u16, cduz: u16) -> Cdutrigs_100Out {
+    let mut o = Cdutrigs_100Out { cduspot: 0, cduspot2: 0, cduspot4: 0,
+        a: 0, z: 0o3557, steps: 0 };
+    o.a = ca_cell(cdux); o.steps += 1;                     // CA CDUX (0o32)
+    let (_a, s) = { let (a2, st, _c) = ts_cell(o.a); o.a = a2; (a2, st) };
+    o.cduspot4 = s; o.steps += 1;                          // TS CDUSPOT+4
+    o.a = ca_cell(cduy); o.steps += 1;                     // CA CDUY (0o33)
+    let (_a, s) = { let (a2, st, _c) = ts_cell(o.a); o.a = a2; (a2, st) };
+    o.cduspot = s; o.steps += 1;                           // TS CDUSPOT
+    o.a = ca_cell(cduz); o.steps += 1;                     // CA CDUZ (0o34)
+    let (_a, s) = { let (a2, st, _c) = ts_cell(o.a); o.a = a2; (a2, st) };
+    o.cduspot2 = s; o.steps += 1;                          // TS CDUSPOT+2
+    o
+}
+
+// CD*TR*GS (POWERED_FLIGHT_SUBROUTINES b23 0o3557, SHARED-VERBATIM):
+// QXCH TEM2 save, pool FOUR/SIX pair -> evenized TEM3, INDEX-folded CA of
+// the CDUSPOT slot, MPAC + VBUF+4 DXCH staging, TC USPRCADR raw land.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Cdtrgs_100Out {
+    pub tem2: u16, pub tem3: u16,
+    pub mpac: u16, pub mpac1: u16,
+    pub vbuf6: u16, pub vbuf7: u16,
+    pub a: u16, pub l: u16, pub q: u16, pub z: u16, pub steps: u32,
+}
+
+/// CD*TR*GS b23 @0o3557 (10 words, class-stable while `idx` keeps the CA
+/// folded word below 0o4000). `four`/`six` = live pool C(0o4751)/C(0o6245),
+/// `slot` = C(0o765 + idx) after the INDEX fold, pairs as harness-read raw.
+pub fn cdtrgs_100(q0: u16, tem2: u16, four: u16, six: u16, slot: u16,
+                  mut mpac: u16, mut mpac1: u16,
+                  mut vbuf6: u16, mut vbuf7: u16) -> Cdtrgs_100Out {
+    let mut a: u16 = 0; let mut l: u16 = 0;
+    let mut o = Cdtrgs_100Out { tem2: 0, tem3: 0, mpac: 0, mpac1: 0,
+        vbuf6: 0, vbuf7: 0, a: 0, l: 0, q: 0o3571, z: 0o4713, steps: 0 };
+    o.steps += 1;                                          // EXTEND
+    o.tem2 = wr15(q0);                                     // QXCH TEM2 (write_s16 oc port)
+    o.steps += 1;
+    a = ca_cell(four); o.steps += 1;                       // CAF FOUR
+    a = mask15e(a, six); o.steps += 1;                     // MASK SIX
+    o.tem3 = wr15(a); o.steps += 1;                        // TS TEM3
+    let idx = o.tem3; o.steps += 1;                        // INDEX TEM3
+    a = ca_cell(slot); o.steps += 1;                       // CA CDUSPOT+idx
+    let (na, nl, c, c1) = dxch_pair(a, l, mpac, mpac1);    // DXCH MPAC
+    a = na; l = nl; mpac = c; mpac1 = c1; o.steps += 1;
+    let (na, nl, c, c1) = dxch_pair(a, l, vbuf6, vbuf7);   // DXCH VBUF+4
+    a = na; l = nl; vbuf6 = c; vbuf7 = c1; o.steps += 1;
+    o.steps += 1;                                          // TC USPRCADR
+    o.a = a; o.l = l;                                      // TC park 0o3571 overrides QXCH'd Q
+    o.mpac = mpac; o.mpac1 = mpac1; o.vbuf6 = vbuf6; o.vbuf7 = vbuf7;
+    let _ = idx;
+    o
+}
+
+// SKIPDB1 leg (AOSTASK_AND_AOSJOB b20 0o3376, COMANCHE-ABSENT): CA ABSAOS,
+// MP BIT12, AD ABSAOS = (9/8)ABSAOS, TC INVERT raw land. Words past the TC
+// are another entry (dead tail for this caller).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Skipdb1_100Out { pub a: u16, pub l: u16, pub q: u16, pub z: u16, pub steps: u32 }
+
+/// SKIPDB1 b20 @0o3376 5-word leg. `absaos` = C(0o162) raw, `bit12` = live
+/// pool C(0o4740).
+pub fn skipdb1_100(absaos: u16, bit12: u16) -> Skipdb1_100Out {
+    let mut a = ca_cell(absaos); let mut l: u16 = 0; let mut steps = 1u32;
+    steps += 1;                                            // EXTEND
+    let (na, nl) = mp89(a, bit12 & 0o77777); a = na; l = nl; steps += 1; // MP BIT12
+    a = s16a(a, rd15(absaos)); steps += 1;                 // AD ABSAOS
+    steps += 1;                                            // TC INVERT
+    Skipdb1_100Out { a, l, q: 0o3403, z: 0o3704, steps }
+}
+
+// UPEND70 leg (UPDATE_PROGRAM b4 0o3701, SHARED-VERBATIM): DCS UPBUFF pair
+// complement-load, DXCH UPBUFF+8 staging, TC TIMEDIDL raw land.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Upend70_100Out {
+    pub upb3: u16, pub upb4: u16,     // C(0o1173)/C(0o1174) after (read-only)
+    pub upb8: u16, pub upb81: u16,    // C(0o1203)/C(0o1204) after DXCH
+    pub a: u16, pub l: u16, pub q: u16, pub z: u16, pub steps: u32,
+}
+
+/// UPEND70 b4 @0o3701 4-word leg. `upb3`/`upb4` = pair C(0o1173/0o1174) raw,
+/// `upb8`/`upb81` = C(0o1203/0o1204) raw. DCS overwrites A and L outright.
+pub fn upend70_100(upb3: u16, upb4: u16, upb8: u16, upb81: u16) -> Upend70_100Out {
+    let mut o = Upend70_100Out { upb3, upb4, upb8, upb81, a: 0, l: 0,
+        q: 0o3705, z: 0o3545, steps: 0 };
+    o.steps += 1;                                          // EXTEND
+    let (a, l) = dcs_pair(upb3, upb4); o.steps += 1;       // DCS UPBUFF
+    let (a, l, c, c1) = dxch_pair(a, l, upb8, upb81);      // DXCH UPBUFF+8
+    o.a = a; o.l = l; o.upb8 = c; o.upb81 = c1; o.steps += 1;
+    o.steps += 1;                                          // TC TIMEDIDL
+    o
+}
+
+// RRZEROSB leg (P20-P25 b25 0o2102, COMANCHE-ABSENT): QXCH RRRET save, CAF
+// ONE, EXT WOR CHAN12 (set CDU zero bit), TC FIXDELAY raw land.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Rizerosb_100Out {
+    pub rrret: u16,   // C(0o1312) after QXCH
+    pub ch12: u16,    // io_mem ch 0o12 writeback
+    pub a: u16, pub q: u16, pub z: u16, pub steps: u32,
+}
+
+/// RRZEROSB b25 @0o2102 6-word leg. `rrret` = C(0o1312) raw, `one` = live
+/// pool C(0o4753), `ch12` = read_io(0o12) seed.
+pub fn rizerosb_100(q0: u16, rrret: u16, one: u16, ch12: u16) -> Rizerosb_100Out {
+    let mut o = Rizerosb_100Out { rrret: wr15(q0), ch12: 0, a: 0,
+        q: 0o2110, z: 0o5221, steps: 0 };
+    o.steps += 1;                                          // EXTEND
+    let _q = rd15(rrret); o.steps += 1;                    // QXCH RRRET (Q re-parked by TC)
+    let mut a = ca_cell(one); o.steps += 1;                // CAF ONE pool
+    o.steps += 1;                                          // EXTEND
+    let n = rd15(a) | (ch12 & 0x7FFF);                     // WOR CHAN12
+    a = rd15(n as u16 & 0o77777);
+    o.ch12 = n as u16 & 0o77777;
+    o.steps += 1;
+    o.a = a;
+    o.steps += 1;                                          // TC FIXDELAY
+    o
+}
+
+// TSTLTS3 leg (PINBALL b41 0o3705, COMANCHE DIFFERS: C055 lacks the TC
+// C13STALL): CS TSTCON3, INHINT, EXT WAND DSALMOUT, TC C13STALL raw land.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Tstlts3_100Out {
+    pub ch11: u16,    // io_mem ch 0o11 (DSALMOUT) writeback
+    pub a: u16, pub q: u16, pub z: u16, pub steps: u32,
+}
+
+/// TSTLTS3 b41 @0o3705 5-word leg. `tstcon3` = live window C(0o3676)
+/// (fbank 0o41 superbank row), `dsalm` = read_io(0o11) seed.
+pub fn tstlts3_100(tstcon3: u16, dsalm: u16) -> Tstlts3_100Out {
+    let mut o = Tstlts3_100Out { ch11: 0, a: 0, q: 0o3712, z: 0o6022, steps: 0 };
+    let mut a = cs_cell(tstcon3); o.steps += 1;            // CS TSTCON3
+    o.steps += 1;                                          // INHINT
+    o.steps += 1;                                          // EXTEND
+    let n = (overflow_correction(a) & 0x7FFF) & (dsalm & 0x7FFF); // WAND DSALMOUT
+    a = sign_extend(n);
+    o.ch11 = n & 0o77777;
+    o.steps += 1;
+    o.a = a; o.steps += 1;                                 // TC C13STALL
+    o
+}
+
+// RESTARTS (RESTARTS_ROUTINE b1 0o3527, SHARED-VERBATIM): MPAC+5 doubled
+// into TEMP2G (live TS clamp legs), phase/CADR staging, MASK OCT1400 gate
+// on the CCS-A arm: pos -> TCF ITSAVAR, zero -> skip onto CCS TEMPSWCH cell.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Restarts_100Out {
+    pub temp2g: u16,    // C(0o155)
+    pub tempswch: u16,  // C(0o157)
+    pub goloc2: u16,    // C(0o707)
+    pub a: u16, pub z: u16, pub steps: u32,
+}
+
+/// RESTARTS b1 @0o3527 11-word leg. `mpac5` = C(0o161), `tempphs` = C(0o154)
+/// raw; `phs2`/`rtrn` = live window C(0o3771)/C(0o3566); `oct1400` = live
+/// C(0o5007). An armed TS TEMP2G clamp eats the following CA (stores the
+/// pre-clamp word, A := clamp) and the chain continues.
+pub fn restarts_100(mpac5: u16, tempphs: u16, phs2: u16, rtrn: u16,
+                    oct1400: u16) -> Restarts_100Out {
+    let mut o = Restarts_100Out { temp2g: 0, tempswch: 0, goloc2: 0,
+        a: 0, z: 0, steps: 0 };
+    let mut a = ca_cell(mpac5); o.steps += 1;              // CA MPAC+5
+    a = s16a(a, a); o.steps += 1;                          // AD A (raw read)
+    let (a2, stored, skip1) = ts_cell(a); a = a2;
+    o.temp2g = stored; o.steps += 1;                       // TS TEMP2G
+    if !skip1 { a = ca_cell(phs2); o.steps += 1; }         //   (skipped if clamp)
+    let (a3, stored, skip2) = ts_cell(a); a = a3;
+    o.tempswch = stored; o.steps += 1;                     // TS TEMPSWCH
+    if !skip2 { a = ca_cell(rtrn); o.steps += 1; }         //   (skipped if clamp)
+    let (a4, stored, _skip3) = ts_cell(a); a = a4;
+    o.goloc2 = stored; o.steps += 1;                       // TS GOLOC+2
+    a = ca_cell(tempphs); o.steps += 1;                    // CA TEMPPHS
+    a = mask15e(a, oct1400); o.steps += 1;                 // MASK OCT1400
+    o.steps += 1;                                          // CCS A
+    if a == 0 {
+        o.a = 0; o.z = 0o3542;                             // skip TCF: land on CCS TEMPSWCH (not entered)
+    } else {
+        o.a = a - 1; o.z = 0o3552; o.steps += 1;           // TCF ITSAVAR runs
+    }
+    o
+}

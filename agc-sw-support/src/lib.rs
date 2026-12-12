@@ -26337,3 +26337,71 @@ pub fn readcduk_105(
     let _ = q0;
     Readcduk105Out { a, l, mpac2, q: q0, z: 0o6501, steps: 5 }
 }
+
+/// Result of [`avestar_106`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Avestar106Out {
+    pub a: u16,
+    /// L after the latched MP (product low, 15-bit stored form).
+    pub l: u16,
+    /// MKDEX cell 0o152 after `ADS MKDEX` (k 0o7552 & 0o1777; sw-52: ads
+    /// reads AND stores the same masked cell).
+    pub mkdex: u16,
+    /// Value stored by the INDEX-folded `TS X1` into cell (0o46 + FIXLOC).
+    pub foldcell: u16,
+    /// PUSHLOC cell 0o166 store (`TS 0o4166`, k & 0o1777).
+    pub pushloc: u16,
+    pub q: u16,
+    pub z: u16,
+    pub steps: u32,
+}
+
+/// `AVESTAR` (AOTMARK.agc, bank 0o7 @ 0o2241): `CA BIT12 / ADS MKDEX /
+/// CS MARKCNTR / EXTEND / MP SIX / CS XYMARK / AD L / INDEX FIXLOC / TS X1
+/// / CA FIXLOC / TS PUSHLOC / TC INTPRET`. Era slots: MARKCNTR/XYMARK/MKDEX
+/// are k-fields 0o1550/0o1551/0o7552 -> RAM slots 0o150/0o151/0o152 (sw-102
+/// era-window slot alias). Pool consts BIT12 (cell 0o4740) and SIX (cell
+/// 0o6245 = 6) are fixed-bank reads (sw-100). The INDEX folds C(FIXLOC)
+/// (raw, sw-84) into the TS X1 instruction word: store cell = (0o46 +
+/// FIXLOC) & 0o1777, class-stable TS for FIXLOC vectors 0o40..=0o60 (folded
+/// cell above the 0o32..=0o60 special opaque window, sw-105). AD-fed raw A
+/// can arm the TS clamp (sw-98): armed TS stores OLD A, skips `CA FIXLOC`
+/// inside its own step, `TS PUSHLOC` at own+2 still runs storing the
+/// clamped A (sw-27) — 11 steps vs 12. TC INTPRET raw-lands Z = 0o6042,
+/// Q parks own+1 = 0o2255, landing not entered.
+#[must_use]
+pub fn avestar_106(
+    bit12: u16, mkdex0: u16, markcntr: u16, xymark: u16, six: u16, fixloc: u16,
+) -> Avestar106Out {
+    let a1 = ca_cell(bit12);
+    // ADS MKDEX: s = A + read_s16(cell), A := s raw, cell := write_s16 (oc
+    // port, wr15) — ldst.rs/arith.rs, NOT a raw & 0o77777 (batch-75 probe:
+    // AD-result A = 0o40005 stores as 0o000005, oc strips band-01 bit 14).
+    let a_mkdex = s16a(a1, rd15(mkdex0));
+    let mkdex = wr15(a_mkdex);
+    let a2 = cs_cell(markcntr);
+    let (a3, l3) = mp_pair(a2, six);
+    let _ = a3; // MP's A is dead: the next word is CS (A := ~se(cell))
+    let a4 = cs_cell(xymark);
+    // AD L: read_s16(REG_L) = se(raw L); end-around; A stays RAW.
+    let a5 = s16a(a4, sign_extend(l3));
+    // armed clamp still stores OLD A (sw-104), through the write_s16 oc port.
+    let fold_store = wr15(a5);
+    let (a, pushloc, steps) = match ts_ovf(a5) {
+        Some(c) => (c, wr15(c), 11),
+        None => {
+            let a6 = ca_cell(fixloc);
+            (a6, wr15(a6), 12)
+        }
+    };
+    Avestar106Out {
+        a,
+        l: l3,
+        mkdex,
+        foldcell: fold_store,
+        pushloc,
+        q: 0o2255,
+        z: 0o6042,
+        steps,
+    }
+}

@@ -482,6 +482,23 @@ impl<'a> AgcArith for AgcCpu<'a> {
             return 6;
         };
 
+        // --- yaAGC slow-path gate (agc_engine.c:3143-3146): when
+        // |A| > |divisor|, or |A| == |divisor| with L != 0, the hardware
+        // shift/subtract DV array is ungated and yields "total nonsense";
+        // stock yaAGC models it bit-exactly in SimulateDV (:1758-1829).
+        // This covers DV with a zero divisor and nonzero dividend, which the
+        // fast C divide below must never attempt. (The third disjunct at
+        // :3144, ValueOverflowed(Div16) != AGC_P0, is vacuous: Div16 is
+        // always SignExtend'd, so bits 15/14 agree, :1028-1036.)
+        let abs_upper = dividend_upper & 0o37777;
+        let abs_lower = dividend_lower & 0o37777;
+        let abs_divisor = divisor & 0o37777;
+        if abs_upper > abs_divisor || (abs_upper == abs_divisor && abs_lower != 0) {
+            let div16 = sign_extend16(divisor);
+            simulate_dv(self, div16);
+            return 6;
+        }
+
         // Dividend is now non-zero at this point.
         // If the divisor is equal to the dividend in magnitude and they
         // are nonzero, then the A register will be stored with ±37777, while
@@ -525,4 +542,105 @@ impl<'a> AgcArith for AgcCpu<'a> {
 
         6
     }
+
+}
+
+/// 16-bit sign-extension of a 15-bit one's-complement word, stock
+/// yaAGC `SignExtend` (agc_engine.c:1052-1055).
+fn sign_extend16(word: u16) -> u16 {
+    (word & 0o77777) | if word & 0o40000 != 0 { 0o100000 } else { 0 }
+}
+
+/// yaAGC `AddSP16` (agc_engine.c:1142-1153): one's-complement
+/// addition with end-around carry.
+fn add_sp16(addend1: u16, addend2: u16) -> u16 {
+    let mut sum = addend1 as u32 + addend2 as u32;
+    if sum & 0o200000 != 0 {
+        sum += 1;
+        sum &= 0o177777;
+    }
+    sum as u16
+}
+
+/// yaAGC `SimulateDV` (agc_engine.c:1758-1829), verbatim port of the
+/// ungated hardware DV shift/subtract array. Used whenever
+/// |A,L| exceeds |divisor| (including divisor 0), where the result is
+/// "total nonsense" that still must match the real AGC bit-for-bit.
+fn simulate_dv(cpu: &mut crate::cpu::AgcCpu, divisor: u16) {
+    let mut a = sign_extend16(cpu.read_s15(REG_A));
+    let mut l = sign_extend16(cpu.read_s15(REG_L));
+    let mut divisor = divisor;
+
+    // Assume A contains the sign of the dividend.
+    let mut dividend_sign = a & 0o100000;
+    if dividend_sign == 0 {
+        a = 0o177777 & !a;
+    }
+    // If A is now -0, take the dividend sign from L.
+    if a == 0o177777 {
+        dividend_sign = l & 0o100000;
+    }
+    // Negate L if the dividend is negative.
+    if dividend_sign != 0 {
+        l = 0o177777 & !l;
+    }
+
+    l = add_sp16(l, 0o40000);
+    // If this did not cause positive overflow, add one to A.
+    // ValueOverflowed(l) == AGC_P1 iff (l & 0140000) == 0040000
+    // (agc_engine.c:1026-1037).
+    if l & 0o140000 != 0o040000 {
+        a = add_sp16(a, 1);
+    }
+    let mut remainder = a;
+
+    // Record the sign of the divisor, and then take its absolute value.
+    let divisor_sign = divisor & 0o100000;
+    if divisor_sign != 0 {
+        divisor = 0o177777 & !divisor;
+    }
+    // Initialize the quotient via a WYD on L.
+    let quotient_sign = l & 0o100000;
+    let mut quotient =
+        quotient_sign | ((l & 0o37777) << 1) | (quotient_sign >> 15);
+
+    for _ in 0..14 {
+        quotient <<= 1;
+        // Perform a WYD on the remainder.
+        let remainder_sign = remainder & 0o100000;
+        remainder = remainder_sign | ((remainder & 0o37777) << 1);
+        // The sign is only placed in bit 1 if the quotient's new
+        // bit 16 is 1.
+        if quotient & 0o100000 == 0 {
+            remainder |= remainder_sign >> 15;
+        }
+        // Add the divisor to the remainder.
+        let sum = add_sp16(remainder, divisor);
+        if sum & 0o100000 != 0 {
+            quotient |= 1;
+            remainder = sum;
+        }
+    }
+
+    // Restore the proper quotient sign.
+    a = quotient_sign | (quotient & 0o77777);
+    // The final value for A is negated if the dividend sign and the
+    // divisor sign did not match; L is negated if the dividend was
+    // negative.
+    cpu.write_s16(
+        REG_A,
+        if dividend_sign != divisor_sign {
+            0o177777 & !a
+        } else {
+            a
+        },
+    );
+    cpu.write_s16(
+        REG_L,
+        if dividend_sign != 0 {
+            remainder
+        } else {
+            0o177777 & !remainder
+        },
+    );
 }

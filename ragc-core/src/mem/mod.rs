@@ -95,11 +95,17 @@ impl<'a> AgcMemoryMap<'a> {
                 self.regs.write(0, consts::cpu::REG_Q, value);
             }
             consts::io::CHANNEL_SUPERBNK => {
-                if value & 0x40 == 0x40 {
-                    self.superbank = true;
-                } else {
-                    self.superbank = false;
-                }
+                // Stock yaAGC never lets a program-set value reach the
+                // superbank bit: OutputChannel7 is only assigned in
+                // agc_engine_init.c (:277 reset-to-0, :393 state-file load)
+                // and every retired instruction re-applies
+                // `InputChannel[7] = OutputChannel7 &= 0160` at
+                // agc_engine.c:3482. Writes land in InputChannel[7] via
+                // WriteIO but are clobbered by the mirror at the end of the
+                // same call, so the bank-030..037 +010 superbank adjustment
+                // (:723, :803) can never fire from software. The ragc field
+                // is therefore left false; the read-side branches below
+                // model the state-file path only.
                 self.io.write(idx, value);
             }
             consts::io::CHANNEL_CHAN13 => {
@@ -133,10 +139,35 @@ impl<'a> AgcMemoryMap<'a> {
         self.io.latch_bits(idx, mask);
     }
 
+    /// Load the superbank strap bit (OutputChannel7 bit 6, agc_engine.h).
+    /// This models the ONLY two stock-yaAGC assignments of
+    /// `State->OutputChannel7`: reset-to-0 (`agc_engine_init.c:277`) and the
+    /// state-file load (`agc_engine_init.c:393`). Program writes to channel 7
+    /// can never reach it (masked mirror at `agc_engine.c:3482`), so test
+    /// harnesses that need the bank-0o30..0o37 +010 view shift
+    /// (`agc_engine.c:723`/:803`) must go through this strap, exactly like
+    /// yaAGC's state-file / SocketAPI external-hardware path
+    /// (`SocketAPI.c:116`).
+    pub fn set_superbank_strap(&mut self, on: bool) {
+        self.superbank = on;
+    }
+
     pub fn read_io(&mut self, idx: usize) -> u16 {
         match idx {
             consts::io::CHANNEL_L => self.regs.read(0, consts::cpu::REG_L),
             consts::io::CHANNEL_Q => self.regs.read(0, consts::cpu::REG_Q),
+            consts::io::CHANNEL_SUPERBNK => {
+                // Stock `InputChannel[7] = OutputChannel7 &= 0160`
+                // (agc_engine.c:3482) re-asserts every retired instruction:
+                // the read always sees the OutputChannel7 latch (strap),
+                // never a program write. Latch bit 6 is the only bit any
+                // state file in this repo carries.
+                if self.superbank {
+                    0o100
+                } else {
+                    0
+                }
+            }
             consts::io::CHANNEL_HISCALAR => {
                 let result = self.timers.read_scalar();
                 ((result >> 14) & 0o37777) as u16
@@ -334,16 +365,22 @@ mod agc_memory_map_tests {
 
     #[test]
     ///
-    /// This test is to perform a read test across the ROM section of the
-    /// AGC memory map module. This test checks the window bank to ensure we can
-    /// properly switch banks with the FB register. This test will check the
-    /// functionality of the Superbank bit to ensure the appropriate range
-    /// (bank 24 to 31) converts to the superbanks (32 to 40)
+    /// Superbank pin (stock-yaAGC parity): a program write of the
+    /// superbank bit (ch7 bit 6, 0o100) must NOT steer windowed ROM
+    /// reads into the +010 banks. Stock yaAGC never lets a software
+    /// write reach OutputChannel7 (assigned only in
+    /// agc_engine_init.c:277/:393; agc_engine.c:3482 re-applies
+    /// `InputChannel[7] = OutputChannel7 &= 0160` after every retired
+    /// instruction), so the +010 adjustment at agc_engine.c:723/:803
+    /// can never fire from software. The windowed read must stay on
+    /// the FB-selected bank, and the ch7 read-back keeps only the
+    /// 0o160 latch.
     ///
     fn windowed_rom_superbank_read_test() {
         let mut mem = init_static_mem();
 
         mem.write_io(7, 1 << 6);
+        assert_eq!(mem.read_io(7) & 0o77777, 0, "ch7 read-back must mask to 0o160 latch");
         for bank_idx in 32..rom::ROM_BANKS_NUM {
             for idx in 0x000..0x400 {
                 let fb_val: u16 = ((bank_idx - 8) << 10) as u16;
@@ -351,10 +388,10 @@ mod agc_memory_map_tests {
                 mem.write(cpu::REG_FB, fb_val);
 
                 let res = mem.read(0x400 + idx);
-                let expect = (bank_idx + 1) as u16;
+                let expect = (bank_idx - 8 + 1) as u16;
                 assert_eq!(
                     res, expect,
-                    "ROM Superbank Read: {:?} - {:?} vs {:?}",
+                    "ROM Superbank-inert Read: {:?} - {:?} vs {:?}",
                     bank_idx, res, expect
                 );
             }

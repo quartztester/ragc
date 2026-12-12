@@ -426,133 +426,175 @@ impl<'a> AgcArith for AgcCpu<'a> {
     ///
     /// ## DV instruction
     ///
-    /// Implements the DV instruction which perform a division operation
-    /// in the form of (A,L) / MemS15(k) = StoreDP(A,L)
+    /// Verbatim port of stock yaAGC `case 0110/0111` (agc_engine.c:3090-3203),
+    /// validated against the EXTEND-prefixed stock-engine truth grid in
+    /// `tests/dv_stock_truth.rs` (1008/1008). The earlier hand-rolled model
+    /// diverged on every path that reads L through the stock per-cycle
+    /// normalization (agc_engine.c:3505) or the SpToDecent/DecentToSp
+    /// normalization of the (A,L) pair (:3098-3099) — notably the L = -0
+    /// class, where the gate (:3139) routes into SimulateDV.
     ///
     /// ### Parameters
     ///
     ///   - `inst` - Instruction that was assembled to DV instruction
     ///
-    ///
     fn dv(&mut self, inst: &AgcInst) -> u16 {
-        let zero_list = [0o77777, 0o00000];
+        // Accumulator = c(RegA) raw (:2451); AccPair[0] = OverflowCorrected
+        // of it (:3096). AccPair[1] = c(RegL) (:3097) — stock's L cell keeps
+        // the 16-bit SignExtend(OverflowCorrected) image written by the
+        // previous retire cycle (:3505); ragc stores L masked 15-bit, so
+        // re-materialize that image from bit 14.
+        let acc_raw = self.read(REG_A);
+        let l16 = sign_extend16(self.read(REG_L) & 0o77777);
+        let mut ap0 = overflow_correction16(acc_raw); // :3096 (<= 0o77777)
+        let mut ap1 = l16;
 
-        let divisor = self.read_s15(inst.get_kaddr_ram());
-        let dividend_upper = self.read_s15(REG_A);
-        let dividend_lower = self.read_s15(REG_L);
+        // :3098-3099 — normalize the DP pair through the decent form.
+        let decent = sp_to_decent(ap0, ap1);
+        let (m2, l2) = decent_to_sp(decent);
+        ap0 = m2;
+        ap1 = l2;
 
-        // The sign of the quotient (A register) is (as usual, according to the
-        // rules of arithmetic) positive if the signs of the dividend and
-        // divisor agree, and is negative if the signs of the dividend and
-        // divisor differ.  The sign of the remainder (L register) is the sign
-        // of the dividend.
-        //
-        // Obtain the proper sign of the overall dividend. The true sign is
-        // typically the upper, unless upper is +/-0, in which case the sign
-        // is in the lower
-        let divisor_sign = divisor & 0o40000;
-        let dividend_sign = if zero_list.contains(&dividend_upper) {
-            dividend_lower & 0o40000
-        } else {
-            dividend_upper & 0o40000
-        };
+        let abs_a = abs_sp(ap0); // :3101
+        let abs_l = abs_sp(ap1); // :3102
 
-        // Per the online documentation, handle the cases in which the dividend
-        // is +/-0, if so, handle the cases mentioned below
-        if zero_list.contains(&dividend_upper) && zero_list.contains(&dividend_lower) {
-            if !zero_list.contains(&divisor) {
-                // If the dividend is ±0 but the divisor is non-zero, the L
-                // register remains unchanged and the A register is assigned 0
-                // with a sign according to the rules above.
-                if dividend_sign ^ divisor_sign == 0o00000 {
-                    self.write_s15(REG_A, 0o00000);
+        // Divisor from an erasable/RAM cell: Div16 = SignExtend(*mem) (:3135).
+        // (Register divisors A/L/Z, :3104-3131, are unreachable through
+        // ragc's get_kaddr_ram path and were already unsupported.)
+        let div16 = sign_extend16(self.read(inst.get_kaddr_ram()));
+        let abs_k = abs_sp(overflow_correction16(div16)); // :3138
+
+        if abs_a > abs_k || (abs_a == abs_k && abs_l != 0) {
+            // :3139 — the shift/subtract array is ungated; stock simulates the
+            // hardware registers bit-exactly in SimulateDV (:1758-1829).
+            // The third disjunct ValueOverflowed(Div16) != AGC_P0 is vacuous:
+            // SignExtend leaves bits 15/14 agreeing (:1052-1055, :1026-1037).
+            simulate_dv(self, acc_raw, l16, div16);
+        } else if abs_a == 0 && abs_l == 0 {
+            // :3147-3163 — dividend +/-0, divisor not: sign rule on A, L stays.
+            let operand = if (l16 & 0o40000) == (overflow_correction16(div16) & 0o40000) {
+                if abs_k == 0 {
+                    0o037777
                 } else {
-                    self.write_s15(REG_A, 0o77777);
+                    0o000000
                 }
+            } else if abs_k == 0 {
+                0o040000
             } else {
-                // If both the dividend and the divisor are ±0, the A register
-                // will be stored with ±37777, and the L register will remain
-                // unchanged.
-                if dividend_sign ^ divisor_sign == 0o00000 {
-                    self.write_s15(REG_A, 0o37777);
-                } else {
-                    self.write_s15(REG_A, 0o40000);
-                }
+                0o077777
             };
-            return 6;
-        };
-
-        // --- yaAGC slow-path gate (agc_engine.c:3143-3146): when
-        // |A| > |divisor|, or |A| == |divisor| with L != 0, the hardware
-        // shift/subtract DV array is ungated and yields "total nonsense";
-        // stock yaAGC models it bit-exactly in SimulateDV (:1758-1829).
-        // This covers DV with a zero divisor and nonzero dividend, which the
-        // fast C divide below must never attempt. (The third disjunct at
-        // :3144, ValueOverflowed(Div16) != AGC_P0, is vacuous: Div16 is
-        // always SignExtend'd, so bits 15/14 agree, :1028-1036.)
-        let abs_upper = dividend_upper & 0o37777;
-        let abs_lower = dividend_lower & 0o37777;
-        let abs_divisor = divisor & 0o37777;
-        if abs_upper > abs_divisor || (abs_upper == abs_divisor && abs_lower != 0) {
-            let div16 = sign_extend16(divisor);
-            simulate_dv(self, div16);
-            return 6;
-        }
-
-        // Dividend is now non-zero at this point.
-        // If the divisor is equal to the dividend in magnitude and they
-        // are nonzero, then the A register will be stored with ±37777, while
-        // the L register will be stored with the dividend.
-        if s15_abs(dividend_upper) == s15_abs(divisor) {
-            if zero_list.contains(&dividend_lower) {
-                if dividend_sign ^ divisor_sign == 0o00000 {
-                    self.write_s15(REG_A, 0o37777);
-                } else {
-                    self.write_s15(REG_A, 0o40000);
-                }
-                self.write_s15(REG_L, dividend_upper);
-                return 6;
+            self.write(REG_A, sign_extend16(operand)); // :3162
+        } else if abs_a == abs_k && abs_l == 0 {
+            // :3164-3176 — |divisor| == |dividend|, L +/-0: saturate.
+            let operand = if ap0 == overflow_correction16(div16) {
+                0o037777
             } else {
-                log::warn!("Undefined behavior for DV!");
-            }
-
-            return 6;
-        }
-
-        let dividend = convert_to_dp(dividend_upper, dividend_lower);
-        let cpu_dividend = crate::utils::agc_dp_to_cpu(dividend);
-        let cpu_divisor = crate::utils::agc_sp_to_cpu(divisor);
-
-        let cpu_quotent = cpu_dividend / (cpu_divisor as i32);
-        let cpu_remainder = cpu_dividend % (cpu_divisor as i32);
-
-        self.write_s16(REG_A, crate::utils::cpu_to_agc_sp(cpu_quotent as i16));
-        match cpu_remainder {
-            0 => {
-                if dividend_sign == 0o40000 {
-                    self.write_s15(REG_L, 0o77777);
-                } else {
-                    self.write_s15(REG_L, 0o00000);
-                }
-            }
-            _ => {
-                self.write_s15(REG_L, crate::utils::cpu_to_agc_sp(cpu_remainder as i16));
+                0o040000
+            };
+            self.write_s16(REG_L, sign_extend16(ap0)); // :3175 (+ :3505 mask)
+            self.write(REG_A, sign_extend16(operand)); // :3176
+        } else {
+            // :3185-3202 — safe to actually divide. C truncating division
+            // matches Rust i32 / and % exactly.
+            let dividend = agc2cpu2(decent);
+            let divisor = agc2cpu(overflow_correction16(div16));
+            let quotient = dividend / divisor;
+            let remainder = dividend % divisor;
+            self.write(REG_A, sign_extend16(cpu2agc(quotient))); // :3192
+            if remainder == 0 {
+                // Stock writes +0 or SignExtend(-0) (:3194-3199); the
+                // per-cycle normalization then leaves masked 0 or 0o77777.
+                self.write_s16(REG_L, if dividend >= 0 { 0o000000 } else { 0o177777 });
+            } else {
+                self.write_s16(REG_L, sign_extend16(cpu2agc(remainder))); // :3202
             }
         }
-
         6
     }
-
 }
 
-/// 16-bit sign-extension of a 15-bit one's-complement word, stock
-/// yaAGC `SignExtend` (agc_engine.c:1052-1055).
+// ---------------------------------------------------------------------------
+// Stock-yaAGC arithmetic helpers, verbatim ports (agc_engine.c line cites).
+// All operate on the engine's 16-bit sign-duplicated word form.
+// ---------------------------------------------------------------------------
+
+/// yaAGC `OverflowCorrected` (agc_engine.c:1043-1047): move bit 15 down onto
+/// bit 14. (ragc's utils::overflow_correction saturates instead; DV needs the
+/// stock bit-move semantics on raw-16 inputs.)
+fn overflow_correction16(value: u16) -> u16 {
+    (value & 0o37777) | ((value >> 1) & 0o40000)
+}
+
+/// yaAGC `SignExtend` (agc_engine.c:1052-1055): duplicate bit 14 into bit 15.
 fn sign_extend16(word: u16) -> u16 {
-    (word & 0o77777) | if word & 0o40000 != 0 { 0o100000 } else { 0 }
+    (word & 0o77777) | ((word << 1) & 0o100000)
 }
 
-/// yaAGC `AddSP16` (agc_engine.c:1142-1153): one's-complement
-/// addition with end-around carry.
+/// yaAGC `AbsSP` (agc_engine.c:1157-1162): absolute value of an SP word
+/// (bit-14 sign; note AbsSP(0o40000, i.e. a sign-overflowed -0 image, is
+/// 0o37777, not 0 — the trap the old gate tripped on).
+fn abs_sp(value: u16) -> u16 {
+    if value & 0o40000 != 0 {
+        (!value) & 0o77777
+    } else {
+        value
+    }
+}
+
+/// yaAGC `SpToDecent` (agc_engine.c:1069-1127): pack an (Msb, Lsb) SP pair
+/// into the 30-bit sign-extended "decent" one's-complement form.
+fn sp_to_decent(msb: u16, lsb: u16) -> i32 {
+    let mut msb = msb & 0o177777;
+    let mut lsb = lsb & 0o177777;
+    if msb == 0o000000 || msb == 0o77777 {
+        // Msb is zero: overall sign follows Lsb (the DV convention, :1074-1083).
+        let mut value = sign_extend16(lsb) as i32;
+        if value & 0o100000 != 0 {
+            value |= !0o177777; // int sign-extension in stock
+        }
+        return 0o777_7777_777 & value;
+    }
+    if (0o40000 & lsb) != (0o40000 & msb) {
+        if lsb == 0o000000 || lsb == 0o77777 {
+            // Adjust the sign of Lsb to match Msb (:1090-1095).
+            lsb = if 0 == (0o40000 & msb) { 0o000000 } else { 0o77777 };
+        } else {
+            // Msb nonzero positive, Lsb nonzero negative (after complement):
+            // borrow 2**14 from Msb into Lsb (:1096-1117).
+            let complement = 0o40000 & msb;
+            if complement != 0 {
+                msb = 0o77777 & !msb;
+                lsb = 0o77777 & !lsb;
+            }
+            msb -= 1;
+            lsb = (lsb + 0o40000 + 1) & 0o77777;
+            if complement != 0 {
+                msb = 0o77777 & !msb;
+                lsb = 0o77777 & !lsb;
+            }
+        }
+    }
+    let mut value = (0o377_7740_000 & ((msb as i32) << 14)) | (0o37777 & lsb as i32);
+    if 0o20_0000_0000 & value != 0 {
+        value |= 0o40_0000_0000;
+    }
+    value
+}
+
+/// yaAGC `DecentToSp` (agc_engine.c:1130-1139): split a decent value back
+/// into an overflow-corrected (Msb, Lsb) SP pair.
+fn decent_to_sp(decent: i32) -> (u16, u16) {
+    let sign = decent & 0o40_0000_0000;
+    let mut lsb = (0o37777 & decent) as u16;
+    if sign != 0 {
+        lsb |= 0o40000;
+    }
+    let msb = overflow_correction16(((0o177777 & (decent >> 14)) as u16) & 0o177777);
+    (msb, lsb)
+}
+
+/// yaAGC `AddSP16` (agc_engine.c:1142-1150): one's-complement addition with
+/// end-around carry on the 16-bit field.
 fn add_sp16(addend1: u16, addend2: u16) -> u16 {
     let mut sum = addend1 as u32 + addend2 as u32;
     if sum & 0o200000 != 0 {
@@ -562,14 +604,43 @@ fn add_sp16(addend1: u16, addend2: u16) -> u16 {
     sum as u16
 }
 
+/// yaAGC `agc2cpu` (agc_engine.c:932-940).
+fn agc2cpu(input: u16) -> i32 {
+    if 0 != (0o40000 & input) {
+        -((0o37777 & !(input as i32)) as i32)
+    } else {
+        (0o37777 & input) as i32
+    }
+}
+
+/// yaAGC `agc2cpu2` (agc_engine.c:957-963).
+fn agc2cpu2(input: i32) -> i32 {
+    if 0 != (0o20_0000_0000 & input) {
+        -(0o17_7777_7777 & !input)
+    } else {
+        0o17_7777_7777 & input
+    }
+}
+
+/// yaAGC `cpu2agc` (agc_engine.c:945-952).
+fn cpu2agc(input: i32) -> u16 {
+    if input < 0 {
+        (0o77777 & !(-input)) as u16
+    } else {
+        (0o77777 & input) as u16
+    }
+}
+
 /// yaAGC `SimulateDV` (agc_engine.c:1758-1829), verbatim port of the
-/// ungated hardware DV shift/subtract array. Used whenever
-/// |A,L| exceeds |divisor| (including divisor 0), where the result is
-/// "total nonsense" that still must match the real AGC bit-for-bit.
-fn simulate_dv(cpu: &mut crate::cpu::AgcCpu, divisor: u16) {
-    let mut a = sign_extend16(cpu.read_s15(REG_A));
-    let mut l = sign_extend16(cpu.read_s15(REG_L));
-    let mut divisor = divisor;
+/// ungated hardware DV shift/subtract array. Used whenever |A,L| exceeds
+/// |divisor| (including divisor 0), where the result is "total nonsense"
+/// that still must match the real AGC bit-for-bit. Inputs are the RAW
+/// register images: a = c(RegA) raw (:1767), l = the normalized L image
+/// (:1768 + :3505).
+fn simulate_dv(cpu: &mut crate::cpu::AgcCpu, a_raw: u16, l_norm16: u16, divisor: u16) {
+    let mut a = a_raw & 0o177777;
+    let mut l = l_norm16 & 0o177777;
+    let mut divisor = divisor & 0o177777;
 
     // Assume A contains the sign of the dividend.
     let mut dividend_sign = a & 0o100000;
@@ -601,11 +672,10 @@ fn simulate_dv(cpu: &mut crate::cpu::AgcCpu, divisor: u16) {
     }
     // Initialize the quotient via a WYD on L.
     let quotient_sign = l & 0o100000;
-    let mut quotient =
-        quotient_sign | ((l & 0o37777) << 1) | (quotient_sign >> 15);
+    let mut quotient = quotient_sign | ((l & 0o37777) << 1) | (quotient_sign >> 15);
 
     for _ in 0..14 {
-        quotient <<= 1;
+        quotient = (quotient << 1) & 0o177777;
         // Perform a WYD on the remainder.
         let remainder_sign = remainder & 0o100000;
         remainder = remainder_sign | ((remainder & 0o37777) << 1);
@@ -623,24 +693,22 @@ fn simulate_dv(cpu: &mut crate::cpu::AgcCpu, divisor: u16) {
     }
 
     // Restore the proper quotient sign.
-    a = quotient_sign | (quotient & 0o77777);
+    let a_out = quotient_sign | (quotient & 0o77777);
     // The final value for A is negated if the dividend sign and the
-    // divisor sign did not match; L is negated if the dividend was
-    // negative.
-    cpu.write_s16(
+    // divisor sign did not match (:1826); L is negated if the dividend
+    // was negative (:1828), then normalized by the cycle-end :3505.
+    cpu.write(
         REG_A,
         if dividend_sign != divisor_sign {
-            0o177777 & !a
+            0o177777 & !a_out
         } else {
-            a
+            a_out
         },
     );
-    cpu.write_s16(
-        REG_L,
-        if dividend_sign != 0 {
-            remainder
-        } else {
-            0o177777 & !remainder
-        },
-    );
+    let l_out = if dividend_sign != 0 {
+        remainder
+    } else {
+        0o177777 & !remainder
+    };
+    cpu.write(REG_L, overflow_correction16(l_out) & 0o77777);
 }

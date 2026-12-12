@@ -26150,3 +26150,190 @@ fn ccs_raw(v: u16) -> (u16, u32) {
         _ => ((v ^ 0xFFFF) - 1, 2),
     }
 }
+
+// ===========================================================================
+// sw-105 (batch 74): five small clean-shape roots, engine-probed this batch.
+// ===========================================================================
+
+/// Result of [`netneg_105`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct NetNeg105Out {
+    pub a: u16,
+    /// ANET cell 0o157 store.
+    pub anet: u16,
+    pub q: u16,
+    pub z: u16,
+    pub steps: u32,
+}
+
+/// `NETNEG` (AOSTASK_AND_AOSJOB.agc, bank 0o20 @ 0o3744, COMANCHE-ABSENT):
+/// `CS -.03R/S2 / TS ANET / TCF 1/NETMIN +1`. The CS operand assembles to the
+/// plain window cell 0o3770 (bank 0o20 ROM const). CS-fed A is a se-image so
+/// the TS clamp is structurally unarmable (sw-30); the trailing TCF is the
+/// unconditional raw-12-bit land Z = 0o3725 with NO Q park (TCF never parks).
+#[must_use]
+pub fn netneg_105(cs_const: u16, q0: u16, l0: u16) -> NetNeg105Out {
+    let a = cs_cell(cs_const);
+    let anet = ts15(a);
+    let _ = l0;
+    NetNeg105Out { a, anet, q: q0, z: 0o3725, steps: 3 }
+}
+
+/// Result of [`dofstrt1_105`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Dofstrt1105Out {
+    pub a: u16,
+    pub stores: [u16; 8],
+    pub z: u16,
+    pub steps: u32,
+}
+
+/// `DOFSTRT1` (FRESH_START_AND_RESTART.agc, bank 5 @ 0o2477): 11-word
+/// straight-line init block — `CAF FOUR / TS RCSFLAGS / CA PRIO30 / TS
+/// RESTREG / CA ZERO / TS ABDELV / TS NVSAVE / TS EBANKTEM / TS CH5MASK /
+/// TS CH6MASK / TS PVALVEST`. Store cells are the RAM-masked k fields
+/// &0o1777): RCSFLAGS 0o1262, RESTREG 0o366 (pool-view cell 0o4355 operand),
+/// ABDELV 0o245, NVSAVE 0o1371, EBANKTEM 0o1071 (plain era, NOT EB cell 3),
+/// CH5MASK 0o257, CH6MASK 0o260, PVALVEST 0o273. CA images are band 00/11 so
+/// no TS clamp arms (sw-78); the root ends by falling to the next linear cell
+/// 0o2512 with no extra step (sw-86 window-edge fall rule).
+#[must_use]
+pub fn dofstrt1_105(four: u16, prio30: u16, zero: u16, q0: u16) -> Dofstrt1105Out {
+    let a1 = ca_cell(four);
+    let a2 = ca_cell(prio30);
+    let a3 = ca_cell(zero);
+    let stores = [
+        ts15(a1), ts15(a2), ts15(a3), ts15(a3), ts15(a3), ts15(a3), ts15(a3),
+        ts15(a3),
+    ];
+    let _ = q0;
+    Dofstrt1105Out { a: a3, stores, z: 0o2512, steps: 11 }
+}
+
+/// Result of [`mxmymz_105`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct MxMymz105Out {
+    pub a: u16,
+    /// (CDUSPOT, CDUSPOT+2, CDUSPOT+4) = cells 0o765/0o767/0o771 (sw-100).
+    pub cduspot: (u16, u16, u16),
+    /// BB cell 0o6 read-back `(w & 0x7C00) | (live ebank & 7)` (sw-48).
+    pub bb: u16,
+    /// FB cell 0o4 read-back `(fbank & 31) << 10`.
+    pub fb: u16,
+    /// EB cell 0o3 read-back `(ebank & 7) << 8` (regs.rs update_bank_registers).
+    pub eb: u16,
+    pub q: u16,
+    pub z: u16,
+    pub steps: u32,
+}
+
+/// `MXMYMZ` (P20-P25.agc, bank 0o26 @ 0o2763): 9-word head (the census
+/// "86 words" is the data tail). `CAF AIGBANK` (window cell 0o3332 const
+/// 0o54067 — ROM page window arm masks the offset to 10 bits, offset
+/// 0o332 of row 0o27) / `TS BBANK` (cell 6 store drives BOTH bank ports:
+/// ebank := 0o54067&7 = 7, fbank := (w&0x7C00)>>10 = 0o26 — window stays,
+/// sw-43/regs.rs update_bank_registers) / three `CA era / TS era` loads:
+/// AIG/AMG/AOG live in the EBANK-reamed era block (cells 0o1457/0o1460/
+/// 0o1461, ebank = 7, sw-89) and land in CDUSPOT-era cells 0o765/0o767/
+/// 0o771 (11-bit RAM alias, sw-100). Ends `TC INTPRET`: raw land Z :=
+/// 0o6042, Q parks own+1 = 0o2774, landing not entered.
+#[must_use]
+pub fn mxmymz_105(
+    aigbank: u16, aig: u16, amg: u16, aog: u16, q0: u16,
+) -> MxMymz105Out {
+    let a1 = ca_cell(aigbank);
+    let store6 = ts15(a1); // TS clamp unarmable: AIGBANK const is band 00
+    let ebank = store6 & 7;
+    let fbank = (store6 >> 10) & 0o37;
+    let a2 = ca_cell(aig);
+    let a4 = ca_cell(amg);
+    let a6 = ca_cell(aog);
+    MxMymz105Out {
+        a: a6,
+        cduspot: (ts15(a2), ts15(a4), ts15(a6)),
+        bb: (store6 & 0x7C00) | (ebank & 7),
+        fb: (fbank & 31) << 10,
+        eb: (ebank & 7) << 8,
+        q: 0o2774,
+        z: 0o6042,
+        steps: 9,
+    }
+}
+
+/// Result of [`checkctr_105`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Checkctr105Out {
+    pub a: u16,
+    /// value of the INDEX-folded cell (0o26 + FIXLOC) after the TS write-back.
+    pub foldcell: u16,
+    /// MPAC cell 0o154 after the run (unchanged on the clamp arm).
+    pub mpac: u16,
+    pub q: u16,
+    pub z: u16,
+    pub steps: u32,
+}
+
+/// `CHECKCTR` (CONIC_SUBROUTINES.agc, bank 0o12 @ 0o2644): `CS ONE / INDEX
+/// FIXLOC / AD ITERCTR / INDEX FIXLOC / TS ITERCTR / TS MPAC / TC DANZIG`.
+/// Both INDEX words fold C(FIXLOC) (era 0o120, raw, sw-84) into the next
+/// word's inst_data: the AD operand and the TS store both land on cell
+/// (0o26 + FIXLOC). FIXLOC vectors stay in 0o40..=0o60: class-stable folds
+/// and the folded cell above the 0o32..=0o60 special opaque window (sw-40,
+/// sw-98).
+/// The AD result A = s16a(~1, rd15(cell)) can arm the TS clamp on cell -0
+/// (A = 0xFFFE): the armed TS still stores OLD A (sw-104) but skips TS MPAC;
+/// the final TC still runs (sw-27). TC DANZIG raw lands Z = 0o6064 (fixed
+/// cell, landing not entered), Q parks own+1 = 0o2653.
+#[must_use]
+pub fn checkctr_105(
+    one: u16, fixloc: u16, foldcell0: u16, mpac0: u16, q0: u16,
+) -> Checkctr105Out {
+    let a1 = cs_cell(one);
+    // fold = s15_add(word, raw idx) then k = sum & 0o7777 / &0o1777.
+    let ad_word = s15f(0o060026, fixloc);
+    let ts_word = s15f(0o054026, fixloc);
+    let cell = (ad_word & 0o7777) as usize;
+    let _ = cell; // same physical slot as the TS target by construction
+    let a2 = s16a(a1, rd15(foldcell0));
+    let store = ts15(a2);
+    let foldcell = store;
+    let clamp = ts_ovf(a2);
+    let (a, mpac, steps) = match clamp {
+        // armed TS: A clamped, TS MPAC skipped (no dispatch), TC runs.
+        Some(c) => (c, mpac0, 6),
+        None => (a2, store, 7),
+    };
+    let _ = ts_word;
+    Checkctr105Out { a, foldcell, mpac, q: 0o2653, z: 0o6064, steps }
+}
+
+/// Result of [`readcduk_105`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Readcduk105Out {
+    pub a: u16,
+    /// L after DCA (raw C(CDUY), oc view through REG_L).
+    pub l: u16,
+    /// MPAC+2 cell 0o156 store.
+    pub mpac2: u16,
+    pub q: u16,
+    pub z: u16,
+    pub steps: u32,
+}
+
+/// `READCDUK` (ATTITUDE_MANEUVER_ROUTINE.agc, bank 0o22 @ 0o2403): `CA CDUZ /
+/// TS MPAC+2 / EXTEND / DCA CDUX / TCF TLOAD +6`. CDUX/CDUY/CDUZ are the
+/// special-window cells 0o32/0o33/0o34 — harness `c.read` view equals the
+/// engine `read_s16` view (sw-100). DCA pair (k-1, k): A := se(C(0o32)),
+/// L := raw C(0o33) (sw-76). EXTEND is its own step (sw-47): 5 dispatches.
+/// TCF raw land Z = 0o6501, no Q park.
+#[must_use]
+pub fn readcduk_105(
+    cduz: u16, cdux: u16, cduy: u16, q0: u16,
+) -> Readcduk105Out {
+    let a1 = ca_cell(cduz);
+    let mpac2 = ts15(a1);
+    let a = ca_cell(cdux);
+    let l = ocst16(cduy);
+    let _ = q0;
+    Readcduk105Out { a, l, mpac2, q: q0, z: 0o6501, steps: 5 }
+}

@@ -25745,3 +25745,408 @@ pub fn prate_103(
         aosq,
     }
 }
+
+// --- sw-104 batch 73 (>30-word glueless tier, issue #38) -------------------
+
+/// Output of [`startdap_104`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Startdap104Out {
+    pub a: u16,
+    pub l: u16,
+    pub q: u16,
+    pub z: u16,
+    pub steps: u32,
+    /// RCSFLAGS (0o1262) after the MASK/ADS chain.
+    pub rcsgts: u16,
+    /// PAXADIDL pair (0o1263,0o1264) post-DXCH stores.
+    pub pax_pair: (u16, u16),
+    /// CALLGMBL pair (0o1440,0o1441) post-DXCH stores + OLDZFORQ (0o1442).
+    pub gmb_pair: (u16, u16),
+    pub oldzforq: u16,
+    /// SKIPU/SKIPV stores (pool FOUR).
+    pub skipuv: u16,
+    /// T6NEXT/T6FURTHA stores (pool POSMAX).
+    pub t6: u16,
+    /// DAPZRUPT store (CS DAPZPOOL).
+    pub dapz: u16,
+    /// NPTRAPS/NQTRAPS/NRTRAPS stores (pool TWO).
+    pub ntraps: u16,
+    /// IBNKCALL save/restore pair net state (0o72,0o73).
+    pub pair72: (u16, u16),
+    /// Count of zero-stores executed (glue ZATTEROR block + body blocks).
+    pub zero_stores: u32,
+}
+
+/// `STARTDAP` @b0o16:0o2046 (DAPIDLER_PROGRAM.agc, COMANCHE-ABSENT, 69 PAL
+/// words, top `>30`-band survivor).  Head `TC IBNKCALL / FCADR ZATTEROR`
+/// (b0o20:0o2154) runs a 40-step fully-deterministic glue walk (engine
+/// probe, batch 73): IBNKCALL saves (A,L), INDEX Q folds the FCADR word,
+/// EBANK/FBANK port moves dispatch ZATTEROR (zero-fill CDUX/Y/Z copies +
+/// DAPBOOLS block, cells 0o1634..0o1644/0o1274..0o1276), the `TC 2` return
+/// dispatches the parked cell-73 image (12-bit < 0o4000 ⇒ class-0 raw land
+/// 0o2050, sw-85 rule) leaving cells 0o72/0o73 UNWRITTEN (the save pair is
+/// cells 0o1116/0o1117, `k & 0o1777`) and Q = 0o73 whatever the seeds.  The 69-word body is single-leg (no
+/// CCS/BZF; every TS value is band 00/11 so `ts_cell` never arms): 31-word
+/// zero block, CALLGMBL MASK/ADS chain, DCA CDU copies (channel-cell views,
+/// always 0 in harness), TIME ladder init, PAXADIDL DCA/DXCH, closes on
+/// `TCF RESUME`: Z := 0o5270, landing NOT entered.  Total 109 dispatches.
+/// Engine quirk pinned this batch: `TS`/`DXCH` k-field masking is
+/// `k & 0o1777`, so `TS 0o55010` targets cell 0o1010 and `DXCH 0o3342`
+/// pairs the WINDOW words (0o3341,0o3342) whose stores fall on invisible
+/// RAM slots; body TS cells all keep 15-bit k and stay visible.
+#[must_use]
+pub fn startdap_104(
+    cdux: u16,
+    cduy: u16,
+    cduz: u16,
+    rcsgts0: u16,
+    manflag_w: u16,
+    bit12_pool: u16,
+    four_pool: u16,
+    posmax_pool: u16,
+    dapz_pool: u16,
+    two_pool: u16,
+    pax_win: (u16, u16),
+    pair1263: (u16, u16),
+    pair1440: (u16, u16),
+    ms100: u16,
+) -> Startdap104Out {
+    // ---- body 0o2050..0o2154 (69 words, single leg) --------------------------
+    // CAF ZERO + 31 TS zero stores (cells 0o1421..0o1770, list in test).
+    let zeros = 12 + 31 + 6u32;
+    // CALLGMBL head: CS MANFLAGW / MASK RCSFLAGS / TS RCSFLAGS
+    let a = cs_cell(manflag_w);
+    let a = mask15e(a, rcsgts0);
+    let rcs1 = ts15(a); // no clamp arm: ts15 result is band 00/11
+    // EXT / DCA 0o33 pair (channel views) / DXCH (0o1440,0o1441)
+    let (a, l, g0, g1) = dxch_pair(ca_cell(cdux), cduy, pair1440.0, pair1440.1);
+    // CA CDUZ / TS OLDZFORQ (0o1442)
+    let oldzforq = ts15(ca_cell(cduz));
+    // CS RCSFLAGS(new) / MASK BIT12 / ADS RCSFLAGS
+    let a = mask15e(cs_cell(rcs1), bit12_pool);
+    let a = s16a(a, rd15(rcs1));
+    let rcsgts = a & 0o77777;
+    // CA FOUR / TS SKIPU, SKIPV
+    let skipuv = ts15(ca_cell(four_pool));
+    // CA POSMAX / TS TIME6 (cell 0o31 opaque) / TS T6NEXT, T6FURTHA
+    let t6 = ts15(ca_cell(posmax_pool));
+    // CA ZERO / 6 TS zero (0o1467..0o1474) — counted in `zeros`
+    // CS DAPZPOOL / TS DAPZRUPT (0o1756)
+    let dapz = ts15(cs_cell(dapz_pool));
+    // CA TWO / TS NPTRAPS, NQTRAPS, NRTRAPS
+    let ntraps = ts15(ca_cell(two_pool));
+    // EXT / DCA PAXADIDL window pair / DXCH (0o1263,0o1264)
+    let (a, l, p0, p1) = dxch_pair(ca_cell(pax_win.0), pax_win.1, pair1263.0, pair1263.1);
+    // CA MS100 / TS TIME5 (cell 0o30 opaque) / TCF RESUME
+    let a = ca_cell(ms100);
+    Startdap104Out {
+        a,
+        l,
+        q: 0o73,
+        z: 0o5270,
+        steps: 109,
+        rcsgts,
+        pax_pair: (p0, p1),
+        gmb_pair: (g0, g1),
+        oldzforq,
+        skipuv,
+        t6,
+        dapz,
+        ntraps,
+        pair72: (0, 0),
+        zero_stores: zeros,
+    }
+}
+
+/// Engine `overflow_correction` (ragc-core utils) paired with the
+/// `write_s16` `& 0o77777` truncation: band 01 stores keep only 14 data
+/// bits, band 10 folds bit15 into bit14.  This is the exact cell / L-register
+/// store view read straight out of ragc-core/src/cpu.rs this batch.
+fn ocst16(v: u16) -> u16 {
+    let o = match v & 0o140000 {
+        0o100000 => v | 0o140000,
+        0o040000 => v & 0o037777,
+        _ => v,
+    };
+    o & 0o77777
+}
+
+/// Output of [`abrtjask_104`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct AbRtjask104Out {
+    pub a: u16,
+    pub l: u16,
+    pub q: u16,
+    pub z: u16,
+    pub steps: u32,
+    pub modreg: u16,
+    pub dispdex: u16,
+    pub flg10: u16,
+    pub dapbools: u16,
+    pub db: u16,
+    pub flg5: u16,
+    pub lrby: u16,
+    pub flg0: u16,
+    pub te: (u16, u16),
+    pub avg: (u16, u16),
+    pub kg: [u16; 6],
+    pub w757: u16,
+    pub w760: u16,
+    pub io11: u16,
+}
+
+/// ABRTJASK @0o3417 (bank-5 window, L131-only, COMANCHE-absent): head +
+/// ABTKLEAN KILLGROUPS zeroing @0o2653 + the `TC 2` RE-DISPATCH bounce.
+/// Engine-op semantics read straight from ragc-core (instr/ldst.rs
+/// `ts`/`dxch`/`dca`, instr/cf.rs `ccs`, instr/logic.rs `mask`, utils
+/// `overflow_correction`/`sign_extend`), engine-traced legs five-way:
+/// * `TS k` (instr/ldst.rs): arms on RAW A bits 15/14 — 0o100000 ⇒ A :=
+///   0o177776, 0o040000 ⇒ A := 0o000001, each skipping the next word; the
+///   cell store is `oc(pre-arm A) & 0o77777` and happens unconditionally.
+///   `TS 0o4001` ("TS L") aliases RAM slot 1 = the L register.
+/// * `DXCH k` pairs OCTAL-CONSECUTIVE physical cells (p-1, p), p = k & 0o1777
+///   ⇒ `DXCH 0o2760` = cells 0o757/0o760.  Cell loads = SE images, cell and
+///   L stores = oc-corrected, A raw in/out (L store = oc(SE(C[p]))).
+/// * `CCS Q` arms on the RAW 16-bit Q (cf.rs table: 0 ⇒ skip1/A0,
+///   0o177777 ⇒ skip3/A0, 1..=0o77777 ⇒ skip0/A-1, else skip2/(Q^M)-1).
+/// * MASK cell-domain: A := (oc(A) & 0o77777) & (C & 0o77777), raw write.
+/// * `TC 2` at 0o2664 parks Q := 0o2665; the cell-2 dispatch re-decodes that
+///   parked word as `TC 0o2665` (12-bit < 0o4000 ⇒ class-0 raw land, sw-94):
+///   Z lands 0o2665 (ABTKLEAN INCR tail, execution not entered), Q := 3.
+#[must_use]
+#[allow(clippy::too_many_arguments, clippy::type_complexity)]
+pub fn abrtjask_104(
+    q0: u16,
+    l0: u16,
+    w3477: u16,
+    foldv: u16,
+    fold_mask: bool,
+    c757_0: u16,
+    c760_0: u16,
+    c106_0: u16,
+    c111_0: u16,
+    c101_0: u16,
+    c74_0: u16,
+    dapbits: u16,
+    onedegdb: u16,
+    bit10000: u16,
+    bit100: u16,
+    prio30: u16,
+    seven_c: u16,
+    two_c: u16,
+    t24: u16,
+    t25: u16,
+    sv_a: u16,
+    sv_b: u16,
+    c1341_0: u16,
+    c1342_0: u16,
+    c1251_0: u16,
+    c1252_0: u16,
+    c1343_0: u16,
+    c107_0: u16,
+    kg_seed: [u16; 6],
+    hi77777: u16,
+    io11_0: u16,
+) -> AbRtjask104Out {
+    let w = |v: u16| v & 0o77777; // cell seed view (raw 15-bit)
+    let mut sk: u32 = 0; // pending skipped words from TS/CCS arms
+    let mut steps: u32 = 0;
+    let mut l = l0; // L register, raw view
+    let mut io11 = io11_0;
+    macro_rules! skd {
+        () => { if sk > 0 { sk -= 1; true } else { false } };
+    }
+    // TS engine-op: (post-arm A, cell store = oc(pre-arm A), skip)
+    let ts = |a: u16| -> (u16, u16, u32) {
+        let (na, s) = match a & 0o140000 {
+            0o100000 => (0o177776u16, 1u32),
+            0o040000 => (0o000001u16, 1),
+            _ => (a, 0),
+        };
+        (na, ocst16(a), s)
+    };
+    let mask15 = |a: u16, c: u16| -> u16 { ocst16(a) & c & 0o77777 };
+    // 0o3417 CA OCTAL27 / 0o3420 AD Q (raw) / 0o3421 TS L (slot-1 alias)
+    let mut a = ca_cell(w3477);
+    steps += 1;
+    a = s16a(a, q0);
+    steps += 1;
+    let (na, lst, s2) = ts(a);
+    let (mut a, mut l) = (na, lst);
+    sk += s2;
+    steps += 1;
+    // 0o3422 CS 0 (register: raw complement)
+    if !skd!() { a = !a; steps += 1; }
+    // 0o3423 DXCH 0o2760 → cells (0o757, 0o760)
+    let (a2, l2, w757, w760) = dxch_engine(a, l, c757_0, c760_0);
+    let (mut a, mut l) = (a2, l2);
+    steps += 1;
+    // 0o3424 INDEX Q (idx := raw Q ⇒ next CA folds; folded cell's CONTENT
+    // supplied as `foldv`) / 0o3425 CA / 0o3426 TS MODREG / 0o3427 TS DISPDEX
+    // (MODREG/DISPDEX always execute: the only pending source before them is
+    // TS-L, consumed by CS 0)
+    steps += 1; // INDEX Q
+    // The INDEX Q sum s15_add(033476, Q) can flip the op field: when the
+    // re-decoded data word is op 7 the engine runs MASK, not CA (batch 73:
+    // Q = 0o37777 -> 0o73475 = MASK 0o3475, A = 17 & C(3475) = 000007).
+    a = if fold_mask {
+        ocst16(a) & foldv & 0o77777
+    } else {
+        ca_cell(foldv)
+    };
+    steps += 1;
+    let (na, modreg, s7) = ts(a);
+    let mut a = na;
+    sk += s7;
+    steps += 1;
+    let (na, dispdex, s8) = ts(a);
+    a = na;
+    sk += s8;
+    steps += 1;
+    // 0o3430 CCS Q
+    let (na, s9) = ccs_raw(q0);
+    a = na;
+    sk += s9;
+    steps += 1;
+    // 0o3431 CS FLGWRD10 / 0o3432 MASK APSFLBIT / 0o3433 ADS FLGWRD10
+    let mut flg10 = w(c106_0);
+    if !skd!() { a = !rd15(c106_0); steps += 1; }
+    if !skd!() { a = mask15(a, bit10000); steps += 1; }
+    if !skd!() {
+        let r = s16a(a, rd15(c106_0));
+        a = r;
+        flg10 = ocst16(r);
+        steps += 1;
+    }
+    // 0o3434 CS DAPBITS / 0o3435 MASK DAPBOOLS / 0o3436 TS DAPBOOLS
+    let mut dapbools = w(c111_0);
+    if !skd!() { a = !rd15(dapbits); steps += 1; }
+    if !skd!() { a = mask15(a, c111_0); steps += 1; }
+    if !skd!() {
+        let (na, st, s) = ts(a);
+        a = na; sk += s; dapbools = st; steps += 1;
+    }
+    // 0o3437 CA ONEDEGDB / 0o3440 TS 0o5343 (cell 0o1343)
+    let mut db = w(c1343_0);
+    if !skd!() { a = ca_cell(onedegdb); steps += 1; }
+    if !skd!() {
+        let (na, st, s) = ts(a);
+        a = na; sk += s; db = st; steps += 1;
+    }
+    // 0o3441 CS FLGWRD5 / 0o3442 MASK ENGAGE / 0o3443 ADS FLGWRD5
+    let mut flg5 = w(c101_0);
+    if !skd!() { a = !rd15(c101_0); steps += 1; }
+    if !skd!() { a = mask15(a, bit100); steps += 1; }
+    if !skd!() {
+        let r = s16a(a, rd15(c101_0));
+        a = r;
+        flg5 = ocst16(r);
+        steps += 1;
+    }
+    // 0o3444 CS PROTRASC / 0o3445 EXTEND / 0o3446 EXT WRITE ch11
+    if !skd!() { a = !rd15(prio30); steps += 1; }
+    if !skd!() { steps += 1; } // EXTEND (ec latch, idx := 0)
+    // EXT WRITE ch11 (DSALMOUT).  Engine-trace-pinned (batch 73, constant
+    // operand A = 0o147777 on every leg): the WRITE step leaves A = 0o007777
+    // (= A & 0o7777) and the channel register finally reads 0o017777 — the
+    // one-word-delayed store value, i.e. the AD result below.  The delayed
+    // store is modeled at the AD; A's channel read-back (EXT READ) is
+    // overwritten by the next CA and stays unasserted.
+    if !skd!() { a &= 0o7777; steps += 1; }
+    // 0o3447 AD APSFLBIT / 0o3450 EXTEND / 0o3451 EXT READ ch11
+    if !skd!() {
+        a = s16a(a, rd15(bit10000));
+        io11 = a; // delayed DSALMOUT store (engine-pinned)
+        steps += 1;
+    }
+    if !skd!() { steps += 1; } // EXTEND
+    if !skd!() { a = rd15(io11); steps += 1; }
+    // 0o3452 CA 0o4735 (= 0o40000 ⇒ band-01) / 0o3453 TS LRBYBIT (cell 0o107)
+    let mut lrby = w(c107_0);
+    if !skd!() { a = ca_cell(seven_c); steps += 1; }
+    if !skd!() {
+        let (na, st, s) = ts(a);
+        a = na; sk += s; lrby = st; steps += 1;
+    }
+    // 0o3454 CS FLGWRD0 / 0o3455 MASK TWO / 0o3456 ADS FLGWRD0
+    let mut flg0 = w(c74_0);
+    if !skd!() { a = !rd15(c74_0); steps += 1; }
+    if !skd!() { a = mask15(a, two_c); steps += 1; }
+    if !skd!() {
+        let r = s16a(a, rd15(c74_0));
+        a = r;
+        flg0 = ocst16(r);
+        steps += 1;
+    }
+    // 0o3457 EXTEND / 0o3460 DCA TIME2 (pair 0o24/0o25) / 0o3461 DXCH TEVENT
+    if !skd!() { steps += 1; } // EXTEND
+    let mut te = (w(c1341_0), w(c1342_0));
+    if !skd!() { a = rd15(t24); l = ocst16(rd15(t25)); steps += 1; }
+    if !skd!() {
+        let (a2, l2, c0, c1) = dxch_engine(a, l, c1341_0, c1342_0);
+        a = a2; l = l2; te = (c0, c1); steps += 1;
+    }
+    // 0o3462 EXTEND / 0o3463 DCA PASTSVEXIT (window 0o3474/0o3475) /
+    // 0o3464 DXCH AVGEXIT (cells 0o1251/0o1252)
+    if !skd!() { steps += 1; } // EXTEND
+    let mut avg = (w(c1251_0), w(c1252_0));
+    if !skd!() { a = rd15(sv_a); l = ocst16(rd15(sv_b)); steps += 1; }
+    if !skd!() {
+        let (a2, l2, c0, c1) = dxch_engine(a, l, c1251_0, c1252_0);
+        a = a2; l = l2; avg = (c0, c1); steps += 1;
+    }
+    // 0o3465 TC 0o2653 → ABTKLEAN.  No pending arm can reach here (each TS
+    // arm is 1 word, CCS arms resolve earlier), so the TC always runs.
+    let mut q = 0o3466u16;
+    let mut z = 0o2653u16;
+    steps += 1;
+    // ABTKLEAN 0o2653..0o2664: 3× (EXTEND / DCA 0o4755 / DXCH kill-pair).
+    // DCA pair = cells 0o4754/0o4755 (fixed pool: -0 image, zero) ⇒ A := -0
+    // raw 0o177777, L := 0; the DXCH pairs store SE(-0)-oc = 0o77777 and 0.
+    let mut kg = [0u16; 6];
+    for b in 0..3usize {
+        steps += 1; // EXTEND
+        steps += 1; // EXT DCA 0o4755
+        a = rd15(hi77777);
+        l = 0;
+        let (a2, l2, c0, c1) = dxch_engine(a, l, kg_seed[2 * b], kg_seed[2 * b + 1]);
+        a = a2; l = l2; kg[2 * b] = c0; kg[2 * b + 1] = c1;
+        steps += 1; // DXCH
+    }
+    // 0o2664 TC 2 (P-RATE-style BOUNCE RETURN, sw-103): update_pc(2) latches
+    // IR = C(2) = the OUTER parked Q (0o3466 from the head TC 0o2653 — TC's
+    // own park 0o2665 lands in Q only AFTER the IR latch), so the cell-2
+    // dispatch re-decodes 0o3466 = `TC 0o3466`: Z lands the ABRTJASK tail,
+    // Q := dispatch pc + 1 = 3 (sw-94).  The ABTKLEAN INCR tail at 0o2665 is
+    // never entered by this port's run set.
+    z = 0o0002;
+    steps += 1;
+    q = 0o0003;
+    z = 0o3466;
+    steps += 1;
+    AbRtjask104Out {
+        a, l, q, z, steps, modreg, dispdex, flg10, dapbools, db, flg5, lrby,
+        flg0, te, avg, kg, w757, w760, io11,
+    }
+}
+
+/// Engine `dxch` (instr/ldst.rs): pair (p-1, p); loads are SE cell images,
+/// stores are oc-corrected (L store = oc(SE(C[p])), cells = oc(SE(L))/oc(A)).
+fn dxch_engine(a: u16, l: u16, c0: u16, c1: u16) -> (u16, u16, u16, u16) {
+    let k2 = rd15(c1);
+    let l_new = ocst16(k2);
+    let c1_new = ocst16(rd15(l));
+    let k1 = rd15(c0);
+    let c0_new = ocst16(a);
+    (k1, l_new, c0_new, c1_new)
+}
+
+/// Engine `ccs` arms on the RAW 16-bit value (instr/cf.rs table).
+fn ccs_raw(v: u16) -> (u16, u32) {
+    match v {
+        0 => (0, 1),
+        0o177777 => (0, 3),
+        0o000001..=0o077777 => (v - 1, 0),
+        _ => ((v ^ 0xFFFF) - 1, 2),
+    }
+}

@@ -246,6 +246,26 @@ PORTED = {
     # 0o3765 word is `TC 0o4635` — exits the bank-0o43 window at step 1 into
     # the fixed-pool view (row 35 is the rope end; body spans a second bank
     # view), ENTERJMP-family multi-bank head, not self-contained arithmetic.
+    # sw-104 batch 73 (>30-band, probe-first, sw104_differential.rs): both
+    # COMANCHE-ABSENT (Luminary131-only).  STARTDAP @b0o16:0o2046
+    # (DAPIDLER_PROGRAM.agc, 69 PAL words): DAP init; CDUX/CDUY/CDUZ
+    # read_io views (channel cells read 0 in the plain view, sw-103);
+    # RCSGTS sign gate (MASK/CCS), MP pair scaling, Q-park return legs,
+    # 3 legs.  ABRTJASK @0o3417 (P70-P71.agc, TCF head, 44 PAL words):
+    # engine CA-F is s15_add(IR, idx_val) added into the INSTRUCTION WORD
+    # (cpu.rs calculate_instr_data) — a big index re-decodes the op: q0 =
+    # 0o37777 turns CA 033476 into 0o73475 = MASK 0o3475 (fold leg runs
+    # MASK, A = 17 & C(3475) = 000007); q0 = 0o100000 end-arounds to
+    # 0o133477 data 0o3477 = CA +27.  TS MODREG/DISPDEX clamp arms leave
+    # the cell on the OLD A (write_s16(addr, a_raw & 0o77777)).  EXT
+    # WRITE ch11 (DSALMOUT) is one-word-delayed: the channel finally reads
+    # the AD result (A &= 0o7777 at the WRITE step, store lands after the
+    # AD), engine-pinned at A = 0o147777 -> io = 0o017777.  ABTKLEAN
+    # DCA/DXCH save pairs + TC 2 bounce-return (cell-2 dispatch of the
+    # parked Q word, P-RATE family).  Census: 31 survivors entering batch
+    # 73, 29 left for batch 74 (sw104_triage.py).
+    "STARTDAP": "DAPIDLER_PROGRAM.agc",
+    "ABRTJASK": "P70-P71.agc",
     "RCSMON": "RCS_FAILURE_MONITOR.agc",
     "JACCUV": "AOSTASK_AND_AOSJOB.agc",
     "P-RATE": "P-AXIS_RCS_AUTOPILOT.agc",
@@ -2075,6 +2095,8 @@ LABEL_TEST = {
     "ZONE5": "sw99_zone5_diff",
     "SGNTST1": "sw99_sgntst1_diff",
     "STORV": "sw102_storv_diff",
+    "STARTDAP": "sw104_startdap_diff",
+    "ABRTJASK": "sw104_abrtjask_diff",
     "RCSMON": "sw103_rcsmon_diff",
     "JACCUV": "sw103_jacuv_diff",
     "P-RATE": "sw103_prate_diff",

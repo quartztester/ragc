@@ -45,6 +45,7 @@ Comanche 055 section after comment/whitespace stripping.
 | `ABORT2` | ALARM_AND_ABORT.agc | `agc-sw-support::abort2` | `abort2_diff` (sweep40_differential.rs) | ported+ROM-diffed |
 | `ABORTON` | LANDING_ANALOG_DISPLAYS.agc | `agc-sw-support::aborton` | `aborton_diff` (sweep55_differential.rs) | ported+ROM-diffed |
 | `ABRTJADR` | P70-P71.agc | `agc-sw-support::abrtjadr` | `abrtjadr_diff` (sweep21_differential.rs) | ported+ROM-diffed |
+| `ABRTJASK` | P70-P71.agc | `agc-sw-support::abrtjask` | `sw104_abrtjask_diff` (small_roots_differential.rs) | ported+ROM-diffed |
 | `ABTKLEAN` | FRESH_START_AND_RESTART.agc | `agc-sw-support::abtklean` | `abtklean_diff` (sw76_differential.rs) | ported+ROM-diffed |
 | `ACCHERE` | AOSTASK_AND_AOSJOB.agc | `agc-sw-support::acchere` | `acchere_diff` (sweep22_differential.rs) | ported+ROM-diffed |
 | `ACCTHERE` | AOSTASK_AND_AOSJOB.agc | `agc-sw-support::accthere` | `sw99_accthere_diff` (sw99_differential.rs) | ported+ROM-diffed |
@@ -631,6 +632,7 @@ Comanche 055 section after comment/whitespace stripping.
 | `SPT` | SINGLE_PRECISION_SUBROUTINES.agc | `agc-sw-support::spt` | `spt_port_matches_rom` (singles_differential.rs) | ported+ROM-diffed · shared (verbatim w/ Comanche055) |
 | `SPVAC` | EXECUTIVE.agc | `agc-sw-support::spvac` | `spvac_port_matches_rom` (executive_differential.rs) | ported+ROM-diffed · shared (verbatim w/ Comanche055) |
 | `SPVACIN` | EXECUTIVE.agc | `agc-sw-support::spvacin` | `spvacin_port_matches_rom` (executive_differential.rs) | ported+ROM-diffed · shared (verbatim w/ Comanche055) |
+| `STARTDAP` | DAPIDLER_PROGRAM.agc | `agc-sw-support::startdap` | `sw104_startdap_diff` (small_roots_differential.rs) | ported+ROM-diffed |
 | `STARTPIP` | IMU_PERFORMANCE_TESTS_2.agc | `agc-sw-support::startpip` | `startpip_diff` (sweep20_differential.rs) | ported+ROM-diffed · shared (verbatim w/ Comanche055) |
 | `STARTSB1` | FRESH_START_AND_RESTART.agc | `agc-sw-support::startsb1` | `startsb1_diff` (sw77_differential.rs) | ported+ROM-diffed |
 | `STARTSW` | FRESH_START_AND_RESTART.agc | `agc-sw-support::startsw` | `startsw_diff` (sweep22_differential.rs) | ported+ROM-diffed · shared (verbatim w/ Comanche055) |
@@ -927,7 +929,7 @@ From the sw-12 batch (branch sw-12-sweep): yaYUL emits `DXCH X` with operand X+1
 | BURN,_BABY,_BURN_--_MASTER_IGNITION_ROUTINE.agc | 71 | partial (6 verified) |
 | CONIC_SUBROUTINES.agc | 9 | unported |
 | CONTROLLED_CONSTANTS.agc | 0 | unported |
-| DAPIDLER_PROGRAM.agc | 20 | partial (7 verified) |
+| DAPIDLER_PROGRAM.agc | 20 | partial (8 verified) |
 | DAP_INTERFACE_SUBROUTINES.agc | 7 | partial (3 verified) |
 | DISPLAY_INTERFACE_ROUTINES.agc | 117 | partial (70 verified) |
 | DOWN-TELEMETRY_PROGRAM.agc | 23 | partial (6 verified) |
@@ -971,7 +973,7 @@ From the sw-12 batch (branch sw-12-sweep): yaYUL emits `DXCH X` with operand X+1
 | P34-P35,_P74-P75.agc | 39 | partial (1 verified) |
 | P40-P47.agc | 56 | partial (5 verified) |
 | P51-P53.agc | 100 | partial (5 verified) |
-| P70-P71.agc | 22 | partial (12 verified) |
+| P70-P71.agc | 22 | partial (13 verified) |
 | P76.agc | 4 | unported |
 | PHASE_TABLE_MAINTENANCE.agc | 18 | partial (4 verified) |
 | PINBALL_GAME__BUTTONS_AND_LIGHTS.agc | 277 | partial (56 verified) |

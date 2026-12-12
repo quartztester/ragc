@@ -6,7 +6,7 @@ use crate::consts::io;
 use log::{debug, error, warn};
 
 pub struct AgcIoSpace<'a> {
-    io_mem: [u16; 256],
+    pub io_mem: [u16; 256],
     downrupt: Option<&'a mut dyn AgcIoPeriph>,
     dsky: Option<&'a mut dyn AgcIoPeriph>,
     lm_engines: LmEngines,
@@ -336,7 +336,11 @@ impl<'a> AgcIoSpace<'a> {
             // #               BIT 13          PIPA FAIL
             // #               BIT 14          WARNING OF REPEATED ALARMS: RESTART,COUNTER FAIL, VOLTAGE FAIL,AND SCALAR DOUBLE.
             // #               BIT 15          LGC OSCILLATOR STOPPED
-            io::CHANNEL_CHAN33 => 0o77777,
+            // Stock ReadIO returns the raw InputChannel[033]
+            // (agc_engine.c:557-565); bits 15-11 are flip-flop bits
+            // maintained by the CPU-side rules below and by the
+            // AGC-warning filter (UpdateDSKY, :1717-1724).
+            io::CHANNEL_CHAN33 => self.io_mem[io::CHANNEL_CHAN33],
 
             // # CHANNEL 34    DNT M1; OUTPUT CHANNEL; DOWNLINK 1  FIRST OF TWO WORDS SERIALIZATION.
             // # CHANNEL 35    DNT M2; OUTPUT CHANNEL DOWNLINK 2 SOCOND OF TWO   WORDS SERIALIZATION.

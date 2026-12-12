@@ -41,6 +41,16 @@ pub struct AgcTimers {
     al_nw_arm: bool,
     al_nw_chk: bool,
 
+    // yaAGC AGC-warning filter (agc_engine.c:2084-2103): evaluated at
+    // every scaler-1 tick with (sc1 & 7)==0. Charges +15000 when
+    // sc1&0400 is set AND (GeneratedWarning || ch13&01000 light-test),
+    // otherwise decays -15. Above 20000 threshold the warning light is
+    // lit and ch33 loses bits 13/11 (:1718-1724).
+    al_warn_charge: bool,
+    al_warn_decay: bool,
+    pub warning_filter: u32,
+    pub generated_warning: bool,
+
     // DOWNRUPT one-shot timer (yaAGC event-driven model):
     //   - `downlink` mirrors agc_t Downlink: CH34 write sets bit 0, CH35
     //     write sets bit 1 (agc_engine.c:665-669).
@@ -107,6 +117,10 @@ impl AgcTimers {
             al_rl_chk: false,
             al_nw_arm: false,
             al_nw_chk: false,
+            al_warn_charge: false,
+            al_warn_decay: false,
+            warning_filter: 0,
+            generated_warning: false,
 
             // Timer values
             timer1: 0,
@@ -172,6 +186,16 @@ impl AgcTimers {
             self.al_nw_arm = true;
         } else if sc & 0o7777 == 0o0000 {
             self.al_nw_chk = true;
+        }
+        // Stock gate is `(0400 == (0777 & ch4))` for the charge arm,
+        // decay otherwise, all inside the outer `(07 & ch4)==0` gate
+        // (agc_engine.c:2084-2103). Charge period = 512 ticks = 160 ms.
+        if sc & 0o7 == 0o000 {
+            if sc & 0o777 == 0o400 {
+                self.al_warn_charge = true;
+            } else {
+                self.al_warn_decay = true;
+            }
         }
         interrupt_mask |= match self.scaler & 0o37 {
             // At every 5ms offset of timer1 and timer3, timer5 is incremented.
@@ -330,7 +354,7 @@ impl AgcTimers {
 
     /// Consume the alarm-monitor scaler-phase hits recorded since the last
     /// call. Return order: (tc_arm, tc_chk, rl_arm, rl_chk, nw_arm, nw_chk).
-    pub fn take_alarm_phases(&mut self) -> (bool, bool, bool, bool, bool, bool) {
+    pub fn take_alarm_phases(&mut self) -> (bool, bool, bool, bool, bool, bool, bool, bool) {
         (
             core::mem::take(&mut self.al_tc_arm),
             core::mem::take(&mut self.al_tc_chk),
@@ -338,6 +362,8 @@ impl AgcTimers {
             core::mem::take(&mut self.al_rl_chk),
             core::mem::take(&mut self.al_nw_arm),
             core::mem::take(&mut self.al_nw_chk),
+            core::mem::take(&mut self.al_warn_charge),
+            core::mem::take(&mut self.al_warn_decay),
         )
     }
 

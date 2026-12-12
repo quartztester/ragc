@@ -31,16 +31,29 @@ impl <'a>AgcLoadStore for AgcCpu<'a> {
     }
 
     fn dcs(&mut self, inst: &AgcInst) -> u16 {
-        let k = inst.get_kaddr() - 1;
+        let base = inst.get_kaddr() as usize;
+        let k = base.saturating_sub(1);
 
-        let val_l = (!self.read_s16(k + 1)) & 0xFFFF;
+        // k=0: low operand is the Erasable[0][-1] counter pseudo-cell
+        // (see AgcCpu::neg1_read).
+        let val_l = if base == 0 {
+            (!self.read_s16(0)) & 0xFFFF
+        } else {
+            (!self.read_s16(k + 1)) & 0xFFFF
+        };
         self.write(REG_L, val_l);
 
-        let val_a = (!self.read_s16(k)) & 0xFFFF;
+        let val_a = if base == 0 {
+            (!self.neg1_read()) & 0xFFFF
+        } else {
+            (!self.read_s16(k)) & 0xFFFF
+        };
         self.write(REG_A, val_a);
 
-        self.check_editing(k + 1);
-        self.check_editing(k);
+        if base != 0 {
+            self.check_editing(k + 1);
+            self.check_editing(k);
+        }
 
         3
     }
@@ -49,12 +62,21 @@ impl <'a>AgcLoadStore for AgcCpu<'a> {
         // To handle the odd case of "DCA L" instruction, we wil break this
         // up into multiple load and stores just like the hardware handles it.
         // In essence, this loads Q into A and L
-        let k = inst.get_kaddr() - 1;
+        let base = inst.get_kaddr() as usize;
+        let k = base.saturating_sub(1);
 
-        let val_l = self.read_s16(k + 1);
+        let val_l = if base == 0 {
+            self.read_s16(0)
+        } else {
+            self.read_s16(k + 1)
+        };
         self.write_s16(REG_L, val_l);
 
-        let val_a = self.read_s16(k);
+        let val_a = if base == 0 {
+            self.neg1_read()
+        } else {
+            self.read_s16(k)
+        };
         self.write_s16(REG_A, val_a);
 
         self.check_editing(k + 1);
@@ -64,17 +86,34 @@ impl <'a>AgcLoadStore for AgcCpu<'a> {
     }
 
     fn dxch(&mut self, inst: &AgcInst) -> u16 {
-        let kaddr = inst.get_kaddr_ram() - 1;
+        // Stock pair operands (k-1, k); at k=0 the low side is the
+        // Erasable[0][-1] counter pseudo-cell (see AgcCpu::neg1_read).
+        let base = inst.get_kaddr_ram();
+        let kaddr = base.saturating_sub(1);
 
         let l = self.read_s16(REG_L);
-        let k2 = self.read_s16(kaddr + 1);
+        let k2 = if base == 0 {
+            self.read_s16(0)
+        } else {
+            self.read_s16(kaddr + 1)
+        };
         self.write_s16(REG_L, k2);
-        self.write_s16(kaddr + 1, l);
+        if base != 0 {
+            self.write_s16(kaddr + 1, l);
+        }
 
         let a = self.read_s16(REG_A);
-        let k1 = self.read_s16(kaddr);
+        let k1 = if base == 0 {
+            self.neg1_read()
+        } else {
+            self.read_s16(kaddr)
+        };
         self.write_s16(REG_A, k1);
-        self.write_s16(kaddr, a);
+        if base == 0 {
+            self.neg1_write(a);
+        } else {
+            self.write_s16(kaddr, a);
+        }
 
         match inst.get_kaddr_ram() {
             5 | 6 => {

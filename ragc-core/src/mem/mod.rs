@@ -82,11 +82,52 @@ impl<'a> AgcMemoryMap<'a> {
         self.rom_debug = true;
     }
 
+    /// One scaler-tick window of the stock AGC-warning filter state
+    /// machine (agc_engine.c:2084-2103 charge/decay + :1718-1724 effect).
+    pub fn warning_tick(&mut self, charge: bool, decay: bool) {
+        if charge {
+            if self.timers.generated_warning
+                || (self.io.io_mem[0o13] & 0o1000) != 0
+            {
+                self.timers.generated_warning = false;
+                self.timers.warning_filter =
+                    (self.timers.warning_filter + 15000).min(140000);
+            } else if self.timers.warning_filter >= 15 {
+                self.timers.warning_filter -= 15;
+            } else {
+                self.timers.warning_filter = 0;
+            }
+        } else if decay {
+            if self.timers.warning_filter >= 15 {
+                self.timers.warning_filter -= 15;
+            } else {
+                self.timers.warning_filter = 0;
+            }
+        }
+        // UpdateDSKY warning effect (:1717-1724): lit light pins ch33
+        // bits 13/11 low permanently (flip-flop bits, only a channel-33
+        // write or GOJAM can restore them).
+        if self.timers.warning_filter > 20000 {
+            self.io.io_mem[0o33] &= 0o57777;
+        }
+    }
+
     pub fn fetch_timers(&mut self) -> &mut timer::AgcTimers {
         &mut self.timers
     }
 
     pub fn write_io(&mut self, idx: usize, value: u16) {
+        // CPU write to ch33: hardware ignores the data and resets the
+        // flip-flop bits 15-11 to 1 (CpuWriteIO, agc_engine.c:621-637);
+        // the AGC-warning rule re-clears bits 13/11 immediately if the
+        // light is still lit (:630-632).
+        if idx == consts::io::CHANNEL_CHAN33 {
+            self.io.io_mem[consts::io::CHANNEL_CHAN33] |= 0o76000;
+            if self.timers.warning_filter > 20000 {
+                self.io.io_mem[consts::io::CHANNEL_CHAN33] &= 0o57777;
+            }
+            return;
+        }
         match idx {
             consts::io::CHANNEL_L => {
                 self.regs.write(0, consts::cpu::REG_L, value);

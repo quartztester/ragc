@@ -20,6 +20,26 @@ the sw-114 Luminary099 fourth rope:
         <yaAGC-dir>/agc_engine.c <yaAGC-dir>/NullAPI.c -lm
     ./l099_dump Luminary099.bin 200000 > l099_yaagc.txt
 
+l116_dump.c is the same dump gate for the sw-115 Luminary116 fifth rope:
+
+    gcc -O1 -I<yaAGC-dir> -o l116_dump l116_dump.c \
+        <yaAGC-dir>/agc_engine.c <yaAGC-dir>/NullAPI.c -lm
+    ./l116_dump Luminary116.bin 200000 > l116_yaagc.txt
+
+Rope provenance (L116): Luminary116.binsource from the public-domain
+virtualagc tree (octal listing of the Luminary 116 executable, pages
+1581-1724; Tesseract-OCR'd, parity/bank-checksum-corrected, then proofed
+with ProoferBox.py per the file header; all 36 bank checksums verified by
+Tools/oct2bin, exit 0, no residual errors). Converted binary sha256
+97e3889303728577aa13bec11117a9ff2469bd6f5a74a8a98af841b51ba1fba4, stored
+as ragc-ropes/res/LUMINARY116.ROM (36 x 1024-word layout, bank order
+2,3,0,1 per agc_engine.c:172-217). ragc is 0-diff vs stock across the
+full 200k-retire stream on first run (golden
+sw115_l116_yaagc_200k.txt, sha256
+126a3eb7c09a454c14a191bf4730717ec41eb76417e57beeb1f25a342a3a128a) —
+no engine fixes were needed; the L116 lineage runs entirely inside the
+walls already fixed for L099/C055.
+
 Rope provenance (L099): Luminary099.binsource from the public-domain
 virtualagc tree (octal listing of the Luminary 099 executable, pages
 1590-1733; all 36 bank checksums verified by Tools/oct2bin; octally

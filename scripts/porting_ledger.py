@@ -307,6 +307,60 @@ PORTED = {
     # Census: 28 survivors entering batch 74, 5 ported, 2 culled -> 21 left
     # for batch 75 (sw105_triage.py; AVESTAR single-TCF-INTPRET-land shape
     # looks MXMYMZ-portable next).
+    # sw-106 batch 75 (>30-band CLOSEOUT, sw106_differential.rs): AVESTAR
+    # @b0o7:0o2241 (AOTMARK.agc, COMANCHE-ABSENT) PORTED — MXMYMZ-shape:
+    # CA BIT12 / ADS MKDEX (slot 0o152) / CS MARKCNTR / EXT-MP SIX / CS
+    # XYMARK / AD L / INDEX FIXLOC / TS X1 (fold cell 0o46+FIXLOC; armed
+    # clamp stores OLD A through the write_s16 oc-port: A=0o40005 lands as
+    # 0o000005 — sw-97 'raw & 0o77777' shorthand WRONG for TS/ADS cell
+    # stores, wr15 is the true path) / CA FIXLOC / TS PUSHLOC / TC INTPRET
+    # Z=0o6042 Q=0o2255, 12 steps (11 clamp-arm).  Both clamp arms + opaque
+    # fold (FIXLOC 0) vectored.  EVIDENCE-CULLED the remaining 20 survivors
+    # (blocking word @octal + mechanism, ROM-disasm pinned):
+    # DISINDAT @b21:0o2315 — `TCF 0o3052` @0o2323 (CCS A pos-arm -> TCF
+    #   window-exit land DISPRSET; tail `TCF 0o5261` TASKOVER @0o2355).
+    # PUTCOM @b41:0o3120 — `EXT BZF 0o2133` @0o3123 taken-leg exits; fall
+    #   leg ends `TC 0o3410` @0o3127 window-exit into sibling b41 section.
+    # PUTXYZ @b41:0o2636 — `TC 0o3057` @0o2642 mid-body window-exit; tail
+    #   is a CADR/`TC 2` data block.
+    # IMUATTCK @b43:0o2733 — head word `TC 0o5155` @0o2733 raw-lands the
+    #   fixed-b2 pool view (exits step 1); `TC 0o4616` BANKCALL @0o2734.
+    # CHARIN2 @b40:0o2112 — `INDEX A / TC 0o2116` @0o2115 computed
+    #   dispatch: land = 0o2116 + A walks 28-entry TC table @0o2116..
+    #   0o2156 to unported siblings (A=0 lands `TC 0o3470` CHARALRM).
+    # ENTERUV @b17:0o2500 — head `TC 0o6022` @0o2500 raw-lands fixed-b3
+    #   view (step-1 exit, ZEROENBL-pin family).
+    # P40LM @b36:0o3153 — head `TC 0o6042` @0o3153 = INTPRET re-entry.
+    # LOOP1 @b23:0o3720 — `TC 0o1130` @0o3721 raw-lands era RAM cell
+    #   0o1130 (non-ROM, broken TC-data).
+    # MOVEPLEM @b13:0o2767 — `TC 0o2032` @0o2772 mid-body window-exit
+    #   (ADRES-style TC chain; `TC 0o7112` DMPSUB @0o3000).
+    # VERB69 @b43:0o2037 — entry word `TC 0o2037` @0o2037 is a VERBS
+    #   jump-vector self-loop; sibling legs @0o2040 = V70UPDAT/V71UPDAT.
+    # VACSTOR @b7:0o2525 — `EXTEND / INDEX FIXLOC / DAS 0o10` @0o2534-6:
+    #   ec survives INDEX (sw-94) and the folded DAS pair straddles the
+    #   0o32..=0o60 special window (cell 0o7 REG_ZERO hazard at FIXLOC 0);
+    #   `TC 0o6042` INTPRET @0o2541.
+    # LRVJOB @b33:0o3556 — head `TC 0o1761` @0o3556 era-RAM land (waitlist
+    #   job table); `TC 0o5203` WAITLIST @0o3572.
+    # GOTANGLS @b32:0o2630 — `TC 0o1676` @0o2631 era-RAM land (DANZIG
+    #   microcode TC chain).
+    # DSPOFF @b5:0o3305 — head `TC 0o1341` @0o3305 era-RAM land (DSP
+    #   switch table).
+    # SPSLOOP2 @b20:0o3127 — head `TCF 0o2131` @0o3127 unconditional
+    #   TCF-head window-exit.
+    # VBFANDIR @b41:0o2146 — `TC 0o4640` BANKJUMP @0o2150 (step-3 exit).
+    # TERMASC @b34:0o3464 — head `TC 0o4467` @0o3464 fixed-b2-view land.
+    # STARTSB2 @b5:0o3157 — head `TC 0o7021` @0o3157 fixed-b3-view land;
+    #   body interleaved TC-table/CADR soup.
+    # CHKSRCH @b26:0o3444 — `TC 0o0001` @0o3446 raw-lands register cell 1
+    #   (broken TC-data); root riddled with `TC 0o4616` BANKCALL
+    #   @0o3476/0o3501/0o3510 and `TC 0o6042` INTPRET @0o3467/0o3513.
+    # NEWLOAD @b30:0o2160 — `TC 0o4616` BANKCALL @0o2161 (step-2 bank
+    #   swap); GOTOPOOH TCF @0o2163, INTPRET @0o2172, IBNKCALL @0o2243.
+    # Census: 21 entering batch 75 -> 1 ported, 20 culled -> >30-band
+    # CLOSED (0 survivors).
+    "AVESTAR": "AOTMARK.agc",
     "NETNEG": "AOSTASK_AND_AOSJOB.agc",
     "DOFSTRT1": "FRESH_START_AND_RESTART.agc",
     "MXMYMZ": "P20-P25.agc",
@@ -2132,6 +2186,7 @@ LABEL_TEST = {
     "MXMYMZ": "sw105_mxmymz_diff",
     "CHECKCTR": "sw105_checkctr_diff",
     "READCDUK": "sw105_readcduk_diff",
+    "AVESTAR": "sw106_avestar_diff",
     "RCSMON": "sw103_rcsmon_diff",
     "JACCUV": "sw103_jacuv_diff",
     "P-RATE": "sw103_prate_diff",

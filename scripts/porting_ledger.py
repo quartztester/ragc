@@ -282,6 +282,36 @@ PORTED = {
     "RRZEROSB": "P20-P25.agc",
     "TSTLTS3": "PINBALL_GAME__BUTTONS_AND_LIGHTS.agc",
     "RESTARTS": "RESTARTS_ROUTINE.agc",
+    # sw-105 batch 74 (>30-band final sweep, sw105_differential.rs): all five
+    # COMANCHE-ABSENT (Luminary131-only).  NETNEG @b0o20:0o3744 (3 words):
+    # CS ONE/Q-park/TCF computed landing 0o6006.  DOFSTRT1 @b5:0o2477 (11):
+    # CAF/TS init block, store cells = TS k&0o1777 (054245->0o245, NOT
+    # 0o1245 — the 0o1xxx k-fields keep bit 10: 055262->0o1262; window/read
+    # row = bank+page, FETCH row = bank no-page, distinct paths re 0o4355).
+    # MXMYMZ @b0o26:0o2763 (9-word head; census 86w = data tail): CAF AIGBANK
+    # window const 0o54067 (window READ masks offset to 10 bits: row 0o27
+    # off 0o332 — fetch view differs), TS BBANK re-encodes ebank := 7 AND
+    # fbank := 0o26 (unchanged, regs.rs), three CA-era/TS-era loads, TC
+    # INTPRET raw land Z = 0o6042.  CHECKCTR @b0o12:0o2644 (7): double INDEX
+    # FIXLOC folds C(FIXLOC) into AD+TS operands; FIXLOC vectors >= 0o40 so
+    # the folded cell clears the 0o32..=0o60 special opaque window; TS clamp
+    # arm (cell -0 -> A = 0xFFFE) stores OLD A, skips TS MPAC, TC DANZIG
+    # still runs (land 0o6064).  READCDUK @b0o22:0o2403 (5): CA/TS/EXTEND
+    # READ ch14 (read_io view 0 in harness, cell-view unasserted per sw-103
+    # channel rule), TCF TLOAD+6 land.  CULLS this batch: REDESIG
+    # @b0o31:0o2654 (63w) — leg-1 ends `TC 0o6042` (INTPRET) @0o2700 after
+    # `TC 0o3677` (FASTCHNG) @0o2670 mid-body: multi-leg interpreter/glue
+    # walk, not self-contained.  VELUPDAT @b0o33:0o3255 (82w) culled —
+    # `TC 0o4616` (BANKCALL) @0o3274 bank-swap with Q-park return + `TC 0o6042`
+    # (INTPRET) @0o3300 second leg: BANKCALL/INTPRET glue head, culled.
+    # Census: 28 survivors entering batch 74, 5 ported, 2 culled -> 21 left
+    # for batch 75 (sw105_triage.py; AVESTAR single-TCF-INTPRET-land shape
+    # looks MXMYMZ-portable next).
+    "NETNEG": "AOSTASK_AND_AOSJOB.agc",
+    "DOFSTRT1": "FRESH_START_AND_RESTART.agc",
+    "MXMYMZ": "P20-P25.agc",
+    "CHECKCTR": "CONIC_SUBROUTINES.agc",
+    "READCDUK": "ATTITUDE_MANEUVER_ROUTINE.agc",
     # KEYRUPT/UPRUPT + DISPLAY_INTERFACE batch (keyrupt_differential.rs):
     "KEYCOM": "KEYRUPT,_UPRUPT.agc",
     "KEYRUPT1": "KEYRUPT,_UPRUPT.agc",
@@ -2097,6 +2127,11 @@ LABEL_TEST = {
     "STORV": "sw102_storv_diff",
     "STARTDAP": "sw104_startdap_diff",
     "ABRTJASK": "sw104_abrtjask_diff",
+    "NETNEG": "sw105_netneg_diff",
+    "DOFSTRT1": "sw105_dofstrt1_diff",
+    "MXMYMZ": "sw105_mxmymz_diff",
+    "CHECKCTR": "sw105_checkctr_diff",
+    "READCDUK": "sw105_readcduk_diff",
     "RCSMON": "sw103_rcsmon_diff",
     "JACCUV": "sw103_jacuv_diff",
     "P-RATE": "sw103_prate_diff",

@@ -178,11 +178,14 @@ fn pipuse_diff() {
     );
     assert_eq!(o(c.read(REG_Z) as usize), o(m.z as usize), "PIPUSE Z");
     assert_eq!(o(c.read(REG_A) as usize), o(m.a as usize), "PIPUSE A");
-    // Stores invisible in the SPECIAL window: cells must not carry the
-    // wr15(CS) value that the root would have written (0o77777).
+    // sw-114: cells 0o32..=0o60 are plain Erasable storage in stock
+    // (agc_engine.c FindMemoryWord :2444-2447, Assign :879-883): the TS
+    // stores into PIPAX/Y/Z (0o37/0o40/0o41) are VISIBLE and land the
+    // wr15(CS A) image — the old "store invisible" assert encoded ragc's
+    // drop-write quirk and the 200k L099 golden disproves it.
     for (cell, pre) in [(0o0037usize, x0), (0o0040, y0), (0o0041, z0)] {
         let post = c.read(cell);
-        assert_ne!(o(post as usize), o(0o77777usize), "PIPUSE cell {:o} store invisible", cell);
+        assert_eq!(o(post as usize), o(wr15(m.a) as usize), "PIPUSE cell {:o} store visible", cell);
         let _ = pre;
     }
 }

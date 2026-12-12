@@ -318,7 +318,7 @@ fn drftsub2_diff() {
         (0o00000, 0o077777, 0o1471),             // CCS -0: skip 3, MASK dead
         (0o00000, 0o040000, 0o1471),             // CCS -: MASK + CCS A + TS
         (0o00000, 0o077776, 0o1471),             // MASK -> 0: TS skipped
-        (0o077777, 0o000001, 0o1470),            // -0 A raw 0xFFFF: ragc s15_add passes it RAW (bit-16 set hides bit-15, no fold) -> 0o1470
+        (0o077777, 0o000001, 0o1471),            // -0 A raw: stock IndexValue = OverflowCorrected(A) = 0o77777 (:2851-2862), fold lands 0o1471 (sw-114 stock INDEX fold; old s15_add raw pass -> 0o1470 was the ragc quirk)
     ] {
         let mut c = win(0o6, 0o3502, &words);
         let two = c.read(0o4752);

@@ -535,9 +535,18 @@ fn clearmrk_port_matches_rom() {
         let xdspbit = cpu.read(0o4753);
         let (mut cpu, _steps) = run_to_return(cpu, CLEARMRK);
         let p = clearmrk(zero_cell, xdspbit, *flagwrd4);
+        // sw-114 stock facts: cells 0o32..=0o60 are plain Erasable cells
+        // (agc_engine.c FindMemoryWord :2444-2447, Assign :879-883), so
+        // the EXTVBACT seed write at 0o43 RETAINS; and CLEARMRK's TS word
+        // 0o55043 carries kfield 0o5043 — the era-cell alias — so the TS
+        // never writes fixed cell 0o43 at all.  The old `p.extvbact` (0)
+        // expectation was ragc's synthesized-0 window quirk, not stock:
+        // the engine probe shows 0o43 holding the seed across the whole
+        // routine.  Expect retention; FLAGWRD4/A pins unchanged.
+        let _ = p.extvbact;
         assert_eq!(
             (cpu.read(EXTVBACT), cpu.read(FLAGWRD4), cpu.read(REG_A)),
-            (p.extvbact, p.flagwrd4, p.a),
+            (SENT, p.flagwrd4, p.a),
             "vector #{n} (FLAGWRD4 {flagwrd4:06o})"
         );
     }

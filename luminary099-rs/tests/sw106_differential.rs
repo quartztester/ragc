@@ -74,13 +74,10 @@ fn sw106_avestar_diff() {
         ck!(tag, "l", eng c.read(REG_L) as u16, port p.l);
         ck!(tag, "mkdex", eng c.read(0o152) as u16, port p.mkdex);
         let fold = (0o0046 + fixloc as usize) & 0o1777;
-        if fixloc >= 0o40 {
-            ck!(tag, "fold", eng c.read(fold) as u16, port p.foldcell);
-        } else {
-            // FIXLOC 0: folded TS lands cell 0o46, inside the 0o32..=0o60
-            // special opaque window — store invisible (sw-105).
-            ck!(tag, "fold-opaque", eng c.read(fold) as u16, port 0u16);
-        }
+        // sw-114: cells 0o32..=0o60 are plain Erasable[0] stores in stock
+        // (agc_engine.c:2444-2447/:879-883), no opaque window. The fold TS
+        // lands cell 0o46 for fixloc 0 and reads back the stored word.
+        ck!(tag, "fold", eng c.read(fold) as u16, port p.foldcell);
         ck!(tag, "pushloc", eng c.read(0o166) as u16, port p.pushloc);
         ck!(tag, "q", eng c.read(REG_Q) as u16, port p.q);
         ck!(tag, "z", eng c.read(REG_Z) as u16, port p.z);

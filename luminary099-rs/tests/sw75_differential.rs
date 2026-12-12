@@ -211,6 +211,11 @@ fn radaread_diff() {
         c.write(0o1453, 0o14531); c.write(0o1454, 0o14541);
         c.write(0o1271, 0o12711); c.write(0o1272, 0o12722);
         c.write(0o012, 0o0012); c.write(0o046, 0o0046); c.write(0o051, 0o0051);
+        // sw-114: cell 0o46 sits in the 0o32..=0o60 window that stock
+        // models as plain Erasable cells (agc_engine.c FindMemoryWord
+        // :2444-2447, Assign :879-883) — the CA C(0o46) operand reads the
+        // retained seed back, not the old engine's synthesized 0.
+        let c46 = c.read(0o046);
         let mut steps = 0u32;
         loop {
             c.step(); steps += 1;
@@ -218,7 +223,7 @@ fn radaread_diff() {
             if c.read(REG_Z) == 0o3200 { break; }
         }
         let p = radaread(a0, ch13, 0o0012, 0o5222, 0o5111,
-            (0o14531, 0o14541), (0o12711, 0o12722), 0o000000);
+            (0o14531, 0o14541), (0o12711, 0o12722), c46);
         ck!(tag, "a", eng c.read(REG_A), port p.a);
         ck!(tag, "z", eng c.read(REG_Z), port p.z);
         ck!(tag, "q", eng c.read(REG_Q), port p.q);

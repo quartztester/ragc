@@ -11,11 +11,13 @@
 //! real words, compares against the pure-Rust ports in `agc-sw-support`.
 //!
 //! ragc quirks mirrored, never patched:
-//! * `tc` lands PC on the *operand* and parks the executing pc cell in Q
-//!   regardless of the target register: `TC L` (ARGZERO2) sets `Z := 1`,
-//!   re-reads the L cell as the next instruction — the harness seeds L with
-//!   the word `TC Q` and stops at `Z == 2` two steps later (`Q == 0o2`,
-//!   L untouched: ragc parks into REG_LR=2=Q, never into L).
+//! * `tc` lands PC on the *operand*; Q receives the return address EXCEPT when
+//!   the target cell is 2 — the stock `if (ValueK != RegQ)` guard
+//!   (agc_engine.c:2628, `RegQ` = 0o2, agc_engine.h:218): `TC L` (ARGZERO2)
+//!   sets `Z := 1`, re-reads the L cell as the next instruction; the trailing
+//!   `TC Q` (word 0o00002, target == RegQ) jumps to cell 2 and leaves Q
+//!   INERT (sw-111 re-pin: the old unconditional park was a ragc bug the
+//!   oracle co-run exposed, issue #44).
 //! * `ccs` is a jump table (+ -> own+1, +0 -> own+2, - -> own+3,
 //!   -0 -> own+4) and perturbs A on every arm (+ -> A-1, - -> ^A-1,
 //!   ±0 -> 0) on the read_s16 image of the operand cell — SVCT3's four
@@ -174,7 +176,9 @@ fn setovf2_diff() {
         assert_eq!(c.read(OVFIND), p.ovfind, "vector #{n}");
         assert_eq!(c.read(REG_A), p.a, "vector #{n} A");
         assert_eq!(steps, 2, "vector #{n} steps");
-        assert_eq!(c.read(REG_Q), SETOVF2_ENTRY + 2, "vector #{n} Q park");
+        // `TC Q` (target cell == RegQ): stock leaves Q INERT (:2628);
+        // run_to_return seeds Q = 0o102, so the seed survives untouched.
+        assert_eq!(c.read(REG_Q), 0o102, "vector #{n} Q inert");
     }
 }
 
@@ -202,10 +206,12 @@ fn argzero2_diff() {
         assert_eq!(c.read(MPAC + 1), p.mpac_1, "vector #{n} MPAC+1");
         assert_eq!(c.read(REG_A), p.a, "vector #{n} A");
         assert_eq!(steps, 4, "vector #{n}: TS TS TC-L TCQ");
-        // ragc tc parks into Q (REG_LR), never into L: L keeps its seed,
-        // and the final TC Q (run from cell 1) parks Q := 0o2.
+        // ragc parks on the `TC L` step (target cell 1 != RegQ): stock Q :=
+        // c(RegZ)+1 = executing pc + 1 = ARGZERO2_ENTRY+3 (agc_engine.c
+        // :2628-2633). The final `TC Q` (target == RegQ) then leaves Q
+        // inert (:2628 guard).
         assert_eq!(c.read(REG_L), 0o00002, "vector #{n} L untouched");
-        assert_eq!(c.read(REG_Q), 0o00002, "vector #{n} Q");
+        assert_eq!(c.read(REG_Q), ARGZERO2_ENTRY + 3, "vector #{n} Q park");
     }
 }
 
@@ -232,7 +238,9 @@ fn fixroot_diff() {
         assert_eq!(c.read(MPAC + 1), p.mpac_1, "vector #{n} MPAC+1");
         assert_eq!(c.read(REG_A), p.a, "vector #{n} A");
         assert_eq!(steps, 3, "vector #{n}");
-        assert_eq!(c.read(REG_Q), FIXROOT_ENTRY + 3, "vector #{n} Q park");
+        // trailing `TC Q`: target cell == RegQ -> Q inert (agc_engine.c:2628);
+        // run_to_return seeded Q = 0o102.
+        assert_eq!(c.read(REG_Q), 0o102, "vector #{n} Q inert");
     }
 }
 
@@ -246,7 +254,8 @@ fn tcqbnk00_diff() {
         let mut c = run_n(c, FIXROOT_ENTRY + 2, 1);
         assert_eq!(tcqbnk00(*a_seed), c.read(REG_A), "vector #{n} A");
         assert_eq!(c.read(0o5), 0o2, "vector #{n} Z");
-        assert_eq!(c.read(REG_Q), FIXROOT_ENTRY + 3, "vector #{n} Q park");
+        // run_n path: no Q seed; `TC Q` target == RegQ -> Q inert (:2628).
+        assert_eq!(c.read(REG_Q), 0, "vector #{n} Q inert");
     }
 }
 
@@ -294,7 +303,8 @@ fn relintq_diff() {
         let (mut c, steps) = run_to_return(c, RELINTQ_ENTRY);
         assert_eq!(c.read(REG_A), relintq(*a_seed), "vector #{n} A");
         assert_eq!(steps, 2, "vector #{n}");
-        assert_eq!(c.read(REG_Q), RELINTQ_ENTRY + 2, "vector #{n} Q park");
+        // `TC Q` target == RegQ -> Q inert (agc_engine.c:2628); seed survives.
+        assert_eq!(c.read(REG_Q), 0o102, "vector #{n} Q inert");
     }
 }
 
@@ -353,7 +363,8 @@ fn lamp_case(
         assert_eq!(c.read(REG_A), p.a, "{name} vector #{n} A");
         assert_eq!(c.read_io(CHAN11), p.chan11, "{name} vector #{n} ch11");
         assert_eq!(steps, 4, "{name} vector #{n} steps");
-        assert_eq!(c.read(REG_Q), entry + 4, "{name} vector #{n} Q park");
+        // `TC Q` target == RegQ -> Q inert (agc_engine.c:2628); seed survives.
+        assert_eq!(c.read(REG_Q), 0o102, "{name} vector #{n} Q inert");
     }
 }
 

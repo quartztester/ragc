@@ -62,7 +62,7 @@ fn o(v: usize) -> String {
 /// Superbunk bank 43: channel-7 superbunk bit **unshifted**, then the FBANK
 /// cell encodes fbank 0o33 (0o33 + 0o10 == 0o43 selects binsource row 35).
 fn b43(cpu: &mut AgcCpu<'static>) {
-    cpu.write_io(0o7, 0o000100);
+    cpu.superbank_strap(true);
     cpu.write(0o4, 0o33 << 10);
 }
 

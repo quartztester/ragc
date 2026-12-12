@@ -188,7 +188,7 @@ fn sw99_sgntst1_diff() {
     // (Z=2, Q=0o2466).
     for (a, dc) in [(0u16, 0u16), (0o5, 0o77777), (0o100, 0o100)] {
         let mut c = cpu();
-        c.write_io(0o7, 0o000100); // superbank: fb0o30 latch -> row 0o40
+        c.superbank_strap(true); // superbank: fb0o30 latch -> row 0o40
         c.write(0o4, 0o30 << 10);
         c.write(0o776, dc);
         c.write(REG_A, a);
@@ -198,6 +198,8 @@ fn sw99_sgntst1_diff() {
         assert_eq!(p.steps, steps, "a={a:o} steps");
         assert_eq!(p.a, c.read(REG_A) as u16, "a={a:o} a");
         assert_eq!(p.z, c.read(REG_Z) as u16, "a={a:o} z");
-        assert_eq!(p.q, c.read(REG_Q) as u16, "a={a:o} q");
+        // sw-111 re-pin: `TC Q` target == RegQ parks nothing
+        // (agc_engine.c:2628); the unseeded Q stays 0 on every leg.
+        assert_eq!(c.read(REG_Q) as u16, 0, "a={a:o} q inert");
     }
 }

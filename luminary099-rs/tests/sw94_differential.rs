@@ -106,7 +106,7 @@ fn cduwxfr_diff() {
 use agc_sw_support::{comadrs, nxtsupr};
 
 fn b43(c: &mut AgcCpu<'static>) {
-    c.write_io(0o7, 0o000100); // superbank bit, UNSHIFTED, I/O ch7
+    c.superbank_strap(true); // superbank bit, UNSHIFTED, I/O ch7
     c.write(0o4, (0o43 - 0o10) << 10);
 }
 
@@ -189,7 +189,7 @@ fn nxtsupr_diff() {
 use agc_sw_support::degcom;
 
 fn b40(c: &mut AgcCpu<'static>) {
-    c.write_io(0o7, 0o000100); // superbank bit (b40 >= 0o40)
+    c.superbank_strap(true); // superbank bit (b40 >= 0o40)
     c.write(0o4, (0o40 - 0o10) << 10);
 }
 

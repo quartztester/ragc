@@ -88,7 +88,7 @@ fn tc_diff(
     for a0 in [0o12345u16, 0, 0o77777, 0xFFFF, 0o40001] {
         let mut c = cpu();
         if superbank {
-            c.write_io(0o7, 0o000100);
+            c.superbank_strap(true);
             c.write(0o4, (bank - 0o10) << 10);
         } else {
             c.write(0o4, bank << 10);

@@ -92,7 +92,7 @@ fn window(cpu: &mut AgcCpu<'static>, bank: u16) {
 
 /// Superbunk bank (>= 0o40): io ch7 superbunk bit unshifted + fbank index.
 fn superbank(cpu: &mut AgcCpu<'static>, bank: u16) {
-    cpu.write_io(0o7, 0o000100);
+    cpu.superbank_strap(true);
     cpu.write(0o4, (bank - 0o10) << 10);
 }
 
@@ -180,7 +180,9 @@ fn uppos_diff() {
         let (mut c, steps) = run_to_return(c, UPPOS_ENTRY);
         assert_eq!(c.read(REG_A), want.a, "A a={:o} l={:o}", a, l);
         assert_eq!(c.read(REG_L), want.l, "L a={:o} l={:o}", a, l);
-        assert_eq!(c.read(REG_Q), UPPOS_ENTRY + 8, "Q park"); // TC parks pc+1
+// sw-111: `TC Q` targets cell 2 == RegQ -> stock parks nothing
+        // (agc_engine.c:2628); Q keeps its reset 0.
+        assert_eq!(c.read(REG_Q), 0, "Q inert");
         assert_eq!(steps, 7, "steps a={:o} l={:o}", a, l);
     }
 }
@@ -215,10 +217,13 @@ fn upneg_diff() {
         // 12-bit data bits -> PC := 0o7572 (bit-12 wrap, data12 has
         // bit-12 set!), XCH/COM/TC alias the window-half, Q = 0o7575
         // = entry + 0o4011.
+// sw-111: `TC Q` targets cell 2 == RegQ -> stock parks nothing
+        // (agc_engine.c:2628): both arms end in `TC Q` (word 0o00002,
+        // whatever cell the aliased fetch landed on) and park nothing.
         assert_eq!(
             c.read(REG_Q),
-            if want.clamp { UPNEG_ENTRY + 0o11 } else { UPNEG_ENTRY + 0o4011 },
-            "Q park a={:o} l={:o}",
+            0,
+            "Q inert a={:o} l={:o}",
             a,
             l
         );
@@ -434,7 +439,9 @@ fn twround_diff() {
         assert_eq!(c.read(0o154), want.2, "c154 a={:o}", a);
         assert_eq!(c.read(0o162), want.3, "c162 a={:o}", a);
         assert_eq!(steps, want.4, "steps a={:o} c155={:o}", a, c155);
-        assert_eq!(c.read(REG_Q), TWROUND_ENTRY + match want.4 { 4 => 4, 6 => 7, _ => 9 }, "Q park");
+// sw-111: `TC Q` targets cell 2 == RegQ -> stock parks nothing
+        // (agc_engine.c:2628): every leg ends in `TC Q` -> Q inert.
+        assert_eq!(c.read(REG_Q), 0, "Q inert");
     }
 }
 

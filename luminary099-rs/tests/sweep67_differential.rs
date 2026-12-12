@@ -38,7 +38,7 @@ fn cpu() -> AgcCpu<'static> {
 fn win(bank: u16, entry: u16, words: &[u16]) -> AgcCpu<'static> {
     let mut c = cpu();
     if bank >= 0o40 {
-        c.write_io(0o7, 0o000100);
+        c.superbank_strap(true);
         c.write(0o4, (bank - 0o10) << 10);
     } else if entry < 0o4000 {
         c.write(0o4, bank << 10);

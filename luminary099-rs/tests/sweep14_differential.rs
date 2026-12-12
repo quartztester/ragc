@@ -88,7 +88,7 @@ fn window(cpu: &mut AgcCpu<'static>, bank: u16) {
 
 /// Superbunk bank (>= 0o40): io ch7 superbunk bit unshifted + fbank index.
 fn superbank(cpu: &mut AgcCpu<'static>, bank: u16) {
-    cpu.write_io(0o7, 0o000100);
+    cpu.superbank_strap(true);
     cpu.write(0o4, (bank - 0o10) << 10);
 }
 
@@ -195,7 +195,10 @@ fn goq_diff() {
         let mut c = run_n(c, GOQ_ENTRY, 1);
         assert_eq!(c.read(REG_A), goq(*a_seed), "vector #{n} A");
         assert_eq!(c.read(REG_Z), 0o2, "vector #{n} Z");
-        assert_eq!(c.read(REG_Q), 0o3051, "vector #{n} Q park");
+// stock TC guard (agc_engine.c:2628): the final `TC Q` (target cell
+        // == RegQ) leaves Q inert; an earlier TC parks executing pc+1.
+        // single word: seed 0o12345 survives.
+        assert_eq!(c.read(REG_Q), 0o12345, "vector #{n} Q inert");
     }
 }
 
@@ -225,8 +228,10 @@ fn monbusy_diff() {
         assert_eq!(c.read(REG_A), p.a, "vector #{n} A");
         assert_eq!(c.read_io(CHAN11), p.chan11, "vector #{n} ch11");
         assert_eq!(steps, 5, "vector #{n}: TC + 4 RELDSPON words");
-        // ragc TC Q parks RELDSPON's pc, never returns: ENDOFJOB leg dead.
-        assert_eq!(c.read(REG_Q), RELDSPON_FIXED + 4, "vector #{n} Q park");
+// stock TC guard (agc_engine.c:2628): the final `TC Q` (target cell
+        // == RegQ) leaves Q inert; an earlier TC parks executing pc+1.
+        // The leading `TC RELDSPON` (target != 2) parked MONBUSY_ENTRY+1.
+        assert_eq!(c.read(REG_Q), MONBUSY_ENTRY + 1, "vector #{n} Q park");
     }
 }
 
@@ -335,7 +340,10 @@ fn goperf4_diff() {
         assert_eq!(c.read(PLAYTEM1_CELL), p.playtem1, "vector #{n} PLAYTEM1");
         assert_eq!(c.read(REG_A), p.a, "vector #{n} A");
         assert_eq!(steps, 6, "vector #{n}: TC + 5 PURRS4 words");
-        assert_eq!(c.read(REG_Q), PURRS4_ENTRY + 5, "vector #{n} Q park");
+// stock TC guard (agc_engine.c:2628): the final `TC Q` (target cell
+        // == RegQ) leaves Q inert; an earlier TC parks executing pc+1.
+        // The leading `TC PURRS4` (target != 2) parked GOPERF4_ENTRY+1.
+        assert_eq!(c.read(REG_Q), GOPERF4_ENTRY + 1, "vector #{n} Q park");
     }
 }
 
@@ -367,7 +375,10 @@ fn markend_diff() {
         assert_eq!(c.read(FLAGWRD4_CELL), p.flagwrd4, "vector #{n} FLAGWRD4");
         assert_eq!(c.read(REG_A), p.a, "vector #{n} A");
         assert_eq!(steps, 9, "vector #{n}: TC + 8 CLEARMRK words");
-        assert_eq!(c.read(REG_Q), CLEARMRK_FIXED + 8, "vector #{n} Q park");
+// stock TC guard (agc_engine.c:2628): the final `TC Q` (target cell
+        // == RegQ) leaves Q inert; an earlier TC parks executing pc+1.
+        // The leading `TC CLEARMRK` (target != 2) parked MARKEND_ENTRY+1.
+        assert_eq!(c.read(REG_Q), MARKEND_ENTRY + 1, "vector #{n} Q park");
     }
 }
 
@@ -398,7 +409,8 @@ fn roundsub_diff() {
         assert_eq!(c.read(REG_L), p.l, "vector #{n} L");
         assert_eq!(c.read(REG_A), p.a, "vector #{n} A");
         assert_eq!(steps, 6, "vector #{n}");
-        assert_eq!(c.read(REG_Q), 0o7147, "vector #{n} Q park");
+        // chain ends `TC Q`: inert, seed 0 survives.
+        assert_eq!(c.read(REG_Q), 0, "vector #{n} Q inert");
     }
 }
 
@@ -430,7 +442,8 @@ fn vround_diff() {
         assert_eq!(c.read(REG_L), p.l, "vector #{n} L");
         assert_eq!(c.read(REG_A), p.a, "vector #{n} A");
         assert_eq!(steps, 4, "vector #{n}");
-        assert_eq!(c.read(REG_Q), 0o7147, "vector #{n} Q park");
+        // chain ends `TC Q`: inert, seed 0 survives.
+        assert_eq!(c.read(REG_Q), 0, "vector #{n} Q inert");
     }
 }
 
@@ -482,7 +495,10 @@ fn goreadax_diff() {
         assert_eq!(c.read(REG_L), p.l, "vector #{n} L");
         assert_eq!(c.read(REG_A), p.a, "vector #{n} A");
         assert_eq!(steps, 8, "vector #{n}: TC + 7 chain words");
-        assert_eq!(c.read(REG_Q), 0o3533, "vector #{n} Q park (GNUFAZE5 TC Q)");
+// stock TC guard (agc_engine.c:2628): the final `TC Q` (target cell
+        // == RegQ) leaves Q inert; an earlier TC parks executing pc+1.
+        // The leading `TC GNUFAZE5` (target != 2) parked GOREADAX_ENTRY+1.
+        assert_eq!(c.read(REG_Q), GOREADAX_ENTRY + 1, "vector #{n} Q park");
     }
 }
 

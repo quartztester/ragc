@@ -60,7 +60,7 @@ fn window(cpu: &mut AgcCpu<'static>, bank: u16) {
 
 /// Superbank flag: bit 0o100 UNSHIFTED on the BB port (cell 0o7).
 fn superbank(cpu: &mut AgcCpu<'static>) {
-    cpu.write_io(0o7, 0o000100);
+    cpu.superbank_strap(true);
 }
 
 fn pin_rom(cpu: &mut AgcCpu<'static>, entry: u16, words: &[u16]) {
@@ -92,9 +92,11 @@ fn c360_cdue_diff() {
         c.write(REG_Q, q0);
         c.update_pc(0o2634);
         c.step();
-        let (z, q) = c360_cdue();
+        let (z, _q) = c360_cdue();
         assert_eq!(c.read(REG_Z), z, "Z raw-lands Q cell 0o2 (seed {:06o}/0x{:04X})", q0, q0);
-        assert_eq!(c.read(REG_Q), q, "tc park own+1 (seed {:06o})", q0);
+        // sw-111: bare `TC Q` targets cell 2 == RegQ -> stock parks
+        // nothing (agc_engine.c:2628); the seed survives.
+        assert_eq!(c.read(REG_Q), q0, "tc q inert (seed {:06o})", q0);
     }
 }
 

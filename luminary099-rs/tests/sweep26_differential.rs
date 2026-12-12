@@ -65,7 +65,7 @@ fn window(cpu: &mut AgcCpu<'static>, bank: u16) {
 /// SUPERBANK 0o43 window (rope row 0o43): unshifted superbank bit on I/O
 /// channel 7, fbank index 0o33 - 0o10 in cell 0o4.
 fn window43(cpu: &mut AgcCpu<'static>) {
-    cpu.write_io(0o7, 0o000100);
+    cpu.superbank_strap(true);
     cpu.write(0o4, (0o43 - 0o10) << 10);
 }
 

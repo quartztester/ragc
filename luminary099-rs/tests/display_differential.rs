@@ -629,14 +629,19 @@ fn linuschr_port_matches_rom() {
         );
         assert_eq!(cpu.read(REG_A), p.a);
         let q = cpu.read(REG_Q) as i32;
+        // sw-111: legs whose tail is `TC Q` leave Q inert (stock guard,
+        // agc_engine.c:2628); legs ending in TC <non-2> still park pc+1.
+        // The port encodes which is which (q == -1 => never written).
         if p.q >= 0 {
-            assert_eq!(q, p.q, "ragc tc writes executing PC+1 into Q");
+            assert_eq!(q, p.q, "park-or-inert per port leg");
         } else {
             assert_eq!(q, 0o00777, "Q must be untouched on this leg");
         }
     }
     assert_eq!(legs[0], (0o6742, -1));
-    assert_eq!(legs[1], (0o0002, 0o3407));
+    // sw-111: `TC Q` @0o3406 targets cell 2 == RegQ -> stock parks
+    // nothing (agc_engine.c:2628); the 0o777 seed survives.
+    assert_eq!(legs[1], (0o0002, 0o777));
     assert_eq!(legs[5], (0o3413, -1));
 }
 

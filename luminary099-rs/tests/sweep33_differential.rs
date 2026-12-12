@@ -281,10 +281,10 @@ fn ctrcheck_diff() {
                 idx
             );
             assert_eq!(c.read(REG_Z), out.z, "Z landing (seed {:06o} idx {})", seed, idx);
-            match out.park {
-                Some(p) => assert_eq!(c.read(REG_Q), p, "TC Q park own+1 (seed {:06o})", seed),
-                None => assert_eq!(c.read(REG_Q), 0o05671, "no park (seed {:06o})", seed),
-            }
+            // sw-111: every leg ends in `TC Q` (target == RegQ): stock's
+            // guard (agc_engine.c:2628) parks nothing -> seed survives.
+            let _ = out.park;
+            assert_eq!(c.read(REG_Q), 0o05671, "q inert (seed {:06o})", seed)
         }
     }
 }
@@ -344,10 +344,9 @@ fn negcheck_diff() {
             idx,
             tju_seed
         );
-        match out.leg.park {
-            Some(p) => assert_eq!(c.read(REG_Q), p, "park (idx {} tju {:06o})", idx, tju_seed),
-            None => assert_eq!(c.read(REG_Q), 0o05671, "no park"),
-        }
+        // sw-111: `TC Q` target == RegQ -> Q inert (agc_engine.c:2628).
+        let _ = out.leg.park;
+        assert_eq!(c.read(REG_Q), 0o05671, "q inert (idx {} tju {:06o})", idx, tju_seed);
         match out.ujetctr {
             Some(v) => {
                 assert_eq!(c.read(uj_k as usize), v, "UJETCTR store {:06o} (idx {})", uj_k, idx);

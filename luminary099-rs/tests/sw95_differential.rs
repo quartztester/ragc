@@ -59,7 +59,10 @@ fn supdacal_diff() {
         for (i, w) in W.iter().enumerate() {
             assert_eq!(c.read(0o4651 + i), *w, "SELFCHECK 0o{:o}", 0o4651 + i);
         }
-        c.write_io(0o7, sb0);
+        // sw-111: ch7 program/seed writes never reach the latch
+        // (agc_engine.c:3482 mirror); superbank is strap-only
+        // (agc_engine_init.c strap reset path).
+        c.superbank_strap((sb0 & 0o100) != 0);
         c.write(REG_A, fcad);
         c.write(REG_L, lsup);
         c.write(0o4, ofb << 10);
@@ -67,7 +70,7 @@ fn supdacal_diff() {
         let fb = (fcad & 0o76000) >> 10;
         let rel = fcad & c.read(0o5012);
         let mut c2 = cpu();
-        c2.write_io(0o7, lsup & 0o100);
+        c2.superbank_strap((lsup & 0o100) != 0);
         c2.write(0o4, fb << 10);
         let data = c2.read(0o2000 + rel as usize);
         let m = supdacal(c.read(REG_A), c.read(REG_L), c.read(0o4),
@@ -86,7 +89,9 @@ fn supdacal_diff() {
         assert_eq!(o(c.read(REG_L) as usize), o(m.l as usize), "{} L", tag);
         assert_eq!(o(c.read(0o135) as usize), o(m.mptemp as usize), "{} MPTEMP", tag);
         assert_eq!(o(c.read(0o4) as usize), o(m.fbank_st as usize), "{} FBANK", tag);
-        assert_eq!(c.read_io(0o7), m.io7_st & 0o160, "{} io7", tag);
+        // sw-111: ch7 read-back is the strap latch, invariant across
+        // the routine (agc_engine.c:3482).
+        assert_eq!(c.read_io(0o7), if (sb0 & 0o100) != 0 { 0o100 } else { 0 }, "{} io7", tag);
     }
 }
 

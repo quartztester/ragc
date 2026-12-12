@@ -603,8 +603,10 @@ fn t_gnurvst() {
         }
         assert_eq!(cpu.read(REG_A) as u16, want.a);
         assert_eq!(cpu.read(REG_L) as u16, want.l & 0o77777);
-        // ragc tc(Q) writes the return PC over Q: TC Q lives at 0o3511.
-        assert_eq!(cpu.read(REG_Q) as u16, 0o3512);
+        // sw-111 re-pin: `TC Q` @0o3511 targets cell 2 == RegQ -> stock's
+        // guard (agc_engine.c:2628) parks nothing; build_cpu seed 0o102
+        // survives.
+        assert_eq!(cpu.read(REG_Q) as u16, 0o0102);
     }
 }
 

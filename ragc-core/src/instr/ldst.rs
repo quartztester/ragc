@@ -108,6 +108,28 @@ impl <'a>AgcLoadStore for AgcCpu<'a> {
     }
 
     fn ts(&mut self, inst: &AgcInst) -> u16 {
+        // Stock parity: agc_engine.c case 054/055 (TS), lines 2939-2967.
+        // `Overflow` is latched at instruction start from the *pre-op* A
+        // (agc_engine.c:2452). Plain arm (2953-2966): store A first
+        // (`c (Address10) = Accumulator` / `AssignFromPointer(...,
+        // OverflowCorrected(Accumulator))`), then on overflow clamp
+        // `c (RegA) = SignExtend(ValueOverflowed(Accumulator))` — ValueOverflowed
+        // (agc_engine.c:1026-1036) returns AGC_P1 for +OF (bits 15..14==01)
+        // and AGC_M1 (== ones-complement 0177776) for -OF (mask 0x8000);
+        // ragc's 0xFFFE masks through wr15 to the same 0177776. AND skip
+        // the next instruction via
+        // `State->NextZ += AGC_P1` (agc_engine.c:2964). The skip is real
+        // stock behavior — the "TS does not skip" folklore is false; see
+        // docs/sw-112-engine-audit.md for the co-run proof (V1/V5 vectors,
+        // 0-diff vs stock, incl. Z-jump 03610->03612 on overflow).
+        // NOTE: stock also has OVSK (IsA, skip-only, A untouched) and
+        // TCAA (IsZ, Z := A) arms (agc_engine.c:2942-2951). ragc has no
+        // arm dispatch: a TS-to-register word instead clamps and stores
+        // through the kaddr<16 register write, which happens to reproduce
+        // the V2 `TS A` dump (sw112_engine_audit.rs) but is NOT the arm
+        // semantics for other register kaddrs. Unmodeled — no
+        // rope-reachable TS-to-register word exists; do not add one
+        // without implementing the arms first.
         let addr = inst.get_kaddr_ram();
         let a = self.read_s16(REG_A);
 

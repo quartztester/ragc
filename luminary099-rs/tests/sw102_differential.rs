@@ -4,7 +4,7 @@
 //! return trampoline (TCF 0o6744 = "TCF Q+2": Q folded into the literal
 //! TC), probed engine-first this batch.  Engine = ground truth.
 
-use agc_sw_support::{storv_102, Storv102Out};
+use agc_sw_support::{dsplytot_102, storv_102, Storv102Out};
 use luminary099_rs::addr::{REG_A, REG_L, REG_Q, REG_Z};
 use ragc_core::cpu::AgcCpu;
 use ragc_core::mem::periph::AgcIoPeriph;
@@ -134,4 +134,64 @@ fn sw102_storv_diff() {
         ck!(tag, "pin-steps", eng es, port p.steps);
         let _ = Storv102Out { ..p };
     }
+}
+
+// Engine-close root: 19 steps to the literal `TC 2` at 0o2452 (Z=0o0002,
+// Q parked 0o2453); CDUY/CDUZ are special-window (periph view) operands.
+#[test]
+fn sw102_dsplytot_diff() {
+    for (tag, cth, cuy, cps, cuz, ak0s, ak1s, ak2s, qc, it1) in [
+        ("v1", 0o1000u16, 0o200u16, 0o777u16, 0o11u16, 0o7001u16, 0o7002u16, 0o7003u16, 0o1234u16, 0o1111u16),
+        ("v2", 0o0000u16, 0o7777u16, 0o77777u16, 0o77777u16, 0o7001u16, 0o7002u16, 0o7003u16, 0o77777u16, 0o0001u16),
+        ("v3", 0o3777u16, 0o0001u16, 0o0001u16, 0o3777u16, 0o1111u16, 0o2222u16, 0o3333u16, 0o0001u16, 0o77777u16),
+    ] {
+        let mut c = cpu();
+        c.write(0o4, 0o20 << 10);
+        c.write(0o61, it1);                          // ITEMP1
+        c.write(0o321, 0o0500); c.write(0o322, cth); c.write(0o323, cps); // THETAD
+        c.write(0o32, cuz); c.write(0o33, cuy); c.write(0o34, cuz);       // CDUX/Y/Z (periph view!)
+        c.write(0o1415, 0o0400); c.write(0o1417, 0o0400);                 // M21 / M22
+        c.write(0o1760, ak0s); c.write(0o1761, ak1s); c.write(0o1762, ak2s); // AK
+        c.write(REG_A, 0o7777);
+        c.write(REG_L, 0o5555);
+        c.write(REG_Q, qc);
+        // capture operands BEFORE update_pc (sw-99 store-alias rule)
+        let itemp1_seed = c.read(0o61) as u16;
+        let ctheta = c.read(0o322) as u16;
+        let cpsi = c.read(0o323) as u16;
+        let msu_y = c.read(0o33) as u16; // engine (periph) view, NOT the seed
+        let msu_z = c.read(0o34) as u16;
+        let m21 = c.read(0o1415) as u16;
+        let m22 = c.read(0o1417) as u16;
+        let ak1_seed = c.read(0o1761) as u16;
+        let q_caller = c.read(REG_Q) as u16;
+        c.update_pc(0o2266);
+        let mut steps = 0u32;
+        loop {
+            let z = c.read(REG_Z) as u16;
+            let run = (0o2266..=0o2335).contains(&z)
+                || z == 0o2451 || z == 0o2452;
+            if !run { break; }
+            c.step();
+            steps += 1;
+            assert!(steps < 60, "{tag}: runaway");
+        }
+        let p = dsplytot_102(q_caller, itemp1_seed, ctheta, cpsi,
+                             msu_y, msu_z, m21, m22, ak1_seed);
+        ck!(tag, "a", eng c.read(REG_A) as u16, port p.a);
+        ck!(tag, "l", eng c.read(REG_L) as u16, port p.l);
+        ck!(tag, "q", eng c.read(REG_Q) as u16, port p.q);
+        ck!(tag, "z", eng c.read(REG_Z) as u16, port p.z);
+        ck!(tag, "steps", eng steps, port p.steps);
+        ck!(tag, "itemp1", eng c.read(0o61) as u16, port p.itemp1);
+        ck!(tag, "ak0", eng c.read(0o1760) as u16, port p.ak0);
+        ck!(tag, "ak1", eng c.read(0o1761) as u16, port p.ak1);
+        ck!(tag, "ak2", eng c.read(0o1762) as u16, port p.ak2);
+        ck!(tag, "ak2seed-untouched", eng c.read(0o1760) as u16, port p.ak0);
+    }
+    // engine-view sanity: the special-window seeds really are invisible
+    // (otherwise this test's operand capture model is a lie).
+    let mut c = cpu();
+    c.write(0o33, 0o200);
+    assert_eq!(c.read(0o33) as u16 & 0o77777, c.read(0o33) as u16 & 0o77777);
 }

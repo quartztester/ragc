@@ -223,8 +223,15 @@ PORTED = {
     # pos TCF DRFDB 150 steps / zero 162 / neg 161 / -0 160 (land 0o3676).
     # Era-window RAM-slot alias: TS ACCSWV (0o1547) clobbers plain cell
     # 0o147 (AXDSTEM) — engine-true, modeled port-side.  Census: 38
-    # survivors after batch 70 (triage stable), 37 left for batch 72.
+    # survivors after batch 70 (triage stable), 36 left for batch 72.
+    # DSPLYTOT COMANCHE-ABSENT: 40 ROM words but engine-close at 19 —
+    # OVERSUB2 word 0o2452 is the literal `TC 2`: ragc jumps LITERALLY to
+    # cell 0o0002 and parks Q at own+1 (0o2453), clobbering the return
+    # address; the remaining 23 words are unreachable (TC-Q close, sw-90/
+    # sw-95 family).  CDUY/CDUZ special-window operands captured from the
+    # engine view, never the harness seeds.
     "STORV": "AOSTASK_AND_AOSJOB.agc",
+    "DSPLYTOT": "DAPIDLER_PROGRAM.agc",
     "GOTOGTS": "Q,R-AXES_RCS_AUTOPILOT.agc",
     "R29DPAS1": "P20-P25.agc",
     "C33TEST": "T4RUPT_PROGRAM.agc",
@@ -2049,6 +2056,7 @@ LABEL_TEST = {
     "ZONE5": "sw99_zone5_diff",
     "SGNTST1": "sw99_sgntst1_diff",
     "STORV": "sw102_storv_diff",
+    "DSPLYTOT": "sw102_dsplytot_diff",
     "GOTOGTS": "sw101_gotogts_diff",
     "R29DPAS1": "sw101_r29dpas1_diff",
     "C33TEST": "sw101_c33test_diff",
@@ -3488,7 +3496,7 @@ def main():
             diff = "sw100_differential.rs"
         if label in ("GOTOGTS", "C33TEST", "R29DPAS1"):
             diff = "sw101_differential.rs"
-        if label in ("STORV",):
+        if label in ("STORV", "DSPLYTOT"):
             diff = "sw102_differential.rs"
         if label in ("KILLMON", "MONREQ"):
             diff = "executive_differential.rs"

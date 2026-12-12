@@ -33,18 +33,34 @@ fn dump(rope: &[[u16; 1024]; 36], n: usize) -> String {
     let mut cpu = AgcCpu::new(mm);
     cpu.reset();
     let mut out = String::with_capacity(n * 34);
-    for _ in 0..n {
+    // Mirror the stock harness gate exactly (sw111_oracle/rope_dump.c):
+    // a line is a RETIRE, emitted only when the step changed Z, and the
+    // line counter advances only on those.  Non-retire steps (RUPT
+    // fill/ExtraDelay drain, agc_engine.c:2539 ExtraDelay consumed with
+    // Z untouched) must not emit or count, or the stream gains a phantom
+    // retire at every interrupt entry.
+    let mut prev_z = cpu.read(REG_PC);
+    let mut emitted = 0usize;
+    let mut steps = 0usize;
+    while emitted < n {
         let pc = cpu.read(REG_PC);
         cpu.step();
-        out.push_str(&format!(
-            "{:05o} {:05o} {:05o} {:05o} {:05o} {:05o}\n",
-            pc & 0o7777,
-            cpu.read(REG_A) & 0o77777,
-            cpu.read(REG_L) & 0o77777,
-            cpu.read(REG_Q) & 0o77777,
-            cpu.read(3) & 0o177777,
-            cpu.read(4) & 0o177777,
-        ));
+        steps += 1;
+        assert!(steps < n * 64 + 1000, "dump not finite");
+        let z = cpu.read(REG_PC);
+        if z != prev_z {
+            out.push_str(&format!(
+                "{:05o} {:05o} {:05o} {:05o} {:05o} {:05o}\n",
+                pc & 0o7777,
+                cpu.read(REG_A) & 0o77777,
+                cpu.read(REG_L) & 0o77777,
+                cpu.read(REG_Q) & 0o77777,
+                cpu.read(3) & 0o177777,
+                cpu.read(4) & 0o177777,
+            ));
+            prev_z = z;
+            emitted += 1;
+        }
     }
     out
 }

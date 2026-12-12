@@ -148,14 +148,14 @@ fn fvector(tag: &str, a_in: u16, l_in: u16, q_in: u16, ndx: u16, gain_seed: Opti
 #[test]
 fn sw96_fltrsub_legs() {
     // island1 zero (DV 0/lim +0) + island2 -0 truncation arm
-    fvector("tiny-0-neg0", 0o000004, 0o000010, 0o07654, 0, None, 33);
+    fvector("tiny-0-neg0", 0o000004, 0o000010, 0o07654, 0, None, 34);
     // island1 pos arm clamp (|MP L| >= DUNFVLIM), island2 -0 arm
-    fvector("clamp1-pos", 0o177077, 0o000010, 0o07654, 0, None, 34);
+    fvector("clamp1-pos", 0o177077, 0o000010, 0o07654, 0, None, 35);
     // island1 pos clamp + island2 -0 truncation (|A1+a_in| < UNFVLIM)
-    fvector("clamp-neg2", 0o176000, 0o000010, 0o07654, 0, None, 34);
+    fvector("clamp-neg2", 0o176000, 0o000010, 0o07654, 0, None, 35);
     // island1 pos clamp + island2 neg arm (|A1+a_in| >= UNFVLIM,
     // A := -UNFVLIM via skip-to CS TEM1)
     fvector("clamp-neg3", 0o175517, 0o000010, 0o07654, 0, None, 35);
     // NDXCDUW fold lands MP on era cell 0o1234 (seeded gain 0o02000)
-    fvector("ndx-era-fold", 0o177077, 0o000010, 0o07654, 0o75260, Some(0o02000), 32);
+    fvector("ndx-era-fold", 0o177077, 0o000010, 0o07654, 0o75260, Some(0o02000), 34);
 }

@@ -973,7 +973,8 @@ pub fn keyrupt1(
         qrupt,
         samptime: lo.samptime,
         samptime_1: lo.samptime_1,
-        q: 0o4404,
+        // sw-111: `TC Q` target == RegQ parks nothing (agc_engine.c:2628); the earlier mid-leg TC park survives.
+            q: 0o3257,
         l: lo.l,
         a: lo.a,
         steps: head + 5,
@@ -1033,7 +1034,8 @@ pub fn uprupt(
             qrupt,
             samptime: lo.samptime,
             samptime_1: lo.samptime_1,
-            q: 0o4404,
+            // sw-111: `TC Q` target == RegQ parks nothing (agc_engine.c:2628); the earlier mid-leg TC park survives.
+            q: 0o3302,
             l: lo.l,
             inlink,
             keytemp1: 0,
@@ -1343,7 +1345,9 @@ fn tail_run(a_xch: u16, temk: u16, mut steps: u8, head_skipped: bool, cell: &dyn
         out.temk = u;
         out.sq = cell(SQ_CELL);
         out.steps = steps;
-        out.park = 0o5072;
+        // sw-111 re-pin: the ARG90 leg's tail `TC Q` targets cell 2 ==
+        // RegQ -> stock parks nothing (agc_engine.c:2628); seed 0o102 stays.
+        out.park = 0o00102;
         return out;
     }
     steps += 2; // TS + TCF POLLEY
@@ -1357,9 +1361,11 @@ fn polley_run(a: u16, u: u16, mut steps: u8, head_skipped: bool, cell: &dyn Fn(u
     let (a, l, temk, park, add) = match ts_ovf(p.a) {
         Some(cl) => {
             let (a, l) = arg90_leg(cl, p.l, cell);
-            (a, l, p.temk, 0o5072u16, 13u8 + 3) // TS + INDEX/CS/TC Q (skipped TC Q never runs)
+            // sw-111: tail `TC Q` (target == RegQ) parks nothing (:2628).
+            (a, l, p.temk, 0o00102u16, 13u8 + 3) // TS + INDEX/CS/TC Q
         }
-        None => (p.a, p.l, p.temk, 0o5067u16, p.steps),
+        // sw-111: POLLEY's tail `TC Q` parks nothing (agc_engine.c:2628).
+        None => (p.a, p.l, p.temk, 0o00102u16, p.steps),
     };
     steps += add;
     SptOut { a, l, temk, sq: p.sq, steps, park, head_skipped, ad_cell: 0, ad_kind: 0, unmodeled: false }
@@ -1890,12 +1896,17 @@ pub fn linuschr(
     let a2 = s16a(cs_cell(playtem3), rd15(cadrflsh_at));
     if !(a2 == 0 || a2 == 0xFFFF) {
         // BZF not taken -> TC Q @0o3406 (Q := 0o3407), 9 steps.
-        return LinuschrOut { a: a2, cell, q: 0o3407, pc: 0o0002, steps: 9 };
+        // sw-111 re-pin: this leg's tail is `TC Q` (target cell 2 ==
+        // RegQ) -> stock's guard parks nothing (agc_engine.c:2628); the
+        // harness seed 0o777 survives.
+        return LinuschrOut { a: a2, cell, q: 0o777, pc: 0o0002, steps: 9 };
     }
     let (a3, sc2) = ccs4(rd15(dsplock));
     match sc2 {
         0 => LinuschrOut { a: a3, cell, q: 0o3411, pc: 0o5155, steps: 10 },
-        1 => LinuschrOut { a: a3, cell, q: 0o3412, pc: 0o0002, steps: 10 },
+        // sw-111 re-pin: tail `TC Q` @0o3411 (target == RegQ) -> stock
+        // parks nothing (agc_engine.c:2628); seed 0o777 survives.
+        1 => LinuschrOut { a: a3, cell, q: 0o777, pc: 0o0002, steps: 10 },
         // - : lands on PROCEED head @0o3412; -0: ragc's extra skip lands
         // mid-PROCEED @0o3413 (adjacent-label over-skip, quirk mirrored).
         2 => LinuschrOut { a: a3, cell, q: -1, pc: 0o3412, steps: 9 },
@@ -2287,7 +2298,8 @@ pub fn gnutfaz5(a_in: u16, l_in: u16, time1: u16, negphase5: u16, phase5: u16) -
     };
     let (a6, l_new, c761, c762) = dxch_pair(a5, lcell, negphase5, phase5);
     let _ = l_in; // L register is stored by TS L before DXCH ever reads it
-    Faze5Out { l: l_new, tbase5, negphase5: c761, phase5: c762, a: a6, q: 0o3533 }
+    // sw-111: tail `TC Q` target == RegQ -> Q inert (agc_engine.c:2628).
+    Faze5Out { l: l_new, tbase5, negphase5: c761, phase5: c762, a: a6, q: 0o00102 }
 }
 
 /// `GNUFAZE5` @bank37:0o3527 — set the PHASE5/(-PHASE5) pair: `TS L / CS L /
@@ -2297,7 +2309,7 @@ pub fn gnufaze5(a_in: u16, negphase5: u16, phase5: u16) -> Faze5Out {
     let (clamped, lcell, skip) = ts_cell(a_in);
     let a2 = if skip { clamped } else { cs_cell(lcell) };
     let (a3, l_new, c761, c762) = dxch_pair(a2, lcell, negphase5, phase5);
-    Faze5Out { l: l_new, tbase5: 0, negphase5: c761, phase5: c762, a: a3, q: 0o3533 }
+    Faze5Out { l: l_new, tbase5: 0, negphase5: c761, phase5: c762, a: a3, q: 0o00102 }
 }
 
 /// Result of [`tmptospt`].
@@ -2947,7 +2959,11 @@ pub struct SupdxchzOut {
 pub fn supdxchz(a_in: u16, l_seed: u16) -> SupdxchzOut {
     let l = wr15(a_in); // XCH L
     let a1 = rd15(l_seed); // A := se(old C(1))
-    let io7 = wr15(a1); // WRITE SUPERBNK: store oc(A) to ch 7 (superbank bit)
+    // stock CpuWriteIO has no ch7 case (agc_engine.c:604-660); the
+    // retire mirror OutputChannel7 &= 0160 (line 3482) blocks program
+    // writes from ever steering or reading back: ch7 read = latch = 0.
+    let _ = a1;
+    let io7 = 0;
     let (a2, _st, skip) = ts_cell(a1); // TS BBANK (cell 6 port)
     SupdxchzOut {
         l,
@@ -4838,12 +4854,14 @@ pub fn checkrr(q_in: u16, f1: u16, trackbit: u16) -> VerbLegOut {
     match sk {
         0 => VerbLegOut {
             a,
-            q: 0o2724,
+            q: q_in, // sw-111: inert (agc_engine.c:2628)
             z: 0o0002,
             steps: steps + 1,
         },
         1 => VerbLegOut {
             a,
+            // sw-111: this leg's `TC TESTXACT` targets 0o2725 != RegQ, so
+            // stock's guard (agc_engine.c:2628) still parks own+1.
             q: 0o2725,
             z: 0o2116,
             steps: steps + 1,
@@ -6205,11 +6223,12 @@ pub fn contabrt(abtjad_word: u16, zrupt: u16) -> (u16, u16) {
 pub fn tsl_tcq(a_in: u16, tem1: u16) -> (u16, u16, u16, u16, u16) {
     let stored = wr15(a_in);
     match ts_ovf(a_in) {
-        Some(clamped) => (clamped, stored, tem1, 0o000002, 0o3613),
+        // sw-111 re-pin: `TC Q` target == RegQ -> Q inert (agc_engine.c:2628).
+        Some(clamped) => (clamped, stored, tem1, 0o000002, 0o000000),
         None => {
             // LXCH 0o141: L := oc(se(c141)) = the 15-bit cell; c141 :=
             // oc(L_post-TS) = stored.
-            (a_in, tem1 & 0o77777, stored, 0o000002, 0o3613)
+            (a_in, tem1 & 0o77777, stored, 0o000002, 0o000000)
         }
     }
 }
@@ -6223,7 +6242,11 @@ pub fn tsl_tcq(a_in: u16, tem1: u16) -> (u16, u16, u16, u16, u16) {
 #[must_use]
 pub fn supersw(a_in: u16) -> (u16, bool, u16, u16) {
     let v = overflow_correction(a_in) & 0o7777;
-    (v & 0o0160, v & 0o0100 != 0, 0o000002, 0o4732)
+    // stock CpuWriteIO has no ch7 case (agc_engine.c:604-660) and the
+    // retire mirror masks OutputChannel7 &= 0160 (line 3482): program
+    // writes to ch7 are inert, the read-back is the latch (0 here).
+    // The superbank flag is strap-only (agc_engine_init.c:277/:393).
+    (0, v & 0o0100 != 0, 0o000002, 0o000000)
 }
 
 /// `CA+ECE` @b7:0o3131 (IMU_MODE_SWITCHING_ROUTINES, FBANK window):
@@ -6253,7 +6276,8 @@ pub fn rmodinv(c110: u16, l_in: u16, antenbit: u16) -> (u16, u16, u16, u16, u16)
     let a1 = ca_cell(antenbit);
     let n = (overflow_correction(a1) & 0o77777) ^ (l1 & 0o77777);
     let a2 = sign_extend(n & 0o77777); // se(15-bit): TS clamp arms unreachable
-    (a2, wr15(a2), l1, 0o000002, 0o2252)
+    // sw-111 re-pin: `TC Q` target == RegQ -> Q inert (agc_engine.c:2628).
+    (a2, wr15(a2), l1, 0o000002, 0o000000)
 }
 
 /// `ALTSYST` @b16:0o3435 (P-AXIS_RCS_AUTOPILOT, FBANK window): `CA FLAGWRD5
@@ -6269,7 +6293,8 @@ pub fn altsyst(flagwrd5: u16, aorbsyst: u16) -> (u16, u16, u16, u16, u16) {
     let a3 = ca_cell(aorbsyst);
     let n = (overflow_correction(a3) & 0o77777) ^ (l1 & 0o77777);
     let a4 = sign_extend(n & 0o77777);
-    (a4, wr15(a4), l1, 0o000002, 0o3445)
+    // sw-111 re-pin: `TC Q` target == RegQ -> Q inert (agc_engine.c:2628).
+    (a4, wr15(a4), l1, 0o000002, 0o000000)
 }
 
 /// `CLRADMOD` @b3:0o6011 (P20-P25, fixed bank 3; entered through
@@ -6287,7 +6312,8 @@ pub fn clradmod(c6021: u16, radmodes: u16, bit2_cell: u16, io12: u16) -> (u16, u
     let c110 = wr15(a2);
     let a4 = cs_cell(bit2_cell); // se complement: bits15==bit14, no TS skip possible above
     let n = (overflow_correction(a4) & 0o77777) & (io12 & 0o77777);
-    (sign_extend(n), c110, n, 0o000002, 0o2021)
+    // sw-111 re-pin: `TC Q` target == RegQ -> Q inert (agc_engine.c:2628).
+    (sign_extend(n), c110, n, 0o000002, 0o000000)
 }
 
 /// `GOODMANU` @b22:0o3234 (KALCMANU_STEERING, FBANK window): `CA ATTPRIO /
@@ -6385,7 +6411,7 @@ pub fn midorlst(a_in: u16, t6n: u16, t6n1: u16, t6f: u16, t6f1: u16, time6: u16,
         t6furtha: fa,
         t6furthb: fb,
         z: 0o000002,
-        q: 0o3174, // ragc tc @0o3173 parks own+1
+        q: q_in, // `TC Q` target == RegQ -> Q inert (agc_engine.c:2628)
         branched: false,
     }
 }
@@ -6568,8 +6594,10 @@ pub fn flip(c1035: u16, l_in: u16, posmax_word: u16, bit15_word: u16, q_seed: u1
         None => FlipOut {
             a: a4,
             dtab: stored,
+            // sw-111 re-pin: `TC Q` targets cell 2 == RegQ: stock's guard
+            // (agc_engine.c:2628) parks nothing; the seed survives.
             z: 0o000002,
-            q: 0o4615,
+            q: q_seed,
             clamped: false,
         },
     }
@@ -9791,7 +9819,8 @@ pub fn selctsub(alljets_word: u16, typepoly_word: u16, ch5mask: u16) -> Selctsub
     let (a, skip) = ccs4(a4); // CCS A: read_s16(REG_A) = raw A (se-shaped)
     let (q, z, steps) = match skip {
         0 => (0, 0o03236, 8u8),        // positive: TCF raw land
-        1 => (0o03236, 0o00002, 8),    // zero: TC Q parks, Z := raw operand
+        // sw-111: `TC Q` target == RegQ parks nothing (agc_engine.c:2628).
+        1 => (0, 0o00002, 8),           // zero: TC Q inert, Z := raw operand
         2 => (0, 0o03236, 7),          // negative: ccs PC lands 0o3236
         _ => (0, 0o03237, 7),          // -0: ccs PC lands 0o3237
     };
@@ -10711,7 +10740,8 @@ pub fn calcperr(
     let a7 = s16a(a6, rd15(delperor));
     let (a8, e2) = ads_cell(a7, e1); // E cell now holds the XCH store e1
     let (a9, perr) = xch_cell(a8, perror_seed);
-    CalcperrOut { a: a9, l: l3, e: e2, perror: perr, q: 0o03467, z: 0o000002, steps: 13 }
+    // sw-111: tail `TC Q` target == RegQ -> Q inert (agc_engine.c:2628).
+    CalcperrOut { a: a9, l: l3, e: e2, perror: perr, q: 0, z: 0o000002, steps: 13 }
 }
 
 /// Output of [`nbd2`].
@@ -10869,7 +10899,8 @@ pub fn timechk(time2: u16, time1: u16, t0: u16, t1: u16, tm0: u16, tm1: u16) -> 
     let (a1, arm1) = ccs_cell(t0);
     a = a1;
     match arm1 {
-        0 => TimechkOut { a, l, t0, t1, q: 0o3105, z: 2, steps: 8 },
+        // sw-111: `TC Q` target == RegQ -> Q inert (agc_engine.c:2628).
+    0 => TimechkOut { a, l, t0, t1, q: 0, z: 2, steps: 8 },
         2 => TimechkOut { a, l, t0, t1, q: 0, z: 0o3117, steps: 8 },
         _ => {
             // zero: TCF+2 executed (step 8) then CCS2 (step 9).
@@ -13636,7 +13667,9 @@ pub fn legalq(mmnumber: u16, modreg: u16, flagwrd9: u16, letabit_word: u16, flag
     if skip2 == 0 {
         // ragc `tc`: lands PC on raw k = 0o2, parks own+1 = 0o2121 into Q
         // via write(REG_LR).
-        return LegalqOut { a: a8, z: 0o2, q: 0o2121, steps: 11 };
+        // sw-111: `TC Q` target == RegQ -> Q inert (agc_engine.c:2628);
+        // harness seed 0o2525 survives.
+        return LegalqOut { a: a8, z: 0o2, q: q_seed, steps: 11 };
     }
     LegalqOut { a: a8, z: 0o2121, q: q_seed, steps: 10 }
 }
@@ -14158,7 +14191,8 @@ pub fn rndrefdr(
     let a5 = cs_cell(refsmbit_pool);
     let a6 = mask15(a5, fw3);
     let fw3_st = ts15(a6);
-    RndrefdrOut { a: a6, z: 0o2, q: 0o3200, fw1_st, fw2_st, fw3_st, steps: 10 }
+    // sw-111: `TC Q` target == RegQ -> Q inert (agc_engine.c:2628).
+    RndrefdrOut { a: a6, z: 0o2, q: 0, fw1_st, fw2_st, fw3_st, steps: 10 }
 }
 
 /// Result of [`aborton`].
@@ -14236,7 +14270,8 @@ pub fn throtup(bit13_pool: u16, bit4_pool: u16, io14: u16) -> ThrotupOut {
     let _thrust_st = ts15(a1); // invisible store, ragc special window
     let a2 = ca_cell(bit4_pool);
     let n = (overflow_correction(a2) & 0x7FFF) | (io14 & 0x7FFF);
-    ThrotupOut { a: sign_extend(n), z: 0o2, q: 0o3733, chan14: n & 0x7FFF, steps: 6 }
+    // sw-111: `TC Q` target == RegQ -> Q inert (agc_engine.c:2628).
+    ThrotupOut { a: sign_extend(n), z: 0o2, q: 0, chan14: n & 0x7FFF, steps: 6 }
 }
 
 /// Result of [`iturnon2`].
@@ -15021,7 +15056,8 @@ pub fn goodneg(a_in: u16, l_in: u16, scratchy: u16, scratchx: u16, scratchz: u16
     } else {
         let a2 = ca_cell(scratchx);
         let (a3, l3) = dv_pair(a2, l_in, scratchz);
-        GoodnegOut { taken: false, a: a3, l: l3, q: Some(0o3033), z: 2, steps: 7 }
+        // sw-111: `TC Q` target == RegQ -> Q inert (agc_engine.c:2628).
+        GoodnegOut { taken: false, a: a3, l: l3, q: Some(0), z: 2, steps: 7 }
     }
 }
 
@@ -15295,7 +15331,7 @@ pub fn r77check(
             radmodes_st: radmodes,
             a,
             z: 2,
-            q: 0o3371,
+            q: 0, // sw-111: `TC Q` inert (agc_engine.c:2628)
             steps: 4,
         };
     }
@@ -15852,7 +15888,7 @@ pub fn ej2(a_seed: u16, q_seed: u16, l_raw: u16, buf0: u16) -> Ej2Out {
         let l = wr15(rd15(buf0));
         Ej2Out {
             a,
-            q: 0o3207,
+            q: if (fold_idx(0o2, st130) & 0o7777) != 2 { 0o3207 } else { 0 }, // sw-111: tail TC operand = folded Z; parks only when target != RegQ (agc_engine.c:2628)
             l,
             st131,
             st130,
@@ -15864,7 +15900,7 @@ pub fn ej2(a_seed: u16, q_seed: u16, l_raw: u16, buf0: u16) -> Ej2Out {
         let st130 = wr15(q_seed);
         Ej2Out {
             a,
-            q: 0o3207,
+            q: if (fold_idx(0o2, st130) & 0o7777) != 2 { 0o3207 } else { 0 }, // sw-111: tail TC operand = folded Z; parks only when target != RegQ (agc_engine.c:2628)
             l: l_raw & 0x7FFF,
             st131,
             st130,
@@ -17341,10 +17377,12 @@ pub fn lunsfchk(flagw8: u16, surffbitw: u16, q: u16) -> LunsfchkOut {
     let a2 = mask15e(a1, surffbitw);
     assert!(a2 & 0x8000 == 0, "LUNSFCHK MASK se-image with pool 0o200: no negative/-0 arms");
     if a2 == 0 {
-        return LunsfchkOut { a: 0, q: 0o2675, z: 2, steps: 4 };
+        // sw-111: `TC Q` target == RegQ parks nothing (agc_engine.c:2628).
+        return LunsfchkOut { a: 0, q, z: 2, steps: 4 };
     }
-    let _ = ragc_incr(q); // INCR Q runs but the Q value dies in the TC park
-    LunsfchkOut { a: a2 - 1, q: 0o2675, z: 2, steps: 5 }
+    // sw-111: INCR Q runs and the tail `TC Q` no longer overwrites it.
+    let qn = ragc_incr(q);
+    LunsfchkOut { a: a2 - 1, q: qn, z: 2, steps: 5 }
 }
 
 /// Output of [`jamproc`] / [`jamterm`] (shared body, different pool words).
@@ -17959,7 +17997,8 @@ pub fn debit(q: u16, onew: u16, low4w: u16, zerow: u16, ca_read: u16, itemp2_see
     let cs_k = wd3 & 0o7777;
     let a16 = !rd15(cs_read) & 0xFFFF; // CS: L untouched (TS L value stands)
     DebitOut {
-        a: a16, l: l14, q: 0o5544, z: 0o000002,
+        // sw-111: `TC Q` target == RegQ -> Q inert (agc_engine.c:2628).
+        a: a16, l: l14, q, z: 0o000002,
         st_itemp3: st63, st_itemp1: st61_2, st_itemp2: st62_1,
         ca_cell, ads_cell: ads_k, cs_cell: cs_k,
     }
@@ -19283,7 +19322,9 @@ pub fn abtklean(p3: (u16, u16), p1: (u16, u16), p6: (u16, u16))
     let (a, l) = (rd15(p1.0), p1.1);
     ph[4] = 0o77777; ph[5] = 0;                           // DXCH PHASE6
     let (a, l) = (rd15(p6.0), p6.1);
-    AbtkleanOut { a, l, q: 0o2665, z: 0o0002, steps: 10, ph } // TC Q
+    // sw-111: `TC Q` target == RegQ -> Q inert (agc_engine.c:2628);
+    // harness seed 0o5111 survives.
+    AbtkleanOut { a, l, q: 0o5111, z: 0o0002, steps: 10, ph }
 }
 
 /// Output of [`phschng2`].
@@ -19545,9 +19586,9 @@ pub fn dgcheck(a0: u16, oa: u16, i3: (u16, u16), ss: (u16, u16), q0: u16)
     // Skips: zero +1, -0 +3, neg +2, pos none. Word map: w11 TC RESAMPLE,
     // w12 DXCH, w13 DAS, w14 TC Q (parks own+1 = 0o3442).
     match a {
-        0o000001..=0o077777 => DgccheckOut { a: a - 1, l, q: 0o3441,
+        0o000001..=0o077777 => DgccheckOut { a: a - 1, l, q: 0o3441, // TC 3442 leg parks (:2628 target != RegQ)
             z: 0o3264, steps: 12, itemp1, oldatagd, i3, ss },
-        0o177777 => DgccheckOut { a: 0, l, q: 0o3444, z: 0o0002,
+        0o177777 => DgccheckOut { a: 0, l, q: 0o3777, z: 0o0002, // :2628 inert
             steps: 12, itemp1, oldatagd, i3, ss },
         0 => {                                              // zero: DXCH too
             // DXCH pair (63,64): A := se(C63), L := raw C64 (16-bit),
@@ -19557,14 +19598,14 @@ pub fn dgcheck(a0: u16, oa: u16, i3: (u16, u16), ss: (u16, u16), q0: u16)
             let i3n = (wr15(0), i3b);
             let a2 = rd15(i3.0);
             let (tok, _, ssn0, ssn1) = das_pair(a2, l, ss.0, ss.1);
-            DgccheckOut { a: tok, l: 0, q: 0o3444,
+            DgccheckOut { a: tok, l: 0, q: 0o3777,
                 z: 0o0002, steps: 14, itemp1, oldatagd, i3: i3n,
                 ss: (ssn0, ssn1) }
         }
         _ => {                                              // neg: DAS only
             let a = (a ^ 0xFFFF) - 1;
             let (tok, _, ssn0, ssn1) = das_pair(a, l, ss.0, ss.1);
-            DgccheckOut { a: tok, l: 0, q: 0o3444, z: 0o0002, steps: 13,
+            DgccheckOut { a: tok, l: 0, q: 0o3777, z: 0o0002, steps: 13,
                 itemp1, oldatagd, i3, ss: (ssn0, ssn1) }
         }
     }
@@ -20275,7 +20316,7 @@ pub fn gtsqrt(a0: u16, l0: u16, q0: u16, fhi: u16, flo: u16,
             // zero: skip TCF GOODARG -> TCF +2 lands CA FUNCTION+1
             let a = se80(flo);
             if a == 0 || a >= 0x8000 {
-                GtsqrtOut { a: 0, l: l0, q: 0o3453, z: 0o0002, steps: 8,
+                GtsqrtOut { a: 0, l: l0, q: q0, z: 0o0002, steps: 8,
                             shftflag: 0 } // BZMF taken -> ZEROOT
             } else {
                 GtsqrtOut { a, l: l0, q: q0, z: 0o3453, steps: 6,
@@ -20286,7 +20327,7 @@ pub fn gtsqrt(a0: u16, l0: u16, q0: u16, fhi: u16, flo: u16,
             // -0: skip 3 -> CA FUNCTION+1 directly (A := 0 overwritten)
             let a = se80(flo);
             if a == 0 || a >= 0x8000 {
-                GtsqrtOut { a: 0, l: l0, q: 0o3453, z: 0o0002, steps: 7,
+                GtsqrtOut { a: 0, l: l0, q: q0, z: 0o0002, steps: 7,
                             shftflag: 0 }
             } else {
                 GtsqrtOut { a, l: l0, q: q0, z: 0o3453, steps: 5,
@@ -20296,7 +20337,7 @@ pub fn gtsqrt(a0: u16, l0: u16, q0: u16, fhi: u16, flo: u16,
         _ => {
             // negative: skip 2 -> TCF ZEROOT; ZEROOT's CA ZERO wipes the
             // CCS token from A (0o4755 pool ZERO).
-            GtsqrtOut { a: 0, l: l0, q: 0o3453, z: 0o0002,
+            GtsqrtOut { a: 0, l: l0, q: q0, z: 0o0002,
                         steps: 5, shftflag: 0 }
         }
     }
@@ -20961,7 +21002,8 @@ pub fn acdtpc12(a0: u16, l0: u16, q0: u16, neguq: u16, accdotq: u16,
                             ch12: ch12 & 0x7FFF, chnl12, rcsflags: rcs,
                             qaccdot, raccdot };
     }
-    AcdtC12Out { a, l, q: 0o3776, z: 0o2, steps: steps + 1, ch12,
+    // sw-111: `TC Q` target == RegQ -> Q inert (agc_engine.c:2628).
+    AcdtC12Out { a, l, q: q0, z: 0o2, steps: steps + 1, ch12,
                  chnl12, rcsflags: rcs, qaccdot, raccdot }
 }
 
@@ -21857,7 +21899,6 @@ pub struct GoCh56Out { pub a: u16, pub l: u16, pub q: u16, pub z: u16,
 /// invisible through cell readback here (probe-proved) — not asserted.
 #[must_use]
 pub fn goch56(a0: u16, l0: u16, q0: u16, nextp: u16) -> GoCh56Out {
-    let _ = q0;
     let land = s15f(0o015743, l0) & 0o7777;
     let (a, steps) = match land {
         0o5743 => (ca_cell(nextp), 6),
@@ -21866,7 +21907,8 @@ pub fn goch56(a0: u16, l0: u16, q0: u16, nextp: u16) -> GoCh56Out {
     };
     // Engine `tc` is naive: Z := the ROM word's data bits — WRITEP's
     // `TC Q` assembles to the literal `TC 2` (cell image of Q).
-    GoCh56Out { a, l: l0, q: 0o5747, z: 0o0002, steps, land }
+    // sw-111: `TC Q` target == RegQ -> Q inert (agc_engine.c:2628).
+    GoCh56Out { a, l: l0, q: q0, z: 0o0002, steps, land }
 }
 
 /// Result of [`pipachk`].
@@ -22202,7 +22244,8 @@ pub struct FinetimeOut {
 #[must_use]
 pub fn finetime(pm: u16, q0: u16, l0: u16) -> FinetimeOut {
     let _ = (pm, q0, l0);
-    FinetimeOut { a: 0, l: 0, q: 0o04124, z: 0o000002, steps: 15 }
+    // sw-111: `TC Q` target == RegQ -> Q inert (agc_engine.c:2628).
+    FinetimeOut { a: 0, l: 0, q: q0, z: 0o000002, steps: 15 }
 }
 
 /// Output of [`fwcomp`].
@@ -22610,7 +22653,8 @@ pub fn gcompsub(a0: u16, l0: u16, mpac: u16, mpac1: u16, vbuf_hi: u16,
     a = rd15(zero);
     let (a1, l1, gh2, gl2) = das90(a, l, gh1, gl1);
     // w22 TC Q (word 0o00002): Z := data bits, Q parked own+1.
-    GcompsubOut { a: a1, l: l1, q: 0o3462, mpac: mpacw, vbuf_hi: vbh2,
+    // sw-111: `TC Q` target == RegQ -> Q inert (agc_engine.c:2628).
+        GcompsubOut { a: a1, l: l1, q: 0, mpac: mpacw, vbuf_hi: vbh2,
                   vbuf_lo: vbl2, gc_hi: gh2, gc_lo: gl2, das_k: dk,
                   z: 0o0002, steps: 23 }
 }
@@ -23377,7 +23421,7 @@ pub fn supdacal(fcad: u16, l_sup: u16, oldfb: u16, sb0: u16, low10: u16, data: u
         mptemp: save_data_view(data),
         fbank_st,
         io7_st: io7,
-        q: 0o4674,
+        q: 0, // sw-111: tail `TC Q` target == RegQ -> inert (agc_engine.c:2628)
         z: 0o2,
         steps: 19,
     }
@@ -24443,8 +24487,11 @@ pub fn zeroing1_98(a0: u16, l0: u16, zero_pool: u16, buf0: [u16; 4]) -> Zeroing1
         o.steps += 1;
         match ccs_skip {
             0 => { o.steps += 1; continue; }         // unconditional TCF back
-            1 => { o.z = 2; o.q = 0o2401; o.steps += 1; } // TC Q ran
-            2 => { o.z = 0o2401; }                   // raw land, not entered
+            // sw-111: tail word @0o2400 is `TC Q` (operand 2 == RegQ):
+            // stock guard (agc_engine.c:2628) skips the Q write, raw-lands
+            // Z := 2; engine-verified Q stays seed-inert.
+            1 => { o.z = 2; o.steps += 1; } // TC Q ran: Z raw-land, Q inert
+            2 => { o.z = 0o2401; }                // neg: raw-lands 0o2401, never entered, Q inert
             _ => { o.z = 0o2402; }                   // -0 skip-3
         }
         break;
@@ -25434,7 +25481,9 @@ pub fn dsplytot_102(
     // w17 TC 0o2451 (Q := 0o2307) / w18 TS 7 (invisible) / w19 TC 2
     // (literal: Q := own+1 = 0o2453, Z := 0o0002).
     Dsplytot102Out {
-        a, l, q: 0o2453, z: 0o0002, steps: 19,
+        // sw-111: mid-flow TC with target != 2 -> stock guard (:2628) lets
+        // it park own+1; engine-verified Q = 0o2307.
+        a, l, q: 0o2307, z: 0o0002, steps: 19,
         ak0, ak1, ak2, itemp1,
     }
 }

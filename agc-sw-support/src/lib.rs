@@ -17486,8 +17486,9 @@ pub struct SparcsinOut {
 /// se(upper), L := lower) (write_dp/POLLEY template). MP A reads REG_A
 /// through oc&0x7FFF. DPL cells 0o3717..0o3713 are bank-0o30 window ROM
 /// (live rope reads). SR = era cell 0o21: the final `MP SR` reads the TS SR
-/// store through the raw&0x7FFF memory port. TC Q raw-lands Z = 2, parks
-/// Q := own+1 = 0o3713 (seeded Q DEAD). 20 steps (clamp trio dead under
+/// store through the raw&0x7FFF memory port. TC Q raw-lands Z = 2; k == 2
+/// == RegQ trips the stock guard (:2628-2629 `if (ValueK != RegQ)`), so Q
+/// keeps its pre-TC image (the seed). 20 steps (clamp trio dead under
 /// the unconditional TCF). COMANCHE-ABSENT.
 #[must_use]
 pub fn sparcsin(a_seed: u16, dpl9: u16, dpl7: u16, dpl5: u16, dpl3: u16, dpl1: u16, q: u16) -> SparcsinOut {
@@ -17509,7 +17510,7 @@ pub fn sparcsin(a_seed: u16, dpl9: u16, dpl7: u16, dpl5: u16, dpl3: u16, dpl1: u
     (a, l) = mp_pair(a, t);
     a = ad_cell(a, dpl1);
     (a, l) = mp_pair(a, sr);
-    SparcsinOut { a, l, q: 0o3713, z: 2, st_tem1, steps: 20 }
+    SparcsinOut { a, l, q, z: 2, st_tem1, steps: 20 }
 }
 
 /// Output of [`needle11`].
@@ -17569,7 +17570,8 @@ pub struct SetcoarsOut {
 /// DSPTAB+11D / CS
 /// IMODES33 / MASK BIT6 / ADS IMODES33 / CS IMODES30 / MASK BIT4 / ADS
 /// IMODES30`. ext-RAND = mask15e with NO writeback; A = BIT4 pool word
-/// (0o10) so arms are positive (TC Q exit: 5 steps, Z=2, Q parks 0o3142)
+/// (0o10) so arms are positive (TC Q exit: 5 steps, Z=2, Q keeps its seed
+/// — k == 2 == RegQ trips the stock guard, :2628-2629)
 /// or zero (skip TC Q free, 24 steps). ext-WAND writes the AND (oc(A) &
 /// (ch & 0x7FFF)) back through io_mem AND into A; the CS BIT10 between the
 /// two WANDs overwrites A, so ch14's AND comes off cs(BIT10), not off the
@@ -17588,7 +17590,7 @@ pub fn setcoars(bit4w: u16, ch12: u16, ch14: u16, d1035: u16, im33: u16, im30: u
     let a2 = mask15e(a1, ch12);
     assert!(a2 & 0x8000 == 0 && a2 <= bit4w, "SETCOARS ext-RAND of small BIT4 pool word: pos/zero arms only");
     if a2 != 0 {
-        return SetcoarsOut { a: a2 - 1, q: 0o3142, z: 2, ch12, ch14, st1035: d1035, st1300: im33, st1277: im30, steps: 5 };
+        return SetcoarsOut { a: a2 - 1, q, z: 2, ch12, ch14, st1035: d1035, st1300: im33, st1277: im30, steps: 5 };
     }
     // ext WAND legs are accumulator-only (PAL WAND != WRT): ragc writes NO
     // channel back (engine: ch14 keeps its seed). Their A is overwritten by

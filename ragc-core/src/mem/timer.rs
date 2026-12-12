@@ -29,6 +29,18 @@ pub struct AgcTimers {
     stall: u16,
     last_stall: u16,
 
+    // yaAGC alarm-monitor scaler-phase hits (agc_engine.c:2006-2144).
+    // The TC-trap / Rupt-lock / Night-watchman monitors arm and check on
+    // FIXED phases of the 15-bit scaler-1 tick counter, never on
+    // instruction counts. increment_scaler raises these latches; the CPU
+    // consumes them through take_alarm_phases() after pumping.
+    al_tc_arm: bool,
+    al_tc_chk: bool,
+    al_rl_arm: bool,
+    al_rl_chk: bool,
+    al_nw_arm: bool,
+    al_nw_chk: bool,
+
     // DOWNRUPT one-shot timer (yaAGC event-driven model):
     //   - `downlink` mirrors agc_t Downlink: CH34 write sets bit 0, CH35
     //     write sets bit 1 (agc_engine.c:665-669).
@@ -89,6 +101,12 @@ impl AgcTimers {
             scaler_ticks: 0,
             stall: 0,
             last_stall: 0,
+            al_tc_arm: false,
+            al_tc_chk: false,
+            al_rl_arm: false,
+            al_rl_chk: false,
+            al_nw_arm: false,
+            al_nw_chk: false,
 
             // Timer values
             timer1: 0,
@@ -131,6 +149,30 @@ impl AgcTimers {
 
         self.scaler += 1;
         self.scaler_ticks += 1;
+
+        // yaAGC alarm-monitor scaler phases (agc_engine.c:2006-2144),
+        // evaluated on the 15-bit scaler-1 counter value AFTER the tick
+        // increment (:2014 sc1++ then the phase checks):
+        //   TC trap:   arm sc1&037==020, check sc1&037==000 (:2129-2144)
+        //   Rupt lock: arm sc1&777==400, check ==300 (:2108-2125)
+        //   Night wm:  arm (sc1&7777)==4000, check ==0 (:2022-2077);
+        //              sc1 itself wraps to 0 at 040000 (:2015-2018).
+        let sc = self.scaler & 0o37777;
+        if sc & 0o37 == 0o20 {
+            self.al_tc_arm = true;
+        } else if sc & 0o37 == 0o00 {
+            self.al_tc_chk = true;
+        }
+        if sc & 0o777 == 0o400 {
+            self.al_rl_arm = true;
+        } else if sc & 0o777 == 0o300 {
+            self.al_rl_chk = true;
+        }
+        if sc & 0o7777 == 0o4000 {
+            self.al_nw_arm = true;
+        } else if sc & 0o7777 == 0o0000 {
+            self.al_nw_chk = true;
+        }
         interrupt_mask |= match self.scaler & 0o37 {
             // At every 5ms offset of timer1 and timer3, timer5 is incremented.
             // Because of this.
@@ -284,6 +326,25 @@ impl AgcTimers {
 
     pub fn take_stall(&mut self) -> u16 {
         core::mem::take(&mut self.last_stall)
+    }
+
+    /// Consume the alarm-monitor scaler-phase hits recorded since the last
+    /// call. Return order: (tc_arm, tc_chk, rl_arm, rl_chk, nw_arm, nw_chk).
+    pub fn take_alarm_phases(&mut self) -> (bool, bool, bool, bool, bool, bool) {
+        (
+            core::mem::take(&mut self.al_tc_arm),
+            core::mem::take(&mut self.al_tc_chk),
+            core::mem::take(&mut self.al_rl_arm),
+            core::mem::take(&mut self.al_rl_chk),
+            core::mem::take(&mut self.al_nw_arm),
+            core::mem::take(&mut self.al_nw_chk),
+        )
+    }
+
+    /// GOJAM cancels a pending DOWNRUPT one-shot (agc_engine.c:2282:
+    /// `State->DownruptTimeValid = 0` inside the TriggeredAlarm block).
+    pub fn clear_downrupt_one_shot(&mut self) {
+        self.downrupt_valid = false;
     }
 
     /// One real machine-cycle of the timer hardware: DOWNRUPT deadline

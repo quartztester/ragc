@@ -1,0 +1,48 @@
+# sw-116 scripted channel campaign (LM131, issue #21 tier: DSKY/uplink/downrupt/radar)
+# "<retire> <action> [args octal]". Actions: K keyrupt-key, R key-release,
+# U INLINK+UPRUPT, C ch34/35 DOWNRUPT arm, I CDU-pulse cell, N rupt-n,
+# B WriteIO ch val.  Keycodes (octal, yaDSKY mapping): VERB=21 NOUN=37
+# ENTR=34 digits 0=20 1..7=1..7.
+# Phase A: DSKY VERB 37 NOUN 37 ENTR (program-start attempt -> RESUME path)
+50000 K 21
+50200 R
+50400 K 3
+50600 R
+50800 K 7
+51000 R
+51200 K 37
+51400 R
+51600 K 3
+51800 R
+52000 K 7
+52200 R
+52400 K 34
+52600 R
+# Phase B: downlink arms (20ms one-shot DOWNRUPT each)
+55000 C
+57000 C
+# Phase C: uplink TC ingest (TC-tag word -> UPRUPT -> ACCEPTUP/INTPRET)
+60000 U 77231
+60300 U 0
+# Phase D: CDU-style unprogrammed counter pulses (PIPA band, non-FIFO)
+65000 I 40
+65050 I 40
+65100 I 41
+65150 I 41
+65200 I 37
+65250 I 37
+# Phase E: RADARUPT direct, then radar-activity discrete (gate-counter path)
+70000 N 11
+70500 B 13 10
+# Phase F: second DSKY wave: VERB 3 ENTR
+90000 K 21
+90200 R
+90400 K 3
+90600 R
+90800 K 34
+91000 R
+# Phase G: repeat stressors
+110000 C
+120000 U 77231
+150000 N 11
+180000 C

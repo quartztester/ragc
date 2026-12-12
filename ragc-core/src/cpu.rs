@@ -480,6 +480,14 @@ impl <'a>AgcCpu<'a> {
         self.write_s15(idx + 1, lower);
     }
 
+    /// Harness/scripted-input entry point: drive an input channel exactly
+    /// like a peripheral would (stock external `WriteIO` path,
+    /// agc_engine.c:570-599 — see `AgcMemoryMap::inject_input_channel`).
+    /// Never use for software writes; that is `write_io`.
+    pub fn inject_input_channel(&mut self, idx: usize, value: u16) {
+        self.mem.inject_input_channel(idx, value);
+    }
+
     pub fn read_io(&mut self, idx: usize) -> u16 {
         self.mem.read_io(idx)
     }

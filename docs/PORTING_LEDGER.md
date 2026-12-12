@@ -173,6 +173,7 @@ Comanche 055 section after comment/whitespace stripping.
 | `DRFDB` | AOSTASK_AND_AOSJOB.agc | `agc-sw-support::drfdb` | `drfdb_diff` (sweep67_differential.rs) | ported+ROM-diffed |
 | `DRFTSUB2` | IMU_COMPENSATION_PACKAGE.agc | `agc-sw-support::drftsub2` | `drftsub2_diff` (sweep42_differential.rs) | ported+ROM-diffed · shared (symbolic alias names only) |
 | `DRIFTSUB` | IMU_COMPENSATION_PACKAGE.agc | `agc-sw-support::driftsub` | `driftsub_diff` (small_roots_differential.rs) | ported+ROM-diffed |
+| `DSPLYTOT` | DAPIDLER_PROGRAM.agc | `agc-sw-support::dsplytot` | `sw102_dsplytot_diff` (sw102_differential.rs) | ported+ROM-diffed |
 | `DSPOUTSB` | T4RUPT_PROGRAM.agc | `agc-sw-support::dspoutsb` | `dspoutsb_diff` (sweep45_differential.rs) | ported+ROM-diffed · shared (verbatim w/ Comanche055) |
 | `DSPSCAN` | T4RUPT_PROGRAM.agc | `agc-sw-support::dspscan` | `dspscan_diff` (sweep64_differential.rs) | ported+ROM-diffed |
 | `DUMMYJOB` | EXECUTIVE.agc | `agc-sw-support::dummyjob` | `dummyjob_diff` (sw78_differential.rs) | ported+ROM-diffed |
@@ -923,7 +924,7 @@ From the sw-12 batch (branch sw-12-sweep): yaYUL emits `DXCH X` with operand X+1
 | BURN,_BABY,_BURN_--_MASTER_IGNITION_ROUTINE.agc | 71 | partial (6 verified) |
 | CONIC_SUBROUTINES.agc | 9 | unported |
 | CONTROLLED_CONSTANTS.agc | 0 | unported |
-| DAPIDLER_PROGRAM.agc | 20 | partial (6 verified) |
+| DAPIDLER_PROGRAM.agc | 20 | partial (7 verified) |
 | DAP_INTERFACE_SUBROUTINES.agc | 7 | partial (3 verified) |
 | DISPLAY_INTERFACE_ROUTINES.agc | 117 | partial (70 verified) |
 | DOWN-TELEMETRY_PROGRAM.agc | 23 | partial (6 verified) |

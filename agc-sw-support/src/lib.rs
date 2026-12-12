@@ -25347,3 +25347,77 @@ pub fn storv_102(accsw: u16, nine_pool: u16, src: [u16; 10], mut dst: [u16; 10],
     o.accswv = o.tail[10].0;
     o
 }
+
+// ---------------------------------------------------------------------------
+// sw-102 batch 71 port 2: DSPLYTOT (DAPIDLER_PROGRAM.agc, COMANCHE-ABSENT).
+// ---------------------------------------------------------------------------
+
+/// Output of [`dsplytot_102`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Dsplytot102Out {
+    pub a: u16,
+    pub l: u16,
+    pub q: u16,
+    pub z: u16,
+    pub steps: u32,
+    /// TS AK store (word 6).
+    pub ak0: u16,
+    /// XCH AK+1 oc-corrected store (word 9).
+    pub ak1: u16,
+    /// TS AK+2 store (word 13).
+    pub ak2: u16,
+    /// QXCH ITEMP1 store (word 2): wr15(caller Q).
+    pub itemp1: u16,
+}
+
+/// `DSPLYTOT` @b0o20:0o2266..0o2335 (DAPIDLER_PROGRAM.agc,
+/// COMANCHE-ABSENT): QXCH ITEMP1(0o61) / Q- and R-error MP chains over
+/// CTHETA(0o322)/CPSI(0o323) with MSU CDUY/CDUZ and MP M21(0o1415)/
+/// M22(0o1417), AD AK+1, terminated by `TC 0o2451` = OVERSUB2.
+/// Engine-close facts (probe): OVERSUB2 = TS 7 (special-window store,
+/// INVISIBLE) + word 0o2452 = literal `TC 2` — ragc executes it LITERALLY:
+/// Z := 0o0002 (bank-2 fixed cell, outside the root) and Q parks at the
+/// TC's own+1 = 0o2453, clobbering the 0o2307 return address stored by the
+/// TC.  The remaining 23 ROM words (TS AK+1 on) are unreachable in the
+/// engine view — the root is a 19-step close.  CDUY/CDUZ (0o33/0o34) sit
+/// in ragc's 0o32..0o60 special window: harness seeds never reach engine
+/// reads (periph-backed, read view = harness c.read), so the MSU operands
+/// are captured from the engine view, not the seeds.
+#[must_use]
+pub fn dsplytot_102(
+    q_caller: u16,
+    itemp1_seed: u16,
+    ctheta: u16,
+    cpsi: u16,
+    msu_y: u16,
+    msu_z: u16,
+    m21: u16,
+    m22: u16,
+    ak1_seed: u16,
+) -> Dsplytot102Out {
+    // w1 EXTEND, w2 QXCH ITEMP1: cell := wr15(Q_old), Q := rd15(seed).
+    let itemp1 = wr15(q_caller);
+    let q = rd15(itemp1_seed);
+    // w3 CA CTHETA / w4 EXTEND / w5 MSU CDUY / w6 TS AK.
+    let a1 = ca_cell(ctheta);
+    let a2 = msu15(a1, msu_y);
+    let ak0 = ts15(a2);
+    // w7 EXTEND / w8 MP M21 / w9 XCH AK+1 (store oc(A), A := old cell).
+    let (a3, _l1) = mp_pair(a2, m21);
+    let ak1 = wr15(a3);
+    let a4 = rd15(ak1_seed);
+    // w10 CA CPSI / w11 EXTEND / w12 MSU CDUZ / w13 TS AK+2.
+    let _ = a4;
+    let a5 = ca_cell(cpsi);
+    let a6 = msu15(a5, msu_z);
+    let ak2 = ts15(a6);
+    // w14 EXTEND / w15 MP M22 / w16 AD AK+1 (fresh cell value).
+    let (a7, l) = mp_pair(a6, m22);
+    let a = s16a(a7, ak1);
+    // w17 TC 0o2451 (Q := 0o2307) / w18 TS 7 (invisible) / w19 TC 2
+    // (literal: Q := own+1 = 0o2453, Z := 0o0002).
+    Dsplytot102Out {
+        a, l, q: 0o2453, z: 0o0002, steps: 19,
+        ak0, ak1, ak2, itemp1,
+    }
+}

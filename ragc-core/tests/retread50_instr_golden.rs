@@ -167,7 +167,17 @@ fn hex32(d: &[u8; 32]) -> String {
 
 /// Golden digest of the STEP_BUDGET-step instruction trace (regenerate only
 /// with an explicit engine-semantics change, reviewed as a behavior change).
-const GOLDEN_SHA256: &str = "650ad0961c60cd4554a9cf4422f77160a2ab816f5316719a1f3594f0ac2e121d";
+// Re-pinned sw-108 (issue #42 engine adjudication): the boot-pending
+// DOWNRUPT seed `rupt: 1 << RUPT_DOWNRUPT` in AgcCpu::new was a phantom
+// request (yaAGC boots with InterruptRequests[] all zero; DOWNRUPT is
+// event-driven only, agc_engine.c:665-676/:1894-1898). Removing it
+// extended the Retread50 yaAGC-oracle co-run match from 179 to 238
+// instructions: the FRESH `CS 0o7645` at 0o4220 now executes and reads
+// fixed-bank-3 word 0o2 (A=0o77775) exactly as yaAGC instead of being
+// replaced by a phantom RUPT8 vector at 0o4040 (first_diff 179 -> 238,
+// sw107_oracle/cmp.py). Old digest: 650ad0961c60cd4554a9cf4422f77160
+// a2ab816f5316719a1f3594f0ac2e121d.
+const GOLDEN_SHA256: &str = "25a5a2caf238d3f0d615b91fef7a319bd648c36dff764358865100ea3f9d551b";
 
 /// Inline excerpt pins: first 12 trace lines (boot into FRESH_START at
 /// 0o4000) and last 4 lines of the window. If the digest drifts, these lines
@@ -187,10 +197,10 @@ const GOLDEN_HEAD: [&str; 12] = [
     "000011 02726 054026 037777 000000 000000 1400 2000",
 ];
 const GOLDEN_TAIL: [&str; 4] = [
-    "065532 05011 004224 000000 000000 005012 1400 20000",
-    "065533 04224 000006 000000 000000 005012 1400 20000",
-    "065534 04225 023043 000000 000000 005012 1400 20000",
-    "065535 04226 010067 000000 000000 005012 1400 20000",
+    "065532 05014 005011 000000 000000 005015 1400 20000",
+    "065533 05011 004224 000000 000000 005012 1400 20000",
+    "065534 04224 000006 000000 000000 005012 1400 20000",
+    "065535 04225 023043 000000 000000 005012 1400 20000",
 ];
 
 #[test]

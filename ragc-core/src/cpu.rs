@@ -1,4 +1,4 @@
-use log::{debug, info, trace, warn, error};
+use log::{debug, error, info, warn};
 
 use crate::disasm::disasm;
 use crate::instr::{AgcArith, AgcControlFlow, AgcInterrupt, AgcIo, AgcLoadStore, AgcLogic};
@@ -55,13 +55,16 @@ pub struct AgcCpu<'a> {
     unprog: heapless::Deque<AgcUnprogSeq, 8>,
     pub rupt: u16,
 
-    nightwatch: u16,
-    nightwatch_cycles: u32,
-
-    tc_count: u32,
-    non_tc_count: u32,
-
-    ruptlock_count: i32,
+    // yaAGC alarm-monitor latches, the TriggeredAlarm sources of the
+    // scaler block (agc_engine.c:2006-2298). Stock arms/checks these on
+    // FIXED scaler-1 tick phases (see AgcTimers::increment_scaler) and
+    // clears them per retired instruction (:3505-3512); a check tick that
+    // still sees a latch set raises TriggeredAlarm -> GOJAM (:2240).
+    nightwatch_armed: bool, // State->NightWatchman (:2026, :701)
+    rl_latch: bool,         // State->RuptLock   (:2111, :3505)
+    nr_latch: bool,         // State->NoRupt     (:2112, :3505)
+    tc_trap_latch: bool,    // State->TCTrap     (:2131, :3512)
+    no_tc_latch: bool,      // State->NoTC       (:2132, :3511)
 }
 
 impl <'a>AgcUnprogInstr for AgcCpu<'a> {
@@ -108,10 +111,12 @@ impl <'a>AgcUnprogInstr for AgcCpu<'a> {
         // Every AgcUnprogSeq::GOJ in this engine originates from an alarm
         // monitor, so GOJ == alarm GOJAM here.
 
-        // Internal RAGC stuff:
-        // Reset the NIGHT WATCHMAN, TC TRAP monitors
-        self.tc_count = 0;
-        self.non_tc_count = 0;
+        // GOJAM cancels a pending DOWNRUPT one-shot (agc_engine.c:2282).
+        self.mem.fetch_timers().clear_downrupt_one_shot();
+        // The alarm-monitor latches are NOT part of the GOJAM clear list
+        // (agc_engine.c:2240-2298 touches none of them); they self-clear
+        // on the first retired instruction exactly as in stock (:3505-3512),
+        // and re-arm on the next scaler arm tick.
 
         // Reset the CPU by resetting to address 0x800
         self.restart();
@@ -166,11 +171,11 @@ impl <'a>AgcCpu<'a> {
             // by a RUPT 8 vector at 0o4040 that yaAGC never takes).
             rupt: 0,
 
-            nightwatch: 0,
-            nightwatch_cycles: 0,
-            tc_count: 0,
-            non_tc_count: 0,
-            ruptlock_count: 0,
+            nightwatch_armed: false,
+            rl_latch: false,
+            nr_latch: false,
+            tc_trap_latch: false,
+            no_tc_latch: false,
         };
 
         cpu.reset();
@@ -228,7 +233,9 @@ impl <'a>AgcCpu<'a> {
 
     pub fn read(&mut self, idx: usize) -> u16 {
         if idx == 0o067 {
-            self.nightwatch += 1;
+            // NEWJOB access disarms the Night Watchman (agc_engine.c:699-702,
+            // FindMemoryWord clears State->NightWatchman on ANY 0o67 access).
+            self.nightwatch_armed = false;
         }
         self.mem.read(idx)
     }
@@ -334,7 +341,9 @@ impl <'a>AgcCpu<'a> {
 
     pub fn write(&mut self, idx: usize, val: u16) {
         if idx == 0o067 {
-            self.nightwatch += 1;
+            // NEWJOB access disarms the Night Watchman (agc_engine.c:699-702,
+            // FindMemoryWord clears State->NightWatchman on ANY 0o67 access).
+            self.nightwatch_armed = false;
         }
         self.mem.write(idx, val)
     }
@@ -526,20 +535,24 @@ impl <'a>AgcCpu<'a> {
     }
 
     pub fn execute(&mut self, inst: &AgcInst) -> u16 {
-        // Handle TC TRAP Instruction Counting. The way this will be implemented
-        // based on the wording is to count how many continuous TC/TCF
-        // instructions we receive. If it surpasses the threshold, to cause a
-        // reset. The wording in Memo #260 Revision B goes...
-        // "Occurs if too many consecutive TC or TCF  instructions are run..."
+        // TC-trap / rupt-lock monitor LATCH updates, mirroring the
+        // per-instruction tail of the stock engine (agc_engine.c:3505-3512):
+        //   if (State->InIsr) State->NoRupt = 0; else State->RuptLock = 0;
+        //   if (ExecutedTC || TCTransient) State->NoTC = 0;
+        //   if (!ExecutedTC) State->TCTrap = 0;
+        // ExecutedTC is set by the real TC branch only (agc_engine.c:2631,
+        // :2685) — RELINT/INHINT/EXTEND never set it; ragc's TC/TCF mnems
+        // are exactly those branches (disasm.rs:151-152 routes k=3/4 to
+        // RELINT/INHINT). The TCTransient special case (RELINT/INHINT right
+        // after BZF/BZMF, :2612-2619) is not modeled yet.
+        if self.is_irupt {
+            self.nr_latch = false;
+        } else {
+            self.rl_latch = false;
+        }
         match inst.mnem {
-            AgcMnem::TC | AgcMnem::TCF => {
-                self.non_tc_count = 0;
-                self.tc_count += 1;
-            }
-            _ => {
-                self.tc_count = 0;
-                self.non_tc_count += 1;
-            }
+            AgcMnem::TC | AgcMnem::TCF => self.no_tc_latch = false,
+            _ => self.tc_trap_latch = false,
         }
 
         let cycles = match inst.mnem {
@@ -632,82 +645,60 @@ impl <'a>AgcCpu<'a> {
         info!("IR: {:x} | INDEX: {:x}", self.ir, self.idx_val);
     }
 
-    fn handle_ruptlock(&mut self, cycles: u16) {
-        match self.is_irupt {
-            true => {
-                if self.ruptlock_count < 0 {
-                    self.ruptlock_count = 0;
-                }
+    /// yaAGC TriggeredAlarm monitors (agc_engine.c:2006-2298), driven by
+    /// scaler-tick phases reported by the timer module. Each monitor arms
+    /// on its arm tick, is cleared per retired instruction (execute()),
+    /// and trips GOJAM on its check tick if the latch is still set.
+    /// Multiple monitors tripping in the same window produce ONE GOJAM
+    /// (single TriggeredAlarm flag, agc_engine.c:2240) but each latches
+    /// its own CH77 alarm bit.
+    fn handle_alarm_monitors(&mut self) {
+        let timers = self.mem.fetch_timers();
+        let (tc_arm, tc_chk, rl_arm, rl_chk, nw_arm, nw_chk) =
+            timers.take_alarm_phases();
 
-                self.ruptlock_count += cycles as i32;
-                if self.ruptlock_count > RUPT_LOCK_COUNT {
-                    debug!("RUPTLOCK Restart. Sending GOJ");
-                    // yaAGC asserts the RUPT LOCK latch in CH77 on trip
-                    // (agc_engine.c:2125), outside the write-clear path.
-                    self.mem.latch_io_bits(io::CHANNEL_CH77, io::CH77_RUPT_LOCK);
-                    self.set_unprog_seq(AgcUnprogSeq::GOJ);
-                }
-            }
-            false => {
-                if self.ruptlock_count > 0 {
-                    self.ruptlock_count = 0;
-                }
-
-                self.ruptlock_count -= cycles as i32;
-                if self.ruptlock_count < -RUPT_LOCK_COUNT {
-                    debug!("RUPTLOCK Restart. Sending GOJ");
-                    // yaAGC asserts the RUPT LOCK latch (NoRupt variant
-                    // shares the bit, agc_engine.c:2119-2125).
-                    self.mem.latch_io_bits(io::CHANNEL_CH77, io::CH77_RUPT_LOCK);
-                    self.set_unprog_seq(AgcUnprogSeq::GOJ);
-                }
-            }
+        // Arm phases (stock :2129-2132 TC, :2110-2112 RuptLock, :2022-2026 NW).
+        if tc_arm {
+            self.tc_trap_latch = true;
+            self.no_tc_latch = true;
         }
-    }
-
-    fn handle_nightwatch(&mut self, cycles: u16) {
-        self.nightwatch_cycles += cycles as u32;
-        if self.nightwatch_cycles >= NIGHTWATCH_TIME {
-            trace!("Checking Nightwatchman {:?}", self.nightwatch);
-            self.nightwatch_cycles = 0;
-
-            // Check to see if there was any accesses to the
-            // NIGHT WATCHMAN register. If there was, continue on.
-            // If not, then reboot the AGC
-            if self.nightwatch == 0 {
-                // Send GOJAM unprogram to restart the AGC.
-                debug!("NIGHT WATCHMAN Restart. Sending GOJ");
-                // yaAGC asserts the NIGHT WATCHMAN latch in CH77 on trip
-                // (agc_engine.c:2072-2076), outside the write-clear path.
-                self.mem.latch_io_bits(io::CHANNEL_CH77, io::CH77_NIGHT_WATCHMAN);
-                self.set_unprog_seq(AgcUnprogSeq::GOJ);
-            }
-
-            self.nightwatch = 0;
+        if rl_arm {
+            self.rl_latch = true;
+            self.nr_latch = true;
         }
-    }
+        if nw_arm {
+            self.nightwatch_armed = true;
+        }
 
-    fn handle_tc_trap(&mut self) {
-        if self.tc_count >= TCMONITOR_COUNT {
-            self.tc_count = 0;
+        let mut triggered = false;
 
-            // yaAGC asserts the TC TRAP latch in CH77 on trip
-            // (agc_engine.c:2143-2144), outside the write-clear path, so
-            // it survives the alarm GOJAM until software writes CH77.
+        // Rupt lock check (:2113-2125): still "inside ISR the whole 160 ms"
+        // (RuptLock) or "no ISR at all the whole 160 ms" (NoRupt).
+        if rl_chk && (self.rl_latch || self.nr_latch) {
+            debug!("RUPTLOCK/NO-RUPT alarm: GOJAM");
+            self.mem.latch_io_bits(io::CHANNEL_CH77, io::CH77_RUPT_LOCK);
+            triggered = true;
+        }
+        // TC trap check (:2133-2144): only TCs (TCTrap survived) or no
+        // instruction at all (NoTC survived) since the 5ms arm tick.
+        if tc_chk && (self.tc_trap_latch || self.no_tc_latch) {
+            debug!("TC TRAP alarm: GOJAM");
             self.mem.latch_io_bits(io::CHANNEL_CH77, io::CH77_TC_TRAP);
+            triggered = true;
+        }
+        // Night watchman check (:2058-2077): NEWJOB (CH 0o67) never
+        // accessed between the 0o4000 arm and the 0 wrap.
+        if nw_chk && self.nightwatch_armed {
+            debug!("NIGHT WATCHMAN alarm: GOJAM");
+            self.mem.latch_io_bits(io::CHANNEL_CH77, io::CH77_NIGHT_WATCHMAN);
+            triggered = true;
+        }
 
-            // Send GOJAM unprogram to restart the AGC.
-            debug!("TC TRAP Restart. Sending GOJ");
-            self.set_unprog_seq(AgcUnprogSeq::GOJ);
-        } else if self.non_tc_count >= TCMONITOR_COUNT {
-            self.non_tc_count = 0;
-
-            // yaAGC: the "no TC at all" variant shares the TC TRAP latch
-            // (agc_engine.c:2134-2144).
-            self.mem.latch_io_bits(io::CHANNEL_CH77, io::CH77_TC_TRAP);
-
-            // Send GOJAM unprogram to restart the AGC.
-            debug!("TC TRAP Restart. Sending GOJ");
+        // TriggeredAlarm -> GOJAM (:2240). Queued before the next step can
+        // deliver any pending RUPT: step_unprogrammed pops GOJ first and
+        // handle_goj zeroes the request register (agc_engine.c:2263-2265
+        // clears every InterruptRequests[i] inside the same handler).
+        if triggered {
             self.set_unprog_seq(AgcUnprogSeq::GOJ);
         }
     }
@@ -730,9 +721,11 @@ impl <'a>AgcCpu<'a> {
         self.total_cycles += real as usize;
         debug!("TotalCyles: {:?}", self.total_cycles * 12);
 
-        self.handle_nightwatch(real);
-        self.handle_tc_trap();
-        self.handle_ruptlock(real);
+        // Alarm monitors read the scaler-phase hits accumulated by the
+        // pump above (and by any prescan pump_cycles window since the
+        // last consume); phase hits are order-insensitive across a window
+        // because no instruction retires inside a tick's stall drain.
+        self.handle_alarm_monitors();
     }
 
     fn step_unprogrammed(&mut self) -> u16 {

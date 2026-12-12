@@ -242,7 +242,10 @@ PORTED = {
     # 0o2312 — engine steps at Z=0o0002 with IR 0o2312; unlike DSPLYTOT's
     # OVERSUB2 literal jump): CCS TRAPEDQ 9 (zero) / 10 (-0, BZMF taken on
     # A:=0) / 32 (neg) / 33 (pos) steps, Z = 0o2544 pin, BZMF-taken 12.
-    # Census: 36 survivors after batch 71.
+    # Census: 36 survivors after batch 71.  UPERROR CULLED batch 72: entry
+    # 0o3765 word is `TC 0o4635` — exits the bank-0o43 window at step 1 into
+    # the fixed-pool view (row 35 is the rope end; body spans a second bank
+    # view), ENTERJMP-family multi-bank head, not self-contained arithmetic.
     "RCSMON": "RCS_FAILURE_MONITOR.agc",
     "JACCUV": "AOSTASK_AND_AOSJOB.agc",
     "P-RATE": "P-AXIS_RCS_AUTOPILOT.agc",

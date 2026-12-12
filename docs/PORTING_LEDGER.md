@@ -70,6 +70,7 @@ Comanche 055 section after comment/whitespace stripping.
 | `AUG2` | IMU_MODE_SWITCHING_ROUTINES.agc | `agc-sw-support::aug2` | `aug2_diff` (sweep41_differential.rs) | ported+ROM-diffed · shared (verbatim w/ Comanche055) |
 | `AUG3` | IMU_MODE_SWITCHING_ROUTINES.agc | `agc-sw-support::aug3` | `aug3_diff` (sw79_differential.rs) | ported+ROM-diffed · shared (verbatim w/ Comanche055) |
 | `AVEGOUT` | SERVICER.agc | `agc-sw-support::avegout` | `avegout_diff` (sweep19_differential.rs) | ported+ROM-diffed |
+| `AVESTAR` | AOTMARK.agc | `agc-sw-support::avestar` | `sw106_avestar_diff` (small_roots_differential.rs) | ported+ROM-diffed |
 | `AX*SR*T` | POWERED_FLIGHT_SUBROUTINES.agc | `agc-sw-support::axsrst` | `axsrst_diff` (sw78_differential.rs) | ported+ROM-diffed |
 | `B2F8` | P51-P53.agc | `agc-sw-support::b2f8` | `b2f8_port_matches_rom` (sweep63_differential.rs) | ported+ROM-diffed |
 | `B5OFF` | SERVICE_ROUTINES.agc | `agc-sw-support::b5off` | `b5off_diff` (sweep50_differential.rs) | ported+ROM-diffed · shared (verbatim w/ Comanche055) |
@@ -927,7 +928,7 @@ From the sw-12 batch (branch sw-12-sweep): yaYUL emits `DXCH X` with operand X+1
 | AGS_INITIALIZATION.agc | 7 | unported |
 | ALARM_AND_ABORT.agc | 25 | partial (6 verified) |
 | AOSTASK_AND_AOSJOB.agc | 50 | partial (22 verified) |
-| AOTMARK.agc | 40 | partial (16 verified) |
+| AOTMARK.agc | 40 | partial (17 verified) |
 | ASCENT_GUIDANCE.agc | 20 | partial (1 verified) |
 | ASSEMBLY_AND_OPERATION_INFORMATION.agc | 0 | unported |
 | ATTITUDE_MANEUVER_ROUTINE.agc | 7 | partial (1 verified) |

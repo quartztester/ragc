@@ -193,6 +193,18 @@ impl<'a> AgcMemoryMap<'a> {
         self.superbank = on;
     }
 
+    /// External-hardware input injection: the raw `InputChannel` store that
+    /// stock `WriteIO` performs (agc_engine.c:570-599, `State->
+    /// InputChannel[Address] = Value` after the 15-bit mask) with NONE of
+    /// the CPU-side `CpuWriteIO` rules (:603-676) — the exact effect of a
+    /// peripheral driving an input bus, as yaAGC's SocketAPI ChannelInput
+    /// does for non-keystroke data (SocketAPI.c:236 `WriteIO`). Harness /
+    /// scripted-input entry point only; software writes go through
+    /// `write_io`.
+    pub fn inject_input_channel(&mut self, idx: usize, value: u16) {
+        self.io.io_mem[idx & 0o377] = value & 0o77777;
+    }
+
     pub fn read_io(&mut self, idx: usize) -> u16 {
         match idx {
             consts::io::CHANNEL_L => self.regs.read(0, consts::cpu::REG_L),

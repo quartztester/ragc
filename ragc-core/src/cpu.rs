@@ -707,19 +707,26 @@ impl <'a>AgcCpu<'a> {
     }
 
     fn update_cycles(&mut self, cycles: u16) {
-        self.mct_counter += cycles as f64 * 12.0;
-
-        self.total_cycles += cycles as usize;
-        debug!("TotalCyles: {:?}", self.total_cycles * 12);
-
-        self.handle_nightwatch(cycles);
-        self.handle_tc_trap();
-        self.handle_ruptlock(cycles);
-
+        // Pump the timer hardware first: a scaler tick inside this
+        // instruction's window bills yaAGC ExtraDelay stall cycles
+        // (agc_engine.c:1964-1967, :2158-2191) which are REAL machine
+        // cycles — Night Watchman, DOWNRUPT deadlines and uptime all
+        // count them (CycleCounter++ at :1906 runs on every engine call).
         let timers = self.mem.fetch_timers();
         // Timer request bits (T6=1, T5=2, T3=3, T4=4, DOWNRUPT=8) land in
         // the request register; bit 0 is never an interrupt.
-        self.rupt |= (timers.pump_mcts(cycles, &mut self.unprog) & !0x0001) as u16;
+        let trupt = (timers.pump_mcts(cycles, &mut self.unprog) & !0x0001) as u16;
+        let stall = timers.take_stall();
+
+        let real = cycles + stall;
+        self.rupt |= trupt;
+        self.mct_counter += real as f64 * 12.0;
+        self.total_cycles += real as usize;
+        debug!("TotalCyles: {:?}", self.total_cycles * 12);
+
+        self.handle_nightwatch(real);
+        self.handle_tc_trap();
+        self.handle_ruptlock(real);
     }
 
     fn step_unprogrammed(&mut self) -> u16 {
@@ -790,9 +797,50 @@ impl <'a>AgcCpu<'a> {
     }
 
     fn step_programmed(&mut self) -> u16 {
+        // Decode the pending instruction up front: the timer-phasing
+        // prescan below needs its MCT cost, and the interrupt check that
+        // used to precede the decode does not depend on it.
+        let inst_data = self.calculate_instr_data();
+
+        let addr: usize = (self.read(REG_PC) & 0xFFFF) as usize;
+        let i = disasm(addr as u16, inst_data).unwrap();
+
         // Check for any interrupts to service at the beginning of
         // the step process, if we are allowed
         if !self.rupt_disabled() {
+            // yaAGC timer phasing (issue #43): the scaler/DOWNRUPT blocks
+            // run at the TOP of every machine cycle (agc_engine.c:1894-1898
+            // and :2006-2199, before the execute section). If a timer event
+            // lands on any cycle of a multi-MCT instruction BEFORE its
+            // final executing cycle, the end-of-cycle interrupt check
+            // supersedes that instruction: it never executes and
+            // ZRUPT = its address + 1. Retread50 @instruction 238 is the
+            // golden case: the 16th scaler tick lands on the first MCT of
+            // the 2 MCT `CCS 1050` at 0o5012, TIME3 wraps 0o37777->0
+            // raising RUPT3 (agc_engine.c:2156-2167), and yaAGC replaces
+            // the CCS (A keeps its old value) instead of letting it retire.
+            // Without this prescan ragc delivers the same RUPT3 one
+            // instruction late, because pump_mcts only ran after retire.
+            // The window covers every cycle BEFORE the instruction's
+            // final executing cycle (lead = mct - 1). Empirically pinned
+            // by the Retread50 oracle @238: a tick landing on the final
+            // cycle of the *previous* instruction's window must NOT
+            // replace THAT instruction (yaAGC let TC 01043 retire and
+            // replaced the next CCS instead).
+            let lead = i.mct.saturating_sub(1) as u16;
+            if lead > 0 && self.mem.fetch_timers().event_due_within(lead) {
+                // The timer hardware still consumes the replaced
+                // instruction's full slot (hardware time does not pause);
+                // yaAGC's per-cycle loop charges those cycles and any
+                // ExtraDelay stalls regardless.
+                let timers = self.mem.fetch_timers();
+                self.rupt |=
+                    (timers.pump_mcts(i.mct as u16, &mut self.unprog) & !0x0001) as u16;
+                let stall = timers.take_stall();
+                self.total_cycles += stall as usize;
+                self.mct_counter += stall as f64 * 12.0;
+            }
+
             // Poll IO peripherals (DSKY keys, downlink) so their requests
             // arrive on ordinary instruction boundaries too, not just after
             // unprogrammed sequences.
@@ -817,16 +865,6 @@ impl <'a>AgcCpu<'a> {
         // Check for any interrupts to service at the beginning of
         // the step process, if we are allowed
         //self.print_state();
-
-        let inst_data = self.calculate_instr_data();
-
-        let addr: usize = (self.read(REG_PC) & 0xFFFF) as usize;
-        let i = disasm(addr as u16, inst_data).unwrap();
-        //if addr > 0x800 {
-        //    std::println!("Address: {:o} - {:x?}", addr, i);
-        //} else {
-        //    std::println!("Address: {:o},{:o} - {:x?}", self.read(REG_FB) >> 10, addr, i);
-        //}
 
         let next_pc = ((addr + 1) & 0xFFFF) as u16;
         //self.reg_write(REG_PC, next_pc);

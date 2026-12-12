@@ -35,6 +35,7 @@ fn disasm_extended(mut i: AgcInst) -> Result<AgcInst, &'static str> {
                 }
                 Some(7) => {
                     i.mnem = AgcMnem::EDRUPT;
+                    i.mct = 2;
                 }
                 _ => {
                     error!(
@@ -52,7 +53,10 @@ fn disasm_extended(mut i: AgcInst) -> Result<AgcInst, &'static str> {
             i.extrabits = Some(exb);
             match i.extrabits {
                 Some(0) => {
+                    // DV executes 6 MCT (instr::arith::dv, Memo #260
+                    // multiply/divide timing; AgcCpu::execute returns 6).
                     i.mnem = AgcMnem::DV;
+                    i.mct = 6;
                 }
                 _ => {
                     i.mnem = AgcMnem::BZF;
@@ -65,15 +69,19 @@ fn disasm_extended(mut i: AgcInst) -> Result<AgcInst, &'static str> {
             match i.extrabits {
                 Some(0) => {
                     i.mnem = AgcMnem::MSU;
+                    i.mct = 2;
                 }
                 Some(1) => {
                     i.mnem = AgcMnem::QXCH;
+                    i.mct = 2;
                 }
                 Some(2) => {
                     i.mnem = AgcMnem::AUG;
+                    i.mct = 2;
                 }
                 Some(3) => {
                     i.mnem = AgcMnem::DIM;
+                    i.mct = 2;
                 }
                 _ => {
                     error!(
@@ -88,9 +96,11 @@ fn disasm_extended(mut i: AgcInst) -> Result<AgcInst, &'static str> {
         }
         3 => {
             i.mnem = AgcMnem::DCA;
+            i.mct = 3;
         }
         4 => {
             i.mnem = AgcMnem::DCS;
+            i.mct = 3;
         }
         5 => {
             // yaAGC parity (agc_engine.c:2852-2856): plain INDEX 17 is the
@@ -100,6 +110,7 @@ fn disasm_extended(mut i: AgcInst) -> Result<AgcInst, &'static str> {
             } else {
                 i.mnem = AgcMnem::INDEX;
             }
+            i.mct = 2;
         }
         6 => {
             let exb: u8 = ((i.inst_data & 0x0C00) >> 10) as u8;
@@ -107,14 +118,19 @@ fn disasm_extended(mut i: AgcInst) -> Result<AgcInst, &'static str> {
             match i.extrabits {
                 Some(0) => {
                     i.mnem = AgcMnem::SU;
+                    i.mct = 2;
                 }
                 _ => {
+                    // BZMF timing is branch-dependent (1 not-taken, 2
+                    // taken); keep the conservative 1 so the issue #43
+                    // interrupt-phasing prescan never over-replaces.
                     i.mnem = AgcMnem::BZMF;
                 }
             }
         }
         7 => {
             i.mnem = AgcMnem::MP;
+            i.mct = 3;
         }
         _ => {
             error!(
@@ -143,7 +159,10 @@ fn disasm_simple(mut i: AgcInst) -> Result<AgcInst, &'static str> {
             i.extrabits = Some(exb);
             match i.extrabits {
                 Some(0) => {
+                    // CCS executes 2 MCT (instr::cf::ccs): the Retread50
+                    // @238 oracle case depends on this for interrupt phasing.
                     i.mnem = AgcMnem::CCS;
+                    i.mct = 2;
                 }
                 Some(1) => {
                     i.mnem = AgcMnem::TCF;
@@ -170,15 +189,19 @@ fn disasm_simple(mut i: AgcInst) -> Result<AgcInst, &'static str> {
             match i.extrabits {
                 Some(0) => {
                     i.mnem = AgcMnem::DAS;
+                    i.mct = 3;
                 }
                 Some(1) => {
                     i.mnem = AgcMnem::LXCH;
+                    i.mct = 2;
                 }
                 Some(2) => {
                     i.mnem = AgcMnem::INCR;
+                    i.mct = 2;
                 }
                 Some(3) => {
                     i.mnem = AgcMnem::ADS;
+                    i.mct = 2;
                 }
                 _ => {
                     error!(
@@ -208,9 +231,11 @@ fn disasm_simple(mut i: AgcInst) -> Result<AgcInst, &'static str> {
                     } else {
                         i.mnem = AgcMnem::INDEX;
                     }
+                    i.mct = 2;
                 }
                 Some(1) => {
                     i.mnem = AgcMnem::DXCH;
+                    i.mct = 3;
                 }
                 Some(2) => {
                     i.mnem = AgcMnem::TS;
@@ -218,6 +243,7 @@ fn disasm_simple(mut i: AgcInst) -> Result<AgcInst, &'static str> {
                 }
                 Some(3) => {
                     i.mnem = AgcMnem::XCH;
+                    i.mct = 2;
                 }
                 _ => {
                     error!(
@@ -235,6 +261,7 @@ fn disasm_simple(mut i: AgcInst) -> Result<AgcInst, &'static str> {
         }
         7 => {
             i.mnem = AgcMnem::MASK;
+            i.mct = 2;
         }
         _ => {
             error!(

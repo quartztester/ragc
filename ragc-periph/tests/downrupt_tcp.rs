@@ -11,8 +11,14 @@
 //     paced by the DOWNRUPT interrupt, with no interleaving of same-channel
 //     writes.
 //
-// Runs LUMINARY131 in-process (no DSKY key-in needed: the idle-mode downlink
-// list streams from fresh start, verified empirically against the CLI).
+// Runs LUMINARY131 in-process. sw-109 (issue #43) corrected the premise:
+// a FRESH engine never streams — verified against stock yaAGC (oracle probe
+// l131_downlink: 1,000,000 cycles, 0 DOWNRUPT arms, 0 fires) because
+// InterruptRequests[8] has exactly one producer, the CH34+CH35-armed 20 ms
+// one-shot (agc_engine.c:665-676, :1894-1898). One external downlink pair
+// arms it (as a yaDSKY/uplink would), and LUMINARY131's RUPT8 handler then
+// self-sustains the list. The old "streams from fresh start" claim was a
+// ragc-only artifact of the phantom periodic DOWNRUPT this batch removed.
 #![cfg(feature = "vagc-periph")]
 
 use ragc_core::cpu::AgcCpu;
@@ -57,7 +63,28 @@ fn luminary131_downlink_frames_over_tcp() {
         .set_read_timeout(Some(Duration::from_secs(30)))
         .unwrap();
 
-    // ~400k steps is several hundred DOWNRUPT periods (one every 1706 MCT).
+    // Phase 1: 100k steps, nothing armed. A correct engine (yaAGC parity)
+    // emits ZERO telemetry: DOWNRUPT cannot self-arm (agc_engine.c:665-676
+    // arms only on a CH34+CH35 write pair). Pins the death of the phantom.
+    for _ in 0..100_000 {
+        cpu.step();
+    }
+    std::thread::sleep(Duration::from_millis(100));
+    let mut quiet = [0u8; 16];
+    stream
+        .set_read_timeout(Some(Duration::from_millis(200)))
+        .unwrap();
+    let early = match stream.read(&mut quiet) {
+        Ok(0) | Err(_) => 0,
+        Ok(n) => n,
+    };
+    assert_eq!(early, 0, "un-armed engine must not stream downlink telemetry");
+
+    // Phase 2: arm with one external downlink pair (the CPU's own CH34/35
+    // writes, exactly what the oracle probe found sufficient: 1 arm ->
+    // 5 self-sustained pairs per 1M cycles in stock yaAGC).
+    cpu.write_io(0o34, 0);
+    cpu.write_io(0o35, 0);
     for _ in 0..400_000 {
         cpu.step();
     }
@@ -82,8 +109,8 @@ fn luminary131_downlink_frames_over_tcp() {
     }
 
     assert!(
-        buf.len() >= 100 * 8 && buf.len() % 4 == 0,
-        "expected >=100 four-byte frames, got {} bytes",
+        buf.len() >= 2 * 4 && buf.len() % 4 == 0,
+        "expected >=2 four-byte frames (the arm pair at minimum), got {} bytes",
         buf.len()
     );
 
@@ -105,8 +132,8 @@ fn luminary131_downlink_frames_over_tcp() {
     }
     pairs /= 2;
     assert!(
-        pairs >= 100,
-        "expected >=100 complete downlink pairs, got {}",
+        pairs >= 2,
+        "expected >=2 complete downlink pairs, got {}",
         pairs
     );
 }

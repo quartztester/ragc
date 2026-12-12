@@ -29,6 +29,14 @@ use ragc_core::cpu::AgcCpu;
 use ragc_core::mem::periph::AgcIoPeriph;
 use ragc_core::mem::AgcMemoryMap;
 
+// sw-109 (issue #43): MCT re-pinned. The ledger now counts REAL machine
+// cycles, i.e. instruction MCTs plus the yaAGC ExtraDelay stall cycles
+// billed by scaler ticks (agc_engine.c:1964-1967 stall early-out runs
+// after ScalerCounter += SCALER_DIVIDER at :1933, and tick blocks at
+// :2156-2191 add ExtraDelay), exactly like yaAGC CycleCounter. The 511
+// sampled Z values are byte-identical to the previous golden (instruction
+// stream unchanged over this window); only the MCT column moved (e.g.
+// line 1: 4097 -> 4096). Determinism re-verified 2/2 before re-pinning.
 /// Inclusive upper bound of the golden window (octal-free, decimal MCTs).
 const WINDOW_MCT: i64 = 2_097_152; // 0o10000000
 /// Turbo-mode batch size from ragc/src/main.rs.

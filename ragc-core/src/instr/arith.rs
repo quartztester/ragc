@@ -133,7 +133,11 @@ impl<'a> AgcArith for AgcCpu<'a> {
     }
 
     fn das(&mut self, inst: &AgcInst) -> u16 {
-        let mut k = inst.get_kaddr_ram();
+        // Stock pair operands are (k-1, k). At k=0 the low operand is the
+        // `Erasable[0][-1]` counter pseudo-cell and the high operand is
+        // cell 0 (the A register itself) — see AgcCpu::neg1_read.
+        let base = inst.get_kaddr_ram();
+        let mut k = base;
         if k > 0 {
             k -= 1;
         }
@@ -141,8 +145,16 @@ impl<'a> AgcArith for AgcCpu<'a> {
         let a = self.read_s16(REG_A);
         let l = self.read_s16(REG_L);
 
-        let word1 = self.read_s16(k);
-        let word2 = self.read_s16(k + 1);
+        let word1 = if base == 0 {
+            self.neg1_read()
+        } else {
+            self.read_s16(k)
+        };
+        let word2 = if base == 0 {
+            self.read_s16(0)
+        } else {
+            self.read_s16(k + 1)
+        };
 
         let mut res_upper = crate::utils::s16_add(a, word1);
         let mut res_lower = crate::utils::s16_add(l, word2);
@@ -172,8 +184,16 @@ impl<'a> AgcArith for AgcCpu<'a> {
             }
         }
 
-        self.write_s16(k, res_upper);
-        self.write_s16(k + 1, res_lower);
+        if base == 0 {
+            // c(0) := SignExtend(Lsw) overwrites the marker just written
+            // to A (stock does the same: c(Address10)=c(RegA) is the SAME
+            // cell), and c(-1) := Msw corrupts the counter's top bits.
+            self.write_s16(0, res_lower);
+            self.neg1_write(res_upper);
+        } else {
+            self.write_s16(k, res_upper);
+            self.write_s16(k + 1, res_lower);
+        }
         3
     }
 

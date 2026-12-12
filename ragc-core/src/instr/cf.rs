@@ -26,6 +26,9 @@ impl <'a>AgcControlFlow for AgcCpu<'a> {
 
                 self.write(REG_PC, next_addr);
                 self.ir = self.read(next_addr as usize);
+                // stock JustTookBZF = 1 on the taken path only (:3218);
+                // feeds the TCTransient latch (issue #45).
+                self.just_took_bzf = true;
             }
             _ => {}
         }
@@ -65,6 +68,9 @@ impl <'a>AgcControlFlow for AgcCpu<'a> {
                 self.write(REG_PC, k);
                 self.ir = self.read(k as usize);
                 self.ec_flag = false;
+                // stock JustTookBZMF = 1 on the taken path only (:3417);
+                // feeds the TCTransient latch (issue #45).
+                self.just_took_bzmf = true;
             }
         }
         // Stock yaAGC charges BZMF exactly 1 MCT taken or not: the

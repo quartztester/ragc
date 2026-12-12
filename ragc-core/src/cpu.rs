@@ -65,6 +65,14 @@ pub struct AgcCpu<'a> {
     nr_latch: bool,         // State->NoRupt     (:2112, :3505)
     tc_trap_latch: bool,    // State->TCTrap     (:2131, :3512)
     no_tc_latch: bool,      // State->NoTC       (:2132, :3511)
+    // stock State->TookBZF/TookBZMF (:2290-2291 clear, :3514-3515 update):
+    // set when a BZF/BZMF branch was TAKEN on the previous retire; feed the
+    // TCTransient latch (issue #45).
+    took_bzf: bool,         // State->TookBZF
+    took_bzmf: bool,        // State->TookBZMF
+    pub just_took_bzf: bool,   // local JustTookBZF  (agc_engine.c:1887, :3218)
+    pub just_took_bzmf: bool,  // local JustTookBZMF (agc_engine.c:1888, :3417)
+
 }
 
 impl <'a>AgcUnprogInstr for AgcCpu<'a> {
@@ -113,6 +121,16 @@ impl <'a>AgcUnprogInstr for AgcCpu<'a> {
 
         // GOJAM cancels a pending DOWNRUPT one-shot (agc_engine.c:2282).
         self.mem.fetch_timers().clear_downrupt_one_shot();
+        // GOJAM resets the ch33 UPLINK-TOO-FAST bit 11 with a direct
+        // InputChannel set (:2277) and charges the AGC-warning filter
+        // via GeneratedWarning unless entering standby (:2293-2298;
+        // ragc never models standby, so always charge).
+        self.mem.latch_io_bits(io::CHANNEL_CHAN33, 0o002000);
+        self.mem.fetch_timers().generated_warning = true;
+        // GOJAM also clears the BZF/BZMF "just taken" latches
+        // (agc_engine.c:2290-2291, issue #45).
+        self.took_bzf = false;
+        self.took_bzmf = false;
         // The alarm-monitor latches are NOT part of the GOJAM clear list
         // (agc_engine.c:2240-2298 touches none of them); they self-clear
         // on the first retired instruction exactly as in stock (:3505-3512),
@@ -184,6 +202,10 @@ impl <'a>AgcCpu<'a> {
             nr_latch: false,
             tc_trap_latch: false,
             no_tc_latch: false,
+            took_bzf: false,
+            took_bzmf: false,
+            just_took_bzf: false,
+            just_took_bzmf: false,
         };
 
         cpu.reset();
@@ -217,6 +239,14 @@ impl <'a>AgcCpu<'a> {
     /// TIME1/TIME2/TIME5 with exact bit patterns before stepping).
     pub fn fetch_timers(&mut self) -> &mut crate::mem::timer::AgcTimers {
         self.mem.fetch_timers()
+    }
+
+    /// True when a queued GOJ (alarm GOJAM) is anywhere in the unprog
+    /// deque: the stock GOJAM handler (agc_engine.c:2240-2298) has already
+    /// wiped the request register, so no RUPT may be delivered until the
+    /// restart itself runs, even if IO polling re-arms a request bit.
+    fn goj_queued(&self) -> bool {
+        self.unprog.iter().any(|x| matches!(x, AgcUnprogSeq::GOJ))
     }
 
     pub fn set_unprog_seq(&mut self, unprog_type: AgcUnprogSeq) {
@@ -262,6 +292,26 @@ impl <'a>AgcCpu<'a> {
     ///  Returns a u16 that is sign extended to 16 bits
     ///
     ///
+    /// yaAGC pair-instruction pseudo-cell: DAS/DXCH/DCA/DCS with k=0
+    /// evaluate their `Address-1` operand as `Erasable[0][-1]`
+    /// (agc_engine.c DAS :2721/:2746, DXCH :2925/:2930, DCA/DCS
+    /// `Address12 - 1` arms). In stock the array index -1 lands on the two
+    /// top bytes of the uint64 CycleCounter that sits immediately before
+    /// Erasable in agc_t (agc_engine.h:375-380, little-endian bits 48-63).
+    /// Reads therefore observe `CycleCounter >> 48`, and a write CORRUPTS
+    /// the counter's top 16 bits (Comanche055 INTREST's `DAS 0` does this
+    /// at @retire 2186 and @687: stock's own cycle printouts turn into
+    /// 0xFFB2<<48 garbage after it — proof the alias is live). ragc
+    /// models the same alias so the values and the corruption match.
+    pub fn neg1_read(&self) -> u16 {
+        ((self.total_cycles >> 48) & 0o177777) as u16
+    }
+
+    pub fn neg1_write(&mut self, v: u16) {
+        let keep = self.total_cycles & !(0xFFFFusize << 48);
+        self.total_cycles = keep | (((v & 0xFFFF) as usize) << 48);
+    }
+
     pub fn read_s16(&mut self, idx: usize) -> u16 {
         match idx {
             // Handle the case where the source of memory will
@@ -557,16 +607,33 @@ impl <'a>AgcCpu<'a> {
         // ExecutedTC is set by the real TC branch only (agc_engine.c:2631,
         // :2685) — RELINT/INHINT/EXTEND never set it; ragc's TC/TCF mnems
         // are exactly those branches (disasm.rs:151-152 routes k=3/4 to
-        // RELINT/INHINT). The TCTransient special case (RELINT/INHINT right
-        // after BZF/BZMF, :2612-2619) is not modeled yet.
+        // RELINT/INHINT).
+        // TCTransient (issue #45) raises a TC-line transient when
+        //  (a) a taken BZF is followed by a retire whose word is not
+        //      EXTEND (:2585-2587);
+        //  (b) RELINT/INHINT retires right after a taken BZF/BZMF
+        //      (:2604-2617 — TookBZMF-only edge);
+        //  (c) every CS (:2836), DXCH (:2897), TS (:2941) or XCH (:2970)
+        //      retires, regardless of operands.
+        // A transient clears NoTC exactly like a real TC (:3511).
+        self.just_took_bzf = false;
+        self.just_took_bzmf = false;
+        let exec_tc = matches!(inst.mnem, AgcMnem::TC | AgcMnem::TCF);
+        let tc_transient = match inst.mnem {
+            AgcMnem::CS | AgcMnem::DXCH | AgcMnem::TS | AgcMnem::XCH => true,
+            AgcMnem::RELINT | AgcMnem::INHINT => self.took_bzf || self.took_bzmf,
+            _ => self.took_bzf && !matches!(inst.mnem, AgcMnem::EXTEND),
+        };
         if self.is_irupt {
             self.nr_latch = false;
         } else {
             self.rl_latch = false;
         }
-        match inst.mnem {
-            AgcMnem::TC | AgcMnem::TCF => self.no_tc_latch = false,
-            _ => self.tc_trap_latch = false,
+        if exec_tc || tc_transient {
+            self.no_tc_latch = false;
+        }
+        if !exec_tc {
+            self.tc_trap_latch = false;
         }
 
         let cycles = match inst.mnem {
@@ -630,6 +697,10 @@ impl <'a>AgcCpu<'a> {
                 0
             }
         };
+        // stock :3514-3515: TookBZF/TookBZMF latch the branch that was
+        // taken on THIS retire, seen by the next instruction's decode.
+        self.took_bzf = self.just_took_bzf;
+        self.took_bzmf = self.just_took_bzmf;
         cycles
     }
 
@@ -668,8 +739,12 @@ impl <'a>AgcCpu<'a> {
     /// its own CH77 alarm bit.
     fn handle_alarm_monitors(&mut self) {
         let timers = self.mem.fetch_timers();
-        let (tc_arm, tc_chk, rl_arm, rl_chk, nw_arm, nw_chk) =
+        let (tc_arm, tc_chk, rl_arm, rl_chk, nw_arm, nw_chk, warn_chg, warn_dec) =
             timers.take_alarm_phases();
+        // AGC-warning filter charge/decay for this tick window
+        // (agc_engine.c:2084-2103); the >threshold effect on ch33 is
+        // applied inside warning_tick (:1717-1724).
+        self.mem.warning_tick(warn_chg, warn_dec);
 
         // Arm phases (stock :2129-2132 TC, :2110-2112 RuptLock, :2022-2026 NW).
         if tc_arm {
@@ -712,8 +787,18 @@ impl <'a>AgcCpu<'a> {
         // deliver any pending RUPT: step_unprogrammed pops GOJ first and
         // handle_goj zeroes the request register (agc_engine.c:2263-2265
         // clears every InterruptRequests[i] inside the same handler).
+        // The request-register clear is also applied HERE, at trip time:
+        // in stock, the alarm monitors (:2129-2144) and the GOJAM handler
+        // (:2240-2298) both run BEFORE the timer increments (:2158-2191)
+        // of the same tick and far before the delivery check (:2489), so
+        // a timer overflow on the very tick that trips the TC trap has
+        // its request wiped before it can ever be delivered (Comanche055
+        // @cycle 3414: TIME5 wraps on the TC-trap check tick; stock
+        // restarts with Q=Z=0, a late alarm would instead deliver
+        // RUPT2 at 04010).
         if triggered {
             self.set_unprog_seq(AgcUnprogSeq::GOJ);
+            self.rupt = 0;
         }
     }
 
@@ -778,7 +863,7 @@ impl <'a>AgcCpu<'a> {
 
         if !self.rupt_disabled() {
             self.rupt |= self.mem.check_interrupts();
-            if self.rupt_pending() == true {
+            if self.rupt_pending() == true && !self.goj_queued() {
                 debug!("Handling Interrupt: {:?} {:x}", self.gint, self.rupt);
                 let replaced_pc = (self.read(REG_PC) & 0xFFFF) as u16;
                 self.handle_rupt(replaced_pc);
@@ -878,13 +963,22 @@ impl <'a>AgcCpu<'a> {
                 }
                 self.total_cycles += spent as usize;
                 self.mct_counter += spent as f64 * 12.0;
+                // Stock per-tick order: alarm monitors and the GOJAM they
+                // trigger run BEFORE the interrupt-delivery check of the
+                // same cycle (:2129-2144 / :2240 before :2489). The prescan
+                // just pumped the tick that raised both the alarm phase
+                // and (maybe) a timer request; let the monitors fire and
+                // wipe their requests before the delivery below sees them
+                // (Comanche055 @3414: TIME5 wrap + TC-trap check on the
+                // same tick — stock GOJAMs, never delivers RUPT2).
+                self.handle_alarm_monitors();
             }
 
             // Poll IO peripherals (DSKY keys, downlink) so their requests
             // arrive on ordinary instruction boundaries too, not just after
             // unprogrammed sequences.
             self.rupt |= self.mem.check_interrupts();
-            if self.rupt_pending() == true {
+            if self.rupt_pending() == true && !self.goj_queued() {
                 debug!("Handling Interrupt: {:?} {:x}", self.gint, self.rupt);
                 let replaced_pc = (self.read(REG_PC) & 0xFFFF) as u16;
                 self.handle_rupt(replaced_pc);

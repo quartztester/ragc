@@ -198,7 +198,21 @@ fn hex32(d: &[u8; 32]) -> String {
 // Remaining known divergence (next batch lead): @2900 RUPT4 delivery phase,
 // see docs or tests/sw109_timer_rupt_semantics.rs header notes.
 // Old digest: 25a5a2caf238d3f0d615b91fef7a319bd648c36dff764358865100ea3f9d551b.
-const GOLDEN_SHA256: &str = "d7f8c2bf8b5f8d728467690944bed3d58da7a8c0d37ea7e6785db3964ecb6d4e";
+//
+// Re-pinned sw-110 (issue #43 FULL ORACLE PARITY): the scaler-tick PINC/
+// DINC unprogrammed steps are gone. yaAGC bills timer register increments
+// as ExtraDelay cycles only and NEVER queues an unprogrammed step for them
+// (agc_engine.c:2002-2003 "incrementing a timer register takes 1 machine
+// cycle", :2158-2191 ExtraDelay++ sites, no unprog push anywhere). The
+// per-step trace loses one line per in-window tick (stream otherwise
+// identical), the prescan replacement window is one cycle for every MCT
+// class (check :2489 precedes setup :2550; PendFlag :2490 protects later
+// cycles), and prescan charges exactly the pumped cycles. Verified against
+// the stock yaAGC oracle on this exact rope: instruction stream AND
+// per-event real-cycle ledger match 0 diffs across 19,749 retire/replace
+// events (30k cycles, sw107_oracle/cyc_dump + cmp). Determinism 2/2 before
+// re-pinning. Old digest: d7f8c2bf8b5f8d728467690944bed3d58da7a8c0d37ea7e6785db3964ecb6d4e.
+const GOLDEN_SHA256: &str = "31e6ac3c3728847db43db59c42ee1a76fc8dff409ed6d1aa41246ebb0f935580";
 
 /// Inline excerpt pins: first 12 trace lines (boot into FRESH_START at
 /// 0o4000) and last 4 lines of the window. If the digest drifts, these lines
@@ -218,10 +232,10 @@ const GOLDEN_HEAD: [&str; 12] = [
     "000011 02726 054026 037777 000000 000000 1400 2000",
 ];
 const GOLDEN_TAIL: [&str; 4] = [
-    "065532 04233 054004 021273 000000 005012 1400 20000",
-    "065533 04234 001043 021273 000000 004235 1400 20000",
-    "065534 01043 005012 021273 000000 001044 1400 20000",
-    "065535 05012 011050 000000 000000 001044 1400 20000",
+    "065532 01043 005012 021273 000000 001044 1400 20000",
+    "065533 05012 011050 000000 000000 001044 1400 20000",
+    "065534 05014 005011 000000 000000 005015 1400 20000",
+    "065535 05011 004224 000000 000000 005012 1400 20000",
 ];
 
 #[test]

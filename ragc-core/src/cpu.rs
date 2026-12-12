@@ -821,24 +821,50 @@ impl <'a>AgcCpu<'a> {
             // the CCS (A keeps its old value) instead of letting it retire.
             // Without this prescan ragc delivers the same RUPT3 one
             // instruction late, because pump_mcts only ran after retire.
-            // The window covers every cycle BEFORE the instruction's
-            // final executing cycle (lead = mct - 1). Empirically pinned
-            // by the Retread50 oracle @238: a tick landing on the final
-            // cycle of the *previous* instruction's window must NOT
-            // replace THAT instruction (yaAGC let TC 01043 retire and
-            // replaced the next CCS instead).
-            let lead = i.mct.saturating_sub(1) as u16;
-            if lead > 0 && self.mem.fetch_timers().event_due_within(lead) {
-                // The timer hardware still consumes the replaced
-                // instruction's full slot (hardware time does not pause);
-                // yaAGC's per-cycle loop charges those cycles and any
-                // ExtraDelay stalls regardless.
+            // The window is exactly ONE cycle for every instruction: the
+            // interrupt check at :2489 runs before the instruction's OWN
+            // setup at :2550, so a tick landing on the first cycle of the
+            // slot defers setup via the :2307 return and the check on the
+            // following cycle replaces it (1-MCT: the tick's return skips
+            // the exec cycle outright). Ticks landing on any LATER cycle
+            // of a multi-MCT slot cannot replace it: PendFlag (set by the
+            // setup) suppresses the check on the exec cycle (:2490 vs the
+            // :2566 clear), so the instruction retires and the NEXT one
+            // is replaced. Retread50 goldens: ev@238 (2-MCT CCS 05012
+            // replaced by TIME3 tick on its first cycle) and ev@3466
+            // (1-MCT 05014 replaced, TIME4 tick on its only cycle).
+            let lead = 1u16;
+            if self.mem.fetch_timers().event_due_within(lead) {
+                // The timer hardware consumes the leading cycles of the
+                // replaced instruction's slot (yaAGC burns them before the
+                // replacement check fires: accumulation :1933 and the tick
+                // block :2006 run every call). Charge EXACTLY those `lead`
+                // real cycles — pumping or charging the full `mct` window
+                // ran the timer accumulation 1-2 cycles ahead of the
+                // ledger per prescan replacement, which made the next
+                // timer tick land on the following instruction's SETUP
+                // cycle and replaced an instruction yaAGC retires
+                // (PendFlag suppresses the check on exec cycles,
+                // agc_engine.c:2489-2491 vs :2566) — issue #43 ev@2900.
                 let timers = self.mem.fetch_timers();
+                // Pump the `lead` cycles, then every billed stall cycle as
+                // its own real cycle: yaAGC burns the whole ExtraDelay
+                // drain BEFORE the check that performs the replacement
+                // (early-out :1964 precedes the check :2489), and the tick
+                // cycle itself is already one of the `lead` pumped — its
+                // billed unit (consumed at :2307) must NOT be charged
+                // again (issue #43: double-charge added +1 cycle per RUPT
+                // entry, TIME3/TIME4 goldens at 426/4479).
                 self.rupt |=
-                    (timers.pump_mcts(i.mct as u16, &mut self.unprog) & !0x0001) as u16;
-                let stall = timers.take_stall();
-                self.total_cycles += stall as usize;
-                self.mct_counter += stall as f64 * 12.0;
+                    (timers.pump_cycles(lead, &mut self.unprog) & !0x0001) as u16;
+                let mut spent = lead;
+                while timers.stall_pending() {
+                    self.rupt |=
+                        (timers.pump_cycles(1, &mut self.unprog) & !0x0001) as u16;
+                    spent += 1;
+                }
+                self.total_cycles += spent as usize;
+                self.mct_counter += spent as f64 * 12.0;
             }
 
             // Poll IO peripherals (DSKY keys, downlink) so their requests

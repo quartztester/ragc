@@ -23073,9 +23073,10 @@ pub fn algorthm(a_in: u16, l_in: u16, kc: u16, ac: u16, k2l0: u16,
 /// CCS-TEM2 self-decrement arm), each calling the ONESTO2S (0o3734) and
 /// LIMITSUB (0o3720) islands; every island return is `TC 2` = the cell-2
 /// dispatch bounce (2 steps, lands the caller-park address, Q := 3, sw-85).
-/// Steps = dispatches + 1: the ragc MCT pump injects exactly one TIME-PINC
-/// unprogrammed bubble step (observed mid LIMITSUB pass 3, engine-probe
-/// sw94: deterministic for the cold-MCT profile of this root).
+/// Steps = dispatches (sw-110: the +1 TIME-PINC bubble is gone — yaAGC
+/// bills timer register increments as ExtraDelay cycles only, never an
+/// unprogrammed step (agc_engine.c:2002-2003, :2158-2191); the pre-#43
+/// ragc pump injected a phantom PINC step, now removed).
 /// Restricted arms (asserted): CCS-OMEGAPD negative arm would land the AD
 /// at 0o3446 and could drive a negative DV/LIMITSUB result whose CCS-A
 /// skip lands inside the island (`TC 2` early return); vectors stay in the
@@ -23215,7 +23216,8 @@ pub fn cduwxfr(two: u16, one: u16, dt_delt: u16, bit11: u16, zero: u16,
         a = t.wrapping_sub(1);
         steps += 2; // CCS + TCF CDUWXFR
     }
-    steps += 1; // ragc MCT TIME-PINC unprog bubble (engine timing quirk)
+    // sw-110: the old "+1 TIME-PINC bubble" removed here — phantom PINC
+    // step no longer exists (agc_engine.c:2002-2003, :2158-2191).
     CduwxfrOut { a, l, q, z: 0o6042, steps, tem2, tem3, delcdux, delperor }
 }
 
@@ -23841,6 +23843,14 @@ pub fn delgmblp(
     }
     a = rd15(two); steps += 1;
     // terminal: CA TWO @0o3431 falls through to 0o3432 (window-edge rule)
+    // sw-110: step totals were batch-96-calibrated against the pre-#43
+    // engine, whose MCT pump injected one phantom TIME-PINC unprogrammed
+    // step per tick window. yaAGC bills timer register increments as
+    // ExtraDelay cycles only — never an unprogrammed step
+    // (agc_engine.c:2002-2003, :2158-2191) — and the engine is now
+    // oracle-exact (RETREAD50: 0 diffs vs stock yaAGC, stream AND cycle).
+    // Remove the absorbed phantom from the grouped counts:
+    steps -= 1;
     DelgmbOut { a, l, q, z: 0o3432, steps, tem2, t1, cphi: cphi[0],
         d1: d[0], d2: d[1], d3: d[2], fgo, omp, omq, omr }
 }
@@ -25248,8 +25258,9 @@ pub struct Storv102Out {
 /// INDEX Q / AD 0 -> ADRES L word fold / INDEX A / CA 0 -> src(n) / TS L /
 /// CA ITEMP1 / INDEX Q / AD 1 -> ADRES M fold / INDEX A / LXCH 0 -> folded
 /// dst cell / CCS ITEMP1 / TCF GENTRAN+1`] — 13 steps per iteration
-/// (count nine..=1) + 12 final + zero-arm exit, one MCT bubble step inside
-/// the loop (sw-94 rule 11). `Q` parked by the caller TC is the INDEX
+/// (count nine..=1) + 12 final + zero-arm exit (sw-110: the former "one
+/// MCT bubble step" was the phantom scaler-tick PINC, removed — yaAGC
+/// bills timer increments as ExtraDelay only, agc_engine.c:2158-2191). `Q` parked by the caller TC is the INDEX
 /// source (0o3622 = ADRES L cell; window-ROM reads of the two ADRES words
 /// are the fold deltas). `RETURN = TCF 0o6744`: bank-3 trampoline
 /// `INDEX Q / TC 2` folds Q into the literal TC -> Z = Q+2 = 0o3624
@@ -25300,7 +25311,13 @@ pub fn storv_102(accsw: u16, nine_pool: u16, src: [u16; 10], mut dst: [u16; 10],
         a = ccs4(rd15(c61)).0;          // CCS ITEMP1 (pos decrements)
         if n != 0 { o.steps += 13; } else { o.steps += 12; }
     }
-    o.steps += 4 + 3 + 1; // prefix, TCF 0o6744 + trampoline, MCT bubble
+    o.steps += 4 + 3; // prefix, TCF 0o6744 + trampoline. (sw-110: the old
+                      // "+1 MCT bubble" was a scaler-tick PINC slot the
+                      // pre-#43 engine charged as an unprogrammed step;
+                      // yaAGC bills timer increments as ExtraDelay only
+                      // (agc_engine.c:2158-2191, no unprog push) and the
+                      // engine now matches the stock oracle cycle-for-
+                      // cycle, so no slot step exists here.)
     o.dst = dst;
     // mid-section: DXCH FLATEMP / DXCH FLAT / CA DBVAL1 / TS PDB1/2 /
     // AD FLAT / TS PDB3/4 / CA ZERO / TS PAXDIST x2 / CCS FLAT

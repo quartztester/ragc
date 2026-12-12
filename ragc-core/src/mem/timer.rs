@@ -4,7 +4,7 @@ use crate::consts;
 
 use heapless::Deque;
 
-use log::{debug, error};
+use log::debug;
 
 /// DOWNRUPT one-shot delay in MCT: AGC_PER_SECOND/50 where
 /// AGC_PER_SECOND = (1024000+6)/12 = 85333 (agc_engine.h:207) and the
@@ -64,14 +64,6 @@ pub enum TimerType {
     TIME6,
 }
 
-fn push_unprog_seq(unprog: &mut Deque<AgcUnprogSeq, 8>, seq: AgcUnprogSeq) {
-    match unprog.push_back(seq) {
-        Err(x) => {
-            error!("Unable to push {:?} into UnprogSeq Deque", x);
-        }
-        _ => {}
-    }
-}
 
 ///
 /// 0ms              2.5ms             5ms              7.5ms             10ms
@@ -134,7 +126,7 @@ impl AgcTimers {
         }
     }
 
-    fn increment_scaler(&mut self, unprog: &mut Deque<AgcUnprogSeq, 8>) -> u16 {
+    fn increment_scaler(&mut self, _unprog: &mut Deque<AgcUnprogSeq, 8>) -> u16 {
         let mut interrupt_mask = 0;
 
         self.scaler += 1;
@@ -145,31 +137,34 @@ impl AgcTimers {
             // Main timer + 5ms (Timer5)
             0 => {
                 debug!("SCALAR: TIMER5 Update");
-                push_unprog_seq(unprog, AgcUnprogSeq::PINC);
                 // The TIME5 increment bills one ExtraDelay cycle
-                // (yaAGC agc_engine.c:2169-2171).
+                // (yaAGC agc_engine.c:2169-2171). That stall cycle IS the
+                // register-increment cost ("incrementing a timer register
+                // takes 1 machine cycle", agc_engine.c:2002-2003): no
+                // unprogrammed PINC step may charge another cycle for it
+                // (issue #43: the double-charge desynced boot phase by one
+                // cycle per timer tick).
                 self.stall += 1;
                 self.handle_timer5()
             }
             // Main Timer + 7.5ms (Timer4)
             8 => {
                 debug!("SCALAR: TIMER4 Update");
-                push_unprog_seq(unprog, AgcUnprogSeq::PINC);
                 // The TIME4 increment bills one ExtraDelay cycle
-                // (yaAGC agc_engine.c:2177-2183).
+                // (yaAGC agc_engine.c:2177-2183); see the TIME5 note above
+                // on why no PINC sequence is queued.
                 self.stall += 1;
                 self.handle_timer4()
             }
             // Main timer + 10ms (Timer1 / Timer3)
             16 => {
                 debug!("SCALAR: TIMER1/3 Update");
-                push_unprog_seq(unprog, AgcUnprogSeq::PINC);
-                push_unprog_seq(unprog, AgcUnprogSeq::PINC);
                 // TIME1 and TIME3 each bill one ExtraDelay cycle
                 // (agc_engine.c:2158 + :2164); the TIME1->TIME2 carry
-                // overflows bill one more (:2160-2162).
+                // overflows bill one more (:2160-2162). The stalls are the
+                // increment cost: no PINC sequences are queued.
                 self.stall += 2;
-                let mask = self.handle_timer1_timer3(unprog);
+                let mask = self.handle_timer1_timer3(_unprog);
                 if self.timer1 & 0o37777 == 0 {
                     // TIME1 low word just wrapped through zero: the
                     // TIME2 carry bills one more ExtraDelay cycle
@@ -206,9 +201,10 @@ impl AgcTimers {
                     self.time6_enable = false;
                     interrupt_mask |= 1 << consts::cpu::RUPT_TIME6;
                 } else {
-                    // Otherwise, we do an ABS value decrement of TIME6 register.
-                    // Per the documentation.
-                    push_unprog_seq(unprog, AgcUnprogSeq::DINC);
+                    // Otherwise, we do an ABS value decrement of TIME6
+                    // register. Per the documentation. The yaAGC DINC cost
+                    // is the ExtraDelay stall above (agc_engine.c:2191),
+                    // not a separate unprogrammed step.
                     if self.timer6 & 0o40000 == 0o40000 {
                         self.timer6 += 1;
                     } else {
@@ -248,11 +244,27 @@ impl AgcTimers {
             // Tick processing with catch-up (`while`, not `if`), exactly
             // like agc_engine.c:2006: ticks whose accumulation completed
             // during stall/pipeline cycles burst-process here.
+            let mut ticked = false;
             while self.scaler_mcts >= 80 {
                 self.scaler_mcts -= 80;
                 rupt |= self.increment_scaler(unprog);
+                ticked = true;
             }
-            served += 1;
+            if ticked && self.stall > 0 {
+                // The tick cycle itself retires no instruction: yaAGC's
+                // tick handler bills ExtraDelay++ (:2158-2191) and the
+                // very same engine call ends at the
+                // `if (ExtraDelay) { ExtraDelay--; return (0); }` block at
+                // :2307-2313. So one billed unit is consumed on the tick
+                // cycle; any remainder drains on following cycles via the
+                // early-out above (issue #43: retiring on the tick cycle
+                // advanced ragc's instruction phase 1-2 cycles past yaAGC
+                // around every timer tick).
+                self.stall -= 1;
+                self.last_stall += 1;
+            } else {
+                served += 1;
+            }
         }
 
         // Return the interrupt mask to the CPU so it knows what to do next.
@@ -265,6 +277,11 @@ impl AgcTimers {
     /// `pump_mcts` call. The CPU must add them to its total machine-cycle
     /// ledger (Night Watchman, DOWNRUPT deadline and uptime all count
     /// real cycles, agc_engine.c:1906 CycleCounter++ runs on every call).
+    /// Outstanding ExtraDelay units still to drain on real cycles.
+    pub fn stall_pending(&self) -> bool {
+        self.stall > 0
+    }
+
     pub fn take_stall(&mut self) -> u16 {
         core::mem::take(&mut self.last_stall)
     }
@@ -293,6 +310,39 @@ impl AgcTimers {
         rupt
     }
 
+    /// Serve EXACTLY `cycles` real machine cycles of hardware, no
+    /// instruction-serving semantics at all: used by the CPU for the
+    /// replaced-instruction window, where yaAGC still burns the elapsed
+    /// cycles (ScalerCounter accumulation at :1933 and the DOWNRUPT check
+    /// at :1894 run on every engine call, stall or slot cycle alike).
+    /// Stalls generated inside the window consume following iterations of
+    /// the same window (tick cycle returns at :2307, remainder drains at
+    /// :1964); a remainder outliving the window stays pending and drains
+    /// through the next pump, exactly like the hardware ED countdown.
+    pub fn pump_cycles(&mut self, cycles: u16, unprog: &mut Deque<AgcUnprogSeq, 8>) -> u16 {
+        self.last_stall = 0;
+        let mut rupt = 0;
+        for _ in 0..cycles {
+            rupt |= self.pump_real_cycle(unprog);
+            if self.stall > 0 {
+                self.stall -= 1;
+                self.last_stall += 1;
+                continue;
+            }
+            let mut ticked = false;
+            while self.scaler_mcts >= 80 {
+                self.scaler_mcts -= 80;
+                rupt |= self.increment_scaler(unprog);
+                ticked = true;
+            }
+            if ticked && self.stall > 0 {
+                self.stall -= 1;
+                self.last_stall += 1;
+            }
+        }
+        rupt
+    }
+
     /// True if pumping `mcts` more machine cycles would raise any timer
     /// RUPT request bit (scaler tick or armed DOWNRUPT one-shot). Used by
     /// the CPU to decide whether a timer event lands strictly BEFORE the
@@ -312,7 +362,7 @@ impl AgcTimers {
         // hardware does; ticks accumulated during stalls burst-process
         // before the instruction's final executing cycle, i.e. before the
         // interrupt check (agc_engine.c:2006 vs :2490 ordering).
-        sim.pump_mcts(mcts, &mut unprog) != 0
+        sim.pump_cycles(mcts, &mut unprog) != 0
     }
 
     pub fn handle_timer4(&mut self) -> u16 {
@@ -374,9 +424,10 @@ impl AgcTimers {
 
     pub fn handle_timer1_timer3(&mut self, unprog: &mut Deque<AgcUnprogSeq, 8>) -> u16 {
         self.timer1 += 1;
-        if self.timer1 & 0o37777 == 0o00000 {
-            push_unprog_seq(unprog, AgcUnprogSeq::PINC);
-        }
+        // TIME1 wrap-time TIME2 carry: yaAGC bills it as one ExtraDelay
+        // cycle (agc_engine.c:2160-2162), charged by the caller's stall
+        // ledger; no unprogrammed PINC is queued for it.
+        let _ = &unprog;
 
         self.timer3 = (self.timer3 + 1) & 0o77777;
         debug!("New TIMER3: {:o}", self.timer3);
@@ -720,7 +771,11 @@ mod timer_modules_tests {
             0o00001,
             "TIME2 is not the right value"
         );
-        assert_eq!(unprog.len(), 5, "Got the additional PINC for the overflow");
+        assert_eq!(
+            unprog.len(),
+            0,
+            "TIME2 carry is billed via the ExtraDelay stall ledger, not a PINC step (agc_engine.c:2160-2162)"
+        );
     }
 
     ///
@@ -753,7 +808,11 @@ mod timer_modules_tests {
             0o00000,
             "TIMER did not count properly"
         );
-        assert_eq!(unprog.len(), 4, "Got the appropriate number of PINCs");
+        assert_eq!(
+            unprog.len(),
+            0,
+            "counter increments are billed as ExtraDelay stalls, not unprog steps (agc_engine.c:2002-2003)"
+        );
         let flag_mask = 1 << interrupt_number;
         assert_eq!(
             interrupt_flags & flag_mask,

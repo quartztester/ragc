@@ -177,7 +177,28 @@ fn hex32(d: &[u8; 32]) -> String {
 // replaced by a phantom RUPT8 vector at 0o4040 (first_diff 179 -> 238,
 // sw107_oracle/cmp.py). Old digest: 650ad0961c60cd4554a9cf4422f77160
 // a2ab816f5316719a1f3594f0ac2e121d.
-const GOLDEN_SHA256: &str = "25a5a2caf238d3f0d615b91fef7a319bd648c36dff764358865100ea3f9d551b";
+//
+// Re-pinned sw-109 (issue #43 timer/RUPT event model): three oracle-faithful
+// changes moved the Retread50 co-run first_diff 238 -> 2900:
+//   1. The 1706-MCT periodic DOWNRUPT approximator is gone; RUPT8 now comes
+//      only from a CH34+CH35-armed 20 ms one-shot (agc_engine.c:665-676,
+//      :1894-1898).
+//   2. Scaler ticks now bill yaAGC ExtraDelay stall cycles (TIME5 +1 at
+//      :2171, TIME4 +1 at :2183, TIME1+TIME3 +2 at :2158/:2164, TIME2 carry
+//      +1 at :2161, TIME6 +1 at :2191; the stall early-out at :1964-1967
+//      runs AFTER ScalerCounter += SCALER_DIVIDER at :1933, so stalls are
+//      real hardware cycles). The MCT ledger now counts real cycles, as
+//      yaAGC CycleCounter does.
+//   3. Timer prescan rephasing + disassembler MCT table pinned to the
+//      execute() costs (CCS/CA/DV/MP/DCA/DCS/DAS/DXCH = 2/2/6/3/3/3/3/3,
+//      instr::arith & instr::cf return values): the @238 `CCS 1050` at
+//      0o5012 is now replaced by RUPT3 exactly like yaAGC (A keeps 0o21273),
+//      and boot TCs at 0o4234/0o1043 retire with Q <- Z+1 (agc_engine.c:
+//      2629) as in the oracle.
+// Remaining known divergence (next batch lead): @2900 RUPT4 delivery phase,
+// see docs or tests/sw109_timer_rupt_semantics.rs header notes.
+// Old digest: 25a5a2caf238d3f0d615b91fef7a319bd648c36dff764358865100ea3f9d551b.
+const GOLDEN_SHA256: &str = "d7f8c2bf8b5f8d728467690944bed3d58da7a8c0d37ea7e6785db3964ecb6d4e";
 
 /// Inline excerpt pins: first 12 trace lines (boot into FRESH_START at
 /// 0o4000) and last 4 lines of the window. If the digest drifts, these lines
@@ -197,10 +218,10 @@ const GOLDEN_HEAD: [&str; 12] = [
     "000011 02726 054026 037777 000000 000000 1400 2000",
 ];
 const GOLDEN_TAIL: [&str; 4] = [
-    "065532 05014 005011 000000 000000 005015 1400 20000",
-    "065533 05011 004224 000000 000000 005012 1400 20000",
-    "065534 04224 000006 000000 000000 005012 1400 20000",
-    "065535 04225 023043 000000 000000 005012 1400 20000",
+    "065532 04233 054004 021273 000000 005012 1400 20000",
+    "065533 04234 001043 021273 000000 004235 1400 20000",
+    "065534 01043 005012 021273 000000 001044 1400 20000",
+    "065535 05012 011050 000000 000000 001044 1400 20000",
 ];
 
 #[test]
@@ -275,3 +296,4 @@ fn retread50_rom_flip_kills_golden() {
         .expect("digests differ but line stream identical (impossible unless hasher broken)");
     println!("KILLED: first divergence at step {i}\n  clean: {cl}\n  poison: {ml}");
 }
+

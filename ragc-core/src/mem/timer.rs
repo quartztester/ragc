@@ -6,6 +6,12 @@ use heapless::Deque;
 
 use log::{debug, error};
 
+/// DOWNRUPT one-shot delay in MCT: AGC_PER_SECOND/50 where
+/// AGC_PER_SECOND = (1024000+6)/12 = 85333 (agc_engine.h:207) and the
+/// division is yaAGC's integer C division (agc_engine.c:673), giving
+/// 1706 MCT = 20 ms.
+const DOWNRUPT_DELAY_MCT: u32 = 85333 / 50;
+
 #[derive(Clone)]
 pub struct AgcTimers {
     time6_enable: bool,
@@ -13,8 +19,32 @@ pub struct AgcTimers {
     // Scaler
     scaler: u32,
     pub scaler_mcts: u16,
-    downrupt: u32,
-    downrupt_flags: u8,
+    pub scaler_ticks: u32,
+
+    // yaAGC `ExtraDelay` (agc_engine.c:1964-1967): a scaler tick bills
+    // the CPU extra machine cycles during which hardware (ScalerCounter,
+    // DownruptTime) keeps advancing but no instruction work happens.
+    // `stall` is the outstanding count; `last_stall` is drained by the
+    // CPU through `take_stall()` so it can charge them to total_cycles.
+    stall: u16,
+    last_stall: u16,
+
+    // DOWNRUPT one-shot timer (yaAGC event-driven model):
+    //   - `downlink` mirrors agc_t Downlink: CH34 write sets bit 0, CH35
+    //     write sets bit 1 (agc_engine.c:665-669).
+    //   - When both latches are set, yaAGC does NOT interrupt now: it arms
+    //     the one-shot `DownruptTime = CycleCounter + AGC_PER_SECOND/50`
+    //     (agc_engine.c:670-675; the immediate `InterruptRequests[8] = 1`
+    //     is commented out at :671). AGC_PER_SECOND = (1024000+6)/12 =
+    //     85333 MCT/s, /50 = 1706 MCT (integer division) = 20 ms.
+    //   - Each engine cycle, `DownruptTimeValid && CycleCounter >=
+    //     DownruptTime` sets InterruptRequests[8] and clears the valid bit
+    //     (agc_engine.c:1894-1898): one request per CH34+CH35 pair, never
+    //     periodic. An un-armed engine can never request DOWNRUPT.
+    mct_total: u32,
+    downlink: u8,
+    downrupt_valid: bool,
+    downrupt_time: u32,
 
     // Timer Values
     timer1: u32,
@@ -55,13 +85,18 @@ impl AgcTimers {
         Self {
             // Internal Counters to keep state of what is going on
             // with the timers
-            downrupt: 1,
-            downrupt_flags: 0,
+            mct_total: 0,
+            downlink: 0,
+            downrupt_valid: false,
+            downrupt_time: 0,
             time6_enable: false,
 
             // scaler
             scaler: 0,
             scaler_mcts: 0,
+            scaler_ticks: 0,
+            stall: 0,
+            last_stall: 0,
 
             // Timer values
             timer1: 0,
@@ -75,21 +110,27 @@ impl AgcTimers {
     ///
     /// ## `set_downrupt_flags` Function
     ///
-    /// To mimic what yaAGC implements for the DOWNRUPT logic, the following
-    /// function allows the IO memory space to send flags to the timer module
-    /// on when the two DOWNRUPT words are written to hardware to be sent.
+    /// Downlink-pair arming latch, mirroring yaAGC CpuWriteIO
+    /// (agc_engine.c:665-676): every CH34 output write sets bit 0 of the
+    /// `Downlink` latch, every CH35 write sets bit 1; when both latches
+    /// are set, DOWNRUPT is NOT requested immediately (the direct
+    /// `InterruptRequests[8] = 1` is commented out at :671). Instead the
+    /// 20 ms one-shot fires `AGC_PER_SECOND/50` = 1706 MCT later
+    /// (agc_engine.c:673 + agc_engine.h:207) and the latch resets.
+    /// A re-arm before the one-shot expires simply pushes the deadline out.
     ///
     /// ### Parameters
     ///
     ///  - `flags` - The following flags are used:
-    ///     - 0x1 signals DOWNRUPT1 was written to
-    ///     - 0x2 signals DOWNRUPT2 was written to
+    ///     - 0x1 signals DOWNRUPT1 (CH34) was written to
+    ///     - 0x2 signals DOWNRUPT2 (CH35) was written to
     ///
     pub fn set_downrupt_flags(&mut self, flags: u8) {
-        self.downrupt_flags |= flags;
-        if self.downrupt_flags == 0x3 {
-            self.downrupt_flags = 0x0;
-            self.downrupt = 0;
+        self.downlink |= flags;
+        if self.downlink == 3 {
+            self.downlink = 0;
+            self.downrupt_valid = true;
+            self.downrupt_time = self.mct_total + DOWNRUPT_DELAY_MCT;
         }
     }
 
@@ -97,6 +138,7 @@ impl AgcTimers {
         let mut interrupt_mask = 0;
 
         self.scaler += 1;
+        self.scaler_ticks += 1;
         interrupt_mask |= match self.scaler & 0o37 {
             // At every 5ms offset of timer1 and timer3, timer5 is incremented.
             // Because of this.
@@ -104,12 +146,18 @@ impl AgcTimers {
             0 => {
                 debug!("SCALAR: TIMER5 Update");
                 push_unprog_seq(unprog, AgcUnprogSeq::PINC);
+                // The TIME5 increment bills one ExtraDelay cycle
+                // (yaAGC agc_engine.c:2169-2171).
+                self.stall += 1;
                 self.handle_timer5()
             }
             // Main Timer + 7.5ms (Timer4)
             8 => {
                 debug!("SCALAR: TIMER4 Update");
                 push_unprog_seq(unprog, AgcUnprogSeq::PINC);
+                // The TIME4 increment bills one ExtraDelay cycle
+                // (yaAGC agc_engine.c:2177-2183).
+                self.stall += 1;
                 self.handle_timer4()
             }
             // Main timer + 10ms (Timer1 / Timer3)
@@ -117,7 +165,18 @@ impl AgcTimers {
                 debug!("SCALAR: TIMER1/3 Update");
                 push_unprog_seq(unprog, AgcUnprogSeq::PINC);
                 push_unprog_seq(unprog, AgcUnprogSeq::PINC);
-                self.handle_timer1_timer3(unprog)
+                // TIME1 and TIME3 each bill one ExtraDelay cycle
+                // (agc_engine.c:2158 + :2164); the TIME1->TIME2 carry
+                // overflows bill one more (:2160-2162).
+                self.stall += 2;
+                let mask = self.handle_timer1_timer3(unprog);
+                if self.timer1 & 0o37777 == 0 {
+                    // TIME1 low word just wrapped through zero: the
+                    // TIME2 carry bills one more ExtraDelay cycle
+                    // (agc_engine.c:2160-2162).
+                    self.stall += 1;
+                }
+                mask
             }
 
             // Represents the offset of 2.5ms
@@ -136,6 +195,11 @@ impl AgcTimers {
             if self.scaler % 2 == 0o1 {
                 // For every two scaler counts, handle a TIME6 DINC instruction
                 // to handle.
+                // One ExtraDelay cycle is billed for the TIME6 group on
+                // every tick it runs, zero-crossing included
+                // (yaAGC agc_engine.c:2191, single ExtraDelay++ before
+                // the CounterDINC test).
+                self.stall += 1;
                 if self.timer6 == 0o77777 || self.timer6 == 0o00000 {
                     // If we are hitting the case where we got to zero, disable
                     // the timer and send the interrupt mask.
@@ -159,32 +223,96 @@ impl AgcTimers {
     }
 
     pub fn pump_mcts(&mut self, mcts: u16, unprog: &mut Deque<AgcUnprogSeq, 8>) -> u16 {
+        self.last_stall = 0;
         let mut rupt = 0;
         debug!("SCALARcounter: {:?}", self.scaler_mcts);
-        self.scaler_mcts += mcts * 3;
 
-        // Increment the internal DOWNRUPT counter and fire every 20ms. This
-        // approach allows for us to do DOWNRUPTs that is identical with yaAGC
-        // for instruction comparison.
-        self.downrupt += mcts as u32;
-        if self.downrupt >= 1706 {
-            self.downrupt = 0;
+        // Advance the timer hardware until `mcts` instruction cycles have
+        // been served. Real machine cycles also include ExtraDelay stall
+        // cycles billed by scaler ticks: during those, ScalerCounter and
+        // the DOWNRUPT deadline advance but the CPU does not retire work
+        // (yaAGC agc_engine.c:1933 ScalerCounter += SCALER_DIVIDER runs
+        // EVERY engine call; the `if (State->ExtraDelay) { ExtraDelay--;
+        // return }` early-out at :1964-1967 sits BEFORE the scaler
+        // while-block at :2006, so stall cycles accumulate hardware time
+        // without processing ticks or instructions).
+        let mut served = 0;
+        while served < mcts {
+            rupt |= self.pump_real_cycle(unprog);
+            if self.stall > 0 {
+                // This real cycle was consumed by the stall early-out.
+                self.stall -= 1;
+                self.last_stall += 1;
+                continue;
+            }
+            // Tick processing with catch-up (`while`, not `if`), exactly
+            // like agc_engine.c:2006: ticks whose accumulation completed
+            // during stall/pipeline cycles burst-process here.
+            while self.scaler_mcts >= 80 {
+                self.scaler_mcts -= 80;
+                rupt |= self.increment_scaler(unprog);
+            }
+            served += 1;
+        }
+
+        // Return the interrupt mask to the CPU so it knows what to do next.
+        // Majority of the time, it should continue on, but every so often,
+        // an interrupt is signaled.
+        rupt
+    }
+
+    /// Real cycles billed as ExtraDelay stalls during the most recent
+    /// `pump_mcts` call. The CPU must add them to its total machine-cycle
+    /// ledger (Night Watchman, DOWNRUPT deadline and uptime all count
+    /// real cycles, agc_engine.c:1906 CycleCounter++ runs on every call).
+    pub fn take_stall(&mut self) -> u16 {
+        core::mem::take(&mut self.last_stall)
+    }
+
+    /// One real machine-cycle of the timer hardware: DOWNRUPT deadline
+    /// check + ScalerCounter accumulation (both run on every engine call,
+    /// stall or not — agc_engine.c:1894-1898, :1933).
+    fn pump_real_cycle(&mut self, _unprog: &mut Deque<AgcUnprogSeq, 8>) -> u16 {
+        let mut rupt = 0;
+
+        // DOWNRUPT one-shot, yaAGC agc_engine.c:1894-1898: the request
+        // flip-flop is raised ONLY when a CH34+CH35 downlink pair armed the
+        // 20 ms deadline (:665-676); an un-armed engine can never request
+        // DOWNRUPT. The old "fire every 1706 MCT unconditionally"
+        // approximator was a periodic phantom (issue #43).
+        self.mct_total += 1;
+        if self.downrupt_valid && self.mct_total >= self.downrupt_time {
+            self.downrupt_valid = false;
             rupt |= self.handle_downrupt();
         }
 
-        // Handle the rest of the timers to see if any of the timers need to be
-        // fired.
-        rupt |= if self.scaler_mcts >= 80 {
-            self.scaler_mcts -= 80;
-            self.increment_scaler(unprog)
-        } else {
-            0
-        };
+        // SCALER_DIVIDER=3 per cycle, one tick per SCALER_OVERFLOW=80
+        // accumulated units (yaAGC agc_engine.c:1850-1851, :1933).
+        self.scaler_mcts += 3;
 
-        // Return the interrupt mask to the CPU so it knows what to do next.
-        // Majority of the time, it should continue on, but every so often, an
-        // interrupt is signaled.
         rupt
+    }
+
+    /// True if pumping `mcts` more machine cycles would raise any timer
+    /// RUPT request bit (scaler tick or armed DOWNRUPT one-shot). Used by
+    /// the CPU to decide whether a timer event lands strictly BEFORE the
+    /// executing cycle of a multi-MCT instruction, in which case yaAGC
+    /// replaces that instruction rather than letting it retire
+    /// (agc_engine.c:2006-2199 runs the scaler block before the execute
+    /// section of every cycle; the interrupt check then supersedes the
+    /// pending instruction — see the Retread50 @238 TIME3-wrap case in
+    /// tests/sw109_timer_rupt_semantics.rs).
+    pub fn event_due_within(&self, mcts: u16) -> bool {
+        let mut sim = self.clone();
+        let mut unprog: Deque<AgcUnprogSeq, 8> = Deque::new();
+        // Serve the same `mcts` instruction cycles through the identical
+        // stall-aware loop: any scaler tick or armed DOWNRUPT landing in
+        // that real-time window raises a request bit. ExtraDelay stalls
+        // billed mid-window extend the window's real time exactly as the
+        // hardware does; ticks accumulated during stalls burst-process
+        // before the instruction's final executing cycle, i.e. before the
+        // interrupt check (agc_engine.c:2006 vs :2490 ordering).
+        sim.pump_mcts(mcts, &mut unprog) != 0
     }
 
     pub fn handle_timer4(&mut self) -> u16 {
@@ -238,12 +366,10 @@ impl AgcTimers {
         return self.time6_enable;
     }
 
+    /// The DOWNRUPT request bit raised by the armed one-shot in
+    /// `pump_mct1` (yaAGC `InterruptRequests[8]`, agc_engine.c:1896).
     pub fn handle_downrupt(&mut self) -> u16 {
-        //self.dnrupt_counter += 1;
-        //if self.dnrupt_counter % 2 == 0 {
         return 1 << consts::cpu::RUPT_DOWNRUPT;
-        //}
-        //0
     }
 
     pub fn handle_timer1_timer3(&mut self, unprog: &mut Deque<AgcUnprogSeq, 8>) -> u16 {
@@ -432,8 +558,14 @@ mod timer_modules_tests {
         let mut unprog = heapless::Deque::new();
 
         for time_idx in 1..=5 {
-            for _i in 0..855 {
+            // 855 REAL machine cycles = 10 ms (1/100 s at 85333 MCT/s).
+            // pump_mcts() input counts instruction cycles; scaler ticks
+            // bill yaAGC ExtraDelay stall cycles on top (agc_engine.c:
+            // 2158-2191), so count real time as cycles + stalls.
+            let mut real = 0;
+            while real < 855 {
                 timers.pump_mcts(1, &mut unprog);
+                real += 1 + timers.take_stall() as u32;
             }
 
             assert_eq!(
@@ -493,47 +625,54 @@ mod timer_modules_tests {
         timers.set_time6_enable(true);
         timers.write(0, consts::timer::MM_TIME6, 0o70);
 
-        for mct in 1..=1706 {
+        // Drive by REAL machine cycles: 1/1600 s periods plus the
+        // ExtraDelay stall cycles each tick bills on top of instruction
+        // work (agc_engine.c:1964-1967, :2158-2191). Ticks are read from
+        // the counter itself, not a fixed-rate formula, because stalls
+        // make instruction-time tick spacing irregular while the
+        // tick SEQUENCE stays locked to the hardware divider.
+        let mut real = 0u32;
+        while real < 1706 {
             timers.pump_mcts(1, &mut unprog);
-            // One scaler tick per 80/3 MCT, carry preserved across calls.
-            let ticks = (mct as u32 * 3 / 80) as u16;
-            let t1_expect = if ticks >= 16 { (ticks - 16) / 32 + 1 } else { 0 };
-            let t4_expect = if ticks >= 8 { (ticks - 8) / 32 + 1 } else { 0 };
-            let t5_expect = ticks / 32;
-            let t6_expect = 0o70 - (ticks + 1) / 2;
+            real += 1 + timers.take_stall() as u32;
+            let ticks = timers.scaler_ticks;
+            let t1_expect = if ticks >= 16 { ((ticks - 16) / 32 + 1) as u16 } else { 0 };
+            let t4_expect = if ticks >= 8 { ((ticks - 8) / 32 + 1) as u16 } else { 0 };
+            let t5_expect = (ticks / 32) as u16;
+            let t6_expect = 0o70 - ((ticks + 1) / 2) as u16;
             assert_eq!(
                 timers.read(0, consts::timer::MM_TIME1),
                 t1_expect,
-                "TIME1 wrong at MCT={} ticks={}",
-                mct,
+                "TIME1 wrong at real={} ticks={}",
+                real,
                 ticks
             );
             assert_eq!(
                 timers.read(0, consts::timer::MM_TIME3),
                 t1_expect,
-                "TIME3 wrong at MCT={} ticks={}",
-                mct,
+                "TIME3 wrong at real={} ticks={}",
+                real,
                 ticks
             );
             assert_eq!(
                 timers.read(0, consts::timer::MM_TIME4),
                 t4_expect,
-                "TIME4 wrong at MCT={} ticks={}",
-                mct,
+                "TIME4 wrong at real={} ticks={}",
+                real,
                 ticks
             );
             assert_eq!(
                 timers.read(0, consts::timer::MM_TIME5),
                 t5_expect,
-                "TIME5 wrong at MCT={} ticks={}",
-                mct,
+                "TIME5 wrong at real={} ticks={}",
+                real,
                 ticks
             );
             assert_eq!(
                 timers.read(0, consts::timer::MM_TIME6),
                 t6_expect,
-                "TIME6 wrong at MCT={} ticks={}",
-                mct,
+                "TIME6 wrong at real={} ticks={}",
+                real,
                 ticks
             );
         }
@@ -564,8 +703,11 @@ mod timer_modules_tests {
             "TIME2 is not being properly set initially before the test"
         );
 
-        for _i in 0..855 {
+        // 855 real machine cycles (see timer_pump_test note).
+        let mut real = 0;
+        while real < 855 {
             timers.pump_mcts(1, &mut unprog);
+            real += 1 + timers.take_stall() as u32;
         }
 
         assert_eq!(
@@ -599,8 +741,11 @@ mod timer_modules_tests {
         );
 
         let mut interrupt_flags = 0x0;
-        for _i in 0..855 {
+        // 855 real machine cycles (see timer_pump_test note).
+        let mut real = 0;
+        while real < 855 {
             interrupt_flags |= timers.pump_mcts(1, &mut unprog);
+            real += 1 + timers.take_stall() as u32;
         }
 
         assert_eq!(
@@ -650,6 +795,23 @@ mod timer_modules_tests {
         test_time_overflow(consts::timer::MM_TIME5, consts::cpu::RUPT_TIME5);
     }
 
+    /// Pump instruction cycles (stall-aware) until `n` more scaler ticks
+    /// have fired; returns the OR of RUPT bits raised while pumping.
+    /// Tick-count driven pumps are stable under the ExtraDelay stall
+    /// model, where a fixed MCT budget straddles a varying tick count.
+    fn pump_ticks(
+        timers: &mut super::AgcTimers,
+        unprog: &mut heapless::Deque<crate::cpu::AgcUnprogSeq, 8>,
+        n: u32,
+    ) -> u16 {
+        let target = timers.scaler_ticks + n;
+        let mut rupt = 0;
+        while timers.scaler_ticks < target {
+            rupt |= timers.pump_mcts(1, unprog);
+        }
+        rupt
+    }
+
     #[test]
     ///
     /// # Description
@@ -662,9 +824,7 @@ mod timer_modules_tests {
         let mut unprog = heapless::Deque::new();
 
         for _i in 1..=5 {
-            for _i in 0..54 {
-                timers.pump_mcts(1, &mut unprog);
-            }
+            pump_ticks(&mut timers, &mut unprog, 2);
             assert_eq!(
                 timers.read(0, consts::timer::MM_TIME6),
                 0,
@@ -675,9 +835,9 @@ mod timer_modules_tests {
         timers.set_time6_enable(true);
         timers.write(0, consts::timer::MM_TIME6, 0o7);
         for time_idx in 1..=5 {
-            for _i in 0..54 {
-                timers.pump_mcts(1, &mut unprog);
-            }
+            // TIME6 counts one DINC per pair of scaler ticks (odd phase,
+            // agc_engine.c:2189), so two ticks = one decrement.
+            pump_ticks(&mut timers, &mut unprog, 2);
             assert_eq!(
                 timers.read(0, consts::timer::MM_TIME6),
                 0o7 - time_idx,
@@ -701,9 +861,8 @@ mod timer_modules_tests {
         timers.set_time6_enable(true);
         timers.write(0, consts::timer::MM_TIME6, 0o1);
         let mut interrupt_flags = 0;
-        for _i in 0..54 {
-            interrupt_flags |= timers.pump_mcts(1, &mut unprog);
-        }
+        // First odd tick: DINC brings TIME6 to zero, no interrupt yet.
+        pump_ticks(&mut timers, &mut unprog, 1);
         assert_eq!(
             timers.read(0, consts::timer::MM_TIME6),
             0,
@@ -714,9 +873,7 @@ mod timer_modules_tests {
 
         // Trigger another increment which triggers the interrupt and disables
         // the TIME6 value
-        for _i in 0..54 {
-            interrupt_flags |= timers.pump_mcts(1, &mut unprog);
-        }
+        interrupt_flags |= pump_ticks(&mut timers, &mut unprog, 2);
         assert_eq!(
             interrupt_flags,
             1 << consts::cpu::RUPT_TIME6,
@@ -748,10 +905,8 @@ mod timer_modules_tests {
         timers.set_time6_enable(true);
         timers.write(0, consts::timer::MM_TIME6, 0o77776);
 
-        // Pump in 54 MCTs which is equivalent to 1/1600 of a second.
-        for _i in 0..54 {
-            interrupt_flags |= timers.pump_mcts(1, &mut unprog);
-        }
+        // One scaler tick pair: one TIME6 DINC toward -0.
+        interrupt_flags |= pump_ticks(&mut timers, &mut unprog, 2);
 
         // Test that we have properly hit -0 and did not set the interrupt value
         // yet. Also TIME6 is not disabled yet. The next increment should be
@@ -763,9 +918,7 @@ mod timer_modules_tests {
         assert_eq!(interrupt_flags, 0, "Got interrupt when not suppose to yet");
         assert_eq!(true, timers.get_time6_enable(), "TIME6 is not enabled");
 
-        for _i in 0..54 {
-            interrupt_flags |= timers.pump_mcts(1, &mut unprog);
-        }
+        interrupt_flags |= pump_ticks(&mut timers, &mut unprog, 2);
         assert_eq!(
             interrupt_flags,
             1 << consts::cpu::RUPT_TIME6,

@@ -327,6 +327,7 @@ Comanche 055 section after comment/whitespace stripping.
 | `ITSLGCL1` | RESTARTS_ROUTINE.agc | `agc-sw-support::itslgcl1` | `itslgcl1_diff` (sweep61_differential.rs) | ported+ROM-diffed · shared (verbatim w/ Comanche055) |
 | `ITSWTLST` | RESTARTS_ROUTINE.agc | `agc-sw-support::itswtlst` | `itswtlst_diff` (sweep66_differential.rs) | ported+ROM-diffed |
 | `ITURNON2` | T4RUPT_PROGRAM.agc | `agc-sw-support::iturnon2` | `iturnon2_diff` (sweep55_differential.rs) | ported+ROM-diffed |
+| `JACCUV` | AOSTASK_AND_AOSJOB.agc | `agc-sw-support::jaccuv` | `sw103_jacuv_diff` (small_roots_differential.rs) | ported+ROM-diffed |
 | `JAMPROC` | PINBALL_GAME__BUTTONS_AND_LIGHTS.agc | `agc-sw-support::jamproc` | `jamproc_diff` (sweep66_differential.rs) | ported+ROM-diffed |
 | `JAMTERM` | PINBALL_GAME__BUTTONS_AND_LIGHTS.agc | `agc-sw-support::jamterm` | `jamterm_diff` (sweep66_differential.rs) | ported+ROM-diffed |
 | `JOBSLEEP` | EXECUTIVE.agc | `agc-sw-support::jobsleep` | `jobsleep_diff` (sweep49_differential.rs) | ported+ROM-diffed · shared (verbatim w/ Comanche055) |
@@ -461,6 +462,7 @@ Comanche 055 section after comment/whitespace stripping.
 | `ONULLAGE` | BURN,_BABY,_BURN_--_MASTER_IGNITION_ROUTINE.agc | `agc-sw-support::onullage` | `onullage_port_matches_rom` (small_roots_differential.rs) | ported+ROM-diffed |
 | `OP/INERT` | EXTENDED_VERBS.agc | `agc-sw-support::op_inert` | `op_inert_matches_rom` (verbs_differential.rs) | ported+ROM-diffed |
 | `OPONLY` | T4RUPT_PROGRAM.agc | `agc-sw-support::oponly` | `oponly_diff` (sweep66_differential.rs) | ported+ROM-diffed |
+| `P-RATE` | P-AXIS_RCS_AUTOPILOT.agc | `agc-sw-support::p-rate` | `sw103_prate_diff` (small_roots_differential.rs) | ported+ROM-diffed |
 | `P20LEMB3` | P20-P25.agc | `agc-sw-support::p20lemb3` | `p20lemb3_diff` (sweep64_differential.rs) | ported+ROM-diffed |
 | `P20LEMD2` | P20-P25.agc | `agc-sw-support::p20lemd2` | `p20lemd2_diff` (sweep20_differential.rs) | ported+ROM-diffed |
 | `P25LEM2` | P20-P25.agc | `agc-sw-support::p25lem2` | `p25lem2_diff` (sweep20_differential.rs) | ported+ROM-diffed |
@@ -532,6 +534,7 @@ Comanche 055 section after comment/whitespace stripping.
 | `RATEDAMP` | P-AXIS_RCS_AUTOPILOT.agc | `agc-sw-support::ratedamp` | `ratedamp_diff` (sweep28_differential.rs) | ported+ROM-diffed |
 | `RATELOOP` | KALMAN_FILTER.agc | `agc-sw-support::rateloop` | `rateloop_port_matches_rom` (small_roots_differential.rs) | ported+ROM-diffed |
 | `RATERROR` | P-AXIS_RCS_AUTOPILOT.agc | `agc-sw-support::raterror` | `sw97_raterror_islands` (sw97_differential.rs) | ported+ROM-diffed |
+| `RCSMON` | RCS_FAILURE_MONITOR.agc | `agc-sw-support::rcsmon` | `sw103_rcsmon_diff` (small_roots_differential.rs) | ported+ROM-diffed |
 | `RDRUSECK` | EXTENDED_VERBS.agc | `agc-sw-support::rdruseck` | `rdruseck_matches_rom` (verbs_differential.rs) | ported+ROM-diffed |
 | `READACCS` | SERVICER.agc | `agc-sw-support::readaccs` | `t_readaccs` (servicer_differential.rs) | ported+ROM-diffed |
 | `REFLASH` | DISPLAY_INTERFACE_ROUTINES.agc | `agc-sw-support::reflash` | `reflash_diff` (sweep27_differential.rs) | ported+ROM-diffed · shared (verbatim w/ Comanche055) |
@@ -916,7 +919,7 @@ From the sw-12 batch (branch sw-12-sweep): yaYUL emits `DXCH X` with operand X+1
 | AGC_BLOCK_TWO_SELF-CHECK.agc | 42 | partial (10 verified) |
 | AGS_INITIALIZATION.agc | 7 | unported |
 | ALARM_AND_ABORT.agc | 25 | partial (6 verified) |
-| AOSTASK_AND_AOSJOB.agc | 50 | partial (20 verified) |
+| AOSTASK_AND_AOSJOB.agc | 50 | partial (21 verified) |
 | AOTMARK.agc | 40 | partial (16 verified) |
 | ASCENT_GUIDANCE.agc | 20 | partial (1 verified) |
 | ASSEMBLY_AND_OPERATION_INFORMATION.agc | 0 | unported |
@@ -960,7 +963,7 @@ From the sw-12 batch (branch sw-12-sweep): yaYUL emits `DXCH X` with operand X+1
 | MAIN.agc | 0 | unported |
 | MEASUREMENT_INCORPORATION.agc | 12 | unported |
 | ORBITAL_INTEGRATION.agc | 16 | unported |
-| P-AXIS_RCS_AUTOPILOT.agc | 45 | partial (22 verified) |
+| P-AXIS_RCS_AUTOPILOT.agc | 45 | partial (23 verified) |
 | P12.agc | 2 | unported |
 | P20-P25.agc | 236 | partial (52 verified) |
 | P30,P37.agc | 4 | unported |
@@ -981,7 +984,7 @@ From the sw-12 batch (branch sw-12-sweep): yaYUL emits `DXCH X` with operand X+1
 | R60,R62.agc | 26 | partial (3 verified) |
 | R63.agc | 4 | unported |
 | RADAR_LEADIN_ROUTINES.agc | 4 | partial (1 verified) |
-| RCS_FAILURE_MONITOR.agc | 3 | partial (1 verified) |
+| RCS_FAILURE_MONITOR.agc | 3 | partial (2 verified) |
 | RESTARTS_ROUTINE.agc | 18 | partial (5 verified) |
 | RESTART_TABLES.agc | 1 | unported |
 | RTB_OP_CODES.agc | 16 | partial (3 verified) |

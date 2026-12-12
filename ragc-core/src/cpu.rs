@@ -5,7 +5,7 @@ use crate::instr::{AgcArith, AgcControlFlow, AgcInterrupt, AgcIo, AgcLoadStore, 
 use crate::instr::{AgcInst, AgcMnem};
 use crate::mem::AgcMemoryMap;
 use crate::consts::io;
-use crate::utils::{overflow_correction, s15_add, sign_extend};
+use crate::utils::{overflow_correction, sign_extend};
 pub use crate::consts::cpu::*;
 
 #[derive(Debug)]
@@ -158,15 +158,28 @@ impl <'a>AgcCpu<'a> {
         // Stock parity: the INDEX offset folds into the *instruction word*
         // at fetch, before decode (agc_engine.c:2472-2473:
         // `Instruction = OverflowCorrected(AddSP16(SignExtend(IndexValue),
-        // SignExtend(*WhereWord)))`). Not folded into the address — so a
-        // folded operand can spill into the opcode field and re-decode as
-        // a different op family (V4c vector: TS word + idx 004406/004407
-        // re-decodes as AD on BOTH engines, 0-diff). IndexValue is
-        // one-shot (agc_engine.c clears it; ragc clears post-decode).
-        //let mut inst_data = (self.ir + s15_ones_to_twos(self.idx_val)) & 0x7FFF;
-        let mut inst_data = s15_add(self.ir, self.idx_val);
+        // SignExtend(*WhereWord)))`, then `Instruction &= 077777` (:2475)).
+        // The exact chain matters when either operand has bit14/15 set
+        // (negative SP index or raw-16 cell): SignExtend copies bit14 into
+        // bit15 (:1000-1004, `Word & 077777 | (Word << 1) & 0100000`),
+        // AddSP16 end-arounds on bit16 overflow only (:1142-1152), and
+        // OverflowCorrected folds bit15 into bit14, dropping bit14
+        // (:1043-1047). ragc's plain s15_add disagrees by +-1 for
+        // bit15-set operands and drops no bit14 — L099 retire 1343 wall:
+        // an INDEX-charged era word 0140000 folds to 070052 in stock but
+        // 070053 under s15_add, shifting the CA operand one cell over.
+        // IndexValue is one-shot (agc_engine.c clears it; ragc clears
+        // post-decode).
+        let se = |v: u16| (v as u32 & 0o77777) | ((v as u32) << 1 & 0o100000);
+        let mut sum = se(self.idx_val) + se(self.ir);
+        if sum & 0o200000 != 0 {
+            sum = (sum + 1) & 0o177777;
+        }
+        let mut inst_data =
+            (sum & 0o37777) as u16 | (((sum >> 1) & 0o40000) as u16) & 0o77777;
+        inst_data &= 0o77777;
         if self.ec_flag {
-            inst_data = inst_data | 0x8000;
+            inst_data |= 0x8000;
         }
         inst_data
     }
@@ -664,8 +677,30 @@ impl <'a>AgcCpu<'a> {
                 } else {
                     inst.get_data_bits() & 0o1777
                 };
-                self.idx_val = self.read(inst.get_data_bits() as usize);
-                self.check_editing(bits as usize);
+                let v = self.read(bits as usize);
+                // Stock IndexValue (agc_engine.c:2851-2862 plain, :2884-2892
+                // extended): register-cell sources (k < REG16) load through
+                // OverflowCorrected — the bit-trick (V & 037777) | ((V>>1) &
+                // 040000) (:1043-1047) that folds bit15 into bit14, e.g.
+                // raw -0 0o177777 -> 0o77777 (L099 retire 640 wall: an
+                // INDEX 0 off A = -0 must charge +32777, not the raw -1,
+                // or the folded instruction lands one word low).
+                // Memory-cell sources load the raw mapped word (:2860).
+                self.idx_val = if bits < 16 {
+                    (v & 0o37777) | ((v >> 1) & 0o40000)
+                } else {
+                    v
+                };
+                // Stock INDEX is a PURE read: `IndexValue = *WhereWord`
+                // (agc_engine.c:2858-2861) — no AssignFromPointer, so it
+                // never triggers the editing read-back normalization that
+                // CA/CS/AD/CCS/LXCH/TS perform. Ragc's fetch-side
+                // check_editing here wrote phantom normalized values into
+                // cells 0o20..=0o23 (L099 retire 2411 wall: INDEX 0020 off
+                // CYR cell 020006 silently rewrote the cell to 010003 a
+                // full 345 retires before stock's first real read-back at
+                // 2756, so the later CCS 0020 folded word dabs()ed the
+                // wrong operand).
                 2
             }
             AgcMnem::INHINT => self.inhint(&inst),

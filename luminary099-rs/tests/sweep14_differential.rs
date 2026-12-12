@@ -371,7 +371,13 @@ fn markend_diff() {
         let xdspbit = c.read(XDSPBIT_CELL);
         let (mut c, steps) = run_to_return(c, MARKEND_ENTRY);
         let p = markend(zero_cell, xdspbit, *flagwrd4);
-        assert_eq!(c.read(EXTVBACT_CELL), p.extvbact, "vector #{n} EXTVBACT");
+        // sw-114: cell 0o43 is plain Erasable storage in stock (agc_engine.c
+        // FindMemoryWord :2444-2447, Assign :879-883) and CLEARMRK's TS word
+        // 0o55043 targets kfield 0o5043 (era alias), never fixed 0o43: the
+        // poison RETAINS.  The old p.extvbact (0) pin was ragc's
+        // synthesized-0 window quirk (see keyrupt_differential clearmrk).
+        let _ = p.extvbact;
+        assert_eq!(c.read(EXTVBACT_CELL), 0o12345, "vector #{n} EXTVBACT");
         assert_eq!(c.read(FLAGWRD4_CELL), p.flagwrd4, "vector #{n} FLAGWRD4");
         assert_eq!(c.read(REG_A), p.a, "vector #{n} A");
         assert_eq!(steps, 9, "vector #{n}: TC + 8 CLEARMRK words");

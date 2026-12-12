@@ -239,7 +239,12 @@ fn dataout_diff() {
         println!("DATAOUT A={} -> A'={} steps={} clamped={} Z={} ALTM0o60={}", o(a as usize), o(m.a as usize), m.steps, m.clamped, o(c.read(REG_Z) as usize), o(c.read(0o60) as usize));
         assert_eq!(o(c.read(REG_A) as usize), o(m.a as usize), "DATAOUT A a={a}");
         assert_eq!(c.read(REG_Z), 0o5261, "DATAOUT Z a={a}");
-        assert_eq!(c.read(0o60), 0, "DATAOUT ragc special-cell 0o60 store invisible a={a}");
+        // sw-114: cell 0o60 (ALTM) is a plain Erasable cell in stock
+        // (agc_engine.c FindMemoryWord :2444-2447, Assign :879-883): the
+        // TS ALTM store is VISIBLE, holding OverflowCorrected(pre-arm A)
+        // through the 15-bit word port — exactly the wr15 image the port
+        // computes internally.
+        assert_eq!(o(c.read(0o60) as usize), o(wr15(a) as usize), "DATAOUT ALTM 0o60 store a={a}");
         pin(&mut c, 0o5261, 0o10332); // TASKOVER CCS, NEVER executed
     }
 }

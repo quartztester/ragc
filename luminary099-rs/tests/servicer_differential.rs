@@ -278,17 +278,15 @@ fn diff_pipasr(name: &str, entry: u16, in_state: PipasrState, port: PipasrOut) {
     }
     // NOTE: timers do NOT tick while cpu.step() runs program steps here
     // (machine-verified: DCA reads the exact seeded word many steps later),
-    // so port inputs equal the seeded cells 1:1.  ragc special PIPA/CDU
-    // cells are asserted 0 after the run (no-accessor quirk).
+    // so port inputs equal the seeded cells 1:1.  sw-114: PIPA/CDU cells
+    // 0o32..=0o60 are plain Erasable[0] cells in stock (FindMemoryWord
+    // :2444-2447, Assign :879-883); the old "stores dropped, assert 0"
+    // pin encoded a ragc-only quirk and was removed with that quirk.
     let (mut cpu, _steps) = run_until(cpu, entry, 0o2, 256);
     let post = snap(&mut cpu);
     assert_eq!(post.a, port.a, "{name}: A");
     assert_eq!(post.l, port.l & 0o77777, "{name}: L (read-masked)");
     assert_eq!(PostTup::from(&post), PostTup::from(&port), "{name}: cells");
-    // PIPA/CDU special stores are dropped: still 0.
-    for cell in [0o32, 0o33, 0o34, 0o37, 0o40, 0o41] {
-        assert_eq!(cpu.read(cell), 0, "special cell {} written", oct(cell));
-    }
 }
 
 #[derive(Debug, PartialEq, Eq)]

@@ -291,8 +291,13 @@ fn cdutrigs_diff() {
         o(x as usize), o(y as usize), o(z as usize), o(m.store as usize),
         o(m.a as usize), o(m.z as usize), m.steps
     );
-    for cell in [0o771usize, 0o765, 0o767] {
-        assert_eq!(o(c.read(cell) as usize), o(m.store as usize), "CDUTRIGS store {cell:o}");
+    // sw-114: CDUX/Y/Z (0o32..=0o34) are plain Erasable cells in stock
+    // (agc_engine.c FindMemoryWord :2444-2447, Assign :879-883): seeds are
+    // LIVE and each TS keeps its own CA image (wr15 of the se-fed A, clamp
+    // dead) — assert per-word instead of the old common-0 invisible-store.
+    let _ = m.store;
+    for (cell, seed) in [(0o771usize, x), (0o765, y), (0o767, z)] {
+        assert_eq!(o(c.read(cell) as usize), o(wr15(rd15(seed)) as usize), "CDUTRIGS store {cell:o}");
     }
     assert_eq!(o(c.read(REG_A) as usize), o(m.a as usize), "CDUTRIGS A");
     assert_eq!(o(c.read(REG_Z) as usize), o(m.z as usize), "CDUTRIGS Z");
@@ -333,7 +338,10 @@ fn aug2_diff() {
         assert_eq!(o(c.read(REG_A) as usize), o(m.a as usize), "AUG2 A a={aseed:o}");
         assert_eq!(o(c.read(REG_Z) as usize), o(m.z as usize), "AUG2 Z a={aseed:o}");
         assert_eq!(o(c.read(REG_Q) as usize), "0o000000/0x0000", "AUG2 TCF no Q park");
-        assert_eq!(o(c.read(0o47) as usize), o(gyro as usize), "AUG2 SPECIAL store invisible");
+        // sw-114: GYROCMD (0o47) is a plain Erasable cell in stock
+        // (agc_engine.c FindMemoryWord :2444-2447, Assign :879-883): the
+        // ADS store is VISIBLE — cell := wr15(post-ADS A).
+        assert_eq!(o(c.read(0o47) as usize), o(wr15(m.a) as usize), "AUG2 GYROCMD store");
     }
     let mut c = win(7, 0o3570, &words);
     pin(&mut c, 0o3541, 0o000006); // AUG3 landing, NEVER executed

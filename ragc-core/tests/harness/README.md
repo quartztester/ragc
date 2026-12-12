@@ -13,6 +13,22 @@ checkout (virtualagc `yaAGC/`), with the dump gate living in the harness
         <yaAGC-dir>/agc_engine.c <yaAGC-dir>/NullAPI.c -lm
     ./tc_probe > sw113_tc_stock.txt                        # issue #45 vectors
 
+l099_dump.c is the same generic dump gate compiled under a second name for
+the sw-114 Luminary099 fourth rope:
+
+    gcc -O1 -I<yaAGC-dir> -o l099_dump l099_dump.c \
+        <yaAGC-dir>/agc_engine.c <yaAGC-dir>/NullAPI.c -lm
+    ./l099_dump Luminary099.bin 200000 > l099_yaagc.txt
+
+Rope provenance (L099): Luminary099.binsource from the public-domain
+virtualagc tree (octal listing of the Luminary 099 executable, pages
+1590-1733; all 36 bank checksums verified by Tools/oct2bin; octally
+identical to the independently OCR'd and fully proofed AP11ROPE.binsource
+in the same directory). Converted binary sha256
+1f5326e038de5b741b2f27b01ec949dbd688cf1906994e997402587c8628f40e, stored
+as ragc-ropes/res/LUMINARY099.ROM (same 36 x 1024-word layout, bank
+order 2,3,0,1 per agc_engine.c:172-217).
+
 Rope provenance (C055): Comanche055.binsource from the public-domain
 virtualagc tree (yaYUL-assembled first draft of the Comanche 055 source,
 bank-checksum-proofed) converted with Tools/oct2bin. The converted binary
@@ -23,3 +39,27 @@ loader consumes, bank order 2,3,0,1 per agc_engine.c:172-217).
 Dump contract (sw111): one line per Z-changing agc_engine call,
 `pc A L Q EB FB` (%05o entry-Z masked to 0o7777, A/L/Q masked 0o77777,
 EB/FB %06o). Golden fixtures live in ../golden/.
+
+sw-114 outcome: L099 reaches full 200k-retire 0-diff
+(golden/sw114_l099_yaagc_200k.txt, sha256
+8dd958b880e8be23c80079a9eb9428c5e709aebb485b82f49936fa857ab1b4ca —
+byte-identical to the ragc stream, `cmp` clean against a fresh
+stock-engine rebuild). The first L099 run needed three engine fixes,
+each re-verified against the three existing goldens:
+
+1. INDEX register-source loading applies stock OverflowCorrected
+   (agc_engine.c:1043-1047, 2851-2862, 2884-2892), plain INDEX masks
+   its operand to 10 bits, and INDEX performs NO editing read-back
+   (pure `*WhereWord` read; ragc's fetch-side check_editing wrote
+   phantom normalized values into cells 0o20..0o23). Wall @640/@2411.
+2. The INDEX fold into the instruction word at fetch replicates
+   OC(AddSP16(SE(IndexValue), SE(*WhereWord))) exactly
+   (agc_engine.c:2472-2475, SignExtend :1000-1004, AddSP16 :1142-1152):
+   ragc's plain s15_add disagreed by +-1 for bit15-set operands.
+   Wall @1343.
+3. Cells 0o32..0o60 (CDU/OPT/PIPA/RHC/INLINK/OUTLINK/ALTM) are plain
+   Erasable[0] cells in the engine (FindMemoryWord :2444-2447 +
+   Assign :879-883); the hardware side-effects ride on channel events
+   only. ragc dropped writes to them and returned synthesized zeros.
+   Wall @585->1343 (TS 0052 -> CA 0052 pair).
+

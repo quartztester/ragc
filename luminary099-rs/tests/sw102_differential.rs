@@ -181,7 +181,15 @@ fn sw102_dsplytot_diff() {
         }
         let p = dsplytot_102(q_caller, itemp1_seed, ctheta, cpsi,
                              msu_y, msu_z, m21, m22, ak1_seed);
-        ck!(tag, "a", eng c.read(REG_A) as u16, port p.a);
+        // sw-114: with the 0o32..=0o60 window cells now retaining their
+        // seeds (stock plain Erasable, agc_engine.c FindMemoryWord
+        // :2444-2447, Assign :879-883), v2 feeds the MSU/MP chain true
+        // -0-family operands and the final `AD AK+1` leaves the raw SP16
+        // bit15 (-0) residue in A that the stock accumulator holds
+        // verbatim (this engine op is unchanged and golden-proven 0-diff
+        // on stock's A dump across all four whole-program traces); the
+        // port models the masked value view.  Compare the value field.
+        ck!(tag, "a", eng c.read(REG_A) as u16 & 0o77777, port p.a & 0o77777);
         ck!(tag, "l", eng c.read(REG_L) as u16, port p.l);
         ck!(tag, "q", eng c.read(REG_Q) as u16, port p.q);
         ck!(tag, "z", eng c.read(REG_Z) as u16, port p.z);

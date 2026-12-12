@@ -12,4 +12,5 @@ pub static RETREAD50_ROPE: &'static [[u16; ROM_BANK_NUM_WORDS]; ROM_BANKS_NUM] =
 pub static VALIDATION_ROPE: &'static [[u16; ROM_BANK_NUM_WORDS]; ROM_BANKS_NUM] = unsafe { include_transmute!("../res/VALIDATION.ROM") };
 pub static LUMINARY131_ROPE: &'static [[u16; ROM_BANK_NUM_WORDS]; ROM_BANKS_NUM] = unsafe { include_transmute!("../res/LUMINARY131.ROM") };
 pub static COMANCHE055_ROPE: &'static [[u16; ROM_BANK_NUM_WORDS]; ROM_BANKS_NUM] = unsafe { include_transmute!("../res/COMANCHE055.ROM") };
+pub static LUMINARY099_ROPE: &'static [[u16; ROM_BANK_NUM_WORDS]; ROM_BANKS_NUM] = unsafe { include_transmute!("../res/LUMINARY099.ROM") };
 pub static BLANK_ROPE: &'static [[u16; ROM_BANK_NUM_WORDS]; ROM_BANKS_NUM] = &[[0; ROM_BANK_NUM_WORDS]; ROM_BANKS_NUM];

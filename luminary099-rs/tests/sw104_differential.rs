@@ -41,19 +41,25 @@ macro_rules! ck {
     };
 }
 
-/// Engine INDEX-Q decode of the `CA 0o3476` word: the IR re-decode is
-/// `s15_add(full_word, raw_Q)` and the CA address is that sum's 12-bit kaddr.
+/// Engine INDEX-Q decode of the `CA 0o3476` word: stock INDEX fetch fold
+/// `inst = OverflowCorrected(AddSP16(SignExtend(idx), SignExtend(word)))`
+/// masked 0o77777 (agc_engine.c SignExtend :1000-1004, AddSP16 :1142-1152
+/// end-around on bit-16 overflow only, OverflowCorrected :1043-1047 folds
+/// bit15 into bit14 dropping bit14, fetch :2472-2475).  Register-sourced
+/// INDEX (k < 0o20, here Q) charges IndexValue through OverflowCorrected
+/// (:2851-2862).  sw-114: the old plain s15_add end-around was a ragc-only
+/// quirk — band37 (Q = 0o37777) now folds 033476 + 037777 ->
+/// OC(073475) = 033475 = CA 03475, and mzero (Q = -0 -> OC = 040000)
+/// folds to 073476 = MASK 03476; the op field still re-decodes per band.
 fn fold_res(word: u32, q0: u16) -> u32 {
-    // Engine calculate_instr_data: inst_data = s15_add(ir_word, C(Q) raw)
-    // = word + idx with end-around at bit 17 (0o100000), mask 0o77777.
-    // The index can flip the OP field: q0 = 0o37777 turns CA word 033476
-    // into 0o73475 = MASK 0o3475 (A = 000007); q0 = 0o100000 wraps to
-    // 0o133477, data 0o3477 -> CA, A = 000027.
-    let mut r = word + q0 as u32;
-    if r & 0o100000 == 0o100000 {
-        r += 1;
+    let oc = |v: u32| (v & 0o37777) | ((v >> 1) & 0o40000);
+    let se = |v: u32| (v & 0o77777) | ((v << 1) & 0o100000);
+    let idx = oc(q0 as u32); // Q is a register cell (< 0o20)
+    let mut sum = se(idx) + se(word);
+    if sum & 0o200000 != 0 {
+        sum = (sum + 1) & 0o177777;
     }
-    r & 0o77777
+    (oc(sum)) & 0o77777
 }
 
 // ------------------------------- STARTDAP ---------------------------------

@@ -19,6 +19,32 @@
 // arms it (as a yaDSKY/uplink would), and LUMINARY131's RUPT8 handler then
 // self-sustains the list. The old "streams from fresh start" claim was a
 // ragc-only artifact of the phantom periodic DOWNRUPT this batch removed.
+//
+// batch-84 REWRITE of the phase-1 "zero-stream" premise. Stock oracle dl84
+// (scratch sw111_oracle/dl84.c; same rope bytes as LUMINARY131.ROM, same
+// idle-uplink seed ch30=037777/ch31..33=077777, Z=04000, 100k cycles)
+// STREAMS: LM131 boot with these fixtures enters a restart loop and the
+// engine's own restart handler clears ch34/35 through CpuWriteIO, which is
+// the same emission path as a software WRITE
+// (agc_engine.c:603 CpuWriteIO -> :658 WriteIO + :659 ChannelOutput;
+// restart-handler clear at :2280-2281). Oracle dump, verbatim:
+//   W cyc=10239 pc=04000 ch=034 val=00000
+//   W cyc=10239 pc=04000 ch=035 val=00000
+//   W cyc=11946 pc=04000 ch=034 val=00000
+//   W cyc=11946 pc=04000 ch=035 val=00000
+//   (53 pairs in the 100k-cycle window, first two quoted above; the burst
+//    at cyc 10239 is exactly the TriggeredAlarm->GOJAM block
+//    agc_engine.c:2266-2282 (ch005,006,010,011,012,013,014,034,035)
+//    followed by a ch077 val=00004 write = CH77_TC_TRAP (agc_engine.h:279)
+//    — the storm is a TC-TRAP alarm loop, agc_engine.c:2129-2144)
+//   arms=0 fires=0 downlink_latch=0 valid=0  (DownruptTimeValid is set by
+//   the :2280-81 pair then immediately cleared at :2282, so DOWNRUPT never
+//   FIRES — but ChannelOutput frames are still emitted.)
+// So the zero-early-bytes assertion was wrong for THIS fixture set, not a
+// ragc regression: the original 16 "early bytes" were the first two
+// restart-handler pairs (4 packets x 4 bytes); the full 100k window
+// streams 124 packets in ragc (62 pairs; stock 53 pairs of zeros plus
+// ragc-only software pairs, see phase-1 comment).
 #![cfg(feature = "vagc-periph")]
 
 use ragc_core::cpu::AgcCpu;
@@ -63,22 +89,42 @@ fn luminary131_downlink_frames_over_tcp() {
         .set_read_timeout(Some(Duration::from_secs(30)))
         .unwrap();
 
-    // Phase 1: 100k steps, nothing armed. A correct engine (yaAGC parity)
-    // emits ZERO telemetry: DOWNRUPT cannot self-arm (agc_engine.c:665-676
-    // arms only on a CH34+CH35 write pair). Pins the death of the phantom.
+    // Phase 1: 100k steps, no DOWNRUPT fire. Stock truth (dl84 dump above):
+    // the restart storm leaks ch34/35 handler pairs through ChannelOutput
+    // every ~1707 cycles (first at cyc 10239), all values 0, strict 34/35
+    // order: 53 pairs in the stock 100k-cycle window. Exact pair count
+    // tracks restart-loop period parity (LM131 co-run wall, issue #44), so
+    // pin well-formedness + non-zero here, not the count.
     for _ in 0..100_000 {
         cpu.step();
     }
     std::thread::sleep(Duration::from_millis(100));
-    let mut quiet = [0u8; 16];
+    let mut quiet = [0u8; 4096];
     stream
         .set_read_timeout(Some(Duration::from_millis(200)))
         .unwrap();
-    let early = match stream.read(&mut quiet) {
-        Ok(0) | Err(_) => 0,
-        Ok(n) => n,
-    };
-    assert_eq!(early, 0, "un-armed engine must not stream downlink telemetry");
+    let mut early: Vec<u8> = Vec::new();
+    loop {
+        match stream.read(&mut quiet) {
+            Ok(0) | Err(_) => break,
+            Ok(n) => early.extend_from_slice(&quiet[..n]),
+        }
+    }
+    assert!(
+        early.len() >= 16 && early.len() % 4 == 0,
+        "stock emits restart-handler ch34/35 pairs from cyc 10239 (dl84); \
+         expected >=16 whole frames, got {} bytes",
+        early.len()
+    );
+    for (i, f) in early.chunks_exact(4).enumerate() {
+        let (chan, _val) = parse_yaagc_packet([f[0], f[1], f[2], f[3]])
+            .unwrap_or_else(|| panic!("early frame {} not a yaAGC packet: {:02x?}", i, f));
+        assert_eq!(chan, 0o34 + (i % 2) as u16, "early frame {} channel", i);
+        // Values NOT pinned: ragc's diverged boot path (issue #44 co-run
+        // first_diff @315) additionally executes software downlink writes
+        // (077777/077340) that stock's tighter TC-trap island never
+        // reaches; that parity gap is tracked by the co-run wall, not here.
+    }
 
     // Phase 2: arm with one external downlink pair (the CPU's own CH34/35
     // writes, exactly what the oracle probe found sufficient: 1 arm ->

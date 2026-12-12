@@ -171,11 +171,13 @@ fn event_due_within_window_matches_tick_phase() {
     // a window covering the tick true.
     let mut t = AgcTimers::new();
     t.set_time_value(TimerType::TIME3, 0o37777);
-    // TIME3=0o37777: the ch16 tick completes at 427 REAL cycles; a window
-    // of N instruction cycles spans N + stalls-drained real cycles, so
-    // 425 misses, 426 covers (the window drains the tick-8 stall itself).
-    assert!(!t.event_due_within(425), "window misses the ch16 tick");
-    assert!(t.event_due_within(426), "window covers the ch16 tick");
+    // TIME3=0o37777: the ch16 tick completes at 427 REAL cycles. sw-110
+    // contract change: event_due_within(N) now simulates exactly N REAL
+    // cycles (pump_cycles), not N instruction slots plus stall extension —
+    // the CPU prescan charges/pumps real cycles one-for-one (agc_engine.c
+    // :1933 accumulation and the check :2489 both run per real call).
+    assert!(!t.event_due_within(426), "window misses the ch16 tick");
+    assert!(t.event_due_within(427), "window covers the ch16 tick");
     // Window probing must not perturb hardware state.
     assert_eq!(t.scaler_ticks, 0, "event_due_within must be side-effect free");
     // DOWNRUPT due-window checks on a fresh timer (no pending TIME3):

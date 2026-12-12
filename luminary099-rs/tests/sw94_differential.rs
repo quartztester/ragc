@@ -2,9 +2,9 @@
 //! batch 62, COMANCHE-ABSENT).  Root `CA TWO` 0o3431 .. `TC INTPRET` 0o3470,
 //! islands ONESTO2S 0o3734 / LIMITSUB 0o3720.  All decodes come from the
 //! engine trace (ragc disasm table, sw-92 authority), never PAL mnemonics.
-//! Engine-probe sw94: the root closes at the `TC 0o6042` raw land; the
-//! engine's MCT pump injects one TIME-PINC bubble step mid LIMITSUB pass 3
-//! (121 total steps for this cycle profile; the port encodes +1 bubble).
+//! Engine-probe sw94: the root closes at the `TC 0o6042` raw land;
+//! (sw-110: TIME-PINC phantom removed; yaAGC bills timer increments as
+//! ExtraDelay only, agc_engine.c:2158-2191 — 120 steps for this profile).
 
 use agc_sw_support::cduwxfr;
 use luminary099_rs::addr::{REG_A, REG_L, REG_Q, REG_Z};

@@ -33,10 +33,16 @@ use ragc_core::mem::AgcMemoryMap;
 // cycles, i.e. instruction MCTs plus the yaAGC ExtraDelay stall cycles
 // billed by scaler ticks (agc_engine.c:1964-1967 stall early-out runs
 // after ScalerCounter += SCALER_DIVIDER at :1933, and tick blocks at
-// :2156-2191 add ExtraDelay), exactly like yaAGC CycleCounter. The 511
-// sampled Z values are byte-identical to the previous golden (instruction
-// stream unchanged over this window); only the MCT column moved (e.g.
-// line 1: 4097 -> 4096). Determinism re-verified 2/2 before re-pinning.
+// :2156-2191 add ExtraDelay), exactly like yaAGC CycleCounter.
+// sw-110 re-pin (FULL ORACLE PARITY): the Z column moved at 374/511
+// sample lines. Samples are taken at fixed REAL-MCT boundaries
+// (4096-cycle log ticks); the pre-sw-110 engine ran 1-2 instruction
+// cycles ahead of hardware per scaler tick (PINC double-charge +
+// prescan over-pump), so its Z@MCT samples landed on the wrong
+// instructions. This golden now matches the stock yaAGC oracle exactly:
+// per-event stream AND cycle ledger, 0 diffs / 19,749 events (sw107_oracle
+// cyc_dump+cmp; agc_engine.c:2002-2003, :2158-2191, :2307, :2489/:2550).
+// Determinism re-verified 2/2 before re-pinning.
 /// Inclusive upper bound of the golden window (octal-free, decimal MCTs).
 const WINDOW_MCT: i64 = 2_097_152; // 0o10000000
 /// Turbo-mode batch size from ragc/src/main.rs.

@@ -125,10 +125,13 @@ fn sw102_storv_diff() {
             ck!(tag, "tail-hi", eng c.read(TAIL_CELLS[i].1 as usize) as u16,
                 port p.tail[i].1);
         }
-        // leg-boundary pins (engine-truth sanity; sw94-11 bubble included)
+        // leg-boundary pins (engine-truth sanity; sw94-11 bubble included;
+        // sw-110: -1 each — the scaler-tick PINC slot was removed, yaAGC
+        // bills timer increments as ExtraDelay only, agc_engine.c:2158-2191,
+        // engine now oracle-cycle-exact on Retread50)
         let (ez, es): (u16, u32) = match (femp0, p.z) {
-            _ if p.z == 0o3656 => (0o3656, 150),
-            _ => (0o3676, 162 - match femp0 { 0 => 0, 0o70000 => 1, _ => 2 }),
+            _ if p.z == 0o3656 => (0o3656, 149),
+            _ => (0o3676, 161 - match femp0 { 0 => 0, 0o70000 => 1, _ => 2 }),
         };
         ck!(tag, "pin-z", eng ez, port p.z);
         ck!(tag, "pin-steps", eng es, port p.steps);

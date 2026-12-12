@@ -408,6 +408,12 @@ impl <'a>AgcCpu<'a> {
         self.mem.write_io(idx, val);
     }
 
+    /// Harness/state-file-only superbank strap; see
+    /// `AgcMemoryMap::set_superbank_strap`. Program writes to ch7 are inert.
+    pub fn superbank_strap(&mut self, on: bool) {
+        self.mem.set_superbank_strap(on);
+    }
+
     fn is_overflow(&mut self) -> bool {
         let a = self.read(REG_A);
         match a & 0xC000 {

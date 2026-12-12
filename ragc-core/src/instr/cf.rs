@@ -26,12 +26,19 @@ impl <'a>AgcControlFlow for AgcCpu<'a> {
 
                 self.write(REG_PC, next_addr);
                 self.ir = self.read(next_addr as usize);
-                1
             }
-            _ => {
-                2
-            }
+            _ => {}
         }
+        // Stock yaAGC charges BZF exactly 1 MCT whether taken or not:
+        // the timing key is QuarterCode>>10 (agc_engine.c:2554); for the
+        // extended BZF family (013157-style words) that index is 5 and
+        // ExtracodeTiming[5] == 0 (line "Opcode = 011.", agc_engine.c:511),
+        // so PendFlag is never set (:2557-2564). The branch itself
+        // (agc_engine.c:3206-3220)
+        // only sets NextZ. ragc used to charge 2 MCT on the not-taken
+        // path, first exposed by the Luminary131 co-run at 0o3147
+        // (issue #44 cross-rope co-run).
+        1
     }
 
     fn tcf(&mut self, inst: &AgcInst) -> u16 {
@@ -53,16 +60,20 @@ impl <'a>AgcControlFlow for AgcCpu<'a> {
 
         let a = self.read_s16(REG_A);
         match a {
-            _ if a > 0x0000 && a < 0x8000 => {
-                2
-            }
+            _ if a > 0x0000 && a < 0x8000 => {}
             _ => {
                 self.write(REG_PC, k);
                 self.ir = self.read(k as usize);
                 self.ec_flag = false;
-                1
             }
         }
+        // Stock yaAGC charges BZMF exactly 1 MCT taken or not: the
+        // extended BZMF family (case 0165-0167, agc_engine.c:3408-3419)
+        // has timing key QuarterCode>>10 == 27 and ExtracodeTiming[27] == 0
+        // (line "Opcode = 016.", agc_engine.c:516), so PendFlag is never
+        // set (:2557-2564). ragc used to charge 2 MCT on the not-taken
+        // path (issue #44 cross-rope co-run).
+        1
     }
 
     fn ccs(&mut self, inst: &AgcInst) -> u16 {
@@ -114,7 +125,18 @@ impl <'a>AgcControlFlow for AgcCpu<'a> {
         //self.write(REG_PC, k);
         self.update_pc(k);
 
-        self.write(REG_LR, pc);
+        // stock yaAGC: TC stores the return address in Q except when its
+        // destination cell is 0o2 — the Q register's own erasable cell,
+        // the hardware RETURN pattern. The guard compares the 12-bit
+        // TARGET with the register NUMBER: agc_engine.c:2628
+        // `if (ValueK != RegQ) c(RegQ) = 0177777 & State->NextZ;` where
+        // RegQ is `#define RegQ 02` (agc_engine.h:218), not the Q value.
+        // ragc used to write Q unconditionally, corrupting Q on `TC 2`
+        // RETURNs; first exposed by the Luminary131 co-run at bank-5
+        // `TC 2` with Q=0o2702 (issue #44 cross-rope co-run).
+        if k != 2 {
+            self.write(REG_LR, pc);
+        }
         self.ec_flag = false;
 
         1

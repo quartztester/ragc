@@ -99,7 +99,12 @@ impl<'a> AgcIoSpace<'a> {
 
             // # CHANNEL 7     SUPERBNK; OUTPUT CHANNEL; NOT RESET BY RESTART;   FIXED EXTENSION BITS USED TO SELECT THE
             // #               APPROPRIATE FIXED MEMORY BANK IF FBANK IS 30 OCTAL OR MORE. USES BITS 5-7.
-            io::CHANNEL_SUPERBNK => self.io_mem[channel_idx] & 0o00160,
+            // Stock-yaAGC parity: every retired instruction re-assigns
+            // `InputChannel[7] = OutputChannel7 &= 0160` (agc_engine.c:3482)
+            // and OutputChannel7 is never assigned from a program write
+            // (agc_engine_init.c:277/:393 only), so a ch7 read always sees
+            // the (zero) output latch, never the written value.
+            io::CHANNEL_SUPERBNK => 0,
 
             // # CHANNEL 5     PYJETS; OUTPUT CHANNEL; PITCH RCS JET CONTROL.   (REACTION CONTROL SYSTEM) USES BITS 1-8.
             //
@@ -301,7 +306,15 @@ impl<'a> AgcIoSpace<'a> {
                     Option::None => { 0o77777 }
                 };
                 //println!("CHAN32: {:5o}", val);
-                val | (self.io_mem[0o32] & 0o57777)
+                // Stock parity: `ReadIO` returns the raw `InputChannel[32]`
+                // with NO bit mask (agc_engine.c:557-565), and `CpuWriteIO`
+                // special-cases only ch13/ch33/ch77/ch11 (:604-660) — ch32
+                // program writes land whole. The old `& 0o57777` was lifted
+                // from the ch33 WarningFilter rule (:628-631) and silently
+                // dropped bit 13 from every RXOR/WOR/RAND ch32 in the
+                // Luminary131 co-run (issue #44, first_diff @retire 1046:
+                // yaAGC 0o16040^0o77777=0o61737 vs ragc 0o41737).
+                val | (self.io_mem[0o32] & 0o77777)
             }
 
             // # CHANNEL 33    CHAN33; INPUT CHANNEL; FOR HARDWARE STATUS AND COMMAND INFORMATION. BITS 15-11 ARE FLIP-

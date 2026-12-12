@@ -242,9 +242,11 @@ fn arg90_port_matches_rom() {
 
 #[test]
 fn spt_tail_index_redecode_ceiling_is_flagged() {
-    // ragc INDEX re-decode quirk, far side: a = 0o57777 re-decodes the AD
-    // word into nibble 0 (CA/index space) — ragc then leaves programmed
-    // control (ROM spins); the port refuses the leg with `unmodeled`.
+    // INDEX re-decode (stock-verified fold: agc_engine.c:2472-2473, batch
+    // 85 audit docs/sw-112-engine-audit.md), far side: a = 0o57777
+    // re-decodes the AD word into nibble 0 (CA/index space) — ragc then
+    // leaves programmed control (ROM spins, as stock does); the port
+    // refuses the leg with `unmodeled`.
     let mut cpu = seed(build_cpu(), 0o057777, 0);
     cpu.write(TEMK, 0o12345);
     let cell = snap_cell(&mut cpu);

@@ -1279,14 +1279,21 @@ pub struct SptOut {
     pub ad_kind: u8,
     /// True when the tail `AD`/`CS`/`MASK` word re-decoded to a nibble the
     /// port does not model (ragc's INDEX re-decode into CA/INDEX/jump/
-    /// octal-0..3 space). `a`..`sq` are then meaningless; tests assert
-    /// `false` for every matrix seed. Ceiling: modeling those arms would
-    /// make this port an instruction interpreter.
+    /// octal-0..3 space). The re-decode itself is STOCK behavior, not a
+    /// ragc quirk: stock folds IndexValue into the instruction word at
+    /// fetch, pre-decode (`agc_engine.c:2472-2473`), so the folded word
+    /// legitimately leaves its opcode family (batch-85 audit vs stock,
+    /// docs/sw-112-engine-audit.md, co-run vectors V4/V4b/V4c 0-diff).
+    /// `a`..`sq` are then meaningless; tests assert `false` for every
+    /// matrix seed. Ceiling: modeling those arms would make this port an
+    /// instruction interpreter.
     pub unmodeled: bool,
 }
 
 /// Shared SPT body from `AD 0` (`DOUBLE`): `AD 0 / TS TEMK / TCF POLLEY`,
 /// following ragc through every downstream leg.
+/// INDEX pre-decode fold + TS clamp/skip arm stock-source cites: see
+/// `SptOut::unmodeled` and `adsum` (agc_engine.c:2472-2473, 2963-2964).
 fn spt_run(a_entry: u16, head_steps: u8, head_skipped: bool, cell: &dyn Fn(usize) -> u16) -> SptOut {
     let mut steps = head_steps;
     let ad = s16a(a_entry, a_entry); // DOUBLE = AD 0 on the raw A
@@ -5965,26 +5972,29 @@ pub fn isswoff(bit1_cell: u16, imodes33: u16, ch11: u16) -> (u16, u16, u8, u8) {
 }
 
 /// `ADSUM` @b43:0o3610 (AGC_BLOCK_TWO_SELF-CHECK, superbank):
-/// `TS SKEEP2 / AD SKEEP1 / TS SKEEP1 / CAF ZERO / AD SKEEP1 / TS SKEEP1 /
-/// CS SKEEP2 / AD SKEEP3 / TC Q`. TS clamp arms (a & 0xC000 == 0x4000) clamp
-/// A to +1 and skip the following AD. The double-clamp cascade (A := -2)
-/// re-decodes through ragc's post-clamp corner (see test header) and is not
-/// modeled. Returns (A, skeep1, skeep2, skeep3, steps).
+/// `TS SKEEP2 / AD SKEEP1 / TS SKEEP1 / CA ZERO / AD SKEEP1 / TS SKEEP1 /
+/// CS SKEEP2 / AD SKEEP3 / TC Q`. TS clamp arms (a & 0xC000 == 0x4000 or
+/// 0x8000) clamp A to +1/-1 (0177776) and SKIP the following instruction
+/// (stock `NextZ += AGC_P1`, agc_engine.c:2963-2964 — settled vs stock in
+/// docs/sw-112-engine-audit.md; the clamp output itself has mask bits 11
+/// so it never re-clamps; the second/third TS clamp can still fire from
+/// an AD-sum overflow, skipping the CA / CS legs). Returns
+/// (A, skeep1, skeep2, skeep3, steps).
 #[must_use]
 pub fn adsum(a_in: u16, skeep1: u16, skeep2: u16, skeep3: u16, zero_cell: u16) -> (u16, u16, u16, u16, u8) {
     let _ = skeep2; // TS SKEEP2 overwrites it at step 0
     let (a1, s2, sk1) = ts_cell(a_in);
     let a2 = if sk1 { a1 } else { s16a(a1, rd15(skeep1)) };
     let (a3, s1, sk2) = ts_cell(a2);
-    debug_assert!(!sk2, "second TS clamp not probe-modeled");
-    let _ = a3;
-    let a4 = ca_cell(zero_cell);
+    // sk2 skips the CA ZERO leg; the following AD still adds the stored
+    // (pre-clamp) SKEEP1 value.
+    let a4 = if sk2 { a3 } else { ca_cell(zero_cell) };
     let a5 = s16a(a4, rd15(s1));
-    let (a6, _, _) = ts_cell(a5);
-    let _ = a6;
-    let a7 = cs_cell(s2);
+    let (a6, _, sk3) = ts_cell(a5);
+    let a7 = if sk3 { a6 } else { cs_cell(s2) };
     let a8 = s16a(a7, rd15(skeep3));
-    (a8, s1, s2, skeep3, if sk1 { 8 } else { 9 })
+    let steps = 9 - u8::from(sk1) - u8::from(sk2) - u8::from(sk3);
+    (a8, s1, s2, skeep3, steps)
 }
 
 /// `FLAGS` @b13:0o3746 (ALARM_AND_ABORT): three `CS <pool> / MASK <flagwr> /

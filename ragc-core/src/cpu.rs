@@ -137,6 +137,14 @@ impl <'a>AgcCpu<'a> {
     /// precalculated IR data.
     ///
     fn calculate_instr_data(&self) -> u16 {
+        // Stock parity: the INDEX offset folds into the *instruction word*
+        // at fetch, before decode (agc_engine.c:2472-2473:
+        // `Instruction = OverflowCorrected(AddSP16(SignExtend(IndexValue),
+        // SignExtend(*WhereWord)))`). Not folded into the address — so a
+        // folded operand can spill into the opcode field and re-decode as
+        // a different op family (V4c vector: TS word + idx 004406/004407
+        // re-decodes as AD on BOTH engines, 0-diff). IndexValue is
+        // one-shot (agc_engine.c clears it; ragc clears post-decode).
         //let mut inst_data = (self.ir + s15_ones_to_twos(self.idx_val)) & 0x7FFF;
         let mut inst_data = s15_add(self.ir, self.idx_val);
         if self.ec_flag {
@@ -421,6 +429,12 @@ impl <'a>AgcCpu<'a> {
     /// `AgcMemoryMap::set_superbank_strap`. Program writes to ch7 are inert.
     pub fn superbank_strap(&mut self, on: bool) {
         self.mem.set_superbank_strap(on);
+    }
+
+    /// Harness-only: allow tests to pin synthetic instruction cells into
+    /// the ROM image (oracle co-run probes, engine-parity audit vectors).
+    pub fn enable_rom_write(&mut self) {
+        self.mem.enable_rom_write();
     }
 
     fn is_overflow(&mut self) -> bool {

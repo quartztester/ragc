@@ -57,7 +57,7 @@ fn window(cpu: &mut AgcCpu<'static>, bank: u16) {
 
 /// Superbank (>= 0o40): channel-7 superbunk bit UNSHIFTED + window index.
 fn superbank(cpu: &mut AgcCpu<'static>, bank: u16) {
-    cpu.write_io(0o7, 0o000100);
+    cpu.superbank_strap(true);
     cpu.write(0o4, (bank - 0o10) << 10);
 }
 
@@ -87,9 +87,11 @@ fn two_rndend_diff() {
         c.write(REG_Q, q0);
         c.update_pc(0o3227);
         c.step();
-        let (z, q) = two_rndend();
+        let (z, _q) = two_rndend();
         assert_eq!(c.read(REG_Z), z, "Z/PC");
-        assert_eq!(c.read(REG_Q), q, "tc park Q (seed {:06o}/0x{:04X})", q0, q0);
+        // sw-111: `TC Q` targets cell 2 == RegQ -> stock parks nothing
+        // (agc_engine.c:2628); the seed survives.
+        assert_eq!(c.read(REG_Q), q0, "tc q inert (seed {:06o}/0x{:04X})", q0, q0);
     }
 }
 

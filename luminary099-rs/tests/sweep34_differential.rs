@@ -87,7 +87,7 @@ fn win(bank: u16, entry: u16, words: &[u16], a0: u16) -> AgcCpu<'static> {
 /// 0o100 bit, then FBANK cell 0o4 = (bank - 0o10) << 10.
 fn win43(entry: u16, words: &[u16], a0: u16) -> AgcCpu<'static> {
     let mut c = cpu();
-    c.write_io(0o7, 0o000100);
+    c.superbank_strap(true);
     c.write(0o4, (0o43 - 0o10) << 10);
     pin_rom(&mut c, entry, words);
     c.write(REG_A, a0);

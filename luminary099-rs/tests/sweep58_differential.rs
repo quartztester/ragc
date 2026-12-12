@@ -44,7 +44,7 @@ fn cpu() -> AgcCpu<'static> {
 fn win(bank: u16, entry: u16, words: &[u16]) -> AgcCpu<'static> {
     let mut c = cpu();
     if bank >= 0o40 {
-        c.write_io(0o7, 0o000100);
+        c.superbank_strap(true);
         c.write(0o4, (bank - 0o10) << 10);
     } else {
         c.write(0o4, bank << 10);
@@ -240,7 +240,7 @@ fn rufsetup_diff() {
         assert_eq!(o(c.read(0o1742) as usize), o(m.numbert_st as usize), "RUFSETUP NUMBERT rot={rot:o}");
         assert_eq!(o(c.read(0o1740) as usize), o(m.firefct_st as usize), "RUFSETUP FIREFCT rot={rot:o}");
         assert_eq!(o(c.read(REG_Z) as usize), o(2), "RUFSETUP Z rot={rot:o}");
-        assert_eq!(o(c.read(REG_Q) as usize), o(0o3754), "RUFSETUP Q rot={rot:o}");
+        assert_eq!(o(c.read(REG_Q) as usize), o(0o00000), "RUFSETUP Q inert rot={rot:o}");
     }
 }
 
@@ -280,7 +280,7 @@ fn getcomp_diff() {
         assert_eq!(o(c.read(REG_A) as usize), o(m.a as usize), "GETCOMP A mixbr={mixbr:o}");
         assert_eq!(o(m.ca_fold_cell as usize), o(fold2 as usize), "GETCOMP FOLD mixbr={mixbr:o}");
         assert_eq!(o(c.read(REG_Z) as usize), o(2), "GETCOMP Z mixbr={mixbr:o}");
-        assert_eq!(o(c.read(REG_Q) as usize), o(0o2525), "GETCOMP Q mixbr={mixbr:o}");
+        assert_eq!(o(c.read(REG_Q) as usize), o(0o00000), "GETCOMP Q inert mixbr={mixbr:o}");
     }
 }
 

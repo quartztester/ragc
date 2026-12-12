@@ -61,7 +61,7 @@ fn window(cpu: &mut AgcCpu<'static>, bank: u16) {
 
 /// Superbank (>= 0o40): channel-7 superbunk bit UNSHIFTED + window index.
 fn superbank(cpu: &mut AgcCpu<'static>, bank: u16) {
-    cpu.write_io(0o7, 0o000100);
+    cpu.superbank_strap(true);
     cpu.write(0o4, (bank - 0o10) << 10);
 }
 
@@ -99,7 +99,9 @@ fn zeroot_diff() {
         assert_eq!(c.read(REG_A), a, "A zero={:06o}/0x{:04X}", zero, zero);
         assert_eq!(c.read(0o1740), s, "SHFTFLAG");
         assert_eq!(c.read(REG_Z), z, "Z/PC");
-        assert_eq!(c.read(REG_Q), q, "tc park Q");
+        // sw-111: `TC Q` target == RegQ -> Q inert (agc_engine.c:2628):
+        // the seed q0 survives.
+        assert_eq!(c.read(REG_Q), q0, "tc q inert");
     }
 }
 
@@ -160,12 +162,13 @@ fn tsl_tcq_diff() {
         for _ in 0..steps {
             c.step();
         }
-        let (a, l, t, z, q) = tsl_tcq(a0, tem1);
+        let (a, l, t, z, _q) = tsl_tcq(a0, tem1);
         assert_eq!(c.read(REG_A), a, "A a={:06o}/0x{:04X}", a0, a0);
         assert_eq!(c.read(REG_L), l, "L a={:06o}", a0);
         assert_eq!(c.read(0o141), t, "TEM1 a={:06o}", a0);
         assert_eq!(c.read(REG_Z), z, "Z");
-        assert_eq!(c.read(REG_Q), q, "tc park");
+        // sw-111: `TC Q` target == RegQ -> Q inert (agc_engine.c:2628).
+        assert_eq!(c.read(REG_Q), 0o000000, "tc q inert");
     }
 }
 
@@ -196,18 +199,23 @@ fn supersw_diff() {
         for _ in 0..3 {
             c.step();
         }
-        let (io7, flag, z, q) = supersw(a0);
+        let (io7, flag, z, _q) = supersw(a0);
         assert_eq!(c.read_io(0o7), io7, "io7 a={:06o}/0x{:04X}", a0, a0);
         assert_eq!(flag, expect_sup, "super flag a={:06o}", a0);
+        // stock: program writes to ch7 never steer the window (no CpuWriteIO
+        // ch7 case, agc_engine.c:604-660; retire mirror OutputChannel7 &= 0160,
+        // line 3482) — superbank is strap-only, so the window stays plain.
+        let _ = sup0;
         assert_eq!(
             c.read(0o2000),
-            if expect_sup { sup0 } else { plain0 },
+            plain0,
             "window switch a={:06o}/0x{:04X}",
             a0,
             a0
         );
         assert_eq!(c.read(REG_Z), z, "Z");
-        assert_eq!(c.read(REG_Q), q, "tc park 0o4732");
+        // sw-111: `TC Q` target == RegQ -> Q inert (agc_engine.c:2628).
+        assert_eq!(c.read(REG_Q), 0o000000, "tc q inert");
     }
 }
 
@@ -252,12 +260,13 @@ fn rmodinv_diff() {
         for _ in 0..6 {
             c.step();
         }
-        let (a, cell, l, z, q) = rmodinv(c110, l0, antenbit);
+        let (a, cell, l, z, _q) = rmodinv(c110, l0, antenbit);
         assert_eq!(c.read(REG_A), a, "A c110={:06o}/0x{:04X} l={:06o}", c110, c110, l0);
         assert_eq!(c.read(0o110), cell, "RADMODES");
         assert_eq!(c.read(REG_L), l, "L");
         assert_eq!(c.read(REG_Z), z, "Z");
-        assert_eq!(c.read(REG_Q), q, "tc park 0o2252");
+        // sw-111: `TC Q` target == RegQ -> Q inert (agc_engine.c:2628).
+        assert_eq!(c.read(REG_Q), 0o000000, "tc q inert");
     }
 }
 
@@ -276,12 +285,13 @@ fn altsyst_diff() {
         for _ in 0..8 {
             c.step();
         }
-        let (a, cell, l, z, q) = altsyst(f5, aorbsyst);
+        let (a, cell, l, z, _q) = altsyst(f5, aorbsyst);
         assert_eq!(c.read(REG_A), a, "A f5={:06o}/0x{:04X}", f5, f5);
         assert_eq!(c.read(0o101), cell, "FLAGWRD5 f5={:06o}", f5);
         assert_eq!(c.read(REG_L), l, "L f5={:06o}", f5);
         assert_eq!(c.read(REG_Z), z, "Z");
-        assert_eq!(c.read(REG_Q), q, "tc park 0o3445");
+        // sw-111: `TC Q` target == RegQ -> Q inert (agc_engine.c:2628).
+        assert_eq!(c.read(REG_Q), 0o000000, "tc q inert");
         assert!(c.gint, "RELINT releases interrupts");
     }
 }
@@ -309,12 +319,13 @@ fn clradmod_diff() {
             for _ in 0..8 {
                 c.step();
             }
-            let (a, cell, i, z, q) = clradmod(c6021, radmodes, bit2, io12);
+            let (a, cell, i, z, _q) = clradmod(c6021, radmodes, bit2, io12);
             assert_eq!(c.read(REG_A), a, "A rad={:06o}/0x{:04X} io={:06o}", radmodes, radmodes, io12);
             assert_eq!(c.read(0o110), cell, "RADMODES rad={:06o}", radmodes);
             assert_eq!(c.read_io(0o12), i, "io12 rad={:06o} io={:06o}", radmodes, io12);
             assert_eq!(c.read(REG_Z), z, "Z");
-            assert_eq!(c.read(REG_Q), q, "tc park 0o2021");
+            // sw-111: `TC Q` target == RegQ -> Q inert (agc_engine.c:2628).
+            assert_eq!(c.read(REG_Q), 0o000000, "tc q inert");
             assert!(!c.gint, "INHINT inhibits");
         }
     }

@@ -44,7 +44,7 @@ fn cpu() -> AgcCpu<'static> {
 fn win(bank: u16, entry: u16, words: &[u16]) -> AgcCpu<'static> {
     let mut c = cpu();
     if bank >= 0o40 {
-        c.write_io(0o7, 0o000100);
+        c.superbank_strap(true);
         c.write(0o4, (bank - 0o10) << 10);
     } else {
         c.write(0o4, bank << 10);
@@ -176,7 +176,9 @@ fn legalq_diff() {
         assert_eq!(o(c.read(REG_A) as usize), o(m.a as usize), "LEGAL? A v=({mm:o},{md:o},{f9:o},{f7:o})");
         assert_eq!(o(c.read(REG_Q) as usize), o(m.q as usize), "LEGAL? Q v=({mm:o},{md:o},{f9:o},{f7:o})");
         if m.steps == 11 {
-            assert_eq!(o(c.read(REG_Q) as usize), o(0o2121), "LEGAL? Q park v=({mm:o},{md:o},{f9:o},{f7:o})");
+            // sw-111 re-pin: the tail `TC Q` targets cell 2 == RegQ ->
+            // stock parks nothing (agc_engine.c:2628); seed 0o2525 stays.
+            assert_eq!(o(c.read(REG_Q) as usize), o(0o2525), "LEGAL? Q inert v=({mm:o},{md:o},{f9:o},{f7:o})");
         } else {
             assert_eq!(o(c.read(REG_Q) as usize), o(0o2525), "LEGAL? Q untouched v=({mm:o},{md:o},{f9:o},{f7:o})");
         }
@@ -209,7 +211,7 @@ fn cagetstj_diff() {
         assert_eq!(o(c.read(REG_Z) as usize), o(m.z as usize), "CAGETSTJ Z im={im:o}");
         assert_eq!(o(c.read(REG_A) as usize), o(m.a as usize), "CAGETSTJ A im={im:o}");
         if m.steps == 4 {
-            assert_eq!(o(c.read(REG_Q) as usize), o(0o3650), "CAGETSTJ Q park im={im:o}");
+            assert_eq!(o(c.read(REG_Q) as usize), o(0o02525), "CAGETSTJ Q inert im={im:o}");
         } else {
             assert_eq!(o(c.read(REG_Q) as usize), o(m.q as usize), "CAGETSTJ Q untouched im={im:o}");
         }

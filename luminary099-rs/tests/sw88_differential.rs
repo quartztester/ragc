@@ -83,7 +83,9 @@ fn goch56_diff() {
         ck!(tag, "q", eng c.read(REG_Q), port p.q);
         ck!(tag, "z", eng c.read(REG_Z), port p.z);
         ck!(tag, "steps", eng steps, port p.steps);
-        assert_eq!(p.q, 0o5747, "{tag}: TC Q park");
+        // sw-111: `TC Q` target == RegQ -> Q inert (agc_engine.c:2628);
+        // the 0o20 seed survives.
+        assert_eq!(p.q, 0o000020, "{tag}: TC Q inert");
     }
 }
 

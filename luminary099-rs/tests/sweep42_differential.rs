@@ -56,7 +56,7 @@ fn win(bank: u16, entry: u16, words: &[u16]) -> AgcCpu<'static> {
 /// then cell 0o4 = (0o40 - 0o10) << 10.
 fn win40(entry: u16, words: &[u16]) -> AgcCpu<'static> {
     let mut c = cpu();
-    c.write_io(0o7, 0o000100);
+    c.superbank_strap(true);
     c.write(0o4, (0o40 - 0o10) << 10);
     for (j, w) in words.iter().enumerate() {
         let cell = entry as usize + j;

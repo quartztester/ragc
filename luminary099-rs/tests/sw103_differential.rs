@@ -64,7 +64,9 @@ fn sw103_rcsmon_diff() {
         let ch5 = c.read(0o1257) as u16;
         let ch6 = c.read(0o1260) as u16;
         let pvv = c.read(0o1273) as u16;
-        assert_eq!(ch32, 0o57777, "{tag}: CH32 hardwired view");
+        // stock ReadIO returns the raw latch, no mask (agc_engine.c:557-565);
+        // ragc reset latch for ch32 is all-ones.
+        assert_eq!(ch32, 0o77777, "{tag}: CH32 raw latch view");
         assert_eq!((bit7, zero), (0o100, 0), "{tag}: pool consts");
         c.update_pc(0o3164);
         let mut steps = 0u32;

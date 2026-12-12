@@ -73,7 +73,7 @@ fn o(v: usize) -> String {
 /// FBANK 0o41 (row 33): superbank bit UNSHIFTED on I/O channel 7, then
 /// cell 0o4 = (0o41 - 0o10) << 10.
 fn b41(cpu: &mut AgcCpu<'static>) {
-    cpu.write_io(0o7, 0o000100);
+    cpu.superbank_strap(true);
     cpu.write(0o4, (0o41 - 0o10) << 10);
 }
 

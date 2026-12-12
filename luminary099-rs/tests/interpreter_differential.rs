@@ -346,5 +346,7 @@ fn store_leg_diff() {
     );
     let mut c = run_n(c, 0o6425, want.steps);
     assert_eq!(c.read(0o5), 2, "TC Q Z");
-    assert_eq!(c.read(0o2), 0o6446, "TC Q LR");
+    // sw-111 re-pin: `TC Q` target == RegQ -> stock parks nothing
+    // (agc_engine.c:2628); Q keeps its 0.
+    assert_eq!(c.read(0o2), 0, "TC Q inert");
 }

@@ -48,7 +48,7 @@ fn window(cpu: &mut AgcCpu<'static>, bank: u16) {
 
 /// Superbank (>= 0o40): channel-7 superbunk bit UNSHIFTED + window index.
 fn superbank(cpu: &mut AgcCpu<'static>, bank: u16) {
-    cpu.write_io(0o7, 0o000100);
+    cpu.superbank_strap(true);
     cpu.write(0o4, (bank - 0o10) << 10);
 }
 

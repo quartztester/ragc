@@ -218,7 +218,7 @@ fn sw100_tstlts3_diff() {
     // TC C13STALL raw land 0o6022, Q parks 0o3711.
     for dsalm in [0o00777u16, 0o77777, 0o00000, 0o77000] {
         let mut c = cpu();
-        c.write_io(0o7, 0o000100);
+        c.superbank_strap(true);
         c.write(0o4, 0o31 << 10);
         c.write_io(0o11, dsalm);
         let tstcon3 = c.read(0o3676) as u16;

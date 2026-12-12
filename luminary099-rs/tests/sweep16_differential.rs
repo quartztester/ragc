@@ -41,7 +41,7 @@ fn window(cpu: &mut AgcCpu<'static>, bank: u16) {
     cpu.write(0o4, bank << 10);
 }
 fn superbank(cpu: &mut AgcCpu<'static>, bank: u16) {
-    cpu.write_io(0o7, 0o000100);
+    cpu.superbank_strap(true);
     cpu.write(0o4, (bank - 0o10) << 10);
 }
 fn pin_rom(cpu: &mut AgcCpu<'static>, entry: u16, words: &[u16]) {
@@ -168,8 +168,10 @@ fn cagetstq_diff() {
         let (mut c, z, a, q) = run_n(c, 0o3637, n);
         let (pa, pn) = cagetstq(live30, bit6);
         assert_eq!(a, pa, "i30={:05o}", i30);
-        // TC Q parks the return address over Q (ragc), both arms
-        assert_eq!(q, 0o3644, "TC Q parking i30={:05o}", i30);
+        // sw-111: `TC Q` targets cell 2 == RegQ -> stock parks nothing
+        // (agc_engine.c:2628). 4-step arm: seed survives; 5-step arm: the
+        // extra step runs `INCR Q` (old ragc hid it behind the park).
+        assert_eq!(q, if n == 4 { 0o12321 } else { 0o12322 }, "TC Q inert i30={:05o}", i30);
         assert_eq!(n, pn);
         assert_eq!(z, 2);
     }
@@ -192,7 +194,9 @@ fn lamptest_diff() {
         let (mut c, z, a, q) = run_n(c, 0o2766, n);
         let (pa, pn) = lamptest(live33, bit1);
         assert_eq!(a, pa, "i33={:05o}", i33);
-        assert_eq!(q, 0o2773, "TC Q parking i33={:05o}", i33);
+        // sw-111: `TC Q` target == RegQ -> Q inert (agc_engine.c:2628);
+        // 5-step arm shows the `INCR Q` the old park used to hide.
+        assert_eq!(q, if n == 4 { 0o12321 } else { 0o12322 }, "TC Q inert i33={:05o}", i33);
         assert_eq!(n, pn);
         assert_eq!(z, 2);
     }

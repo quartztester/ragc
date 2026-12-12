@@ -413,9 +413,10 @@ fn marktype_port_matches_rom() {
         let expect_steps = if p.q == 0o102 { 4 } else { 5 };
         assert_eq!(steps, expect_steps, "vector #{n} (FLAGWRD8 {f8:05o})");
         assert_eq!(cpu.read(REG_A), p.a, "vector #{n} (FLAGWRD8 {f8:05o})");
-        // ragc's `tc(Q)` overwrites the Q cell with the return PC
-        // (entry+5 in window terms), hiding the INCR Q — noted quirk, so
-        // Q is not compared against p.q here.
-        assert_eq!(cpu.read(REG_Q), MARKTYPE + 5, "vector #{n}: Q = tc pc");
+        // sw-111 re-pin: stock `TC Q` targets cell 2 == RegQ and parks
+        // nothing (agc_engine.c:2628), so the INCR Q on the long leg is
+        // visible: Q = seed 0o102 (skip leg) or 0o103 (INCR leg).
+        assert_eq!(cpu.read(REG_Q), if p.q == 0o102 { 0o102 } else { 0o103 },
+                   "vector #{n}: Q seed / seed+INCR");
     }
 }

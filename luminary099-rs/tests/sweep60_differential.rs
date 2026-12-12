@@ -42,7 +42,7 @@ fn cpu() -> AgcCpu<'static> {
 fn win(bank: u16, entry: u16, words: &[u16]) -> AgcCpu<'static> {
     let mut c = cpu();
     if bank >= 0o40 {
-        c.write_io(0o7, 0o000100);
+        c.superbank_strap(true);
         c.write(0o4, (bank - 0o10) << 10);
     } else {
         c.write(0o4, bank << 10);
@@ -261,7 +261,12 @@ fn nvsubcom_diff() {
         assert_eq!(o(c.read(0o3) as usize), o(m.eb_st as usize), "NVSUBCOM EB io={io7:o}");
         assert_eq!(o(c.read(REG_Z) as usize), o(m.z as usize), "NVSUBCOM Z io={io7:o}");
         assert_eq!(o(c.read(REG_Q) as usize), o(m.q as usize), "NVSUBCOM Q io={io7:o}");
-        assert_eq!(o(c.read_io(0o7) as usize), o(0o000100), "NVSUBCOM IO7 opaque re-encode");
+        // sw-111 re-pin: stock wipes InputChannel[7] from the latch at
+        // every retire boundary (agc_engine.c:3482
+        // `InputChannel[7] = OutputChannel7 &= 0160`) and nothing ever
+        // writes OutputChannel7 but the reset strap — the ch7 seed above
+        // is dead; the read-back is 0.
+        assert_eq!(o(c.read_io(0o7) as usize), o(0o000000), "NVSUBCOM IO7 latch read-back");
     }
 }
 

@@ -183,7 +183,9 @@ fn polley_port_matches_rom() {
         assert_eq!(cpu.read(REG_L), port.l, "POLLEY a={a:06o} t={t:05o} L");
         assert_eq!(cpu.read(TEMK), port.temk, "POLLEY a={a:06o} t={t:05o} TEMK");
         assert_eq!(cpu.read(SQ_CELL), port.sq, "POLLEY a={a:06o} t={t:05o} SQ");
-        assert_eq!(cpu.read(REG_Q), 0o5067, "POLLEY a={a:06o} t={t:05o} park");
+        // sw-111: POLLEY tail `TC Q` (target == RegQ) parks nothing
+        // (agc_engine.c:2628); the build_cpu seed 0o102 survives.
+        assert_eq!(cpu.read(REG_Q), 0o0102, "POLLEY a={a:06o} t={t:05o} inert");
     }
 }
 
@@ -233,7 +235,8 @@ fn arg90_port_matches_rom() {
         let (mut cpu, steps) = run_to_park(cpu, ARG90);
         assert_eq!(cpu.read(REG_A), port.a, "ARG90 a={a:06o}");
         assert_eq!(steps, 3, "ARG90 a={a:06o} steps");
-        assert_eq!(cpu.read(REG_Q), 0o5072, "ARG90 a={a:06o} park");
+        // sw-111: ARG90 tail `TC Q` parks nothing (agc_engine.c:2628).
+        assert_eq!(cpu.read(REG_Q), 0o0102, "ARG90 a={a:06o} inert");
     }
 }
 

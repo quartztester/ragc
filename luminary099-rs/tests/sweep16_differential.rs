@@ -330,14 +330,23 @@ fn isswoff_diff() {
     }
 }
 
-/// ADSUM (superbank 0o43): clean path — TS/AD/CAF chain over SKEEP1..3.
-/// The double-TS-clamp cascade (A := -2, then re-decode) is a ragc corner
-/// (probe showed the post-clamp AD not following the plain ones-complement
-/// model); that vector is intentionally not asserted. A-in = 0o040000
-/// single-clamp + A = 0 edges are covered here.
+/// ADSUM (superbank 0o43): full chain — TS/AD/CS legs including the TS
+/// overflow clamp+skip arms. Settled vs stock yaAGC in batch 85
+/// (docs/sw-112-engine-audit.md): the clamp stores pre-op A, sets A to
+/// +1/-1 and skips the following instruction (`NextZ += AGC_P1`,
+/// agc_engine.c:2963-2964); the former "double-TS-clamp cascade" is that
+/// skip, not a second clamp (clamp outputs carry mask bits 11 and never
+/// re-clamp; sk2/sk3 only fire from AD-sum overflow, seeded below).
+/// Previously-unasserted cascade vectors are now asserted against the
+/// engine with stock-dump evidence.
 #[test]
 fn adsum_diff() {
-    for a_in in [0o000002u16, 0o000001, 0o77777] {
+    for a_in in [
+        0o000002u16, 0o000001, 0o077777, // clean + legacy clamp
+        0o100000, 0o100001, // TS0 -OF clamp+skip (sk1)
+        0o140000, 0o177777, // mask bits 11: no clamp (stock-confirmed)
+        0o040001, // TS0 +OF clamp+skip (sk1), stock dump line 1502 family
+    ] {
         let mut c = cpu();
         superbank(&mut c, 0o43);
         pin_rom(
@@ -353,16 +362,12 @@ fn adsum_diff() {
         let s2 = c.read(0o1372);
         let s3 = c.read(0o1373);
         let zero = c.read(0o4755);
-        // 0o77777 = 0x7FFF is the +overflow TS clamp vector (clamp to +1,
-        // skip the first AD -> one fewer step).
-        let nsteps: u8 = if a_in & 0xC000 == 0x4000 { 8 } else { 9 };
-        let (mut c, z, a, _) = run_n(c, 0o3610, nsteps);
         let (pa, ps1, ps2, ps3, pn) = adsum(a_in, s1, s2, s3, zero);
+        let (mut c, z, a, _) = run_n(c, 0o3610, pn);
         assert_eq!(a, pa, "A a={:06o}", a_in);
         assert_eq!(c.read(0o1371), ps1, "s1 a={:06o}", a_in);
         assert_eq!(c.read(0o1372), ps2, "s2 a={:06o}", a_in);
         assert_eq!(c.read(0o1373), ps3, "s3 a={:06o}", a_in);
-        assert_eq!(pn, nsteps, "steps a={:06o}", a_in);
         assert_eq!(z, 2, "Z a={:06o}", a_in);
     }
 }

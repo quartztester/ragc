@@ -230,6 +230,22 @@ PORTED = {
     # address; the remaining 23 words are unreachable (TC-Q close, sw-90/
     # sw-95 family).  CDUY/CDUZ special-window operands captured from the
     # engine view, never the harness seeds.
+    # sw-103 batch 72 (>30-band, three probe chains, sw103_differential.rs):
+    # all three COMANCHE-ABSENT (Luminary131-only).  RCSMON 0o3164: CH32
+    # reads HARDWIRED 0o57777 (engine read_io view; harness read(0o32)==0),
+    # RXOR/MASK-LOW8 collapse to Q := 0 and A = rd15(pv); BZF leg 13 steps
+    # Z=0o5270 pin; VOPENED leg TS-A-clamp bit-walk L = 8 - bmax(pv),
+    # steps = 32 + 4L, Z = 0o3244.  JACCUV 0o2647: MP/AD/MP scaling with
+    # TS-self-read AD (seed dead), CCS MPAC four arms 15/14/13/17, pins
+    # 0o3234/0o2553.  P-RATE 0o2510: OVERSUB `TS 7 / TC 2` RETURN WORKS
+    # (IR latched from cell 2 = Q value at the TC 2 step, before Q parks
+    # 0o2312 — engine steps at Z=0o0002 with IR 0o2312; unlike DSPLYTOT's
+    # OVERSUB2 literal jump): CCS TRAPEDQ 9 (zero) / 10 (-0, BZMF taken on
+    # A:=0) / 32 (neg) / 33 (pos) steps, Z = 0o2544 pin, BZMF-taken 12.
+    # Census: 36 survivors after batch 71.
+    "RCSMON": "RCS_FAILURE_MONITOR.agc",
+    "JACCUV": "AOSTASK_AND_AOSJOB.agc",
+    "P-RATE": "P-AXIS_RCS_AUTOPILOT.agc",
     "STORV": "AOSTASK_AND_AOSJOB.agc",
     "DSPLYTOT": "DAPIDLER_PROGRAM.agc",
     "GOTOGTS": "Q,R-AXES_RCS_AUTOPILOT.agc",
@@ -2056,6 +2072,9 @@ LABEL_TEST = {
     "ZONE5": "sw99_zone5_diff",
     "SGNTST1": "sw99_sgntst1_diff",
     "STORV": "sw102_storv_diff",
+    "RCSMON": "sw103_rcsmon_diff",
+    "JACCUV": "sw103_jacuv_diff",
+    "P-RATE": "sw103_prate_diff",
     "DSPLYTOT": "sw102_dsplytot_diff",
     "GOTOGTS": "sw101_gotogts_diff",
     "R29DPAS1": "sw101_r29dpas1_diff",

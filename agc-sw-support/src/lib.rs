@@ -25421,3 +25421,327 @@ pub fn dsplytot_102(
         ak0, ak1, ak2, itemp1,
     }
 }
+
+// ---------------------------------------------------------------------------
+// sw-103 batch 72 port 1: RCSMON (RCS_FAILURE_MONITOR.agc, COMANCHE-ABSENT).
+// ---------------------------------------------------------------------------
+
+/// Output of [`rcsmon_103`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Rcsmon103Out {
+    pub a: u16,
+    pub l: u16,
+    pub q: u16,
+    pub z: u16,
+    pub steps: u32,
+    /// TS PVALVEST store (VOPENED leg word 0o3243; cell 0o1273).
+    pub pv_final: u16,
+    /// TS CH5MASK store (word 0o3234; cell 0o1257).
+    pub ch5_final: u16,
+    /// TS CH6MASK store (word 0o3240; cell 0o1260).
+    pub ch6_final: u16,
+}
+
+/// `RCSMON` @b0o6:0o3164..0o3243 (RCS_FAILURE_MONITOR.agc, COMANCHE-ABSENT):
+/// jet-failure scan with the `INCR L / AD A / TS A / TCF -3` bit-walk loop
+/// (TS-onto-A is the OVSK: an armed clamp skips the TCF, restoring A through
+/// the self-store).  Engine-close facts (probe, batch 72): CH32 reads
+/// HARDWIRED 0o57777 in ragc (write_io(0o32) invisible), so RXOR/MASK-LOW8
+/// collapse to the constant 0: Q := 0 and the channel-32 side is DEAD; the
+/// fail sum reduces to `rd15(pv)`.  A in {0, -0}: `EXT BZF 0o5270` takes —
+/// 13 steps, Z pins at 0o5270 (RESUME cell, never entered).  A = pv != 0:
+/// MP BIT7 (L cell := pv<<6) / XCH L put it in A, the walk loop shifts it
+/// into the TS clamp band, L = 14 - top_bit = 8 - bmax(pv); CA (0o4743+L)
+/// reads the bit ladder, TS Q, MASK PVALVEST (nonzero: rel is pv's own top
+/// bit), CCS A pos arm takes `TCF VOPENED` (0o3231).  VOPENED removes the
+/// tab bit from CH5MASK/CH6MASK (windowed ROM tables `CS 0o3250+L` /
+/// `CS 0o3260+L`, folded cells read as harness-view lines) and clears the
+/// valve bit in PVALVEST, falling into 1/ACCFIX: Z = 0o3244 pin,
+/// steps = 32 + 4L.  Word k fields: MASK/CS/TS 0o5257 -> cell 0o1257
+/// (11-bit RAM mask); CLOSED-leg `ADS 0o7257/0o7260/0o7273` land on cells
+/// 0o257/0o260/0o273 (dead leg, unreachable for these vectors).  PV vectors
+/// restricted to 1..=0o377: higher pv bits make the MP lower word >= 0o10000
+/// (top bit >= 14), the walk arms before shifting -> still fine, but the
+/// walk loop relies on the 8-bmax relation; tested band is the engine-
+/// probed one.
+#[must_use]
+#[allow(clippy::too_many_arguments)]
+pub fn rcsmon_103(
+    zero_pool: u16,
+    low8_pool: u16,
+    ch32: u16,
+    pv: u16,
+    ch5: u16,
+    ch6: u16,
+    ladder: [u16; 9],
+    tab5: [u16; 9],
+    tab6: [u16; 9],
+    bit7_pool: u16,
+) -> Rcsmon103Out {
+    // CS ZERO / EXT / EXT RXOR ch32 / MASK LOW8 / TS Q.
+    let a1 = cs_cell(zero_pool);
+    let a2 = rd15((a1 & 0x7FFF) ^ (ch32 & 0x7FFF));
+    let a3 = mask15e(a2, low8_pool);
+    let q = a3; // TS Q: register store keeps the raw word.
+    // CS PVALVEST / MASK Q (k=2 register arm) / TS L.
+    let a5 = sign_extend(
+        (overflow_correction(cs_cell(pv)) & 0x7FFF) & (overflow_correction(q) & 0x7FFF),
+    );
+    let l_st = wr15(a5);
+    // CS Q / MASK PVALVEST / ADS L: A := a7 + C(1), store lands in cell 1.
+    let a7 = mask15e(cs_cell(q), pv);
+    let a8 = s16a(a7, l_st);
+    if a8 == 0 || a8 == 0xFFFF {
+        // EXT BZF takes: raw land 0o5270 (RESUME cell), no Q park.
+        return Rcsmon103Out {
+            a: a8,
+            l: a8 & 0o77777,
+            q,
+            z: 0o5270,
+            steps: 13,
+            pv_final: pv,
+            ch5_final: ch5,
+            ch6_final: ch6,
+        };
+    }
+    // EXT / MP BIT7 (upper 0 -> L cell := pv<<6) / XCH L: A := se(C(1)).
+    let (_up, lo) = mp89(a8, bit7_pool & 0x7FFF);
+    let ax = rd15(lo);
+    // Bit-walk: top bit t of ax -> L = 14 - t (shifts until TS band arms).
+    let top = 15 - ax.leading_zeros() as u16; // ax > 0 with top <= 14
+    let k = 14 - top;
+    // CA (0o4743 + L) ladder / TS Q / MASK PVALVEST / CCS A (pos arm).
+    let rel = ladder[k as usize];
+    let q = rel;
+    let am = mask15e(rel, pv);
+    let _ac = ccs4(am).0; // pos: rel - 1, no skip (overwritten by the leg)
+    // VOPENED leg: INDEX L / CS tab+k / MASK CHxMASK / TS x2 / CS Q /
+    // MASK PVALVEST / TS.
+    let c5 = mask15e(cs_cell(tab5[k as usize]), ch5);
+    let ch5_final = wr15(c5);
+    let c6 = mask15e(cs_cell(tab6[k as usize]), ch6);
+    let ch6_final = wr15(c6);
+    let af = mask15e(cs_cell(q), pv);
+    let pv_final = wr15(af);
+    Rcsmon103Out {
+        a: af,
+        l: k,
+        q,
+        z: 0o3244,
+        steps: 32 + 4 * k as u32,
+        pv_final,
+        ch5_final,
+        ch6_final,
+    }
+}
+
+// ---------------------------------------------------------------------------
+// sw-103 batch 72 port 2: JACCUV (AOSTASK_AND_AOSJOB.agc, COMANCHE-ABSENT).
+// ---------------------------------------------------------------------------
+
+/// Output of [`jacuv_103`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Jacuv103Out {
+    pub a: u16,
+    pub l: u16,
+    pub z: u16,
+    pub steps: u32,
+    /// Final 1JACCU cell store (word 0o2703 TS; seed dead).
+    pub jaccu: u16,
+    /// TS ALLOWGTS store (cell 0o1502); None on arms that skip the TS.
+    pub allowgts: Option<u16>,
+    /// MPAC store on the -0 arm (cell 0o154); None otherwise.
+    pub mpac_f: Option<u16>,
+    /// MPAC+1 store on the -0 arm (cell 0o155); None otherwise.
+    pub mpac1_f: Option<u16>,
+}
+
+/// `JACCUV` @b0o20:0o2647..0o2672 (AOSTASK_AND_AOSJOB.agc, COMANCHE-ABSENT):
+/// the 1/ACC jet-acceleration scaling chain `CS COEFFQ / MP 1JACCQ / TS
+/// 1JACCU / CA COEFFR / MP 1JACCR / AD 1JACCU / MP BIT14 / TS 1JACCU` (the
+/// AD reads the TS-self-stored 1JACCU cell, so its seed is DEAD, sw-36),
+/// then `CCS MPAC` (era cell 0o154, all four arms live, sw-99): pos 15
+/// steps, zero 14 (CAF+1 skipped), neg 13 (CAF+2 skipped) — all land
+/// `TCF 0o3234` (1/ACCONT-1, raw-land pin, fbank stays 0o20); -0 skips 3
+/// into the `CS TWO / TS MPAC / CS ONE / TS MPAC+1 / TCF 0o2553`
+/// initializer (17 steps, Z = 0o2553 STCTR1 pin).  TS word 0o55502 k-field
+/// -> cell 0o1502 (11-bit RAM mask).  Q untouched.  AD overflow arms are
+/// probed-dead for the tested operands.
+#[must_use]
+#[allow(clippy::too_many_arguments)]
+pub fn jacuv_103(
+    coeffq: u16,
+    coeffr: u16,
+    jaccq: u16,
+    jaccr: u16,
+    bit14_pool: u16,
+    two_pool: u16,
+    one_pool: u16,
+    zero_pool: u16,
+    mpac: u16,
+) -> Jacuv103Out {
+    let (a1, _l1) = mp89(cs_cell(coeffq), jaccq & 0x7FFF);
+    let jtemp = ts15(a1); // TS 1JACCU
+    let (a3, _l2) = mp89(ca_cell(coeffr), jaccr & 0x7FFF);
+    let a4 = s16a(a3, rd15(jtemp)); // AD 1JACCU (reads the store above)
+    let (a5, l) = mp89(a4, bit14_pool & 0x7FFF);
+    let jaccu = ts15(a5);
+    let (a6, skip) = ccs4_cell(mpac);
+    let (a, z, steps, allowgts, mpac_f, mpac1_f) = match skip {
+        0 => {
+            let a7 = ca_cell(zero_pool);
+            (a7, 0o3234, 15, Some(ts15(a7)), None, None)
+        }
+        1 => (a6, 0o3234, 14, Some(ts15(a6)), None, None),
+        2 => (a6, 0o3234, 13, None, None, None),
+        _ => {
+            let c2 = cs_cell(two_pool);
+            let m = ts15(c2);
+            let c1 = cs_cell(one_pool);
+            let m1 = ts15(c1);
+            (c1, 0o2553, 17, None, Some(m), Some(m1))
+        }
+    };
+    Jacuv103Out {
+        a,
+        l,
+        z,
+        steps,
+        jaccu,
+        allowgts,
+        mpac_f,
+        mpac1_f,
+    }
+}
+
+// ---------------------------------------------------------------------------
+// sw-103 batch 72 port 3: P-RATE (P-AXIS_RCS_AUTOPILOT.agc, COMANCHE-ABSENT).
+// ---------------------------------------------------------------------------
+
+/// Output of [`prate_103`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Prate103Out {
+    pub a: u16,
+    pub l: u16,
+    pub q: u16,
+    pub z: u16,
+    pub steps: u32,
+    /// Final OMEGAP cell 0o1421 (ADS store, then TS store).
+    pub omegap: u16,
+    /// OMEGAQ cell 0o1422 (TS on the deep leg; seed passes through else).
+    pub omegaq: u16,
+    /// NQTRAPS cell 0o1434 (XCH store on the deep leg) or seed.
+    pub nqtraps: u16,
+    /// DAPTEMP1 cell 0o1736 (XCH store on the deep leg) or seed.
+    pub daptemp1: u16,
+    /// AOSQ cell 0o1536 (ADS on the deep leg) or seed.
+    pub aosq: u16,
+}
+
+/// `P-RATE` @b0o16:0o2510..0o2543 (P-AXIS_RCS_AUTOPILOT.agc,
+/// COMANCHE-ABSENT): `CA JETRATE / ADS OMEGAP / TC OVERSUB`.  OVERSUB
+/// @0o2310 is `TS 7 / TC 2` but the RETURN WORKS here (unlike DSPLYTOT's
+/// OVERSUB2, sw-102): `tc` latches the IR from cell 2 = the Q VALUE (the
+/// return 0o2513) at the `TC 2` step BEFORE Q parks 0o2312, so the cell-2
+/// dispatch TCs to 0o2513 and parks Q := 3 (probe).  `CCS TRAPEDQ` (cell
+/// 0o1431) arms: pos -> `TCF 0o2517` also lands the AD (ragc TCF
+/// unconditional), zero -> skip-1 runs `TCF Q-RATE` (9 steps, Z = 0o2544
+/// pin), neg -> skip-2 onto the AD, -0 -> skip-3 onto EXTEND with A := 0 so
+/// the EXT BZMF TAKES (10 steps, Z = 0o2544).  Deep leg: ZL (`LXCH 0o2007`
+/// -> cell 7, store dead, L := 0), `LXCH TRAPEDQ` (L := raw C(0o1431),
+/// cell := oc(0)), CA ZERO / EXT DV NQTRAPS / TS DAPTEMP1 / ADS OMEGAQ /
+/// TC OVERSUB (bounce again) / TS OMEGAQ / CA DAPTREG4 (cell 0o1747!) /
+/// XCH NQTRAPS / AD DAPTREG5 / XCH DAPTEMP1 / EXT MP FIVE / EXT DV
+/// DAPTEMP1 / ADS AOSQ, then the Q-RATE fall lands Z = 0o2544 (entered?
+/// NO — BZMF pins above and fall-through land the same raw 0o2544 cell
+/// without executing it): 33 steps pos / 32 neg (no TCF step), BZMF-taken
+/// 12/11.  All k fields with the 11-bit RAM mask: `ADS 0o7421` -> cell
+/// 0o1421, `XCH 0o4434` -> 0o1434, `TS 0o5736` -> 0o1736,
+/// `CA 0o1747`/`AD 0o1750`/`AD 0o1751` plain era.
+#[must_use]
+#[allow(clippy::too_many_arguments)]
+pub fn prate_103(
+    jetrate: u16,
+    omegap0: u16,
+    trapq: u16,
+    daptreg6: u16,
+    nqtraps0: u16,
+    daptreg4: u16,
+    daptreg5: u16,
+    daptemp1_0: u16,
+    aosq0: u16,
+    omegaq0: u16,
+    zero_pool: u16,
+    five_pool: u16,
+    l_in: u16,
+) -> Prate103Out {
+    let a0 = s16a(ca_cell(jetrate), rd15(omegap0)); // CA / ADS OMEGAP
+    let omegap = a0 & 0o77777; // OVERSUB bounce (Q := 3), then TS OMEGAP
+    let (a2, skip) = ccs4_cell(trapq);
+    if skip == 1 {
+        return Prate103Out {
+            a: a2, l: l_in, q: 3, z: 0o2544, steps: 9,
+            omegap, omegaq: omegaq0, nqtraps: nqtraps0,
+            daptemp1: daptemp1_0, aosq: aosq0,
+        };
+    }
+    if skip == 3 {
+        // -0: bare EXTEND land, A := 0, EXT BZMF takes.
+        return Prate103Out {
+            a: a2, l: l_in, q: 3, z: 0o2544, steps: 10,
+            omegap, omegaq: omegaq0, nqtraps: nqtraps0,
+            daptemp1: daptemp1_0, aosq: aosq0,
+        };
+    }
+    let mut steps: u32 = if skip == 0 { 12 } else { 11 }; // pos adds the TCF
+    let a3 = s16a(a2, rd15(daptreg6)); // AD DAPTREG6
+    if a3 == 0 || a3 >= 0x8000 {
+        // BZMF takes: raw land Q-RATE pin (AD/EXT/BZMF = 3 steps counted).
+        return Prate103Out {
+            a: a3, l: l_in, q: 3, z: 0o2544, steps,
+            omegap, omegaq: omegaq0, nqtraps: nqtraps0,
+            daptemp1: daptemp1_0, aosq: aosq0,
+        };
+    }
+    // Trap body.  ZL: L := 0 (cell 7 write dead).  LXCH TRAPEDQ: L := raw
+    // C(0o1431), cell 0o1431 := oc(L_old = 0).
+    let l1 = trapq & 0o77777;
+    let a4 = ca_cell(zero_pool);
+    let (a5, l2) = dv89(
+        overflow_correction(a4) & 0x7FFF,
+        l1 & 0x7FFF,
+        rd15(nqtraps0),
+    );
+    let dtemp_ts = a5 & 0o77777; // TS DAPTEMP1
+    let a6 = s16a(a5, rd15(omegaq0)); // ADS OMEGAQ (bounce, TS OMEGAQ)
+    let omegaq = a6 & 0o77777;
+    steps += 7 + 4 + 1; // ZL..ADS / OVERSUB x4 / TS OMEGAQ
+    let a7 = ca_cell(daptreg4); // DAPTREG4 is cell 0o1747
+    let a8a = rd15(nqtraps0); // XCH NQTRAPS: A := read_s16(C(0o1434))
+    let nq_final = overflow_correction(a7); // cell 0o1434 := oc(A_old)
+    let a8 = s16a(a8a, rd15(daptreg5)); // AD DAPTREG5
+    let a9 = rd15(dtemp_ts); // XCH DAPTEMP1: A := se(C(0o1736))
+    let dtemp_final = overflow_correction(a8); // cell 0o1736 := oc(A)
+    let (a10, l3) = mp89(a9, five_pool & 0x7FFF); // EXT MP FIVE
+    let (a11, l4) = dv89(
+        overflow_correction(a10) & 0x7FFF,
+        l3 & 0x7FFF,
+        rd15(dtemp_final),
+    ); // EXT DV DAPTEMP1
+    let af = s16a(a11, rd15(aosq0)); // ADS AOSQ, then Q-RATE fall pin
+    let aosq = af & 0o77777;
+    steps += 9; // CA..ADS
+    let _ = l2;
+    Prate103Out {
+        a: af,
+        l: l4,
+        q: 3,
+        z: 0o2544,
+        steps,
+        omegap,
+        omegaq,
+        nqtraps: nq_final,
+        daptemp1: dtemp_final,
+        aosq,
+    }
+}

@@ -23600,26 +23600,19 @@ pub fn delgmblp(
     a = rd15(pool1);
     steps += 1;
 
-    // limit island @0o3720 (8 engine steps; -0 CCS leg pinned by probes)
+    // limit island @0o3720 — SAME shared ROM as fltrsub (sw-94/sw-96):
+    // TS TEM1 / CA ZERO / EXT-DV TEM1 / CCS four-arm table / TC 2 bounce.
+    // Route through limit_island96 so the CCS arms track the engine's
+    // dv_regs semantics for every divisor leg, not just the pinned -0 probe.
     macro_rules! island {
         ($ret:expr) => {{
             q = $ret;
             steps += 1; // TC 0o3720
-            t1 = wr15(a);
-            steps += 1; // TS TEM1
-            a = 0;
-            steps += 1; // CA ZERO
-            steps += 1; // EXTEND
-            let (aq, lq) = dv89(0, l, rd15(t1));
-            a = aq; l = lq;
-            steps += 1; // DV TEM1
-            let (a2, sk) = ccs4(a); // CCS 0 (A cell)
-            assert!(sk == 3, "island CCS leg sk={sk} not modeled");
-            a = a2;
-            steps += 1; // CCS
-            a = rd15(l);
-            steps += 1; // 0o3730 CA L
-            steps += 2; // 0o3731 TC 2 + bounce
+            let (na, nl, nt, nst) = limit_island96(a, l);
+            a = na;
+            l = nl;
+            t1 = nt;
+            steps += nst;
             q = 3;
         }};
     }

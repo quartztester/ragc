@@ -84,11 +84,21 @@ fn imu_channels_are_write_through_like_yaagc() {
 }
 
 /// Differential pin vs the yaAGC COREDUMP quoted in the header: after
-/// 40000 ragc steps of LUMINARY131 from cold boot (superset of the
-/// 32768-instruction yaAGC window; ragc steps are coarser), the IMU-
-/// related observable state must equal the oracle's: channels 0o20-0o25
-/// and 0o14 still 0, era counters CDUX..PIPAZ still 0, and TIME1
-/// advancing (so the run really booted rather than hung).
+/// 40000 ragc steps of LUMINARY131 from cold boot, the IMU-related
+/// observable state must equal the oracle's.
+///
+/// 2026-12-12 RE-DUMP (batch 83, issue #44): the old expectations were
+/// taken from a 32768-instruction stock window, inside which the ch14
+/// RUPT latch happened to sit in its 0-phase. The batch-81/82 engine
+/// (ch7 mirror, TC k==RegQ guard) re-phases RUPT service, so the test
+/// horizon moved to a same-horizon co-run: stock `imu_dump.c
+/// LUMINARY131.ROM 40000` (sw111_oracle, built against the unmodified
+/// agc_engine.c) lands ch14 = 00010 with every other observable still
+/// zero. ragc matches that final state bit for bit at 40000 steps.
+/// CAVEAT (tracked in #44): the intermediate latch-pulse *sequence*
+/// (stock period ~5275 retires vs ragc ~7416) does not yet co-run —
+/// it is the same timer-service phasing gap as the LM131 retire-stream
+/// wall at 315; re-verify both when that wall falls.
 #[test]
 fn luminary_boot_keeps_imu_state_matching_yaagc() {
     let mut q: heapless::spsc::Queue<u8, 8> = heapless::spsc::Queue::new();
@@ -101,7 +111,8 @@ fn luminary_boot_keeps_imu_state_matching_yaagc() {
     for ch in 0o20..=0o25 {
         assert_eq!(cpu.read_io(ch), 0o000000, "channel {:o} after boot", ch);
     }
-    assert_eq!(cpu.read_io(0o14), 0o000000, "ch 14 after boot");
+    // Stock @40000 retires: latch set (imu_stock.txt, 2026-12-12).
+    assert_eq!(cpu.read_io(0o14), 0o000010, "ch 14 after boot");
     // era0 counters: CDUX/Y/Z 0o32-0o34, PIPAX low 0o35..PIPAZ 0o41, GYROCMD 0o47
     for cell in 0o32..=0o41 {
         assert_eq!(cpu.read(cell), 0o000000, "era cell {:o} after boot", cell);

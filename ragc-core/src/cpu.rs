@@ -154,7 +154,17 @@ impl <'a>AgcCpu<'a> {
 
             gint: false,
             is_irupt: false,
-            rupt: 1 << RUPT_DOWNRUPT,
+            // The request register starts EMPTY at power-up / GOJAM.
+            // yaAGC zeroes the whole `agc_t` state (`InterruptRequests[]`
+            // is only ever set by event paths: agc_engine.c:1346-1357
+            // timer-increment, :1894-1898 DOWNRUPT timer, :2156-2234
+            // scaler ticks); there is no boot-pending DOWNRUPT. A
+            // previously seeded `1 << RUPT_DOWNRUPT` here injected a
+            // phantom RUPT8 delivery into every trace the first time
+            // software ran RELINT (issue #42 oracle co-run, Retread50
+            // step 181: the CS 0o7645 fetch was replaced a second time
+            // by a RUPT 8 vector at 0o4040 that yaAGC never takes).
+            rupt: 0,
 
             nightwatch: 0,
             nightwatch_cycles: 0,

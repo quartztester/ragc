@@ -380,16 +380,36 @@ fn mask_mem(a: u16, cell: u16) -> u16 {
     sign_extend(overflow_correction(a) & 0x7FFF & (cell & 0x7FFF))
 }
 
-/// ragc INDEX instruction-word add (`cpu::calculate_instr_data`): the
-/// indexed k is `(word + C(idx_cell))` ones-complement 15-bit (`s15_add`),
-/// then masked by the instruction's own k-field width at the call site.
+/// Stock INDEX fetch fold (`cpu::calculate_instr_data` parity, sw-114):
+/// the indexed instruction word is
+/// `OverflowCorrected(AddSP16(SignExtend(IndexValue), SignExtend(word)))`
+/// (`agc_engine.c:2472-2475`), with `SignExtend` copying bit 14 into bit
+/// 15 (`:1000-1004`), `AddSP16` end-around only on bit-16 overflow
+/// (`:1142-1152`), and `OverflowCorrected` folding bit 15 into bit 14
+/// while dropping bit 14 (`:1043-1047`). Then masked by the instruction's
+/// own k-field width at the call site. The old plain ones-complement add
+/// disagreed by +-1 for bit15-set operands and dropped no bit14 —
+/// L099 retire 1343 wall (`s15_add(030052, 0140000) = 024036` vs stock
+/// `024037`). Register-sourced INDEX additionally loads IndexValue
+/// through OverflowCorrected at charge time — apply [`index_oc`] to the
+/// raw register value before folding (stock applies it only for operand
+/// cells < 16; memory-sourced INDEX charges the raw cell word).
 #[inline]
 pub fn s15_idx(word: u16, idx: u16) -> u16 {
-    let mut r = word as u32 + idx as u32;
-    if r & 0o100000 != 0 {
-        r += 1;
+    let se = |v: u16| (v as u32 & 0o77777) | ((v as u32) << 1 & 0o100000);
+    let mut sum = se(idx) + se(word);
+    if sum & 0o200000 != 0 {
+        sum = (sum + 1) & 0o177777;
     }
-    (r & 0o77777) as u16
+    (((sum & 0o37777) | ((sum >> 1) & 0o40000)) & 0o77777) as u16
+}
+
+/// Stock `OverflowCorrected` (agc_engine.c:1043-1047): the bit-trick
+/// `(V & 037777) | ((V >> 1) & 040000)` used by register-source INDEX
+/// to charge IndexValue (e.g. raw A = -0 0o177777 -> 0o77777).
+#[inline]
+pub fn index_oc(v: u16) -> u16 {
+    (v & 0o37777) | ((v >> 1) & 0o40000)
 }
 
 /// ragc `ccs` (`instr::cf::ccs`) on the raw 16-bit A: returns the new A and

@@ -439,77 +439,101 @@ impl<'a> AgcArith for AgcCpu<'a> {
     ///   - `inst` - Instruction that was assembled to DV instruction
     ///
     fn dv(&mut self, inst: &AgcInst) -> u16 {
-        // Accumulator = c(RegA) raw (:2451); AccPair[0] = OverflowCorrected
-        // of it (:3096). AccPair[1] = c(RegL) (:3097) — stock's L cell keeps
-        // the 16-bit SignExtend(OverflowCorrected) image written by the
-        // previous retire cycle (:3505); ragc stores L masked 15-bit, so
-        // re-materialize that image from bit 14.
-        let acc_raw = self.read(REG_A);
-        let l16 = sign_extend16(self.read(REG_L) & 0o77777);
-        let mut ap0 = overflow_correction16(acc_raw); // :3096 (<= 0o77777)
-        let mut ap1 = l16;
-
-        // :3098-3099 — normalize the DP pair through the decent form.
-        let decent = sp_to_decent(ap0, ap1);
-        let (m2, l2) = decent_to_sp(decent);
-        ap0 = m2;
-        ap1 = l2;
-
-        let abs_a = abs_sp(ap0); // :3101
-        let abs_l = abs_sp(ap1); // :3102
-
-        // Divisor from an erasable/RAM cell: Div16 = SignExtend(*mem) (:3135).
-        // (Register divisors A/L/Z, :3104-3131, are unreachable through
-        // ragc's get_kaddr_ram path and were already unsupported.)
-        let div16 = sign_extend16(self.read(inst.get_kaddr_ram()));
-        let abs_k = abs_sp(overflow_correction16(div16)); // :3138
-
-        if abs_a > abs_k || (abs_a == abs_k && abs_l != 0) {
-            // :3139 — the shift/subtract array is ungated; stock simulates the
-            // hardware registers bit-exactly in SimulateDV (:1758-1829).
-            // The third disjunct ValueOverflowed(Div16) != AGC_P0 is vacuous:
-            // SignExtend leaves bits 15/14 agreeing (:1052-1055, :1026-1037).
-            simulate_dv(self, acc_raw, l16, div16);
-        } else if abs_a == 0 && abs_l == 0 {
-            // :3147-3163 — dividend +/-0, divisor not: sign rule on A, L stays.
-            let operand = if (l16 & 0o40000) == (overflow_correction16(div16) & 0o40000) {
-                if abs_k == 0 {
-                    0o037777
-                } else {
-                    0o000000
-                }
-            } else if abs_k == 0 {
-                0o040000
-            } else {
-                0o077777
-            };
-            self.write(REG_A, sign_extend16(operand)); // :3162
-        } else if abs_a == abs_k && abs_l == 0 {
-            // :3164-3176 — |divisor| == |dividend|, L +/-0: saturate.
-            let operand = if ap0 == overflow_correction16(div16) {
-                0o037777
-            } else {
-                0o040000
-            };
-            self.write_s16(REG_L, sign_extend16(ap0)); // :3175 (+ :3505 mask)
-            self.write(REG_A, sign_extend16(operand)); // :3176
-        } else {
-            // :3185-3202 — safe to actually divide. C truncating division
-            // matches Rust i32 / and % exactly.
-            let dividend = agc2cpu2(decent);
-            let divisor = agc2cpu(overflow_correction16(div16));
-            let quotient = dividend / divisor;
-            let remainder = dividend % divisor;
-            self.write(REG_A, sign_extend16(cpu2agc(quotient))); // :3192
-            if remainder == 0 {
-                // Stock writes +0 or SignExtend(-0) (:3194-3199); the
-                // per-cycle normalization then leaves masked 0 or 0o77777.
-                self.write_s16(REG_L, if dividend >= 0 { 0o000000 } else { 0o177777 });
-            } else {
-                self.write_s16(REG_L, sign_extend16(cpu2agc(remainder))); // :3202
-            }
+        // Stock case 0110 reads c(RegA) raw (:2451), the normalized c(RegL)
+        // image (:3097 + :3505), and the divisor cell SignExtended (:3135).
+        // dv_regs carries the whole decision tree; register writes mirror
+        // stock's write widths (A raw, L via the masked 15-bit cell).
+        let (a_out, l_out) = dv_regs(
+            self.read(REG_A),
+            self.read(REG_L),
+            self.read(inst.get_kaddr_ram()),
+        );
+        self.write(REG_A, a_out);
+        if let Some(l) = l_out {
+            self.write(REG_L, l);
         }
         6
+    }
+}
+
+/// Pure form of the stock `case 0110` decision tree (agc_engine.c:3090-3203)
+/// for the harness-side step models in `agc-sw-support`: inputs are the
+/// register images as the engine sees them (A raw-16, ragc's masked L cell,
+/// raw divisor cell); returns (raw-16 A, masked L cell) with `None` L when
+/// stock leaves L untouched (:3147-3163). See `AgcArith::dv` for the branch
+/// citations; validated as one code path by tests/dv_stock_truth.rs (1008/1008
+/// stock grid).
+pub fn dv_regs(a_raw: u16, l_cell: u16, div_cell: u16) -> (u16, Option<u16>) {
+    let l16 = sign_extend16(l_cell & 0o77777);
+    let mut ap0 = overflow_correction16(a_raw); // :3096 (<= 0o77777)
+    let mut ap1 = l16; // :3097
+
+    // :3098-3099 — normalize the DP pair through the decent form.
+    let decent = sp_to_decent(ap0, ap1);
+    let (m2, l2) = decent_to_sp(decent);
+    ap0 = m2;
+    ap1 = l2;
+
+    let abs_a = abs_sp(ap0); // :3101
+    let abs_l = abs_sp(ap1); // :3102
+
+    // Divisor from an erasable/RAM cell: Div16 = SignExtend(*mem) (:3135).
+    // (Register divisors A/L/Z, :3104-3131, are unreachable through
+    // ragc's get_kaddr_ram path and were already unsupported.)
+    let div16 = sign_extend16(div_cell);
+    let abs_k = abs_sp(overflow_correction16(div16)); // :3138
+
+    if abs_a > abs_k || (abs_a == abs_k && abs_l != 0) {
+        // :3139 — the shift/subtract array is ungated; stock simulates the
+        // hardware registers bit-exactly in SimulateDV (:1758-1829).
+        // The third disjunct ValueOverflowed(Div16) != AGC_P0 is vacuous:
+        // SignExtend leaves bits 15/14 agreeing (:1052-1055, :1026-1037).
+        let (a, l) = simulate_dv(a_raw, l16, div16);
+        (a, Some(l))
+    } else if abs_a == 0 && abs_l == 0 {
+        // :3147-3163 — dividend +/-0, divisor not: sign rule on A, L stays.
+        let operand = if (l16 & 0o40000) == (overflow_correction16(div16) & 0o40000) {
+            if abs_k == 0 {
+                0o037777
+            } else {
+                0o000000
+            }
+        } else if abs_k == 0 {
+            0o040000
+        } else {
+            0o077777
+        };
+        (sign_extend16(operand), None) // :3162
+    } else if abs_a == abs_k && abs_l == 0 {
+        // :3164-3176 — |divisor| == |dividend|, L +/-0: saturate.
+        let operand = if ap0 == overflow_correction16(div16) {
+            0o037777
+        } else {
+            0o040000
+        };
+        // :3175 write_s16 of SignExtend(AccPair[0]) == masked ap0 (oc of an
+        // already-sign-extended word is the identity), then :3176.
+        (sign_extend16(operand), Some(ap0 & 0o77777))
+    } else {
+        // :3185-3202 — safe to actually divide. C truncating division
+        // matches Rust i32 / and % exactly.
+        let dividend = agc2cpu2(decent);
+        let divisor = agc2cpu(overflow_correction16(div16));
+        let quotient = dividend / divisor;
+        let remainder = dividend % divisor;
+        let a = sign_extend16(cpu2agc(quotient)); // :3192
+        // :3194-3202. Stock's +/-0 remainder writes normalize through
+        // write_s16 to masked 0 or 0o77777.
+        let l = if remainder == 0 {
+            if dividend >= 0 {
+                0o000000
+            } else {
+                0o077777
+            }
+        } else {
+            sign_extend16(cpu2agc(remainder)) & 0o77777 // :3202
+        };
+        (a, Some(l))
     }
 }
 
@@ -637,7 +661,7 @@ fn cpu2agc(input: i32) -> u16 {
 /// that still must match the real AGC bit-for-bit. Inputs are the RAW
 /// register images: a = c(RegA) raw (:1767), l = the normalized L image
 /// (:1768 + :3505).
-fn simulate_dv(cpu: &mut crate::cpu::AgcCpu, a_raw: u16, l_norm16: u16, divisor: u16) {
+fn simulate_dv(a_raw: u16, l_norm16: u16, divisor: u16) -> (u16, u16) {
     let mut a = a_raw & 0o177777;
     let mut l = l_norm16 & 0o177777;
     let mut divisor = divisor & 0o177777;
@@ -694,21 +718,20 @@ fn simulate_dv(cpu: &mut crate::cpu::AgcCpu, a_raw: u16, l_norm16: u16, divisor:
 
     // Restore the proper quotient sign.
     let a_out = quotient_sign | (quotient & 0o77777);
-    // The final value for A is negated if the dividend sign and the
-    // divisor sign did not match (:1826); L is negated if the dividend
-    // was negative (:1828), then normalized by the cycle-end :3505.
-    cpu.write(
-        REG_A,
-        if dividend_sign != divisor_sign {
-            0o177777 & !a_out
-        } else {
-            a_out
-        },
-    );
     let l_out = if dividend_sign != 0 {
         remainder
     } else {
         0o177777 & !remainder
     };
-    cpu.write(REG_L, overflow_correction16(l_out) & 0o77777);
+    (
+        if dividend_sign != divisor_sign {
+            0o177777 & !a_out
+        } else {
+            a_out
+        },
+        // Stock: c(RegL) = SignExtend(l_out) (:1828), then the cycle-end
+        // normalization se(oc()) at :3505; ragc's masked L cell holds that
+        // normalized image, i.e. stock OverflowCorrected(l_out) masked.
+        overflow_correction16(l_out) & 0o77777,
+    )
 }

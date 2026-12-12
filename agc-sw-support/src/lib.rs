@@ -8902,88 +8902,14 @@ pub fn xmkrupt(zero_pool: u16, bit10_pool: u16) -> XmkruptOut {
 // RUTH/TSNEXTP), DAP_INTERFACE b20 (ZATTEROR).
 // ---------------------------------------------------------------------------
 
-/// ragc `dv` (`instr::arith::dv`): DP `(A, L)` divided by `read_s15` of the
-/// divisor word. Returns the new (raw-16 A, L-cell) pair, mirroring ragc's
-/// zero-dividend and equal-magnitude special arms, the `convert_to_dp`
-/// one's-complement DP view, and the remainder-sign rules.
+/// ragc `dv` (stock case 0110, agc_engine.c:3090-3203): DP `(A, L)` divided
+/// by the divisor cell. Thin adapter over the engine's pure `dv_regs` — the
+/// same code path retired by the CPU, pinned to stock by the 1008-vector
+/// ground-truth grid in ragc-core/tests/dv_stock_truth.rs. Inputs/outputs are
+/// ragc register images: raw-16 A, masked 15-bit L cell.
 fn dv_pair(a: u16, l: u16, divisor_word: u16) -> (u16, u16) {
-    let zero_list = [0o77777u16, 0u16];
-    let divisor = divisor_word & 0x7FFF;
-    let dividend_upper = overflow_correction(a) & 0x7FFF;
-    let dividend_lower = l & 0x7FFF;
-
-    let divisor_sign = divisor & 0o40000;
-    let dividend_sign = if zero_list.contains(&dividend_upper) {
-        dividend_lower & 0o40000
-    } else {
-        dividend_upper & 0o40000
-    };
-
-    // L after the arms below (write_s15(REG_L, v) masks to 15 bits).
-    let mut lout = l & 0o77777;
-
-    if zero_list.contains(&dividend_upper) && zero_list.contains(&dividend_lower) {
-        let aout = if !zero_list.contains(&divisor) {
-            if dividend_sign ^ divisor_sign == 0 { 0o00000 } else { 0o77777 }
-        } else if dividend_sign ^ divisor_sign == 0 {
-            0o37777
-        } else {
-            0o40000
-        };
-        // write_s15(REG_A, v): sign-extend into the raw 16-bit register.
-        return (sign_extend(aout), lout);
-    }
-
-    fn s15_abs(v: u16) -> u16 {
-        if v & 0o40000 == 0o40000 { !v & 0o77777 } else { v & 0o77777 }
-    }
-    if s15_abs(dividend_upper) == s15_abs(divisor) {
-        if zero_list.contains(&dividend_lower) {
-            let aout = if dividend_sign ^ divisor_sign == 0 { 0o37777 } else { 0o40000 };
-            return (sign_extend(aout), dividend_upper);
-        }
-        // ragc: undefined-behavior warn, A/L unchanged.
-        return (a, lout);
-    }
-
-    // convert_to_dp verbatim (ragc arith.rs): one's-complement DP view.
-    let dividend: u32 = {
-        let (upper, lower) = (dividend_upper, dividend_lower);
-        if zero_list.contains(&upper) {
-            if lower & 0o40000 == 0o40000 { lower as u32 | 0o17777700000 } else { lower as u32 }
-        } else if (upper & 0o40000) == (lower & 0o40000) {
-            (upper as u32) << 14 | (lower & 0o37777) as u32
-        } else {
-            let mut res = if lower & 0o40000 == 0o40000 {
-                let mut val = ragc_core::utils::s15_add(upper, 0o77776) as u32;
-                val <<= 14;
-                val |= ragc_core::utils::s15_add(lower, 0o40000) as u32;
-                val
-            } else {
-                let mut val = ragc_core::utils::s15_add(upper, 0o00001) as u32;
-                val <<= 14;
-                val |= ragc_core::utils::s15_add(lower, 0o37777) as u32;
-                val
-            };
-            if res & 0o4000000000 == 0o4000000000 {
-                res += 1;
-            }
-            res & 0o3777777777
-        }
-    };
-    let cpu_dividend = agc_dp_to_cpu(dividend);
-    let cpu_divisor = agc_sp_to_cpu(divisor);
-    let cpu_quotient = cpu_dividend / cpu_divisor as i32;
-    let cpu_remainder = cpu_dividend % cpu_divisor as i32;
-    let aout = cpu_to_agc_sp(cpu_quotient as i16); // raw write_s16 into A
-    if cpu_remainder != 0 {
-        lout = cpu_to_agc_sp(cpu_remainder as i16) & 0o77777;
-    } else if dividend_sign == 0o40000 {
-        lout = 0o77777;
-    } else {
-        lout = 0;
-    }
-    (aout, lout)
+    let (a2, l2) = ragc_core::instr::arith::dv_regs(a, l, divisor_word);
+    (a2, l2.unwrap_or(l & 0o77777))
 }
 
 // ragc utils conversions mirrored verbatim (no_std copies of utils.rs).
@@ -20199,47 +20125,19 @@ pub fn rootcycl(a0: u16, l0: u16, q0: u16, halfarg: u16,
     // port via check_editing: SR := (sr>>1)|(sr&0o40000) a second time.
     a = s16a(a, se80(sr));
     sr = sr_store80(sr);
-    // TC Q: parks Q := own+1, Z := raw operand 2
-    RootcyclOut { a, l, q: 0o3645, z: 0o0002, steps, scratch, sr, r7 }
+    // TC Q (word 0o000002): TC stores the return address in Q EXCEPT when
+    // the destination cell is 0o2 (agc_engine.c:2628 Q-guard) — so Q keeps
+    // its seed and Z parks at raw 2.
+    RootcyclOut { a, l, q: q0, z: 0o0002, steps, scratch, sr, r7 }
 }
 
 /// ragc dv() mirror: (A_raw, L_storage) and a raw 15-bit divisor cell word
 /// -> new (A raw16, L storage). L storage = masked reg view (read(REG_L)).
 fn dv80(a: u16, l: u16, div: u16) -> (u16, u16) {
-    let zero_list = [0o77777u16, 0u16];
-    let upper = overflow_correction(a) & 0x7FFF;
-    let lower = l & 0x7FFF;
-    let dividend_sign = if zero_list.contains(&upper) { lower & 0o40000 }
-                        else { upper & 0o40000 };
-    if zero_list.contains(&upper) && zero_list.contains(&lower) {
-        if zero_list.contains(&div) {
-            let v = if dividend_sign ^ (div & 0o40000) == 0 { 0o37777u16 } else { 0o40000 };
-            (se80(v), l)
-        } else {
-            let v = if dividend_sign ^ (div & 0o40000) == 0 { 0u16 } else { 0o77777 };
-            (se80(v), l)
-        }
-    } else if sp_abs80(upper) == sp_abs80(div) {
-        if zero_list.contains(&lower) {
-            let v = if dividend_sign ^ (div & 0o40000) == 0 { 0o37777u16 } else { 0o40000 };
-            (se80(v), upper & 0o77777)
-        } else {
-            (a, l) // engine warns "Undefined behavior", state unchanged
-        }
-    } else {
-        let dp = conv_dp80(upper, lower);
-        let cd = agc_dp_to_cpu80(dp);
-        let cs = agc_sp_to_cpu80(div) as i32;
-        let q = cd / cs;
-        let r = cd % cs;
-        let a_out = cpu_to_agc_sp80(q as i16);
-        let l_out = if r == 0 {
-            if dividend_sign == 0o40000 { 0o77777 } else { 0 }
-        } else {
-            cpu_to_agc_sp80(r as i16) & 0o77777
-        };
-        (a_out, l_out)
-    }
+    // Same engine code path the CPU retires (stock case 0110, agc_engine.c
+    // :3090-3203; grid-pinned by ragc-core/tests/dv_stock_truth.rs).
+    let (a2, l2) = ragc_core::instr::arith::dv_regs(a, l, div);
+    (a2, l2.unwrap_or(l & 0o77777))
 }
 
 #[inline]
@@ -22180,43 +22078,12 @@ fn mp89(a: u16, k15: u16) -> (u16, u16) {
 /// ragc `arith.rs::dv` mirror. u15/l15/d15 are the engine's read_s15 views
 /// (A = oc(A)&0x7FFF, L = lcell&0x7FFF, divisor = read_s15(cell)).
 /// Returns (A_new raw16, Lcell_new raw15).
-fn dv89(u15: u16, l15: u16, d15: u16) -> (u16, u16) {
-    let zero_list = [0o77777, 0o00000];
-    let sa15 = |v: u16| -> u16 {
-        if v & 0o40000 == 0o40000 { (!v) & 0o37777 } else { v & 0o37777 }
-    };
-    let divisor_sign = d15 & 0o40000;
-    let dividend_sign = if zero_list.contains(&u15) { l15 & 0o40000 } else { u15 & 0o40000 };
-    if zero_list.contains(&u15) && zero_list.contains(&l15) {
-        if !zero_list.contains(&d15) {
-            let a = if dividend_sign ^ divisor_sign == 0 { 0o00000 } else { 0o77777 };
-            return (sign_extend(a), l15);
-        } else {
-            let a = if dividend_sign ^ divisor_sign == 0 { 0o37777 } else { 0o40000 };
-            return (sign_extend(a), l15);
-        }
-    }
-    if sa15(u15) == sa15(d15) {
-        if zero_list.contains(&l15) {
-            let a = if dividend_sign ^ divisor_sign == 0 { 0o37777 } else { 0o40000 };
-            return (sign_extend(a), u15);
-        }
-        // engine: warn + return 6 (no L change; A unchanged too)
-        return (u15, l15);
-    }
-    let dividend = ctdp89(u15, l15);
-    let cpu_dividend = ragc_core::utils::agc_dp_to_cpu(dividend);
-    let cpu_divisor = ragc_core::utils::agc_sp_to_cpu(d15);
-    let cpu_q = cpu_dividend / (cpu_divisor as i32);
-    let cpu_r = cpu_dividend % (cpu_divisor as i32);
-    let a_new = ragc_core::utils::cpu_to_agc_sp(cpu_q as i16); // write_s16(A) raw
-    let l_new = match cpu_r {
-        0 => {
-            if dividend_sign == 0o40000 { 0o77777 } else { 0o00000 }
-        }
-        _ => ragc_core::utils::cpu_to_agc_sp(cpu_r as i16),
-    };
-    (a_new, l_new & 0o77777)
+fn dv89(a: u16, l: u16, d: u16) -> (u16, u16) {
+    // Same engine code path the CPU retires (stock case 0110, agc_engine.c
+    // :3090-3203; grid-pinned by ragc-core/tests/dv_stock_truth.rs). Args
+    // are the raw engine register/cell images at DV retire time.
+    let (a2, l2) = ragc_core::instr::arith::dv_regs(a, l, d);
+    (a2, l2.unwrap_or(l & 0o77777))
 }
 
 /// Output of [`finetime`].
@@ -22298,7 +22165,7 @@ pub fn fwcomp(secs: u16, bit6: u16, buf0: u16, buf1: u16, time1: u16,
     // ZL = LXCH 7: L := 0 (C(7) store dead)
     l = 0;
     // EXT DV Q (divisor = read_s15(REG_Q))
-    let (a2, l2) = dv89(overflow_correction(a) & 0x7FFF, l & 0x7FFF,
+    let (a2, l2) = dv89(a, l,
                         overflow_correction(q) & 0x7FFF);
     a = a2; l = l2;
     // EXT MP PIF / DOUBLE (AD A, k=0 end-around)
@@ -22322,7 +22189,7 @@ pub fn fwcomp(secs: u16, bit6: u16, buf0: u16, buf1: u16, time1: u16,
     // tail: EXT / MP PIF / EXT / DV BUF+1 (buf1 as re-stored by LXCH) / ZL / DAS
     let (a6, l6) = mp89(a, pif & 0x7FFF);
     a = a6; l = l6;
-    let (a7, l7) = dv89(overflow_correction(a) & 0x7FFF, l & 0x7FFF,
+    let (a7, l7) = dv89(a, l,
                         buf1n & 0x7FFF);
     a = a7; l = l7;
     l = 0; // ZL
@@ -22543,8 +22410,7 @@ pub fn dvbycosm(a0: u16, l0: u16, c120: u16, ca_cellv: u16, l1_cellv: u16,
     let l = l1_cellv & 0o77777;
     steps += 3;
     // w13 EXT / w14 DV TEM5: dividend dp(A,L) read_s15, divisor C(0o145).
-    let (a2, l2) = dv89(overflow_correction(a) & 0x7FFF,
-                        overflow_correction(l) & 0x7FFF, tem5 & 0x7FFF);
+    let (a2, l2) = dv89(a, l, tem5);
     DvbycosmOut { a: a2, l: l2, addrwd: aw, ca_k, z: 0o3610, steps: steps + 2 }
 }
 
@@ -23202,7 +23068,7 @@ pub fn cduwxfr(two: u16, one: u16, dt_delt: u16, bit11: u16, zero: u16,
         steps += 3; // EXT + INDEX + MP
         (a, l) = mp89(a, bit11 & 0o77777);
         steps += 2; // EXT + MP
-        (a, l) = dv89(overflow_correction(a) & 0o77777, l & 0o77777,
+        (a, l) = dv89(a, l,
                       jacc[i] & 0o77777);
         steps += 3; // EXT + INDEX + DV
         assert!(a < 0x8000, "negative DV result breaks LIMITSUB leg");
@@ -23219,7 +23085,7 @@ pub fn cduwxfr(two: u16, one: u16, dt_delt: u16, bit11: u16, zero: u16,
         steps += 1;
         a = ca_cell(zero);
         steps += 1;
-        (a, l) = dv89(overflow_correction(a) & 0o77777, l & 0o77777,
+        (a, l) = dv89(a, l,
                       tem3 & 0o77777);
         steps += 2; // EXT + DV
         assert!(a < 0x8000, "negative LIMITSUB quotient breaks leg");
@@ -23744,7 +23610,7 @@ pub fn delgmblp(
             a = 0;
             steps += 1; // CA ZERO
             steps += 1; // EXTEND
-            let (aq, lq) = dv89(0, l & 0o77777, rd15(t1));
+            let (aq, lq) = dv89(0, l, rd15(t1));
             a = aq; l = lq;
             steps += 1; // DV TEM1
             let (a2, sk) = ccs4(a); // CCS 0 (A cell)
@@ -23779,7 +23645,7 @@ pub fn delgmblp(
     island!(0o3341);
     // 0o3341 EXT / 0o3342 DV COSCDUZ / 0o3343 XCH -DELGMBY
     steps += 1;
-    let (aq, lq) = dv89(overflow_correction(a) & 0o77777, l & 0o77777, rd15(m745));
+    let (aq, lq) = dv89(a, l, rd15(m745));
     a = aq; l = lq;
     steps += 1;
     let old = d[1];
@@ -23943,7 +23809,7 @@ fn limit_island96(a0: u16, l0: u16) -> (u16, u16, u16, u32) {
     let mut steps = 1u32;
     a = ca_cell(0); // CA ZERO (pool 0o4755 = 0) @0o3721
     steps += 1;
-    let (qa, ql) = dv89(0, l & 0o77777, t1 & 0o77777); // EXT/DV TEM1 @0o3722-3
+    let (qa, ql) = dv89(0, l, t1); // EXT/DV TEM1 @0o3722-3
     a = qa;
     l = ql;
     steps += 2;
@@ -24546,8 +24412,7 @@ pub fn quadguid98(ttf8: u16, leadtime: u16, posmax: u16, fixloc: u16,
     l = 0; o.steps += 1;
     // EXTEND / DV TTF/8
     o.steps += 1;
-    let (na, nl) = dv89(overflow_correction(a) & 0x7FFF,
-                        overflow_correction(l) & 0x7FFF, ttf8 & 0o77777);
+    let (na, nl) = dv89(a, l, ttf8);
     a = na; l = nl; o.steps += 1;
     // TS BUF
     buf = wr15(a); o.steps += 1;
@@ -25773,9 +25638,7 @@ pub fn prate_103(
     // C(0o1431), cell 0o1431 := oc(L_old = 0).
     let l1 = trapq & 0o77777;
     let a4 = ca_cell(zero_pool);
-    let (a5, l2) = dv89(
-        overflow_correction(a4) & 0x7FFF,
-        l1 & 0x7FFF,
+    let (a5, l2) = dv89(a4, l1,
         rd15(nqtraps0),
     );
     let dtemp_ts = a5 & 0o77777; // TS DAPTEMP1
@@ -25789,9 +25652,7 @@ pub fn prate_103(
     let a9 = rd15(dtemp_ts); // XCH DAPTEMP1: A := se(C(0o1736))
     let dtemp_final = overflow_correction(a8); // cell 0o1736 := oc(A)
     let (a10, l3) = mp89(a9, five_pool & 0x7FFF); // EXT MP FIVE
-    let (a11, l4) = dv89(
-        overflow_correction(a10) & 0x7FFF,
-        l3 & 0x7FFF,
+    let (a11, l4) = dv89(a10, l3,
         rd15(dtemp_final),
     ); // EXT DV DAPTEMP1
     let af = s16a(a11, rd15(aosq0)); // ADS AOSQ, then Q-RATE fall pin

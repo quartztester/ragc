@@ -1,0 +1,10 @@
+Enter an octal code: Index=1 CODE1=37777777777 CODE2=077
+Index=1 CODE=10 VALUE=37777777777
+Enter an octal code: Index=0 CODE1=37777777777 CODE2=137
+Index=0 CODE=14 VALUE=37777777777
+Enter an octal code: Index=1 CODE1=176 CODE2=176
+Index=1 CODE=17 VALUE=1776
+Enter an octal code: Index=1 CODE1=164 CODE2=176
+Index=1 CODE=17 VALUE=1764
+Enter an octal code: Index=1 CODE1=142 CODE2=176
+Index=1 CODE=17 VALUE=1742

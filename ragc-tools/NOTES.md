@@ -81,3 +81,35 @@ odd-length bin invert. All byte-identical on every stream + exit code.
   batch, below oct2bin in priority).
 - Nothing else in Tools is PORT-classified, so the module closes when the
   four + oct2bin gates land.
+
+## Batch 101 completion (remaining four tools)
+
+All four landed with byte-exact differentials vs the `b101-ort` stock
+binaries, plus one mutation kill each:
+
+| tool | differential coverage | mutation probed |
+|---|---|---|
+| bdiffhead | usage, missing files, super-bit/parity bit-level corpora, block1-size file, odd-length pair, real C055-vs-L099 rope pair, all switches + unknown switch | `no_zero && w2 == 0` → `== 1` (killed via `--no-zero` probe) |
+| listing2binsource | error paths (mismatch, out-of-range, parity, overwrite incl. C's `rope[bank][1]` indexing quirk, early words, 132-chunk wrap) + valid-check happy paths (bugger generation, bank order `i^2`, parity encode, gaps, synonyms `:.&+`), ±`-v` | extra `j -= 1` in ProcessAorC (killed on dump) |
+| checkdec | full sscanf ladder incl. C's dead `else if (i == 2)` branch, negative-branch `~` masks, `%.10g` incl. negatives/`-0`/NaN/inf, strtod hex/inf/nan, `?` fallthrough, empty lines, 132-byte fgets chunking | `%.10g` digit count 10→9 (killed) |
+| split-interp | `%o` signed parse, `~Code` decode, `--reverse`, junk/EOF-no-newline lines | drop `~Code` (killed) |
+
+REPL tools (`checkdec`, `split-interp`) never exit at EOF in C (hot `> `
+spinner); fixtures compare the deterministic prefix up to the last real
+output line, then kill. Fixture inputs live under
+`tests/fixtures/tools/<tool>/<case>/` (`input_*`, `stdin`, `stdout`,
+`stderr`, `rc`, `expected_dump_sha256` for 90 KB listing dumps);
+`tests/fixtures_diff.rs` is Gate A. `split-interp`'s hyphenated bin name
+gets an explicit `[[bin]]`; cargo exposes no underscored
+`CARGO_BIN_EXE_split_interp`, so the test resolves the artifact from
+`CARGO_BIN_EXE_oct2bin`'s directory.
+
+C quirks replicated, not fixed: ProcessAorC double address semantics
+(branch-2 pre-subtract then `j -= BANK_OFFSET`; check line = LAST used
+address), overwrite test reads `rope[bank][1]` due to
+`rope[bank][offset <= 077777]`, dead `i == 2` branch in checkdec,
+`%o`/`%d` sign + saturation via strtoul semantics.
+
+Deferrals: `webb2burkey-rope` (SKIP-OBSOLETE, one-time Webb→Burkey rope
+migration), `mapperBlock1` (not in Makefile TARGETS; no stock oracle
+target). Python scripts stay as-is (see triage table above).

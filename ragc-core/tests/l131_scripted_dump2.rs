@@ -111,7 +111,13 @@ fn apply(cpu: &mut AgcCpu<'static>, e: &Ev) {
         }
         // direct interrupt request
         b'N' => cpu.raise_rupt(e.a1 as u8),
-        // raw external input (SocketAPI WriteIO path)
+        // raw external input (SocketAPI WriteIO path). ch15 is special:
+        // stock has ONE InputChannel[15] register shared by SocketAPI
+        // WriteIO and DIGOUT CpuWriteIO (agc_engine.c:570-599), and stock
+        // CpuWriteIO special-cases only ch13/ch33/ch77/ch11 (:604-660), so
+        // for ch15 CpuWriteIO == WriteIO and the ragc write_io route
+        // (dsky peripheral = the register) is the faithful twin of both.
+        b'B' if e.a1 == 0o15 => cpu.write_io(0o15, e.a2),
         b'B' => cpu.inject_input_channel(e.a1 as usize, e.a2),
         // software-side channel write (stock CpuWriteIO): ch11 bit 1000
         // clears the DSKY RESTART lamp (agc_engine.c:649-655).

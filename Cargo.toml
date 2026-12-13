@@ -11,4 +11,5 @@ members = [
     "yaagc-protocol",
     "yayul-rs",
     "ragc-tools",
+    "dsky-rs",
 ]

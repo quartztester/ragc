@@ -27042,3 +27042,158 @@ pub fn enabl2(
         steps: 9,
     }
 }
+
+// ================= sw-124 (batch 97): Luminary116 landing wave =================
+// Entries from the yaYUL symtab rebuilt from the pinned Luminary116 PAL
+// (MAIN.agc.bin sha 97e38893... == ragc-ropes/res/LUMINARY116.ROM). All
+// landings are fixed-bank >= 0o4000 terminal-TC parks (PC predicate, Q :=
+// jump-word cell + 1). L116 RESUME/TASKOVER cells are 0o5270/0o5261 — not
+// the C055 cells; never hardcoded here (none of these roots use them).
+
+// ---- TR*GL**P (POWERED_FLIGHT_SUBROUTINES.agc FBANK 0o23 @ 0o3562) ----
+// MASK SIX / TS TEM3 / INDEX TEM3 / CA CDUSPOT(idx) / DXCH pair1 /
+// DXCH pair2 / TC USPRCADR (fixed 0o4713) — 7 ROM words (yaYUL emits the
+// extended DXCH opcode directly, no separate EXTEND word). SIX is OCT 6
+// so the fold stays 0..6, no era aliasing on the CDUSPOT window read.
+// DXCH extended addr is 11-bit (get_kaddr_ram masks 0o1777): pair
+// (base-1, base) = (0o154, 0o155) for MPAC and (0o126, 0o127) for
+// VBUF+4; low cell swaps with A, high cell with L (instr/ldst.rs:88).
+// Band-00 seeds keep sext/OC round-trips identities.
+pub struct TrglpOut {
+    pub a: u16,
+    pub l: u16,
+    pub q: u16,
+    pub tem3: u16,
+    pub p1lo: u16,
+    pub p1hi: u16,
+    pub p2lo: u16,
+    pub p2hi: u16,
+    pub pc: u16,
+    pub steps: u32,
+}
+
+#[must_use]
+pub fn trglp(
+    six: u16,
+    cdusp: u16, // value at folded window cell CDUSPOT(0o765) + idx
+    p1lo0: u16,
+    p1hi0: u16,
+    p2lo0: u16,
+    p2hi0: u16,
+    a0: u16,
+    l0: u16,
+    q0: u16,
+) -> TrglpOut {
+    debug_assert!(a0 < 0o40000 && l0 < 0o40000);
+    // MASK SIX (raw AND, write_s15 sext identity on band-00)
+    let a1 = a0 & (six & 0x7FFF);
+    let tem3 = a1; // TS TEM3: cell := OC(a1) == a1 on band 00
+    let idx = a1; // INDEX TEM3 re-reads the cell (pure read)
+    debug_assert!(idx <= 6, "SIX must bound the CDUSPOT fold");
+    // CA CDUSPOT+idx: raw window read (harness folded the cell)
+    let _ = cdusp;
+    let a2 = cdusp;
+    // DXCH pair1 (cells 0o154 <-> A, 0o155 <-> L)
+    let (na, nl) = (p1lo0, p1hi0);
+    let (p1lo, p1hi) = (a2, l0);
+    // DXCH pair2 (cells 0o126 <-> A, 0o127 <-> L)
+    let (a, l) = (p2lo0, p2hi0);
+    let (p2lo, p2hi) = (na, nl);
+    // TC USPRCADR: PC parks 0o4713, Q := TC word cell + 1 = 0o3570 + 1
+    let _ = q0;
+    TrglpOut {
+        a,
+        l,
+        q: 0o3571,
+        tem3,
+        p1lo,
+        p1hi,
+        p2lo,
+        p2hi,
+        pc: 0o4713,
+        steps: 7,
+    }
+}
+
+// ---- FLASHH? (P70-P71.agc FBANK 0o21 @ 0o2022) — RESTRICTED ARM ----
+// MASK FLGWRD11 / EXTEND BZF FLASHV? / CA HLITE / TS L / TC FLIP (0o4606).
+// Only the MASK-nonzero arm is self-contained: the BZF arm leaves to
+// FLASHV? (0o2030, unported) — zero-a seeds are a documented cull arm.
+pub struct FlashhOut {
+    pub a: u16,
+    pub l: u16,
+    pub q: u16,
+    pub pc: u16,
+    pub steps: u32,
+}
+
+#[must_use]
+pub fn flashh(flg11: u16, hlite: u16, a0: u16, l0: u16, q0: u16) -> FlashhOut {
+    let _ = l0;
+    debug_assert!(a0 < 0o40000);
+    // MASK FLGWRD11: A := A & cell107 (band-00 identity on the sext)
+    let a1 = a0 & (flg11 & 0x7FFF);
+    assert_ne!(a1, 0, "FLASHH? restricted arm: MASK result must be nonzero");
+    // EXTEND BZF FLASHV?: not taken (a1 != 0)
+    // CA HLITE (CAF pool): A := sext(pool) — band-00 identity
+    let a = sw123_se(hlite);
+    // TS L: cell 0o1 := OC(a) == a on band 00
+    // TC FLIP: PC parks 0o4606, Q := 0o2027 + 1
+    let _ = q0;
+    FlashhOut {
+        a,
+        l: a,
+        q: 0o2030,
+        pc: 0o4606,
+        steps: 6,
+    }
+}
+
+// ---- 1STAR (P51-P53.agc FBANK 0o15 @ 0o3032) ----
+// CAF BIT1 / TS STARIND / TC PHASCHNG (fixed 0o5353).
+pub struct OneStarOut {
+    pub a: u16,
+    pub starind: u16,
+    pub q: u16,
+    pub pc: u16,
+    pub steps: u32,
+}
+
+#[must_use]
+pub fn one_star(bit1: u16, starind0: u16, a0: u16) -> OneStarOut {
+    let _ = (a0, starind0); // CAF overwrites A; TS overwrites STARIND
+    let a = sw123_se(bit1); // CAF BIT1 (band-00 pool value)
+    OneStarOut {
+        a,
+        starind: sw123_oc(a) & 0o77777, // TS STARIND (identity on band 00)
+        q: 0o3035,                      // TC word cell 0o3034 + 1
+        pc: 0o5353,
+        steps: 3,
+    }
+}
+
+// ---- 2.7SPT (FRESH_START_AND_RESTART.agc FBANK 0o4 @ 0o2130) ----
+// AD OCT40072 / TC PHSCHNGA (fixed 0o5357). AD operand is a window read
+// (harness passes the word it read at visible 0o2371 under the pin).
+pub struct Spt27Out {
+    pub a: u16,
+    pub q: u16,
+    pub pc: u16,
+    pub steps: u32,
+}
+
+#[must_use]
+pub fn spt27(oct40072: u16, a0: u16, q0: u16) -> Spt27Out {
+    let _ = q0;
+    debug_assert!(a0 < 0o40000 && oct40072 < 0o40000);
+    let mut res = (sw123_se(a0) as u32) + (sw123_se(oct40072) as u32);
+    if res > 0xFFFF {
+        res += 1; // end-around carry
+    }
+    Spt27Out {
+        a: (res & 0xFFFF) as u16,
+        q: 0o2132, // TC word cell 0o2131 + 1
+        pc: 0o5357,
+        steps: 2,
+    }
+}

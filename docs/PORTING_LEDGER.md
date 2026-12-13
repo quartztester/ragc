@@ -1132,3 +1132,21 @@ SELFCHECKed against its `.agc` head words. Differential harness:
 | UPDATE_PROGRAM.agc | 25 | unported |
 | WAITLIST.agc | 25 | unported |
 | **total** | **2396** | |
+
+## Luminary 116 unique ports (L116 port queue)
+
+Labels present only in Luminary116 (exact-name dedup against the
+Luminary131/Luminary099 sources and every ported/shared block).
+Entries resolved through the yaYUL symtab rebuilt from the pinned
+Luminary116 PAL (assembled `MAIN.agc.bin` byte-identical to
+`ragc-ropes/res/LUMINARY116.ROM`, sha 97e38893...); every entry
+SELFCHECKed against its ROM words. Landings are fixed-bank
+terminal-TC parks (L116 RESUME 0o5270 / TASKOVER 0o5261).
+Differential harness: `luminary116-rs/tests/l116_differential.rs`.
+
+| Label | Module | Entry | Port fn | Test | Status |
+|---|---|---|---|---|---|
+| `1STAR` | P51-P53.agc | b0o15:0o3032 | `agc-sw-support::one_star` | `one_star_diff` (l116_differential.rs) | ported+ROM-diffed (LUMINARY116 rope) |
+| `2.7SPT` | FRESH_START_AND_RESTART.agc | b0o4:0o2130 | `agc-sw-support::spt27` | `spt27_diff` (l116_differential.rs) | ported+ROM-diffed (LUMINARY116 rope) |
+| `FLASHH?` | P70-P71.agc | b0o21:0o2022 | `agc-sw-support::flashh` | `flashh_diff` (l116_differential.rs) | ported+ROM-diffed (LUMINARY116 rope) |
+| `TR*GL**P` | POWERED_FLIGHT_SUBROUTINES.agc | b0o23:0o3562 | `agc-sw-support::trglp` | `trglp_diff` (l116_differential.rs) | ported+ROM-diffed (LUMINARY116 rope) |

@@ -8,7 +8,9 @@
 mod pasm;
 mod tables;
 
-pub use pasm::{assemble, AsmResult};
+pub use pasm::{
+    assemble, assemble_with, AsmResult, BuggerEvent, Diag, EmitOpts, StdoutEvent,
+};
 
 /// Object-code bank index for a .bin file slot. yaYUL writes banks in the
 /// order produced by `for (BankRaw = 0; BankRaw < 044; BankRaw++) { Bank =

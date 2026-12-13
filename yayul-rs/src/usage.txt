@@ -1,0 +1,82 @@
+ShowUsage:
+	yaYUL [OPTIONS] InputFile
+The output (binary executable) always has the same name
+as the assembly-language input file, except that .bin is 
+appended to it.  (E.g., Luminary.agc->Luminary.agc.bin.)
+No relocatable object-file output format is provided,
+because the original development team had no such
+capability, and so there is no linker.
+
+The assembly listing, including symbol table and any error
+messages appear on the standard output.
+
+OPTIONS:
+--help or /?     Display this message.
+--max-passes=n   By default, the assembler makes at most
+                 10 passes trying to resolve addresses.
+                 This switch changes that value.
+--force          Force creation of core-rope image. (By
+                 default, the core-rope is not created if
+                 there were fatal errors during assembly.
+--ascii          Sort symbol table using native (presumably
+                 ASCII) collation.  See --ebcdic, --honeywell.
+--ebcdic         (Default) Sort symbol table using EBCDIC
+                 rather than native (presumably ASCII)
+                 collation.  See --ascii, --honeywell.
+--honeywell      Sort symbol table using Honeywell
+                 rather than native (presumably ASCII)
+                 collation.  See --ebcdic, --ascii.
+--html           Causes an HTML file to be created, which is 
+                 the same as the output listing except that it
+                 if a lot more convenient to use. It has syntax
+                 highlighting and hyperlinks from where each
+                 symbol is used back to where it was defined.
+                 The top-level HTML file produced is named the
+                 same as the input source file, except with .html
+                 replacing .s (if applicable).  Separate HTML
+                 files are produced for all source files included
+                 with the $ directive, and links between the files
+                 are provided.
+--unpound-page   Bypass --html processing for "## Page".
+--block1         Assembles Block 1 code.  The default is Block 2.
+--blk2           For the early version of Block 2 code, such as
+                 in the AURORA program.  Not used for Block 2 in
+                 general, though, and not for any flown missions.
+                 The default (omitting both --block1 and --blk2)
+                 is correct for almost all surviving AGC software.
+                 Implies --pos-checksums.
+--pos-checksums  Calculate checksums using BLK2 style, in which all
+                 checksums must be equal to the positive bank number.
+                 This is implied by --blk2, but is also needed for
+                 early AGC programs (Sunburst 116 and earlier).
+--early-sbank    Assembles the code using the original (pre-1967)
+                 YUL superbank behavior.
+--raytheon       Assembles Raytheon-style code.  The default is MIT.
+--no-checksums   Don't emit bank checksums. For use with Retread 44.
+--parity         Enable parity bit calculation.
+--hardware       Emit binary with hardware bank order. Also implies
+                 --parity.
+--format         Just reformat the file and re-output. Don't assemble.
+--syntax         Perform syntax-checking only, no symbol resolution.
+--max-passes     Set the max number of assembler passes (default: 10).
+                 words" that lead to bank checksums equal to B (where B
+                 is the fixed-bank number, in octal).  However, bank checksums
+                 equal to -B (in 1's complement) are also valid.  This option
+                 is used to instruct yaYUL to use the -B bugger word for bank B.
+                 Multiple --flip options can be used.
+--yul            Assemble as YUL rather than GAP.  Has no effect at present.
+--trace          Trace some of yaYUL's internal activity, for debugging.
+--to-yul=S,L     Processes a single input file in .agc format, outputting
+                 an equivalent .yul file on stdout.  S (a decimal number
+                 is the initial card-sequence number.  L (a string) is the
+                 name of the log section to use as a P-card.
+--simulation     Reacts to the string -SIMULATION and +SIMULATION in comments.
+--reconstruction Normally, most ##-style comments are removed from output assembly-
+                 listing files.  With --reconstruction, however, blocks of ##-style
+                 comments starting with a line containing 'Reconstruction:' are
+                 are instead displayed in lst files, in a special format.
+                 These comments can be useful during a source-code 
+                 reconstruction effort, but are not useful in normal use
+                 because such ##-comments typically include HTML not appropriate
+                 in a plain-vanilla text file like the assembly listing.
+                 (Those comments are targeted for --html assembly listings.

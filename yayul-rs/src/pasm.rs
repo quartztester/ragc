@@ -522,10 +522,14 @@ struct In {
 // Flattened source lines
 // ---------------------------------------------------------------------------
 pub enum RawLine {
-    /// Real code/blank/comment line (tab-expanded, 1024-char truncated).
-    Code(String),
+    /// Real code/blank/comment line (tab-expanded, 1024-char truncated),
+    /// with provenance: (text, filename as opened, 1-based line in that file).
+    Code(String, String, u32),
     /// Line swallowed by HtmlCheck (## runs, ### FILE/ANCHOR/STYLE, <HTML>).
     Skipped,
+    /// Synthesized at each include-file EOF: Pass.c:1619 prints
+    /// "(End of include-file %s, resuming %s)" on the write pass.
+    Echo(String),
 }
 
 fn expand_tabs(s: &str) -> String {
@@ -549,7 +553,7 @@ fn expand_tabs(s: &str) -> String {
 /// Flatten main file + `$` includes, reproducing Pass.c's per-line handling
 /// order: +SIMULATION comment-out, header/## classification, HtmlCheck
 /// swallowing, $ include, tab expansion, 1024-char truncation.
-pub fn flatten(path: &Path, depth: usize, out: &mut Vec<RawLine>) -> Result<(), String> {
+pub fn flatten(path: &Path, label: &str, depth: usize, out: &mut Vec<RawLine>) -> Result<(), String> {
     if depth >= 5 {
         return Err("Too many levels of include-files.".to_string());
     }
@@ -622,12 +626,19 @@ pub fn flatten(path: &Path, depth: usize, out: &mut Vec<RawLine>) -> Result<(), 
                 return Err("Include-directive has no filename.".to_string());
             }
             let p = path.parent().unwrap_or(Path::new(".")).join(&fname);
-            flatten(&p, depth + 1, out)?;
+            flatten(&p, &fname, depth + 1, out)?;
+            out.push(RawLine::Echo(format!(
+                "(End of include-file {fname}, resuming {label})"
+            )));
             // Pop: inHeader = 0 in C at EOF of included file.
             in_header = false;
             continue;
         }
-        out.push(RawLine::Code(expand_tabs(&line)));
+        out.push(RawLine::Code(
+            expand_tabs(&line),
+            path.display().to_string(),
+            idx as u32,
+        ));
     }
     Ok(())
 }
@@ -675,6 +686,10 @@ fn starts_html_tag(line: &str) -> bool {
 pub struct AsmResult {
     /// Object image: 36 fixed banks x 02000 words, each a 15-bit core word.
     pub obj: Vec<u16>,
+    /// Per-word even-parity bits as computed by the stock emit path.
+    pub parities: Vec<bool>,
+    /// Words used per fixed bank (final pass, pre-bugger).
+    pub used: [i32; 36],
     /// Provenance of instruction words (bank, offset, mnemonic) for
     /// BASIC-parsed ops: cross-check target for ragc-core's disassembler.
     pub code_words: Vec<(usize, usize, &'static str)>,
@@ -684,6 +699,54 @@ pub struct AsmResult {
     pub warnings: u32,
     pub unresolved: u32,
     pub fatal_msgs: Vec<String>,
+    /// Write-pass diagnostics with file:line provenance (Pass.c's
+    /// `printf("%s:%d: Fatal Error: %s")` / warning twin, in source order).
+    pub diags: Vec<Diag>,
+    /// yaYUL.c bugger-word-phase events, in BankRaw emission order.
+    pub bugger_events: Vec<BuggerEvent>,
+    /// Write-pass stdout stream in exact source order: diagnostics and
+    /// Pass.c:1619 include-EOF echoes interleaved as the C code prints them.
+    pub stdout_events: Vec<StdoutEvent>,
+}
+
+/// One stdout emission during the write pass.
+#[derive(Debug, Clone)]
+pub enum StdoutEvent {
+    Diag(Diag),
+    Line(String),
+}
+
+/// One write-pass fatal/warning, mirroring Pass.c's `CurrentFilename` /
+/// `CurrentLineInFile` context.
+#[derive(Debug, Clone)]
+pub struct Diag {
+    pub file: String,
+    pub line: u32,
+    pub fatal: bool,
+    pub msg: String,
+}
+
+/// Events from yaYUL.c's bugger-word insertion loop (stdout order).
+#[derive(Debug, Clone)]
+pub enum BuggerEvent {
+    /// `Bugger word %05o at %02o,%04o.`
+    Written { bugger: u16, bank: usize, addr: usize },
+    /// REPORT_BANK_FULL: bank slot occupied (adds one fatal).
+    BankFull { bank: usize, addr: usize },
+}
+
+/// Emission switches affecting object output (subset of yaYUL.c flags).
+#[derive(Debug, Clone, Copy, Default)]
+pub struct EmitOpts {
+    /// --no-checksums: skip all bank-id tags and bugger words.
+    pub no_checksums: bool,
+    /// --pos-checksums: always use the +B bugger word.
+    pub pos_checksums: bool,
+    /// --blk2: skip the two pre-bugger tag words.
+    pub blk2: bool,
+    /// --hardware: yaYUL.c:526 skips the bank 0..3 flip-flop (changes the
+    /// order in which the bugger-word phase visits/prints banks).
+    pub hardware: bool,
 }
 
 impl AsmResult {
@@ -691,11 +754,24 @@ impl AsmResult {
     /// banks 0-3 written in order 2,3,0,1; each word emitted big-endian as
     /// (word << 1) (Parity flag off, as in the pinned invocations).
     pub fn bin_image(&self) -> Vec<u8> {
+        self.bin_image_opts(false, false)
+    }
+    /// yaYUL.c object-output loop with --parity / --hardware variants:
+    /// --hardware keeps raw bank order (no 0,1<->2,3 flip) and moves the
+    /// parity bit to bit 15; --parity (without --hardware) puts it in bit 1.
+    pub fn bin_image_opts(&self, parity: bool, hardware: bool) -> Vec<u8> {
         let mut v = Vec::with_capacity(36 * 1024 * 2);
         for raw in 0..36usize {
-            let bank = if raw < 4 { raw ^ 2 } else { raw };
+            let bank = if raw < 4 && !hardware { raw ^ 2 } else { raw };
             for off in 0..1024usize {
-                let w = (self.obj[bank * 1024 + off] as u32) << 1;
+                let idx = bank * 1024 + off;
+                let mut w = (self.obj[idx] as u32) << 1;
+                let p = self.parities[idx] as u32;
+                if hardware {
+                    w = (w & 0o100000) | (p << 14) | ((w & 0o77776) >> 1);
+                } else if parity {
+                    w |= p;
+                }
                 v.push((w >> 8) as u8);
                 v.push(w as u8);
             }
@@ -708,12 +784,23 @@ impl AsmResult {
 }
 
 pub fn assemble(main_agc: &Path) -> Result<AsmResult, String> {
+    assemble_with(main_agc, 10, &EmitOpts::default(), &mut |_| {})
+}
+
+/// `assemble` with yaYUL.c's outer-loop knobs: `--max-passes=n`, the
+/// checksum switches, and a sink for the `Pass #N` progress lines.
+pub fn assemble_with(
+    main_agc: &Path,
+    max_passes: usize,
+    emit: &EmitOpts,
+    log: &mut dyn FnMut(&str),
+) -> Result<AsmResult, String> {
     let mut lines = Vec::new();
-    flatten(main_agc, 0, &mut lines)?;
+    flatten(main_agc, &main_agc.display().to_string(), 0, &mut lines)?;
     let syms0 = collect_symbols(&lines);
     let mut asm = Assembler::new(syms0);
-    asm.run(&lines);
-    Ok(asm.finish())
+    asm.run(&lines, max_passes, log);
+    Ok(asm.finish(emit))
 }
 
 /// SymbolPass.c: labels are Fields[0] at column 0 (with SymbolPass's exact
@@ -722,8 +809,8 @@ pub fn collect_symbols(lines: &[RawLine]) -> HashMap<String, Addr> {
     let mut map = HashMap::new();
     for l in lines {
         let text = match l {
-            RawLine::Code(t) => t,
-            RawLine::Skipped => continue,
+            RawLine::Code(t, ..) => t,
+            RawLine::Skipped | RawLine::Echo(_) => continue,
         };
         let cut = text.find('#').unwrap_or(text.len());
         let code = &text[..cut];
@@ -805,6 +892,9 @@ struct Assembler {
     fatals: u32,
     warnings: u32,
     fatal_msgs: Vec<String>,
+    diags: Vec<Diag>,
+    bugger_events: Vec<BuggerEvent>,
+    stdout_events: Vec<StdoutEvent>,
     // per-line/per-pass interpretive state (Pass.c globals)
     nio: i32,
     raw_nio: i32,
@@ -834,6 +924,9 @@ impl Assembler {
             fatals: 0,
             warnings: 0,
             fatal_msgs: Vec::new(),
+            diags: Vec::new(),
+            bugger_events: Vec::new(),
+            stdout_events: Vec::new(),
             nio: 0,
             raw_nio: 0,
             nnnn: [0; 4],
@@ -883,19 +976,21 @@ impl Assembler {
     }
 
     // ---- yaYUL.c main pass loop --------------------------------------------
-    fn run(&mut self, lines: &[RawLine]) {
+    fn run(&mut self, lines: &[RawLine], max_passes: usize, log: &mut dyn FnMut(&str)) {
         let mut last_unresolved = self.unresolved();
-        for passno in 1..=10usize {
+        for passno in 1..=max_passes {
+            log(&format!("Pass #{}\n", passno));
             self.start_pass();
             self.one_pass(lines, false);
             let k = self.unresolved();
             if (k == 0 || k >= last_unresolved) && self.num_reassigned == 0 {
+                log(&format!("Pass #{}\n", passno + 1));
                 self.start_pass();
                 self.one_pass(lines, true);
                 break;
             }
             last_unresolved = k;
-            if passno == 10 {
+            if passno == max_passes {
                 // C: loop exhausted without a write pass; do one anyway.
                 self.start_pass();
                 self.one_pass(lines, true);
@@ -914,11 +1009,18 @@ impl Assembler {
         self.fatals = 0;
         self.warnings = 0;
         self.fatal_msgs.clear();
+        self.diags.clear();
     }
 
     /// yaYUL.c bugger words + object image finalization.
-    fn finish(&mut self) -> AsmResult {
-        for bank in 0..36usize {
+    fn finish(&mut self, emit: &EmitOpts) -> AsmResult {
+        for raw in 0..36usize {
+            // C: Bank = BankRaw; if (Bank < 4 && !Hardware && !Block1) Bank ^= 2;
+            // (Block1 never reaches this phase through our CLI stub.)
+            let bank = if raw < 4 && !emit.hardware { raw ^ 2 } else { raw };
+            if emit.no_checksums {
+                continue;
+            }
             let offset = match bank {
                 2 => 0o4000,
                 3 => 0o6000,
@@ -927,10 +1029,15 @@ impl Assembler {
             let mut value = self.used[bank];
             if value > 0 {
                 let mut skip = false;
-                if value < 0o1776 {
+                if !emit.blk2 && value < 0o1776 {
                     let idx = bank * 1024 + value as usize;
                     if self.obj[idx] != 0 || self.parities[idx] {
-                        skip = true; // bank full (REPORT_BANK_FULL)
+                        skip = true; // REPORT_BANK_FULL
+                        self.bugger_events.push(BuggerEvent::BankFull {
+                            bank,
+                            addr: 0o2000 + value as usize,
+                        });
+                        self.fatals += 1;
                     } else {
                         let d = ((value + offset) as u16) & 0o77777;
                         self.obj[idx] = d;
@@ -938,10 +1045,15 @@ impl Assembler {
                         value += 1;
                     }
                 }
-                if !skip && value < 0o1777 {
+                if !skip && !emit.blk2 && value < 0o1777 {
                     let idx = bank * 1024 + value as usize;
                     if self.obj[idx] != 0 || self.parities[idx] {
                         skip = true;
+                        self.bugger_events.push(BuggerEvent::BankFull {
+                            bank,
+                            addr: 0o2000 + value as usize,
+                        });
+                        self.fatals += 1;
                     } else {
                         let d = ((value + offset) as u16) & 0o77777;
                         self.obj[idx] = d;
@@ -953,19 +1065,30 @@ impl Assembler {
                     let idx0 = bank * 1024;
                     if self.obj[idx0 + value as usize] != 0 || self.parities[idx0 + value as usize] {
                         skip = true;
+                        self.bugger_events.push(BuggerEvent::BankFull {
+                            bank,
+                            addr: 0o2000 + value as usize,
+                        });
+                        self.fatals += 1;
                     } else {
                         let mut bugger: u16 = 0;
                         for off in 0..value as usize {
                             let w = self.obj[idx0 + off];
                             bugger = agc_add(bugger, w);
                         }
-                        let guess = if (bugger & 0o40000) == 0 {
+                        let guess = if (bugger & 0o40000) == 0 || emit.pos_checksums {
                             agc_add(bank as u16, !bugger & 0o77777)
                         } else {
                             agc_add(!bank as u16 & 0o77777, !bugger & 0o77777)
                         };
                         self.obj[idx0 + value as usize] = guess;
+                        let addr = 0o2000 + value as usize;
                         self.parities[idx0 + value as usize] = calculate_parity(guess as i64);
+                        self.bugger_events.push(BuggerEvent::Written {
+                            bugger: guess,
+                            bank,
+                            addr,
+                        });
                     }
                 }
                 let _ = skip;
@@ -973,12 +1096,17 @@ impl Assembler {
         }
         AsmResult {
             obj: self.obj.clone(),
+            parities: self.parities.clone(),
+            used: self.used,
             code_words: std::mem::take(&mut self.code_words),
             wtrace: std::mem::take(&mut self.wtrace),
             fatals: self.fatals,
             warnings: self.warnings,
             unresolved: self.unresolved(),
             fatal_msgs: std::mem::take(&mut self.fatal_msgs),
+            diags: std::mem::take(&mut self.diags),
+            bugger_events: std::mem::take(&mut self.bugger_events),
+            stdout_events: std::mem::take(&mut self.stdout_events),
         }
     }
 
@@ -994,9 +1122,15 @@ impl Assembler {
         let mut out_index_valid = false;
 
         for raw in lines {
-            let text = match raw {
-                RawLine::Code(t) => t,
+            let (text, src_file, src_line) = match raw {
+                RawLine::Code(t, f, l) => (t.as_str(), f.as_str(), *l),
                 RawLine::Skipped => continue,
+                RawLine::Echo(t) => {
+                    if write_output {
+                        self.stdout_events.push(StdoutEvent::Line(t.clone()));
+                    }
+                    continue;
+                }
             };
             self.opcode_offset = 0;
             self.argtype = 0;
@@ -1025,7 +1159,7 @@ impl Assembler {
             };
 
             self.parse_fields(text, &mut inp);
-            self.execute_line(&inp, &mut out, write_output);
+            self.execute_line(&inp, &mut out, write_output, src_file, src_line);
 
             out_pc = out.pc;
             out_ebank = out.ebank;
@@ -1127,7 +1261,14 @@ impl Assembler {
     }
 
     /// Pass.c dispatch + WriteDoIt (lines ~2142-2660), Block 2.
-    fn execute_line(&mut self, inp0: &In, out: &mut Out, write_output: bool) {
+    fn execute_line(
+        &mut self,
+        inp0: &In,
+        out: &mut Out,
+        write_output: bool,
+        src_file: &str,
+        src_line: u32,
+    ) {
         let mut inp = clone_in(inp0);
         if inp.operator.is_empty() && self.nio == 0 {
             out.pc = inp.pc;
@@ -1255,11 +1396,25 @@ impl Assembler {
         if write_output {
             if out.fatal {
                 self.fatals += 1;
+                self.diags.push(Diag {
+                    file: src_file.to_string(),
+                    line: src_line,
+                    fatal: true,
+                    msg: out.fatal_msg.clone(),
+                });
+                self.stdout_events.push(StdoutEvent::Diag(self.diags.last().unwrap().clone()));
                 if self.fatal_msgs.len() < 50 {
                     self.fatal_msgs.push(out.fatal_msg.clone());
                 }
             } else if out.warning {
                 self.warnings += 1;
+                self.diags.push(Diag {
+                    file: src_file.to_string(),
+                    line: src_line,
+                    fatal: false,
+                    msg: out.warning_msg.clone(),
+                });
+                self.stdout_events.push(StdoutEvent::Diag(self.diags.last().unwrap().clone()));
             }
             if out.numwords > 0
                 && out.words[0] != ILLEGAL

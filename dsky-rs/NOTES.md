@@ -51,9 +51,25 @@ Display (`ActOnIncomingIO`, callbacks.c:320):
 | callbacks.c Inds[] + ActOnIncomingIO | `display` |
 | (new, no C equivalent) | `render` ASCII face dump |
 | main.c Pulse()/socket loop | `bin/dsky-cli.rs` |
-| callbacks.c ParseCfg (IND/CHAN/LMSIM/CMSIM/PROKEY) | NOT ported (increment 2) |
-| callbacks.c DecodeDigitalDownlink / --test-downlink | NOT ported |
+| callbacks.c ParseCfg (IND/CHAN/LMSIM/CMSIM/PROKEY) | `cfg` (increment 2) |
+| callbacks.c DecodeDigitalDownlink / --test-downlink | `downlink` (increment 2, stock state machines linked-oracle-tested) |
+| yaAGC DecodeDigitalDownlink.c dddConfigure/TSV specs + PrintField | NOT ported (see scope note) |
 | main.c --debug-counter mode, --half-size, pixmaps | NOT ported (GUI-only) |
+
+## Downlink scope note (increment 2)
+
+Stock yaDSKY never calls `dddConfigure`, so `numDownlists` stays 0 and
+the live `--test-downlink` behavior is exactly: protocol state machines +
+"Unknown list type" / abort / erasable-dump output. That is the ported
+tier, differentially byte-tested against the REAL stock decoder
+(`oracle/ddd_oracle.c` links `yaAGC/DecodeDigitalDownlink.c` + an
+`AGC_ENGINE_C` defs TU; goldens `tests/golden_dlg/`). The TSV-driven
+field-spec layer (`dddConfigure`, `PrintField`, `ddd-*.tsv`, FMT_SP/DP)
+is only reachable via yaAGC/yaTelemetry configuration and is out of
+dsky-rs scope; `Early1`'s zero-spec print path stays a documented no-op.
+Late1 mark-backfill slots (buf[48..]) are unreadable by any stock
+message without specs, so they are pinned via `Downlink::word` unit
+diffs against the C source semantics.
 
 ## Status
 
@@ -62,5 +78,11 @@ Display (`ActOnIncomingIO`, callbacks.c:320):
 - [x] wire byte-exactness vs stock formulas (tests/wire_keys.rs, 6 tests)
 - [x] display semantics tests (tests/display_face.rs, 6 tests)
 - [x] golden twin vs sw116 campaign (tests/golden_twin.rs)
-- [ ] increment 2: .ini cfg parsing (CM.ini/LM.ini lamp remaps), digital downlink decode
+- [x] increment 2: .ini cfg parsing (CM/LM/LM0/LM1.ini, lamp remaps, error
+      texts — 9 tests byte-exact vs oracle/cfg_oracle.c stock-code build)
+- [x] increment 2: digital downlink decode (4 protocol state machines +
+      erasable-dump/abort/unknown output — 10 tests byte-exact vs
+      oracle/ddd_oracle.c linked-stock build, wire-level hook included)
 - [ ] PRO-key interrupt co-run golden (no existing campaign covers PRO)
+- [ ] (out of scope here) TSV field-spec tier — belongs to a future
+      yaTelemetry-side crate if ever needed

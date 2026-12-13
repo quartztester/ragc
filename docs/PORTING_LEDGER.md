@@ -1150,3 +1150,21 @@ Differential harness: `luminary116-rs/tests/l116_differential.rs`.
 | `2.7SPT` | FRESH_START_AND_RESTART.agc | b0o4:0o2130 | `agc-sw-support::spt27` | `spt27_diff` (l116_differential.rs) | ported+ROM-diffed (LUMINARY116 rope) |
 | `FLASHH?` | P70-P71.agc | b0o21:0o2022 | `agc-sw-support::flashh` | `flashh_diff` (l116_differential.rs) | ported+ROM-diffed (LUMINARY116 rope) |
 | `TR*GL**P` | POWERED_FLIGHT_SUBROUTINES.agc | b0o23:0o3562 | `agc-sw-support::trglp` | `trglp_diff` (l116_differential.rs) | ported+ROM-diffed (LUMINARY116 rope) |
+
+## Luminary 099 unique ports (L099 port queue)
+
+Labels present only in Luminary099 (exact-name dedup against the
+Luminary131/Luminary116/Comanche055 sources and every ported/
+shared block). Entries resolved through the yaYUL symtab rebuilt
+from the pinned Luminary099 PAL (assembled `MAIN.agc.bin`
+byte-identical to `ragc-ropes/res/LUMINARY099.ROM`, sha
+1f5326e0...); every entry SELFCHECKed against its ROM words.
+FAIL3/MULTFAIL retire through the MULTEXIT INDEX-fold tail;
+R12LITES through ISWRETRN's TC Q (Z := 0o72, Q := 0o4713).
+Differential harness: `luminary099-rs/tests/l099_differential.rs`.
+
+| Label | Module | Entry | Port fn | Test | Status |
+|---|---|---|---|---|---|
+| `FAIL3` | ALARM_AND_ABORT.agc | b0o2 fixed 0o5613 | `agc-sw-support::fail3` | `fail3_diff` (l099_differential.rs) | ported+ROM-diffed (LUMINARY099 rope) |
+| `MULTFAIL` | ALARM_AND_ABORT.agc | b0o2 fixed 0o5630 | `agc-sw-support::multfail` | `multfail_diff` (l099_differential.rs) | ported+ROM-diffed (LUMINARY099 rope) |
+| `R12LITES` | P20-P25.agc | b0o25:0o3607 | `agc-sw-support::r12lites` | `r12lites_diff` (l099_differential.rs) | ported+ROM-diffed (LUMINARY099 rope) |

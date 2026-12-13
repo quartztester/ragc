@@ -27197,3 +27197,148 @@ pub fn spt27(oct40072: u16, a0: u16, q0: u16) -> Spt27Out {
         steps: 2,
     }
 }
+
+// ============================================================================
+// sw-125 batch 98: Luminary099 ports. Symtab from yaYUL-assembling the pinned
+// Luminary099 PAL in scratch: MAIN.agc.bin sha 1f5326e0... == LUMINARY099.ROM
+// byte-identical. L099 RESUME/TASKOVER = 0o5270/0o5261 (same cells as L116).
+// ============================================================================
+
+/// MULTEXIT tail: `XCH ITEMP1 / RELINT / INDEX A / TC L` retires PC to the
+/// INDEX-folded class-0 word `OC(AddSP16(SE(OC(itemp1)), SE(1)))` (batch-87
+/// INDEX fold rule; pure-read, no memory write).
+#[must_use]
+pub fn sw125_mulutexit_pc(itemp1: u16) -> u16 {
+    let idx = sw123_oc(itemp1); // OverflowCorrected register-source load
+    let sum = ((sw123_se(idx) as i32) + 1) & 0xFFFF; // AddSP16 with TC L word 1
+    sw123_oc(sum as u16) // OC fold == folded class-0 TC kaddr == PC
+}
+
+// ---- FAIL3 (ALARM_AND_ABORT.agc fixed 0o5613, bank 0o2) ----
+// CA FAILREG+2 / MASK POSMAX / CCS A / TCF MULTFAIL / LXCH FAILREG+2 /
+// TCF MULTEXIT. CCS-plus (nonzero MASK result) does NOT skip ragc-wise:
+// ragc CCS skips only on zero/-0/negative (cf.rs), so m!=0 runs MULTFAIL
+// (CA L / AD BIT15 / TS FAILREG+2 / TCF MULTEXIT); m==0 skips the TCF into
+// LXCH FAILREG+2. Both arms retire through MULTEXIT (XCH ITEMP1 / RELINT /
+// INDEX A / TC L fold); Q := TC-word cell 0o5627 + 1 = 0o5630.
+pub struct Fail3Out {
+    pub a: u16,
+    pub failreg: u16,
+    pub lcell: u16,
+    pub itemp1: u16,
+    pub q: u16,
+    pub pc: u16,
+    pub steps: u32,
+    pub gint: bool,
+}
+
+#[must_use]
+pub fn fail3(
+    failreg0: u16,
+    posmax: u16,
+    bit15: u16,
+    l0: u16,
+    itemp10: u16,
+    gint0: bool,
+) -> Fail3Out {
+    let _ = gint0;
+    let m = sw123_oc(failreg0) & posmax & 0o77777; // MASK: OC(A) & w & 0o77777
+    let (a_at_xch, failreg, lcell, steps);
+    if m == 0 {
+        // zero arm: CCS zeroes A and skips the TCF. Word 0o22377 is DXCH
+        // pair (base-1, base): L <-> 0o377 visible (FAILREG+2 := L, L := 0)
+        // but the A side hits the zero-init era view (batch-97 trap): A := 0
+        // and visible cell 0o376 keeps its seed. Then TCF MULTEXIT.
+        a_at_xch = 0;
+        failreg = l0 & 0o77777;
+        lcell = 0;
+        steps = 9;
+    } else {
+        // plus arm: CCS leaves A = m - 1 (no skip); MULTFAIL recomputes
+        // A = AD(L, BIT15); L and FAILREG+1 untouched.
+        let mut res = (sw123_se(l0) as u32) + (sw123_se(bit15) as u32);
+        if res > 0xFFFF {
+            res += 1; // end-around carry
+        }
+        let ad = (res & 0xFFFF) as u16;
+        a_at_xch = ad;
+        failreg = ad & 0o77777; // TS: cell write masks to 15 bits
+        lcell = l0;
+        steps = 12;
+    }
+    // MULTEXIT: XCH ITEMP1 then RELINT (gint := 1) then INDEX A + TC L.
+    Fail3Out {
+        a: itemp10,
+        failreg,
+        lcell,
+        itemp1: a_at_xch & 0o77777,
+        q: 0o5630,
+        pc: sw125_mulutexit_pc(itemp10),
+        steps,
+        gint: true,
+    }
+}
+
+// ---- MULTFAIL (ALARM_AND_ABORT.agc fixed 0o5630, bank 0o2) — own root ----
+// CA L / AD BIT15 / TS FAILREG+2 / TCF MULTEXIT (own entry, 8 steps).
+pub struct MultfailOut {
+    pub a: u16,
+    pub failreg: u16,
+    pub itemp1: u16,
+    pub q: u16,
+    pub pc: u16,
+    pub steps: u32,
+    pub gint: bool,
+}
+
+#[must_use]
+pub fn multfail(bit15: u16, l0: u16, itemp10: u16, gint0: bool) -> MultfailOut {
+    let _ = gint0;
+    let mut res = (sw123_se(l0) as u32) + (sw123_se(bit15) as u32);
+    if res > 0xFFFF {
+        res += 1; // end-around carry
+    }
+    let ad = (res & 0xFFFF) as u16;
+    MultfailOut {
+        a: itemp10,
+        failreg: ad & 0o77777,
+        itemp1: ad & 0o77777,
+        q: 0o5630,
+        pc: sw125_mulutexit_pc(itemp10),
+        steps: 8,
+        gint: true,
+    }
+}
+
+// ---- R12LITES (P20-P25.agc FBANK 0o25 @ 0o3607) ----
+// CA ONE / MASK IMODES33 / CCS A / TCF ISWRETRN. ragc CCS plus-arm does NOT
+// skip (cf.rs: skip only on zero/-0/negative), so nonzero MASK result takes
+// the unconditional TCF into ISWRETRN (fixed 0o4707): XCH 0o1073 / XCH cell
+// 4 / XCH 0o1073 / TC Q. RESTRICTED: m == 0 skips to TC HLIGHT (unported).
+// Batch-97 era-view trap: XCH kaddr 0o1073 >= 0o1000 swaps with the
+// zero-init era-RAM view, NOT the memmap-indexed cell the harness sees —
+// c.read(0o1073) keeps the seed and A returns 0. TC Q (word 0o72) parks
+// Z := 0o72 (ragc has no Q-indirect on 0o72) and Q := 0o4713 (word+1).
+pub struct R12litesOut {
+    pub a: u16,
+    pub iswa: u16,
+    pub fbank4: u16,
+    pub q: u16,
+    pub pc: u16,
+    pub steps: u32,
+}
+
+#[must_use]
+pub fn r12lites(one: u16, imodes33: u16, iswa0: u16, fb4: u16, _q0: u16) -> R12litesOut {
+    let m = sw123_oc(one) & imodes33 & 0o77777; // MASK rule
+    debug_assert!(m != 0, "restricted arm: zero result skips to unported HLIGHT");
+    let _ = fb4; // read_s16(4) lands in A only transiently (erased by XCH3)
+    R12litesOut {
+        a: 0, // XCH1/XCH3 swap with the zeroed era view of cell 0o1073
+        iswa: iswa0, // harness-visible cell 0o1073 keeps its seed
+        fbank4: 0, // XCH2 stored A-after-XCH1 (= era-view 0) into cell 4
+        q: 0o4713, // TC Q word cell 0o4712 + 1
+        pc: 0o72,  // ragc TC Q retires Z := 0o72
+        steps: 8,
+    }
+}

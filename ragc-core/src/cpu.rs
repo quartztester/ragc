@@ -6,6 +6,7 @@ use crate::instr::{AgcInst, AgcMnem};
 use crate::mem::AgcMemoryMap;
 use crate::consts::io;
 use crate::utils::{overflow_correction, sign_extend};
+
 pub use crate::consts::cpu::*;
 
 #[derive(Debug)]
@@ -781,6 +782,14 @@ impl <'a>AgcCpu<'a> {
     /// (single TriggeredAlarm flag, agc_engine.c:2240) but each latches
     /// its own CH77 alarm bit.
     fn handle_alarm_monitors(&mut self) {
+        // Radar-cycle completion clears the activity bit hardware-side
+        // (agc_engine.c:2232 `InputChannel[013] &= ~010`), bypassing
+        // CpuWriteIO; the RADARUPT request itself was already folded into
+        // the pump's request bits at the tick.
+        if self.mem.fetch_timers().take_radar_done() {
+            let v = self.read_io(0o13) & !0o10;
+            self.inject_input_channel(0o13, v);
+        }
         let timers = self.mem.fetch_timers();
         let (tc_arm, tc_chk, rl_arm, rl_chk, nw_arm, nw_chk, warn_chg, warn_dec) =
             timers.take_alarm_phases();
@@ -868,6 +877,11 @@ impl <'a>AgcCpu<'a> {
         // last consume); phase hits are order-insensitive across a window
         // because no instruction retires inside a tick's stall drain.
         self.handle_alarm_monitors();
+        // Commit downlink-pair arming done by software writes inside this
+        // instruction: stock stamps DownruptTime on the window's last
+        // engine call, after the full window + stalls were billed
+        // (CycleCounter++ at :1906 precedes dispatch at :2590).
+        self.mem.fetch_timers().end_exec_window();
     }
 
     fn step_unprogrammed(&mut self) -> u16 {
@@ -946,9 +960,32 @@ impl <'a>AgcCpu<'a> {
         let addr: usize = (self.read(REG_PC) & 0xFFFF) as usize;
         let i = disasm(addr as u16, inst_data).unwrap();
 
+                // yaAGC's interrupt gate refuses to replace raw instruction words
+        // 3, 4, and 6 (BZF/BZMF/EXTEND microcode entries): the delivery
+        // condition at agc_engine.c:2489-2491 ends with
+        // `Instruction != 3 && Instruction != 4 && Instruction != 6`. With
+        // a request pending, those instructions retire untouched and the
+        // vector replaces a LATER instruction instead. The following
+        // extended instruction is shielded too — its first call sees
+        // `!State->ExtraCode` fail in the same gate — which ragc already
+        // models via rupt_disabled()'s ec_flag term. Without this
+        // exemption the scripted DOWNRUPT (batch 89, LUMINARY131 golden
+        // sw116_l131_scripted_yaagc_200k.txt @retire 3020) replaced the
+        // EXTEND@07135 where stock retired it plus its extended operand
+        // and replaced the op after them.
+        let ruetable = !matches!(inst_data, 3 | 4 | 6);
+
+        // Poll IO peripherals (DSKY keys, downlink) so their requests
+        // arrive on ordinary instruction boundaries too, not just after
+        // unprogrammed sequences. Request latching is unconditional in
+        // stock (agc_engine.c:1894 runs every call); only the delivery/
+        // replacement below is gated.
+        if !self.rupt_disabled() {
+            self.rupt |= self.mem.check_interrupts();
+        }
         // Check for any interrupts to service at the beginning of
         // the step process, if we are allowed
-        if !self.rupt_disabled() {
+        if !self.rupt_disabled() && ruetable {
             // yaAGC timer phasing (issue #43): the scaler/DOWNRUPT blocks
             // run at the TOP of every machine cycle (agc_engine.c:1894-1898
             // and :2006-2199, before the execute section). If a timer event
@@ -1017,10 +1054,6 @@ impl <'a>AgcCpu<'a> {
                 self.handle_alarm_monitors();
             }
 
-            // Poll IO peripherals (DSKY keys, downlink) so their requests
-            // arrive on ordinary instruction boundaries too, not just after
-            // unprogrammed sequences.
-            self.rupt |= self.mem.check_interrupts();
             if self.rupt_pending() == true && !self.goj_queued() {
                 debug!("Handling Interrupt: {:?} {:x}", self.gint, self.rupt);
                 let replaced_pc = (self.read(REG_PC) & 0xFFFF) as u16;
@@ -1060,6 +1093,7 @@ impl <'a>AgcCpu<'a> {
         }
 
         //self.ir = self.read(next_pc as usize);
+        self.mem.fetch_timers().begin_exec_window();
         let cycles = self.execute(&i);
         self.update_cycles(cycles);
         cycles

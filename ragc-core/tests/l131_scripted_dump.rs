@@ -186,7 +186,7 @@ fn l131_scripted_corun_matches_golden() {
     let len_ok = out.lines().count() == golden.lines().count();
     assert!(
         first_diff.is_none() && len_ok,
-        "scripted co-run diverges: first_diff={first_diff:?} len_ok={len_ok}"
+        "scripted co-run diverges: first_diff={:?} len_ok={}", first_diff, len_ok
     );
 }
 

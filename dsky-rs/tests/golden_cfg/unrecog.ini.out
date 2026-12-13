@@ -1,0 +1,19 @@
+Input line not recognized: "FROB 1 2 3".
+RetVal=1
+CmOrLm=0
+KeyRel=-1
+OprErr=-1
+IND0 11 4 0 0 0 0 UplinkActyOn.jpg UplinkActyOff.jpg
+IND1 10 10 0 1 74000 60000 NoAttOn.jpg NoAttOff.jpg
+IND2 163 400 0 0 0 0 StbyOn.jpg StbyOff.jpg
+IND3 163 20 0 0 0 0 KeyRelOn.jpg KeyRelOff.jpg
+IND4 163 100 0 0 0 0 OprErrOn.jpg OprErrOff.jpg
+IND5 10 1 0 1 74000 60000 PrioDispOn.jpg PrioDispOff.jpg
+IND6 10 2 0 1 74000 60000 NoDapOn.jpg NoDapOff.jpg
+IND7 11 10 0 0 0 0 TempOn.jpg TempOff.jpg
+IND8 10 40 0 1 74000 60000 GimbalLockOn.jpg GimbalLockOff.jpg
+IND9 10 400 0 1 74000 60000 ProgOn.jpg ProgOff.jpg
+IND10 163 200 0 0 0 0 RestartOn.jpg RestartOff.jpg
+IND11 10 200 0 1 74000 60000 TrackerOn.jpg TrackerOff.jpg
+IND12 10 20 0 1 74000 60000 AltOn.jpg AltOff.jpg
+IND13 10 4 0 1 74000 60000 VelOn.jpg VelOff.jpg

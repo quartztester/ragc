@@ -11,6 +11,9 @@
 //! crate masks byte0 with 0x1F and therefore cannot carry mask-op packets
 //! (channel >= 0o400); this crate keeps the full 9-bit channel like stock.
 
+pub mod cfg;
+pub mod downlink;
+
 pub mod wire {
     /// Stock `FormIoPacket` (agc_utilities.c:96): 4-byte packet from a
     /// 9-bit channel (ops: ch | 0o400 = mask-op) and a 15-bit value.
@@ -226,6 +229,11 @@ pub mod display {
         pub vn_flash: bool,
         pub comp_acty: bool,
         pub io_error_count: u32,
+        /// Stock `--test-downlink` gate: route ch 013/034/035 writes to
+        /// the downlink decoder (callbacks.c:522-524).
+        pub test_downlink: bool,
+        pub cm_or_lm: i32,
+        pub downlink: crate::downlink::Downlink,
     }
 
     impl Default for Dsky {
@@ -246,7 +254,26 @@ pub mod display {
                 vn_flash: false,
                 comp_acty: false,
                 io_error_count: 0,
+                test_downlink: false,
+                cm_or_lm: 0,
+                downlink: crate::downlink::Downlink::new(),
             }
+        }
+
+        /// Apply a parsed .ini lamp configuration (`--cfg CM.ini` etc).
+        /// Stock writes Channel/Bitmask/Polarity/Latched/RowMask/Row
+        /// straight into `Inds[]`; names (render labels) are kept.
+        pub fn apply_cfg(&mut self, cfg: &crate::cfg::Cfg) {
+            for (i, ind) in self.inds.iter_mut().enumerate() {
+                let c = &cfg.inds[i];
+                ind.channel = c.channel as u16;
+                ind.bitmask = c.bitmask as u16;
+                ind.polarity = c.polarity as u16;
+                ind.latched = c.latched;
+                ind.row_mask = c.row_mask as u16;
+                ind.row = c.row as u16;
+            }
+            self.cm_or_lm = cfg.cm_or_lm;
         }
 
         /// Consume raw stream bytes; applies every signature-valid packet
@@ -318,6 +345,12 @@ pub mod display {
                 // VN flash latch (callbacks.c:505-521): flash blanks V/N
                 // digits without touching the stored values.
                 self.vn_flash = (value & 0o40) != 0;
+            }
+            // --test-downlink hook (callbacks.c:522-524), at the very
+            // end of ActOnIncomingIO like stock.
+            if self.test_downlink && matches!(channel, 0o13 | 0o34 | 0o35) {
+                let cm = self.cm_or_lm;
+                self.downlink.decode(channel, value, cm);
             }
         }
 

@@ -10,4 +10,5 @@ members = [
     "ragc-ropes",
     "yaagc-protocol",
     "yayul-rs",
+    "ragc-tools",
 ]

@@ -1,0 +1,3 @@
+Bank 2, page 0(-1:1), line 2: Too many fields.
+Error: line     3, checksum (00000) for bank 02 does not match expected (00002 or 77775).
+2 errors were detected.

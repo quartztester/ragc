@@ -1,0 +1,9 @@
+[package]
+name = "ragc-tools"
+version = "0.1.0"
+edition = "2021"
+description = "Rust port of the VirtualAGC Tools module (oct2bin et al.), byte-exact vs stock C binaries"
+
+[dependencies]
+
+[dev-dependencies]

@@ -1,5 +1,6 @@
 [workspace]
 members = [
+    "yalvdc-rs",
     "agc-sw-support",
     "comanche055-rs",
     "luminary099-rs",

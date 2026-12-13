@@ -1025,9 +1025,16 @@ SELFCHECKed against its `.agc` head words. Differential harness:
 
 | Label | Module | Entry | Port fn | Test | Status |
 |---|---|---|---|---|---|
+| `CM/END` | CM_ENTRY_DIGITAL_AUTOPILOT.agc | b0o15:0o3736 | `agc-sw-support::cmend` | `cmend_diff` (c055_differential.rs) | ported+ROM-diffed (COMANCHE055 rope) |
 | `DZNOCOM` | CM_ENTRY_DIGITAL_AUTOPILOT.agc | b0o15:0o3034 | `agc-sw-support::dznomcom` | `dznomcom_diff` (c055_differential.rs) | ported+ROM-diffed (COMANCHE055 rope) |
+| `ENDJETS` | JET_SELECTION_LOGIC.agc | b0o17:0o3567 | `agc-sw-support::endjets` | `endjets_diff` (c055_differential.rs) | ported+ROM-diffed (COMANCHE055 rope) |
+| `KRESUME2` | RCS-CSM_DIGITAL_AUTOPILOT.agc | b0o21:0o3155 | `agc-sw-support::kresume2` | `kresume2_diff` (c055_differential.rs) | ported+ROM-diffed (COMANCHE055 rope) |
 | `LOADYZ` | KALCMANU_STEERING.agc | b0o22:0o3144 | `agc-sw-support::loadyz` | `loadyz_diff` (c055_differential.rs) | ported+ROM-diffed (COMANCHE055 rope) |
+| `RCSSWIT` | RCS-CSM_DIGITAL_AUTOPILOT.agc | b0o21:0o2617 | `agc-sw-support::rcsswit` | `rcsswit_diff` (c055_differential.rs) | ported+ROM-diffed (COMANCHE055 rope) |
+| `REINIT` | RCS-CSM_DIGITAL_AUTOPILOT.agc | b0o21:0o2534 | `agc-sw-support::reinit` | `reinit_diff` (c055_differential.rs) | ported+ROM-diffed (COMANCHE055 rope) |
 | `RESCALES` | P11.agc | b0o34:0o2623 | `agc-sw-support::rescales` | `rescales_diff` (c055_differential.rs) | ported+ROM-diffed (COMANCHE055 rope) |
+| `SETDESMD` | T4RUPT_PROGRAM.agc | b0o6:0o3154 | `agc-sw-support::setdesmd` | `setdesmd_diff` (c055_differential.rs) | ported+ROM-diffed (COMANCHE055 rope) |
+| `STBYDUMP` | CM_ENTRY_DIGITAL_AUTOPILOT.agc | b0o15:0o2654 | `agc-sw-support::stbydump` | `stbydump_diff` (c055_differential.rs) | ported+ROM-diffed (COMANCHE055 rope) |
 | `STOPYZ` | KALCMANU_STEERING.agc | b0o2 fixed 0o4537 | `agc-sw-support::stopyz` | `stopyz_diff` (c055_differential.rs) | ported+ROM-diffed (COMANCHE055 rope) |
 | `TSK` | MYSUBS.agc | b0o21:0o2072 | `agc-sw-support::tsk` | `tsk_diff` (c055_differential.rs) | ported+ROM-diffed (COMANCHE055 rope) |
 | `ZEROEROR` | KALCMANU_STEERING.agc | b0o20:0o2155 | `agc-sw-support::zeroeror` | `zeroeror_diff` (c055_differential.rs) | ported+ROM-diffed (COMANCHE055 rope) |

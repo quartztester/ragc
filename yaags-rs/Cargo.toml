@@ -1,0 +1,8 @@
+[package]
+name = "yaags-rs"
+version = "0.1.0"
+edition = "2021"
+license = "MIT OR Apache-2.0"
+description = "Rust port of the yaAGS AEA CPU engine (differential vs stock yaAGS)"
+
+[dependencies]

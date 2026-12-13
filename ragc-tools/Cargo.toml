@@ -7,3 +7,7 @@ description = "Rust port of the VirtualAGC Tools module (oct2bin et al.), byte-e
 [dependencies]
 
 [dev-dependencies]
+
+[[bin]]
+name = "split-interp"
+path = "src/bin/split_interp.rs"

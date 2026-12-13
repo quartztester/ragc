@@ -1,0 +1,267 @@
+[
+ {
+  "tool": "bdiffhead",
+  "name": "plain",
+  "argv": [
+   "a.bin",
+   "b.bin"
+  ],
+  "stdin": false,
+  "inputs": [
+   "a.bin",
+   "b.bin"
+  ],
+  "files": [],
+  "truncated": false
+ },
+ {
+  "tool": "bdiffhead",
+  "name": "noz",
+  "argv": [
+   "a.bin",
+   "b.bin",
+   "--no-zero"
+  ],
+  "stdin": false,
+  "inputs": [
+   "a.bin",
+   "b.bin"
+  ],
+  "files": [],
+  "truncated": false
+ },
+ {
+  "tool": "bdiffhead",
+  "name": "onlysuper",
+  "argv": [
+   "a.bin",
+   "b.bin",
+   "--only-super"
+  ],
+  "stdin": false,
+  "inputs": [
+   "a.bin",
+   "b.bin"
+  ],
+  "files": [],
+  "truncated": false
+ },
+ {
+  "tool": "bdiffhead",
+  "name": "usage",
+  "argv": [],
+  "stdin": false,
+  "inputs": [],
+  "files": [],
+  "truncated": false
+ },
+ {
+  "tool": "bdiffhead",
+  "name": "nofile",
+  "argv": [
+   "nope.bin",
+   "b.bin"
+  ],
+  "stdin": false,
+  "inputs": [
+   "a.bin",
+   "b.bin"
+  ],
+  "files": [],
+  "truncated": false
+ },
+ {
+  "tool": "listing2binsource",
+  "name": "ok_bank2",
+  "argv": [
+   "in.in",
+   "out.binsource"
+  ],
+  "stdin": false,
+  "inputs": [
+   "in.in"
+  ],
+  "files": [
+   "out.binsource"
+  ],
+  "truncated": false
+ },
+ {
+  "tool": "listing2binsource",
+  "name": "ok_bank2_v",
+  "argv": [
+   "-v",
+   "in.in",
+   "out.binsource"
+  ],
+  "stdin": false,
+  "inputs": [
+   "in.in"
+  ],
+  "files": [
+   "out.binsource"
+  ],
+  "truncated": false
+ },
+ {
+  "tool": "listing2binsource",
+  "name": "ok_banked_form",
+  "argv": [
+   "in.in",
+   "out.binsource"
+  ],
+  "stdin": false,
+  "inputs": [
+   "in.in"
+  ],
+  "files": [
+   "out.binsource"
+  ],
+  "truncated": false
+ },
+ {
+  "tool": "listing2binsource",
+  "name": "ok_banked_form_v",
+  "argv": [
+   "-v",
+   "in.in",
+   "out.binsource"
+  ],
+  "stdin": false,
+  "inputs": [
+   "in.in"
+  ],
+  "files": [
+   "out.binsource"
+  ],
+  "truncated": false
+ },
+ {
+  "tool": "listing2binsource",
+  "name": "ok_parity",
+  "argv": [
+   "in.in",
+   "out.binsource"
+  ],
+  "stdin": false,
+  "inputs": [
+   "in.in"
+  ],
+  "files": [
+   "out.binsource"
+  ],
+  "truncated": false
+ },
+ {
+  "tool": "listing2binsource",
+  "name": "ok_parity_v",
+  "argv": [
+   "-v",
+   "in.in",
+   "out.binsource"
+  ],
+  "stdin": false,
+  "inputs": [
+   "in.in"
+  ],
+  "files": [
+   "out.binsource"
+  ],
+  "truncated": false
+ },
+ {
+  "tool": "listing2binsource",
+  "name": "bad_dup",
+  "argv": [
+   "in.in",
+   "out.binsource"
+  ],
+  "stdin": false,
+  "inputs": [
+   "in.in"
+  ],
+  "files": [
+   "out.binsource"
+  ],
+  "truncated": false
+ },
+ {
+  "tool": "listing2binsource",
+  "name": "bad_dup_v",
+  "argv": [
+   "-v",
+   "in.in",
+   "out.binsource"
+  ],
+  "stdin": false,
+  "inputs": [
+   "in.in"
+  ],
+  "files": [
+   "out.binsource"
+  ],
+  "truncated": false
+ },
+ {
+  "tool": "listing2binsource",
+  "name": "ok_gap",
+  "argv": [
+   "in.in",
+   "out.binsource"
+  ],
+  "stdin": false,
+  "inputs": [
+   "in.in"
+  ],
+  "files": [
+   "out.binsource"
+  ],
+  "truncated": false
+ },
+ {
+  "tool": "listing2binsource",
+  "name": "ok_gap_v",
+  "argv": [
+   "-v",
+   "in.in",
+   "out.binsource"
+  ],
+  "stdin": false,
+  "inputs": [
+   "in.in"
+  ],
+  "files": [
+   "out.binsource"
+  ],
+  "truncated": false
+ },
+ {
+  "tool": "checkdec",
+  "name": "corpus",
+  "argv": [],
+  "stdin": true,
+  "inputs": [],
+  "files": [],
+  "truncated": true
+ },
+ {
+  "tool": "split-interp",
+  "name": "corpus",
+  "argv": [],
+  "stdin": true,
+  "inputs": [],
+  "files": [],
+  "truncated": true
+ },
+ {
+  "tool": "split-interp",
+  "name": "rev",
+  "argv": [
+   "--reverse"
+  ],
+  "stdin": true,
+  "inputs": [],
+  "files": [],
+  "truncated": true
+ }
+]

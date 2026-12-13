@@ -1,0 +1,18 @@
+USAGE:
+	bdiffhead AgcCoreFilename1 AgcCoreFilename2 [OPTIONS]
+A binary-compare of two files is performed, and a list of all
+differences is printed.  The files are supposed to represent
+AGC (Apollo Guidance Computer) core-ropes, consisting of 16-bit
+words. The output messages use the AGC addressing scheme.
+The available options are:
+--no-super     This option discards differences in which one
+               word has 100 (binary) in bit-positions 5,6,7
+               (the least-significant bit being position 1)
+               and 011 in the other word.
+--only-super   The opposite of the --no-super option.  Shows
+               ONLY differences involving 000 vs. 100 vs. 011 in 
+               bits 5,6,7.
+--no-super2    Similar to --no-super, but discards ALL 
+               differences which are merely in bit 7.
+--no-zero      This option discards differences in which the
+               word from the 2nd file is 00000.

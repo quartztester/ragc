@@ -1,0 +1,26 @@
+(c)2003-2005 Ronald S. Burkey
+Refer to http://www.ibiblio.org/apollo/index.html for more information.
+
+This program is interactive.  The main purpose is to enter DEC or 2DEC
+constants to see how yaYUL would convert them to octal in the core-rope
+image file, however some other formats are accepted as well.  This is
+useful when working with corrupted assembly listings of AGC code.
+Enter one of the following:
+	Ctrl-C to exit.
+	octal octal * Edecimal Bdecimal
+	octal octal
+	decimal
+	decimal / decimal
+	decimal * decimal
+Decimal numbers can include a sign and decimal point, octals cannot.
+The output is two 5-octal-digit numbers, the more-signficant being first.
+> 17777 77777 -> (+0777777777) 0.4999999963
+> 57777 77777
+> 20000 00000
+> 00000 00000
+> (-0000000001) -3.725290298e-09
+> 57777 77777 -> (-1000000000) -0.5
+> Illegal value: Must be <1.0 according to AGC rules.
+> 00000 00000
+> 00000 40000 -> (+0000000000) 0
+> 07777 17776 -> (+0377757776) 0.249969475

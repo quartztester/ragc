@@ -121,6 +121,18 @@ impl<'a> AgcMemoryMap<'a> {
         // flip-flop bits 15-11 to 1 (CpuWriteIO, agc_engine.c:621-637);
         // the AGC-warning rule re-clears bits 13/11 immediately if the
         // light is still lit (:630-632).
+        // Restart Monitor Alarm Box write: value ignored, every latch
+        // clears, EXCEPT the NIGHT WATCHMAN bit is forced back on while
+        // NightWatchmanTripped (1.28 s after an NW trip, agc_engine.c:
+        // 641-648). Intercepted here (not in io.rs) for timer access.
+        if idx == consts::io::CHANNEL_CH77 {
+            self.io.io_mem[consts::io::CHANNEL_CH77] = if self.timers.get_nw_tripped() {
+                consts::io::CH77_NIGHT_WATCHMAN
+            } else {
+                0
+            };
+            return;
+        }
         if idx == consts::io::CHANNEL_CHAN33 {
             self.io.io_mem[consts::io::CHANNEL_CHAN33] |= 0o76000;
             if self.timers.warning_filter > 20000 {
@@ -150,6 +162,9 @@ impl<'a> AgcMemoryMap<'a> {
                 self.io.write(idx, value);
             }
             consts::io::CHANNEL_CHAN13 => {
+                // HANDRUPT trap arming from the RAW written value before
+                // any masking (CpuWriteIO, agc_engine.c:603-613).
+                self.timers.arm_traps(value);
                 match (value & 0o40000) == 0o40000 {
                     true => {
                         self.timers.set_time6_enable(true);
@@ -208,8 +223,12 @@ impl<'a> AgcMemoryMap<'a> {
     pub fn inject_input_channel(&mut self, idx: usize, value: u16) {
         self.io.io_mem[idx & 0o377] = value & 0o77777;
         if idx & 0o377 == consts::io::CHANNEL_CHAN13 {
+            let v = self.io.io_mem[consts::io::CHANNEL_CHAN13];
+            self.timers.set_ch13_mirror(v);
+            self.timers.set_ch32_mirror(self.io.io_mem[consts::io::CHANNEL_CHAN32]);
+        } else if idx & 0o377 == consts::io::CHANNEL_CHAN32 {
             self.timers
-                .set_ch13_mirror(self.io.io_mem[consts::io::CHANNEL_CHAN13]);
+                .set_ch32_mirror(self.io.io_mem[consts::io::CHANNEL_CHAN32]);
         }
     }
 

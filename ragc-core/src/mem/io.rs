@@ -283,7 +283,12 @@ impl<'a> AgcIoSpace<'a> {
             // #               BIT 13          ATTITUDE HOLD MODE ON SCS MODE CONTROL SWITCH
             // #               BIT 14          AUTO STABILIZATION OF ATTITUDE ON SCS MODE SWITCH
             // #               BIT 15          ATTITUDE CONTROL OUT OF DETENT (RHC NOT IN NEUTRAL
-            io::CHANNEL_CHAN31 => 0o77777,
+            // Stock `ReadIO` returns the raw InputChannel[31] VERB/NOUN
+            // register (agc_engine.c:557-565, no special case in WriteIO
+            // :570-599): the scripted B-31 edges and the Trap31A/31B
+            // level checks (:2202-2212) read exactly these bits. The old
+            // hard-wired 0o77777 was the idle default, not a rule.
+            io::CHANNEL_CHAN31 => self.io_mem[0o31],
 
             // # CHANNEL 32    INPUT CHANNEL.
             //
@@ -299,13 +304,12 @@ impl<'a> AgcIoSpace<'a> {
             // #               BIT 10             APPARENT DESCENT ENGINE GIMBAL FAILURE
             // #               BIT 14             INDICATES PROCEED KEY IS DEPRESSED
             io::CHANNEL_CHAN32 => {
-                let val = match &self.dsky {
-                    Option::Some(x) => {
-                        x.read(channel_idx)
-                    },
-                    Option::None => { 0o77777 }
-                };
-                //println!("CHAN32: {:5o}", val);
+                // Single raw register, per stock: InputChannel[32] is
+                // written whole by WriteIO/CpuWriteIO and read raw
+                // (:557-565). The dsky mirror is folded in at the
+                // channel's DEFAULT below, not as a separate OR, so
+                // cleared bits stay cleared for the SBY/PRO sample
+                // (:1990, :2061) and the Trap32 level check (:2214).
                 // Stock parity: `ReadIO` returns the raw `InputChannel[32]`
                 // with NO bit mask (agc_engine.c:557-565), and `CpuWriteIO`
                 // special-cases only ch13/ch33/ch77/ch11 (:604-660) — ch32
@@ -313,8 +317,11 @@ impl<'a> AgcIoSpace<'a> {
                 // from the ch33 WarningFilter rule (:628-631) and silently
                 // dropped bit 13 from every RXOR/WOR/RAND ch32 in the
                 // Luminary131 co-run (issue #44, first_diff @retire 1046:
-                // yaAGC 0o16040^0o77777=0o61737 vs ragc 0o41737).
-                val | (self.io_mem[0o32] & 0o77777)
+                // yaAGC 0o16040^0o77777=0o61737 vs ragc 0o41737). The
+                // dsky-OR term was the same class of drift for the SBY/PRO
+                // discrete: a cleared bit 15 must read back cleared for
+                // the SbyPressed sample (sw-119 campaign #4).
+                self.io_mem[0o32]
             }
 
             // # CHANNEL 33    CHAN33; INPUT CHANNEL; FOR HARDWARE STATUS AND COMMAND INFORMATION. BITS 15-11 ARE FLIP-
@@ -403,7 +410,10 @@ impl<'a> AgcIoSpace<'a> {
                 self.io_mem[io::CHANNEL_CHAN13] = val;
             }
             io::CHANNEL_CHAN32 => {
-                warn!("Attempting to write to IO CHAN32 which is only an input");
+                // Stock WriteIO writes the raw InputChannel[32] (VERB
+                // display reset / crew-disable bits / SBY-PRO discrete,
+                // agc_engine.c:570-599). Raw, like the read side.
+                self.io_mem[io::CHANNEL_CHAN32] = val;
             }
             // Restart Monitor Alarm Box: any CPU write resets every alarm
             // latch to 0 (yaAGC CpuWriteIO, agc_engine.c:641-649). The value

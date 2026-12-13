@@ -9,4 +9,5 @@ members = [
     "ragc-periph",
     "ragc-ropes",
     "yaagc-protocol",
+    "yayul-rs",
 ]

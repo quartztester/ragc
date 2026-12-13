@@ -95,3 +95,19 @@ pattern).
   words via raw octal edits of the binsource (no LEMAP needed).
 - Timing chain (`real-time` vs free-run) needs a decision before any
   co-sim tier; bounded-step mode exists in the engine (`Pulse`-style).
+
+## Increment-1 status (batch 104, sw-131): LANDED
+
+- `yaags-rs/` crate: full `aea_engine.c` interpreter port (incl. I/O +
+  timing chain) + `aea_engine_init` loader, in `src/lib.rs`.
+- Golden harness `oracle/aea_probe.c` (stock engine verbatim + silent
+  stubs, dsky-rs pattern); golden = 205-step window on
+  `fixtures/SampleCodeAGS.bin` (full reachable reach + one complete
+  99-step program cycle). Co-run byte-diff: **0 diff**. 15 mutation
+  kills; dormant-tier + masked poison list in `yaags-rs/NOTES.md`.
+- FORMAT GOTCHA (correction to this doc's recon): the generated
+  binLEMAP.bin is 16384 bytes = 2-byte halves, but stock
+  `aea_engine_init` reads 4-byte records → only words 0..010000 load.
+  Harmless for this fixture; replicated exactly.
+- Increment 2 = wake the dormant opcode/I/O/20ms tiers via synthetic
+  one-word probes or an extended fixture (see NOTES.md "next").

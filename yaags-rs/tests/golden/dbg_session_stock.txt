@@ -135,11 +135,21 @@ Icount=1	Cycles=86
 Source file = s2.s:11
 0004010 0500003MID     AXT     3,0
 >  0:  4006	 1:  6000	
+> 
+Stopped because breakpoint.
+A=0777775	Q=0000123	Overflow=1	Index=000	Halted=0
+Icount=1	Cycles=76
+Source file = s2.s:8
+0004006 0444010        TOV     MID,0
+>  0:  6000	
 >          MID	    4010  	     LABEL	s2.s:11
 > 04006  0444010	TOV	04010
 04007  0464010	TMI	04010
 04010  0500003	AXT	00003
 > Source file = s2.s
+9	        TMI     MID,0
+10	        ORG     4010
+11	MID     AXT     3,0
 12	        TIX     SKIP,0
 13	SKIP    TSQ     DIVI,0
 14	        ORG     4020
@@ -147,19 +157,17 @@ Source file = s2.s:11
 16	        ADD     SEV,0
 17	        DVP     TWO,0
 18	        TRA     WAIT,0
-19	        ORG     4030
-20	WAIT    DLY     FINI,0
-21	        ORG     4040
 > 
 Stopped because breakpoint.
-A=0777775	Q=0000123	Overflow=1	Index=000	Halted=0
-Icount=1	Cycles=76
-Source file = s2.s:8
-0004006 0444010        TOV     MID,0
+A=0000001	Q=0000000	Overflow=0	Index=000	Halted=0
+Icount=1	Cycles=0
+Source file = s2.s:25
+0006000 0404000        TRA     TOP,0
 > 
 Stopped because breakpoint.
-A=0777775	Q=0000123	Overflow=1	Index=005	Halted=0
-Icount=1	Cycles=76
-Source file = s2.s:8
-0004006 0444010        TOV     MID,0
-> > SLINE PC=4040 A=606006 Q=606005 X=0002 OV=1 H=1 CY=458 M4002=102000 M4020=200000
+A=0000001	Q=0000000	Overflow=0	Index=005	Halted=0
+Icount=1	Cycles=0
+Source file = s2.s:25
+0006000 0404000        TRA     TOP,0
+> > Attempt to overwrite permanent address 04000 at PC=4005.
+SLINE PC=4040 A=606006 Q=606005 X=0002 OV=1 H=1 CY=388 M4002=102000 M4020=200000

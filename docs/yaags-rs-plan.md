@@ -130,3 +130,36 @@ pattern).
   real surface + rfopen `--core=` fallback quirk pinned. 4 kills.
 - Increment 3 = SocketAPI_AGS co-sim tier + debugger/symtab tiers
   (module "done" bar); yaDEDA-2 pairing out of scope.
+
+## Increment 3 (landed) + increment 4 delta
+
+- `symbol_table.c` + `nbfgets.c` + `NormalizeSourceName.c` ->
+  `src/symtab.rs`. `symtab_diff` 0-diff vs stock-linking
+  `oracle/symtab_probe.c` over a real yaLEMAP-built `.symtab`. 14 kills.
+- `DebuggerHookAGS.c` -> `src/debugger.rs`, stdin-scriptable REPL;
+  `debugger_diff` replays `fixtures/syn2/session.txt` (42 commands)
+  0-diff vs `oracle/debugger_probe.c` under `DebugModeAGS=2`. 5 kills.
+  Hooked at the stock call site via `Aea::step_ex` + the six
+  `AddBacktraceAGS` opcode branches + debug-mode writeback message.
+  GUI/ncurses documented-skip: the stock AGS debugger is plain
+  stdin/stdout (`nbfgets`); curses lives only in the out-of-scope
+  `yaDEDA-2.c`.
+- `SocketAPI_AGS.c` -> `src/socket.rs`. Not a yaagc-protocol server:
+  4-byte AGS IO packet consumer + DEDA shift-register interception,
+  no accept loop in the file. Whole tier fits the minimal co-sim
+  shape (codec + `channel_input_ags` + `FrameSink`). `socket_diff`
+  0-diff vs `oracle/socket_probe.c` (stock `SocketAPI_AGS.c` +
+  `agc_utilities.c`, `-Drecv/-Dsend/-Dclose` shims) over 32 scripted
+  passes covering all 8 opcode branches, signature resync, hangup,
+  DEDA ENTR/READOUT buffering. 8 kills.
+- Named gap (not a checkbox gap): TCP transport from
+  `yaAGC/SocketAPI.c` (`EstablishSocket`, listen/accept,
+  `UpdateAeaPeripheralConnect`, `--periph=`) is not ported, so
+  yaags-cli still cannot speak the AGS wire protocol over a socket.
+  Pure plumbing, no simulator state. Delta if ever needed: bind /
+  listen / accept -> `Cosim::clients[].socket`, swap the in-memory
+  `rx` queue for `read()`, call `channel_input_ags` once per
+  `Aea::step_ex`.
+- Increment 4 delta = that transport item only, plus yaDEDA-2
+  terminal pairing (separate museum-tier program per #47 policy).
+  Nothing else remains open in the yaAGS module.

@@ -365,14 +365,12 @@ impl<'a> AgcIoSpace<'a> {
             // # directly by the alarm monitors (:2075 :2125 :2144) and reset
             // # only by a CPU write (CpuWriteIO, :641-649).
             io::CHANNEL_CH77 => self.io_mem[io::CHANNEL_CH77],
-            0o163 => {
-                match &self.dsky {
-                    Option::Some(x) => {
-                        x.read(channel_idx)
-                    },
-                    Option::None => { 0o77777 }
-                }
-            },
+            // sw-120: stock ReadIO has no 0163 special case — it returns
+            // the raw InputChannel[163] word (:557-565), which only an
+            // integrator's WriteIO ever stores. The lamp register the
+            // engine composes (DskyChannel163 / timer.rs update_dsky)
+            // is an OUTPUT (ChannelOutput events), never read back.
+            io::CHANNEL_CHAN163 => self.io_mem[io::CHANNEL_CHAN163],
             _ => {
                 error!("Unknown IO Channel: {:o}", channel_idx);
                 self.io_mem[channel_idx]

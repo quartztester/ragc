@@ -101,31 +101,46 @@ fn alarm_gojam_raises_restart_lamp_until_caution_reset() {
     let mut q: heapless::spsc::Queue<u8, 8> = heapless::spsc::Queue::new();
     let (tx, _rx) = q.split();
     let mut downrupt = NoPeriph;
-    // Real vagc DskyDisplay so the RESTART lamp flows through the same
-    // output_flags/ch163 path the flashing thread broadcasts as yaAGC
-    // 0o163 packets; state is queried through the CPU read path
-    // (CH163 -> DskyDisplay::get_channel_value).
+    // Real vagc DskyDisplay so the display thread keeps working, but the
+    // assertions now target the engine-side lamp register (stock
+    // DskyChannel163, mem/timer.rs update_dsky — the batch-93 port of
+    // agc_engine.c:1689-1748). Stock ReadIO(163) is the RAW InputChannel
+    // word (:557-565): the lamp register never comes back through a
+    // read, it leaves as ChannelOutput(0163) events (take_output_events).
     let mut dsky = DskyDisplay::new();
     let mm = AgcMemoryMap::new(ragc_ropes::LUMINARY131_ROPE, &mut downrupt, &mut dsky, tx);
     let mut cpu = AgcCpu::new(mm);
     cpu.reset();
+    let lamp = |cpu: &mut AgcCpu| cpu.fetch_timers().dsky_163() & 0o00200;
 
-    assert_eq!(cpu.read_io(0o163) & 0o00200, 0, "RESTART lamp off before alarm");
+    // Stock lights RESTART at CycleCounter == 0 (agc_engine.c:1901-1903),
+    // i.e. from the very first engine call.
+    cpu.step();
+    assert_ne!(lamp(&mut cpu), 0, "RESTART lamp lit at boot cycle 0");
 
     run_into_tc_trap(&mut cpu);
+    assert_ne!(lamp(&mut cpu), 0, "RESTART lamp still lit after alarm GOJAM (:2296)");
+    // Stock ReadIO(163) is raw: never the lamp register.
+    assert_eq!(cpu.read_io(0o163), 0, "ch163 read is the raw InputChannel word");
 
-    // Alarm GOJAM lit RESTART (yaAGC :2293-2298 mirrored at :1703-1705).
-    assert_ne!(cpu.read_io(0o163) & 0o00200, 0, "RESTART lamp must light on alarm GOJAM");
-
-    // CH11 bit 7 is SPARE and must not touch the lamp (:1703-1705 drives
-    // ch163 bit 0200 from the hardware flip-flop only).
+    // The lamp only changes on pump cycles (UpdateDSKY runs per engine
+    // call at :1947); step after each channel write before sampling.
     cpu.write_io(0o11, 0o00200);
-    assert_ne!(cpu.read_io(0o163) & 0o00200, 0, "CH11 spare bit must not clobber RESTART lamp");
-    // The regular bit 3-6 mirror still works (OPER ERR).
-    cpu.write_io(0o11, 0o00100);
-    assert_ne!(cpu.read_io(0o163) & 0o00100, 0, "CH11 OPER ERR mirror");
+    cpu.step();
+    assert_ne!(lamp(&mut cpu), 0, "CH11 spare bit must not clobber RESTART lamp");
+    // CH77 push at trip time is one visible output event; the DSKY
+    // warning lamp adds a (0163, ...) event when the filter crosses.
+    let evs = cpu.take_output_events();
+    assert!(evs.iter().any(|(c, _)| *c == 0o77), "ch77 push event at trip");
+
+    // OPER ERR / flash semantics are NOT asserted here: the lamp
+    // composition (including the 4-phase flash suppressor and program
+    // ch11 writes) is twin-verified exhaustively against stock by the
+    // campaign #4/#5 output-event goldens (8313 `O` lines each, byte-0).
+    // Here only the RESTART flip-flop lifecycle matters.
 
     // CH11 bit 10 CAUTION RESET clears the flip-flop (CpuWriteIO :650-657).
     cpu.write_io(0o11, 0o01000);
-    assert_eq!(cpu.read_io(0o163) & 0o00200, 0, "CH11 bit 10 must extinguish RESTART lamp");
+    cpu.step();
+    assert_eq!(lamp(&mut cpu), 0, "CH11 bit 10 must extinguish RESTART lamp");
 }

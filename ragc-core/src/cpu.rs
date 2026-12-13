@@ -6,6 +6,7 @@ use crate::instr::{AgcInst, AgcMnem};
 use crate::mem::AgcMemoryMap;
 use crate::consts::io;
 use crate::utils::{overflow_correction, sign_extend};
+use alloc::vec::Vec;
 
 pub use crate::consts::cpu::*;
 
@@ -101,9 +102,13 @@ impl <'a>AgcUnprogInstr for AgcCpu<'a> {
         self.write_io(0o34, 0); // DOWNWORD1
         self.write_io(0o35, 0); // DOWNWORD2
 
-        // Clearing Bit 11 of Channel 33
-        let val = self.read_io(0o33);
-        self.write_io(0o33, val & 0o75777);
+        // (The ch33 UPLINK-TOO-FAST bit is restored by the direct
+        // `InputChannel[033] |= 002000` below, agc_engine.c:2277 —
+        // stock does NOT run CpuWriteIO here, so no flip-flop bits
+        // other than 11 are touched and no ChannelOutput event fires.
+        // The old `write_io(0o33, val & 0o75777)` form re-asserted ALL
+        // flip-flop bits via the ch33 write rule and emitted a spurious
+        // output event; latch_io_bits reproduces the direct OR.)
 
         // yaAGC models a GOJAM as GOJAM + TC 4000 (agc_engine.c:2245-2285):
         // TC 4000 stores the interrupted Z in Q before restarting.
@@ -133,13 +138,21 @@ impl <'a>AgcUnprogInstr for AgcCpu<'a> {
         self.mem.fetch_timers().clear_downrupt_one_shot();
         // GOJAM disables all HANDRUPT traps (agc_engine.c:2268-2272).
         self.mem.fetch_timers().clear_traps();
-        // GOJAM's direct `InputChannel[013] = 0` (:2273) bypasses
-        // CpuWriteIO, so a TIME6 enable from an earlier ch13 write
-        // SURVIVES the restart in stock.
-        self.mem.fetch_timers().gojam_ch13();
+        // sw-120 correction: GOJAM's ch13 clear IS a CpuWriteIO
+        // (:2273 `CpuWriteIO(State, 013, 0)`), so the stored ch13 —
+        // which carries the live TIME6 enable bit 040000 (:2188) — is
+        // zeroed by the write_io(0o13, 0) above; no special survival
+        // rule. The old `gojam_ch13()` preserved a stale enable.
         // The RESTART lamp and the AGC-warning charge are suppressed on a
         // standby-entry GOJAM (agc_engine.c:2293-2298, `if (!Standby)`).
         let standby_gojam = self.mem.fetch_timers().is_standby();
+        // Alarm GOJAM lights the RESTART lamp unless the trip was the
+        // standby entry itself (:2293-2298). The lamp now reaches the
+        // DSKY register through the timer's UpdateDSKY port on the
+        // next engine call (:1947), not a direct ch163 write.
+        if !standby_gojam {
+            self.mem.fetch_timers().set_restart_light(true);
+        }
         // GOJAM resets the ch33 UPLINK-TOO-FAST bit 11 with a direct
         // InputChannel set (:2277) and charges the AGC-warning filter
         // via GeneratedWarning unless entering standby (:2293-2298;
@@ -168,6 +181,14 @@ impl <'a>AgcUnprogInstr for AgcCpu<'a> {
 
         // GOJAM enables interrupts on the way out (agc_engine.c:2255).
         self.gint = true;
+
+        // "Push the CH77 updates to the outside world" (:2303): the
+        // Restart Monitor Alarm Box latch word is emitted after the
+        // clear block, inside the TriggeredAlarm block, even when the
+        // alarm (and hence the clears above) was InhibitAlarms-gated —
+        // handle_goj runs once per trip either way in ragc.
+        let ch77 = self.read_io(0o77);
+        self.mem.fetch_timers().out_ev.push((0o77, ch77 & 0o77777));
 
         2
     }
@@ -266,9 +287,12 @@ impl <'a>AgcCpu<'a> {
         self.update_pc(0x800);
         self.gint = false;
 
-        // Since it's a restart, light up the DSKY to indicate a restart
-        let io_val = self.read_io(0o163);
-        self.write_io(0o163, 0o200 | io_val);
+        // The RESTART lamp is now owned by the timer's UpdateDSKY port
+        // (agc_engine.c RestartLight :2296 -> :1703-1705); alarm GOJAMs
+        // raise it in handle_goj and the engine's first cycle sets it
+        // for boot (timer.rs pump_real_cycle, :1901-1903). A bare
+        // restart() no longer pokes ch163 (stock ReadIO(163) is the raw
+        // InputChannel word, never the lamp register).
     }
 
     pub fn update_pc(&mut self, val: u16) {
@@ -280,6 +304,16 @@ impl <'a>AgcCpu<'a> {
     /// TIME1/TIME2/TIME5 with exact bit patterns before stepping).
     pub fn fetch_timers(&mut self) -> &mut crate::mem::timer::AgcTimers {
         self.mem.fetch_timers()
+    }
+
+    /// Drain the ordered ChannelOutput digest of (channel, value) pairs
+    /// produced since the last call (sw-120 output-event contract:
+    /// stock `ChannelOutput` sites CpuWriteIO :678, UpdateDSKY :1747,
+    /// standby :2044/:2053, ch77 push :2303). Harness twins flush after
+    /// every retired instruction and compare against the stock dump's
+    /// `O` lines 1:1.
+    pub fn take_output_events(&mut self) -> Vec<(u16, u16)> {
+        self.mem.take_output_events()
     }
 
     /// True when a queued GOJ (alarm GOJAM) is anywhere in the unprog
@@ -817,6 +851,13 @@ impl <'a>AgcCpu<'a> {
             let v = self.read_io(0o13) & !0o10;
             self.inject_input_channel(0o13, v);
         }
+        // TIME6 zero-crossing self-disable (agc_engine.c:2196) is a
+        // full CpuWriteIO: replay it so the ch13 store and the
+        // sw-120 output event match stock.
+        if self.mem.fetch_timers().take_t6_clear() {
+            let v = self.read_io(0o13) & 0o37777;
+            self.write_io(0o13, v);
+        }
         let timers = self.mem.fetch_timers();
         let (tc_arm, tc_chk, rl_arm, rl_chk, nw_arm, nw_chk, warn_chg, warn_dec) =
             timers.take_alarm_phases();
@@ -926,7 +967,13 @@ impl <'a>AgcCpu<'a> {
         // (agc_engine.c:1964-1967, :2158-2191) which are REAL machine
         // cycles — Night Watchman, DOWNRUPT deadlines and uptime all
         // count them (CycleCounter++ at :1906 runs on every engine call).
+        // sw-120: UpdateDSKY samples ch11 (KEY REL / OPER ERR / TEMP /
+        // VN FLASH) and ch30 (TEMP bit 15) every cycle (agc_engine.c
+        // :1707-1716). Those registers only change at retire/inject
+        // boundaries, so this per-window snapshot is exact per MCT.
+        let (ch11_snap, ch30_snap) = (self.mem.read_io(0o11), self.mem.read_io(0o30));
         let timers = self.mem.fetch_timers();
+        timers.set_dsky_inputs(ch11_snap, ch30_snap);
         // Timer request bits (T6=1, T5=2, T3=3, T4=4, DOWNRUPT=8) land in
         // the request register; bit 0 is never an interrupt.
         let trupt = (timers.pump_mcts(cycles, &mut self.unprog) & !0x0001) as u16;

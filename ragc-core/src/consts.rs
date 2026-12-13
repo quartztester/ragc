@@ -40,6 +40,7 @@ pub mod io {
     pub const CHANNEL_CHAN12: usize = 0o12;
     pub const CHANNEL_CHAN13: usize = 0o13;
     pub const CHANNEL_CHAN14: usize = 0o14;
+    pub const CHANNEL_CHAN163: usize = 0o163;
     pub const CHANNEL_MNKEYIN: usize = 0o15;
     pub const CHANNEL_NAVKEYIN: usize = 0o16;
 

@@ -1,3 +1,4 @@
+use alloc::vec::Vec;
 use crate::cpu::AgcUnprogSeq;
 use crate::mem::AgcMemType;
 use crate::consts;
@@ -16,6 +17,24 @@ const DOWNRUPT_DELAY_MCT: u32 = 85333 / 50;
 #[derive(Clone)]
 pub struct AgcTimers {
     time6_enable: bool,
+    // sw-120 output-event contract (gap 2): DSKY model + ordered
+    // ChannelOutput digests (channel, post-adjustment value) mirroring
+    // every stock ChannelOutput() call reachable by the CPU
+    // (agc_engine.c CpuWriteIO :678, UpdateDSKY :1747, standby :2044/
+    // :2053, ch77 push :2303). The Vec lives here because the timer
+    // pump is the earliest producer; AgcMemoryMap::write_io pushes into
+    // it too so a single drain preserves stock call order.
+    pub out_ev: Vec<(u16, u16)>,
+    // DSKY hardware model (agc_engine.c UpdateDSKY :1689-1748):
+    // DskyTimer is C `unsigned` (agc_engine.h:430) = 32-bit, wrapping
+    // at 2^32, NOT a 15-bit AGC word.
+    dsky_163: u16,
+    restart_light: bool,
+    dsky_mcts: u32,
+    dsky_flash: u32,
+    dsky_ch11: u16,
+    dsky_ch30: u16,
+    t6_clear: bool,
 
     // Scaler
     scaler: u32,
@@ -165,6 +184,14 @@ impl AgcTimers {
             al_sby_entry: false,
             nw_tripped: false,
             time6_enable: false,
+            out_ev: Vec::new(),
+            dsky_163: 0,
+            restart_light: false,
+            dsky_mcts: 0,
+            dsky_flash: 0,
+            dsky_ch11: 0,
+            dsky_ch30: 0,
+            t6_clear: false,
 
             // scaler
             scaler: 0,
@@ -274,8 +301,17 @@ impl AgcTimers {
                     self.standby = true;
                     self.sby_still = true;
                     self.al_sby_entry = true;
+                    // Direct ChannelOutput(163) with STBY + EL-OFF
+                    // (agc_engine.c:2043-2044). EL_OFF persists in the
+                    // 163 register: UpdateDSKY's recompute mask
+                    // (:1692) never clears bit 01000.
+                    self.dsky_163 |= 0o400 | 0o1000;
+                    self.out_ev.push((0o163, self.dsky_163 & 0o77777));
                 } else if !self.sby_still {
                     self.standby = false;
+                    // Wake clears both bits and re-emits (:2052-2053).
+                    self.dsky_163 &= !(0o400 | 0o1000);
+                    self.out_ev.push((0o163, self.dsky_163 & 0o77777));
                 }
             }
         } else if sc & 0o7777 == 0o0000 {
@@ -372,6 +408,10 @@ impl AgcTimers {
                     // If we are hitting the case where we got to zero, disable
                     // the timer and send the interrupt mask.
                     self.time6_enable = false;
+                    // Stock disables by CpuWriteIO(013, ch13&037777)
+                    // (:2196) which also STORES the clear and emits a
+                    // ch13 ChannelOutput event; the CPU applies it.
+                    self.t6_clear = true;
                     interrupt_mask |= 1 << consts::cpu::RUPT_TIME6;
                 } else {
                     // Otherwise, we do an ABS value decrement of TIME6
@@ -642,6 +682,11 @@ impl AgcTimers {
     /// `State->DownruptTimeValid = 0` inside the TriggeredAlarm block).
     pub fn clear_downrupt_one_shot(&mut self) {
         self.downrupt_valid = false;
+        // GOJAM's CpuWriteIO(034/035, 0) (:2279-2280) re-sets both
+        // downlink latches; the pair completion arms one more one-shot
+        // at window end (end_exec_window), which stock's direct
+        // `DownruptTimeValid = 0` (:2282) must also cancel.
+        self.pending_arm = false;
     }
 
     /// One real machine-cycle of the timer hardware: DOWNRUPT deadline
@@ -677,6 +722,17 @@ impl AgcTimers {
         // SCALER_DIVIDER=3 per cycle, one tick per SCALER_OVERFLOW=80
         // accumulated units (yaAGC agc_engine.c:1850-1851, :1933).
         self.scaler_mcts += 3;
+
+        // sw-120: the cycle preamble's DSKY half. RestartLight is set
+        // on the first cycle (agc_engine.c:1901-1903, `CycleCounter
+        // == 0`); DskyTimer += SCALER_DIVIDER at :1934; UpdateDSKY at
+        // :1947 runs later in the same cycle than this call's DOWNRUPT
+        // check but earlier than increment_scaler's monitor block.
+        if self.mct_total == 1 {
+            self.restart_light = true;
+        }
+        self.dsky_mcts = self.dsky_mcts.wrapping_add(3);
+        self.update_dsky();
 
         rupt
     }
@@ -771,6 +827,87 @@ impl AgcTimers {
     ///
     pub fn set_time6_enable(&mut self, val: bool) {
         self.time6_enable = val;
+    }
+
+    /// Consume the one-shot "TIME6 zero-crossing disabled itself" flag
+    /// (agc_engine.c:2196): the CPU replays the stock
+    /// CpuWriteIO(013, ch13 & 037777) so the ch13 store and the
+    /// ChannelOutput event match stock.
+    pub fn take_t6_clear(&mut self) -> bool {
+        core::mem::take(&mut self.t6_clear)
+    }
+
+    /// RESTART-lamp flip-flop (agc_engine.c RestartLight). Raised by an
+    /// alarm GOJAM (:2296), cleared by any CpuWriteIO to ch11 with bit
+    /// 01000 (:651-656) or WriteIO of 022 (RSET) to ch15/16 (:587-591).
+    pub fn set_restart_light(&mut self, v: bool) {
+        self.restart_light = v;
+    }
+
+    /// The composed DSKY lamp register (stock DskyChannel163). An
+    /// OUTPUT: stock ReadIO(163) is the raw InputChannel word, the lamp
+    /// register only ever leaves the engine as ChannelOutput(0163).
+    pub fn dsky_163(&self) -> u16 {
+        self.dsky_163
+    }
+
+    /// Snapshot the input channels UpdateDSKY samples (agc_engine.c
+    /// :1707-1716). Inputs only ever change at instruction-retire or
+    /// harness-inject boundaries, so a per-window snapshot is exact for
+    /// every MCT inside the window.
+    pub fn set_dsky_inputs(&mut self, ch11: u16, ch30: u16) {
+        self.dsky_ch11 = ch11;
+        self.dsky_ch30 = ch30;
+    }
+
+    /// Port of stock UpdateDSKY (agc_engine.c:1689-1748). Recomposes
+    /// the channel-163 lamp register from the lamp sources, runs the
+    /// flash timer, and emits ChannelOutput(0163, v) on any change
+    /// (:1746-1747). ch13 comes from the live mirror; ch11/ch30 from
+    /// set_dsky_inputs.
+    fn update_dsky(&mut self) {
+        let last = self.dsky_163;
+        // Clear every recomputed lamp, keep EL_OFF bit 01000 (:1692).
+        self.dsky_163 &= !0o000751;
+        if self.ch13_mirror & 0o1000 != 0 {
+            // Light test: RESTART + STBY (:1694-1696).
+            self.dsky_163 |= 0o200 | 0o400;
+        }
+        if self.standby {
+            self.dsky_163 |= 0o400;
+        }
+        if self.restart_light {
+            self.dsky_163 |= 0o200;
+        }
+        if (self.dsky_ch11 & 0o10) != 0 || (self.dsky_ch30 & 0o40000) != 0 {
+            self.dsky_163 |= 0o10; // TEMP
+        }
+        if self.dsky_ch11 & 0o20 != 0 {
+            self.dsky_163 |= 0o20; // KEY REL
+        }
+        if self.dsky_ch11 & 0o100 != 0 {
+            self.dsky_163 |= 0o100; // OPER ERR
+        }
+        if self.warning_filter > 20000 {
+            self.dsky_163 |= 0o1; // AGC WARNING
+            // ch33 bit 13 pin is owned by mem.warning_tick (:1722).
+        }
+        while self.dsky_mcts >= 81920 {
+            self.dsky_mcts -= 81920;
+            self.dsky_flash = (self.dsky_flash + 1) % 4;
+        }
+        if !self.standby && self.dsky_flash == 0 {
+            // 75%-duty flash: on phase 0 the flashable lamps are dark
+            // (:1734-1744). DSKY_VN_FLASH bit SET means "suppress lit".
+            if self.dsky_ch11 & 0o40 != 0 {
+                self.dsky_163 |= 0o40;
+            }
+            self.dsky_163 &= !0o20; // KEY REL dark
+            self.dsky_163 &= !0o100; // OPER ERR dark
+        }
+        if self.dsky_163 != last {
+            self.out_ev.push((0o163, self.dsky_163 & 0o77777));
+        }
     }
 
     ///

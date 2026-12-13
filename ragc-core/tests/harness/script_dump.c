@@ -10,9 +10,15 @@
  *   U val  Erasable[0][045]=val + InterruptRequests[7] (INLINK + UPRUPT,
  *          mirrors SocketAPI.c:243-247 ch-0173 uplink ingest)
  *   C      CpuWriteIO(034,0); CpuWriteIO(035,0)        (arm DOWNRUPT 20ms)
- *   I cell UnprogrammedIncrement(cell,1)  (CDU-style +1 pulse, non-FIFO)
+ *   I cell [cnt] UnprogrammedIncrement(cell,1) x cnt   (CDU-style pulse
+ *          train, non-FIFO; cnt omitted = single pulse)
  *   N n    InterruptRequests[n]=1
  *   B ch val WriteIO(ch,val) raw external input        (SocketAPI input path)
+ *   D ch val CpuWriteIO(ch,val) software-side write    (DIGOUT semantics)
+ *   S cell val Erasable[0][cell]=val staging write     (RNRAD shift-in
+ *          equivalent: stock RequestRadarData is an integrator stub,
+ *          SocketAPI.c:513-516, whose only engine-visible effect is this
+ *          cell write; pairs with `N 11` = IRW[9] RADARUPT)
  */
 #include <stdio.h>
 #include <stdlib.h>
@@ -27,6 +33,37 @@ void BacktraceAdd(agc_t *State, int Cause); /* provided by Backtrace.c */
 #define C(Reg) St.Erasable[0][Reg]
 
 typedef struct { int retire; char act; int a1, a2; } Ev;
+
+/* sw-120 output-event recorder (extended dump contract). Stock
+ * ChannelOutput calls (via outapi.c) land here; the dump flushes them
+ * as `O %05o %05o` lines after each retired-instruction line, in
+ * emission order. With stock NullAPI.c linked instead, nothing ever
+ * calls sw_out_record and the output is the original retire-only
+ * contract. */
+typedef struct { int chan, val; } SwOut;
+static SwOut sw_pend[1 << 16];
+static int sw_npend = 0;
+
+void
+sw_out_record (int Channel, int Value)
+{
+  if (sw_npend < (int) (sizeof sw_pend / sizeof sw_pend[0]))
+    {
+      sw_pend[sw_npend].chan = Channel;
+      sw_pend[sw_npend].val = Value;
+      sw_npend++;
+    }
+}
+
+static void
+sw_flush_out (void)
+{
+  int i;
+  for (i = 0; i < sw_npend; i++)
+    printf ("O %05o %05o\n", sw_pend[i].chan & 077777,
+            sw_pend[i].val & 077777);
+  sw_npend = 0;
+}
 
 int main(int argc, char **argv)
 {
@@ -115,7 +152,10 @@ int main(int argc, char **argv)
           CpuWriteIO(&St, 035, 0);
           break;
         case 'I':
-          UnprogrammedIncrement(&St, e->a1, 1);
+          /* sw-120: optional burst count (third field) = CDU-style pulse
+           * train; applied as repeated single increments. */
+          for (j = 0; j < (e->a2 ? e->a2 : 1); j++)
+            UnprogrammedIncrement(&St, e->a1, 1);
           break;
         case 'N':
           St.InterruptRequests[e->a1] = 1;
@@ -134,10 +174,15 @@ int main(int argc, char **argv)
            * ch11 bit 1000 clears the DSKY RESTART lamp (agc_engine.c:649). */
           CpuWriteIO(&St, e->a1, e->a2);
           break;
+        case 'S':
+          /* sw-120: Erasable staging write (RNRAD shift-in equivalent). */
+          St.Erasable[0][e->a1] = (int16_t)(e->a2 & 077777);
+          break;
         default:
           break;
         }
       }
+      sw_flush_out ();
     }
   }
   fprintf(stderr, "cycles=%lld Z=%05o A=%05o events=%d/%d\n",

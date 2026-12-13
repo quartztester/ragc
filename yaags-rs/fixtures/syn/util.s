@@ -1,0 +1,5 @@
+UTIL FILE
+ZERO    EQU 000000
+SUM     OCT 000000
+        CLA
+        LLS 1

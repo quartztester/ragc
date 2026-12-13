@@ -681,3 +681,6 @@ impl Default for Aea {
         Self::new()
     }
 }
+
+pub mod symtab;
+

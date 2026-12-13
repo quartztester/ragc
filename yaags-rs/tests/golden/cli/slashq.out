@@ -1,0 +1,17 @@
+LM Abort Guidance System simulation, ver. sw132-cli, built Dec 13 2026 19:13:39
+(c)2005,2009 Ronald S. Burkey.
+Refer to http://www.ibiblio.org/apollo for additional information.
+USAGE:
+	yaAGS --core=filename [OPTIONS]
+
+The core filename is a binary image of the program,
+constants, and so forth, that are supposed to be in
+the AEA's core-rope memory.  Such a file can be
+created from AGS assembly language using the yaLEMAP
+assembler.
+OPTIONS:.
+--help                Shows this screen and exits.
+--debug               Enter debug mode.
+--debug-deda          Print messages showing how input
+                      data from the DEDA is parsed.
+--symtab=filename     Load symbol table from file.

@@ -14,12 +14,19 @@
  * defines them only in SocketAPI_AGS.c.  This is the dsky-rs/oracle
  * "compile stock C against stubs" pattern.
  *
- * Usage: aea_probe CORE.bin STEPS
+ * Usage: aea_probe CORE.bin STEPS [COREDUMP_IN [DUMPFILE_OUT]]
+ *   COREDUMP_IN: also load this core-dump over the reset state via
+ *     aea_engine_init's CoreDump path; prints INITRET=%d first (a
+ *     nonzero value leaves State as the failed init left it, matching
+ *     stock; steps run regardless so both engines see identical paths).
+ *   DUMPFILE_OUT: after the loop, call stock MakeCoreDumpAGS().
  */
 #include "aea_engine.h"
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+
+void MakeCoreDumpAGS (ags_t * State, const char *CoreDump);
 
 /* --- deterministic stubs (see header comment) --- */
 FILE *rfopen(const char *Filename, const char *mode) { return fopen(Filename, mode); }
@@ -34,17 +41,21 @@ ags_t State;
 
 int main(int argc, char *argv[])
 {
-    int steps, i;
+    int steps, i, initret;
     unsigned sum;
-    if (argc != 3) {
-        printf("usage: aea_probe CORE.bin STEPS\n");
+    const char *coredump_in = NULL, *dump_out = NULL;
+    if (argc < 3) {
+        printf("usage: aea_probe CORE.bin STEPS [COREDUMP_IN [DUMPFILE_OUT]]\n");
         return 1;
     }
+    if (argc > 3 && argv[3][0])
+        coredump_in = argv[3];
+    if (argc > 4 && argv[4][0])
+        dump_out = argv[4];
     steps = atoi(argv[2]);
-    if (aea_engine_init(&State, argv[1], NULL) != 0) {
-        printf("init failed\n");
-        return 1;
-    }
+    initret = aea_engine_init(&State, argv[1], coredump_in);
+    if (coredump_in != NULL) /* keep increment-1 golden stream unchanged */
+        printf("INITRET=%d\n", initret);
     for (i = 1; i <= steps; i++) {
         unsigned s2 = 0;
         int m;
@@ -60,5 +71,7 @@ int main(int argc, char *argv[])
                (unsigned long long)State.CycleCounter,
                State.OutputPorts[IO_ODISCRETES], sum);
     }
+    if (dump_out != NULL)
+        MakeCoreDumpAGS(&State, dump_out);
     return 0;
 }

@@ -54,6 +54,9 @@ stock tree untouched). Key contract facts:
   NEWJOB (0o67) is polled every ≤999 cycles (NW arm→check window = 54613),
   and the storm's ISR chain enters an ISR every ≤1707 cycles (RuptLock
   arm→check window = 12053). Boundary races are exercised instead.
-- InterruptRequests raised at `trip_retire − 1` are swallowed by GOJAM
-  (:2264), at `trip_retire` they survive — visible service-vector delta,
-  the sharpest trip-boundary parity probe in this tier.
+- Requests raised at `trip_retire` land strictly AFTER the GOJAM request
+  clears (:2264); requests raised at earlier boundaries survive or are
+  cleared depending on service-chain latency and INHINT windows (DAP
+  chains delay KEYRUPT service ~130 retires — long enough for a trip to
+  interpose). Service-vector presence/absence in the golden pins each
+  outcome; both appear and both engines match on every one.

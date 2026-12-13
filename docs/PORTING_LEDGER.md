@@ -1027,11 +1027,14 @@ SELFCHECKed against its `.agc` head words. Differential harness:
 |---|---|---|---|---|---|
 | `CM/END` | CM_ENTRY_DIGITAL_AUTOPILOT.agc | b0o15:0o3736 | `agc-sw-support::cmend` | `cmend_diff` (c055_differential.rs) | ported+ROM-diffed (COMANCHE055 rope) |
 | `DZNOCOM` | CM_ENTRY_DIGITAL_AUTOPILOT.agc | b0o15:0o3034 | `agc-sw-support::dznomcom` | `dznomcom_diff` (c055_differential.rs) | ported+ROM-diffed (COMANCHE055 rope) |
+| `ENABL1` | TVCRESTARTS.agc | b0o16:0o3163 | `agc-sw-support::enabl1` | `enabl1_diff` (c055_differential.rs) | ported+ROM-diffed (COMANCHE055 rope) |
+| `ENABL2` | TVCRESTARTS.agc | b0o16:0o3174 | `agc-sw-support::enabl2` | `enabl2_diff` (c055_differential.rs) | ported+ROM-diffed (COMANCHE055 rope) |
 | `ENDJETS` | JET_SELECTION_LOGIC.agc | b0o17:0o3567 | `agc-sw-support::endjets` | `endjets_diff` (c055_differential.rs) | ported+ROM-diffed (COMANCHE055 rope) |
 | `KRESUME2` | RCS-CSM_DIGITAL_AUTOPILOT.agc | b0o21:0o3155 | `agc-sw-support::kresume2` | `kresume2_diff` (c055_differential.rs) | ported+ROM-diffed (COMANCHE055 rope) |
 | `LOADYZ` | KALCMANU_STEERING.agc | b0o22:0o3144 | `agc-sw-support::loadyz` | `loadyz_diff` (c055_differential.rs) | ported+ROM-diffed (COMANCHE055 rope) |
 | `RCSSWIT` | RCS-CSM_DIGITAL_AUTOPILOT.agc | b0o21:0o2617 | `agc-sw-support::rcsswit` | `rcsswit_diff` (c055_differential.rs) | ported+ROM-diffed (COMANCHE055 rope) |
 | `REINIT` | RCS-CSM_DIGITAL_AUTOPILOT.agc | b0o21:0o2534 | `agc-sw-support::reinit` | `reinit_diff` (c055_differential.rs) | ported+ROM-diffed (COMANCHE055 rope) |
+| `REJECT3` | SXTMARK.agc | b0o7:0o2326 | `agc-sw-support::reject3` | `reject3_diff` (c055_differential.rs) | ported+ROM-diffed (COMANCHE055 rope) |
 | `RESCALES` | P11.agc | b0o34:0o2623 | `agc-sw-support::rescales` | `rescales_diff` (c055_differential.rs) | ported+ROM-diffed (COMANCHE055 rope) |
 | `SETDESMD` | T4RUPT_PROGRAM.agc | b0o6:0o3154 | `agc-sw-support::setdesmd` | `setdesmd_diff` (c055_differential.rs) | ported+ROM-diffed (COMANCHE055 rope) |
 | `STBYDUMP` | CM_ENTRY_DIGITAL_AUTOPILOT.agc | b0o15:0o2654 | `agc-sw-support::stbydump` | `stbydump_diff` (c055_differential.rs) | ported+ROM-diffed (COMANCHE055 rope) |

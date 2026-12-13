@@ -3363,11 +3363,30 @@ SHARED_ALIAS_ONLY = {"KEYCOM", "UPOK", "TMFAIL2", "CLEARMRK"}
 # b0o7:0o2326, INDEX ITEMP1 indirect + ADS fold). CM/END `TS SR` lands on
 # cell 0o21 = ragc interval-timer-intercepted cell: SR store not harness-
 # observable, ported around it (excluded from the compared set).
-# NEXT POOL: ENABL1 ENABL2 (TVCRESTARTS.agc, landing pins now available --
-# verify waitlist/TC arms first), REJECT3 (after INDEX probe), then 4-8w /
-# 9-14w re-census: batch-95 scripted triage (scripts/sw122_triage.py) shows
-# the strict self-contained tier nearly mined -- remaining survivors need
-# relative-operand resolution and RESUME-pin admission.
+# sw-123 (batch 96): strict-tier closeout. Named pool verdicts: ENABL1
+# (b0o16:0o3163) and ENABL2 (b0o16:0o3174) PORTED -- no waitlist TC arm in
+# either body (the WAITLIST call is implicit via T5LOC/TIME5 cells written
+# by plain TS -- not intercepted), WOR CHAN12 is harness-observable via
+# read_io (engine n = OC(A)15 | io15, ch12 := n15, A := sext n), LXCH swaps
+# the cell with REG L (NOT A, instr/ldst.rs:129), and ENABL2's terminal
+# `TCF NOQRSM` parks PC on fixed-bank NOQRSM 0o5335 -- the landing-pred
+# generalizes to ANY fixed >= 0o4000 target cell. REJECT3 PORTED restricted
+# arm: only the CCS-A positive arm (ragc cf.rs: 1..=0o77777 -> A-1, no
+# skip) retires inside the body; the a==0 arm skips `TC RESUME` onto CAF
+# PRIO32/TC NOVAC (re-decode exit, #19/#20 class) and the negative arm
+# (0o100000..=0o177776: PC+2 -> same NOVAC word) -- both documented-cull
+# arms, seeds hold MASK PRIO34 nonzero (MARKSTAT raw needs bits 13-11;
+# cpu.write masks bit15, cells are 15-bit). MASK resolves its operand via
+# get_kaddr (12-bit pool cell 0o7671 = bits 13/12/11), NOT kaddr_ram.
+# TRIAGE-V3 full census (scripts/sw123_triage3.py, full rel-operand
+# resolution + <=30w band + IO bucket): 5320 symtab code labels -> 2440
+# C055-unique -> 1645 non-data-heading -> 3 survivors (all 1-2w
+# TASKOVER-landing; names via the script, see #21) = 0.1-0.2% survival. The 4-14w
+# self-contained tier and the 15-30w bounded-loop tier are DEAD: no new
+# pool emerged; waitlist-adjacent family NOT condemned (ENABL pair ported).
+# C055 strict-tier fate: mined out. NEXT: pivot programs -- Luminary116
+# symtab rebuild + triage-v3 port (rope already 0-diff, harness transfer
+# = one batch per skill 7).
 C055_PORTED = {
     "TSK":      ("MYSUBS.agc", "b0o21:0o2072", "tsk"),
     "KRESUME2": ("RCS-CSM_DIGITAL_AUTOPILOT.agc", "b0o21:0o3155", "kresume2"),
@@ -3377,6 +3396,9 @@ C055_PORTED = {
     "REINIT":   ("RCS-CSM_DIGITAL_AUTOPILOT.agc", "b0o21:0o2534", "reinit"),
     "CM/END":   ("CM_ENTRY_DIGITAL_AUTOPILOT.agc", "b0o15:0o3736", "cmend"),
     "STBYDUMP": ("CM_ENTRY_DIGITAL_AUTOPILOT.agc", "b0o15:0o2654", "stbydump"),
+    "REJECT3":  ("SXTMARK.agc", "b0o7:0o2326", "reject3"),
+    "ENABL1":   ("TVCRESTARTS.agc", "b0o16:0o3163", "enabl1"),
+    "ENABL2":   ("TVCRESTARTS.agc", "b0o16:0o3174", "enabl2"),
     "DZNOCOM":  ("CM_ENTRY_DIGITAL_AUTOPILOT.agc", "b0o15:0o3034", "dznomcom"),
     "LOADYZ":   ("KALCMANU_STEERING.agc", "b0o22:0o3144", "loadyz"),
     "ZEROEROR": ("KALCMANU_STEERING.agc", "b0o20:0o2155", "zeroeror"),

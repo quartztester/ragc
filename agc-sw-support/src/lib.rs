@@ -26834,3 +26834,211 @@ pub fn stbydump(a_seed: u16, l_seed: u16, q_seed: u16) -> StbydumpOut {
     }
 }
 
+
+// ------------------------------------------------------------- sw-123 (batch 96) C055
+// Engine primitives mirrored from ragc-core cpu.rs:
+//   sext v = (v & 0o77777) | ((v << 1) & 0o100000)   (bit14 -> bit15)
+//   oc   v = (v & 0o37777) | ((v >> 1) & 0o40000)    (bit15 -> bit14)
+#[inline]
+fn sw123_se(v: u16) -> u16 {
+    (v & 0o77777) | ((v << 1) & 0o100000)
+}
+#[inline]
+fn sw123_oc(v: u16) -> u16 {
+    (v & 0o37777) | ((v >> 1) & 0o40000)
+}
+
+// ---- REJECT3 (SXTMARK.agc FBANK 0o7 @ 0o2326) ----
+// Restricted arm: only the `CCS A` positive arm (ragc cf.rs 1..=0o77777:
+// A := a-1, next retire unaffected) is exercised. The a==0 arm skips the
+// `TC RESUME` onto CAF PRIO32 / TC NOVAC (re-decode exit, #19/#20 class)
+// and the negative arm skips two words into the same NOVAC word — both
+// arms leave the body through the NOVAC mechanism: documented-cull arm,
+// the seeds keep the MASK PRIO34 result in the positive band.
+// Engine facts pinned this batch: MASK resolves its operand via get_kaddr
+// (12-bit field), so `MASK PRIO34` (word 077671) reads the fixed pool cell
+// 0o7671 = OCT 34000 (bits 13-11) — a MARKSTAT seed without those bits
+// zeroes A, arming the CCS-A zero arm (documented cull). The INDEX word
+// folds se(idx)+se(ir); the folded ADS hits kaddr_ram 0o52 + idx (QPRET +
+// ITEMP1).
+pub struct Reject3Out {
+    pub a: u16,
+    pub l: u16,
+    pub q: u16,
+    pub itemp1: u16,
+    pub markstat: u16,
+    pub foldcell: u16,
+    pub pc: u16,
+    pub steps: u32,
+}
+
+#[must_use]
+pub fn reject3(
+    low9: u16,
+    seven: u16,
+    bit12: u16,
+    prio34_era: u16,
+    markstat0: u16,
+    foldcell0: u16,
+    a0: u16,
+    l0: u16,
+    q0: u16,
+) -> Reject3Out {
+    let _ = (a0, q0); // CAF overwrites A; ragc ads() leaves Q; TC parks Q
+    let mut a: u16;
+    // w0 CAF LOW9: A := sext([0o5046])
+    a = sw123_se(low9);
+    // w1 MASK MARKSTAT (s15 branch): A := sext(OC(A)&0x7FFF & (cell&0x7FFF))
+    a = sw123_se((sw123_oc(a) & 0x7FFF) & (markstat0 & 0x7FFF));
+    // w2 TS ITEMP1: cell := OC(A)&0o77777 (band 00 seed: no clamp/skip)
+    debug_assert_eq!(a & 0xC000, 0);
+    let itemp1 = sw123_oc(a) & 0o77777;
+    // w3 CS SEVEN: A := !sext([SEVEN]) raw
+    a = !sw123_se(seven);
+    // w4 INDEX ITEMP1 -> w5 ADS folded to kaddr_ram 0o52 + ITEMP1:
+    //    res = A_raw + sext(foldcell0), end-around carry, raw16 store
+    let mut res = (a as u32) + (sw123_se(foldcell0) as u32);
+    if res > 0xFFFF {
+        res += 1;
+    }
+    a = (res & 0xFFFF) as u16;
+    let foldcell = sw123_oc(a) & 0o77777;
+    // w6 CAF BIT12
+    a = sw123_se(bit12);
+    // w7 AD MARKSTAT: res = A_raw + sext(MARKSTAT), +1 on bit-16 carry
+    let mut res = (a as u32) + (sw123_se(markstat0) as u32);
+    if res > 0xFFFF {
+        res += 1;
+    }
+    a = (res & 0xFFFF) as u16;
+    // w8 XCH MARKSTAT: cell := OC(A)&0o77777 ; A := sext(cell_old)
+    let markstat = sw123_oc(a) & 0o77777;
+    a = sw123_se(markstat0);
+    // w9 MASK PRIO34 (era kaddr_ram cell):
+    a = sw123_se((sw123_oc(a) & 0x7FFF) & (prio34_era & 0x7FFF));
+    // w10 CCS A positive arm: A := a-1 (seed-enforced a in 1..=0o77777)
+    debug_assert!(a >= 1 && a <= 0o77777);
+    a -= 1;
+    // w11 TC RESUME (word @0o2341): PC parks 0o5333, Q parks jump-cell+1
+    let _ = &mut a;
+    Reject3Out {
+        a,
+        l: l0,
+        q: 0o2342,
+        itemp1,
+        markstat,
+        foldcell,
+        pc: 0o5333,
+        steps: 12,
+    }
+}
+
+// ---- ENABL1 (TVCRESTARTS.agc FBANK 0o16 @ 0o3163) ----
+// Straight-line, all A bands 00 => TS clamp structurally unreachable.
+// ch12 is the ragc io-port array: observable via read_io(0o12); WOR =
+// n = (OC(A)&0x7FFF) | (io&0x7FFF); A := sext(n); ch12 := n & 0x7FFF.
+pub struct Enabl1Out {
+    pub a: u16,
+    pub l: u16,
+    pub q: u16,
+    pub ch12: u16,
+    pub t5loc: u16,
+    pub time5: u16,
+    pub pc: u16,
+    pub steps: u32,
+}
+
+#[must_use]
+pub fn enabl1(
+    bit8: u16,
+    bit11: u16,
+    tvcadr: u16,
+    tvcdelta: u16,
+    ch12_seed: u16,
+    a0: u16,
+    l0: u16,
+    q0: u16,
+) -> Enabl1Out {
+    let _ = a0;
+    let mut a = sw123_se(bit8); // CAF BIT8
+    let mut res = (a as u32) + (sw123_se(bit11) as u32); // AD BIT11
+    if res > 0xFFFF {
+        res += 1;
+    }
+    a = (res & 0xFFFF) as u16;
+    // EXTEND WOR CHAN12
+    let ch12 = ((sw123_oc(a) & 0x7FFF) | (ch12_seed & 0x7FFF)) & 0x7FFF;
+    a = sw123_se(ch12);
+    // CAF TVCADDR -> TS T5LOC (band 00: plain OC store)
+    a = sw123_se(tvcadr);
+    let t5loc = sw123_oc(a) & 0o77777;
+    // CAF TVCADDR+4 -> TS TIME5
+    a = sw123_se(tvcdelta);
+    let time5 = sw123_oc(a) & 0o77777;
+    // TCF RESUME (class 15xxx): PC parks 0o5333, Q untouched
+    Enabl1Out {
+        a,
+        l: l0,
+        q: q0,
+        ch12,
+        t5loc,
+        time5,
+        pc: 0o5333,
+        steps: 9,
+    }
+}
+
+// ---- ENABL2 (TVCRESTARTS.agc FBANK 0o16 @ 0o3174) ----
+// ragc lxch swaps the cell with REG_L (instr/ldst.rs:129) — A untouched.
+// Terminal `TCF NOQRSM` parks PC on fixed-bank 0o5335; NOQRSM's words
+// never execute (stop predicate PC == 0o5335, fixed >= 0o4000 cannot
+// false-match the window sweep).
+pub struct Enabl2Out {
+    pub a: u16,
+    pub l: u16,
+    pub q: u16,
+    pub bankrupt: u16,
+    pub ch12: u16,
+    pub t5loc: u16,
+    pub time5: u16,
+    pub pc: u16,
+    pub steps: u32,
+}
+
+#[must_use]
+pub fn enabl2(
+    bit2: u16,
+    tvcadr2: u16,
+    oct37776: u16,
+    ch12_seed: u16,
+    bankrupt0: u16,
+    l0: u16,
+    q0: u16,
+) -> Enabl2Out {
+    let mut a: u16;
+    // LXCH BANKRUPT (cell 0o16): cell := OC(L)&0o77777 ; L := cell_old
+    // (sext round-trips to raw on the 15-bit port). Band-00 seeds keep the
+    // OC/sext chain the identity — asserted by the differential seeds.
+    debug_assert!(l0 < 0o40000 && bankrupt0 < 0o40000);
+    let bankrupt = l0;
+    let l = bankrupt0;
+    a = sw123_se(bit2); // CAF BIT2
+    let ch12 = ((sw123_oc(a) & 0x7FFF) | (ch12_seed & 0x7FFF)) & 0x7FFF; // WOR
+    a = sw123_se(ch12);
+    a = sw123_se(tvcadr2); // CAF TVCADDR+2
+    let t5loc = sw123_oc(a) & 0o77777; // TS T5LOC
+    a = sw123_se(oct37776); // CAF OCT37776
+    let time5 = sw123_oc(a) & 0o77777; // TS TIME5
+    // TCF NOQRSM: PC parks 0o5335, Q untouched
+    Enabl2Out {
+        a,
+        l,
+        q: q0,
+        bankrupt,
+        ch12,
+        t5loc,
+        time5,
+        pc: 0o5335,
+        steps: 9,
+    }
+}

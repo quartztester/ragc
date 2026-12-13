@@ -6,3 +6,4 @@ license = "MIT OR Apache-2.0"
 description = "Rust port of the yaAGS AEA CPU engine (differential vs stock yaAGS)"
 
 [dependencies]
+regex = "1.13.2"

@@ -1,0 +1,12 @@
+START   ORG 04000
+        CLA
+        ADD ONE,0
+        STO SUM,0
+        TIX START,0
+LOOP    TRA START,0
+ONE     EQU 000001
+        ORG 04020
+SUM     OCT 000000
+BUF     OCT 000001,000002,000003
+        END
+        ORG 04000

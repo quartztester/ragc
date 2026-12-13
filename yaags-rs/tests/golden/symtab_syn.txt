@@ -1,0 +1,154 @@
+SIZEOF sf=1032 sym=292 line=272 addr=12
+OFFSYM ns=0 name=1 val=12 type=24 fn=28 ln=288
+OFFLINE addr=0 fn=12 ln=268
+Cannot open symbol table file: fixtures/syn/__nope__.symtab
+OPENMISS=1
+READ=0
+SIZES ns=7 nl=6 nf=2
+FILE[0]=main.s
+FILE[1]=util.s
+       START	    4000  	     LABEL	main.s:2
+         BUF	    4021  	  VARIABLE	main.s:10
+         ONE	    0001  	  CONSTANT	main.s:7
+        ZERO	    0000  	  CONSTANT	util.s:1
+      BADONE	    ????  	  CONSTANT	main.s:12
+        LOOP	    4004  	     LABEL	main.s:6
+Symbol ZZZ not found in symbol table
+         SUM	    4020  	  VARIABLE	util.s:3
+Symbol BUF2 not found in symbol table
+RESLBL START START
+RESVAR START (nil)
+RESLBL BUF (nil)
+RESVAR BUF BUF
+RESLBL ONE (nil)
+RESVAR ONE (nil)
+RESLBL ZERO (nil)
+RESVAR ZERO (nil)
+RESLBL BADONE (nil)
+RESVAR BADONE (nil)
+RESLBL LOOP LOOP
+RESVAR LOOP (nil)
+RESLBL ZZZ (nil)
+RESVAR ZZZ (nil)
+RESLBL SUM (nil)
+RESVAR SUM SUM
+RESLBL BUF2 (nil)
+RESVAR BUF2 (nil)
+There are 7 symbols in the symbol table
+   NUM	        NAME	ADDRESS  	    TYPE	FILE:LINE #
+----------------------------------------------------------------
+     4	       START	   4000  	   LABEL	main.s:2
+     5	         SUM	   4020  	VARIABLE	util.s:3
+
+There are 7 symbols in the symbol table
+   NUM	        NAME	ADDRESS  	    TYPE	FILE:LINE #
+----------------------------------------------------------------
+     0	      BADONE	   ????  	CONSTANT	main.s:12
+     1	         BUF	   4021  	VARIABLE	main.s:10
+
+There are 7 symbols in the symbol table
+   NUM	        NAME	ADDRESS  	    TYPE	FILE:LINE #
+----------------------------------------------------------------
+     0	      BADONE	   ????  	CONSTANT	main.s:12
+     3	         ONE	   0001  	CONSTANT	main.s:7
+
+There are 7 symbols in the symbol table
+   NUM	        NAME	ADDRESS  	    TYPE	FILE:LINE #
+----------------------------------------------------------------
+     0	      BADONE	   ????  	CONSTANT	main.s:12
+     3	         ONE	   0001  	CONSTANT	main.s:7
+
+There are 7 symbols in the symbol table
+   NUM	        NAME	ADDRESS  	    TYPE	FILE:LINE #
+----------------------------------------------------------------
+     0	      BADONE	   ????  	CONSTANT	main.s:12
+     1	         BUF	   4021  	VARIABLE	main.s:10
+     2	        LOOP	   4004  	   LABEL	main.s:6
+     3	         ONE	   0001  	CONSTANT	main.s:7
+     4	       START	   4000  	   LABEL	main.s:2
+     5	         SUM	   4020  	VARIABLE	util.s:3
+     6	        ZERO	   0000  	CONSTANT	util.s:1
+
+Illegal regular-expression.
+There are 7 symbols in the symbol table
+   NUM	        NAME	ADDRESS  	    TYPE	FILE:LINE #
+----------------------------------------------------------------
+     3	         ONE	   0001  	CONSTANT	main.s:7
+     6	        ZERO	   0000  	CONSTANT	util.s:1
+
+main.s
+main.s
+util.s
+main.s
+util.s
+Illegal regular-expression.
+RESLINE 0005 util.s 1
+RESLINE 2000 main.s 12
+RESLINE 0007 util.s 3
+RESLINE 1777 main.s 9
+RESLINE 4000 main.s 2
+--LS1--
+Source file = main.s
+1	MAIN FILE ROUTINE
+2	CLA
+3	        ADD ONE,0
+4	        STO SUM,0
+5	LOOP    TRA START,0
+6	ONE     EQU 000001
+7	BADONE  EQU
+8	        ORG 04020
+9	SUM     OCT 000000
+10	BUF     OCT 000001,000002,000003
+--LS2--
+Source file = main.s
+<End of File: main.s>
+--LS3--
+Source file = main.s
+1	MAIN FILE ROUTINE
+2	CLA
+3	        ADD ONE,0
+4	        STO SUM,0
+5	LOOP    TRA START,0
+6	ONE     EQU 000001
+7	BADONE  EQU
+8	        ORG 04020
+9	SUM     OCT 000000
+10	BUF     OCT 000001,000002,000003
+--LS4--
+Source file = main.s
+1	MAIN FILE ROUTINE
+2	CLA
+3	        ADD ONE,0
+4	        STO SUM,0
+5	LOOP    TRA START,0
+6	ONE     EQU 000001
+7	BADONE  EQU
+8	        ORG 04020
+9	SUM     OCT 000000
+10	BUF     OCT 000001,000002,000003
+--LS5--
+Source file = main.s
+1	MAIN FILE ROUTINE
+2	CLA
+--LS6--
+Cannot open source: fixtures/syn/nope.s
+--LS7--
+No current source file.
+--LS8--
+Source file = util.s:2
+[0042]  ZERO    EQU 000000
+0
+--LS9--
+Source file = util.s:1
+[0043]  UTIL FILE
+0
+--LS10--
+Cannot open source: fixtures/syn/gone.s
+Cannot find source file: gone.s
+1
+--LS11--
+There is no current source file.
+RLN=(nil)
+--LS12--
+No current source file.
+END

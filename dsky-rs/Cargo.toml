@@ -1,0 +1,12 @@
+[package]
+name = "dsky-rs"
+version = "0.1.0"
+edition = "2021"
+
+[dependencies]
+
+[dev-dependencies]
+ragc-core = { path = "../ragc-core" }
+ragc-ropes = { path = "../ragc-ropes" }
+yaagc-protocol = { path = "../yaagc-protocol" }
+heapless = "0.7"

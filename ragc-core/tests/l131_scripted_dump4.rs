@@ -165,12 +165,19 @@ fn l131_scripted_handrupt_standby_corun_matches_golden() {
                 apply(&mut cpu, &campaign[enext]);
                 enext += 1;
             }
+            // sw-120 extended contract: flush the ChannelOutput digest
+            // (stock outapi.c recorder) exactly where the stock harness
+            // flushes its `O` lines — after the retire line, after the
+            // retire-indexed campaign actions for that boundary.
+            for (ch, val) in cpu.take_output_events() {
+                out.push_str(&format!("O {:05o} {:05o}\n", ch & 0o77777, val & 0o77777));
+            }
         }
     }
     std::fs::write("/tmp/l131_scripted_ragc4.txt", &out).unwrap();
 
     let golden_path = format!(
-        "{}/tests/golden/sw119_campaign4_yaagc_200k.txt",
+        "{}/tests/golden/sw119_campaign4_yaagc_200k_ext.txt",
         env!("CARGO_MANIFEST_DIR")
     );
     if std::env::var("SW119_REGENERATE").is_ok() {

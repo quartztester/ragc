@@ -16,6 +16,7 @@ use log::{error, trace};
 
 use self::periph::AgcIoPeriph;
 
+use alloc::vec::Vec;
 use crate::consts;
 use crate::consts::memmap;
 
@@ -131,6 +132,9 @@ impl<'a> AgcMemoryMap<'a> {
             } else {
                 0
             };
+            // CpuWriteIO emits the post-adjustment Value (:641-648, :678).
+            let ev = self.io.io_mem[consts::io::CHANNEL_CH77];
+            self.timers.out_ev.push((0o77, ev));
             return;
         }
         if idx == consts::io::CHANNEL_CHAN33 {
@@ -138,7 +142,23 @@ impl<'a> AgcMemoryMap<'a> {
             if self.timers.warning_filter > 20000 {
                 self.io.io_mem[consts::io::CHANNEL_CHAN33] &= 0o57777;
             }
+            // CpuWriteIO overwrites Value with the re-read register
+            // before WriteIO/ChannelOutput (:621-637, :678).
+            let ev = self.io.io_mem[consts::io::CHANNEL_CHAN33];
+            self.timers.out_ev.push((0o33, ev));
             return;
+        }
+        // WriteIO's RESTART-light hard line: RSET (022) on ch15/16
+        // clears the flip-flop without software (agc_engine.c:587-591).
+        if (idx == consts::io::CHANNEL_MNKEYIN || idx == consts::io::CHANNEL_NAVKEYIN)
+            && value == 0o22
+        {
+            self.timers.set_restart_light(false);
+        }
+        // CpuWriteIO's RESTART-light soft line: ch11 write bit 01000
+        // (:651-656).
+        if idx == consts::io::CHANNEL_DSALMOUT && (value & 0o1000) != 0 {
+            self.timers.set_restart_light(false);
         }
         match idx {
             consts::io::CHANNEL_L => {
@@ -165,15 +185,12 @@ impl<'a> AgcMemoryMap<'a> {
                 // HANDRUPT trap arming from the RAW written value before
                 // any masking (CpuWriteIO, agc_engine.c:603-613).
                 self.timers.arm_traps(value);
-                match (value & 0o40000) == 0o40000 {
-                    true => {
-                        self.timers.set_time6_enable(true);
-                    }
-                    false => {
-                        self.timers.set_time6_enable(false);
-                    }
-                }
-                self.io.write(idx, value & 0o37777);
+                // Stock masks to &043777: the TIME6 enable is the STORED
+                // ch13 bit 040000 itself, read live at increment time
+                // (:2188), NOT a separate flag. ragc keeps the mirrored
+                // flag in lockstep with that bit.
+                self.timers.set_time6_enable((value & 0o40000) != 0);
+                self.io.write(idx, value & 0o43777);
             }
             consts::io::CHANNEL_CHAN34 => {
                 self.timers.set_downrupt_flags(1);
@@ -191,6 +208,25 @@ impl<'a> AgcMemoryMap<'a> {
             self.timers
                 .set_ch13_mirror(self.io.io_mem[consts::io::CHANNEL_CHAN13]);
         }
+        // sw-120 output-event contract: CpuWriteIO's
+        // `ChannelOutput (State, Address, Value & 077777)` (:678),
+        // emitted with the POST-adjustment Value for every channel not
+        // intercepted above (those emitted at their return). ch13's
+        // Value was masked to &043777 at :613.
+        let ev = if idx & 0o377 == consts::io::CHANNEL_CHAN13 {
+            value & 0o43777
+        } else {
+            value & 0o77777
+        };
+        self.timers.out_ev.push(((idx & 0o377) as u16, ev));
+    }
+
+    /// Drain the ordered ChannelOutput digest ((channel, value) pairs)
+    /// accumulated since the last call (sw-120 output-event contract).
+    /// Test harnesses flush it after each retired instruction and
+    /// compare against the stock dump's `O` lines 1:1.
+    pub fn take_output_events(&mut self) -> Vec<(u16, u16)> {
+        core::mem::take(&mut self.timers.out_ev)
     }
 
     /// Hardware alarm monitors latch bits into input channels (CH77)
@@ -222,6 +258,15 @@ impl<'a> AgcMemoryMap<'a> {
     /// `write_io`.
     pub fn inject_input_channel(&mut self, idx: usize, value: u16) {
         self.io.io_mem[idx & 0o377] = value & 0o77777;
+        // WriteIO's RESTART-light hard line runs for EVERY WriteIO,
+        // including bus-side injection (agc_engine.c:587-591): an RSET
+        // (022) word on ch15/16 clears the flip-flop.
+        if (idx & 0o377 == consts::io::CHANNEL_MNKEYIN
+            || idx & 0o377 == consts::io::CHANNEL_NAVKEYIN)
+            && (value & 0o77777) == 0o22
+        {
+            self.timers.set_restart_light(false);
+        }
         if idx & 0o377 == consts::io::CHANNEL_CHAN13 {
             let v = self.io.io_mem[consts::io::CHANNEL_CHAN13];
             self.timers.set_ch13_mirror(v);

@@ -1,0 +1,136 @@
+# sw-119 scripted campaign #4: HANDRUPT trap-arming + STANDBY trip tier
+# (LM131, issue #21 batch 92). Same schedule contract as sw116/117/118
+# (actions K R U C I N B D; octal args). Events <=91000 are byte-identical
+# to campaigns #1/#2/#3, so the 539-retire GOJAM grid and the absolute
+# scaler-tick map match the batch-91 probe data in that span.
+#
+# Phase P (sw-119): HANDRUPT traps (Trap31A/31B/32, agc_engine.c:603-617).
+# D 13 04000/010000/020000 arms traps (enable bits masked from the stored
+# ch13 value :614-617); B 31/B 32 drive the monitored VERB/NOUN input
+# channels. The check is LEVEL-based on EVERY scaler tick while armed
+# (:2202-2216): each armed trap whose masked bits != all-1 self-disarms
+# and raises IRW[10] (vector 04050); GOJAM disables all traps (:2268).
+# Orderings: arm-then-bad-edge; bad-edge-then-arm (fires at first tick
+# after the ARM, not after the edge); two traps one bad word (both
+# disarm, one shared request); arm+good value (no fire) then bad edge;
+# armed trap killed by an intervening GOJAM before the bad edge.
+#
+# Phase Q (sw-119): STANDBY (:2030-2055): B 32 bit-15 clear -> SbyPressed
+# at the next sc1&7777==0 tick (:2061); D 13 02000 held -> standby GOJAM
+# at the next sc1&7777==4000 tick (:2030-2046); entry GOJAM clears ch13
+# (:2273-2275), so wake needs SbyStillPressed cleared (ch32 bit15 back
+# to 1 at any cycle, :1990-1993) and lands silently at the next 4000
+# tick (:2047-2055, NO TriggeredAlarm). All monitors + timers + HANDRUPT
+# are gated off during standby (:2107); NEWJOB is never touched there,
+# so the armed Night Watchman trips on the first post-wake 0-tick.
+50000 K 21
+50200 R
+50400 K 3
+50600 R
+50800 K 7
+51000 R
+51200 K 37
+51400 R
+51600 K 3
+51800 R
+52000 K 7
+52200 R
+52400 K 34
+52600 R
+55000 C
+57000 C
+60000 U 77231
+60300 U 0
+65000 I 40
+65050 I 40
+65100 I 41
+65150 I 41
+65200 I 37
+65250 I 37
+70000 N 11
+70500 B 13 10
+90000 K 21
+90200 R
+90400 K 3
+90600 R
+90800 K 34
+91000 R
+6 C
+49751 C
+50370 C
+50989 C
+51835 C
+89473 C
+90092 C
+90711 C
+6 B 13 10
+49751 B 13 10
+50370 B 13 10
+50989 B 13 10
+51835 B 13 10
+89473 B 13 10
+90092 B 13 10
+90711 B 13 10
+#
+# ---- Phase P (sw-119): HANDRUPT ordering matrix. Tick period ~26.7
+# cycles. GOJAM trips (probe maps4): trip call retires 83602 (cyc 258560,
+# blank 83601->83602) and 84141 (cyc 260267, blank 84140->84141).
+# P-A swallow race: at boundary 83601 (the last retire before the trip
+# call) arm 31A AND drive ch31 bad in the same batch — the very next
+# tick is the trip tick (cyc 258560): IRW[10] is raised at :2213 then
+# wiped by the same tick's GOJAM (:2264) and the trap is disabled
+# (:2270). No HANDRUPT service; the golden pins the absence.
+83601 D 13 4000
+83601 B 31 77776
+# P-B control: arm at the same pre-trip boundary of the NEXT trip, edge
+# one window LATER (84400, not the trip tick) -> HANDRUPT services
+# normally via vector 04050.
+84140 D 13 4000
+84400 B 31 77776
+# P-C restore good level; then bad-edge-then-arm (level semantics: fires
+# at the first tick after the ARM, not after the edge): 31 bits 7700
+# bad, 31A armed only at 92800.
+92700 B 31 77700
+92800 D 13 10000
+# P-D restore, then bad only bits 0..5, arm 31A.
+93100 B 31 77777
+93200 B 31 77770
+93300 D 13 4000
+# P-E ch32 trap32: arm with channel good -> no fire; bad level -> fire.
+93600 B 31 77777
+93700 D 13 20000
+93900 B 32 77776
+94050 B 32 77777
+# P-F one bad word fires BOTH traps armed together (single shared
+# HANDRUPT request, both traps self-disarm).
+94100 D 13 14000
+94300 B 31 77700
+95400 B 31 77777
+
+# sw-120 campaign #5 additions (batch 93, issue #21):
+# Phase R (gap-3, ch11/RNRAD): stage Erasable[0][046]=12345 (RNRAD)
+# right before the inherited RADARUPT at 70000. Stock RequestRadarData
+# is an integrator stub (SocketAPI.c:513-516 / NullAPI no-op; the
+# engine's radar-completion path at agc_engine.c:2223-2234 calls it and
+# nothing else shifts data in), so a radar shift-in's ONLY
+# engine-visible effect is this cell write + IRW[9] — this pair
+# reproduces the full engine-visible path of socket radar ingest.
+69990 S 46 12345
+# Phase C: control KEYRUPT, normal delivery ~110 retires later at the
+# first gate-open call (GATE5 probe idx 199062/199115), chain ~88 lines.
+199002 N 5
+# Phase V (gap-1, Overflow flag): idle LM131 never overflows the
+# Accumulator in gate-open main-stream calls (natural OVF sites are
+# boot idx 3622-4005 with 6 real suppressions, and the telemetry ISR
+# where InIsr kills the gate). The I burst (CDU pulse train, cell 0 =
+# RegA) pushes A from 37777 to 40020 (bits 15/14 differ,
+# agc_engine.c:1026-1037 ValueOverflowed) exactly at emit 199831, the
+# last retire before the INTPRET wait loop whose every call passes the
+# dispatch gate (GATEOPEN probe: hundreds of open calls at pc 00002).
+# KEYRUPT raised on the same boundary must be blocked for the whole
+# wait window by the !Overflow term (agc_engine.c:2489), then
+# delivered when the wait-exit code restores an in-band A — or
+# swallowed by an intervening GOJAM request-clear (:2263-2265).
+# Probe evidence: SUPPRESS lines at idx=199831.
+199831 N 5
+199831 I 0 21

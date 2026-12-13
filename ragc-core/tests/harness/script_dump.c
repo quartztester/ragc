@@ -129,6 +129,11 @@ int main(int argc, char **argv)
         case 'B':
           WriteIO(&St, e->a1, e->a2);
           break;
+        case 'D':
+          /* sw-117: software-side channel write (DIGOUT semantics).
+           * ch11 bit 1000 clears the DSKY RESTART lamp (agc_engine.c:649). */
+          CpuWriteIO(&St, e->a1, e->a2);
+          break;
         default:
           break;
         }

@@ -1,0 +1,141 @@
+# sw-116 scripted channel campaign (LM131, issue #21 tier: DSKY/uplink/downrupt/radar)
+# "<retire> <action> [args octal]". Actions: K keyrupt-key, R key-release,
+# U INLINK+UPRUPT, C ch34/35 DOWNRUPT arm, I CDU-pulse cell, N rupt-n,
+# B WriteIO ch val.  Keycodes (octal, yaDSKY mapping): VERB=21 NOUN=37
+# ENTR=34 digits 0=20 1..7=1..7.
+# Phase A: DSKY VERB 37 NOUN 37 ENTR (program-start attempt -> RESUME path)
+50000 K 21
+50200 R
+50400 K 3
+50600 R
+50800 K 7
+51000 R
+51200 K 37
+51400 R
+51600 K 3
+51800 R
+52000 K 7
+52200 R
+52400 K 34
+52600 R
+# Phase B: downlink arms (20ms one-shot DOWNRUPT each)
+55000 C
+57000 C
+# Phase C: uplink TC ingest (TC-tag word -> UPRUPT -> ACCEPTUP/INTPRET)
+60000 U 77231
+60300 U 0
+# Phase D: CDU-style unprogrammed counter pulses (PIPA band, non-FIFO)
+65000 I 40
+65050 I 40
+65100 I 41
+65150 I 41
+65200 I 37
+65250 I 37
+# Phase E: RADARUPT direct, then radar-activity discrete (gate-counter path)
+70000 N 11
+70500 B 13 10
+# Phase F: second DSKY wave: VERB 3 ENTR
+90000 K 21
+90200 R
+90400 K 3
+90600 R
+90800 K 34
+91000 R
+# Phase G: repeat stressors
+110000 C
+120000 U 77231
+150000 N 11
+180000 C
+# Phase H: DOWNRUPT arm at each GOJAM-storm gap start (one-shot deadline 1706
+# cycles (agc_engine.c:672) vs gap ~1940; GOJAM clears latch at :2282
+
+6 C
+49751 C
+50370 C
+50989 C
+51835 C
+89473 C
+90092 C
+90711 C
+6 B 13 10
+49751 B 13 10
+50370 B 13 10
+50989 B 13 10
+51835 B 13 10
+89473 B 13 10
+90092 B 13 10
+90711 B 13 10
+#
+# ================= sw-117 campaign #2 additions (batch 90) =================
+# Same schedule file consumed by BOTH engines (stock harness script_dump.c +
+# ragc twin l131_scripted_dump2.rs). Events <=91000 kept byte-identical to
+# campaign #1 so the 539-retire GOJAM grid stays valid after 91000.
+# New action: D ch val = CpuWriteIO(ch,val)  (software-side channel write;
+# ch11 bit 1000=1 clears the DSKY RESTART lamp, agc_engine.c:649-655).
+# Phase I: P-start (VERB 3 ENTR) at a GOJAM gap start, then TC uplink ingest
+# MID-execution (KEYRUPT -> PTC -> INTPRET chain, not idle). Back-to-back U
+# pulses before ACCEPTUP exercise UPLINK TOO FAST (ch33 bit 11).
+92236 K 21
+92436 R
+92636 K 3
+92836 R
+93036 K 34
+93060 U 77231
+93080 U 0
+93100 U 77231
+93140 U 0
+93200 U 77231
+93236 R
+93260 U 0
+93300 N 7
+# Phase J: Night Watchman storm window under dense channel load. Bursts at
+# 4 gap starts, offsets straddle the NW arm->check scaler window so at least
+# one full NW window passes with only loaded traffic (storm = fixture).
+96628 C
+96708 B 13 10
+96788 I 40
+96868 I 41
+96948 N 7
+97028 B 15 21
+97706 C
+97786 B 13 10
+97866 I 40
+97946 I 37
+98026 N 5
+98106 B 15 21
+98784 C
+98864 B 13 10
+98944 I 41
+99024 I 40
+99104 N 7
+99184 B 13 10
+99862 C
+99942 B 13 10
+100022 I 40
+100102 I 41
+100182 N 5
+100262 B 15 21
+# Phase K: RUPT-lock watch windows + ch11 RESTART-lamp clears. Three pending
+# RUPT sources raised repeatedly across the RuptLock arm(400)->check(300)
+# window; D 11 1000 clears the lamp GOJAM just lit; B 11 20 injects OPER ERR.
+100910 N 5
+101010 D 11 1000
+101110 N 7
+101210 B 11 20
+101310 N 11
+101410 D 11 1000
+101510 C
+101988 N 7
+102088 D 11 1000
+102188 N 5
+102288 B 11 10
+102388 N 11
+102488 D 11 0
+102588 C
+103065 N 5
+103165 N 7
+103265 D 11 1000
+103365 B 11 40
+103465 N 11
+103565 D 11 1000
+103665 B 13 10

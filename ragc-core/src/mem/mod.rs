@@ -172,6 +172,10 @@ impl<'a> AgcMemoryMap<'a> {
                 self.io.write(idx, value);
             }
         };
+        if idx & 0o377 == consts::io::CHANNEL_CHAN13 {
+            self.timers
+                .set_ch13_mirror(self.io.io_mem[consts::io::CHANNEL_CHAN13]);
+        }
     }
 
     /// Hardware alarm monitors latch bits into input channels (CH77)
@@ -203,6 +207,10 @@ impl<'a> AgcMemoryMap<'a> {
     /// `write_io`.
     pub fn inject_input_channel(&mut self, idx: usize, value: u16) {
         self.io.io_mem[idx & 0o377] = value & 0o77777;
+        if idx & 0o377 == consts::io::CHANNEL_CHAN13 {
+            self.timers
+                .set_ch13_mirror(self.io.io_mem[consts::io::CHANNEL_CHAN13]);
+        }
     }
 
     pub fn read_io(&mut self, idx: usize) -> u16 {

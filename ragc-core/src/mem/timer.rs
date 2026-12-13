@@ -12,6 +12,7 @@ use log::debug;
 /// 1706 MCT = 20 ms.
 const DOWNRUPT_DELAY_MCT: u32 = 85333 / 50;
 
+
 #[derive(Clone)]
 pub struct AgcTimers {
     time6_enable: bool,
@@ -67,6 +68,11 @@ pub struct AgcTimers {
     downlink: u8,
     downrupt_valid: bool,
     downrupt_time: u32,
+    exec_window: bool,
+    pending_arm: bool,
+    ch13_mirror: u16,
+    radar_gate: u16,
+    al_radar_done: bool,
 
     // Timer Values
     timer1: u32,
@@ -103,6 +109,11 @@ impl AgcTimers {
             downlink: 0,
             downrupt_valid: false,
             downrupt_time: 0,
+            exec_window: false,
+            pending_arm: false,
+            ch13_mirror: 0,
+            radar_gate: 0,
+            al_radar_done: false,
             time6_enable: false,
 
             // scaler
@@ -153,8 +164,12 @@ impl AgcTimers {
         self.downlink |= flags;
         if self.downlink == 3 {
             self.downlink = 0;
-            self.downrupt_valid = true;
-            self.downrupt_time = self.mct_total + DOWNRUPT_DELAY_MCT;
+            if self.exec_window {
+                self.pending_arm = true;
+            } else {
+                self.downrupt_valid = true;
+                self.downrupt_time = self.mct_total + DOWNRUPT_DELAY_MCT;
+            }
         }
     }
 
@@ -172,6 +187,17 @@ impl AgcTimers {
         //   Night wm:  arm (sc1&7777)==4000, check ==0 (:2022-2077);
         //              sc1 itself wraps to 0 at 040000 (:2015-2018).
         let sc = self.scaler & 0o37777;
+        // Radar cycle completion (agc_engine.c:2223-2234): nine gate
+        // steps AND scaler-1 phase 0o36 on the same tick; resets the
+        // gate counter, hardware-clears the ch13 activity bit, runs the
+        // (null in NullAPI) RequestRadarData callback, and raises
+        // RADARUPT. The ch13 clear is applied by the CPU's alarm pass
+        // via take_radar_done() (bit lives in the io space, not here).
+        if self.radar_gate == 9 && (sc & 0o37) == 0o36 {
+            self.radar_gate = 0;
+            self.al_radar_done = true;
+            interrupt_mask |= 1 << consts::cpu::RUPT_RADAR;
+        }
         if sc & 0o37 == 0o20 {
             self.al_tc_arm = true;
         } else if sc & 0o37 == 0o00 {
@@ -211,6 +237,12 @@ impl AgcTimers {
                 // (issue #43: the double-charge desynced boot phase by one
                 // cycle per timer tick).
                 self.stall += 1;
+                // Synchronously with the TIME5 increment, radar activity
+                // (ch13 bit 010) steps the radar gate counter one radar
+                // gate (agc_engine.c:2175-2178).
+                if self.ch13_mirror & 0o10 != 0 {
+                    self.radar_gate = self.radar_gate.saturating_add(1);
+                }
                 self.handle_timer5()
             }
             // Main Timer + 7.5ms (Timer4)
@@ -367,6 +399,43 @@ impl AgcTimers {
         )
     }
 
+    /// Open the software-write window of one instruction step: a
+    /// downlink-pair arming observed inside it stamps `DownruptTime` at
+    /// the END of the instruction's real-cycle window, not its start.
+    /// yaAGC runs `CycleCounter++` (agc_engine.c:1906) once per engine
+    /// call BEFORE the switch dispatches the instruction (dispatch lives
+    /// at :2590+, after the PendFlag drain at :1964), so a software
+    /// `WOR 34/35` executes on the window's LAST call and the arming
+    /// CycleCounter already includes the whole window plus any billed
+    /// stalls. Arming at mct_total (window start) latched a scripted
+    /// DOWNRUPT two cycles early (batch 89, LUMINARY131 golden
+    /// sw116_l131_scripted_yaagc_200k.txt @retire 3019).
+    pub fn begin_exec_window(&mut self) {
+        self.exec_window = true;
+    }
+
+    /// Close the instruction window and commit any deferred arming at
+    /// the fully-charged `mct_total` (window + stalls, stock parity).
+    pub fn end_exec_window(&mut self) {
+        self.exec_window = false;
+        if core::mem::take(&mut self.pending_arm) {
+            self.downrupt_valid = true;
+            self.downrupt_time = self.mct_total + DOWNRUPT_DELAY_MCT;
+        }
+    }
+
+    /// Keep the timer's ch13 mirror in sync with the io-space register
+    /// (radar gate sampling reads InputChannel[013] at :2177, completion
+    /// writes :2232).
+    pub fn set_ch13_mirror(&mut self, v: u16) {
+        self.ch13_mirror = v;
+    }
+
+    /// One-shot radar-cycle completion event; clears the latched flag.
+    pub fn take_radar_done(&mut self) -> bool {
+        core::mem::take(&mut self.al_radar_done)
+    }
+
     /// GOJAM cancels a pending DOWNRUPT one-shot (agc_engine.c:2282:
     /// `State->DownruptTimeValid = 0` inside the TriggeredAlarm block).
     pub fn clear_downrupt_one_shot(&mut self) {
@@ -384,11 +453,24 @@ impl AgcTimers {
         // 20 ms deadline (:665-676); an un-armed engine can never request
         // DOWNRUPT. The old "fire every 1706 MCT unconditionally"
         // approximator was a periodic phantom (issue #43).
-        self.mct_total += 1;
+        //
+        // Cycle-phase parity (batch 89, LUMINARY131 scripted DOWNRUPT):
+        // the stock check runs BEFORE `CycleCounter++` (:1894 before :1906),
+        // i.e. on the entry of the call whose index equals the number of
+        // fully-consumed cycles. The latch therefore lands ON real cycle
+        // index `downrupt_time`, not one earlier. Checking after the
+        // increment latched a cycle early: a deadline landing on the
+        // second cycle of a 2 MCT instruction is blocked there by
+        // PendFlag (agc_engine.c:2489) so the instruction retires and the
+        // NEXT one is replaced; a cycle-early latch mis-attributed the
+        // event to the instruction's setup cycle and replaced the wrong
+        // instruction (ragc replaced `AD`@06075 where stock retired it and
+        // replaced `CS`@06076, golden sw116_l131_scripted_yaagc_200k.txt).
         if self.downrupt_valid && self.mct_total >= self.downrupt_time {
             self.downrupt_valid = false;
             rupt |= self.handle_downrupt();
         }
+        self.mct_total += 1;
 
         // SCALER_DIVIDER=3 per cycle, one tick per SCALER_OVERFLOW=80
         // accumulated units (yaAGC agc_engine.c:1850-1851, :1933).

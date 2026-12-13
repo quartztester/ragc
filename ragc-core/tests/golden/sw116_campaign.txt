@@ -46,3 +46,22 @@
 120000 U 77231
 150000 N 11
 180000 C
+# Phase H: DOWNRUPT arm at each GOJAM-storm gap start (one-shot deadline 1706
+# cycles (agc_engine.c:672) vs gap ~1940; GOJAM clears latch at :2282
+
+6 C
+49751 C
+50370 C
+50989 C
+51835 C
+89473 C
+90092 C
+90711 C
+6 B 13 10
+49751 B 13 10
+50370 B 13 10
+50989 B 13 10
+51835 B 13 10
+89473 B 13 10
+90092 B 13 10
+90711 B 13 10

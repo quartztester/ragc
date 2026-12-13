@@ -1,0 +1,165 @@
+Loaded 010000 (octal) 18-bit values.
+Address 06000 contains the value 404000, opcode 40
+
+Stopped because program loaded.
+A=0000000	Q=0000000	Overflow=0	Index=000	Halted=0
+Icount=1	Cycles=0
+Source file = s2.s:25
+0006000 0404000        TRA     TOP,0
+> > 
+dump [N] A
+	Dump values of N memory or i/o channel locations, from
+	address A.  If N is omitted, it defaults to 1.
+
+dump
+	Simply repeat the last DUMP performed.
+
+> 04000:	0200000	0222001	0102000	0222002	0242003	0104000	0444010	0464010
+> 04000:	0200000	0222001	0102000	0222002	0242003	0104000	0444010	0464010
+> I00004:	0777777
+> O00010:	0000000
+> 
+Stopped because program loaded.
+A=0000001	Q=0000000	Overflow=0	Index=000	Halted=0
+Icount=1	Cycles=0
+Source file = s2.s:25
+0006000 0404000        TRA     TOP,0
+> No breakpoints or watchpoints are defined.
+> No such backtrace.
+
+Stopped because program loaded.
+A=0000001	Q=0000000	Overflow=0	Index=000	Halted=0
+Icount=1	Cycles=0
+Source file = s2.s:25
+0006000 0404000        TRA     TOP,0
+> Unrecognized command "FROBNICATE".
+>          TOP	    4000  	     LABEL	s2.s:2
+> There are 13 symbols in the symbol table
+   NUM	        NAME	ADDRESS  	    TYPE	FILE:LINE #
+----------------------------------------------------------------
+     6	         SEV	   2004  	VARIABLE	s2.s:31
+     7	         SIX	   2003  	VARIABLE	s2.s:30
+     8	        SKIP	   4012  	   LABEL	s2.s:13
+     9	         SUM	   2000  	VARIABLE	s2.s:27
+
+> s2.s
+> 04000  0200000	CLA	00000
+04001  0222001	ADD	02001
+04002  0102000	STO	02000
+04003  0222002	ADD	02002
+04004  0242003	SUB	02003
+04005  0104000	STO	04000
+04006  0444010	TOV	04010
+04007  0464010	TMI	04010
+04010  0500003	AXT	00003
+04011  0424012	TIX	04012
+04012  0724020	TSQ	04020
+04013  0000000	???	00000
+04014  0000000	???	00000
+04015  0000000	???	00000
+04016  0000000	???	00000
+04017  0000000	???	00000
+04020  0200000	CLA	00000
+04021  0222004	ADD	02004
+04022  0042002	DVP	02002
+04023  0404030	TRA	04030
+04024  0000000	???	00000
+04025  0000000	???	00000
+04026  0000000	???	00000
+04027  0000000	???	00000
+> > Breakpoint and/or watchpoint(s) deleted
+> > 
+Stopped because step count reached.
+A=0000001	Q=0000000	Overflow=0	Index=000	Halted=0
+Icount=1	Cycles=10
+Source file = s2.s:2
+0004000 0200000TOP     CLA
+> 
+Stopped because step count reached.
+A=0000001	Q=0000123	Overflow=0	Index=000	Halted=0
+Icount=1	Cycles=10
+Source file = s2.s:2
+0004000 0200000TOP     CLA
+> 
+Stopped because step count reached.
+A=0000001	Q=0000123	Overflow=0	Index=000	Halted=0
+Icount=1	Cycles=10
+Source file = s2.s:2
+0004000 0200000TOP     CLA
+> 02000:	0000000
+> 
+Stopped because step count reached.
+A=0000000	Q=0000123	Overflow=0	Index=000	Halted=0
+Icount=1	Cycles=20
+Source file = s2.s:3
+0004001 0222001        ADD     ONE,0
+> > 
+Stopped because step count reached.
+A=0000001	Q=0000123	Overflow=0	Index=000	Halted=0
+Icount=2	Cycles=43
+Source file = s2.s:5
+0004003 0222002        ADD     TWO,0
+> 02000:	0000001
+> 
+Stopped because watched memory location 02000 changed from 00 to 01.
+A=0000003	Q=0000123	Overflow=0	Index=000	Halted=0
+Icount=1	Cycles=53
+Source file = s2.s:6
+0004004 0242003        SUB     SIX,0
+> 02000:	0000001
+> 02000:	0000001
+> Breakpoint and/or watchpoint(s) deleted
+> > 06400 is not a supported i/o address.
+> > 
+Stopped because watched memory location 02000 changed from 00 to 01.
+A=0000003	Q=0000123	Overflow=1	Index=000	Halted=0
+Icount=1	Cycles=53
+Source file = s2.s:6
+0004004 0242003        SUB     SIX,0
+> Source file = s2.s
+5	        ADD     TWO,0
+6	        SUB     SIX,0
+7	        STO     TOP,0
+8	        TOV     MID,0
+9	        TMI     MID,0
+10	        ORG     4010
+11	MID     AXT     3,0
+12	        TIX     SKIP,0
+13	SKIP    TSQ     DIVI,0
+14	        ORG     4020
+> Attempt to overwrite permanent address 04000 at PC=4005.
+
+Stopped because breakpoint.
+A=0777775	Q=0000123	Overflow=0	Index=000	Halted=0
+Icount=1	Cycles=86
+Source file = s2.s:11
+0004010 0500003MID     AXT     3,0
+>  0:  4006	 1:  6000	
+>          MID	    4010  	     LABEL	s2.s:11
+> 04006  0444010	TOV	04010
+04007  0464010	TMI	04010
+04010  0500003	AXT	00003
+> Source file = s2.s
+12	        TIX     SKIP,0
+13	SKIP    TSQ     DIVI,0
+14	        ORG     4020
+15	DIVI    CLA
+16	        ADD     SEV,0
+17	        DVP     TWO,0
+18	        TRA     WAIT,0
+19	        ORG     4030
+20	WAIT    DLY     FINI,0
+21	        ORG     4040
+> 
+Stopped because breakpoint.
+A=0777775	Q=0000123	Overflow=1	Index=000	Halted=0
+Icount=1	Cycles=76
+Source file = s2.s:8
+0004006 0444010        TOV     MID,0
+> 
+Stopped because breakpoint.
+A=0777775	Q=0000123	Overflow=1	Index=005	Halted=0
+Icount=1	Cycles=76
+Source file = s2.s:8
+0004006 0444010        TOV     MID,0
+> > SLINE PC=4040 A=606006 Q=606005 X=0002 OV=1 H=1 CY=458 M4002=102000 M4020=200000

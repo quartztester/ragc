@@ -43,6 +43,7 @@ const INSTRUCTION_TIMING: [i32; 32] = [
 ];
 
 /// State of one AGS/AEA CPU simulation (`ags_t`).
+#[derive(Clone)]
 pub struct Aea {
     pub program_counter: i32,
     pub accumulator: i32,
@@ -216,7 +217,7 @@ impl Aea {
 
     /// `Output`: everything about the OUT instruction. `ChannelOutputAGS`
     /// is a no-op in the golden oracle; port keeps the port-array effects.
-    fn output(&mut self, address_field: i32, value: i32, out: &mut String) {
+    pub fn output(&mut self, address_field: i32, value: i32, out: &mut String) {
         let mut new_discrete_outputs = self.output_ports[IO_ODISCRETES];
         let mut mask = 1;
         while mask <= 0o200 {
@@ -332,7 +333,23 @@ impl Aea {
     /// (Socket-server housekeeping (`ChannelRoutineGeneric`) and the
     /// debugger hook are stubbed no-ops in the oracle and omitted.)
     pub fn step(&mut self, out: &mut String) -> i32 {
+        self.step_ex(out, None)
+    }
+
+    /// `step` plus the debugger hook (`DebuggerHookAGS` +
+    /// `AddBacktraceAGS` call sites), active only when `ctx` is `Some`.
+    pub fn step_ex(
+        &mut self,
+        out: &mut String,
+        mut ctx: Option<&mut crate::debugger::DebugCtx>,
+    ) -> i32 {
         use std::fmt::Write;
+        #[inline(always)]
+        fn bt(aea: &Aea, ctx: &mut Option<&mut crate::debugger::DebugCtx>) {
+            if let Some(c) = ctx.as_mut() {
+                c.dbg.add_backtrace(aea);
+            }
+        }
 
         // 20 ms timing signal.
         if self.cycle_counter >= self.next_20ms_signal {
@@ -345,6 +362,16 @@ impl Aea {
         } else if self.halt != 0 {
             self.cycle_counter += 10;
             return 10;
+        }
+
+        // Debugger needs to do stuff? (stock calls DebuggerHookAGS here.)
+        if let Some(c) = ctx.as_deref_mut() {
+            let mut buf: Vec<u8> = Vec::new();
+            c.dbg.hook(self, &mut c.st, &mut buf);
+            out.push_str(&String::from_utf8_lossy(&buf));
+            if c.dbg.exited {
+                return 0;
+            }
         }
 
         // Instruction fetch + decode.
@@ -470,10 +497,14 @@ impl Aea {
                     new_value_for_y = 0;
                 }
             }
-            0o40 => new_program_counter = address_field, // TRA
+            0o40 => {
+                bt(self, &mut ctx); // AddBacktraceAGS
+                new_program_counter = address_field; // TRA
+            }
             0o42 => {
                 // TIX
                 if self.index != 0 {
+                    bt(self, &mut ctx); // AddBacktraceAGS
                     self.index -= 1;
                     new_program_counter = address_field;
                 }
@@ -481,6 +512,7 @@ impl Aea {
             0o44 => {
                 // TOV
                 if self.overflow != 0 {
+                    bt(self, &mut ctx); // AddBacktraceAGS
                     self.overflow = 0;
                     new_program_counter = address_field;
                 }
@@ -488,6 +520,7 @@ impl Aea {
             0o46 => {
                 // TMI
                 if self.accumulator & 0o400_000 != 0 {
+                    bt(self, &mut ctx); // AddBacktraceAGS
                     new_program_counter = address_field;
                 }
             }
@@ -561,11 +594,13 @@ impl Aea {
             0o66 => self.output(address_field, self.accumulator, out), // OUT
             0o70 => {
                 // DLY
+                bt(self, &mut ctx); // AddBacktraceAGS
                 new_program_counter = address_field;
                 self.halt = 1;
             }
             0o72 => {
                 // TSQ
+                bt(self, &mut ctx); // AddBacktraceAGS
                 self.quotient = 0o410_000 | new_program_counter; // make a TRA instruction
                 new_program_counter = address_field;
             }
@@ -584,6 +619,17 @@ impl Aea {
         new_value_for_y &= 0o777_777;
         if original_address < 0o4000 {
             self.memory[original_address as usize] = new_value_for_y;
+        } else if let Some(c) = ctx.as_mut() {
+            // stock: `else if (DebugModeAGS && Memory[..] != New)` printf
+            if c.dbg.debug_mode != 0
+                && self.memory[original_address as usize] != new_value_for_y
+            {
+                let _ = write!(
+                    out,
+                    "Attempt to overwrite permanent address 0{:04o} at PC={:04o}.\n",
+                    original_address, self.program_counter
+                );
+            }
         }
         self.program_counter = new_program_counter & 0o7777;
         self.cycle_counter += microseconds_this_instruction as u64;
@@ -682,5 +728,6 @@ impl Default for Aea {
     }
 }
 
+pub mod debugger;
 pub mod symtab;
 

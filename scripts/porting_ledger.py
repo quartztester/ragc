@@ -3324,6 +3324,34 @@ SHARED_VERBATIM = {
     "SNAPLOOP",
 }
 SHARED_ALIAS_ONLY = {"KEYCOM", "UPOK", "TMFAIL2", "CLEARMRK"}
+
+# sw-121 (batch 94): Comanche055-unique ports (first C055 port queue).
+# Census: 2396 C055 code-label total -> 961 C055-unique after removing
+# 1435 dedup hits (L131 label set / PORTED / SHARED / master cull comments,
+# EXACT names) -> scripted triage (word-0 hazard + external-target +
+# no-exit-path + RESUME-landing culls) -> 53 survivors (5.5% survival),
+# 6 ported this batch.  CARRIED CULLS (exact names, this batch — hard
+# culls per rule 5b, stay culled):
+#   CORANGOV ANGOVCOR LOADSTDT P37PROC (INDEX A/MPAC re-decode, #19/#20
+#   class);  E7SETTER E6SETTER (TS EBANK bank-state mutation);  REPLACER
+#   REPLACEP REPLACEY ULAGEOFF FLUSHJET SENDOCMD SETBIT INITZOPT ZEROPCDU
+#   ZOPFINI CKLFTBTS (EXT WRITE/RAND channel IO in the asserted path);
+#   ENABT6 EXRSTRT TSTINIT EXDAPOFF TVCZAP RCSDAPON (TC RESUME/landings
+#   into unported islands mid-body);  MRCLEAN ZEROJET ADOTLOOP GETAKS
+#   LOADCOEF 2CASFLTR 3CASFLTR BACK T6PROG STICKCHK (multi-island / loop
+#   with external T5LOC/TIME5 waitlist arms / >30w tier).
+# NEXT POOL (needs fixed-bank RESUME landing pin first — resolve RESUME
+# entry in C055 symtab, reuse KILLMON/TASKOVER landing pattern):
+#   KRESUME2 SETDESMD RCSSWIT ENDJETS ENABL0-family.  T6PROG (DCA/DXCH
+#   T5LOC + RESUME landing) is the template root there.
+C055_PORTED = {
+    "TSK":      ("MYSUBS.agc", "b0o21:0o2072", "tsk"),
+    "DZNOCOM":  ("CM_ENTRY_DIGITAL_AUTOPILOT.agc", "b0o15:0o3034", "dznomcom"),
+    "LOADYZ":   ("KALCMANU_STEERING.agc", "b0o22:0o3144", "loadyz"),
+    "ZEROEROR": ("KALCMANU_STEERING.agc", "b0o20:0o2155", "zeroeror"),
+    "STOPYZ":   ("KALCMANU_STEERING.agc", "b0o2 fixed 0o4537", "stopyz"),
+    "RESCALES": ("P11.agc", "b0o34:0o2623", "rescales"),
+}
 # sw-83 batch 52: IMU_MODE_SWITCHING full-section diff vs Comanche055.
 SHARED_VERBATIM.update({"GWAKE", "STRTGYR2", "MODEGOOD"})
 
@@ -3945,6 +3973,22 @@ def main():
             st = f"partial ({ported_per[f]} verified)"
         print(f"| {f} | {c} | {st} |")
     print(f"| **total** | **{total['Luminary131']}** | |")
+    print()
+    print("## Comanche 055 unique ports (C055 port queue)")
+    print()
+    print("Labels present only in Comanche055 (no Luminary131 counterpart).")
+    print("Entries resolved through the yaYUL symtab rebuilt from the pinned")
+    print("Comanche055 PAL (assembled `.bin` byte-identical to")
+    print("`ragc-ropes/res/COMANCHE055.ROM`, sha 2ba31de9...); every entry")
+    print("SELFCHECKed against its `.agc` head words. Differential harness:")
+    print("`comanche055-rs/tests/c055_differential.rs`.")
+    print()
+    print("| Label | Module | Entry | Port fn | Test | Status |")
+    print("|---|---|---|---|---|---|")
+    for lbl in sorted(C055_PORTED):
+        mod, entry, fn = C055_PORTED[lbl]
+        print(f"| `{lbl}` | {mod} | {entry} | `agc-sw-support::{fn}` | "
+              f"`{fn}_diff` (c055_differential.rs) | ported+ROM-diffed (COMANCHE055 rope) |")
     print()
     print("## Per-module rollup — Comanche 055")
     print()

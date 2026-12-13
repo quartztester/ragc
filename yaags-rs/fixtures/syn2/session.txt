@@ -34,6 +34,8 @@ edit overflow 1
 list 10
 cont
 backtraces
+backtrace 0
+backtraces
 whatis MID
 disassemble 3 4006
 list

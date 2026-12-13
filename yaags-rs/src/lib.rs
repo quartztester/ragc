@@ -29,6 +29,8 @@ pub const IO_2040: usize = 5;
 pub const IO_2200: usize = 7;
 pub const IO_6001: usize = 8;
 pub const IO_6100: usize = 14;
+pub const IO_6002: usize = 9;
+pub const IO_6020: usize = 12;
 pub const IO_6200: usize = 15;
 pub const IO_ODISCRETES: usize = 16;
 pub const NUM_IO: usize = 17;
@@ -730,4 +732,5 @@ impl Default for Aea {
 
 pub mod debugger;
 pub mod symtab;
+pub mod socket;
 

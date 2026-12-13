@@ -13,9 +13,9 @@ plan; this file = per-increment done/next ledger.
 | `aea_engine_init.c` loader + reset | `src/lib.rs` (`load_rom_image`, `reset_from_rom`, `apply_core_dump`) | DONE (ROM path + CoreDump apply path, incl. partial-application-on-EOF semantics) |
 | `aea_engine_init.c` `MakeCoreDumpAGS` | `src/lib.rs` (`make_core_dump`) | DONE increment 2 (byte-identical dump; stock NUM_IO quirk replicated) |
 | `mainAGS.c` | `src/bin/yaags-cli.rs` | DONE increment 2 for the core-path surface: flag parse/banner/usage/init-error map differential vs stock binary; success-path pacing loop = documented deviation (un-paced free-run, `YAAGS_STEPS` test hook) |
-| `SocketAPI_AGS.c` | — | increment N+1 (co-sim tier; oracle stubs ChannelInputAGS/OutputAGS as no-ops) |
-| `symbol_table.c` / `nbfgets.c` | — | defer (symtab tier) |
-| `DebuggerHookAGS.c` / `Backtrace.c` / `ParseSocket.c` | — | defer (debugger tier) |
+| `SocketAPI_AGS.c` (+ `FormIoPacketAGS`/`ParseIoPacketAGS` from `yaAGC/agc_utilities.c`) | `src/socket.rs` (`channel_input_ags`, `Cosim`, `FrameSink`) | DONE increment 3 (co-sim tier; in-memory client wires; TCP transport from yaAGC/SocketAPI.c NOT ported — see remaining-gap note) |
+| `symbol_table.c` / `nbfgets.c` / `NormalizeSourceName.c` | `src/symtab.rs` | DONE increment 3 (read/resolve/dump/LIST family) |
+| `DebuggerHookAGS.c` + backtrace ring (in `aea_engine.c`) | `src/debugger.rs` (+ `Aea::step_ex` hook wiring) | DONE increment 3 (full REPL, stdin-scriptable; no GUI/curses surface exists in stock) |
 
 ## Golden oracle (increment 1)
 
@@ -100,13 +100,56 @@ to 0777777, masked no-op).
     fopen("/")+ftell(-1) → "must size a multiple of 4"). 4 kills.
     Stock has NO --opcode-trace/nonrealtime flags; --core= is the ROM
     image (CoreDump param never fed by stock mainAGS).
-- [ ] increment 3 (remainder of this module):
-  1. SocketAPI_AGS co-sim tier (ChannelInputAGS/OutputAGS, DEDA
-     parse, client-server protocol vs stock binary on scripted
-     input) — the big remaining block.
-  2. DebuggerHookAGS REPL + symbol_table/nbfgets tiers (--debug,
-     --symtab behavior behind the accepted flags).
-  3. yaDEDA-2 terminal pairing = out of scope for yaags-rs (separate
-     museum-tier program per #47 policy; co-sim #1 covers the API).
-  Module "done" = 1 + 2; increments 1-2 already cover engine+loader+
-  dump+CLI-core differentially.
+- [x] increment 3 — module complete (symtab + debugger + SocketAPI_AGS
+  co-sim tiers all landed 0-diff; see below).
+  1. `symbol_table.c` + `nbfgets.c` + `NormalizeSourceName.c` →
+     `src/symtab.rs`. Oracle `oracle/symtab_probe.c` links the stock
+     TUs verbatim and drives ReadSymbolTable/ResolveSymbol/
+     WhatIsSymbol/DumpSymbols/DumpFiles/ResolveLineAGS over the
+     real yaLEMAP-produced `fixtures/syn/syn.symtab`.
+     `tests/symtab_diff.rs` 0-diff; 14 kills
+     (sw133_poison_symtab.py, run-then-deleted, log on record).
+  2. `DebuggerHookAGS.c` (1110 lines, full REPL + break/watch/pattern
+     + LIST family + sym-dump/files + backtrace ring from
+     `aea_engine.c`) → `src/debugger.rs`, stdin-scriptable like
+     `dsky-rs --dump-stdin`. Oracle `oracle/debugger_probe.c` runs the
+     pinned stock TUs under `DebugModeAGS=2`; `fixtures/syn2/session.txt`
+     (42 commands) → `tests/golden/dbg_session_stock.txt`, replayed by
+     `tests/debugger_diff.rs` 0-diff, incl. the terminal SLINE state pin.
+     5 kills (`scripts/sw133_poison_dbg_sock.py`), 1 known-equivalent.
+     Engine hooks wired at `Aea::step_ex` (the stock `DebuggerHookAGS`
+     call site) plus the six `AddBacktraceAGS` opcode branches
+     (TRA/TIX/TOV/TMI/DLY/TSQ) and the debug-mode permanent-writeback
+     message.
+     GUI/ncurses documented-skip: none. The stock AGS debugger is
+     plain stdin/stdout — `mainAGS.c` pulls lines through `nbfgets`
+     (a non-blocking stdin wrapper) and the curses/ncurses code lives
+     in `yaDEDA-2.c`, which is out of scope. No `--debug` GUI exists.
+  3. `SocketAPI_AGS.c` (317 lines) → `src/socket.rs`. Scope verdict:
+     it is **not** a yaagc-protocol server — it is the 4-byte AGS IO
+     packet consumer (`FormIoPacketAGS`/`ParseIoPacketAGS` framing,
+     one packet per client per cycle) plus the DEDA shift-register
+     interception, and there is no multi-client accept loop in the file
+     (transport comes from yaAGC/SocketAPI.c). So the whole tier fits
+     the minimal co-sim shape: frame codec + `channel_input_ags` +
+     `FrameSink` (in-memory client wires, `send` captured).
+     Oracle `oracle/socket_probe.c` links stock `SocketAPI_AGS.c` +
+     `agc_utilities.c` verbatim with `-Drecv/-Dsend/-Dclose` shims;
+     `fixtures/sock/script.txt` → `tests/golden/socket_stock.txt`
+     (32 passes, all 8 opcode branches, signature resync, hangup,
+     DEDA ENTR/READOUT buffering) → `tests/socket_diff.rs` 0-diff;
+     8 kills, 1 known-equivalent.
+     **Remaining co-sim gap, named explicitly:** the TCP transport
+     layer (`yaAGC/SocketAPI.c`: `EstablishSocket`, listen/accept,
+     `UpdateAeaPeripheralConnect`, `--periph=`) is NOT ported, and
+     yaags-cli has no `--server=`/`--periph=` option. That means
+     yaags-rs can serve/consume the AGS wire protocol in-process but
+     cannot yet speak it over a socket. Transport is pure plumbing
+     (no simulator state), which is why it was cut; if a real-time
+     co-sim with a yaDEDA-2/yaFM4020 client is ever wanted, the delta
+     is: bind/listen/accept → populate `Cosim::clients[].socket`,
+     swap the in-memory `rx` queue for `read()`, and feed
+     `channel_input_ags` once per `Aea::step_ex`. Logged as
+     increment-4 delta item 1 below rather than left implicit.
+  4. yaDEDA-2 terminal pairing stays out of scope for yaags-rs
+     (separate museum-tier program per #47 policy).

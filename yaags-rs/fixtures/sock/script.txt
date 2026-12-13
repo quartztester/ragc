@@ -1,0 +1,62 @@
+# scripted co-sim session: integrators, discrete words, DEDA keys, shift data
+P 0 0 123456
+P 0 1 -123456
+R
+P 1 2 0
+P 0 11 5
+P 0 12 1777777
+P 0 14 40
+R
+P 0 4 377
+R
+P 0 5 2
+R
+P 0 7 123456
+P 0 7 145670
+R
+P 0 7 160000
+P 0 7 200000
+R
+P 0 5 4
+R
+P 0 7 220000
+R
+P 0 7 240000
+P 0 7 260000
+P 0 7 300000
+R
+P 0 7 320000
+P 0 7 340000
+P 0 7 360000
+P 0 7 100000
+R
+P 0 1 40
+J 0 41
+R
+P 0 5 22
+R
+J 0 c1
+P 0 4 100
+R
+G 1
+R
+R
+R
+R
+R
+R
+R
+R
+R
+R
+R
+R
+R
+R
+R
+R
+R
+P 0 4 200200
+R
+P 0 17 123456
+R

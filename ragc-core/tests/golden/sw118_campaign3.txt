@@ -1,0 +1,163 @@
+# sw-118 scripted campaign #3: PRECISION TRIP-TIMING tier (LM131, issue #21 batch 91)
+# Same schedule-file contract as sw116/sw117 (actions K R U C I N B D; octal args).
+# Events <=91000 are byte-identical to campaigns #1/#2 so the 539-retire GOJAM
+# grid is the same baseline; campaign #2 phases I/J/K (92236+) are NOT included.
+# This batch places events EXACTLY on scaler-monitor tick boundaries derived by
+# E-probing the stock engine (scaler phase + NW/RL arm/check tick retire indices
+# from instrumented scratch harness script_dump3.c):
+#  - TC-trap GOJAM trip boundaries: trip-on-the-boundary vs 1-retire-early
+#    (InterruptRequests swallowed by GOJAM at agc_engine.c:2264) vs 1-late.
+#  - DOWNRUPT latch (agc_engine.c:1894, runs BEFORE the scaler tick block AND
+#    before CycleCounter++ at :1906): arm so DRFIRE call == NW-check/RL-check
+#    tick call (DT == tk_cyc-1), one cycle early, one cycle late.
+#  - DOWNRUPT retire INSIDE INTPRET/DAP execution: uplink TC 07231 chain at a
+#    storm gap start extends the gap; arm C so DRFIRE (arm-cyc + 1706,
+#    AGC_PER_SECOND/50) lands mid-DAP with no GOJAM in between (GOJAM cancels
+#    DownruptTimeValid at :2282).
+#  - forced NW/RuptLock TRIPS are unreachable on this fixture, measured:
+#    NEWJOB accesses every <= 999 cycles vs the 54613-cycle NW arm->check
+#    window, and the self-sustaining DOWNRUPT ISR chain enters an ISR every
+#    ~1706 cycles vs the 12053-cycle RL arm->check window. Boundary races are
+#    exercised instead (flag-clear vs check ordering inside the tick call).
+50000 K 21
+50200 R
+50400 K 3
+50600 R
+50800 K 7
+51000 R
+51200 K 37
+51400 R
+51600 K 3
+51800 R
+52000 K 7
+52200 R
+52400 K 34
+52600 R
+55000 C
+57000 C
+60000 U 77231
+60300 U 0
+65000 I 40
+65050 I 40
+65100 I 41
+65150 I 41
+65200 I 37
+65250 I 37
+70000 N 11
+70500 B 13 10
+90000 K 21
+90200 R
+90400 K 3
+90600 R
+90800 K 34
+91000 R
+6 C
+49751 C
+50370 C
+50989 C
+51835 C
+89473 C
+90092 C
+90711 C
+6 B 13 10
+49751 B 13 10
+50370 B 13 10
+50989 B 13 10
+51835 B 13 10
+89473 B 13 10
+90092 B 13 10
+90711 B 13 10
+#
+# ---- Phase L (sw-118): DAP chain via uplink TC + DOWNRUPT armed mid-INTPRET,
+# plus the GOJAM-cancel race triplet (fire == next-AL cycle -1 / +0 / +1).
+# GOJAM clears DownruptTimeValid (agc_engine.c:2282); latch runs at call start
+# (:1894, before tick block + CycleCounter++), so DT vs trip-cycle is a 1-cycle race.
+92236 K 21
+92436 R
+92636 K 3
+92836 R
+93036 K 34
+93060 U 77231
+93080 U 0
+# second key wave (VERB 37 ENTR) + uplink TC chains to widen the GOJAM
+# window and keep DAP (027xx/03xxx chain from TC 07231) running deep
+# enough for a DOWNRUPT armed at the gap start to retire mid-INTPRET.
+93400 K 21
+93600 R
+93800 K 37
+94000 R
+94050 U 77231
+94070 U 0
+94200 K 3
+94400 R
+94600 K 37
+94800 R
+95000 K 34
+95500 U 77231
+95520 U 0
+# DOWNRUPT arms, all deterministic (each arm overwrites any earlier pending DT;
+# no arm lands after a surviving fire's telemetry re-arm):
+#  93742 = trip-boundary retire (AL cyc 290987): DT=292693 lands INSIDE the
+#          INTPRET self-loop blank 292384-292908 (Z-constant TC-to-self, zero
+#          retires) -> DOWNRUPT latch replaces the INTPRET wait context.
+#  94727 = trip boundary (AL 294400): DT=296106 == trip-296107 entry cycle
+#          -> latch and GOJAM in the SAME call (trip-on-the-tick, dies :2264).
+#  95346 = trip boundary (AL 296107): DT=297813 == trip-297814 entry -> same race.
+93742 C
+94727 C
+95346 C
+#
+# ---- Phase M: InterruptRequests swallow-vs-survive across GOJAM (clear at
+# agc_engine.c:2264). Boundary retire == the trip call's own retire, so
+# "<trip-retire> minus 1" raises the request BEFORE the trip call (swallowed)
+# and "<trip-retire>" raises it AFTER (survives -> service vector runs).
+96008 N 5
+96009 N 7
+97086 N 5
+97087 N 11
+# DOWNRUPT on-tick latch at two more trip boundaries (DT == trip entry cycle).
+96548 C
+97087 C
+#
+# ---- Phase N: VERB 37 NOUN 37 ENTR key wave (campaign #1 phase A codes,
+# shifted) straddling the Night-Watchman check tick (scaler phase is absolute:
+# NW check tick falls at cyc 327680 == retire ~105620), plus one uplink TC.
+# Loads open a wide GOJAM gap (KEYRUPT ISR retires clear TCTrap/NoTC) so
+# sub-tick margins become placeable in the rescan.
+104200 K 21
+104400 R
+104600 K 3
+104800 R
+105000 K 7
+105200 R
+105400 K 37
+105450 U 77231
+105470 U 0
+105600 R
+105800 K 3
+106000 R
+106200 K 7
+106400 R
+106600 K 34
+#
+# ---- Phase N placements (from rescan of the wave-opened wide gap
+# 326827->330240->333654 straddling the NW check tick cyc 327681):
+#  swallow-vs-survive across trip 326827:
+105187 N 5
+105188 N 7
+#  DOWNRUPT arm at trip-326827 boundary: DT 328533 lands inside the INTPRET
+#  self-loop blank 328224-328748 opened by the wave's uplink TC (second
+#  mid-INTPRET retire, this time inside the NW-window wide gap):
+105188 C
+#  IRW raised one retire either side of the NW check tick call (entry 327680,
+#  boundaries 105639/105640): tick-vs-interrupt-servicing ordering probe:
+105638 N 5
+105639 N 5
+#  KEYRUPT whose service entry is timed near RL check tick cyc 305494
+#  (K->04024 service latency measured ~833 cycles):
+98175 K 21
+#  second RL-check-window sample: earlier boundary so the KEYRUPT chain
+#  (entry latency ~833c) lands its service retires around the check call from
+#  a different phase offset (98175 landed 15 cycles EARLY of check entry):
+98047 K 21
+98300 R

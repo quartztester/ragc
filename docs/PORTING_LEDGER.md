@@ -1014,6 +1014,24 @@ From the sw-12 batch (branch sw-12-sweep): yaYUL emits `DXCH X` with operand X+1
 | WAITLIST.agc | 27 | partial (28 verified) |
 | **total** | **2574** | |
 
+## Comanche 055 unique ports (C055 port queue)
+
+Labels present only in Comanche055 (no Luminary131 counterpart).
+Entries resolved through the yaYUL symtab rebuilt from the pinned
+Comanche055 PAL (assembled `.bin` byte-identical to
+`ragc-ropes/res/COMANCHE055.ROM`, sha 2ba31de9...); every entry
+SELFCHECKed against its `.agc` head words. Differential harness:
+`comanche055-rs/tests/c055_differential.rs`.
+
+| Label | Module | Entry | Port fn | Test | Status |
+|---|---|---|---|---|---|
+| `DZNOCOM` | CM_ENTRY_DIGITAL_AUTOPILOT.agc | b0o15:0o3034 | `agc-sw-support::dznomcom` | `dznomcom_diff` (c055_differential.rs) | ported+ROM-diffed (COMANCHE055 rope) |
+| `LOADYZ` | KALCMANU_STEERING.agc | b0o22:0o3144 | `agc-sw-support::loadyz` | `loadyz_diff` (c055_differential.rs) | ported+ROM-diffed (COMANCHE055 rope) |
+| `RESCALES` | P11.agc | b0o34:0o2623 | `agc-sw-support::rescales` | `rescales_diff` (c055_differential.rs) | ported+ROM-diffed (COMANCHE055 rope) |
+| `STOPYZ` | KALCMANU_STEERING.agc | b0o2 fixed 0o4537 | `agc-sw-support::stopyz` | `stopyz_diff` (c055_differential.rs) | ported+ROM-diffed (COMANCHE055 rope) |
+| `TSK` | MYSUBS.agc | b0o21:0o2072 | `agc-sw-support::tsk` | `tsk_diff` (c055_differential.rs) | ported+ROM-diffed (COMANCHE055 rope) |
+| `ZEROEROR` | KALCMANU_STEERING.agc | b0o20:0o2155 | `agc-sw-support::zeroeror` | `zeroeror_diff` (c055_differential.rs) | ported+ROM-diffed (COMANCHE055 rope) |
+
 ## Per-module rollup — Comanche 055
 
 | Module | Routine entries | Status |

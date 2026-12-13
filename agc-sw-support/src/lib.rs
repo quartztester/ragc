@@ -26357,3 +26357,221 @@ pub fn avestar_106(
         steps,
     }
 }
+
+
+// ---------------------------------------------------------------------------
+// sw-121 (batch 94): Comanche055-unique roots (C055 port queue opener).
+// All entries located through the yaYUL symtab rebuilt from the pinned
+// Comanche055 PAL (assembled .bin is byte-identical to
+// `ragc-ropes/res/COMANCHE055.ROM`, sha 2ba31de9...), each SELFCHECKed
+// against its .agc head words at the symtab cell. See
+// comanche055-rs/tests/c055_differential.rs for the ROM harnesses.
+// ---------------------------------------------------------------------------
+
+/// Result of [`tsk`]: cell stored, A, landing Z, engine steps.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct TskOut {
+    /// `C(KMPAC)` after `TS KMPAC` (pre-clamp `wr15(A)` store).
+    pub kmpac: u16,
+    pub a: u16,
+    pub l: u16,
+    pub q: u16,
+    pub z: u16,
+    pub steps: u32,
+}
+
+/// `TSK` @C055 b0o21:0o2072 (MYSUBS.agc, FBANK window): `TS KMPAC / TC Q`.
+/// The TS overflow clamp arms (A bits 15..14 = 10/01) skip the `TC Q` and
+/// fall into the AD word at +2, outside this root: overflow-band seeds are
+/// caller-contract-out (vectors stay in bits 15..14 = 00/11).
+#[must_use]
+pub fn tsk(a_seed: u16, l_seed: u16, q_seed: u16) -> TskOut {
+    let _ = q_seed; // harness-seeded return cell; final Q is engine TC-Q truth
+    let kmpac = wr15(a_seed);
+    let a = match ts_ovf(a_seed) {
+        Some(clamped) => clamped,
+        None => a_seed,
+    };
+    TskOut {
+        kmpac,
+        a,
+        l: l_seed,
+        q: 0o00003, // TC-Q redispatch parks NextZ=3 in Q (engine truth)
+        z: 0o2074,
+        steps: 3,
+    }
+}
+
+/// Result of [`dznomcom`] (sw-121 C055 port).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct DznomcomOut {
+    /// `C(JETEM + 1)` after `TS JETEM+1`.
+    pub jetem1: u16,
+    pub a: u16,
+    pub l: u16,
+    pub q: u16,
+    pub z: u16,
+    pub steps: u32,
+}
+
+/// `DZNOCOM` @C055 b0o15:0o3034 (CM_ENTRY_DIGITAL_AUTOPILOT.agc, FBANK
+/// window): `TS JETEM + 1 / CA ZERO / TC Q`. `ZERO` is a Comanche fixed-ROM
+/// constant cell 0o5021 (unbanked fixed, ROM word `zero_rom` — 0 in C055,
+/// not an erasable): `CA` sign-extends the 15-bit ROM word into A.
+#[must_use]
+pub fn dznomcom(a_seed: u16, l_seed: u16, q_seed: u16, zero_rom: u16) -> DznomcomOut {
+    let _ = q_seed;
+    let jetem1 = wr15(a_seed);
+    let a = match ts_ovf(a_seed) {
+        Some(clamped) => clamped,
+        None => a_seed,
+    };
+    // TS overflow would skip CA ZERO and the TC Q (caller-contract-out,
+    // as in `tsk`); non-overflow arms keep A past the store, then CA wins.
+    let _ = a;
+    let a = sign_extend(zero_rom & 0o77777) & 0xFFFF;
+    DznomcomOut {
+        jetem1,
+        a,
+        l: l_seed,
+        q: 0o00003, // TC-Q redispatch parks NextZ=3 in Q (engine truth)
+        z: 0o3037,
+        steps: 4,
+    }
+}
+
+/// Result of [`loadyz`] (sw-121 C055 port).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct LoadyzOut {
+    /// `C(CDUYD)` after `CA CTHETA / TS CDUYD`.
+    pub cduyd: u16,
+    /// `C(CDUZD)` after `CA CPSI / TS CDUZD`.
+    pub cduzd: u16,
+    pub a: u16,
+    pub l: u16,
+    pub q: u16,
+    pub z: u16,
+    pub steps: u32,
+}
+
+/// `LOADYZ` @C055 b0o22:0o3144 (KALCMANU_STEERING.agc, FBANK window):
+/// `CA CTHETA / TS CDUYD / CA CPSI / TS CDUZD / TC Q`.
+#[must_use]
+pub fn loadyz(ctheta: u16, cpsi: u16, l_seed: u16, q_seed: u16) -> LoadyzOut {
+    let _ = q_seed;
+    let cduyd = wr15(sign_extend(ctheta & 0o77777) & 0xFFFF);
+    let cduzd = wr15(sign_extend(cpsi & 0o77777) & 0xFFFF);
+    let a = sign_extend(cpsi & 0o77777) & 0xFFFF;
+    LoadyzOut {
+        cduyd,
+        cduzd,
+        a,
+        l: l_seed,
+        q: 0o00003, // TC-Q redispatch parks NextZ=3 in Q (engine truth)
+        z: 0o3151,
+        steps: 6,
+    }
+}
+
+/// Result of [`zeroeror`] (sw-121 C055 port).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct ZeroerorOut {
+    pub cduxd: u16,
+    pub cduyd: u16,
+    pub cduzd: u16,
+    pub a: u16,
+    pub l: u16,
+    pub q: u16,
+    pub z: u16,
+    pub steps: u32,
+}
+
+/// `ZEROEROR` @C055 b0o20:0o2155 (KALCMANU_STEERING.agc, FBANK window):
+/// `CA CDUX / TS CDUXD / CA CDUY / TS CDUYD / CA CDUZ / TS CDUZD / TC Q` —
+/// copy the CDU angles to the "desired" cells.
+#[must_use]
+pub fn zeroeror(cdux: u16, cduy: u16, cduz: u16, l_seed: u16, q_seed: u16) -> ZeroerorOut {
+    let _ = q_seed;
+    let cduxd = wr15(sign_extend(cdux & 0o77777) & 0xFFFF);
+    let cduyd = wr15(sign_extend(cduy & 0o77777) & 0xFFFF);
+    let cduzd = wr15(sign_extend(cduz & 0o77777) & 0xFFFF);
+    let a = sign_extend(cduz & 0o77777) & 0xFFFF;
+    ZeroerorOut {
+        cduxd,
+        cduyd,
+        cduzd,
+        a,
+        l: l_seed,
+        q: 0o00003, // TC-Q redispatch parks NextZ=3 in Q (engine truth)
+        z: 0o2164,
+        steps: 8,
+    }
+}
+
+/// Result of [`stopyz`] (sw-121 C055 port). All ten zeroed cells.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct StopyzOut {
+    pub delcduy: [u16; 2],
+    pub delcduz: [u16; 2],
+    pub wbody1: [u16; 2],
+    pub wbody2: [u16; 2],
+    pub bias: [u16; 2],
+    pub a: u16,
+    pub l: u16,
+    pub q: u16,
+    pub z: u16,
+    pub steps: u32,
+}
+
+/// `STOPYZ` @C055 b0o2 fixed 0o4537 (KALCMANU_STEERING.agc): `CAF ZERO`
+/// (CA mode over the fixed cell 0o5021) then ten `TS` zero-fills of
+/// `DELCDUY(+1) DELCDUZ(+1) WBODY1(+1) WBODY2(+1) BIAS1 BIAS2`, `TC Q`.
+#[must_use]
+pub fn stopyz(zero_rom: u16, a_seed: u16, l_seed: u16, q_seed: u16) -> StopyzOut {
+    let _ = q_seed;
+    let a = sign_extend(zero_rom & 0o77777) & 0xFFFF;
+    let z15 = wr15(a);
+    StopyzOut {
+        delcduy: [z15, z15],
+        delcduz: [z15, z15],
+        wbody1: [z15, z15],
+        wbody2: [z15, z15],
+        bias: [z15, z15],
+        a,
+        l: l_seed,
+        q: 0o00003, // TC-Q redispatch parks NextZ=3 in Q (engine truth)
+        z: 0o4551,
+        steps: 13,
+    }
+}
+
+/// Result of [`rescales`] (sw-121 C055 port).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct RescalesOut {
+    pub a: u16,
+    pub l: u16,
+    pub q: u16,
+    pub z: u16,
+    pub steps: u32,
+}
+
+/// `RESCALES` @C055 b0o34:0o2623 (P11.agc, FBANK window): `EXTEND / MP
+/// SATSCALE / DDOUBL / DDOUBL / TC Q` — scale an AK by the Saturn scaling
+/// constant then double twice. Mirrors ragc `mp` (`mp_pair`) plus two
+/// unlatched DDOUBL DAS-k=1 doubles of the (A, L) pair (`ddoubl_pair`,
+/// proven in the ZONE1 port).
+#[must_use]
+pub fn rescales(a_seed: u16, l_seed: u16, q_seed: u16, satscale: u16) -> RescalesOut {
+    let _ = q_seed;
+    let _ = l_seed; // MP overwrites L at its first store
+    let (a1, l1) = mp_pair(a_seed, satscale & 0x7FFF);
+    let (a2, l2) = ddoubl_pair(a1, l1);
+    let (a3, l3) = ddoubl_pair(a2, l2);
+    RescalesOut {
+        a: a3,
+        l: l3,
+        q: 0o00003, // TC-Q redispatch parks NextZ=3 in Q (engine truth)
+        z: 0o2630,
+        steps: 6,
+    }
+}

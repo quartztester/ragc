@@ -173,6 +173,8 @@ def main():
     while args and args[0].startswith("--"):
         if args[0] == "--symtab-file":
             SYMTAB, args = args[1], args[2:]
+        elif args[0] == "--rom":
+            ROM, args = args[1], args[2:]
         elif args[0] == "--src-dir":
             SRC_DIR, args = args[1], args[2:]
         else:

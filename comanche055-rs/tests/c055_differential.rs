@@ -6,8 +6,8 @@
 //! sha 2ba31de9..., binsource bank order 2,3,0,1). Every window is pinned
 //! and SELFCHECKed against the .agc head words inside `win()`.
 use agc_sw_support::{
-    cmend, dznomcom, endjets, kresume2, loadyz, rcsswit, reinit, rescales, setdesmd, stbydump,
-    stopyz, tsk, zeroeror,
+    cmend, dznomcom, enabl1, enabl2, endjets, kresume2, loadyz, rcsswit, reinit, reject3, rescales,
+    setdesmd, stbydump, stopyz, tsk, zeroeror,
 };
 use ragc_core::cpu::AgcCpu;
 use ragc_core::mem::periph::AgcIoPeriph;
@@ -456,6 +456,121 @@ fn stbydump_diff() {
     }
 }
 
+// ---------------------------------------------------------------------------
+// sw-123 (batch 96): C055 strict-tier closeout — REJECT3 restricted arm,
+// ENABL1/ENABL2 (TVCRESTARTS ch12-outcounter family). ch12 observed via
+// read_io; ENABL2 lands on the fixed-bank NOQRSM cell 0o5335.
+// ---------------------------------------------------------------------------
 
+// -------------------------------------------------------------- REJECT3 ----
+const REJECT3: [u16; 12] = [
+    0o35046, 0o71330, 0o54061, 0o45023, 0o50061, 0o26052, 0o35004, 0o61330,
+    0o57330, 0o77671, 0o10000, 0o05333,
+];
 
+#[test]
+fn reject3_diff() {
+    for (ms, itemp1) in [(0o052001u16, 0o52u16 + 1), (0o046002, 0o52 + 2), (0o022003, 0o52 + 3)] {
+        let mut c = win(0o7, 0o2326, &REJECT3);
+        c.write(0o1330, ms); // MARKSTAT
+        for k in 0o52u16..=0o60 {
+            c.write(k as usize, 0o100 + k); // QPRET fold targets pre-dirty
+        }
+        c.write(REG_A, 0o012345);
+        c.write(REG_L, 0o024670);
+        c.write(REG_Q, 0o60000);
+        let low9 = c.read(0o5046);
+        let seven = c.read(0o5023);
+        let bit12 = c.read(0o5004);
+        assert_eq!((low9, seven, bit12), (0o000777, 0o000007, 0o004000), "REJECT3 pool words");
+        let out = reject3(
+            low9, seven, bit12,
+            c.read(0o7671), // MASK kaddr = fixed pool copy of PRIO34
+            c.read(0o1330),
+            c.read(itemp1 as usize), // folded ADS cell = 0o52 + ITEMP1
+            c.read(REG_A),
+            c.read(REG_L),
+            c.read(REG_Q),
+        );
+        assert_eq!(itemp1, 0o52 + out.itemp1, "REJECT3 fold cell self-check");
+        let steps = run_to_pc(&mut c, out.pc, 32);
+        ck!(c.read(0o61), out.itemp1, "REJECT3 ITEMP1");
+        ck!(c.read(itemp1 as usize), out.foldcell, "REJECT3 folded ADS cell");
+        ck!(c.read(0o1330), out.markstat, "REJECT3 MARKSTAT");
+        ck!(c.read(REG_A), out.a, "REJECT3 A");
+        ck!(c.read(REG_L), out.l, "REJECT3 L");
+        ck!(c.read(REG_Q), out.q, "REJECT3 Q");
+        ck!(steps, out.steps, "REJECT3 steps");
+    }
+}
 
+// --------------------------------------------------------------- ENABL1 ----
+const ENABL1: [u16; 9] = [
+    0o35010, 0o65005, 0o000006, 0o005012, 0o33257, 0o55312, 0o33263, 0o54030,
+    0o15333,
+];
+
+#[test]
+fn enabl1_diff() {
+    for ch12_seed in [0o000000u16, 0o010000] {
+        let mut c = win(0o16, 0o3163, &ENABL1);
+        c.write(REG_A, 0o012345);
+        c.write(REG_L, 0o024670);
+        c.write(REG_Q, 0o3200);
+        c.write(0o1312, 0o066666); // T5LOC pre-dirty
+        c.write(0o30, 0o055555); // TIME5 pre-dirty
+        c.write_io(0o12, ch12_seed);
+        let bit8 = c.read(0o5010);
+        let bit11 = c.read(0o5005);
+        let tvcadr = c.read(0o3257);
+        let tvcdelta = c.read(0o3263);
+        assert_eq!((bit8, bit11, tvcadr, tvcdelta), (0o000200, 0o002000, 0o03174, 0o37772), "ENABL1 pool words");
+        let out = enabl1(
+            bit8, bit11, tvcadr, tvcdelta, c.read_io(0o12),
+            c.read(REG_A), c.read(REG_L), c.read(REG_Q),
+        );
+        let steps = run_to_pc(&mut c, out.pc, 32);
+        ck!(c.read_io(0o12) & 0o77777, out.ch12, "ENABL1 CH12");
+        ck!(c.read(0o1312), out.t5loc, "ENABL1 T5LOC");
+        ck!(c.read(0o30), out.time5, "ENABL1 TIME5");
+        ck!(c.read(REG_A), out.a, "ENABL1 A");
+        ck!(c.read(REG_L), out.l, "ENABL1 L");
+        ck!(c.read(REG_Q), out.q, "ENABL1 Q");
+        ck!(steps, out.steps, "ENABL1 steps");
+    }
+}
+
+// --------------------------------------------------------------- ENABL2 ----
+const ENABL2: [u16; 9] = [
+    0o22016, 0o35016, 0o000006, 0o005012, 0o33261, 0o55312, 0o37700, 0o54030,
+    0o15335,
+];
+
+#[test]
+fn enabl2_diff() {
+    let mut c = win(0o16, 0o3174, &ENABL2);
+    c.write(REG_A, 0o012345);
+    c.write(REG_L, 0o024670);
+    c.write(REG_Q, 0o3200);
+    c.write(0o16, 0o03163); // BANKRUPT (band 00)
+    c.write(0o1312, 0o066666); // T5LOC pre-dirty
+    c.write(0o30, 0o055555); // TIME5 pre-dirty
+    c.write_io(0o12, 0o30000);
+    let bit2 = c.read(0o5016);
+    let tvcadr2 = c.read(0o3261);
+    let oct37776 = c.read(0o7700);
+    assert_eq!((bit2, tvcadr2, oct37776), (0o000002, 0o03205, 0o37776), "ENABL2 pool words");
+    let out = enabl2(
+        bit2, tvcadr2, oct37776, c.read_io(0o12), c.read(0o16),
+        c.read(REG_L), c.read(REG_Q),
+    );
+    let steps = run_to_pc(&mut c, out.pc, 32);
+    ck!(c.read_io(0o12) & 0o77777, out.ch12, "ENABL2 CH12");
+    ck!(c.read(0o16), out.bankrupt, "ENABL2 BANKRUPT");
+    ck!(c.read(0o1312), out.t5loc, "ENABL2 T5LOC");
+    ck!(c.read(0o30), out.time5, "ENABL2 TIME5");
+    ck!(c.read(REG_A), out.a, "ENABL2 A");
+    ck!(c.read(REG_L), out.l, "ENABL2 L");
+    ck!(c.read(REG_Q), out.q, "ENABL2 Q");
+    ck!(steps, out.steps, "ENABL2 steps");
+}

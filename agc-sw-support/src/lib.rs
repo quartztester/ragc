@@ -26575,3 +26575,262 @@ pub fn rescales(a_seed: u16, l_seed: u16, q_seed: u16, satscale: u16) -> Rescale
         steps: 6,
     }
 }
+
+// ---------------------------------------------------------------------------
+// sw-122 (batch 95): C055 RESUME/TASKOVER-landing roots (C055 port queue,
+// second wave). Entries from the same pinned-symtab rebuild as sw-121 (yaYUL
+// .bin byte-identical to COMANCHE055.ROM sha 2ba31de9...). All roots end in
+// `TC RESUME` / `TCF RESUME` / an unconditional 0o15xxx jump: ragc retires
+// the jump with the PC register (cell 0o5, exposed through `read`) parked on
+// the fixed-bank landing cell and, for TC only, Q := jump-cell + 1; the
+// harness stops at that park step (`run_to_pc` in c055_differential.rs), so
+// the RESUME/TASKOVER tails themselves stay outside these port contracts.
+// ---------------------------------------------------------------------------
+
+/// Result of [`kresume2`] (sw-122 C055 port).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Kresume2Out {
+    /// `C(T5PHASE)` after `TS T5PHASE`.
+    pub t5phase: u16,
+    pub a: u16,
+    pub l: u16,
+    pub q: u16,
+    pub pc: u16,
+    pub steps: u32,
+}
+
+/// `KRESUME2` @C055 b0o21:0o3155 (RCS-CSM_DIGITAL_AUTOPILOT.agc, FBANK
+/// window): `CS ZERO / TS T5PHASE / TCF RESUME`. Fixed-bank landing pin:
+/// the TCF retires with the PC register parked on RESUME 0o5333 and Q
+/// untouched. The class-1 exb!=0 word jumps unconditionally in ragc (rope-
+/// and stock-co-run-verified), so the fall-through FDAIDSP2 tail is dead.
+#[must_use]
+pub fn kresume2(zero_rom: u16, a_seed: u16, l_seed: u16, q_seed: u16) -> Kresume2Out {
+    let _ = a_seed; // overwritten by CS ZERO before any observable use
+    let a = !rd15(zero_rom);
+    Kresume2Out {
+        t5phase: wr15(a),
+        a,
+        l: l_seed,
+        q: q_seed,
+        pc: 0o5333,
+        steps: 3,
+    }
+}
+
+/// Result of [`setdesmd`] (sw-122 C055 port).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct SetdesmdOut {
+    /// `C(DESOPMOD)` after `TS DESOPMOD`.
+    pub desopmod: u16,
+    pub a: u16,
+    pub l: u16,
+    pub q: u16,
+    pub pc: u16,
+    pub steps: u32,
+}
+
+/// `SETDESMD` @C055 b0o6:0o3154 (T4RUPT_PROGRAM.agc, FBANK window):
+/// `CA SWSAMPLE / TS DESOPMOD / TC RESUME`. TC parks PC on RESUME 0o5333
+/// and Q on the TC-cell+1 return 0o3157. TS clamp arms unreachable: CA
+/// sign-extends into the bits-15..14 = 00/11 bands only.
+#[must_use]
+pub fn setdesmd(swssample: u16, l_seed: u16, q_seed: u16) -> SetdesmdOut {
+    let _ = q_seed; // TC overwrites Q with the return address
+    let a = rd15(swssample);
+    SetdesmdOut {
+        desopmod: wr15(a),
+        a,
+        l: l_seed,
+        q: 0o3157,
+        pc: 0o5333,
+        steps: 3,
+    }
+}
+
+/// Result of [`rcsswit`] (sw-122 C055 port).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct RcsswitOut {
+    /// `C(RCSFLAGS)` after the leading `TS RCSFLAGS`.
+    pub rcsflags: u16,
+    /// `C(TIME5)` after `TS TIME5`.
+    pub time5: u16,
+    pub a: u16,
+    pub l: u16,
+    pub q: u16,
+    pub pc: u16,
+    pub steps: u32,
+}
+
+/// `RCSSWIT` @C055 b0o21:0o2617 (RCS-CSM_DIGITAL_AUTOPILOT.agc, FBANK
+/// window): `TS RCSFLAGS / CAF T5WAIT60 / TS TIME5 / TC RESUME`.
+/// `T5WAIT60` is a bank-window ROM pool word at cell 0o2627 (= 0o37772).
+/// Caller-contract-out on `a_seed > 0o37777` (TS +OV clamp skips the CAF;
+/// as in [`tsk`]).
+#[must_use]
+pub fn rcsswit(a_seed: u16, t5wait60: u16, l_seed: u16, q_seed: u16) -> RcsswitOut {
+    let _ = q_seed; // TC overwrites Q with the return address
+    let rcsflags = wr15(a_seed);
+    let a = rd15(t5wait60);
+    RcsswitOut {
+        rcsflags,
+        time5: wr15(a),
+        a,
+        l: l_seed,
+        q: 0o2623,
+        pc: 0o5333,
+        steps: 4,
+    }
+}
+
+/// Result of [`endjets`] (sw-122 C055 port).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct EndjetsOut {
+    /// `C(RCSFLAGS)` after `CS BIT1 / MASK RCSFLAGS / TS RCSFLAGS`.
+    pub rcsflags: u16,
+    /// `C(T5PHASE)` after `CS ZERO / TS T5PHASE`.
+    pub t5phase: u16,
+    pub a: u16,
+    pub l: u16,
+    pub q: u16,
+    pub pc: u16,
+    pub steps: u32,
+}
+
+/// `ENDJETS` @C055 b0o17:0o3567 (JET_SELECTION_LOGIC.agc, FBANK window):
+/// `CS BIT1 / MASK RCSFLAGS / TS RCSFLAGS / CS ZERO / TS T5PHASE /
+/// TCF RESUME`. `BIT1`/`ZERO` are fixed pool cells 0o5017/0o5021. MASK
+/// folds `A := A & rd15(RCSFLAGS)`; the fold result always lives in the
+/// bits-15..14 = 00/11 bands, so the TS clamp never fires and the
+/// FDAIDSP2 fall-through tail stays dead. TCF retires Q untouched.
+#[must_use]
+pub fn endjets(
+    bit1_rom: u16,
+    zero_rom: u16,
+    rcsflags: u16,
+    l_seed: u16,
+    q_seed: u16,
+) -> EndjetsOut {
+    let a1 = !rd15(bit1_rom);
+    let a2 = a1 & rd15(rcsflags);
+    let a = !rd15(zero_rom);
+    EndjetsOut {
+        rcsflags: wr15(a2),
+        t5phase: wr15(a),
+        a,
+        l: l_seed,
+        q: q_seed,
+        pc: 0o5333,
+        steps: 6,
+    }
+}
+
+/// Result of [`reinit`] (sw-122 C055 port).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct ReinitOut {
+    /// `C(TIME5)` after `TS TIME5`.
+    pub time5: u16,
+    /// `C(T5PHASE)` after `TS T5PHASE`.
+    pub t5phase: u16,
+    pub a: u16,
+    pub l: u16,
+    pub q: u16,
+    pub pc: u16,
+    pub steps: u32,
+}
+
+/// `REINIT` @C055 b0o21:0o2534 (RCS-CSM_DIGITAL_AUTOPILOT.agc, FBANK
+/// window): `CAF DELAY200 / TS TIME5 / TS T5PHASE / TCF RESUME`.
+/// `DELAY200` is the bank-window ROM pool word at cell 0o2540 (= 0o37754,
+/// positive, so the TCF jump-side is the only semantic arm).
+#[must_use]
+pub fn reinit(delay200: u16, a_seed: u16, l_seed: u16, q_seed: u16) -> ReinitOut {
+    let _ = a_seed; // overwritten by CAF before any observable use
+    let a = rd15(delay200);
+    ReinitOut {
+        time5: wr15(a),
+        t5phase: wr15(a),
+        a,
+        l: l_seed,
+        q: q_seed,
+        pc: 0o5333,
+        steps: 4,
+    }
+}
+
+/// Result of [`cmend`] (sw-122 C055 port).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct CmendOut {
+    /// `C(T5LOC)` after `DCA T5IDLER2 / DXCH T5LOC`.
+    pub t5loc: u16,
+    /// `C(T5LOC + 1)` after `DXCH T5LOC`.
+    pub t5loc1: u16,
+    pub a: u16,
+    pub l: u16,
+    pub q: u16,
+    pub pc: u16,
+    pub steps: u32,
+}
+
+/// `CM/END` @C055 b0o15:0o3736 (CM_ENTRY_DIGITAL_AUTOPILOT.agc, FBANK
+/// window): `CA CM/SAVE / TS SR / EXTEND / DCA T5IDLER2 / DXCH T5LOC /
+/// TC RESUME`. Both double operands carry the PAIR BASE in the operand
+/// word and the engine uses cells `(base - 1, base)`: `DCA T5IDLER2`
+/// (base 0o3745) reads lo 0o3744 / hi 0o3745 (bank-window ROM words,
+/// window-read path), retiring `A := rd15(idler_lo)`,
+/// `L := wr15(rd15(idler_hi))`; `DXCH T5LOC` (base 0o1313) swaps
+/// `(0o1312, 0o1313)` with `(A, L)`. `TS SR` lands on cell 0o21, which
+/// ragc's interval-timer
+/// module intercepts — the SR store is not harness-observable and is
+/// outside this contract.
+#[must_use]
+pub fn cmend(
+    idler_lo: u16,
+    idler_hi: u16,
+    t5loc: u16,
+    t5loc1: u16,
+    q_seed: u16,
+) -> CmendOut {
+    let _ = q_seed; // TC overwrites Q with the return address
+    let a = rd15(idler_lo);
+    // L register path is a sext round-trip (read_s16 sext, write_s16 back
+    // through the 15-bit port): the net register value is the raw cell.
+    let l = idler_hi & 0o77777;
+    CmendOut {
+        t5loc: wr15(a),
+        t5loc1: wr15(l),
+        a: rd15(t5loc),
+        l: t5loc1 & 0o77777,
+        q: 0o3744,
+        pc: 0o5333,
+        steps: 6,
+    }
+}
+
+/// Result of [`stbydump`] (sw-122 C055 port).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct StbydumpOut {
+    pub a: u16,
+    pub l: u16,
+    pub q: u16,
+    pub pc: u16,
+    pub steps: u32,
+}
+
+/// `STBYDUMP` @C055 b0o15:0o2654 (CM_ENTRY_DIGITAL_AUTOPILOT.agc, FBANK
+/// window): head word 0o15324 (`BZF TASKOVER` in the .agc listing) retires
+/// as an unconditional jump to TASKOVER 0o5324 in ragc — class-1 exb!=0
+/// decode, engine- and co-run-truth, jump cells park Q untouched.
+/// Everything past the head word (CA POSMAX / TS TIME5 / DCA ATDOTCAD /
+/// DXCH T5LOC / TC TASKOVER) is unreachable from the head word.
+#[must_use]
+pub fn stbydump(a_seed: u16, l_seed: u16, q_seed: u16) -> StbydumpOut {
+    StbydumpOut {
+        a: a_seed,
+        l: l_seed,
+        q: q_seed,
+        pc: 0o5324,
+        steps: 1,
+    }
+}
+

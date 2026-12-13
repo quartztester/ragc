@@ -5,7 +5,10 @@
 //! PAL (assembled .bin byte-identical to `ragc-ropes/res/COMANCHE055.ROM`,
 //! sha 2ba31de9..., binsource bank order 2,3,0,1). Every window is pinned
 //! and SELFCHECKed against the .agc head words inside `win()`.
-use agc_sw_support::{dznomcom, loadyz, rescales, stopyz, tsk, zeroeror};
+use agc_sw_support::{
+    cmend, dznomcom, endjets, kresume2, loadyz, rcsswit, reinit, rescales, setdesmd, stbydump,
+    stopyz, tsk, zeroeror,
+};
 use ragc_core::cpu::AgcCpu;
 use ragc_core::mem::periph::AgcIoPeriph;
 use ragc_core::mem::AgcMemoryMap;
@@ -259,6 +262,200 @@ fn rescales_diff() {
         ck!(steps, out.steps, "RESCALES steps");
     }
 }
+
+// ---------------------------------------------------------------------------
+// sw-122 (batch 95): RESUME/TASKOVER-landing roots. Stop predicate: the PC
+// register (cell 0o5) parks on the fixed-bank landing cell exactly when the
+// terminal jump retires — fixed cells >= 0o4000 cannot false-match the
+// window-root PC sweep below 0o4000.
+// ---------------------------------------------------------------------------
+
+/// Step until the PC register lands on `want_pc` (terminal-jump park).
+fn run_to_pc(c: &mut AgcCpu<'static>, want_pc: u16, max: u32) -> u32 {
+    for n in 1..=max {
+        c.step();
+        if c.read(REG_Z) == want_pc {
+            return n;
+        }
+    }
+    panic!(
+        "run_to_pc watchdog: PC never reached 0o{:o} in {} steps (PC=0o{:o})",
+        want_pc,
+        max,
+        c.read(REG_Z)
+    );
+}
+
+// ------------------------------------------------------------- KRESUME2 ----
+const KRESUME2: [u16; 3] = [0o45021, 0o55465, 0o15333];
+
+#[test]
+fn kresume2_diff() {
+    for a_seed in [0o012345u16, 0o000001, 0o037777] {
+        let mut c = win(0o21, 0o3155, &KRESUME2);
+        c.write(REG_A, a_seed);
+        c.write(REG_L, 0o024670);
+        c.write(REG_Q, 0o3200);
+        c.write(0o1465, 0o055555); // T5PHASE pre-dirty
+        let zero_rom = c.read(0o5021);
+        assert_eq!(zero_rom, 0, "C055 fixed ZERO pool cell");
+        let out = kresume2(zero_rom, c.read(REG_A), c.read(REG_L), c.read(REG_Q));
+        let steps = run_to_pc(&mut c, out.pc, 16);
+        ck!(c.read(0o1465), out.t5phase, "KRESUME2 T5PHASE");
+        ck!(c.read(REG_A), out.a, "KRESUME2 A");
+        ck!(c.read(REG_L), out.l, "KRESUME2 L");
+        ck!(c.read(REG_Q), out.q, "KRESUME2 Q");
+        ck!(steps, out.steps, "KRESUME2 steps");
+    }
+}
+
+// ------------------------------------------------------------- SETDESMD ----
+const SETDESMD: [u16; 3] = [0o31314, 0o55315, 0o5333];
+
+#[test]
+fn setdesmd_diff() {
+    for sws in [0o030000u16, 0o040000, 0o010000, 0o077777] {
+        let mut c = win(0o6, 0o3154, &SETDESMD);
+        c.write(REG_A, 0o012345);
+        c.write(REG_L, 0o024670);
+        c.write(REG_Q, 0o3200);
+        c.write(0o1314, sws); // SWSAMPLE
+        c.write(0o1315, 0o077777); // DESOPMOD pre-dirty
+        let out = setdesmd(c.read(0o1314), c.read(REG_L), c.read(REG_Q));
+        let steps = run_to_pc(&mut c, out.pc, 16);
+        ck!(c.read(0o1315), out.desopmod, "SETDESMD DESOPMOD");
+        ck!(c.read(REG_A), out.a, "SETDESMD A");
+        ck!(c.read(REG_Q), out.q, "SETDESMD Q");
+        ck!(steps, out.steps, "SETDESMD steps");
+    }
+}
+
+// --------------------------------------------------------------- RCSSWIT ----
+const RCSSWIT: [u16; 4] = [0o55501, 0o32627, 0o54030, 0o5333];
+
+#[test]
+fn rcsswit_diff() {
+    for a_seed in [0o012345u16, 0o037777, 0o000001] {
+        let mut c = win(0o21, 0o2617, &RCSSWIT);
+        c.write(REG_A, a_seed);
+        c.write(REG_L, 0o024670);
+        c.write(REG_Q, 0o3200);
+        c.write(0o1501, 0o066666); // RCSFLAGS pre-dirty
+        c.write(0o30, 0o044444); // TIME5 pre-dirty
+        let t5wait60 = c.read(0o2627);
+        assert_eq!(t5wait60, 0o037772, "T5WAIT60 pool word (DEC 16378)");
+        let out = rcsswit(c.read(REG_A), t5wait60, c.read(REG_L), c.read(REG_Q));
+        let steps = run_to_pc(&mut c, out.pc, 16);
+        ck!(c.read(0o1501), out.rcsflags, "RCSSWIT RCSFLAGS");
+        ck!(c.read(0o30), out.time5, "RCSSWIT TIME5");
+        ck!(c.read(REG_A), out.a, "RCSSWIT A");
+        ck!(c.read(REG_L), out.l, "RCSSWIT L");
+        ck!(c.read(REG_Q), out.q, "RCSSWIT Q");
+        ck!(steps, out.steps, "RCSSWIT steps");
+    }
+}
+
+// ---------------------------------------------------------------- ENDJETS ----
+const ENDJETS: [u16; 6] = [0o45017, 0o71501, 0o55501, 0o45021, 0o55465, 0o15333];
+
+#[test]
+fn endjets_diff() {
+    for rcs in [0o077777u16, 0o040100, 0o007777, 0o060000] {
+        let mut c = win(0o17, 0o3567, &ENDJETS);
+        c.write(REG_A, 0o066666);
+        c.write(REG_Q, 0o3700);
+        c.write(0o1501, rcs); // RCSFLAGS
+        c.write(0o1465, 0o055555); // T5PHASE pre-dirty
+        let bit1_rom = c.read(0o5017);
+        let zero_rom = c.read(0o5021);
+        let out = endjets(bit1_rom, zero_rom, c.read(0o1501), c.read(REG_L), c.read(REG_Q));
+        let steps = run_to_pc(&mut c, out.pc, 16);
+        ck!(c.read(0o1501), out.rcsflags, "ENDJETS RCSFLAGS");
+        ck!(c.read(0o1465), out.t5phase, "ENDJETS T5PHASE");
+        ck!(c.read(REG_A), out.a, "ENDJETS A");
+        ck!(c.read(REG_Q), out.q, "ENDJETS Q");
+        ck!(steps, out.steps, "ENDJETS steps");
+    }
+}
+
+// ---------------------------------------------------------------- REINIT ----
+const REINIT: [u16; 4] = [0o32540, 0o54030, 0o55465, 0o15333];
+
+#[test]
+fn reinit_diff() {
+    for a_seed in [0o012345u16, 0o000001] {
+        let mut c = win(0o21, 0o2534, &REINIT);
+        c.write(REG_A, a_seed);
+        c.write(REG_L, 0o024670);
+        c.write(REG_Q, 0o3200);
+        c.write(0o30, 0o055555); // TIME5 pre-dirty
+        c.write(0o1465, 0o066666); // T5PHASE pre-dirty
+        let delay200 = c.read(0o2540);
+        assert_eq!(delay200, 0o037754, "DELAY200 pool word");
+        let out = reinit(delay200, c.read(REG_A), c.read(REG_L), c.read(REG_Q));
+        let steps = run_to_pc(&mut c, out.pc, 16);
+        ck!(c.read(0o30), out.time5, "REINIT TIME5");
+        ck!(c.read(0o1465), out.t5phase, "REINIT T5PHASE");
+        ck!(c.read(REG_A), out.a, "REINIT A");
+        ck!(c.read(REG_Q), out.q, "REINIT Q");
+        ck!(steps, out.steps, "REINIT steps");
+    }
+}
+
+// ---------------------------------------------------------------- CM/END ----
+const CM_END: [u16; 6] = [0o31623, 0o54021, 0o6, 0o33745, 0o53313, 0o5333];
+
+#[test]
+fn cmend_diff() {
+    // SR (cell 0o21) is timer-intercepted in ragc: deliberately not
+    // compared (see `cmend` doc). CM/SAVE only flows into SR.
+    for (lo, hi) in [
+        (0o055555u16, 0o066666u16),
+        (0o000001, 0o000002),
+        (0o077777, 0o040000),
+    ] {
+        let mut c = win(0o15, 0o3736, &CM_END);
+        c.write(0o1623, 0o011111); // CM/SAVE
+        c.write(0o1312, lo); // T5LOC
+        c.write(0o1313, hi); // T5LOC+1
+        c.write(REG_A, 0o012345);
+        c.write(REG_L, 0o024670);
+        c.write(REG_Q, 0o3745);
+        let idler_lo = c.read(0o3744);
+        let idler_hi = c.read(0o3745);
+        assert_ne!(idler_lo, idler_hi, "DCA pair arms distinguishable");
+        let out = cmend(idler_lo, idler_hi, c.read(0o1312), c.read(0o1313), c.read(REG_Q));
+        let steps = run_to_pc(&mut c, out.pc, 16);
+        ck!(c.read(0o1312), out.t5loc, "CM/END T5LOC");
+        ck!(c.read(0o1313), out.t5loc1, "CM/END T5LOC+1");
+        ck!(c.read(REG_A), out.a, "CM/END A");
+        ck!(c.read(REG_L), out.l, "CM/END L");
+        ck!(c.read(REG_Q), out.q, "CM/END Q");
+        ck!(steps, out.steps, "CM/END steps");
+    }
+}
+
+// ------------------------------------------------------------- STBYDUMP ----
+const STBYDUMP: [u16; 6] = [0o15324, 0o34777, 0o54030, 0o6, 0o32664, 0o53313];
+
+#[test]
+fn stbydump_diff() {
+    for a_seed in [0o000000u16, 0o000001, 0o037777] {
+        let mut c = win(0o15, 0o2654, &STBYDUMP);
+        c.write(REG_A, a_seed);
+        c.write(REG_L, 0o024670);
+        c.write(REG_Q, 0o3200);
+        c.write(0o30, 0o033333); // TIME5 (body must not run)
+        let out = stbydump(c.read(REG_A), c.read(REG_L), c.read(REG_Q));
+        let steps = run_to_pc(&mut c, out.pc, 16);
+        ck!(c.read(REG_A), out.a, "STBYDUMP A");
+        ck!(c.read(REG_L), out.l, "STBYDUMP L");
+        ck!(c.read(REG_Q), out.q, "STBYDUMP Q");
+        ck!(c.read(0o30), 0o033333, "STBYDUMP TIME5 untouched");
+        ck!(steps, out.steps, "STBYDUMP steps");
+    }
+}
+
 
 
 

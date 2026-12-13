@@ -3344,8 +3344,39 @@ SHARED_ALIAS_ONLY = {"KEYCOM", "UPOK", "TMFAIL2", "CLEARMRK"}
 # entry in C055 symtab, reuse KILLMON/TASKOVER landing pattern):
 #   KRESUME2 SETDESMD RCSSWIT ENDJETS ENABL0-family.  T6PROG (DCA/DXCH
 #   T5LOC + RESUME landing) is the template root there.
+# sw-122 (batch 95): RESUME/TASKOVER-landing wave. Prereq resolved: fixed-
+# bank landing pins C055 RESUME 0o5333 / TASKOVER 0o5324 (symtab + SELFCHECK
+# vs rope). Landing marker: engine PC lives in cell 0o5; the terminal jump
+# retires with cell 0o5 parked on the landing cell (fixed >= 0o4000, cannot
+# false-match the window-root sweep), TC additionally parks Q := jump-cell+1
+# (TCF/0o15xxx leave Q untouched). Class-1 exb!=0 words (0o15xxx) decode as
+# unconditional jumps in ragc (stock-co-run-verified): KRESUME2/ENDJETS/
+# STBYDUMP fall-through tails are DEAD in the rope. TS clamp bands
+# (a&0xC000 in {0x8000,0x4000}) are unreachable from these bodies: CS/MASK/
+# CA results always land in the 00/11 bands. Double-operand words carry the
+# PAIR BASE: engine uses cells (base-1, base) -- DCA T5IDLER2 base 0o3745 =
+# cells 0o3744/0o3745 (window ROM). NEW CULLS this batch (exact names):
+#   CONTDRVE 33OPTMON (relative TC/TCF +N operands resolve PAST the body
+#   into the next section -- exit external, the in-body TC/TCF RESUME words
+#   are dead tails);  T6START (T6PROG island, carried cull family).
+# DEFERRED (needs INDEX-quirk probe): REJECT3 (12w, SXTMARK.agc
+# b0o7:0o2326, INDEX ITEMP1 indirect + ADS fold). CM/END `TS SR` lands on
+# cell 0o21 = ragc interval-timer-intercepted cell: SR store not harness-
+# observable, ported around it (excluded from the compared set).
+# NEXT POOL: ENABL1 ENABL2 (TVCRESTARTS.agc, landing pins now available --
+# verify waitlist/TC arms first), REJECT3 (after INDEX probe), then 4-8w /
+# 9-14w re-census: batch-95 scripted triage (scripts/sw122_triage.py) shows
+# the strict self-contained tier nearly mined -- remaining survivors need
+# relative-operand resolution and RESUME-pin admission.
 C055_PORTED = {
     "TSK":      ("MYSUBS.agc", "b0o21:0o2072", "tsk"),
+    "KRESUME2": ("RCS-CSM_DIGITAL_AUTOPILOT.agc", "b0o21:0o3155", "kresume2"),
+    "SETDESMD": ("T4RUPT_PROGRAM.agc", "b0o6:0o3154", "setdesmd"),
+    "RCSSWIT":  ("RCS-CSM_DIGITAL_AUTOPILOT.agc", "b0o21:0o2617", "rcsswit"),
+    "ENDJETS":  ("JET_SELECTION_LOGIC.agc", "b0o17:0o3567", "endjets"),
+    "REINIT":   ("RCS-CSM_DIGITAL_AUTOPILOT.agc", "b0o21:0o2534", "reinit"),
+    "CM/END":   ("CM_ENTRY_DIGITAL_AUTOPILOT.agc", "b0o15:0o3736", "cmend"),
+    "STBYDUMP": ("CM_ENTRY_DIGITAL_AUTOPILOT.agc", "b0o15:0o2654", "stbydump"),
     "DZNOCOM":  ("CM_ENTRY_DIGITAL_AUTOPILOT.agc", "b0o15:0o3034", "dznomcom"),
     "LOADYZ":   ("KALCMANU_STEERING.agc", "b0o22:0o3144", "loadyz"),
     "ZEROEROR": ("KALCMANU_STEERING.agc", "b0o20:0o2155", "zeroeror"),

@@ -1,0 +1,43 @@
+# synthetic debugger session for the golden stream
+help dump
+dump 10 4000
+dump
+dump i2020
+dump o6001
+edit a 1
+breakpoints
+backtrace 0
+frobnicate
+whatis TOP
+sym-dump ^s
+files s2
+disassemble 4000
+watch i2020
+delete i2020
+edit o0 777777
+step 1
+edit q 123
+edit halt 0
+dump 2000
+step 1
+watch 2000
+step 2
+dump 2000
+cont
+dump 2000
+print SUM
+delete 2000
+break *4010
+watch o6400
+delete o6400
+edit overflow 1
+list 10
+cont
+backtraces
+whatis MID
+disassemble 3 4006
+list
+backtrace 0
+edit index 5
+delete
+cont

@@ -111,3 +111,22 @@ pattern).
   Harmless for this fixture; replicated exactly.
 - Increment 2 = wake the dormant opcode/I/O/20ms tiers via synthetic
   one-word probes or an extended fixture (see NOTES.md "next").
+
+## Increment-2 status (batch 105, sw-132): LANDED
+
+- Wake tier: synthetic `fixtures/wake.bin` (hand-assembled words,
+  native 4-byte records through the same loader path) + 1408-step
+  golden = PC=06000 rule, 20 ms test-failure output, 10 us halt arm,
+  20 ms halt-clear sub-arm, and the whole dormant opcode set woken +
+  killed (22 kills; 2 documented equivalent-mutant anchors in
+  NOTES.md). Co-run 0-diff first try, like increment 1.
+- `MakeCoreDumpAGS` + CoreDump load path ported, byte-differential +
+  reload-failure differential (stock dump is NOT reloadable: era
+  loop bound NUM_IO vs loader's 04000 → RetVal 5 partial apply —
+  replicated, pinned). 4 kills.
+- CLI: `src/bin/yaags-cli.rs` vs stock `yaAGS` binary, 11-case goldens
+  (banner build-stamp line normalized). The recon's assumed flags
+  (`nonrealtime`, `--opcode-trace`) do NOT exist in mainAGS.c; full
+  real surface + rfopen `--core=` fallback quirk pinned. 4 kills.
+- Increment 3 = SocketAPI_AGS co-sim tier + debugger/symtab tiers
+  (module "done" bar); yaDEDA-2 pairing out of scope.

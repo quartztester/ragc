@@ -589,6 +589,91 @@ impl Aea {
         self.cycle_counter += microseconds_this_instruction as u64;
         microseconds_this_instruction
     }
+    /// `MakeCoreDumpAGS`: the stock core-dump writer, verbatim semantics.
+    /// Returns the exact bytes the stock C writes to the dump file
+    /// (`fprintf(cd, "%06o\n", ...)` per field; caller writes them, the
+    /// "Core-dump file ... created." printf goes to `out`).
+    ///
+    /// STOCK QUIRK, replicated: the "erasable memory" loop writes
+    /// `Memory[i]` for `i < NUM_IO` (17 words), NOT the 04000 words the
+    /// loader (`aea_engine_init`'s CoreDump branch) expects. A dump is
+    /// therefore NOT loadable by stock aea_engine_init: the reload read
+    /// of the erasable section hits EOF and returns RetVal 5. Faithful
+    /// port, no fixup (the round-trip parity test pins the shared
+    /// failure); stock yaAGS itself never calls this function.
+    pub fn make_core_dump(&self) -> String {
+        use std::fmt::Write;
+        let mut s = String::new();
+        // i/o channels
+        for i in 0..NUM_IO {
+            let _ = writeln!(s, "{:06o}", self.input_ports[i]);
+        }
+        for i in 0..NUM_IO {
+            let _ = writeln!(s, "{:06o}", self.output_ports[i]);
+        }
+        // "erasable memory" — stock loop bound is NUM_IO, see quirk note.
+        for i in 0..NUM_IO {
+            let _ = writeln!(s, "{:06o}", self.memory[i]);
+        }
+        // CPU state variables that aren't part of normal memory.
+        // FORMAT_64O = "%llo" (yaAEA.h): octal, no padding.
+        let _ = writeln!(s, "{:o}", self.cycle_counter);
+        let _ = writeln!(s, "{:o}", self.program_counter);
+        let _ = writeln!(s, "{:o}", self.accumulator);
+        let _ = writeln!(s, "{:o}", self.quotient);
+        let _ = writeln!(s, "{:o}", self.index);
+        let _ = writeln!(s, "{:o}", self.overflow);
+        s
+    }
+
+    /// `aea_engine_init`'s CoreDump branch: apply a core-dump file over
+    /// the reset state. Mirrors the fscanf("%o") read sequence exactly,
+    /// including partial application on a truncated file (cells read
+    /// before EOF stay overwritten, then `Err(5)`). Stock maps an
+    /// unreadable file to `Err(6)` — that check belongs to the caller
+    /// that opened the file.
+    pub fn apply_core_dump(&mut self, text: &str) -> Result<(), i32> {
+        let toks: Vec<&str> = text.split_whitespace().collect();
+        // fscanf %o skips leading zeros, parses base 8; an all-zeros
+        // token ("000000") yields value 0.
+        let oct32 = |i: usize| -> Option<i32> {
+            toks.get(i).and_then(|t| {
+                let t = t.trim_start_matches('0');
+                Some(if t.is_empty() { 0 } else { i32::from_str_radix(t, 8).ok()? })
+            })
+        };
+        let oct64 = |i: usize| -> Option<u64> {
+            toks.get(i).and_then(|t| {
+                let t = t.trim_start_matches('0');
+                Some(if t.is_empty() { 0 } else { u64::from_str_radix(t, 8).ok()? })
+            })
+        };
+        let mut p = 0usize;
+        for i in 0..NUM_IO {
+            self.input_ports[i] = oct32(p).ok_or(5)? & 0o777_777;
+            p += 1;
+        }
+        for i in 0..NUM_IO {
+            self.output_ports[i] = oct32(p).ok_or(5)? & 0o777_777;
+            p += 1;
+        }
+        for i in 0..0o4000 {
+            self.memory[i] = oct32(p).ok_or(5)? & 0o777_777;
+            p += 1;
+        }
+        self.cycle_counter = oct64(p).ok_or(5)?; // %llo
+        p += 1;
+        self.program_counter = oct32(p).ok_or(5)?;
+        p += 1;
+        self.accumulator = oct32(p).ok_or(5)?;
+        p += 1;
+        self.quotient = oct32(p).ok_or(5)?;
+        p += 1;
+        self.index = oct32(p).ok_or(5)?;
+        p += 1;
+        self.overflow = oct32(p).ok_or(5)?;
+        Ok(())
+    }
 }
 
 impl Default for Aea {

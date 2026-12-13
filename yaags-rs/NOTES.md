@@ -10,9 +10,9 @@ plan; this file = per-increment done/next ledger.
 | stock C | Rust | status |
 |---|---|---|
 | `aea_engine.c` | `src/lib.rs` (`Aea::step`, `Output`, `Input`, `FetchDedaShift`) | DONE (interpreter + I/O + timing chain; debug/backtrace tier deliberately omitted, DebugModeAGS=0) |
-| `aea_engine_init.c` loader + reset | `src/lib.rs` (`load_rom_image`, `reset_from_rom`) | DONE (ROM path; `--core` dump path not ported) |
-| `aea_engine_init.c` `MakeCoreDumpAGS` | — | defer (increment 2+) |
-| `mainAGS.c` | — (test driver mirrors `aea_probe` main) | REPL/CLI deferred |
+| `aea_engine_init.c` loader + reset | `src/lib.rs` (`load_rom_image`, `reset_from_rom`, `apply_core_dump`) | DONE (ROM path + CoreDump apply path, incl. partial-application-on-EOF semantics) |
+| `aea_engine_init.c` `MakeCoreDumpAGS` | `src/lib.rs` (`make_core_dump`) | DONE increment 2 (byte-identical dump; stock NUM_IO quirk replicated) |
+| `mainAGS.c` | `src/bin/yaags-cli.rs` | DONE increment 2 for the core-path surface: flag parse/banner/usage/init-error map differential vs stock binary; success-path pacing loop = documented deviation (un-paced free-run, `YAAGS_STEPS` test hook) |
 | `SocketAPI_AGS.c` | — | increment N+1 (co-sim tier; oracle stubs ChannelInputAGS/OutputAGS as no-ops) |
 | `symbol_table.c` / `nbfgets.c` | — | defer (symtab tier) |
 | `DebuggerHookAGS.c` / `Backtrace.c` / `ParseSocket.c` | — | defer (debugger tier) |
@@ -62,15 +62,51 @@ to 0777777, masked no-op).
 
 ## Done / next
 
-- [x] increment 1 (this): interpreter engine port + loader + golden
-  harness + 0-diff co-run + 15 mutation kills. CI: see commit.
-- [ ] increment 2 candidates:
-  1. Extend window/fixture to wake dormant tiers: hand-edited binsource
-     words for MPY/DVP/OUT/DLY/TSQ + a run long enough to cross the
-     20 ms signal (CY 20480 ~= 2900 steps), then golden-kill those arms.
-  2. Synthetic 1-word decode-table probes (plan doc oracle #2): stock
-     trace line per opcode vs Rust — pins the dormant switch arms
-     directly, cheaper than growing the sample window.
-  3. `MakeCoreDumpAGS` + `--core` core-dump round trip.
-  4. CLI binary (`bin/yaags-cli`) with plain-stdin REPL, then
-     SocketAPI_AGS co-sim tier.
+- [x] increment 1: interpreter engine port + loader + golden
+  harness + 0-diff co-run + 15 mutation kills.
+- [x] increment 2 (batch 105, this):
+  - Wake fixture `fixtures/wake.bin` (12292 B, sha256
+    cd5dc441c3ba5ce7745cef5a04360c2e13fa4c65dc6ac425e671e17b04701b2c;
+    generator `fixtures/gen_wake_fixture.py`, 4-byte native records,
+    06001 words — same `load_rom_image` path, 010000-word limit
+    respected). 1408-step golden `tests/golden/ags_wake_s1408.txt`
+    co-run 0-diff (`tests/golden_wake.rs`).
+  - Arms newly exercised + killed: PC=06000 reset branch (TSQ word at
+    06000), 20 ms TEST MODE FAILURE (step 01167, ODC bit cleared),
+    10 us halt arm, 20 ms HALT-CLEAR sub-arm (DLY target is
+    `STO 00121` so the mid-step un-halt is observable: CK +0400000 at
+    step 02402), plus dormant opcodes MPY/MPR/MPZ, DVP both executed
+    branches (surviving-quotient + NEGATIVE-divisor-zero saturate —
+    the positive-saturate sub-branch and the i==-j wacky branch stay
+    dormant), TOV taken+not-taken, TMI taken, TRA, TSQ, COM, ABS,
+    CLZ, ADZ, SUZ, LRS, ALS, unknown-INP/OUT prints, DLY.
+    22 wake-window kills. Two equivalent-mutant notes: `halt=2`
+    mid-signal and OR-bit-0 of the TSQ TRA word are UNOBSERVABLE
+    (masked); kill anchors must be the signal `return`/the CK-visible
+    STO — and the old fixture shape (DLY self-loop target) made the
+    halt-clear arm behaviorally invisible, fixed by the STO target.
+  - `MakeCoreDumpAGS` + CoreDump apply (`tests/coredump_diff.rs`):
+    dump bytes byte-identical vs stock probe at step 1408; reload
+    parity incl. the STOCK ROUND-TRIP BUG — dump's era section loop
+    bound is NUM_IO(17) not 04000, so aea_engine_init returns 5 with
+    partial application; both engines pinned. Hand-made
+    `fixtures/good.dump` (full 04000 era + wide %llo CycleCounter)
+    pins the success path. 4 kills.
+  - CLI (`src/bin/yaags-cli.rs`, `tests/cli_diff.rs`): 11-case
+    goldens `tests/golden/cli/` from stock yaAGS build
+    (-DNVER='"sw132-cli"', banner line normalized). Flag surface:
+    --help /? --core= --debug --debug-deda --symtab=, unknown-opt,
+    usage-exit-1 paths, rfopen fallback quirk (`--core=` →
+    fopen("/")+ftell(-1) → "must size a multiple of 4"). 4 kills.
+    Stock has NO --opcode-trace/nonrealtime flags; --core= is the ROM
+    image (CoreDump param never fed by stock mainAGS).
+- [ ] increment 3 (remainder of this module):
+  1. SocketAPI_AGS co-sim tier (ChannelInputAGS/OutputAGS, DEDA
+     parse, client-server protocol vs stock binary on scripted
+     input) — the big remaining block.
+  2. DebuggerHookAGS REPL + symbol_table/nbfgets tiers (--debug,
+     --symtab behavior behind the accepted flags).
+  3. yaDEDA-2 terminal pairing = out of scope for yaags-rs (separate
+     museum-tier program per #47 policy; co-sim #1 covers the API).
+  Module "done" = 1 + 2; increments 1-2 already cover engine+loader+
+  dump+CLI-core differentially.

@@ -1,0 +1,10 @@
+[package]
+name = "yayul-rs"
+version = "0.1.0"
+edition = "2021"
+
+[dependencies]
+
+[dev-dependencies]
+ragc-ropes = { path = "../ragc-ropes" }
+ragc-core = { path = "../ragc-core" }

@@ -38,8 +38,8 @@ yaYUL C sources: `~/workspace/agc-tools-virtualagc/yaYUL/*.c` (read-only).
 | ParseST.c, ParseOCT.c, ParseDEC.c, ParseVN.c, ParseADR.c, ParseEVEN.c, ParseFC.c, ParseFLAG.c, ParseEBANK.c, ParseBANK.c, ParseVOCAB*.c, ParseINT.c, ParseRESERVED.c, ParseRTB.c, ParseTC.c, ParseINDEX.c, ParseXCH.c, ParseADRES.c, ParseECADR.c, ParseCADR.c, ParseVN.c, ParseDEL.c | `src/pasm.rs` `parse_*` | done for everything the 3 ropes use; `ParseDEL`/delexer paths ported only as far as used |
 | Symbol.c | `src/pasm.rs` symbol table + `fetch_symbol_plus_offset` | done |
 | PreParser.c (#include / page skipping) | `src/pasm.rs` `preparse` | done |
-| yaYUL.c (CLI) | minimal `assemble(path)` API; no CLI yet | next |
-| listing files (.lst) | not ported (deliberately out of scope) | deferred |
+| yaYUL.c (CLI) | `src/main.rs` — full flag/exit-code parity, banner, usage, diagnostics, summary table, bugger-word loop | done |
+| listing files (.lst) | stock yaYUL writes no .lst (only .bin/.symtab; "listing" is stdout + optional --html). Stdout listing ported; `--html`/`--format`/`--syntax` stubbed rc 0, documented out of scope | closed |
 
 ## Porting pitfalls learned (all now encoded in tests)
 
@@ -81,8 +81,16 @@ runner lacks it, rope tests self-skip and the suite still passes.
 
 ## Next increments
 
-1. CLI parity: `yaYUL [-b|--binary] in.agc out.bin` + `-d` flags; exit codes.
-2. Listing files (.lst) if any downstream tool (Tools/ module) needs them.
+1. ~~CLI parity~~ done (batch 100): `src/main.rs` + `tests/cli_differential.rs`
+   (flag/exit matrix on fixtures, 3-rope × {default,--parity,--hardware,
+   --no-checksums} vs stock oracle: stdout + .bin bytes + exit code).
+   Gotchas found: Pass.c:1619 prints `(End of include-file X, resuming Y)`
+   on the write pass (now `RawLine::Echo` → ordered `stdout_events`);
+   yaYUL.c:526 skips the bank 0..3 flip-flop under `--hardware`, which
+   reorders bugger-word printing (now `EmitOpts.hardware`).
+2. Listing files (.lst): CLOSED as out of scope — stock writes no .lst; the
+   stdout listing is byte-identical via cli_differential; --html stays a
+   documented rc-0 stub.
 3. Other VirtualAGC inputs: yaAGS LVDA/AGC-style sources and the
    `--luminous-bank`-style options in `yaYUL.c` (audit which are real).
 4. Replace the wtrace/debug scaffolding with a small stable public debug

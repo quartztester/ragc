@@ -60,3 +60,39 @@ stock tree untouched). Key contract facts:
   chains delay KEYRUPT service ~130 retires — long enough for a trip to
   interpose). Service-vector presence/absence in the golden pins each
   outcome; both appear and both engines match on every one.
+
+## Campaign #4 (sw119): HANDRUPT traps + STANDBY trip (batch 92)
+
+Schedule reuses campaign #3 verbatim for its first 36 events (through
+retire 83550), so the golden's retire stream is byte-identical to #3 up
+to the first new event; new events add 0-diff from 83601 on. Measured
+contract facts:
+
+- HANDRUPT (`InterruptRequests[10]`, vector 04050) is tick-quantized end
+  to end: `D 13 4000/10000/20000` arms Trap31A/31B/32 (CpuWriteIO,
+  agc_engine.c:603-617); `B 31`/`B 32` edges are only *seen* by the
+  Trap31A/31B level checks and the Trap32 edge check inside the scaler
+  tick block (:2202-2216). Edge-then-arm inside one inter-tick gap = no
+  fire (level check reads the post-edge value); armed-before-edge fires
+  exactly once per tick-observed edge.
+- HANDRUPT vs trip swallow: a request raised on a tick inside instruction
+  k's window dispatches at stock's per-call check on the call AFTER the
+  fire tick (:2489), i.e. it REPLACES instruction k+1 before it executes
+  (golden @83602: retiring wait-TC at 00002 still prints, then 04050).
+  Same window, no delivery gap: the next tick's GOJAM clears IRW[10] at
+  :2264 first = service swallowed (both engines agree).
+- STANDBY: ch32 bit-15-low is sampled at the `sc1 & 7777 == 00000` tick
+  (SbyPressed latch, :2061 region; the latch survives re-trip during
+  standby); trip fires at the `sc1 & 7777 == 04000` tick while
+  ch13 bit-13 (02000) is held (:2030-2046) as a GOJAM; alarm monitors are
+  gated off for the whole standby interval (:2107) — retires keep
+  streaming (INTPRET wait loop), DOWNRUPT/RuptLock/NW latches freeze.
+  PRO-release wake runs the normal monitors again: a DOWNRUPT latched on
+  the wake tick survives and services normally (no wake-trip).
+- Channel-register rawness (engine fixes, this batch): ReadIO returns the
+  raw InputChannel words with no special cases (:557-565) and WriteIO
+  writes ch31/ch32 whole (:570-599). ragc had ch31 reads hard-wired to
+  0o77777 and ch32 reads OR-ed with the dsky mirror, and dropped program
+  writes to ch32 — all three silently hid every trap edge and the SBY
+  discrete. Raw single-register semantics restored; 5 idle + 3 prior
+  scripted goldens unaffected.

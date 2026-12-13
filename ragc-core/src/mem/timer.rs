@@ -74,6 +74,44 @@ pub struct AgcTimers {
     radar_gate: u16,
     al_radar_done: bool,
 
+    // HANDRUPT traps (yaAGC Trap31A/Trap31B/Trap32): armed by software
+    // CpuWriteIO to ch13 bits 004000/010000/020000 (agc_engine.c:603-617,
+    // enable bits masked out of the stored value), edge-checked on EVERY
+    // scaler tick: a trap whose masked channel bits are not all-1s
+    // self-disarms and raises InterruptRequests[10] (:2202-2216).
+    // `trap_pending` defers arms made by a software write inside an
+    // instruction window: stock's tick block runs BEFORE the dispatch
+    // that performs the write (:2006 vs :2590), so a tick inside the
+    // same window cannot see the new arm (same deferral as the DOWNRUPT
+    // `pending_arm`).
+    trap31a: bool,
+    trap31b: bool,
+    trap32: bool,
+    trap_pending: u8,
+    // A live scaler tick occurred since the CPU last consumed them.
+    al_tick: bool,
+
+    // STANDBY (yaAGC Standby/SbyPressed/SbyStillPressed, agc_engine.c:
+    // 1990-1993, 2030-2055): SbyPressed latches at an sc1&7777==0 tick
+    // when ch32 bit 15 is clear (:2061); at an sc1&7777==4000 tick,
+    // SbyPressed && (ch13 standby-enable bit 2000 || Standby) enters
+    // standby with a GOJAM (:2030-2046) or silently wakes when
+    // SbyStillPressed was cleared by any cycle seeing ch32 bit 15 set
+    // (:1990-1993, :2047-2055 — wake raises NO alarm). During standby
+    // every monitor, timer increment and the HANDRUPT check are gated
+    // off (:2107) and the engine does nothing else (:2318-2320).
+    standby: bool,
+    sby_pressed: bool,
+    sby_still: bool,
+    ch32_mirror: u16,
+    // a tick with sc1&7777==0 occurred (SbyPressed sample + NW check)
+    al_sby_sample: bool,
+    // the standby machine entered standby at a tick (-> TriggeredAlarm)
+    al_sby_entry: bool,
+    // NightWatchmanTripped: forces the ch77 NW bit back on every
+    // CpuWriteIO(ch77) for one 1.28 s window after a trip (:645-648).
+    nw_tripped: bool,
+
     // Timer Values
     timer1: u32,
     timer3: u16,
@@ -114,6 +152,18 @@ impl AgcTimers {
             ch13_mirror: 0,
             radar_gate: 0,
             al_radar_done: false,
+            trap31a: false,
+            trap31b: false,
+            trap32: false,
+            trap_pending: 0,
+            al_tick: false,
+            standby: false,
+            sby_pressed: false,
+            sby_still: false,
+            ch32_mirror: 0,
+            al_sby_sample: false,
+            al_sby_entry: false,
+            nw_tripped: false,
             time6_enable: false,
 
             // scaler
@@ -187,31 +237,52 @@ impl AgcTimers {
         //   Night wm:  arm (sc1&7777)==4000, check ==0 (:2022-2077);
         //              sc1 itself wraps to 0 at 040000 (:2015-2018).
         let sc = self.scaler & 0o37777;
+        self.al_tick = true;
         // Radar cycle completion (agc_engine.c:2223-2234): nine gate
         // steps AND scaler-1 phase 0o36 on the same tick; resets the
         // gate counter, hardware-clears the ch13 activity bit, runs the
         // (null in NullAPI) RequestRadarData callback, and raises
         // RADARUPT. The ch13 clear is applied by the CPU's alarm pass
         // via take_radar_done() (bit lives in the io space, not here).
-        if self.radar_gate == 9 && (sc & 0o37) == 0o36 {
+        if !self.standby && self.radar_gate == 9 && (sc & 0o37) == 0o36 {
             self.radar_gate = 0;
             self.al_radar_done = true;
             interrupt_mask |= 1 << consts::cpu::RUPT_RADAR;
         }
-        if sc & 0o37 == 0o20 {
-            self.al_tc_arm = true;
-        } else if sc & 0o37 == 0o00 {
-            self.al_tc_chk = true;
+        if !self.standby {
+            if sc & 0o37 == 0o20 {
+                self.al_tc_arm = true;
+            } else if sc & 0o37 == 0o00 {
+                self.al_tc_chk = true;
+            }
+            if sc & 0o777 == 0o400 {
+                self.al_rl_arm = true;
+            } else if sc & 0o777 == 0o300 {
+                self.al_rl_chk = true;
+            }
         }
-        if sc & 0o777 == 0o400 {
-            self.al_rl_arm = true;
-        } else if sc & 0o777 == 0o300 {
-            self.al_rl_chk = true;
-        }
+        // Standby circuit: 04000 tick = standby entry/wake decision
+        // (:2020-2055); 0000 tick = SBY/PRO sample (:2058-2063). The
+        // Night-Watchman arm/check trips are the !Standby gates at
+        // :2025/:2065 (checked by the CPU against its nightwatch latch).
         if sc & 0o7777 == 0o4000 {
-            self.al_nw_arm = true;
+            if !self.standby {
+                self.al_nw_arm = true;
+            }
+            if self.sby_pressed && ((self.ch13_mirror & 0o2000) != 0 || self.standby) {
+                if !self.standby {
+                    self.standby = true;
+                    self.sby_still = true;
+                    self.al_sby_entry = true;
+                } else if !self.sby_still {
+                    self.standby = false;
+                }
+            }
         } else if sc & 0o7777 == 0o0000 {
-            self.al_nw_chk = true;
+            self.al_sby_sample = true;
+            if !self.standby {
+                self.al_nw_chk = true;
+            }
         }
         // Stock gate is `(0400 == (0777 & ch4))` for the charge arm,
         // decay otherwise, all inside the outer `(07 & ch4)==0` gate
@@ -223,7 +294,11 @@ impl AgcTimers {
                 self.al_warn_decay = true;
             }
         }
-        interrupt_mask |= match self.scaler & 0o37 {
+        // TIME1..TIME6 increments and the radar gate step all live
+        // inside the !Standby monitor block (agc_engine.c:2107).
+        interrupt_mask |= if self.standby {
+            0
+        } else { match self.scaler & 0o37 {
             // At every 5ms offset of timer1 and timer3, timer5 is incremented.
             // Because of this.
             // Main timer + 5ms (Timer5)
@@ -274,11 +349,11 @@ impl AgcTimers {
 
             // Represents the offset of 2.5ms
             _ => 0,
-        };
+        } };
 
         // Handle the TIME6 case differently. Every two scalers increments a
         // TIME6 counter
-        if self.time6_enable {
+        if self.time6_enable && !self.standby {
             // If the timer is enabled, start processing the increment or decrement
             // of the counter
             // TIME6 counts on odd scaler ticks while enabled
@@ -339,6 +414,10 @@ impl AgcTimers {
                 self.last_stall += 1;
                 continue;
             }
+            // SBY/PRO release check, once per real cycle, BEFORE the tick
+            // block (stock :1990-1993 sits after the :1964 ExtraDelay
+            // early-return and before the :2006 scaler while-loop).
+            self.sby_release_check();
             // Tick processing with catch-up (`while`, not `if`), exactly
             // like agc_engine.c:2006: ticks whose accumulation completed
             // during stall/pipeline cycles burst-process here.
@@ -422,6 +501,129 @@ impl AgcTimers {
             self.downrupt_valid = true;
             self.downrupt_time = self.mct_total + DOWNRUPT_DELAY_MCT;
         }
+        let pend = core::mem::take(&mut self.trap_pending);
+        if pend & 1 != 0 {
+            self.trap31a = true;
+        }
+        if pend & 2 != 0 {
+            self.trap31b = true;
+        }
+        if pend & 4 != 0 {
+            self.trap32 = true;
+        }
+    }
+
+    /// HANDRUPT trap arming, mirroring CpuWriteIO ch13 (agc_engine.c:
+    /// 603-613): bits 004000/010000/020000 of the written value latch
+    /// Trap31A/Trap31B/Trap32 (the bits themselves are masked out of the
+    /// stored channel value by the io layer, :614-617 — they cannot be
+    /// read back). Arms made inside an instruction window defer to
+    /// `end_exec_window` (tick block precedes dispatch, :2006 vs :2590).
+    pub fn arm_traps(&mut self, value: u16) {
+        let bits = (((value & 0o04000) != 0) as u8)
+            | ((((value & 0o10000) != 0) as u8) << 1)
+            | ((((value & 0o20000) != 0) as u8) << 2);
+        if self.exec_window {
+            self.trap_pending |= bits;
+        } else {
+            if bits & 1 != 0 {
+                self.trap31a = true;
+            }
+            if bits & 2 != 0 {
+                self.trap31b = true;
+            }
+            if bits & 4 != 0 {
+                self.trap32 = true;
+            }
+        }
+    }
+
+    /// GOJAM disables all HANDRUPT traps (agc_engine.c:2268-2272,
+    /// "HANDRUPT traps are all disabled"). Pending arms die with them.
+    pub fn clear_traps(&mut self) {
+        self.trap31a = false;
+        self.trap31b = false;
+        self.trap32 = false;
+        self.trap_pending = 0;
+    }
+
+    /// Consume the "a scaler tick happened" flag (HANDRUPT edge checks
+    /// run once per tick, agc_engine.c:2202-2216).
+    pub fn take_tick(&mut self) -> bool {
+        core::mem::take(&mut self.al_tick)
+    }
+
+    /// HANDRUPT edge check (agc_engine.c:2202-2216), once per scaler
+    /// tick: each armed trap whose channel bits are NOT all-1s
+    /// self-disarms; any such trap raises InterruptRequests[10].
+    /// Returns true if any trap fired (caller raises RUPT_HANDRUPT).
+    pub fn check_handrupt(&mut self, ch31: u16, ch32: u16) -> bool {
+        let mut fired = false;
+        if self.trap31a && (ch31 & 0o0077) != 0o0077 {
+            self.trap31a = false;
+            fired = true;
+        }
+        if self.trap31b && (ch31 & 0o7700) != 0o7700 {
+            self.trap31b = false;
+            fired = true;
+        }
+        if self.trap32 && (ch32 & 0o1777) != 0o1777 {
+            self.trap32 = false;
+            fired = true;
+        }
+        fired
+    }
+
+    /// ch32 SBY/PRO release check, one call per real non-stall cycle:
+    /// any cycle with ch32 bit 15 SET clears both SbyPressed and
+    /// SbyStillPressed (agc_engine.c:1990-1993).
+    fn sby_release_check(&mut self) {
+        if self.ch32_mirror & 0o20000 != 0 {
+            self.sby_pressed = false;
+            self.sby_still = false;
+        }
+    }
+
+    /// Standby state (agc_t Standby). True freezes instruction
+    /// execution at the engine-call level (agc_engine.c:2318-2320).
+    pub fn is_standby(&self) -> bool {
+        self.standby
+    }
+
+    /// Keep the timer's ch32 mirror in sync with the io-space register
+    /// (SBY/PRO discrete bit 15 sampled at :1990 and :2061).
+    pub fn set_ch32_mirror(&mut self, v: u16) {
+        self.ch32_mirror = v;
+    }
+
+    /// Consume standby machine events since the last call:
+    /// (sby_sample tick seen, standby entered this window).
+    pub fn take_standby(&mut self) -> (bool, bool) {
+        (
+            core::mem::take(&mut self.al_sby_sample),
+            core::mem::take(&mut self.al_sby_entry),
+        )
+    }
+
+    /// Latch SbyPressed at an sc1&7777==0 tick with ch32 bit 15 clear
+    /// (agc_engine.c:2058-2062, sampled by the CPU which owns io state).
+    pub fn set_sby_pressed(&mut self) {
+        self.sby_pressed = true;
+    }
+
+    pub fn set_nw_tripped(&mut self, v: bool) {
+        self.nw_tripped = v;
+    }
+
+    pub fn get_nw_tripped(&self) -> bool {
+        self.nw_tripped
+    }
+
+    /// GOJAM's direct `InputChannel[013] = 0` (:2273) does not run
+    /// CpuWriteIO, so the TIME6 enable is NOT cleared by a restart in
+    /// stock (only the T6RUPT zero-crossing clears it, :2196).
+    pub fn gojam_ch13(&mut self) {
+        self.time6_enable = (self.ch13_mirror & 0o40000) != 0;
     }
 
     /// Keep the timer's ch13 mirror in sync with the io-space register
@@ -498,6 +700,7 @@ impl AgcTimers {
                 self.last_stall += 1;
                 continue;
             }
+            self.sby_release_check();
             let mut ticked = false;
             while self.scaler_mcts >= 80 {
                 self.scaler_mcts -= 80;

@@ -73,6 +73,15 @@ pub struct AgcCpu<'a> {
     took_bzmf: bool,        // State->TookBZMF
     pub just_took_bzf: bool,   // local JustTookBZF  (agc_engine.c:1887, :3218)
     pub just_took_bzmf: bool,  // local JustTookBZMF (agc_engine.c:1888, :3417)
+    // HANDRUPT fired on a tick inside the PREVIOUS instruction's window.
+    // Stock's dispatch check runs every call right after the tick block
+    // (:2489), so the request delivers on the call FOLLOWING the fire
+    // tick -- which is the setup call of the next instruction, i.e. it
+    // REPLACES that instruction (golden sw119 campaign #4 @83602: the
+    // retiring wait-TC at 00002 executes, the vector replaces the next
+    // word; a same-window post-retire dispatch or a two-instruction
+    // deferral both diverge).
+    hr_deliver_pending: bool,
 
 }
 
@@ -122,12 +131,23 @@ impl <'a>AgcUnprogInstr for AgcCpu<'a> {
 
         // GOJAM cancels a pending DOWNRUPT one-shot (agc_engine.c:2282).
         self.mem.fetch_timers().clear_downrupt_one_shot();
+        // GOJAM disables all HANDRUPT traps (agc_engine.c:2268-2272).
+        self.mem.fetch_timers().clear_traps();
+        // GOJAM's direct `InputChannel[013] = 0` (:2273) bypasses
+        // CpuWriteIO, so a TIME6 enable from an earlier ch13 write
+        // SURVIVES the restart in stock.
+        self.mem.fetch_timers().gojam_ch13();
+        // The RESTART lamp and the AGC-warning charge are suppressed on a
+        // standby-entry GOJAM (agc_engine.c:2293-2298, `if (!Standby)`).
+        let standby_gojam = self.mem.fetch_timers().is_standby();
         // GOJAM resets the ch33 UPLINK-TOO-FAST bit 11 with a direct
         // InputChannel set (:2277) and charges the AGC-warning filter
         // via GeneratedWarning unless entering standby (:2293-2298;
         // ragc never models standby, so always charge).
         self.mem.latch_io_bits(io::CHANNEL_CHAN33, 0o002000);
-        self.mem.fetch_timers().generated_warning = true;
+        if !standby_gojam {
+            self.mem.fetch_timers().generated_warning = true;
+        }
         // GOJAM also clears the BZF/BZMF "just taken" latches
         // (agc_engine.c:2290-2291, issue #45).
         self.took_bzf = false;
@@ -137,8 +157,14 @@ impl <'a>AgcUnprogInstr for AgcCpu<'a> {
         // on the first retired instruction exactly as in stock (:3505-3512),
         // and re-arm on the next scaler arm tick.
 
-        // Reset the CPU by resetting to address 0x800
-        self.restart();
+        // Reset the CPU by resetting to address 0x800. The RESTART lamp
+        // overlay is skipped on a standby-entry GOJAM (:2293-2298).
+        if standby_gojam {
+            self.update_pc(0x800);
+            self.gint = false;
+        } else {
+            self.restart();
+        }
 
         // GOJAM enables interrupts on the way out (agc_engine.c:2255).
         self.gint = true;
@@ -220,6 +246,7 @@ impl <'a>AgcCpu<'a> {
             took_bzmf: false,
             just_took_bzf: false,
             just_took_bzmf: false,
+            hr_deliver_pending: false,
         };
 
         cpu.reset();
@@ -793,6 +820,8 @@ impl <'a>AgcCpu<'a> {
         let timers = self.mem.fetch_timers();
         let (tc_arm, tc_chk, rl_arm, rl_chk, nw_arm, nw_chk, warn_chg, warn_dec) =
             timers.take_alarm_phases();
+        let (sby_sample, sby_entry) = timers.take_standby();
+        let standby_now = timers.is_standby();
         // AGC-warning filter charge/decay for this tick window
         // (agc_engine.c:2084-2103); the >threshold effect on ch33 is
         // applied inside warning_tick (:1717-1724).
@@ -813,26 +842,63 @@ impl <'a>AgcCpu<'a> {
 
         let mut triggered = false;
 
+        // STANDBY entry = TriggeredAlarm GOJAM without a ch77 bit
+        // (agc_engine.c:2030-2046; wake at :2047-2055 raises no alarm).
+        if sby_entry {
+            debug!("STANDBY: GOJAM");
+            triggered = true;
+        }
         // Rupt lock check (:2113-2125): still "inside ISR the whole 160 ms"
         // (RuptLock) or "no ISR at all the whole 160 ms" (NoRupt).
-        if rl_chk && (self.rl_latch || self.nr_latch) {
+        // Every monitor except the standby/warn circuits is gated off
+        // during standby (agc_engine.c:2107).
+        if rl_chk && !standby_now && (self.rl_latch || self.nr_latch) {
             debug!("RUPTLOCK/NO-RUPT alarm: GOJAM");
             self.mem.latch_io_bits(io::CHANNEL_CH77, io::CH77_RUPT_LOCK);
             triggered = true;
         }
         // TC trap check (:2133-2144): only TCs (TCTrap survived) or no
         // instruction at all (NoTC survived) since the 5ms arm tick.
-        if tc_chk && (self.tc_trap_latch || self.no_tc_latch) {
+        if tc_chk && !standby_now && (self.tc_trap_latch || self.no_tc_latch) {
             debug!("TC TRAP alarm: GOJAM");
             self.mem.latch_io_bits(io::CHANNEL_CH77, io::CH77_TC_TRAP);
             triggered = true;
         }
+        // HANDRUPT edge check (agc_engine.c:2202-2216): runs on every
+        // scaler tick inside the !Standby block. Stock raises
+        // InterruptRequests[10] BEFORE the same tick's GOJAM handler, so
+        // on a tick that also trips an alarm the request is raised and
+        // immediately wiped by the request clear (:2264) — net effect:
+        // the traps still disarm, but no HANDRUPT request survives a
+        // trip tick (golden sw119 campaign #4 @retire 83603: stock
+        // restarts at 04000, a naive post-wipe raise delivers 04050).
+        if self.mem.fetch_timers().take_tick() && !standby_now {
+            let ch31 = self.read_io(0o31);
+            let ch32 = self.read_io(0o32);
+            if self.mem.fetch_timers().check_handrupt(ch31, ch32) && !triggered {
+                debug!("HANDRUPT: InterruptRequests[10]");
+                self.rupt |= 1 << crate::consts::cpu::RUPT_HANDRUPT;
+                self.hr_deliver_pending = true;
+            }
+        }
         // Night watchman check (:2058-2077): NEWJOB (CH 0o67) never
-        // accessed between the 0o4000 arm and the 0 wrap.
-        if nw_chk && self.nightwatch_armed {
+        // accessed between the 0o4000 arm and the 0 wrap. The
+        // SbyPressed-sample tick (&7777==0) is the same tick; stock's
+        // else branch at :2076 drops NightWatchmanTripped whenever this
+        // tick does not trip (the 1.28 s ch77 forced-assert window).
+        if nw_chk && !standby_now && self.nightwatch_armed {
             debug!("NIGHT WATCHMAN alarm: GOJAM");
             self.mem.latch_io_bits(io::CHANNEL_CH77, io::CH77_NIGHT_WATCHMAN);
+            self.mem.fetch_timers().set_nw_tripped(true);
             triggered = true;
+        } else if sby_sample {
+            self.mem.fetch_timers().set_nw_tripped(false);
+        }
+        // SbyPressed sample (:2061): ch32 bit 15 clear at the tick latches
+        // the button "held" (the mirror clear at :1990 is per-cycle in the
+        // timer pump and already ran for the tick's own call).
+        if sby_sample && (self.read_io(0o32) & 0o20000) == 0 {
+            self.mem.fetch_timers().set_sby_pressed();
         }
 
         // TriggeredAlarm -> GOJAM (:2240). Queued before the next step can
@@ -975,6 +1041,25 @@ impl <'a>AgcCpu<'a> {
         // and replaced the op after them.
         let ruetable = !matches!(inst_data, 3 | 4 | 6);
 
+        // HANDRUPT replacement (see hr_deliver_pending): the fire tick
+        // lives in the PREVIOUS window; stock's delivery check on the
+        // call right after the tick (:2489, gate !InIsr && INTMASK &&
+        // !ExtraCode && !Overflow) lands on this instruction's setup
+        // call, so it is replaced before executing.
+        if self.hr_deliver_pending {
+            self.hr_deliver_pending = false;
+            if !self.rupt_disabled() && ruetable && self.rupt_pending()
+                && !self.goj_queued()
+            {
+                debug!("HANDRUPT next-call delivery replaces {:05o}", addr);
+                let replaced_pc = (self.read(REG_PC) & 0xFFFF) as u16;
+                self.handle_rupt(replaced_pc);
+                self.is_irupt = true;
+                self.set_unprog_seq(AgcUnprogSeq::RUPT);
+                return 0;
+            }
+        }
+
         // Poll IO peripherals (DSKY keys, downlink) so their requests
         // arrive on ordinary instruction boundaries too, not just after
         // unprogrammed sequences. Request latching is unconditional in
@@ -1100,6 +1185,16 @@ impl <'a>AgcCpu<'a> {
     }
 
     pub fn step(&mut self) -> u16 {
+        // STANDBY freeze: stock returns at agc_engine.c:2318-2320 after
+        // the scaler block — the tick/standby/warn hardware keeps
+        // running, no instruction executes, no interrupt is delivered.
+        // Queued unprogrammed sequences (the entry GOJAM itself) drain
+        // first: stock sets Z=4000 inside the entry call, before
+        // execution can freeze.
+        if self.unprog.is_empty() && self.mem.fetch_timers().is_standby() {
+            self.update_cycles(1);
+            return 0;
+        }
         // Check to see if we have an unprogrammed sequence instruction
         // that was performed. If we did, create a bubble before executing
         if self.unprog.len() > 0 {

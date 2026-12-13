@@ -3,6 +3,7 @@ members = [
     "agc-sw-support",
     "comanche055-rs",
     "luminary099-rs",
+    "luminary116-rs",
     "ragc",
     "ragc-core",
     "ragc-periph",

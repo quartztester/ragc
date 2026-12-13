@@ -3387,6 +3387,25 @@ SHARED_ALIAS_ONLY = {"KEYCOM", "UPOK", "TMFAIL2", "CLEARMRK"}
 # C055 strict-tier fate: mined out. NEXT: pivot programs -- Luminary116
 # symtab rebuild + triage-v3 port (rope already 0-diff, harness transfer
 # = one batch per skill 7).
+# sw-124 batch 97: Luminary116 port queue opened. Census (triage-v3,
+# scripts/sw124_triage_l116.py landing-aware extension): 5138 symtab code
+# labels -> 398 L116-unique (exact-name dedup vs L131+L099 source labels
+# and PORTED/C055_PORTED/SHARED/cull blocks) -> 192 non-data-heading ->
+# 11 landing-exit survivors (fixed >=0o4000 terminal-TC predicate) -> 4
+# self-contained ports below; 7 culled as NOVAC/INTPRET/BANKCALL/
+# interpreter-machinery exits (hard culls, exact names): 1/ACCFIX (TC
+# NOVAC), 526ALARM (TC BANKCALL), 79DISP (TC BANKCALL), DOVLOAD* (TCF
+# DODLOAD*), EARTHR* (TC INTPRET), STORE,1 (TCF PRESTORE), 1/ACCS (TC
+# MAKECADR). FLASHH? shipped restricted: zero-MASK arm leaves to FLASHV?.
+# L116 RESUME=0o5270, TASKOVER=0o5261 (not C055 cells). NEXT: L116 strict
+# tier thin (0/398 strict RESUME/TASKOVER, 11/398 landing-aware) — see #21.
+L116_PORTED = {
+    "TR*GL**P": ("POWERED_FLIGHT_SUBROUTINES.agc", "b0o23:0o3562", "trglp"),
+    "FLASHH?":  ("P70-P71.agc", "b0o21:0o2022", "flashh"),
+    "1STAR":    ("P51-P53.agc", "b0o15:0o3032", "one_star"),
+    "2.7SPT":   ("FRESH_START_AND_RESTART.agc", "b0o4:0o2130", "spt27"),
+}
+
 C055_PORTED = {
     "TSK":      ("MYSUBS.agc", "b0o21:0o2072", "tsk"),
     "KRESUME2": ("RCS-CSM_DIGITAL_AUTOPILOT.agc", "b0o21:0o3155", "kresume2"),
@@ -4050,6 +4069,24 @@ def main():
     for f, c in module_counts("Comanche055"):
         print(f"| {f} | {c} | unported |")
     print(f"| **total** | **{total['Comanche055']}** | |")
+    print()
+    print("## Luminary 116 unique ports (L116 port queue)")
+    print()
+    print("Labels present only in Luminary116 (exact-name dedup against the")
+    print("Luminary131/Luminary099 sources and every ported/shared block).")
+    print("Entries resolved through the yaYUL symtab rebuilt from the pinned")
+    print("Luminary116 PAL (assembled `MAIN.agc.bin` byte-identical to")
+    print("`ragc-ropes/res/LUMINARY116.ROM`, sha 97e38893...); every entry")
+    print("SELFCHECKed against its ROM words. Landings are fixed-bank")
+    print("terminal-TC parks (L116 RESUME 0o5270 / TASKOVER 0o5261).")
+    print("Differential harness: `luminary116-rs/tests/l116_differential.rs`.")
+    print()
+    print("| Label | Module | Entry | Port fn | Test | Status |")
+    print("|---|---|---|---|---|---|")
+    for lbl in sorted(L116_PORTED):
+        mod, entry, fn = L116_PORTED[lbl]
+        print(f"| `{lbl}` | {mod} | {entry} | `agc-sw-support::{fn}` | "
+              f"`{fn}_diff` (l116_differential.rs) | ported+ROM-diffed (LUMINARY116 rope) |")
 
 
 # sw-82 batch 51: SENDPULS/COARS+1/CORSCHK2 sections (label -> next col-1

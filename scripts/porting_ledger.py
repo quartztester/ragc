@@ -3406,6 +3406,40 @@ L116_PORTED = {
     "2.7SPT":   ("FRESH_START_AND_RESTART.agc", "b0o4:0o2130", "spt27"),
 }
 
+# sw-125 batch 98: Luminary099 port queue opened (last unpinned-symtab rope).
+# Symtab rebuild sha-gated: yaYUL --unpound-page MAIN.agc on the pinned
+# Luminary099 PAL emitted MAIN.agc.bin sha 1f5326e0... == LUMINARY099.ROM
+# byte-identical first try. L099 RESUME=0o5270 / TASKOVER=0o5261.
+# Census (scripts/sw125_triage_l099.py, triage-v3 + landing-aware + TC Q):
+# 5140 symtab code labels -> 162 L099-unique (exact-name dedup vs
+# Luminary131+Luminary116+Comanche055 heading set AND PORTED/C055_PORTED/
+# L116_PORTED/SHARED/cull blocks; 204 if dedup only vs the two LM ropes,
+# letting C055-shared names through) -> 90 non-data-heading (202 widened) ->
+# strict RESUME/TASKOVER survivors 0 -> landing-aware survivors 3 (6 widened)
+# -> 3 ports below. Survival 3/162 = 1.9% of unique, 3/90 = 3.3% of
+# selfcheck-OK. Hard culls (exact names): XORCHK (TC BANKCALL), P39/P79A
+# (TC BANKCALL), ALTCHK (TC BRANCH resolves to era 0o2723, NOT fixed >=0o4000
+# - FIXED4K symtab-flag misprediction corrected by rom_locate), 1/ACCFIX +
+# 526ALARM + 79DISP + DOVLOAD* + EARTHR* + STORE,1 + 1/ACCS (batch-97 culls,
+# same names exist in L131/L116 sources), EXSPOT1 (BZMF relative target
+# outside body); unknown-mnem culls: RAND x3 (DGOOD? STABL? WOTEST - IO
+# channel reads, deferred to an IO-observable tier), NOVAC/INTPRET macros
+# (INCR DIM DOUBLE RXOR ABTCOF LODP1/4 ITERCTR SCAXIS ABTRDOT RTRN).
+# Engine facts batch 98: word 0o22377 at FAILREG+2 is the DXCH family
+# (0o22xxx pair): visible L-side swap, A-side + (base-1) cell hit the
+# zero-init era view (kaddr >= 0o6000-region... empirical: 0o376 unchanged,
+# A := 0). ragc CCS skips ONLY on zero/-0/negative (cf.rs) - the plus arm
+# does NOT skip. ragc TC Q (word 0o72) retires Z := 0o72 (no Q-indirect),
+# Q := word-cell+1. MULTEXIT INDEX A + TC L folds PC := OC(SE(itemp1)+1).
+# L099 strict tier now thin (3 of 162); L099 uniqueness is low (162/5140)
+# because L131/L116/C055 share most code. NEXT: L099 IO bucket (RAND) or
+# close per-program phase - see #21 batch-98 comment.
+L099_PORTED = {
+    "FAIL3":    ("ALARM_AND_ABORT.agc", "b0o2 fixed 0o5613", "fail3"),
+    "MULTFAIL": ("ALARM_AND_ABORT.agc", "b0o2 fixed 0o5630", "multfail"),
+    "R12LITES": ("P20-P25.agc", "b0o25:0o3607", "r12lites"),
+}
+
 C055_PORTED = {
     "TSK":      ("MYSUBS.agc", "b0o21:0o2072", "tsk"),
     "KRESUME2": ("RCS-CSM_DIGITAL_AUTOPILOT.agc", "b0o21:0o3155", "kresume2"),
@@ -4087,6 +4121,25 @@ def main():
         mod, entry, fn = L116_PORTED[lbl]
         print(f"| `{lbl}` | {mod} | {entry} | `agc-sw-support::{fn}` | "
               f"`{fn}_diff` (l116_differential.rs) | ported+ROM-diffed (LUMINARY116 rope) |")
+    print()
+    print("## Luminary 099 unique ports (L099 port queue)")
+    print()
+    print("Labels present only in Luminary099 (exact-name dedup against the")
+    print("Luminary131/Luminary116/Comanche055 sources and every ported/")
+    print("shared block). Entries resolved through the yaYUL symtab rebuilt")
+    print("from the pinned Luminary099 PAL (assembled `MAIN.agc.bin`")
+    print("byte-identical to `ragc-ropes/res/LUMINARY099.ROM`, sha")
+    print("1f5326e0...); every entry SELFCHECKed against its ROM words.")
+    print("FAIL3/MULTFAIL retire through the MULTEXIT INDEX-fold tail;")
+    print("R12LITES through ISWRETRN's TC Q (Z := 0o72, Q := 0o4713).")
+    print("Differential harness: `luminary099-rs/tests/l099_differential.rs`.")
+    print()
+    print("| Label | Module | Entry | Port fn | Test | Status |")
+    print("|---|---|---|---|---|---|")
+    for lbl in sorted(L099_PORTED):
+        mod, entry, fn = L099_PORTED[lbl]
+        print(f"| `{lbl}` | {mod} | {entry} | `agc-sw-support::{fn}` | "
+              f"`{fn}_diff` (l099_differential.rs) | ported+ROM-diffed (LUMINARY099 rope) |")
 
 
 # sw-82 batch 51: SENDPULS/COARS+1/CORSCHK2 sections (label -> next col-1

@@ -1,0 +1,8 @@
+[package]
+name = "yashuttle-models-io"
+version = "0.1.0"
+edition = "2021"
+license = "AGPL-3.0-or-later"
+description = "Rust port of the yaGPC2 I/O-model tier (eiumodel, deumodel, iccmodel, lpsmodel, mecmodel, valvemodel): SSME EIUs, MEC pyro controllers, the intercomputer-bus wire, the ground LPS, display units and propulsion valves/vent doors, golden vs stock C"
+
+[dependencies]

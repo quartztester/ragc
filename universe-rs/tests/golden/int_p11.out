@@ -1,0 +1,150 @@
+Ephemeris data loaded for Apollo8.
+Error (km.) in positioning:
+00000 hours:    Earth       0.00   Moon        0.00   Sun         0.00
+                Jupiter     0.00   Saturn      0.00   Venus       0.00
+                Mars        0.00   Ganymede    0.00   Io          0.00
+                Europa      0.00   Callisto    0.00
+00006 hours:    Earth       0.00   Moon        0.00   Sun         0.00
+                Jupiter     0.16   Saturn      1.55   Venus       0.00
+                Mars        0.00   Ganymede    5.05   Io       3391.84
+                Europa    124.26   Callisto    0.28
+00012 hours:    Earth       0.00   Moon        0.01   Sun         0.00
+                Jupiter     0.44   Saturn      6.10   Venus       0.00
+                Mars        0.00   Ganymede   12.27   Io       9392.78
+                Europa    251.37   Callisto    1.08
+00018 hours:    Earth       0.00   Moon        0.01   Sun         0.01
+                Jupiter     1.25   Saturn     13.57   Venus       0.00
+                Mars        0.00   Ganymede   23.17   Io       26807.43
+                Europa    395.23   Callisto    2.42
+00024 hours:    Earth       0.01   Moon        0.01   Sun         0.02
+                Jupiter     2.94   Saturn     23.97   Venus       0.01
+                Mars        0.00   Ganymede   38.46   Io       62958.57
+                Europa    627.84   Callisto    4.34
+00030 hours:    Earth       0.01   Moon        0.02   Sun         0.03
+                Jupiter     5.51   Saturn     37.30   Venus       0.01
+                Mars        0.01   Ganymede   58.34   Io       117652.22
+                Europa   1038.78   Callisto    6.85
+00036 hours:    Earth       0.01   Moon        0.02   Sun         0.04
+                Jupiter     8.78   Saturn     53.45   Venus       0.02
+                Mars        0.01   Ganymede   82.89   Io       187047.95
+                Europa   1671.83   Callisto    9.93
+00042 hours:    Earth       0.02   Moon        0.02   Sun         0.06
+                Jupiter    12.74   Saturn     72.31   Venus       0.02
+                Mars        0.01   Ganymede  112.37   Io       270078.58
+                Europa   2532.16   Callisto   13.65
+00048 hours:    Earth       0.02   Moon        0.03   Sun         0.07
+                Jupiter    17.59   Saturn     93.69   Venus       0.03
+                Mars        0.01   Ganymede  147.14   Io       371741.57
+                Europa   3602.88   Callisto   18.15
+00054 hours:    Earth       0.03   Moon        0.03   Sun         0.09
+                Jupiter    23.21   Saturn    117.35   Venus       0.03
+                Mars        0.02   Ganymede  186.44   Io       491218.42
+                Europa   4806.78   Callisto   23.34
+00060 hours:    Earth       0.03   Moon        0.04   Sun         0.11
+                Jupiter    27.03   Saturn    143.33   Venus       0.04
+                Mars        0.02   Ganymede  228.26   Io       574875.09
+                Europa   6062.49   Callisto   29.21
+00066 hours:    Earth       0.04   Moon        0.04   Sun         0.14
+                Jupiter    32.66   Saturn    171.55   Venus       0.05
+                Mars        0.03   Ganymede  272.74   Io       698217.13
+                Europa   7324.65   Callisto   35.90
+00072 hours:    Earth       0.05   Moon        0.05   Sun         0.16
+                Jupiter    23.26   Saturn    201.97   Venus       0.06
+                Mars        0.03   Ganymede  320.52   Io       499326.00
+                Europa   8561.77   Callisto   43.47
+00078 hours:    Earth       0.06   Moon        0.06   Sun         0.19
+                Jupiter    76.18   Saturn    234.74   Venus       0.07
+                Mars        0.04   Ganymede  371.08   Io       1614029.33
+                Europa   9757.82   Callisto   51.85
+00084 hours:    Earth       0.06   Moon        0.06   Sun         0.22
+                Jupiter   170.24   Saturn    269.81   Venus       0.08
+                Mars        0.04   Ganymede  426.06   Io       3613953.64
+                Europa   10914.04   Callisto   60.93
+00090 hours:    Earth       0.07   Moon        0.07   Sun         0.26
+                Jupiter   264.50   Saturn    307.14   Venus       0.10
+                Mars        0.05   Ganymede  491.23   Io       5618880.95
+                Europa   12044.75   Callisto   70.33
+00096 hours:    Earth       0.08   Moon        0.08   Sun         0.29
+                Jupiter   348.80   Saturn    346.51   Venus       0.11
+                Mars        0.06   Ganymede  573.29   Io       7412781.30
+                Europa   13185.38   Callisto   79.48
+00102 hours:    Earth       0.09   Moon        0.09   Sun         0.33
+                Jupiter   419.26   Saturn    387.54   Venus       0.12
+                Mars        0.07   Ganymede  680.34   Io       8913379.04
+                Europa   14384.01   Callisto   87.55
+00108 hours:    Earth       0.10   Moon        0.10   Sun         0.37
+                Jupiter   481.59   Saturn    429.92   Venus       0.14
+                Mars        0.07   Ganymede  820.72   Io       10241245.38
+                Europa   15688.72   Callisto   93.76
+00114 hours:    Earth       0.11   Moon        0.11   Sun         0.41
+                Jupiter   548.06   Saturn    473.53   Venus       0.15
+                Mars        0.08   Ganymede 1002.19   Io       11656370.40
+                Europa   17137.81   Callisto   97.37
+00120 hours:    Earth       0.12   Moon        0.12   Sun         0.46
+                Jupiter   628.41   Saturn    518.40   Venus       0.17
+                Mars        0.09   Ganymede 1232.53   Io       13364915.65
+                Europa   18756.09   Callisto   97.49
+00126 hours:    Earth       0.13   Moon        0.13   Sun         0.51
+                Jupiter   721.74   Saturn    564.68   Venus       0.19
+                Mars        0.10   Ganymede 1520.45   Io       15347146.80
+                Europa   20554.21   Callisto   93.14
+00132 hours:    Earth       0.15   Moon        0.14   Sun         0.56
+                Jupiter   817.42   Saturn    612.47   Venus       0.21
+                Mars        0.11   Ganymede 1870.88   Io       17377556.11
+                Europa   22526.42   Callisto   83.54
+00138 hours:    Earth       0.16   Moon        0.15   Sun         0.61
+                Jupiter   903.54   Saturn    661.70   Venus       0.23
+                Mars        0.12   Ganymede 2284.43   Io       19203031.54
+                Europa   24632.64   Callisto   68.70
+00144 hours:    Earth       0.17   Moon        0.16   Sun         0.66
+                Jupiter   975.29   Saturn    712.05   Venus       0.25
+                Mars        0.13   Ganymede 2759.76   Io       20721857.89
+                Europa   26822.46   Callisto   51.25
+00150 hours:    Earth       0.18   Moon        0.17   Sun         0.72
+                Jupiter  1038.17   Saturn    763.11   Venus       0.27
+                Mars        0.14   Ganymede 3293.51   Io       22051872.33
+                Europa   29093.22   Callisto   45.82
+00156 hours:    Earth       0.20   Moon        0.19   Sun         0.78
+                Jupiter  1104.24   Saturn    814.55   Venus       0.29
+                Mars        0.15   Ganymede 3879.46   Io       23450842.03
+                Europa   31464.41   Callisto   74.26
+00162 hours:    Earth       0.21   Moon        0.20   Sun         0.84
+                Jupiter  1183.39   Saturn    866.11   Venus       0.31
+                Mars        0.17   Ganymede 4508.14   Io       25130822.25
+                Europa   33961.14   Callisto  128.44
+00168 hours:    Earth       0.22   Moon        0.21   Sun         0.91
+                Jupiter  1275.69   Saturn    917.57   Venus       0.34
+                Mars        0.18   Ganymede 5166.94   Io       27094607.77
+                Europa   36602.86   Callisto  200.65
+00174 hours:    Earth       0.24   Moon        0.23   Sun         0.97
+                Jupiter  1371.25   Saturn    968.65   Venus       0.36
+                Mars        0.19   Ganymede 5841.34   Io       29132107.58
+                Europa   39393.66   Callisto  289.95
+00180 hours:    Earth       0.25   Moon        0.24   Sun         1.04
+                Jupiter  1457.79   Saturn   1019.16   Venus       0.39
+                Mars        0.21   Ganymede 6517.31   Io       30981515.63
+                Europa   42318.12   Callisto  397.02
+00186 hours:    Earth       0.27   Moon        0.25   Sun         1.11
+                Jupiter  1529.67   Saturn   1068.93   Venus       0.42
+                Mars        0.22   Ganymede 7180.29   Io       32521840.94
+                Europa   45345.13   Callisto  522.83
+00192 hours:    Earth       0.28   Moon        0.27   Sun         1.19
+                Jupiter  1591.89   Saturn   1117.73   Venus       0.44
+                Mars        0.23   Ganymede 7813.31   Io       33857181.93
+                Europa   48437.49   Callisto  668.52
+00198 hours:    Earth       0.30   Moon        0.28   Sun         1.26
+                Jupiter  1656.49   Saturn   1165.40   Venus       0.47
+                Mars        0.25   Ganymede 8400.30   Io       35241557.49
+                Europa   51562.72   Callisto  835.33
+00204 hours:    Earth       0.32   Moon        0.30   Sun         1.34
+                Jupiter  1733.97   Saturn   1211.89   Venus       0.50
+                Mars        0.26   Ganymede 8927.51   Io       36895695.73
+                Europa   54701.26   Callisto 1024.36
+00210 hours:    Earth       0.33   Moon        0.31   Sun         1.42
+                Jupiter  1825.47   Saturn   1257.18   Venus       0.53
+                Mars        0.28   Ganymede 9383.59   Io       38841662.25
+                Europa   57850.47   Callisto 1236.55
+00216 hours:    Earth       0.35   Moon        0.32   Sun         1.51
+                Jupiter  1921.75   Saturn   1301.31   Venus       0.57
+                Mars        0.30   Ganymede 9759.56   Io       40883591.81
+                Europa   61022.80   Callisto 1472.84

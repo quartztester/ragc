@@ -1,0 +1,8 @@
+[package]
+name = "yashuttle-fp"
+version = "0.1.0"
+edition = "2021"
+license = "AGPL-3.0-or-later"
+description = "Rust port of the yaGPC2 floatIBM (IBM hex float) tier, golden vs stock C (ragc #48 row 13, batch sw-149)"
+
+[dependencies]

@@ -1,0 +1,8 @@
+[package]
+name = "yaagcb1-rs"
+version = "0.1.0"
+edition = "2021"
+license = "AGPL-3.0-or-later"
+description = "Rust port of the yaAGCb1 Block 1 AGC engine (differential vs stock yaAGCb1)"
+
+[dependencies]

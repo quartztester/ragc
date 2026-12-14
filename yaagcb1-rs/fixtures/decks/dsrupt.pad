@@ -1,0 +1,9 @@
+# DSRUPT: vector stub at 02010 -> TC 02040 -> RESUME.
+# OUT1 (cell 13) bit 01000 masks downlinkReady so the DOWNRUPT storm
+# doesn't mask the DSRUPT vector's observable effect; the deck's
+# `TS 060` operand is re-pointed (code patch 50070) so it doesn't
+# clobber the OUT1 mask.
+2010 2040
+2040 20025
+2031 50070
+13 1000

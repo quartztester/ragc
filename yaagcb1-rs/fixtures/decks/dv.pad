@@ -1,0 +1,12 @@
+# Real Block-1 DV (opcode 020000 + extracode word 12xxx) injected into
+# deck loop. Stock test.agc's "EXTEND/DV" pairs assemble to EXTEND +
+# TS-fixed (0x52xxx, EC bit clear!) and never execute DV; yaYUL block1
+# cannot emit 12xxx, so patch code words. Loop: A=5; /3; /3; /1; loop.
+2032 32036
+2033 12050
+2034 12050
+2035 12051
+2036 02032
+50  000003
+51  000001
+4   000000

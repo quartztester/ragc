@@ -1,0 +1,8 @@
+[package]
+name = "yashuttle-bus"
+version = "0.1.0"
+edition = "2021"
+description = "Rust port of the yaGPC2 MCM/MemoryBus/regmem/PackedBits shared-memory backbone (stock C oracle co-run goldens)"
+license = "Unlicense OR MIT"
+
+[dependencies]

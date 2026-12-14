@@ -1,0 +1,231 @@
+mcm 3
+get16 0
+get16 5
+get16 6
+get16 100
+get32 5
+set16 5 4660 0
+set16 6 1 0
+set32 4 2863311530 0
+get16 4
+get16 5
+get16 6
+pset 6 1
+pget 6
+pset 5 1
+pget 5
+set16 5 2 1
+set16 5 2 0
+pset 5 0
+set32 3 2863311530 0
+pset 4 1
+set32 3 858993459 1
+get32 2
+load16 1 5 1 2 3 4 5
+dump 0 6
+mcm 0
+get16 0
+get32 7
+set16 0 1 0
+set32 0 1 0
+pset 0 1
+pget 0
+dump 0 0
+mcm 4096
+set16 524288 48879 0
+get16 524288
+set16 0 48879 0
+get16 524288
+set32 524289 1 0
+get32 524289
+get32 8191
+bus 3
+get16 2
+set16 2 4660 0
+get16 2
+dump 0 6
+get32 3
+set32 3 2863311530 0
+dump 0 6
+bus 4096
+bprot 0 1
+bget 0
+bprot 7 1
+bget 7
+bprot 8 1
+bget 8
+bprot 163 1
+bget 163
+bprot 164 1
+bget 164
+bprot 165 1
+bget 165
+bprot 166 1
+bget 166
+bprot 175 1
+bget 175
+bprot 176 1
+bget 176
+bprot 177 1
+bget 177
+bprot 178 1
+bget 178
+bprot 191 1
+bget 191
+bprot 192 1
+bget 192
+bprot 258 1
+bget 258
+bprot 259 1
+bget 259
+bprot 260 1
+bget 260
+bprot 261 1
+bget 261
+bprot 318 1
+bget 318
+bprot 319 1
+bget 319
+bprot 320 1
+bget 320
+bprot 321 1
+bget 321
+bprot 64 1
+bget 64
+bprot 67 1
+bget 67
+bprot 68 1
+bget 68
+bprot 72 1
+bget 72
+bprot 75 1
+bget 75
+bprot 76 1
+bget 76
+bprot 88 1
+bget 88
+bprot 91 1
+bget 91
+bprot 92 1
+bget 92
+bprot 96 1
+bget 96
+bprot 99 1
+bget 99
+bprot 100 1
+bget 100
+bprot 104 1
+bget 104
+bprot 107 1
+bget 107
+bprot 108 1
+bget 108
+bprot 112 1
+bget 112
+bprot 115 1
+bget 115
+bprot 116 1
+bget 116
+bprot 120 1
+bget 120
+bprot 123 1
+bget 123
+bprot 124 1
+bget 124
+bprot 128 1
+bget 128
+bprot 131 1
+bget 131
+bprot 132 1
+bget 132
+bprot 136 1
+bget 136
+bprot 139 1
+bget 139
+bprot 140 1
+bget 140
+bprot 144 1
+bget 144
+bprot 147 1
+bget 147
+bprot 148 1
+bget 148
+bprot 152 1
+bget 152
+bprot 155 1
+bget 155
+bprot 156 1
+bget 156
+set16 7 40960 1
+get16 7
+bprot 8 1
+bset16 8 3404 1
+set16 8 3405 1
+bprot 8 0
+set16 8 3405 1
+bus 3
+bprot 10 1
+bget 10
+bprot 11 1
+bget 11
+bprot 12 1
+bget 12
+buse
+rinit
+rset32 5
+rgetbit32 0
+rsetbit32 0 2
+rget32
+rset16 65535
+rget16
+rgetbit16 15
+rsetbit16 15 0
+rget16
+rsetbit16 0 3
+rget32
+rinit
+rsetbit32 31 1
+rget32
+rgetbit16 15
+rf 8
+rfset 8 3735928559
+rfget 8
+rfget 0
+rfdse 8 26
+rfdseget 0
+rfdse 7 26
+rfdseget 7
+pswinit
+pnia 32768
+pgetall
+pswinit
+pnia 131071
+pgetall
+pswinit
+pload 1073741824 0
+pgetall
+pswinit
+psetregset 1
+psetmachcheckmask 1
+psetwaitstate 1
+psetproblemstate 1
+pseteahigh 15
+pgetall
+pswinit
+pload 4294967295 4294967295
+pgetall
+pic16
+pswinit
+pload 1048576 131072
+pgetwait
+psetwaitstate 0
+pgetwait
+pbdesc 30303131496c6c6c6c6c6c6c6c6c6c6c6c
+pbdesc 30303031495f5f5f5f5f5f5f5f5f5f66
+pbdesc 30642f49
+pbdesc 303064642f58
+pbdesc 30312031306464
+pbget 303030303078787831313130307979 63487 120
+pbfld 303030303078787831313130307979 121 7
+pbset 303030303078787831313130307979 16 121 65535 5
+pbset 303030303078787831313130307979 32 121 4294967295 5

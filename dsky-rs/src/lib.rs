@@ -12,6 +12,7 @@
 //! (channel >= 0o400); this crate keeps the full 9-bit channel like stock.
 
 pub mod cfg;
+pub mod dsky2;
 pub mod downlink;
 
 pub mod wire {

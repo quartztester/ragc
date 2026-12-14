@@ -1,0 +1,13 @@
+t
+k verb
+k zero
+k seven
+k plus
+k entr
+k clr
+k rset
+k keyrel
+k noun
+d
+u
+q

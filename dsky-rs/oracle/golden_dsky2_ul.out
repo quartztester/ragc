@@ -1,0 +1,43 @@
+Annunciator Grid: HalfSize=0 scaleDPI=1
+yaDSKY2 Apollo DSKY simulation, ver NVER, built det det
+Copyright 2009,2017,20222024 by Ronald S. Burkey
+Refer to http://www.ibiblio.org/apollo/index.html for more information.
+Arg 1 = "--test-uplink"
+Hostname=localhost, port=19697
+SNAP UplinkActyOff.jpg NoAttOff.jpg StbyOff.jpg KeyRelOff.jpg OprErrOff.jpg PrioDispOff.jpg NoDapOff.jpg TempOff.jpg GimbalLockOff.jpg ProgOff.jpg RestartOff.jpg TrackerOff.jpg AltOff.jpg VelOff.jpg | CompActyOff.jpg | 7Seg-0.jpg 7Seg-0.jpg 7Seg-0.jpg 7Seg-0.jpg 7Seg-0.jpg 7Seg-0.jpg 7Seg-0.jpg 7Seg-0.jpg 7Seg-0.jpg 7Seg-0.jpg 7Seg-0.jpg 7Seg-0.jpg 7Seg-0.jpg 7Seg-0.jpg 7Seg-0.jpg 7Seg-0.jpg 7Seg-0.jpg 7Seg-0.jpg 7Seg-0.jpg 7Seg-0.jpg 7Seg-0.jpg | PlusMinusOff.jpg PlusMinusOff.jpg PlusMinusOff.jpg
+T
+yaDSKY is connected.
+SNAP UplinkActyOff.jpg NoAttOff.jpg StbyOff.jpg KeyRelOff.jpg OprErrOff.jpg PrioDispOff.jpg NoDapOff.jpg TempOff.jpg GimbalLockOff.jpg ProgOff.jpg RestartOff.jpg TrackerOff.jpg AltOff.jpg VelOff.jpg | CompActyOff.jpg | 7Seg-0.jpg 7Seg-0.jpg 7Seg-0.jpg 7Seg-0.jpg 7Seg-0.jpg 7Seg-0.jpg 7Seg-0.jpg 7Seg-0.jpg 7Seg-0.jpg 7Seg-0.jpg 7Seg-0.jpg 7Seg-0.jpg 7Seg-0.jpg 7Seg-0.jpg 7Seg-0.jpg 7Seg-0.jpg 7Seg-0.jpg 7Seg-0.jpg 7Seg-0.jpg 7Seg-0.jpg 7Seg-0.jpg | PlusMinusOff.jpg PlusMinusOff.jpg PlusMinusOff.jpg
+K verb
+SEND 0f 5c 97 d1
+SNAP UplinkActyOff.jpg NoAttOff.jpg StbyOff.jpg KeyRelOff.jpg OprErrOff.jpg PrioDispOff.jpg NoDapOff.jpg TempOff.jpg GimbalLockOff.jpg ProgOff.jpg RestartOff.jpg TrackerOff.jpg AltOff.jpg VelOff.jpg | CompActyOff.jpg | 7Seg-0.jpg 7Seg-0.jpg 7Seg-0.jpg 7Seg-0.jpg 7Seg-0.jpg 7Seg-0.jpg 7Seg-0.jpg 7Seg-0.jpg 7Seg-0.jpg 7Seg-0.jpg 7Seg-0.jpg 7Seg-0.jpg 7Seg-0.jpg 7Seg-0.jpg 7Seg-0.jpg 7Seg-0.jpg 7Seg-0.jpg 7Seg-0.jpg 7Seg-0.jpg 7Seg-0.jpg 7Seg-0.jpg | PlusMinusOff.jpg PlusMinusOff.jpg PlusMinusOff.jpg
+K zero
+SEND 0f 5c 87 f0
+SNAP UplinkActyOff.jpg NoAttOff.jpg StbyOff.jpg KeyRelOff.jpg OprErrOff.jpg PrioDispOff.jpg NoDapOff.jpg TempOff.jpg GimbalLockOff.jpg ProgOff.jpg RestartOff.jpg TrackerOff.jpg AltOff.jpg VelOff.jpg | CompActyOff.jpg | 7Seg-0.jpg 7Seg-0.jpg 7Seg-0.jpg 7Seg-0.jpg 7Seg-0.jpg 7Seg-0.jpg 7Seg-0.jpg 7Seg-0.jpg 7Seg-0.jpg 7Seg-0.jpg 7Seg-0.jpg 7Seg-0.jpg 7Seg-0.jpg 7Seg-0.jpg 7Seg-0.jpg 7Seg-0.jpg 7Seg-0.jpg 7Seg-0.jpg 7Seg-0.jpg 7Seg-0.jpg 7Seg-0.jpg | PlusMinusOff.jpg PlusMinusOff.jpg PlusMinusOff.jpg
+K seven
+SEND 0f 59 bc c7
+SNAP UplinkActyOff.jpg NoAttOff.jpg StbyOff.jpg KeyRelOff.jpg OprErrOff.jpg PrioDispOff.jpg NoDapOff.jpg TempOff.jpg GimbalLockOff.jpg ProgOff.jpg RestartOff.jpg TrackerOff.jpg AltOff.jpg VelOff.jpg | CompActyOff.jpg | 7Seg-0.jpg 7Seg-0.jpg 7Seg-0.jpg 7Seg-0.jpg 7Seg-0.jpg 7Seg-0.jpg 7Seg-0.jpg 7Seg-0.jpg 7Seg-0.jpg 7Seg-0.jpg 7Seg-0.jpg 7Seg-0.jpg 7Seg-0.jpg 7Seg-0.jpg 7Seg-0.jpg 7Seg-0.jpg 7Seg-0.jpg 7Seg-0.jpg 7Seg-0.jpg 7Seg-0.jpg 7Seg-0.jpg | PlusMinusOff.jpg PlusMinusOff.jpg PlusMinusOff.jpg
+K plus
+SEND 0f 5e a2 fa
+SNAP UplinkActyOff.jpg NoAttOff.jpg StbyOff.jpg KeyRelOff.jpg OprErrOff.jpg PrioDispOff.jpg NoDapOff.jpg TempOff.jpg GimbalLockOff.jpg ProgOff.jpg RestartOff.jpg TrackerOff.jpg AltOff.jpg VelOff.jpg | CompActyOff.jpg | 7Seg-0.jpg 7Seg-0.jpg 7Seg-0.jpg 7Seg-0.jpg 7Seg-0.jpg 7Seg-0.jpg 7Seg-0.jpg 7Seg-0.jpg 7Seg-0.jpg 7Seg-0.jpg 7Seg-0.jpg 7Seg-0.jpg 7Seg-0.jpg 7Seg-0.jpg 7Seg-0.jpg 7Seg-0.jpg 7Seg-0.jpg 7Seg-0.jpg 7Seg-0.jpg 7Seg-0.jpg 7Seg-0.jpg | PlusMinusOff.jpg PlusMinusOff.jpg PlusMinusOff.jpg
+K entr
+SEND 0f 5f 81 fc
+SNAP UplinkActyOff.jpg NoAttOff.jpg StbyOff.jpg KeyRelOff.jpg OprErrOff.jpg PrioDispOff.jpg NoDapOff.jpg TempOff.jpg GimbalLockOff.jpg ProgOff.jpg RestartOff.jpg TrackerOff.jpg AltOff.jpg VelOff.jpg | CompActyOff.jpg | 7Seg-0.jpg 7Seg-0.jpg 7Seg-0.jpg 7Seg-0.jpg 7Seg-0.jpg 7Seg-0.jpg 7Seg-0.jpg 7Seg-0.jpg 7Seg-0.jpg 7Seg-0.jpg 7Seg-0.jpg 7Seg-0.jpg 7Seg-0.jpg 7Seg-0.jpg 7Seg-0.jpg 7Seg-0.jpg 7Seg-0.jpg 7Seg-0.jpg 7Seg-0.jpg 7Seg-0.jpg 7Seg-0.jpg | PlusMinusOff.jpg PlusMinusOff.jpg PlusMinusOff.jpg
+K clr
+SEND 0f 5f a0 fe
+SNAP UplinkActyOff.jpg NoAttOff.jpg StbyOff.jpg KeyRelOff.jpg OprErrOff.jpg PrioDispOff.jpg NoDapOff.jpg TempOff.jpg GimbalLockOff.jpg ProgOff.jpg RestartOff.jpg TrackerOff.jpg AltOff.jpg VelOff.jpg | CompActyOff.jpg | 7Seg-0.jpg 7Seg-0.jpg 7Seg-0.jpg 7Seg-0.jpg 7Seg-0.jpg 7Seg-0.jpg 7Seg-0.jpg 7Seg-0.jpg 7Seg-0.jpg 7Seg-0.jpg 7Seg-0.jpg 7Seg-0.jpg 7Seg-0.jpg 7Seg-0.jpg 7Seg-0.jpg 7Seg-0.jpg 7Seg-0.jpg 7Seg-0.jpg 7Seg-0.jpg 7Seg-0.jpg 7Seg-0.jpg | PlusMinusOff.jpg PlusMinusOff.jpg PlusMinusOff.jpg
+K rset
+SEND 0f 5c a6 f2
+SNAP UplinkActyOff.jpg NoAttOff.jpg StbyOff.jpg KeyRelOff.jpg OprErrOff.jpg PrioDispOff.jpg NoDapOff.jpg TempOff.jpg GimbalLockOff.jpg ProgOff.jpg RestartOff.jpg TrackerOff.jpg AltOff.jpg VelOff.jpg | CompActyOff.jpg | 7Seg-0.jpg 7Seg-0.jpg 7Seg-0.jpg 7Seg-0.jpg 7Seg-0.jpg 7Seg-0.jpg 7Seg-0.jpg 7Seg-0.jpg 7Seg-0.jpg 7Seg-0.jpg 7Seg-0.jpg 7Seg-0.jpg 7Seg-0.jpg 7Seg-0.jpg 7Seg-0.jpg 7Seg-0.jpg 7Seg-0.jpg 7Seg-0.jpg 7Seg-0.jpg 7Seg-0.jpg 7Seg-0.jpg | PlusMinusOff.jpg PlusMinusOff.jpg PlusMinusOff.jpg
+K keyrel
+SEND 0f 5e 93 d9
+SNAP UplinkActyOff.jpg NoAttOff.jpg StbyOff.jpg KeyRelOff.jpg OprErrOff.jpg PrioDispOff.jpg NoDapOff.jpg TempOff.jpg GimbalLockOff.jpg ProgOff.jpg RestartOff.jpg TrackerOff.jpg AltOff.jpg VelOff.jpg | CompActyOff.jpg | 7Seg-0.jpg 7Seg-0.jpg 7Seg-0.jpg 7Seg-0.jpg 7Seg-0.jpg 7Seg-0.jpg 7Seg-0.jpg 7Seg-0.jpg 7Seg-0.jpg 7Seg-0.jpg 7Seg-0.jpg 7Seg-0.jpg 7Seg-0.jpg 7Seg-0.jpg 7Seg-0.jpg 7Seg-0.jpg 7Seg-0.jpg 7Seg-0.jpg 7Seg-0.jpg 7Seg-0.jpg 7Seg-0.jpg | PlusMinusOff.jpg PlusMinusOff.jpg PlusMinusOff.jpg
+K noun
+SEND 0f 5f b0 df
+SNAP UplinkActyOff.jpg NoAttOff.jpg StbyOff.jpg KeyRelOff.jpg OprErrOff.jpg PrioDispOff.jpg NoDapOff.jpg TempOff.jpg GimbalLockOff.jpg ProgOff.jpg RestartOff.jpg TrackerOff.jpg AltOff.jpg VelOff.jpg | CompActyOff.jpg | 7Seg-0.jpg 7Seg-0.jpg 7Seg-0.jpg 7Seg-0.jpg 7Seg-0.jpg 7Seg-0.jpg 7Seg-0.jpg 7Seg-0.jpg 7Seg-0.jpg 7Seg-0.jpg 7Seg-0.jpg 7Seg-0.jpg 7Seg-0.jpg 7Seg-0.jpg 7Seg-0.jpg 7Seg-0.jpg 7Seg-0.jpg 7Seg-0.jpg 7Seg-0.jpg 7Seg-0.jpg 7Seg-0.jpg | PlusMinusOff.jpg PlusMinusOff.jpg PlusMinusOff.jpg
+D
+SEND 23 52 80 c0 03 50 80 c0
+SNAP UplinkActyOff.jpg NoAttOff.jpg StbyOff.jpg KeyRelOff.jpg OprErrOff.jpg PrioDispOff.jpg NoDapOff.jpg TempOff.jpg GimbalLockOff.jpg ProgOff.jpg RestartOff.jpg TrackerOff.jpg AltOff.jpg VelOff.jpg | CompActyOff.jpg | 7Seg-0.jpg 7Seg-0.jpg 7Seg-0.jpg 7Seg-0.jpg 7Seg-0.jpg 7Seg-0.jpg 7Seg-0.jpg 7Seg-0.jpg 7Seg-0.jpg 7Seg-0.jpg 7Seg-0.jpg 7Seg-0.jpg 7Seg-0.jpg 7Seg-0.jpg 7Seg-0.jpg 7Seg-0.jpg 7Seg-0.jpg 7Seg-0.jpg 7Seg-0.jpg 7Seg-0.jpg 7Seg-0.jpg | PlusMinusOff.jpg PlusMinusOff.jpg PlusMinusOff.jpg
+U
+SEND 23 52 80 c0 03 52 80 c0
+SNAP UplinkActyOff.jpg NoAttOff.jpg StbyOff.jpg KeyRelOff.jpg OprErrOff.jpg PrioDispOff.jpg NoDapOff.jpg TempOff.jpg GimbalLockOff.jpg ProgOff.jpg RestartOff.jpg TrackerOff.jpg AltOff.jpg VelOff.jpg | CompActyOff.jpg | 7Seg-0.jpg 7Seg-0.jpg 7Seg-0.jpg 7Seg-0.jpg 7Seg-0.jpg 7Seg-0.jpg 7Seg-0.jpg 7Seg-0.jpg 7Seg-0.jpg 7Seg-0.jpg 7Seg-0.jpg 7Seg-0.jpg 7Seg-0.jpg 7Seg-0.jpg 7Seg-0.jpg 7Seg-0.jpg 7Seg-0.jpg 7Seg-0.jpg 7Seg-0.jpg 7Seg-0.jpg 7Seg-0.jpg | PlusMinusOff.jpg PlusMinusOff.jpg PlusMinusOff.jpg

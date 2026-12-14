@@ -86,3 +86,67 @@ diffs against the C source semantics.
 - [ ] PRO-key interrupt co-run golden (no existing campaign covers PRO)
 - [ ] (out of scope here) TSV field-spec tier — belongs to a future
       yaTelemetry-side crate if ever needed
+
+## sw-143 / tracker #48 row 4 — yaDSKY2 port (batch 116)
+
+Verdict: yaDSKY2's deterministic core lands **in this crate** as
+`src/dsky2.rs`, not a new crate. Evidence: its uplink wire layer is the
+same stock `FormIoPacket`/`ParseIoPacket` from `yaAGC/agc_utilities.c`
+this crate already ports (`wire`), and its channel-0o15 keycodes,
+`--test-uplink` 0o173 repeat encoding, and PRO channel-0o32 mask-op pair
+are byte-identical to `keys::{press_frames,pro_frames}` — both goldens
+below assert exactly that. Only the display layer differs from the
+yaDSKY (`callbacks.c`) core in `display`: yaDSKY2 (wxWidgets,
+`yaDSKY2.cpp`) keeps per-widget bitmap *filenames* (`ImageSet`),
+`CurrentVD1..CurrentND2` V/N-flash restore state, a `Last11` bit-2 edge
+for COMP ACTY, and a digit filename table whose valid-code set is
+*smaller* than `display::glyph` (no code 26). `dsky2::Dsky2` is a
+tag-level literal port of `TimerClass::ActOnIncomingIO` + `Notify` byte
+framing (00-prefix resync) + the PRO `ProceedPressed` latch.
+
+Golden tier (stock has no headless mode; fake wx shim per sw-140 scar,
+extended in `oracle/include/wx/` — same family as dskyb1-rs/oracle):
+- `oracle/build_dsky2.sh` links stock `yaDSKY2.cpp` **VERBATIM** +
+  stock `yaAGC/agc_utilities.c` + `rfopen.c`; `-Dsend/-Drecv/-Dclose/
+  -DCallSocket` rename only the yaDSKY2 TU. `CmOrLm/Portnum/DebugMode`
+  (agc_engine.c globals, TU excluded because it carries the engine's
+  `main()`) are probe stubs. `__DATE__/__TIME__` frozen.
+- `oracle/dsky2_probe.cpp`: script ops t/i/k/d/u driving the stock
+  `TimerClass::Notify`, `on_*Button` handlers and widget tag bookkeeping.
+- Goldens: `golden_dsky2_run{1,2}.out` (normal, 183 lines) and
+  `golden_dsky2_ul.out` (`--test-uplink`), reproducible;
+  `tests/golden_dsky2.rs` diffs `drive::run_script` 0-diff against both.
+  Coverage: lamps (unlatched + 0o74000/0o60000 latched rows), COMP ACTY
+  edge, all 11 ch10 AAAA rows incl. sign precedence '+'>-'>blank, invalid
+  left-skip-right, V/N flash vs `CurrentVD*` restore, uBit packets,
+  bad-signature resync, all 18 keys, PRO press/release, uplink frames.
+
+Block I half of row 4 (`yaDSKYb1`) lives in the `dskyb1-rs` crate
+(commit 12d0837, own stock-verbatim oracle + engine twin vs yaagcb1-rs).
+
+Mutation kills (`sw143_poison.log`, all `rc=101 (test)` + FAILED against
+`tests/golden_dsky2.rs`): 12/12 KILLED — P1 row-latch invert, P2 lamp
+bitmask invert, P3 sign '+'-priority invert, P4 sign latch bit, P5
+sevenseg valid-set widen (code 1), P6 left-digit field, P7 COMP ACTY
+edge invert, P8 V/N flash mask, P9 framing 00-prefix resync, P10
+uplink complement `(k^0o37)<<5`, P11 PRO release value swap, P12 ENTR
+keycode.  Unarmable (documented, not counted): `Ind::polarity` is 0 in
+every default entry and `Dsky2` has no cfg hook (P2 already covers the
+bitmask term); uBit packets gate only the stock recording file (no
+visual effect at the tag layer); the OnInit banner strings are pure
+constant text.  First golden revision never fired the sign block
+(script generator wrote octal `0o400` where stock needs `0x400`) and
+P3/P4/P7 survived it — goldens regenerated with a real +/-/blank
+precedence walk per row, matrix re-run 12/12.
+
+Block-I half poison (`dskyb1-rs`, same log, run after the initial
+commit which predated any matrix): 12 armable mutations, 12 KILLED —
+B1 ENTR keycode, B2 press frame mask, B3 release frame value, B4 OUT1
+lamp polarity, B5 OUT1 edge-compare invert, B6 glyph selector swap,
+B7 UPTEL toggle no-op, B8 sign both-bits quirk ('+'-like priority),
+B9 wire channel-bit shift, B10 relay-word dedupe invert.  Round-1
+B5/B7/B10 variants were semantic no-ops on the pinned script and B9's
+sed string missed (`0o37`/`as u16` formatting) — replaced with the
+armed versions above, not counted twice; the equivalence of
+`!= last` vs `if true` for the dedupe/edge blocks is exactly why the
+invert is the armable form.

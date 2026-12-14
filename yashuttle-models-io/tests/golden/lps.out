@@ -1,0 +1,39 @@
+owns_b12 1
+owns_b13 1
+owns_b11 0
+owns_iua16 0
+itg_words 1
+itg 3000
+itg_words 1
+itg 6002
+m1 ok=1 n=3 3001 0002 3003
+m2 ok=1 n=5 3002 0009 0001 e24a 1256
+m3 ok=1 n=5 3003 0007 1234 abcd ee0b
+m4 ok=1 n=3 3004 000c 3010
+m5 ok=1 n=3 3005 0001 3006
+m6 ok=1 n=0
+auto_seq 1
+itg_words 1
+itg 3000
+intdata_words 1
+intdata b000
+statreq_words 1
+statreq 0000
+ga_armed4 4
+ga4 3006 0004 300a 0000
+ga_empty 0
+overflow_delivered 16
+after_overflow ok=1 n=3 3017 0004 301b
+itg_words 1
+itg 3000
+gmt_abs ok=1 n=0
+is_tx 1
+tx_words 5
+not_tx 0
+saveN 2
+saved0 3ff0000000000000
+saved1 4037000000000000
+loaded_save 2
+loaded0 3ff0000000000000
+loaded1 4037000000000000
+after_n1 4037000000000000

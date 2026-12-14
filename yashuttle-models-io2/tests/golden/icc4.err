@@ -1,0 +1,6 @@
+icc: intercomputer buses 1-5 wired between the computers, each commanding its own
+ICCLAG bus=1 rx=GPC2 transfer=1 sent=300000.0 read=100000.0 lag_us=-200000.0 queued_after=0
+icc: {"xmitCmds":1,"xmitWords":2,"recvPolls":5,"recvCalls":3,"recvWords":3,"pending":0,"dropped":0}
+icc: bus 1 (GPC1's): 1 commands out, 3 words read, 0 pending, 0 dropped
+icc: bus 1 read by GPC2: 1 transfers (1 read before they were sent), lag us min -200000 max -200000, hist [<1ms 1, <10ms 0, <100ms 0, <150ms 0, <170ms 0, <330ms 0, <1s 0, >=1s 0]; 0 new commands found older words still queued (0 words)
+icc: bus 1 read by GPC2: the expiry ran 7 time(s), was skipped for want of a reader clock 1 time(s), and the oldest head it ever saw was 0.0 us

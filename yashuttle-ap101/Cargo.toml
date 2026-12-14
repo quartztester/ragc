@@ -6,8 +6,3 @@ description = "Rust port of the yaGPC2 AP-101S composition layer (ap101.c: IOP p
 license = "Unlicense OR MIT"
 
 [dependencies]
-
-[workspace]
-# TEMPORARY pre-merge stanza so `cargo test` works inside the clone before
-# the parent adds this crate to root members (#48 rule: this crate never
-# edits root Cargo.toml). DELETE this stanza at merge time.

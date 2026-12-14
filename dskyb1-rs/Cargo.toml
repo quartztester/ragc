@@ -1,0 +1,11 @@
+[package]
+name = "dskyb1-rs"
+version = "0.1.0"
+edition = "2021"
+license = "MIT OR Apache-2.0"
+description = "Rust port of the yaDSKYb1 Block-1 DSKY deterministic core (wire codec, keycodes, display state machines)"
+
+[dependencies]
+
+[dev-dependencies]
+yaagcb1-rs = { path = "../yaagcb1-rs" }

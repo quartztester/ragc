@@ -1,0 +1,78 @@
+# svc_errors — SEND ERROR (group-4 table + user-defined groups),
+# one-shot status, ERRGRP/ERRNUM, SIGNAL/SET/RESET event bits, RUNTIME,
+# gate flags, unknown-SVC pass-through, HALT path (SVC 0x0015).
+SET trap_outrap 111
+SET trap_intrap 112
+SET trap_cntrap 140
+SET iocode_addr 200
+SET iobuf_addr 210
+# SEND ERROR 4:5 -> RUNTIME SQRT text; one-shot STATUS 1005
+MEM 300 0014
+MEM 301 0405
+SVC 300
+STATE
+STATUS
+STATUS
+# ERRGRP / ERRNUM builtins
+MEM 310 0117
+SVC 310
+REG 5
+MEM 310 0217
+SVC 310
+REG 5
+# group-4 #8 carries the raw 0xCE 0xA0 (U+03A0) byte from stock escapes
+MEM 301 0408
+SVC 300
+# user-defined group 6:6 -> GROUP 6 / USER-DEFINED ERROR (never the
+# group-4 exp-overflow text)
+MEM 301 0606
+SVC 300
+# unknown group-4 number -> ERROR %d
+MEM 301 0444
+SVC 300
+STATE
+STATUS
+# SIGNAL / SET / RESET event bit at 0x400
+MEM 400 0000
+MEM 320 000c
+MEM 321 0400
+SVC 320
+DUMP 400 1
+MEM 320 000d
+SVC 320
+DUMP 400 1
+MEM 320 000e
+SVC 320
+DUMP 400 1
+# RUNTIME with elapsed 1.5s -> IBM DP 1.5 = 40180000,00000000
+SET elapsed 1500000
+MEM 340 0016
+SVC 340
+FREG 0
+# gates: trap_svc_error off lets 0x0014 pass; svcEnabled off passes all
+SET trap_svc_error 0
+SVC 300
+SET trap_svc_error 1
+SET svc_enabled 0
+SVC 300
+SET svc_enabled 1
+# unknown SVC passes to the real interrupt
+MEM 350 0999
+SVC 350
+# scheduler-owned codes are NOT intercepted by this port tier (see NOTES)
+# HALT: flushes buffered output, sets wait-state + svcTrapped
+MEM 200 2
+MEM 210 6
+CTRL
+MEM 200 d
+MEM 210 0202
+MEM 211 c8c9
+OUT
+MEM 360 0015
+SVC 360
+STATE
+STATUS
+PSW
+# second HALT is idempotent (buffer already flushed)
+SVC 360
+STATUS

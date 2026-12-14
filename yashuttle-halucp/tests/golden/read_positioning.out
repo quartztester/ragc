@@ -1,0 +1,47 @@
+TRAP CTRL used=1
+INREQ 3 9
+TRAP IN used=1 check=block
+MEM 210 0000 000c
+TRAP CTRL used=0
+TRAP IN used=1 check=continue
+TRAP IN used=0
+TRAP CTRL used=1
+TRAP CTRL used=1
+MEM 210 0004 000c
+TRAP CTRL used=1
+INREQ 3 0
+TRAP IN used=1 check=block
+INREQ 3 0
+TRAP IN used=1 check=block
+TRAP CTRL used=1
+TRAP CTRL used=1
+MEM 210 0003 000c
+TRAP CTRL used=1
+INREQ 3 0
+TRAP IN used=1 check=block
+INREQ 3 0
+TRAP IN used=1 check=block
+TRAP CTRL used=1
+TRAP CTRL used=1
+INREQ 3 9
+TRAP IN used=1 check=block
+MEM 210 0000 0000
+TRAP CTRL used=0
+TRAP IN used=1 check=continue
+TRAP IN used=0
+TRAP CTRL used=1
+INREQ 3 9
+TRAP IN used=1 check=block
+MEM 210 0000 0063
+TRAP CTRL used=0
+TRAP OUT used=1
+TRAP CTRL used=1
+INREQ 6 9
+TRAP IN used=1 check=block
+OUT 3      'ABCD'
+EOL 3
+ERR HalUCP: READ exhausted input on channel 6 with no ON ERROR handler installed
+STATE active=1 waiting=0 svcTrapped=1 haltedEof=1 err=0:0 sendErrPend=0 pendingIO=9 readTerm=0
+STATUS -2
+PSW1=00000000 PSW2=00020000 NIA=0 WAIT=1
+STATE active=1 waiting=0 svcTrapped=1 haltedEof=1 err=0:0 sendErrPend=0 pendingIO=9 readTerm=0

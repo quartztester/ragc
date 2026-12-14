@@ -1,0 +1,8 @@
+[package]
+name = "yashuttle-halucp"
+version = "0.1.0"
+edition = "2021"
+license = "MIT OR Apache-2.0"
+description = "Rust port of yaGPC2 halucp.c + gpcops.c (HAL/S UCP I/O trap layer), stock-oracle byte-golden verified (ragc #48 row 13, batch sw-149)"
+
+[dependencies]

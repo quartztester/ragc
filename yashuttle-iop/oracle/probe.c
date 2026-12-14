@@ -384,6 +384,65 @@ static void sc_mscbce(void) {
     teardown();
 }
 
+/* Poison-matrix data injection: latch a non-command-sync MIA word so
+ * bce_take_words stores it (not command echo-skip, not await-cmd). */
+static void mia_data_word(int bce_idx, uint32_t w) {
+    mia_xmit_cmd(&iop, &iop.bce[bce_idx].mia, w);
+    iop.bce[bce_idx].mia.latchCmdSync = false;
+}
+
+static void sc_mscbce2(void) {
+    setup();
+    iop_set_recv_timeout_floor_us(&iop, 0.0);
+
+    ld(0x0102, 0xFFFB);                            /* phase D: negative halfword */
+    ld(0x0320, 0xF300); ld(0x0321, 0x0001);        /* A: #RDLI 1 starve -> MTO ITO  */
+    ld(0x0330, 0xF300); ld(0x0331, 0x0001);        /* B: #RDLI 1 completes          */
+    ld(0x0332, 0xE800); ld(0x0333, 0x0800);        /*    #SIB, #WAT                 */
+    { uint32_t v = 0xF6500123u;                    /* C: #CMDI u=10 i=0x123         */
+      ld(0x0340, v >> 16); ld(0x0341, v & 0xffff); }
+    ld(0x0342, 0xE800); ld(0x0343, 0x0800);
+    { uint32_t v = 0xF4080102u; ld(0x0010, v >> 16); ld(0x0011, v & 0xffff); } /* D @LH (bits26-18=100000010) */
+    { uint32_t v = 0xF5000120u; ld(0x0012, v >> 16); ld(0x0013, v & 0xffff); } /* D @STF */
+    ld(0x0014, 0x0800);                            /* D: @WAT */
+
+    cmd(0x87200000, 0x80000000u | 0x00002000u);    /* enable MSC + BCE18 */
+    ls_write(18, 2, 3, 0x0400);                    /* BASE (recv lands in H window) */
+    ls_write(18, 1, 3, 21);                        /* MTO=21: 346.5us stock vs 693us
+                                                    * mutant — straddles the 33-slice
+                                                    * (544.5us) revisit period, so the
+                                                    * ITO lands on a different visit */
+    ls_write(18, 0, 2, 0x0320);                    /* bce1-style dispatch */
+    iop_proc_set(&iop.regBusyWait, 18, 1);
+
+    printf("PHASE A\n");                           /* P05: MTO-timed ITO */
+    for (int i = 0; i < 60; i++) { slice(); dump_state(i); }
+
+    printf("PHASE B\n");                           /* P04: #RDLI completes -> incr 2 */
+    ls_write(18, 1, 3, 1000);                      /* MTO = 1000: no timeout */
+    ls_write(18, 0, 2, 0x0330);
+    iop_proc_set(&iop.regBusyWait, 18, 1);
+    for (int i = 60; i < 135; i++) {
+        slice();
+        if (i == 70) mia_data_word(17, 0x1234);
+        if (i == 95) mia_data_word(17, 0x5678);
+        dump_state(i);
+    }
+
+    printf("PHASE C\n");                           /* P08: #CMDI, xmit DISABLED */
+    cmd_dump(0, 0x84040000, 0x00002000u);          /* XMIT DISABLE bce18 */
+    ls_write(18, 0, 2, 0x0340);
+    iop_proc_set(&iop.regBusyWait, 18, 1);
+    for (int i = 135; i < 175; i++) { slice(); dump_state(i); }
+
+    printf("PHASE D\n");                           /* P13: @LH negative -> sign-ext */
+    ls_write(0, 0, 2, 0x0010);
+    cmd_dump(1, 0x92040000, 0);                    /* LOAD MSC BUSY */
+    for (int i = 175; i < 215; i++) { slice(); dump_state(i); }
+    dump_final(215, "mscbce2");
+    teardown();
+}
+
 static void sc_cpulink(void) {
     setup();
     int n = 0;
@@ -501,6 +560,7 @@ int main(int argc, char **argv) {
     if      (!strcmp(scn, "msc1"))    sc_msc1();
     else if (!strcmp(scn, "bce1"))    sc_bce1();
     else if (!strcmp(scn, "mscbce"))  sc_mscbce();
+    else if (!strcmp(scn, "mscbce2")) sc_mscbce2();
     else if (!strcmp(scn, "cpulink")) sc_cpulink();
     else if (!strcmp(scn, "dmaprot")) sc_dmaprot();
     else if (!strcmp(scn, "iohost"))  sc_iohost(argc > 2 ? argv[2] : "/dev/null");

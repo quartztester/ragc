@@ -154,6 +154,13 @@ impl Sim {
 
 // ---------------------------------------------------------------- scenarios
 
+/// Poison-matrix data injection: latch a non-command-sync MIA word so
+/// bce_take_words stores it (not command echo-skip, not await-cmd).
+fn inj(s: &mut Sim, bce_idx: usize, w: u32) {
+    mia_xmit_cmd(&mut s.iop, bce_idx, w);
+    s.iop.bce[bce_idx].mia.latch_cmd_sync = false;
+}
+
 fn sc_msc1() {
     let mut s = Sim::new();
     s.ldw(0x0100, 0x0000_CAFE);
@@ -430,6 +437,72 @@ fn sc_mscbce() {
     s.dump_final(400, "mscbce");
 }
 
+fn sc_mscbce2() {
+    let mut s = Sim::new();
+    s.iop.recv_timeout_floor_us = 0.0;
+
+    s.ld(0x0102, 0xFFFB); // phase D: negative halfword
+    s.ld(0x0320, 0xF300); // A: #RDLI 1 starve -> MTO ITO
+    s.ld(0x0321, 0x0001);
+    s.ld(0x0330, 0xF300); // B: #RDLI 1 completes
+    s.ld(0x0331, 0x0001);
+    s.ld(0x0332, 0xE800); // #SIB
+    s.ld(0x0333, 0x0800); // #WAT
+    s.ldw(0x0340, 0xF6500123); // C: #CMDI u=10 i=0x123
+    s.ld(0x0342, 0xE800);
+    s.ld(0x0343, 0x0800);
+    s.ldw(0x0010, 0xF4080102); // D: @LH (bits26-18=100000010)
+    s.ldw(0x0012, 0xF5000120); // D: @STF
+    s.ld(0x0014, 0x0800); // D: @WAT
+
+    s.cmd(0x8720_0000, 0x8000_0000 | 0x0000_2000); // enable MSC + BCE18
+    s.ls_write(18, 2, 3, 0x0400); // BASE (recv lands in H window)
+    // MTO=21: 346.5us stock vs 693us mutant — straddles the 33-slice
+    // (544.5us) revisit period, so the ITO lands on a different visit
+    s.ls_write(18, 1, 3, 21);
+    s.ls_write(18, 0, 2, 0x0320); // bce1-style dispatch
+    proc_set(&mut s.iop.reg_busy_wait, 18, 1);
+
+    println!("PHASE A"); // P05: MTO-timed ITO
+    for i in 0..60 {
+        s.slice();
+        s.dump_state(i);
+    }
+
+    println!("PHASE B"); // P04: #RDLI completes -> incr 2
+    s.ls_write(18, 1, 3, 1000); // MTO = 1000: no timeout
+    s.ls_write(18, 0, 2, 0x0330);
+    proc_set(&mut s.iop.reg_busy_wait, 18, 1);
+    for i in 60..135 {
+        s.slice();
+        if i == 70 {
+            inj(&mut s, 17, 0x1234);
+        }
+        if i == 95 {
+            inj(&mut s, 17, 0x5678);
+        }
+        s.dump_state(i);
+    }
+
+    println!("PHASE C"); // P08: #CMDI, xmit DISABLED
+    s.cmd_dump(0, 0x8404_0000, 0x0000_2000); // XMIT DISABLE bce18
+    s.ls_write(18, 0, 2, 0x0340);
+    proc_set(&mut s.iop.reg_busy_wait, 18, 1);
+    for i in 135..175 {
+        s.slice();
+        s.dump_state(i);
+    }
+
+    println!("PHASE D"); // P13: @LH negative -> sign-ext
+    s.ls_write(0, 0, 2, 0x0010);
+    s.cmd_dump(1, 0x9204_0000, 0); // LOAD MSC BUSY
+    for i in 175..215 {
+        s.slice();
+        s.dump_state(i);
+    }
+    s.dump_final(215, "mscbce2");
+}
+
 fn sc_cpulink() {
     let mut s = Sim::new();
     let mut n = 0;
@@ -610,6 +683,7 @@ pub fn run(scn: &str, arg: Option<&str>) -> i32 {
         "msc1" => sc_msc1(),
         "bce1" => sc_bce1(),
         "mscbce" => sc_mscbce(),
+        "mscbce2" => sc_mscbce2(),
         "cpulink" => sc_cpulink(),
         "dmaprot" => sc_dmaprot(),
         "iohost" => sc_iohost(arg.unwrap_or("/dev/null")),

@@ -44,14 +44,15 @@ Headers resolve via `-I$YAGPC2_SRC/src -I$YAGPC2_SRC/../yaGpcIntegration`
 
 | scenario | fixture | covers |
 |---|---|---|
-| `msc1` (436 ln) | synthesized program @0x0010 | @CALL/@SEC/@REC/@BU@/@LI/@LXI/@LF/@LH(sign-ext)/@STF/@STH/@L/@A/@N/@X/@BC/@CI/@TAX/@TXI/@XAX/@SAI/@TXA/@NIX/@TSZ/@STP/@LAR/@SFD/@RFD/@LMS/@SIO/@INT/@RAW/@RNW/@RAI/@C/@TM/@WAT |
+| `msc1` (436 ln) | synthesized program @0x0010 | @CALL/@SEC/@REC/@BU@/@LI/@LXI/@LF/@LH(@0xF402 is @LF w/ addr bit17 — see poison notes)/@STF/@STH/@L/@A/@N/@X/@BC/@CI/@TAX/@TXI/@XAX/@SAI/@TXA/@NIX/@TSZ/@STP/@LAR/@SFD/@RFD/@LMS/@SIO/@INT/@RAW/@RNW/@RAI/@C/@TM/@WAT |
 | `bce1` (1223 ln) | BCE3 @0x0300 | #LBR/#CMDI/#TDS/#MOUT(+companion cmd)/#DLYI/#WIX listen path/#RDLI starve→ITO/#SIB/#RIB/#SST/#STP/#LTOI/#SSC/#BU@/#LBR@, unknown-opcode error-terminate ×2 |
 | `mscbce` (620 ln) | MSC @0x0200 + BCE18 @0x0320 | @LBP/@LBB load + @SIO conflict (MST mbits, NO-GO), MTO-timeout floor=0 |
+| `mscbce2` (437 ln) | MSC @0x0010 + BCE18 phases @0x0320/0x0330/0x0340 | poison-matrix fixtures: starved #RDLI MTO-timed ITO at 33-slice granularity, completed #RDLI (incr 2 + BASE-window stores), #CMDI with xmit disabled (IUAR quirk #138), @LH negative-halfword sign extension |
 | `cpulink` (271 ln) | PCO command stream C00–C43 | every read/write PCO, discrete-A MM-ready overlay, RM/watchdog/voter, TEST INTERRUPTS destructive reads, MASTER RESET, parity force (H-BUS/QUEUE/DMA), system reset |
 | `dmaprot` (236 ln) | @STF into protected cell | protect-violation → ext1=4, psw cc=2, second store lands |
 | `iohost` | `tests/fixtures/iohost_input.txt` (CRLF + empty line + no-trailing-NL) | line split, `.pop()`, exhausted×2, handle_output |
 
-`tests/golden/SHA256SUMS` pins the 12 files (2797 lines total).
+`tests/golden/SHA256SUMS` pins the 14 files (3236 lines total).
 
 ## Stock quirks pinned (port keeps them; each is golden-exercised or commented)
 
@@ -101,32 +102,94 @@ Headers resolve via `-I$YAGPC2_SRC/src -I$YAGPC2_SRC/../yaGpcIntegration`
 22. MSC dispatch long-bucket is gated on `(hw1>>12)==0xf` before trying the
     32-bit patterns; BCE tries them unconditionally first.
 
-## Poison recipe (per `scripts/sw142_poison.py`; run per-crate, not fleet-wide)
+## Poison matrix (executable — `scripts/poison.py`)
 
-Mutate one constant, rebuild, expect the named golden test to FAIL, revert:
+`python3 scripts/poison.py [name ...]` runs the matrix end-to-end: unique
+`tempfile.mkdtemp` scratch, own `CARGO_TARGET_DIR`, `-j2`,
+`RUST_TEST_THREADS=1`, strictly sequential, each cargo run in its own
+process group (`start_new_session`) and `killpg`'d on timeout so an orphan
+cargo cannot hold the build lock; scratch removed only at the end; timeout
+counts as a kill. Cargo must not be running elsewhere when launched.
+Log: `~/.hermes/cache/scratch/logs/sw149_iop_poison.log`. Anchor hygiene:
+every recipe anchors on a string that must occur exactly once; the runner
+refuses with ANCHOR-MISS otherwise. Run result (this commit): kills 10/13;
+the three survivors carry written proofs below.
 
-| # | mutation (file) | expected kill |
-|---|---|---|
-| P01 | `@LBB@/@LBP@` bucket gate `e==22||e==24` → `e%2==1` (msc.rs) | golden_mscbce (proven: FAILED at the S0022 line) |
-| P02 | long gate `(hw1>>12)==0xf` removed (msc.rs) | golden_msc1 |
-| P03 | BCE unknown-opcode `error_terminate` → silent (bce.rs) | golden_bce1 |
-| P04 | `#RDLI` incr 2→1 (bce.rs) | golden_bce1 |
-| P05 | MTO tick 16.5→33.0 (iop.rs `MTO_TICK_US`) | golden_bce1 + golden_mscbce (ITO timing) |
-| P06 | `RECV_TIMEOUT_FLOOR_US` applied even at floor=0 path — change `>` to `>=` in `iop_recv_timeout_us` | golden_bce1 |
-| P07 | DMA-write `set16(...,false)` → `true` (protection enforced) | golden_bce1 (transmit path) + golden_dmaprot |
-| P08 | `#CMDI` IUAR store moved inside xmit-enabled branch | golden_bce1 |
-| P09 | watchdog `WD_COUNT_MASK` 0xfff→0x7ff (iop.rs) | golden_cpulink (RM count read) |
-| P10 | MASTER RESET keeps INT A without `INTA_CM_IDLE` OR | golden_cpulink |
-| P11 | `iopls` cell (1,3)→(1,2) for MTO (bce.rs `LTOI`) | golden_bce1 |
-| P12 | iohost: don't drop trailing empty line (iohost.rs) | golden_iohost |
-| P13 | `@LH` drop `sign_extend` (msc.rs) | golden_msc1 |
+| # | mutation (file) | kill site | evidence |
+|---|---|---|---|
+| P01 | `@LBB@/@LBP@` bucket gate `e==22\|\|e==24` → `e%2==1` (msc.rs) | golden_mscbce | rc=101 |
+| P02 | long gate `(hw1>>12)==0xf` removed (msc.rs) | **survives — equivalent mutant (proof 1)** | rc=0 |
+| P03 | BCE unknown-opcode `error_terminate` → silent (bce.rs) | golden_bce1 | rc=101 |
+| P04 | `#RDLI` incr 2→1 (bce.rs) | golden_mscbce2 | rc=101 (phase B: completed #RDLI re-executes the low operand word → unknown-opcode stderr line + terminate) |
+| P05 | MTO tick 16.5→33.0 (iop.rs `MTO_TICK_US`) | golden_mscbce2 | rc=101 (phase A: ITO moves to the next 33-slice visit) |
+| P06 | floor compare `>` → `>=` in `iop_recv_timeout_us` (iop.rs) | **survives — equivalent mutant (proof 2)** | rc=0 |
+| P07 | DMA-write `set16(...,false)` → `true` (iop.rs dma queue) | **survives — dead arm (proof 3)** | rc=0 |
+| P08 | `#CMDI` IUAR store moved inside xmit-enabled branch (bce.rs) | golden_mscbce2 | rc=101 (phase C: P18 IUAR cell 0x0a vs 0) |
+| P09 | watchdog `WD_COUNT_MASK` 0xfff→0x7ff (iop.rs) | golden_cpulink | rc=101 |
+| P10 | MASTER RESET drops the `INTA_CM_IDLE` OR (iop.rs) | golden_cpulink | rc=101 |
+| P11 | `#LTOI` cell (1,3)→(1,2) (bce.rs) | golden_bce1 | rc=101 |
+| P12 | iohost: don't drop trailing empty line (iohost.rs) | golden_iohost | rc=101 |
+| P13 | `@LH` drop `sign_extend` (msc.rs) | golden_mscbce2 | rc=101 (phase D: acc + H 0x0120/0x0121 words) |
+
+### Survivor proofs (no legal input can distinguish)
+
+1. **P02 (MSC long-gate removal).** Every 32-bit MSC descriptor in the
+   stock `OPS[]` table begins with the literal nibble `1111`
+   (`@BU/@BU@/@CALL/@CALL@/@CI/@C/@TMI/@TM/@LBB/@LBB@/@LBP/@LBP@/@LF/@LH/@STF/@STH`),
+   so `pb.masked_val & 0xF000_0000 == 0xF000_0000` and the mask covers
+   bits 31–28 for all of them. The s32 scan matches only when
+   `(fullword & mask) == masked_val`, which therefore already implies
+   `hw1 >> 12 == 0xf`. When the gate is false no s32 entry can match with
+   or without the gate, and the mutant falls through to the identical
+   s16 path: the mutation is semantically equivalent on every input.
+   (In the stock C the same redundancy holds — the gate is a speed
+   pre-filter, not a semantic condition.)
+2. **P06 (`>` → `>=` in `iop_recv_timeout_us`).** The function is
+   `if t > f { t } else { f }`, i.e. `max(t, f)`. The mutant
+   `if t >= f { t } else { f }` returns `t` when `t == f` — and `t == f`
+   means `t` and `f` are the same value — so both branches yield the same
+   result for every input; the two functions are extensionally identical
+   regardless of `MTO_TICK_US`, the floor constant, or any cell contents.
+3. **P07 (DMA-queue write bypass).** The mutated line is inside
+   `iop_exec_dma_queue`'s `DmaDir::Write` arm. No caller in the ported
+   tier ever enqueues a write: `iop_queue_dma(DmaDir::Write, …)` has zero
+   call sites (grep: only `DmaDir::Read` in `bce.rs` TDS/TDLI/TDL/MOUT/MIN
+   paths). The stock tier is identical — `iop_queue_dma(…, DMA_WRITE, …)`
+   appears nowhere in `iop.c`/`iop_bce_instr.c`/`iop_msc_instr.c`; the
+   only `DMA_WRITE` reference in the whole yaGPC2 tree outside the enum
+   declaration is `test/test_gpcops.c`, a unit test calling the queue API
+   directly — not an input the model can construct. The arm is stock dead
+   code kept for structural fidelity; per fleet rule a dead-code arm gets
+   this reachability argument, not a kill. (The reachable store-protect
+   path — `@STF` through `iop_write_main16` with `check=true` — is killed
+   by golden_dmaprot's asserted `ext1=0004` / `psw cc=2`, and the
+   `@STF`-vs-DMA asymmetry stays pinned there.)
+
+### Fixture gaps found by the matrix (fixed by adding golden `mscbce2`)
+
+- P04/P05/P13 originally survived: no existing scenario (a) completes a
+  `#RDLI` receive (`bce1`/`mscbce` only starve theirs), (b) makes an
+  MTO-timed receive timeout land observably — a waiting `#RDLI` is only
+  revisited every 33 slices, so the timeout must *straddle* the 544.5 µs
+  revisit period (`mscbce2` uses MTO=21 → 346.5 µs vs the mutant's
+  693 µs), or (c) feeds `@LH` a negative halfword (`msc1`'s `0xF402x`
+  words are bit18=0 → they are `@LF`, the NOTES `@LH` claim was wrong).
+- P08 survived: no scenario executed `#CMDI` with the transmitter
+  disabled (`mscbce2` phase C).
+- Scenario-encoding facts pinned while building `mscbce2`: `@LH` is
+  `0xF408…` (bits 26–18 = `100000010`; `0xF404` is unknown → silent +1);
+  BCE `#WAT` is `0x0800` (`0xE800` is `#SIB`); the XMIT ENA/DIS arm
+  compares the *full* command word (`0x8504_0000`/`0x8404_0000`), so the
+  bce1 comments' `…_1000` forms always take the clear branch;
+  `@LBP` without a preceding `@SIO` sets the target's NIA but does not
+  dispatch it (phases dispatch with `ls_write` PC + busy like bce1).
 
 ## Repro
 
 ```sh
 sh oracle/build.sh                     # needs read-only stock at $YAGPC2_SRC
-for s in msc1 bce1 mscbce cpulink dmaprot; do ./oracle/build/probe $s >/tmp/$s.out 2>/tmp/$s.err; done
+for s in msc1 bce1 mscbce mscbce2 cpulink dmaprot; do ./oracle/build/probe $s >/tmp/$s.out 2>/tmp/$s.err; done
 ./oracle/build/probe iohost tests/fixtures/iohost_input.txt >/tmp/iohost.out 2>/tmp/iohost.err
 cmp each /tmp pair against tests/golden/          # all byte-0
-source ~/.cargo/env && cargo test                 # 7 passed
+source ~/.cargo/env && cargo test                 # 8 passed
 ```

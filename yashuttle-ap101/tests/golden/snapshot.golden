@@ -1,0 +1,19 @@
+# exec1 0
+state t=0.000000 next=0.500000 ce=1 ie=1 ct=0 src=0 sri=0 dp=0
+file x-0.bin MISSING
+snapshot: x-0.0002.bin at t=0.000 s (524288 halfwords)
+stub dump_procs
+# exec1 0
+state t=200.000000 next=200.500000 ce=2 ie=401 ct=0 src=0 sri=0 dp=1
+file x-0.0002.bin len=1048576 sum=429 head=beef0000000000000000000000000000
+snapshot: x-0.0004.bin at t=0.000 s (524288 halfwords)
+stub dump_procs
+# exec1 0
+state t=400.000000 next=400.500000 ce=3 ie=801 ct=0 src=0 sri=0 dp=2
+file x-0.0004.bin len=1048576 sum=429 head=beef0000000000000000000000000000
+snapshot: x-0.bin at t=0.000 s (524288 halfwords)
+stub dump_procs
+# exec1 0
+state t=400.000000 next=400.500000 ce=4 ie=801 ct=0 src=0 sri=0 dp=3
+file x-0.bin len=1048576 sum=429 head=beef0000000000000000000000000000
+=== end

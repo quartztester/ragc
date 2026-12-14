@@ -1,0 +1,12 @@
+write lb.bin ab cd ef
+env YAGPC_LOADBIN=250:010:lb.bin;350:031:;300:020:/nonexistent-nope.bin
+set_t 200
+exec1 0
+set_t 250
+exec1 0
+dump 010 012
+set_t 300
+exec1 0
+set_t 350
+exec1 0
+dump 031 031

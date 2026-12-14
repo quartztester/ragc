@@ -1,0 +1,3 @@
+# backstop: 0.1 s of simulated time in one instruction = 200000 slices.
+exec1 100001
+exec1 1

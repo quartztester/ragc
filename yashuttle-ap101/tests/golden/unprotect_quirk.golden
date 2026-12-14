@@ -1,0 +1,6 @@
+unprotect: 1 halfword(s) 00000..00000 at t=200.0
+# exec1 0
+state t=200.000000 next=200.500000 ce=1 ie=1 ct=0 src=0 sri=0 dp=0
+hw 00000 0000 0
+hw 00001 0000 0
+=== end

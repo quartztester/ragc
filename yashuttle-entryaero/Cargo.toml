@@ -1,0 +1,8 @@
+[package]
+name = "yashuttle-entryaero"
+version = "0.1.0"
+edition = "2021"
+license = "AGPL-3.0-or-later"
+description = "Rust port of the yaGPC2 entry air-data table tier (entryaero.h + vehdyn.c aero lookup): generated tables, bit-exact interpolation, goldens vs stock C"
+
+[dependencies]

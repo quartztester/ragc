@@ -1,0 +1,14 @@
+[package]
+name = "lemap-rs"
+version = "0.1.0"
+edition = "2021"
+license = "MIT OR Apache-2.0"
+description = "Rust port of VirtualAGC yaLEMAP/binaryLEMAP (AGS AEA assembler), differential-verified against stock"
+
+[[bin]]
+name = "lemap"
+path = "src/bin/lemap.rs"
+
+[[bin]]
+name = "binlemap"
+path = "src/bin/binlemap.rs"

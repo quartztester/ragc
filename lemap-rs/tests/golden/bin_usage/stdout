@@ -1,0 +1,5 @@
+Usage:
+binLEMAP <OCTALS
+The input, OCTALS, should be 16384 lines of text, each line
+of which is a 32-bit unsigned octal number.  The output is
+a file called binLEMAP.bin.

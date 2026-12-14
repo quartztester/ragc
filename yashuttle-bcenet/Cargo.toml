@@ -1,0 +1,8 @@
+[package]
+name = "yashuttle-bcenet"
+version = "0.1.0"
+edition = "2021"
+license = "MIT OR Apache-2.0"
+description = "Rust port of yaGPC2 BCENet (bcenet_framer + bcenet_transport): bus-message framing, big-endian datagram codec, per-bus FIFO + token-bucket pump, IUA filter, self-echo filtering, framer service state machine"
+
+[dependencies]

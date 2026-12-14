@@ -1,0 +1,8 @@
+[package]
+name = "yashuttle-passdata"
+version = "0.1.0"
+edition = "2021"
+license = "AGPL-3.0-or-later"
+description = "Pinned yaShuttle PASS-library JSON tier (ported/ACCESS.json, ERRORLIB.json, TEMPLIB.json): verbatim fixtures, sha256 manifest, std-only validator/lookups, byte-golden normalized dumps"
+
+[dependencies]

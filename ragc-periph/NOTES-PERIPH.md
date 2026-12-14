@@ -85,6 +85,8 @@ contract), not a scripted CPU co-run.
 
 ## Mutation kills (sw-139)
 
-One poison per ported state machine, log:
-`~/.hermes/cache/scratch/logs/sw139_poison.log` (see git log for this
-batch).
+8/8 first-pass KILLED (rc=101 + exact `... FAILED` line each), log:
+`~/.hermes/cache/scratch/logs/sw139_poison.log` —
+aca3_new31_mask, aca3_deadzone, uplink_encode, uplink_map,
+deda_sign_slot, deda_entr_word, deda_shift_fill, deda_timeout;
+post-restore solo run GREEN rc=0, `git diff --exit-code` clean.

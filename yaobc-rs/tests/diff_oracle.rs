@@ -510,7 +510,7 @@ fn obc_golden_differential() {
     stems.sort();
     assert_eq!(
         stems,
-        vec!["files", "ops", "overflow", "queue"],
+        vec!["drain", "files", "ops", "overflow", "queue"],
         "obc fixture set changed"
     );
     for s in stems {

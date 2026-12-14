@@ -1,0 +1,20 @@
+[control] rc=0 (must be 0)
+[P01_mc_vector] rc=0 SURVIVED
+[P02_pgm_vector] rc=101 KILLED
+[P03_svc_vector] rc=0 SURVIVED
+[P04_clk1_vector] rc=101 KILLED
+[P05_imon_vector] rc=0 SURVIVED
+[P06_clk1_maskbit] rc=101 KILLED
+[P07_imon_maskbit] rc=0 SURVIVED
+[P08_imon_arm_prot] rc=0 SURVIVED
+[P09_mc_drop_rule] rc=101 KILLED
+[P10_imon_drop_rule] rc=0 SURVIVED
+[P11_swap_plus2] rc=101 KILLED
+[P12_mccode_reset] rc=101 KILLED
+[P13_iu_window] rc=0 SURVIVED
+[P14_iu_wrap] rc=0 SURVIVED
+[P15_counter_init] rc=101 KILLED
+[P16_borrow_wrap] rc=101 KILLED
+[P17_age_maskbit] rc=0 SURVIVED
+[P18_ext3_maskbit] rc=0 SURVIVED
+SURVIVORS PRESENT

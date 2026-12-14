@@ -1,0 +1,7 @@
+WIRE port=16997 len=18 fc010001007c3fff00040001000200030004
+WIRE port=16997 len=18 fc010001007c3fff00040001000200030005
+WIRE port=16997 len=18 fc010001007c3fff00040001000200030005
+WIRE port=16997 len=18 fc010001007c3fef00040001000200030005
+WIRE port=16997 len=18 fc010001007c3fff00040001000200030005
+mdmdev: 55 flight-instrument message(s) heard on FC1-4, 5 sent to the displays
+mdmdev: healthy vehicle at rest -- 0 forward and 0 aft MDM read(s) answered, 0 and 0 write(s) taken; IMU reads 0/0/0, commands 0/0/0; GPS reads 0/0/0, writes 0/0/0

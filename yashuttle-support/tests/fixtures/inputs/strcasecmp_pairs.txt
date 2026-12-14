@@ -1,0 +1,15 @@
+ABC	abc
+AbCd	abcd
+a	A
+Z	[
+	
+a	ab
+ab	a
+abc	ABC
+Á	á
+Ábc	ábc
+Ábc	Ábc
+Zz	zz
+solo
+ÿ	
+~	{

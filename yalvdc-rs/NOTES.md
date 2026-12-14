@@ -241,14 +241,49 @@ X handler's `Nonexistent address.` branch proved to be DEAD CODE (not
 in the stock golden either); re-poisoned through the live
 `format_fetched_value` path.
 
-## Next — increment 5 delta (module "done" list)
-- Wall-clock pacing + panel-pause + virtual-wire socket tier:
-  DECIDE port-vs-drop; drop recommended (probe contract proves engine
-  closed without it; panel-pause only reachable via PTC panel tier).
-  `JUMP`-valid free-run + `CONTINUE` + `PANEL` REPL commands unblock
-  with that decision (currently ported-but-unreachable or document-
-  skipped).
-- REPL co-run against PTC panel telemetry / virtual-wire sockets
-  (only if the socket tier is kept).
-- `whimper_diff` pre-existing host failure unchanged (see above).
+## Increment 5 record (batch 111, virtual-wire co-sim tier)
+
+- Oracle: `oracle/socket_probe.c` links stock `virtualWire.c` verbatim
+  with `-Drecv/-Dsend/-Daccept` in-memory shims — deterministic,
+  script-driven transport (`fixtures/sock/script.txt`, incl. Phase-E
+  survivor-kill block + `C <handle>` wire-flush). Rust port
+  `src/virtualwire.rs` (~700 LoC: `format_packet`/`oddParity6`, parser
+  with corrupt-resync + pending-mask, PIO/CIO/PRS change paths, PTC
+  panel command handler, auto-status, `retryStatus`).
+  `tests/socket_diff.rs` scripted session: **zero-diff** vs the
+  stock-linking oracle.
+- Mutation census (logs `scratch/logs/sw138_poison*.log`, final
+  poison8 round): 18 poisons, **16 killed** (rc=101 + FAILED line),
+  2 documented survivors:
+  - `PRS_OCT_TABLE_ROT` — dead source in this tier:
+    `printerOctalMode` is set only by emulator instructions
+    (`runOneInstruction.c:808`), never by wire packets; unkillable by
+    feed, code ported for fidelity.
+  - `CIO_QUIRK_FIX` — stock CIO merge sources `state.pio[channel]`;
+    quirk mirrored, but its two sources cannot be separated in
+    deterministic co-sim (pending-mask zeroing forces agreement at
+    apply time). Documented-survivor, not anchor-swapped.
+- Stock defects mirrored + golden-proved: parser rejects >=0x80
+  continuation bytes; `outPacketSize` cleared only via `retryStatus`
+  re-entry; CIO-160 data packet clears octal mode; mask-packet output
+  branch dead; probe `%o` wrap > 0o1777777777. Phase-E fix: stock
+  `NumListeners++` fires only in the fresh-slot branch (initial
+  "unconditional++" mirror was a port bug; killed via CONNECT_CH6).
+
+## DECISION — drop: wall-clock pacing, panel-pause, free-run tier
+
+Dropped by explicit call (parent-approved): non-deterministic
+interactive tiers with no byte-observable contract. Precedents:
+yaDSKY GTK (golden-twin tier instead), yaAGS wall-clock loop. Engine,
+loader, CLI, REPL, and virtual-wire co-sim are all closed under
+differential gates without them; `JUMP`-valid free-run, `CONTINUE`,
+`PANEL` remain ported-but-unreachable/document-skipped.
+
+## Module verdict — DONE
+
+Engine 0-diff (10 goldens), loader fatal-abort parity 13/13, CLI
+goldens vs live stock, gdbInterface REPL byte-zero-diff (182 KB
+session), virtual-wire co-sim zero-diff; ~63 mutation kills on disk
+across sw135/136/137/138 logs; CI green. Dropped-with-rationale:
+wall-clock/panel/free-run tier (above). #47 yaLVDC box ticked.
 

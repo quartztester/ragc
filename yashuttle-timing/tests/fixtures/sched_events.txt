@@ -1,0 +1,50 @@
+# Event expressions: plain/NOT/AND/OR descriptors, WAIT FOR true-no-op vs
+# blocking, SCHEDULE ON re-gating, numeric UNTIL-time between-cycles cancel,
+# WHILE/UNTIL event cancel via dispatch pre-pass. PDE operands are 16-bit
+# halfword reads, so all PDEs live below 65536 (pinned stock constraint).
+CPU elapsed=0 psw1=00000020 psw2=00000000
+MEM 300 0000
+MEM 302 8014
+MEM 310 0000
+MEM 312 8028
+MEM 400 0000
+MEM 401 0000
+MEM 402 012c
+MEM 410 1800
+MEM 411 0000
+MEM 412 012c
+MEM 420 2300
+MEM 421 0000
+MEM 422 012c
+MEM 423 0134
+MEM 430 2100
+MEM 431 0000
+MEM 432 012c
+MEM 433 0134
+SCHED pde=300 pri=10 due=0 rep=0
+SCHED pde=310 pri=5 due=0 rep=0
+WAIT dt=1
+WFOR ev=410
+WFOR ev=400
+WFOR ev=420
+CLOSE
+CANCEL pde=300
+UPRI pde=300 pri=7
+WAIT dt=1
+ON pde=300 pri=10 ev=430
+WAIT dt=1
+SCHED pde=310 pri=5 due=0 rep=0
+WAIT dt=0
+CLOSE
+CLOSE
+CPU elapsed=0
+SCHED pde=310 pri=5 due=0 rep=2 ival=1000000 hut=1 ut=2500000
+WAIT dt=100
+CLOSE
+CLOSE
+CLOSE
+CLOSE
+SCHED pde=300 pri=10 due=0 rep=1 hev=1 uf=0 ev=410
+WAIT dt=0
+CLOSE
+CLOSE

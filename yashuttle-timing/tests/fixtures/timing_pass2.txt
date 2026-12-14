@@ -1,0 +1,48 @@
+# PASS2 compiler-estimate model: normal/index/indirect columns, odd-R
+# special rows, TIMES() formulas (branches 85-90, MVH 84, shifts 91-94),
+# fallthrough to POO for untabulated mnemonics, floor.
+CPU elapsed=0 psw1=00000000 psw2=00000000
+T 2 A x=0
+T 2 A x=0 i=1
+T 2 A x=0 i=1 ia=1 hai=1 hii=1
+T 2 MR x=1
+T 2 DR x=1
+T 2 MER x=1
+T 2 M x=1
+T 2 M x=1 i=1
+T 2 M x=1 i=1 ia=1 hai=1 hii=1
+T 2 D x=1
+T 2 D x=1 i=1
+T 2 D x=1 i=1 ia=1 hai=1 hii=1
+T 2 ME x=1
+T 2 ME x=1 i=1
+T 2 ME x=1 i=1 ia=1 hai=1 hii=1
+T 2 BCR x=0 bt=1
+T 2 BCR x=0 bt=0
+T 2 BALR x=0 bt=1
+T 2 BCT x=0 bt=0
+T 2 BC x=0 bt=1
+T 2 SRL x=0 op=4 hw1=20
+T 2 SLL x=0 op=4 hw1=20
+T 2 SLDL x=0 op=4 hw1=20
+T 2 SRDL x=0 op=4 hw1=20
+R 0 5 10000003
+R 0 6 20000000
+T 2 MVH x=5 y=6
+R 0 5 10000001
+T 2 MVH x=5 y=6
+R 0 5 10000000
+T 2 MVH x=5 y=6
+R 0 5 10008004
+T 2 MVH x=5 y=6
+R 0 5 10000006
+T 2 MVH x=5 y=6
+T 2 SRDR x=0
+T 2 FOOBAR x=0
+T 2 STM x=0
+T 2 SVC x=0 i=1 ia=1 hai=1 hii=1
+T 2 LM x=0 i=1
+T 2 SPM x=0
+T 2 ZB x=0
+T 2 LFXI x=0
+T 2 TRB x=0

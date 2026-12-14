@@ -48,3 +48,63 @@ Three loader divergences found by cell-level diff vs C:
   replicate consciously or guard).
 - Then aux tiers per plan: .sym/.src readers, gdbInterface, telemetry,
   virtual wires.
+
+
+## Increment 2 record (batch 108)
+- Micro-fixture goldens (stock-oracle windows, 0-diff, in
+  `tests/golden/g_micro_*.txt`, fixtures `fixtures/micro_*.tsv`):
+  - `micro_lvdc` (LVDC, 31 steps): CLA/MPY/MPH/DIV/SUB/XOR/RSU/STO/
+    SHF+CDS variants/PIO + DIV at program END with 8 CLA spins —
+    DIV `pqPend2` lands 8 cycles later and is CLOBBERED by any MPY
+    re-arm before it, so keep DIV last or the quotient never pins
+    (original fixture order made DIV loop mutants survive).
+  - `micro_exm` (LVDC): EXM with nonzero modBits (operand 0o203)
+    splicing a sector-017 CLA; splice shift + dsIndex mutants now
+    killable. Note: stock computes `dsIndex` from the PRE-splice
+    instruction, and A9 is always cleared by the splice (residual 0).
+  - `micro_ptc` (PTC): CIO-154 interrupt entry -> PRS chain ->
+    pending-instruction reentry; golden carries `PR=` PR-fold column
+    (probe `LVDC_PROBE_PR=1`; Rust `dump_pr`), same-line format.
+- Mutation kills 10/10: MPY delta1, MPY loop bound, DIV loop bound,
+  DIV final xor mask, EXM splice shift, EXM dsIndex post-splice,
+  sign-extend bit, word mask, PRS store value, LVDC SHF asr1.
+  TCA/TS: not in stock decode table at all (verified grep) — nothing
+  to wake.
+- Loader fatal-abort differential (`tests/cli_diff.rs`, goldens
+  `tests/golden/cli/` captured from stock build, scratch copy, clean
+  cwd): 13 cases byte-identical stdout+stderr+rc — wrong length,
+  unknown type (no trailing \n in stock), pattern A/B via @-sub,
+  corrupt line, sector-out-of-range, missing file, bad flag, `--help`,
+  too-many-assembly (first missing file aborts before any "Too many"
+  check), missing .sym is FATAL in stock (`good_cold` rc=1).
+- sscanf mirror gotchas found by these goldens:
+  1. literal `\t` in C format = whitespace directive = matches
+     ZERO-or-more ws and never fails; a scanset stop mid-field lets
+     the following `%c` eat the stray char as the type char.
+  2. `%[@0-7]` zero-width match is a scan FAILURE: sscanf returns
+     early, `i != 17`, line goes corrupt. Rust `MiniScan::set` must
+     return None on empty.
+- CLI tier (`src/bin/yalvdc-cli.rs`): flags --assembly (x N), --core,
+  --cold-start, --ptc, --help, unknown-arg path; help text verbatim
+  via `oracle/helpMessage.txt` include_str. Documented-skip (named):
+  EstablishSocket/connectCheck (virtual wiring), dPrintouts (empty),
+  wall-clock loop + panel-pause + kbhit REPL, .src content parse
+  (existence only), sortTables (debugger-only). On success stock
+  enters the REPL loop; this binary prints `reached-emulation-loop`
+  and exits 0 (success cases compared by stdout-prefix + core bytes,
+  not full stdout/rc). Core files: `pack_state`/`unpack_state` mirror
+  stock `fwrite(&state, sizeof(state))` exactly (399556 bytes,
+  little-endian int32 fields, zero padding; offsets pinned by C
+  offsetof probe).
+
+## Next — increment 3 (what "done" means)
+- gdbInterface REPL tier: `--run`/interactive banner, backtrace,
+  disassembly printouts (`printInstruction`), symbol lookup
+  (`-sym=`-style queries), snapshot save/restore print stream —
+  goldens vs live stock binary (yaags `debugger_diff.rs` template).
+- .sym/.src full fidelity: sortTables + symbol source-line join for
+  disassembly annotations (currently existence-checked only).
+- Wall-clock pacing + panel-pause + virtual-wire socket tier:
+  decide port-vs-drop; if port, needs deterministic test hooks.
+- `whimper_diff` in luminary099-rs fails on this host at pristine
+  6aee18a (pre-existing, unrelated; investigate separately).

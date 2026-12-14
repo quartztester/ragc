@@ -19,9 +19,11 @@
  *   readAssemblies();                 (cold-start: readCore skipped)
  *   state.hopSaver = 0; state.hop = 0;
  *
- * Usage: lvdc_probe ASSEMBLY_BASE STEPS   (e.g. lvdc_probe PAST 2000)
+ * Usage: lvdc_probe ASSEMBLY_BASE STEPS [PTC|LVDC]  (e.g. lvdc_probe PAST 2000)
  *   cwd must contain ASSEMBLY_BASE.tsv/.sym/.src (run from a scratch
- *   copy; the pinned tree is read-only).
+ *   copy; the pinned tree is read-only).  Env LVDC_PROBE_PR=1 appends a
+ *   " PR=%09o" fold column (pins prs[] stores; default off so the
+ *   past_ptc_s92 golden stays byte-identical).
  */
 #include "yaLVDC.h"
 #include <stdio.h>
@@ -29,7 +31,7 @@
 #include <string.h>
 
 /* --- globals that stock defines in TUs we deliberately do NOT link --- */
-int ptc = 1;                    /* PTC mode: PAST is the PTC ADAPT self-test */
+int ptc = 1;                    /* default: PAST is the PTC ADAPT self-test */
 int runStepN = 0;
 unsigned long cycleCount = 0;
 FILE *pioLogFile = NULL;
@@ -63,17 +65,30 @@ foldPio(void)
     return s & 0777777777u;
 }
 
+static unsigned long
+foldPrs(void)
+{
+    unsigned long s = 0;
+    int i;
+    for (i = 0; i < 01000; i++)
+        s += (unsigned long)(unsigned int)state.prs[i];
+    return s & 0777777777u;
+}
+
 int
 main(int argc, char *argv[])
 {
-    int steps, i, cyclesUsed;
+    int steps, i, cyclesUsed, prCol;
 
     if (argc < 3)
     {
-        printf("usage: lvdc_probe ASSEMBLY_BASE STEPS\n");
+        printf("usage: lvdc_probe ASSEMBLY_BASE STEPS [PTC|LVDC]\n");
         return 1;
     }
     steps = atoi(argv[2]);
+    if (argc > 3 && !strcmp(argv[3], "LVDC"))
+        ptc = 0;
+    prCol = getenv("LVDC_PROBE_PR") != NULL;
 
     /* stock main() sets these before readAssemblies() */
     state.prsParityDelayCount = 100;
@@ -96,12 +111,15 @@ main(int argc, char *argv[])
             cycleCount += cyclesUsed;
             processInterruptsAndIO();
         }
-        printf("S %05d HOP=%09o ACC=%09o PQ=%09o SAV=%09o INS=%05o CU=%d CY=%lu PD=%d MPC=%d IIC=%d CK=%09lo PK=%09lo\n",
+        printf("S %05d HOP=%09o ACC=%09o PQ=%09o SAV=%09o INS=%05o CU=%d CY=%lu PD=%d MPC=%d IIC=%d CK=%09lo PK=%09lo",
             i, (unsigned)state.hop, (unsigned)state.acc, (unsigned)state.pq,
             (unsigned)state.hopSaver, (unsigned)(state.lastInstruction & 0177777),
             ret ? 0 : cyclesUsed, cycleCount,
             state.pendingInstruction.pending, state.mpyDivCount,
             state.inhibitInterruptCycles, foldCore(), foldPio());
+        if (prCol)
+            printf(" PR=%09lo", foldPrs());
+        printf("\n");
         if (ret)
         {
             printf("HALT i=%d ret=%d\n", i, ret);

@@ -27,6 +27,8 @@ run_sym tests/fixtures/orphan.sym.json 0 -
 run_sym tests/fixtures/bad.json 0 -
 run_sym tests/fixtures/missing.sym.json 0 -
 run_sym tests/fixtures/stringep.json 0 -
+run_sym tests/fixtures/nulafter.json 0 -
+run_sym tests/fixtures/nulmid.json 0 -
 echo "== tests/fixtures/selfpollute.json (non-.sym.json path: symtypes from own top level)" >> $G/symtab.out
 $P symtab tests/fixtures/selfpollute.json 1 - >> $G/symtab.out 2>&1 || true
 

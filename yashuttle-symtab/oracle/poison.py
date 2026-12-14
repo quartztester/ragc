@@ -142,8 +142,14 @@ MUTATIONS = [
     ("json_utf8_shift",   "src/json.rs", "buf.push(0xC0 | (cp >> 6) as u8);", "buf.push(0xC0 | (cp >> 7) as u8);"),
     ("json_exp_e_only",   "src/json.rs", "if matches!(ps.at(), b'e' | b'E') {", "if matches!(ps.at(), b'e') {"),
     ("json_hex_upper_off","src/json.rs", "b'A'..=b'F' => 10 + (c - b'A') as u32,", "b'A'..=b'F' => 11 + (c - b'A') as u32,"),
-    ("json_nul_cut",      "src/json.rs", "text.iter().position(|&b| b == 0).unwrap_or(text.len())",
-                                             "text.len()"),
+    # (json_nul_cut removed: provably EQUIVALENT — Ps::at() models EOF as
+    # byte 0, so a raw NUL and end-of-buffer are indistinguishable at EVERY
+    # scan position (string scan fails on NUL in stock json.c:89-94 too;
+    # structural scans fail identically; trailing bytes after a complete
+    # value are ignored by the trailing-garbage tolerance quirk). The entry
+    # cut only rewrites trailing bytes into the EOF they already behave
+    # as. NUL-inside-string parse-fail unit kept as the visible-semantics
+    # pin.)
     ("json_obj_reverse",  "src/json.rs", "members.push((key, val));", "members.insert(0, (key, val));"),
     # --- strfmt.rs ---
     # (sf_lpad_window128 removed: provably EQUIVALENT inside this crate —

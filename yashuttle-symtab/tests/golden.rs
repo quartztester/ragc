@@ -173,6 +173,8 @@ fn golden_symtab() {
     symtab_replay("tests/fixtures/bad.json", false, None, &mut out);
     symtab_replay("tests/fixtures/missing.sym.json", false, None, &mut out);
     symtab_replay("tests/fixtures/stringep.json", false, None, &mut out);
+    symtab_replay("tests/fixtures/nulafter.json", false, None, &mut out);
+    symtab_replay("tests/fixtures/nulmid.json", false, None, &mut out);
     out.push(b"== tests/fixtures/selfpollute.json (non-.sym.json path: symtypes from own top level)".to_vec());
     symtab_replay_head("tests/fixtures/selfpollute.json", true, None, &mut out);
     check("symtab", &out);

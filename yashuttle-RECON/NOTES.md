@@ -194,8 +194,10 @@ a co-run goldens tier could drive:
 Recommend the goldens tier = the 59 stock .fcm/golden pairs; if "8" came from an
 older survey, correct the ledger row. → executed as yashuttle-goldens (sw-150):
 59 goldens = 50 .fcm-stdout pairs + 3 stderr arms (offerror/errordynscope/
-errorpertask) + 6 debugger REPL transcripts; 52 ready (byte-0 on stock) / 7
-blocked (need a not-yet-ported tier; named in manifest.tsv, never silently skipped).
+errorpertask) + 6 debugger REPL transcripts; superseded by sw-150-datetime,
+which pins stock `--date-time-epoch` (no faketime) → 53 ready (byte-0 on stock)
+/ 6 blocked (need a not-yet-ported tier; named in manifest.tsv, never silently
+skipped).
 
 ## 6. Remaining increments (current as of batch sw-150)
 
@@ -249,8 +251,8 @@ In-flight follow-ons (next PRs, tier plans already sketched in per-crate NOTES):
   composition once cpucore executes decks.
 - **models-mem-bus follow-ons** — remaining bus/reply-path integration for
   mmu/mtu behind yashuttle-bus.
-- Goldens corpus unlock: the 7 blocked decks flip to ready as cpucore/symtab
-  land (harness asserts them present-but-unrun meanwhile).
+- Goldens corpus unlock: the 6 blocked decks (per sw-150-datetime 53/6) flip to
+  ready as cpucore/symtab land (harness asserts them present-but-unrun meanwhile).
 
 **Next row candidate: yaHALMAT2** — recon complete on sw-150-halmat2-recon
 (26,911 LoC HALMAT interpreter; tiers H1 loader/format PORT, H2 values+BFNC math
@@ -266,29 +268,35 @@ evidence; **none merged to master yet → all rows "verified, held for batch
 merge"** (master contains yashuttle-RECON only — verified via `git ls-tree
 origin/master` and `git ls-remote origin`, 2026-12-14).
 
-| module | crate | branch | verdict | evidence (as written in that crate's NOTES) |
-|---|---|---|---|---|
-| floatIBM FP | yashuttle-fp | sw-149-fp | PORTED | 13 golden files / 86,520 rows byte-exact vs stock fixtures (chain 73,064/73,064, 0 mismatches); poison 20/20 KILLED, 0 survivors |
-| timing + schedule | yashuttle-timing | sw-149-timing | PORTED | 11 goldens; poison 24/24 killed, 0 survivors (final rerun) |
-| CPU EA path (cpu.c addressing) | yashuttle-cpuea | sw-149-cpuea | PORTED | 8 tests = 7 byte-goldens + 1 self-pinned quirk; poison 14/14 KILLED |
-| instruction decode tables | yashuttle-decode | sw-149-decode | PORTED | 9 tests (5 golden incl full 65536 sweeps + 4 traps), 135 opcodes asserted; poison 11 kill / 2 survive-expected (provably unobservable) |
-| IOP (iop/bce/msc) + iohost | yashuttle-iop | sw-149-iop | PORTED | 7 golden tests, stdout+stderr byte-compared, SHA256SUMS pins 14 files (3,236 lines), cargo test 8 pass; poison kills 10/13 — 3 survivors carry written equivalence/dead-arm proofs |
-| BCENet | yashuttle-bcenet | sw-149-bcenet | PORTED (framer, golden-gated) / EVIDENCE-SKIP (transport, ported best-effort not golden-gated) | cargo test 8 pass — 7 byte-0-diff stock-oracle transcripts + 1 datagram-codec pin; poison = listed recipes, spot-checked (cmd_lo_half_shift killed 5/8) |
-| MDM + discretes | yashuttle-mdm | sw-149-mdm | PORTED | probe 19 scenarios, 19 byte-goldens, co_run 19/19 green; poison 22/25 killed, 3 survivors provably-unobservable with proofs |
-| halUCP + gpcops | yashuttle-halucp | sw-149-halucp | PORTED | cargo test 7 goldens + 3 unit pins; poison 17/17 killed (rc=101) |
-| vehdyn + physics (+entryaero DATA) | yashuttle-vehdyn | sw-149-vehdyn | PORTED (recon EVIDENCE-SKIP superseded — headless/deterministic) | cargo test --release: 5 co_run byte-comparisons; poison 15/15 killed, 0 survivors |
-| support (ebcdic/strfmt/util/json/envcache/compat/opts, canonical PackedBits) | yashuttle-support | sw-150-support | PORTED, complete | 7 goldens byte-exact (ebcdic 512 rows … json 8.0k, opts 3.2k incl full help block); poison 41/41 KILLED |
-| regmem + mcm + membus backbone | yashuttle-bus | sw-150-bus | PORTED | 10 tests, 2,078 golden lines (busprot 1/3 = stock's deliberate divergence, pinned); poison 40/40 KILLED |
-| ageharness snapshot codec | yashuttle-age | sw-150-age | PORTED | fresh/legacy snapshot goldens vs real stock archive (gen_goldens regenerates-and-requires); poison 22/22 killed, 0 survived |
-| adtaair | yashuttle-adta | sw-150-adta | PORTED | 14 goldens (400-line dump + 13 word arms); poison 30/30 killed, 0 survivors |
-| ap101 composition + diagnostics | yashuttle-ap101 | sw-150-ap101 | PORTED | 21 fixtures byte-for-byte diffed; poison = 21-mutant executable matrix (kill counts reported in batch summary per NOTES) |
-| models-io (eiu/mec/icc/lps/deu/valve) | yashuttle-models-io | sw-150-models-io | PORT, done | 3,703 golden lines (80 KB) byte-for-byte vs stock C; poison 21/21 killed, 0 survivors |
-| models-mem (mmu + mtu) | yashuttle-models-mem | sw-150-models-mem | PORT, whole | 13 goldens, all byte-0-diff; poison 20 mutants — first run 14/20, six survivors were coverage misses fixed by fixtures; final run in log |
-| sensors (kuradar/landaids/startrk) | yashuttle-sensors | sw-150-sensors | PORTED | ~1,950 LoC goldened byte-for-byte vs stock (tests/golden/{ku,la,st}.out); poison 15/15 mutants killed |
-| stock co-run corpus | yashuttle-goldens | sw-150-goldens | DATA (no Rust logic; poison gate N/A) | 59 goldens = 50 .fcm stdout + 3 stderr arms + 6 debugger REPL; 52 ready (byte-0) / 7 blocked on stock, sums to 59 |
-| ported/ PASS JSONs | yashuttle-passdata | sw-150-passdata | DATA-PIN (not a port) | sha256-pinned fixtures + normalized dumps 1/698/6 lines; poison 22/22 killed, 0 survivors |
-| sysconfigs | — (none, deliberately) | sw-150-sysconfigs | SKIP-PHANTOM | named files src/sysconfigs.c/h do not exist in stock tree (cited receipts); NOTES-only dir, no workspace member |
-| yaGpcIntegration | — (yashuttle-integration deliberately not created) | sw-150-integration | EVIDENCE-SKIP | 8 files / 825 LoC: header has 0 function bodies (grep receipt), Makefiles orchestration-only, samples need both engines' .a — no buildable oracle, nothing to pin |
-| GUI trees + ported/ .py | — (memo) | sw-150-ledger (gui-ported-verdict/) | EVIDENCE-SKIP | fresh 2026-12-14 counts + grep receipts; tkinter not wx corrected record; ported/ = DATA/legacy-skip, zero runtime consumers |
-| yaAGC-Block1-Pultorak (row 14) | — (memo) | sw-150-pultorak2 | EVIDENCE-SKIP as new module | fork of row-12 module; all 9 pultorak-rs fixture .hex SHA-match fork files; recommend CLOSE row 14 duplicate of row 12, caveat = 4 deliberate fork deviations (§4) |
-| yaHALMAT2 (row-15 candidate) | — (recon) | sw-150-halmat2-recon | recon only, awaiting ledger row | 26,911 LoC interpreter mapped, interp.c 56%; tiers H1–H4 verdicted; run_all.sh = 261 fixture invocations, tests/hal 243 .hal goldens |
+Poison tallies are now **parent-reproduced**: the parent agent re-ran every
+crate's poison matrix independently; the "parent kills" column is that
+authoritative result (crate: parent kill count). Verification method column:
+every row parent-reproduced except bcenet (spot-checked) and the memo/recon
+rows (no poison matrix to reproduce).
+
+| module | crate | branch | verdict | evidence (as written in that crate's NOTES) | parent kills | verification |
+|---|---|---|---|---|---|---|
+| floatIBM FP | yashuttle-fp | sw-149-fp | PORTED | 13 golden files / 86,520 rows byte-exact vs stock fixtures (chain 73,064/73,064, 0 mismatches); poison 20/20 KILLED, 0 survivors | 20/20 | parent-reproduced |
+| timing + schedule | yashuttle-timing | sw-149-timing | PORTED | 11 goldens; poison 24/24 killed, 0 survivors (final rerun) | 24/24 | parent-reproduced |
+| CPU EA path (cpu.c addressing) | yashuttle-cpuea | sw-149-cpuea | PORTED | 8 tests = 7 byte-goldens + 1 self-pinned quirk; poison 14/14 KILLED | 14/14 | parent-reproduced |
+| instruction decode tables | yashuttle-decode | sw-149-decode | PORTED | 9 tests (5 golden incl full 65536 sweeps + 4 traps), 135 opcodes asserted; poison 11 kill / 2 survive-expected (provably unobservable) | 11/13 + 2 proofs | parent-reproduced |
+| IOP (iop/bce/msc) + iohost | yashuttle-iop | sw-149-iop | PORTED | 7 golden tests, stdout+stderr byte-compared, SHA256SUMS pins 14 files (3,236 lines), cargo test 8 pass; poison kills 10/13 — 3 survivors carry written equivalence/dead-arm proofs (P07 confirmed dead stock-side too: zero DMA_WRITE callers in stock) | 10/13 + 3 proofs | parent-reproduced |
+| BCENet | yashuttle-bcenet | sw-149-bcenet | PORTED (framer, golden-gated) / EVIDENCE-SKIP (transport, ported best-effort not golden-gated) | cargo test 8 pass — 7 byte-0-diff stock-oracle transcripts + 1 datagram-codec pin; poison = listed recipes, spot-checked (cmd_lo_half_shift killed 5/8) | golden-gated | spot-checked |
+| MDM + discretes | yashuttle-mdm | sw-149-mdm | PORTED | probe 19 scenarios, 19 byte-goldens, co_run 19/19 green; poison 22/25 killed, 3 survivors provably-unobservable with proofs | 22/25 + 3 proofs | parent-reproduced |
+| halUCP + gpcops | yashuttle-halucp | sw-149-halucp | PORTED | cargo test 7 goldens + 3 unit pins; poison 17/17 killed (rc=101) | 17/17 | parent-reproduced |
+| vehdyn + physics (+entryaero DATA) | yashuttle-vehdyn | sw-149-vehdyn | PORTED (recon EVIDENCE-SKIP superseded — headless/deterministic) | cargo test --release: 5 co_run byte-comparisons; poison 15/15 killed, 0 survivors | 15/15 | parent-reproduced |
+| support (ebcdic/strfmt/util/json/envcache/compat/opts, canonical PackedBits) | yashuttle-support | sw-150-support | PORTED, complete | 7 goldens byte-exact (ebcdic 512 rows … json 8.0k, opts 3.2k incl full help block); poison 41/41 KILLED | 41/41 | parent-reproduced |
+| regmem + mcm + membus backbone | yashuttle-bus | sw-150-bus | PORTED | 10 tests, 2,078 golden lines (busprot 1/3 = stock's deliberate divergence, pinned); poison 40/40 KILLED | 40/40 | parent-reproduced |
+| ageharness snapshot codec | yashuttle-age | sw-150-age | PORTED | fresh/legacy snapshot goldens vs real stock archive (gen_goldens regenerates-and-requires); poison 22/22 killed, 0 survived | 22/22 | parent-reproduced |
+| adtaair | yashuttle-adta | sw-150-adta | PORTED | 14 goldens (400-line dump + 13 word arms); poison 30/30 killed, 0 survivors | 30/30 | parent-reproduced |
+| ap101 composition + diagnostics | yashuttle-ap101 | sw-150-ap101 | PORTED | 21 fixtures byte-for-byte diffed; poison = 21-mutant executable matrix — kill-count gap CLOSED: 21/21 KILLED (log: yashuttle-ap101/logs/sw150_poison.log, head a965b15 after harness fix) | 21/21 | parent-reproduced |
+| models-io (eiu/mec/icc/lps/deu/valve) | yashuttle-models-io | sw-150-models-io | PORT, done | 3,703 golden lines (80 KB) byte-for-byte vs stock C; poison 21/21 killed, 0 survivors | 21/21 | parent-reproduced |
+| models-mem (mmu + mtu) | yashuttle-models-mem | sw-150-models-mem | PORT, whole | 13 goldens, all byte-0-diff; poison 20 mutants — first run 14/20, six survivors were coverage misses fixed by fixtures | 20/20 | parent-reproduced |
+| sensors (kuradar/landaids/startrk) | yashuttle-sensors | sw-150-sensors | PORTED | ~1,950 LoC goldened byte-for-byte vs stock (tests/golden/{ku,la,st}.out); poison 15/15 mutants killed | 15/15 | parent-reproduced |
+| stock co-run corpus | yashuttle-goldens | **sw-150-datetime supersedes sw-150-goldens** | DATA (no Rust logic; poison gate N/A) | 59 goldens = 50 .fcm stdout + 3 stderr arms + 6 debugger REPL; **53 ready (byte-0) / 6 blocked**, sums to 59 — determinism via stock `--date-time-epoch` pin, no faketime | N/A (data) | parent-reproduced |
+| ported/ PASS JSONs | yashuttle-passdata | sw-150-passdata | DATA-PIN (not a port) | sha256-pinned fixtures + normalized dumps 1/698/6 lines; poison 22/22 killed, 0 survivors | 22/22 | parent-reproduced |
+| sysconfigs | — (none, deliberately) | sw-150-sysconfigs | SKIP-PHANTOM | named files src/sysconfigs.c/h do not exist in stock tree (cited receipts); NOTES-only dir, no workspace member | N/A | memo (no matrix) |
+| yaGpcIntegration | — (yashuttle-integration deliberately not created) | sw-150-integration | EVIDENCE-SKIP | 8 files / 825 LoC: header has 0 function bodies (grep receipt), Makefiles orchestration-only, samples need both engines' .a — no buildable oracle, nothing to pin | N/A | memo (no matrix) |
+| GUI trees + ported/ .py | — (memo) | sw-150-ledger (gui-ported-verdict/) | EVIDENCE-SKIP | fresh 2026-12-14 counts + grep receipts; tkinter not wx corrected record; ported/ = DATA/legacy-skip, zero runtime consumers | N/A | memo (no matrix) |
+| yaAGC-Block1-Pultorak (row 14) | — (memo) | sw-150-pultorak2 | EVIDENCE-SKIP as new module | fork of row-12 module; all 9 pultorak-rs fixture .hex SHA-match fork files; recommend CLOSE row 14 duplicate of row 12, caveat = 4 deliberate fork deviations (§4) | N/A | memo (no matrix) |
+| yaHALMAT2 (row-15 candidate) | — (recon) | sw-150-halmat2-recon | recon only, awaiting ledger row | 26,911 LoC interpreter mapped, interp.c 56%; tiers H1–H4 verdicted; run_all.sh = 261 fixture invocations, tests/hal 243 .hal goldens | N/A | memo (no matrix) |

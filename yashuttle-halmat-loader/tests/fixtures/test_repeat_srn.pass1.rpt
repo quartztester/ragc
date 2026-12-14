@@ -1,0 +1,149 @@
+  HAL/S REL32V0                T I T A N  S Y S T E M S  C O R P .                 DECEMBER 14, 2026    21:47:42.87     PAGE 1
+
+
+   HAL/S COMPILER PHASE 1 -- VERSION OF DECEMBER 14, 2026.  CLOCK TIME = 21:32:59.00.
+
+
+TODAY IS DECEMBER 14, 2026.  CLOCK TIME = 21:47:42.87.
+ 
+ PARM FIELD: SRN,CARDTYPE=UDVMWCXCYCZM
+
+
+ COMPLETE LIST OF COMPILE-TIME OPTIONS IN EFFECT
+
+
+       *** TYPE 1 OPTIONS ***
+ 
+        NOADDRS
+        NODECK
+        NODUMP
+        NOHALMAT
+        NOHIGHOPT
+          LFXI
+        NOLIST
+        NOLISTING2
+          MICROCODE
+        NOREGOPT
+        NOSDL
+        NOSREF
+          SRN
+        NOTABDMP
+          TABLES
+        NOTABLST
+        NOTEMPLATE
+        NOVARSYM
+          ZCON
+
+
+       *** TYPE 2 OPTIONS ***
+ 
+       BLOCKSUM = 400
+       CARDTYPE = UDVMWCXCYCZM
+       COMPUNIT = 0
+            DSR = 1
+      LABELSIZE = 1200
+         LINECT = 59
+     LITSTRINGS = 2000
+      MACROSIZE = 500
+           MFID = 
+          PAGES = 2500
+        SYMBOLS = 200
+          TITLE = 
+       XREFSIZE = 2000
+ 
+
+ *** NO LANGUAGE SUBSET IN EFFECT ***
+------------------------------------------------------------------------------------------------------------------------------------------------------
+  HAL/S REL32V0                T I T A N  S Y S T E M S  C O R P .                 DECEMBER 14, 2026    21:47:42.87     PAGE 2
+   SRN STMT                                                                  SOURCE                                                                  REVISION
+
+
+
+          1 M| TEST_REPEAT:                                                                                        |TEST_REPEAT
+          1 M| PROGRAM;                                                                                            |TEST_REPEAT
+          2 M|   DECLARE INTEGER,                                                                                  |TEST_REPEAT
+          2 M|             I INITIAL(0);                                                                           |TEST_REPEAT
+          3 M|   DECLARE INTEGER,                                                                                  |TEST_REPEAT
+          3 M|             COUNT INITIAL(0);                                                                       |TEST_REPEAT
+          4 M|   DO UNTIL I > 5;                                                                                   |TEST_REPEAT
+          5 M| 1   I = I + 1;                                                                                      |TEST_REPEAT
+          6 M| 1   IF I = 3 THEN DO;                                                                               |DO=ST#7
+          8 M| 2     REPEAT;                                                                                       |TEST_REPEAT
+          9 M| 1   END;                                                                                            |ST#7
+         10 M| 1   COUNT = COUNT + 1;                                                                              |TEST_REPEAT
+         11 M|   END;                                                                                              |ST#4
+         12 M|   WRITE(6) I, COUNT;                                                                                |TEST_REPEAT
+         13 M| CLOSE TEST_REPEAT;                                                                                  |TEST_REPEAT
+------------------------------------------------------------------------------------------------------------------------------------------------------
+  HAL/S REL32V0                T I T A N  S Y S T E M S  C O R P .                 DECEMBER 14, 2026    21:47:42.87     PAGE 3
+
+
+
+**** C O M P I L A T I O N   L A Y O U T ****
+
+ TEST_REPEAT: PROGRAM;  
+------------------------------------------------------------------------------------------------------------------------------------------------------
+  HAL/S REL32V0                T I T A N  S Y S T E M S  C O R P .                 DECEMBER 14, 2026    21:47:42.87     PAGE 4
+
+
+
+S Y M B O L  &  C R O S S   R E F E R E N C E   T A B L E   L I S T I N G :
+
+         (CROSS REFERENCE FLAG KEY:  4 = ASSIGNMENT, 2 = REFERENCE, 1 = SUBSCRIPT USE, 0 = DEFINITION)
+
+ DCL  NAME                TYPE                          ATTRIBUTES & CROSS REFERENCE
+ 
+   3  COUNT         INTEGER                            SINGLE, ALIGNED, STATIC, INITIAL  XREF: 0 0003  6 0010  2 0012  
+   2  I             INTEGER                            SINGLE, ALIGNED, STATIC, INITIAL  XREF: 0 0002  2 0004  6 0005  2 0006  
+                                                       2 0012  
+   1  TEST_REPEAT   PROGRAM                              XREF: 0 0001  
+
+
+------------------------------------------------------------------------------------------------------------------------------------------------------
+  HAL/S REL32V0                T I T A N  S Y S T E M S  C O R P .                 DECEMBER 14, 2026    21:47:42.87     PAGE 5
+
+
+       OPTIONAL TABLE SIZES
+
+NAME       REQUESTED    USED
+^^^^       ^^^^^^^^^    ^^^^
+ 
+LITSTRINGS      2000       0
+SYMBOLS          200       3
+MACROSIZE        500       0
+XREFSIZE        2000       9
+BLOCKSUM         400       0
+
+
+CALLS TO SCAN        = 65
+CALLS TO IDENTIFY    = 12
+NUMBER OF REDUCTIONS = 205
+MAX STACK SIZE       = 8
+MAX IND. STACK SIZE  = 4
+END IND. STACK SIZE  = 1
+END ARRAY STACK SIZE = 0
+MAX EXT_ARRAY INDEX  = 1
+STATEMENT COUNT      = 13
+MINOR COMPACTIFIES   = 0
+MAJOR COMPACTIFIES   = 0
+REALLOCATIONS        = 0
+MAX NESTING DEPTH    = 1
+FREE STRING AREA     = 16620304
+
+
+END OF HAL/S PHASE 1, DECEMBER 14, 2026.  CLOCK TIME = 21:47:42.88.
+
+13 CARDS WERE PROCESSED.
+NO ERRORS WERE DETECTED DURING PHASE 1 .
+
+
+NUMBER OF FILE 6 LOCATES          = 1
+NUMBER OF FILE 6 READS            = 0
+NUMBER OF FILE 6 WRITES           = 0
+
+
+TOTAL CPU TIME FOR PHASE 1      0:0:0.01.
+CPU TIME FOR PHASE 1 SET UP     0:0:0.01.
+CPU TIME FOR PHASE 1 PROCESSING 0:0:0.00.
+CPU TIME FOR PHASE 1 CLEAN UP   0:0:0.00.
+

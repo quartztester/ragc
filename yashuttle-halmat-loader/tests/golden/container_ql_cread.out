@@ -1,0 +1,229 @@
+sniff=1
+units=1 primary=0
+unit 0 label=Lxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx halmat_len=7200
+count=40
+#0      0x005 PXRC  numop=1 tag=0x00 copt=0x0  ; Record header, points to closing XREC
+        [0] data=0x0054(84) qual=  0 tag1=0x00 tag2=0x0
+#2      0x02B MDEF  numop=1 tag=0x00 copt=0x0  ; Program definition header
+        [0] data=0x0001(1) qual=SYT tag1=0x00 tag2=0x0
+#4      0x004 SMRK  numop=1 tag=0x00 copt=0x1  ; Statement marker
+        [0] data=0x0001(1) qual=  0 tag1=0x00 tag2=0x1
+#6      0x8C1 IINT  numop=2 tag=0x06 copt=0x0  ; Integer initialize
+        [0] data=0x0002(2) qual=SYT tag1=0x00 tag2=0x0
+        [1] data=0x0001(1) qual=LIT tag1=0x00 tag2=0x0
+#9      0x004 SMRK  numop=1 tag=0x00 copt=0x1  ; Statement marker
+        [0] data=0x0002(2) qual=  0 tag1=0x00 tag2=0x0
+#11     0x8C1 IINT  numop=2 tag=0x06 copt=0x0  ; Integer initialize
+        [0] data=0x0003(3) qual=SYT tag1=0x00 tag2=0x0
+        [1] data=0x0002(2) qual=LIT tag1=0x00 tag2=0x0
+#14     0x004 SMRK  numop=1 tag=0x00 copt=0x1  ; Statement marker
+        [0] data=0x0003(3) qual=  0 tag1=0x00 tag2=0x0
+#16     0x031 EDCL  numop=0 tag=0x01 copt=0x1  ; End-of-declarations marker
+#17     0x00E DTST  numop=1 tag=0x01 copt=0x1  ; DO WHILE/UNTIL loop header
+        [0] data=0x0001(1) qual=INL tag1=0x00 tag2=0x0
+#19     0x7C8 IGT   numop=2 tag=0x00 copt=0x1  ; Integer greater than
+        [0] data=0x0002(2) qual=SYT tag1=0x00 tag2=0x0
+        [1] data=0x0003(3) qual=LIT tag1=0x00 tag2=0x0
+#22     0x016 CTST  numop=1 tag=0x01 copt=0x0  ; DO WHILE/UNTIL per-cycle condition test
+        [0] data=0x0013(19) qual=VAC tag1=0x00 tag2=0x0
+#24     0x004 SMRK  numop=1 tag=0x00 copt=0x1  ; Statement marker
+        [0] data=0x0004(4) qual=  0 tag1=0x00 tag2=0x1
+#26     0x6CB IADD  numop=2 tag=0x00 copt=0x0  ; Integer add
+        [0] data=0x0002(2) qual=SYT tag1=0x00 tag2=0x0
+        [1] data=0x0004(4) qual=LIT tag1=0x00 tag2=0x0
+#29     0x601 IASN  numop=2 tag=0x00 copt=0x0  ; Integer assign
+        [0] data=0x001A(26) qual=VAC tag1=0x00 tag2=0x0
+        [1] data=0x0002(2) qual=SYT tag1=0x00 tag2=0x0
+#32     0x004 SMRK  numop=1 tag=0x00 copt=0x1  ; Statement marker
+        [0] data=0x0005(5) qual=  0 tag1=0x00 tag2=0x1
+#34     0x007 IFHD  numop=0 tag=0x00 copt=0x1  ; IF statement header
+#35     0x7C6 IEQU  numop=2 tag=0x00 copt=0x1  ; Integer equal
+        [0] data=0x0002(2) qual=SYT tag1=0x00 tag2=0x0
+        [1] data=0x0005(5) qual=LIT tag1=0x00 tag2=0x0
+#38     0x00A FBRA  numop=2 tag=0x00 copt=0x1  ; Conditional (false) branch
+        [0] data=0x0004(4) qual=INL tag1=0x00 tag2=0x0
+        [1] data=0x0023(35) qual=VAC tag1=0x00 tag2=0x0
+#41     0x004 SMRK  numop=1 tag=0x00 copt=0x1  ; Statement marker
+        [0] data=0x0006(6) qual=  0 tag1=0x00 tag2=0x1
+#43     0x013 DSMP  numop=1 tag=0x00 copt=0x0  ; Plain DO; ... END; group header
+        [0] data=0x0005(5) qual=INL tag1=0x00 tag2=0x0
+#45     0x004 SMRK  numop=1 tag=0x00 copt=0x1  ; Statement marker
+        [0] data=0x0007(7) qual=  0 tag1=0x00 tag2=0x1
+#47     0x009 BRA   numop=1 tag=0x00 copt=0x0  ; Unconditional branch
+        [0] data=0x0002(2) qual=INL tag1=0x00 tag2=0x0
+#49     0x004 SMRK  numop=1 tag=0x00 copt=0x1  ; Statement marker
+        [0] data=0x0008(8) qual=  0 tag1=0x00 tag2=0x1
+#51     0x014 ESMP  numop=1 tag=0x00 copt=0x0  ; Plain DO; ... END; group end
+        [0] data=0x0005(5) qual=INL tag1=0x00 tag2=0x0
+#53     0x004 SMRK  numop=1 tag=0x00 copt=0x1  ; Statement marker
+        [0] data=0x0009(9) qual=  0 tag1=0x00 tag2=0x1
+#55     0x008 LBL   numop=1 tag=0x01 copt=0x1  ; Branch destination label
+        [0] data=0x0004(4) qual=INL tag1=0x00 tag2=0x0
+#57     0x6CB IADD  numop=2 tag=0x00 copt=0x0  ; Integer add
+        [0] data=0x0003(3) qual=SYT tag1=0x00 tag2=0x0
+        [1] data=0x0006(6) qual=LIT tag1=0x00 tag2=0x0
+#60     0x601 IASN  numop=2 tag=0x00 copt=0x0  ; Integer assign
+        [0] data=0x0039(57) qual=VAC tag1=0x00 tag2=0x0
+        [1] data=0x0003(3) qual=SYT tag1=0x00 tag2=0x0
+#63     0x004 SMRK  numop=1 tag=0x00 copt=0x1  ; Statement marker
+        [0] data=0x000A(10) qual=  0 tag1=0x00 tag2=0x1
+#65     0x00F ETST  numop=1 tag=0x00 copt=0x0  ; DO WHILE/UNTIL loop end
+        [0] data=0x0001(1) qual=INL tag1=0x00 tag2=0x0
+#67     0x004 SMRK  numop=1 tag=0x00 copt=0x1  ; Statement marker
+        [0] data=0x000B(11) qual=  0 tag1=0x00 tag2=0x1
+#69     0x025 XXST  numop=1 tag=0x00 copt=0x1  ; I/O statement start, carries I/O-kind code
+        [0] data=0x0002(2) qual=IMD tag1=0x00 tag2=0x0
+#71     0x027 XXAR  numop=1 tag=0x00 copt=0x1  ; I/O statement argument
+        [0] data=0x0002(2) qual=SYT tag1=0x06 tag2=0x0
+#73     0x027 XXAR  numop=1 tag=0x00 copt=0x1  ; I/O statement argument
+        [0] data=0x0003(3) qual=SYT tag1=0x06 tag2=0x0
+#75     0x021 WRIT  numop=1 tag=0x00 copt=0x0  ; WRITE statement header
+        [0] data=0x0006(6) qual=IMD tag1=0x00 tag2=0x0
+#77     0x026 XXND  numop=0 tag=0x00 copt=0x0  ; I/O statement end
+#78     0x004 SMRK  numop=1 tag=0x00 copt=0x1  ; Statement marker
+        [0] data=0x000C(12) qual=  0 tag1=0x00 tag2=0x1
+#80     0x030 CLOS  numop=1 tag=0x00 copt=0x0  ; CLOSE statement, closes a program/procedure/function/task
+        [0] data=0x0001(1) qual=SYT tag1=0x00 tag2=0x0
+#82     0x004 SMRK  numop=1 tag=0x00 copt=0x1  ; Statement marker
+        [0] data=0x000D(13) qual=  0 tag1=0x00 tag2=0x1
+#84     0x002 XREC  numop=0 tag=0x01 copt=0x0  ; End-of-record marker
+litfile_len=1560 blob_len=492
+lits=130
+lit 0 S 0 
+lit 1 F N 00000000 00000000 0000000000000000
+lit 2 F N 00000000 00000000 0000000000000000
+lit 3 F N 41500000 00000000 4014000000000000
+lit 4 F N 41100000 00000000 3ff0000000000000
+lit 5 F N 41300000 00000000 4008000000000000
+lit 6 F N 41100000 00000000 3ff0000000000000
+lit 7 F N 41600000 00000000 4018000000000000
+lit 8 S 0 
+lit 9 S 0 
+lit 10 S 0 
+lit 11 S 0 
+lit 12 S 0 
+lit 13 S 0 
+lit 14 S 0 
+lit 15 S 0 
+lit 16 S 0 
+lit 17 S 0 
+lit 18 S 0 
+lit 19 S 0 
+lit 20 S 0 
+lit 21 S 0 
+lit 22 S 0 
+lit 23 S 0 
+lit 24 S 0 
+lit 25 S 0 
+lit 26 S 0 
+lit 27 S 0 
+lit 28 S 0 
+lit 29 S 0 
+lit 30 S 0 
+lit 31 S 0 
+lit 32 S 0 
+lit 33 S 0 
+lit 34 S 0 
+lit 35 S 0 
+lit 36 S 0 
+lit 37 S 0 
+lit 38 S 0 
+lit 39 S 0 
+lit 40 S 0 
+lit 41 S 0 
+lit 42 S 0 
+lit 43 S 0 
+lit 44 S 0 
+lit 45 S 0 
+lit 46 S 0 
+lit 47 S 0 
+lit 48 S 0 
+lit 49 S 0 
+lit 50 S 0 
+lit 51 S 0 
+lit 52 S 0 
+lit 53 S 0 
+lit 54 S 0 
+lit 55 S 0 
+lit 56 S 0 
+lit 57 S 0 
+lit 58 S 0 
+lit 59 S 0 
+lit 60 S 0 
+lit 61 S 0 
+lit 62 S 0 
+lit 63 S 0 
+lit 64 S 0 
+lit 65 S 0 
+lit 66 S 0 
+lit 67 S 0 
+lit 68 S 0 
+lit 69 S 0 
+lit 70 S 0 
+lit 71 S 0 
+lit 72 S 0 
+lit 73 S 0 
+lit 74 S 0 
+lit 75 S 0 
+lit 76 S 0 
+lit 77 S 0 
+lit 78 S 0 
+lit 79 S 0 
+lit 80 S 0 
+lit 81 S 0 
+lit 82 S 0 
+lit 83 S 0 
+lit 84 S 0 
+lit 85 S 0 
+lit 86 S 0 
+lit 87 S 0 
+lit 88 S 0 
+lit 89 S 0 
+lit 90 S 0 
+lit 91 S 0 
+lit 92 S 0 
+lit 93 S 0 
+lit 94 S 0 
+lit 95 S 0 
+lit 96 S 0 
+lit 97 S 0 
+lit 98 S 0 
+lit 99 S 0 
+lit 100 S 0 
+lit 101 S 0 
+lit 102 S 0 
+lit 103 S 0 
+lit 104 S 0 
+lit 105 S 0 
+lit 106 S 0 
+lit 107 S 0 
+lit 108 S 0 
+lit 109 S 0 
+lit 110 S 0 
+lit 111 S 0 
+lit 112 S 0 
+lit 113 S 0 
+lit 114 S 0 
+lit 115 S 0 
+lit 116 S 0 
+lit 117 S 0 
+lit 118 S 0 
+lit 119 S 0 
+lit 120 S 0 
+lit 121 S 0 
+lit 122 S 0 
+lit 123 S 0 
+lit 124 S 0 
+lit 125 S 0 
+lit 126 S 0 
+lit 127 S 0 
+lit 128 S 0 
+lit 129 S 0 
+symtab_len=386615
+syms=6
+sym 0 idx=0 flags=00000000 class=00 shape=0 rows=0 cols=0 ndims=0 dims=0,0,0,0 bitw=0 copies=0 tpl=0 first=0 next=1 ptr=0 name=0 
+sym 1 idx=1 flags=00020040 class=49 shape=3 rows=0 cols=0 ndims=0 dims=0,0,0,0 bitw=0 copies=0 tpl=0 first=-1 next=0 ptr=2 name=11 544553545f524550454154
+sym 2 idx=2 flags=00808A08 class=06 shape=0 rows=0 cols=0 ndims=0 dims=0,0,0,0 bitw=0 copies=0 tpl=0 first=0 next=0 ptr=0 name=1 49
+sym 3 idx=3 flags=0080CA08 class=06 shape=0 rows=0 cols=0 ndims=0 dims=0,0,0,0 bitw=0 copies=0 tpl=0 first=0 next=0 ptr=0 name=5 434f554e54
+sym 4 idx=4 flags=00000000 class=00 shape=0 rows=0 cols=0 ndims=0 dims=0,0,0,0 bitw=0 copies=0 tpl=0 first=0 next=0 ptr=0 name=0 
+sym 5 idx=5 flags=00000000 class=00 shape=0 rows=0 cols=0 ndims=0 dims=0,0,0,0 bitw=0 copies=0 tpl=0 first=0 next=0 ptr=0 name=0 

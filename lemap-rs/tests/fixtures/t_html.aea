@@ -1,0 +1,23 @@
+## Header comment block, kept while inHeader
+## still header
+## Page 1
+ CLA
+## This is an HTML insert after header
+## second insert line
+ ADD 100
+### STYLE=BOX 80%
+### STYLE=NONE
+### ANCHOR=JUNK
+### FILE="nothere.html"
+ CLA
+<HTML>
+<b>bold insert</b>
+</HTML>
+ TSQ 200
+<HTML50>
+<i>italic</i>
+</HTML>
+ STO 300
+## Page 2
+ OUT 400
+ END

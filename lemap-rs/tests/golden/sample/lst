@@ -1,0 +1,293 @@
+AGS cross-assembler yaLEMAP rev 1.0
+Copyright 2005 Ronald S. Burkey.
+Licensed under the General Public License (GPL).
+0001:                             	# Copyright:	Public domain.
+0002:                             	# Filename:	SampleCodeAGS.aea
+0003:                             	# Purpose:	This is the sample program from Appendix A of the
+0004:                             	#		AGS programmer's mannual, by H. L. Stiverson.
+0005:                             	# Assembler:	yaLEMAP
+0006:                             	# Contact:	Ron Burkey <info@sandroid.org>.
+0007:                             	# Website:	www.ibiblio.org/apollo/yaAGS.html.
+0010:                             	# Mod history:	2005-01-10 RSB.	Began.
+0011:
+0012:                             	# Note that the purpose of the program is partially to illustrate
+0013:                             	# the kinds of messages displayed by the LEMAP cross-assembler.
+0014:                             	# Since yaLEMAP doesn't display exactly the same messages, the
+0015:                             	# comments explaining the messages aren't extremely interesting.
+0016:                             	# However, the program is still useful, since it helps wring out
+0017:                             	# yaLEMAP and is very short.  For convenience of reference, the
+0020:                             	# page numbers from the programmer's manual (from which the code
+0021:                             	# is taken) have been added as comments.
+0022:
+0023:                             	# Page A-25.
+0024:                             	# THERE ARE FOUR FORMS FOR THE OCTAL PORTION OF THE LEMAP
+0025:                             	# LISTING.
+0026:
+0027:                             	# (1)	THE LEM MACHINE OPERATIONS HAVE THE FOLLOWING FORM
+0030:                             	#		BC EF  LLLL  OO R AAAA
+0031:                             	#	WHERE	B=X DRIVER
+0032:                             	#		C=Y DRIVER
+0033:                             	#		E=X SWITCH
+0034:                             	#		F=Y SWITCH
+0035:                             	#		LLLL=LOCATION OF THE GIVEN INSTRUCTION
+0036:                             	#		OO=OPERATION CODE
+0037:                             	#		R=INDEX REGISTER BIT
+0040:                             	#		AAAA=VALUE OF TEH ADDRESS FIELD
+0041:
+0042:                             	# (2)	THE DATA GENERATING PSEUDO-OPERATIONS, I.E., DEC AND OCT,
+0043:                             	#	HAVE THE FOLLOWING FORM
+0044:                             	#		BC EF  LLLL DDDDDD
+0045:                             	#	WHERE	B=X DRIVER
+0046:                             	#		C=Y DRIVER
+0047:                             	#		E=X SWITCH
+0050:                             	#		F=Y SWITCH
+0051:                             	#		LLLL=LOCATION OF THE GIVEN INSTRUCTION
+0052:                             	#		DDDDDD=DATA GENERATED
+0053:
+0054:                             	# (3) 	ALL NON DATA GENERATION PSEUDO-OPERATIONS, EXCEPT BSS
+0055:                             	#	AND BES, HAVE THE FOLLOWING FORM
+0056:                             	#		AAAA
+0057:                             	#	WHERE	AAAA=VALUE OF THE ADDRESS FIELD
+0060:
+0061:                             	# (4)	THE PSEUDO-OPERATIONS BSS AND BES HAVE THE FOLLOWING FORM
+0062:                             	#		LLLL
+0063:                             	#	WHERE	LLLL=LOCATION OF THE FIRST CELL OF THE BLOCK
+0064:                             	#		     FOR A BSS
+0065:                             	#	  AND	LLLL=LOCATION OF THE CELL IMMEDIATELY FOLLOWING
+0066:                             	#		     THE LAST CELL OF THE BLOCK FOR A BES
+0067:                             	# Page A-26
+0070:
+0071:                             	# CHECKSUM
+0072:                             	#	THE VALUE PRINTED AFTER THE END CARD AS THE CHECKSUM IS
+0073:                             	#	THE 2'S COMPLEMENT OF THE SUM, DISREGARDING OVERFLOW,
+0074:                             	#	OF THE CONTENTS OF LOCATIONS 4000(8) TO 7776(8),
+0075:                             	#	INCLUSIVE, AND IS STORED IN LOCATION 7777(8).
+0076:
+0077:                             	# THE FOLLOWING PROGRAM IS NOT MEANT TO BE EXECUTED.  ITS PURPOSE
+0100:                             	# IS TO FAMILIARIZE THE READER WITH THE FORMAT AND ERROR CODES
+0101:                             	# OF THE LEMAP LISTING.
+0102:
+0103: 0000           010000       	X1      OCT     10000,1000
+0103: 0001           001000
+*** Error *** Non-octal digits in variable field.
+*** Error *** Value out of range.
+0104: 0002           777777       	A       OCT     -1,1,-3,3
+0104: 0003           000001
+*** Error *** Non-octal digits in variable field.
+*** Error *** Value out of range.
+0104: 0004           777775
+0104: 0005           000003
+0105: 0006           252525       	        OCT     252525
+0106: 0007           525252       	        OCT     525252,-125252
+*** Error *** Non-octal digits in variable field.
+*** Error *** Value out of range.
+0106: 0010           652526
+0107: 0011           000000       	B       OCT     0
+0110: 0012                        	C       BSS     8
+0111: 0022                        	C1      BSS     8
+0112: 0032                        	C2      BSS     32
+0113:                             	# THE NEXT INSTRUCTION SPECIFIES A NUMBER THAT IS TOO LARGE FOR
+0114:                             	# THE LEM COMPUTER, I.E., IT CANNOT BE REPRESENTED BY 18 BITS.
+*** Error *** Value out of range.
+0115: 0072           000000       	        OCT     1252525
+0116:                         0200	M       DEFINE  200
+0117:                         0003	IEQU    EQU     A+1
+0120: 0073 50 1 0007              	        AXT     B-A,1
+0121:
+0122:                             	# Page A-27
+0123: 0074 20 1 0002              	L1      CLA     A,1
+0124: 0075 22 0 0000              	        ADD     X1
+0125: 0076 10 1 0012              	        STO     C,1
+0126: 0077 42 1 0074              	        TIX     L1,1
+0127: 0100 50 1 0007              	        AXT     B-A,1
+0130: 0101 20 1 0012              	        CLA     C,1
+0131: 0102 46 0 0105              	        TMI     NEG
+0132: 0103 42 1 0101              	        TIX     *-2,1
+0133: 0104 40 0 0107              	        TRA     NEG+2
+0134: 0105 14 1 0012              	NEG     LDQ     C,1
+0135: 0106 12 0 0011              	        STQ     B
+0136: 0107 20 0 0011              	        CLA     B
+0137:                             	# THE NEXT INSTRUCTION HAS AN UNDEFINED SYMBOL IN ITS ADDRESS
+0140:                             	# FIELD.
+*** Error *** Address expression cannot be resolved.
+0141: 0110 46 0 0000              	        TMI     NEGC
+0142: 0111 50 1 0007              	        AXT     7,1
+0143: 0112 20 1 0002              	L2      CLA     A,1
+0144: 0113 22 0 0001              	        ADD     X1+1
+0145: 0114 10 1 0012              	        STO     C,1
+0146:                             	# THE NEXT INSTRUCTION IS A TIX WITH THE TAG FIELD OMITTED.
+*** Warning *** Missing tag.
+0147: 0115 42 1 0112              	        TIX     L2
+0150: 0116 20 0 0002              	        CLA     A
+0151: 0117 22 0 0011              	        ADD     B
+0152: 0120 10 0 0014              	        STO     C+2
+0153: 0121 20 0 0011              	        CLA     A+7
+0154:                             	# THE NEXT INSTRUCTION HAS A NEGATIVE ADDRESS FIELD.
+0155: 0122 10 0 7776              	        STO     A-4
+0156:
+0157: 0310                        	        ORG     310
+0160: 0310 50 1 0007              	L3      AXT     7,1
+0161: 0311 20 1 0002              	        CLA     A,1
+0162: 0312 06 0 0347              	        MPY     DC1
+0163: 0313 46 0 0321              	        TMI     *+6
+0164: 0314 42 1 0311              	        TIX     L3+1,1
+0165: 0315 20 0 0347              	        CLA     DC1
+0166:
+0167:                             	# Page A-28
+0170: 0316 22 0 0370              	        ADD     DC+10
+0171: 0317 10 0 0347              	        STO     DC1
+0172: 0320 40 0 0310              	        TRA     L3
+0173: 0321 10 0 0350              	        STO     DC1+1
+0174:                             	# THE NEXT INSTRUCTION IS AN AXT WITH AN ADDRESS FIELD THAT
+0175:                             	# EXCEEDS THE CAPACITY OF THE INDEX REGISTER (3 BITS).
+*** Error *** Address for index out of range.
+0176: 0322 50 1 0012              	        AXT     10,1
+0177: 0323 20 0 0005              	D       CLA     A+3
+0200: 0324 24 0 0006              	        SUB     A+4
+0201: 0325 24 0 0012              	        SUB     A+8
+0202: 0326 22 0 0014              	E       ADD     A+10
+0203:                         0002	KING    EQU     A
+0204: 0327 20 0 0200              	        CLA     M
+0205: 0330 10 0 0002              	        STO     KING
+0206:                         10000	IAD     DEFINE  10000
+0207:                             	# THE NEXT INSTRUCTION HAS AN ADDRESS FIELD THAT EXCEEDS THE
+0210:                             	# MEMORY CAPACITY OF THE LEM COMPUTER.
+*** Warning *** Address out of range.
+0211: 0331 20 0 0000              	        CLA     IAD
+0212: 0332 56 0 0001              	OCTOP1  ALS     1
+0213: 0333 10 0 0005              	        STO     B-4
+0214: 0334 20 0 0003              	        CLA     IEQU
+0215: 0335 10 0 0037              	        STO     C2+5
+0216:                             	# THE NEXT INSTRUCTION IS AN AXT WITH THE TAG FIELD OMITTED.
+*** Warning *** Missing tag.
+0217: 0336 50 1 0007              	        AXT     7
+0220: 0337 20 1 0002              	L4      CLA     A,1
+0221: 0340 14 1 0012              	        LDQ     C,1
+0222: 0341 04 0 0376              	        DVP     DC+16
+0223: 0342 10 1 0022              	        STO     C1,1
+0224: 0343 42 1 0337              	        TIX     L4,1
+0225:                             	# THE NEXT INSTRUCTION HAS AN ILLEGAL MNEMONIC IN ITS OPERATION
+0226:                             	# FIELD.
+*** Error *** Unknown operator.
+0227: 0344 00 0 0002              	        RNT     A
+0230: 0345 66 0 0015              	        OUT     13
+0231:
+0232:                             	# Page A-29
+0233: 0346 40 0 7774              	        TRA     L5
+0234: 0347           000000       	DC1     DEC     0,0
+0234: 0350           000000
+0235: 0351           700000       	        DEC     -.5B1
+0236: 0352           700000       	        DEC     -.5B+1
+0237: 0353           700000       	        DEC     -5E-1B1
+0240: 0354           700000       	        DEC     -5E-1B+1
+0241: 0355           100000       	        DEC     .5B1
+0242: 0356           000725       	DC      DEC     +.3E5B23
+0243: 0357           700000       	        DEC     -.5B1,-.2121B-2,309.6B10
+0243: 0360           446637
+0243: 0361           115315
+0244:                             	# THE NEXT INSTRUCTION SPECIFIES A NUMBER THAT IS TOO LARGE FOR
+0245:                             	# THE GIVEN BINARY SCALING.
+*** Error *** Value out of range.
+0246: 0362           000000       	        DEC     309.6B7
+0247: 0363           331141       	        DEC     .2121B-2
+0250: 0364           446637       	        DEC     -.2121B-2
+0251: 0365           220626       	        DEC     .1414B-2
+0252: 0366           557152       	        DEC     -.1414B-2
+0253:                             	# THE NEXT INSTRUCTION SPECIFIES A NUMBER THAT IS TOO LARGE FOR
+0254:                             	# THE LEM COMPUTER, I.E., IT CANNOT BE REPRESENTED BY 18 BITS.
+*** Error *** Value out of range.
+0255: 0367           000000       	        DEC     262144
+0256: 0370           072724       	        DEC     15082.B+16
+0257: 0371           231312       	        DEC     .749E-1B-3
+0260: 0372           776650       	        DEC     -1200.B18
+0261: 0373           014000       	        DEC     3.B+6
+0262: 0374           656373       	        DEC     -.398E-1B-3
+0263: 0375           700000       	        DEC     -.5B1,-.2121B-2,309.6B10
+0263: 0376           446637
+0263: 0377           115315
+0264: 0400           662463       	        DEC     -309.6B10
+0265: 0401           000142       	        DEC     98,602,786
+0265: 0402           001132
+0265: 0403           001422
+0266:
+0267:                             	# THE NEXT INSTRUCTION SPECIFIES A FIXED POINT NUMBER WITH THE
+0270:                             	# Page A-30
+0271:                             	# B FIELD (BINARY POINT) OMITTED.
+*** Error *** Missing binary point.
+0272: 0404           000000       	        DEC     -.5
+0273: 0405           700000       	        DEC     -.5B1,581,309.6B10
+0273: 0406           001105
+0273: 0407           115315
+0274: 0410           000142       	        DEC     98,309.6B10,602
+0274: 0411           115315
+0274: 0412           001132
+0275: 0423                        	C3      BES     8
+0276: 0423           000155       	        DEC     109,-.2121B10,778
+0276: 0424           777745
+0276: 0425           001412
+0277: 0426           614632       	        DEC     -.45B0,309.6B10,309.6B10
+0277: 0427           115315
+0277: 0430           115315
+0300: 0431           115315       	        DEC     309.6B10,-.5B1,-.2121B-2
+0300: 0432           700000
+0300: 0433           446637
+0301: 0434           700000       	        DEC     -.5B1,-.2121B-2,309.6B10
+0301: 0435           446637
+0301: 0436           115315
+0302: 0437           700000       	        DEC     -.5B1,-.2121B-2,309.6B10
+0302: 0440           446637
+0302: 0441           115315
+0303:
+0304: 3774                        	        ORG     3774
+0305: 3774           012156       	        DEC     326.848B13
+0306: 3775           765622       	        DEC     -326.848B13
+0307: 3776           002437       	        DEC     .01B0
+0310: 3777           775341       	        DEC     -.01B0
+0311: 4000           200000       	        DEC     .5000025B0      # NO ROUND
+0312: 4001           600000       	        DEC     -.5000025B0
+0313: 4002           200001       	        DEC     .500004B0       # ROUND
+0314: 4003           577777       	        DEC     -.500004B0
+0315: 4004           235361       	        DEC     .173139971E15B48
+0316: 4005           542417       	        DEC     -.173139971E15B48
+0317:
+0320:                             	# Page A-31
+0321: 4006           064112       	        DEC     .497291E-4B-12
+0322: 4007           713666       	        DEC     -.497291E-4B-12
+0323: 4010           000000       	        DEC     .3815E-5B17
+0324: 4011           000000       	        DEC     -.3815E-5B17
+0325: 4012           000001       	        DEC     .156B14
+0326: 4013           777777       	        DEC     -.156B14
+0327: 4014           774761       	        DEC     -.18488E-3B-6
+0330: 4015           003017       	        DEC     .18488E-3B-6
+0331: 4016           252517       	        DEC     .16665554B-2
+0332: 4017           525261       	        DEC     -.16665554B-2
+0333:
+0334: 7774                        	        ORG     7774
+0335: 7774 50 1 0007              	L5      AXT     7,1
+0336: 7775 20 1 0002              	        CLA     A,1
+0337: 7776 24 0 0001              	        SUB     X1+1
+0340:                             	#	STO	C5,1
+0341:                             	# THE NEXT INSTRUCTION IS TO BE STORED IN A LOCATION THAT
+0342:                             	# EXCEEDS THE MEMORY CAPACITY OF THE LEM COMPUTER.
+0343:                             	#	TIX	L5+1,1
+0344:                             	#C5	SYN	C3
+0345: 7777                        	        END     
+
+CHECKSUM at 7777 (4000-7776) = 617766
+
+Symbol Table
+------------
+     1: A          0002		     2: B          0011		     3: C          0012		     4: C1         0022	
+     5: C2         0032		     6: C3         0423		     7: D          0323		     8: DC         0356	
+     9: DC1        0347		    10: E          0326		    11: IAD        0000		    12: IEQU       0003	
+    13: KING       0002		    14: L1         0074		    15: L2         0112		    16: L3         0310	
+    17: L4         0337		    18: L5         7774		    19: M          0200		    20: NEG        0105	
+    21: OCTOP1     0332		    22: X1         0000		
+
+No duplicate symbols.
+
+File comparison with "binLEMAP.bin":
+	Binary file is correct!
+
+13 total errors.
+3 total warnings.

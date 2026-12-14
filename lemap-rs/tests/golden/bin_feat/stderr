@@ -1,0 +1,6 @@
+10: Location Counter out of range.
+13: Unrecognized line: ??
+14: Location Counter out of range.
+Checksum mismatch, computed=765001, embedded=377776.
+Total checksum mismatch, computed=412775000000, provided=3100000000
+5 total errors.

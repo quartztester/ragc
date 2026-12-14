@@ -1,0 +1,111 @@
+INIT ok=1
+SERVER ok
+A
+B
+C
+D
+LINKED
+E
+F
+ST ic=0 mdrpower=0 key=-1 drive=0 sel=000 mag=0000 w=1544 h=769 bw=1544 bh=769
+F 0 mdr-digit-1 t=2 st=0 x=108 y=193 L=0 T=0 R=0 B=0
+F 1 mdr-digit-2 t=2 st=0 x=164 y=193 L=0 T=0 R=0 B=0
+F 2 mdr-digit-3 t=2 st=0 x=221 y=193 L=0 T=0 R=0 B=0
+F 3 mdr-digit-4 t=2 st=0 x=279 y=193 L=0 T=0 R=0 B=0
+F 4 mdr-digit-5 t=2 st=0 x=335 y=193 L=0 T=0 R=0 B=0
+F 5 mdr-digit-6 t=2 st=0 x=393 y=193 L=0 T=0 R=0 B=0
+F 6 mdr-digit-7 t=2 st=0 x=452 y=193 L=0 T=0 R=0 B=0
+F 7 mdr-power t=2 st=67 x=142 y=336 L=0 T=0 R=0 B=0
+F 8 mdr-power-on t=1 st=0 x=0 y=0 L=108 T=294 R=201 B=330
+F 9 mdr-power-off t=1 st=0 x=0 y=0 L=108 T=342 R=201 B=376
+F 10 mdr-readout t=1 st=0 x=0 y=0 L=213 T=300 R=279 B=371
+F 11 mdr-clear t=1 st=0 x=0 y=0 L=303 T=300 R=369 B=371
+F 12 mdr-enter t=1 st=0 x=0 y=0 L=390 T=300 R=456 B=371
+F 13 mdk-digit-zero t=1 st=0 x=0 y=0 L=786 T=327 R=892 B=376
+F 14 mdk-digit-1 t=1 st=0 x=0 y=0 L=712 T=240 R=778 B=311
+F 15 mdk-digit-2 t=1 st=0 x=0 y=0 L=801 T=240 R=867 B=311
+F 16 mdk-digit-3 t=1 st=0 x=0 y=0 L=884 T=240 R=950 B=311
+F 17 mdk-digit-4 t=1 st=0 x=0 y=0 L=711 T=157 R=777 B=228
+F 18 mdk-digit-5 t=1 st=0 x=0 y=0 L=798 T=156 R=864 B=227
+F 19 mdk-digit-6 t=1 st=0 x=0 y=0 L=882 T=156 R=948 B=227
+F 20 mdk-digit-7 t=1 st=0 x=0 y=0 L=711 T=73 R=777 B=144
+F 21 mdk-digit-8 t=1 st=0 x=0 y=0 L=798 T=73 R=864 B=143
+F 22 mdk-digit-9 t=1 st=0 x=0 y=0 L=884 T=73 R=950 B=143
+F 23 ivi-indicator1-fwd t=2 st=17 x=88 y=512 L=0 T=0 R=0 B=0
+F 24 ivi-indicator1-aft t=2 st=15 x=88 y=626 L=0 T=0 R=0 B=0
+F 25 ivi-indicator2-l t=2 st=19 x=204 y=512 L=0 T=0 R=0 B=0
+F 26 ivi-indicator2-r t=2 st=21 x=276 y=511 L=0 T=0 R=0 B=0
+F 27 ivi-indicator3-up t=2 st=23 x=392 y=511 L=0 T=0 R=0 B=0
+F 28 ivi-indicator3-dn t=2 st=25 x=392 y=626 L=0 T=0 R=0 B=0
+F 29 ivi-digits1-1 t=2 st=0 x=52 y=568 L=0 T=0 R=0 B=0
+F 30 ivi-digits1-2 t=2 st=0 x=88 y=568 L=0 T=0 R=0 B=0
+F 31 ivi-digits1-3 t=2 st=0 x=126 y=568 L=0 T=0 R=0 B=0
+F 32 ivi-digits2-1 t=2 st=0 x=201 y=568 L=0 T=0 R=0 B=0
+F 33 ivi-digits2-2 t=2 st=0 x=237 y=568 L=0 T=0 R=0 B=0
+F 34 ivi-digits2-3 t=2 st=0 x=275 y=568 L=0 T=0 R=0 B=0
+F 35 ivi-digits3-1 t=2 st=0 x=354 y=568 L=0 T=0 R=0 B=0
+F 36 ivi-digits3-2 t=2 st=0 x=390 y=568 L=0 T=0 R=0 B=0
+F 37 ivi-digits3-3 t=2 st=0 x=428 y=568 L=0 T=0 R=0 B=0
+F 38 ivi-rotary1 t=2 st=1 x=89 y=706 L=0 T=0 R=0 B=0
+F 39 ivi-rotary2 t=2 st=1 x=239 y=706 L=0 T=0 R=0 B=0
+F 40 ivi-rotary3 t=2 st=1 x=391 y=706 L=0 T=0 R=0 B=0
+F 41 ivi-rotary1-aft t=1 st=0 x=0 y=0 L=15 T=652 R=83 B=732
+F 42 ivi-rotary1-fwd t=1 st=0 x=0 y=0 L=99 T=652 R=160 B=732
+F 43 ivi-rotary2-l t=1 st=0 x=0 y=0 L=171 T=652 R=238 B=732
+F 44 ivi-rotary2-r t=1 st=0 x=0 y=0 L=255 T=652 R=311 B=732
+F 45 ivi-rotary3-dn t=1 st=0 x=0 y=0 L=321 T=652 R=384 B=732
+F 46 ivi-rotary3-up t=1 st=0 x=0 y=0 L=402 T=652 R=469 B=732
+F 47 pcdp-indicator-comp t=2 st=62 x=681 y=526 L=0 T=0 R=0 B=0
+F 48 pcdp-indicator-malf t=2 st=64 x=997 y=528 L=0 T=0 R=0 B=0
+F 49 pcdp-power t=2 st=67 x=678 y=655 L=0 T=0 R=0 B=0
+F 50 pcdp-rotary t=2 st=56 x=859 y=605 L=0 T=0 R=0 B=0
+F 51 pcdp-start t=1 st=0 x=0 y=0 L=566 T=531 R=609 B=572
+F 52 pcdp-reset t=1 st=0 x=0 y=0 L=973 T=603 R=1015 B=643
+F 53 pcdp-power-on t=1 st=0 x=0 y=0 L=594 T=604 R=719 B=647
+F 54 pcdp-power-off t=1 st=0 x=0 y=0 L=594 T=659 R=719 B=701
+F 55 pcdp-rotary-rndz t=1 st=0 x=0 y=0 L=826 T=512 R=886 B=540
+F 56 pcdp-rotary-ctchup t=1 st=0 x=0 y=0 L=725 T=514 R=799 B=570
+F 57 pcdp-rotary-asc t=1 st=0 x=0 y=0 L=726 T=582 R=790 B=620
+F 58 pcdp-rotary-pre-ln t=1 st=0 x=0 y=0 L=731 T=632 R=804 B=680
+F 59 pcdp-rotary-td t=1 st=0 x=0 y=0 L=902 T=523 R=951 B=554
+F 60 pcdp-rotary-pre-re-ent t=1 st=0 x=0 y=0 L=899 T=562 R=955 B=639
+F 61 trs-et-toggle1 t=2 st=65 x=1158 y=616 L=0 T=0 R=0 B=0
+F 62 trs-et-toggle2 t=2 st=65 x=1457 y=616 L=0 T=0 R=0 B=0
+F 63 trs-et-rotary t=2 st=72 x=1306 y=686 L=0 T=0 R=0 B=0
+F 64 trs-et-digit-1 t=2 st=0 x=1259 y=602 L=0 T=0 R=0 B=0
+F 65 trs-et-digit-2 t=2 st=0 x=1284 y=602 L=0 T=0 R=0 B=0
+F 66 trs-et-digit-3 t=2 st=0 x=1322 y=602 L=0 T=0 R=0 B=0
+F 67 trs-et-digit-4 t=2 st=0 x=1349 y=602 L=0 T=0 R=0 B=0
+F 68 trs-et-toggle1-stby t=1 st=0 x=0 y=0 L=1125 T=560 R=1215 B=605
+F 69 trs-et-toggle1-stop t=1 st=0 x=0 y=0 L=1125 T=626 R=1215 B=670
+F 70 trs-et-toggle2-up t=1 st=0 x=0 y=0 L=1385 T=560 R=1495 B=605
+F 71 trs-et-toggle2-dn t=1 st=0 x=0 y=0 L=1385 T=626 R=1495 B=670
+F 72 trs-et-rotary-decr-3 t=1 st=0 x=0 y=0 L=1238 T=670 R=1266 B=700
+F 73 trs-et-rotary-decr-2 t=1 st=0 x=0 y=0 L=1238 T=649 R=1266 B=669
+F 74 trs-et-rotary-decr-1 t=1 st=0 x=0 y=0 L=1267 T=630 R=1289 B=648
+F 75 trs-et-rotary-0 t=1 st=0 x=0 y=0 L=1290 T=619 R=1316 B=642
+F 76 trs-et-rotary-incr-1 t=1 st=0 x=0 y=0 L=1317 T=630 R=1342 B=648
+F 77 trs-et-rotary-incr-2 t=1 st=0 x=0 y=0 L=1334 T=649 R=1369 B=669
+F 78 trs-et-rotary-incr-3 t=1 st=0 x=0 y=0 L=1334 T=670 R=1369 B=700
+F 79 trs-metdc-toggle t=2 st=65 x=1148 y=370 L=0 T=0 R=0 B=0
+F 80 trs-metdc-rotary t=2 st=79 x=1305 y=440 L=0 T=0 R=0 B=0
+F 81 trs-metdc-digit-1 t=2 st=0 x=1253 y=354 L=0 T=0 R=0 B=0
+F 82 trs-metdc-digit-2 t=2 st=0 x=1286 y=354 L=0 T=0 R=0 B=0
+F 83 trs-metdc-digit-3 t=2 st=0 x=1313 y=354 L=0 T=0 R=0 B=0
+F 84 trs-metdc-digit-4 t=2 st=0 x=1350 y=354 L=0 T=0 R=0 B=0
+F 85 trs-metdc-digit-5 t=2 st=0 x=1377 y=354 L=0 T=0 R=0 B=0
+F 86 trs-metdc-digit-6 t=2 st=0 x=1416 y=354 L=0 T=0 R=0 B=0
+F 87 trs-metdc-digit-7 t=2 st=0 x=1443 y=354 L=0 T=0 R=0 B=0
+F 88 trs-metdc-toggle-start t=1 st=0 x=0 y=0 L=1125 T=309 R=1215 B=362
+F 89 trs-metdc-toggle-stop t=1 st=0 x=0 y=0 L=1125 T=380 R=1215 B=414
+F 90 trs-metdc-rotary-decr-3 t=1 st=0 x=0 y=0 L=1238 T=420 R=1266 B=450
+F 91 trs-metdc-rotary-decr-2 t=1 st=0 x=0 y=0 L=1238 T=399 R=1266 B=419
+F 92 trs-metdc-rotary-decr-1 t=1 st=0 x=0 y=0 L=1267 T=380 R=1289 B=398
+F 93 trs-metdc-rotary-0 t=1 st=0 x=0 y=0 L=1290 T=369 R=1316 B=392
+F 94 trs-metdc-rotary-incr-1 t=1 st=0 x=0 y=0 L=1317 T=380 R=1342 B=398
+F 95 trs-metdc-rotary-incr-2 t=1 st=0 x=0 y=0 L=1334 T=399 R=1369 B=419
+F 96 trs-metdc-rotary-incr-3 t=1 st=0 x=0 y=0 L=1334 T=420 R=1369 B=450
+F 97 trs-ac-hands t=2 st=0 x=1312 y=141 L=0 T=0 R=0 B=0
+F 98 trs-ac-set t=1 st=0 x=0 y=0 L=1192 T=218 R=1235 B=260
+V Starting up enet client.
+END

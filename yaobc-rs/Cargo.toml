@@ -1,0 +1,6 @@
+[package]
+name = "yaobc-rs"
+version = "0.1.0"
+edition = "2021"
+license = "MIT OR Apache-2.0"
+description = "Rust port of VirtualAGC yaOBC (Gemini OBC CPU emulator + enet HAL protocol) and yaPanel ENet decoder core, differential-verified against stock"

@@ -20,7 +20,7 @@ fn run(base: &str, ptc: bool, dump_pr: bool, steps: u32) -> Vec<u8> {
         _ => unreachable!(),
     };
     let mut sink = Vec::new();
-    loader::load_tsv(&mut sink, &mut st, base, tsv).unwrap();
+    loader::load_tsv(&mut sink, &mut st, base, tsv, &mut loader::AsmMeta::default()).unwrap();
     let mut out: Vec<u8> = Vec::new();
     let mut lv = Lvdc::boot(st, ptc);
     lv.dump_pr = dump_pr;

@@ -11,6 +11,8 @@
 
 use std::io::Write;
 
+pub mod repl;
+
 pub const SIGN: u32 = 0o200000000; // stock signMask 0200000000 (bit 25)
 pub const DATA_WORD_MASK: u32 = 0o377777777; // stock dataWordMask 0377777777 (26 bits)
 const EMPTY: i32 = -1;
@@ -157,6 +159,46 @@ pub mod loader {
         std::io::Error::other("readAssemblies fatal")
     }
 
+    /// readAssemblies.c `symbol_t` (debugger tier).
+    #[derive(Clone, Debug, Default)]
+    pub struct Symbol {
+        pub name: String,
+        pub module: u32,
+        pub sector: u32,
+        pub syllable: u32,
+        pub loc: u32,
+    }
+
+    /// readAssemblies.c `sourceLine_t` (debugger tier).
+    #[derive(Clone, Debug)]
+    pub struct SourceLine {
+        pub line: String,
+        pub module: u32,
+        pub sector: u32,
+        pub syllable: u32,
+        pub loc: u32,
+        pub line_number: i32,
+        pub assembled: u32,
+        pub dm: u32,
+        pub ds: u32,
+    }
+
+    #[derive(Default, Debug)]
+    pub struct AsmMeta {
+        pub code_words: i32,
+        pub data_words: i32,
+    }
+
+    /// One loaded assembly as the debugger tier sees it.
+    #[derive(Default)]
+    pub struct Asm {
+        pub name: String,
+        pub symbols: Vec<Symbol>,
+        pub src: Vec<SourceLine>,
+        pub code_words: i32,
+        pub data_words: i32,
+    }
+
     // ---- MiniScan: faithful mirror of the C sscanf field sequences -----
     // C quirk honored: %[@0-7] is documented not to skip leading spaces.
     struct MiniScan<'a> {
@@ -231,11 +273,27 @@ pub mod loader {
                 None
             }
         }
+        fn d(&mut self) -> Option<i32> {
+            self.skip_ws();
+            let st = self.i;
+            if self.i < self.b.len() && (self.b[self.i] == b'-' || self.b[self.i] == b'+') {
+                self.i += 1;
+            }
+            let dst = self.i;
+            while self.i < self.b.len() && (self.b[self.i] as char).is_ascii_digit() {
+                self.i += 1;
+            }
+            if self.i == dst {
+                self.i = st;
+                return None;
+            }
+            std::str::from_utf8(&self.b[st..self.i]).ok()?.parse::<i32>().ok()
+        }
     }
 
     /// Mirror of `readOctalListing()`. Every stock `goto done` error path is
     /// reproduced: message to `w`, then Err (caller exits 1).
-    pub fn load_tsv<W: Write>(w: &mut W, st: &mut State, name: &str, text: &str) -> std::io::Result<()> {
+    pub fn load_tsv<W: Write>(w: &mut W, st: &mut State, name: &str, text: &str, meta: &mut AsmMeta) -> std::io::Result<()> {
         writeln!(w, "Reading octal file {}", format!("{}.tsv", name))?;
         let mut cur_mod: u32 = 0;
         let mut cur_sec: u32 = 0;
@@ -433,6 +491,12 @@ pub mod loader {
                             if duplex {
                                 st.core[(cur_mod ^ 1) as usize][cur_sec as usize][sv][loc] = values[sv];
                             }
+                            // stock assembly->dataWords/codeWords++ (store only)
+                            if sv == 2 {
+                                meta.data_words += 1;
+                            } else {
+                                meta.code_words += 1;
+                            }
                         }
                     }
                 }
@@ -497,6 +561,205 @@ pub mod loader {
             }
         }
         Ok(())
+    }
+
+    /// Mirror of `readSymbolTable()` full tier: parse + fatal checks +
+    /// symbol table capture (names suffixed @A/@B/... after assembly 0).
+    pub fn load_sym<W: Write>(w: &mut W, text: &str, count: usize, out: &mut Vec<Symbol>) -> std::io::Result<()> {
+        for raw in text.split('\n') {
+            let buffer = raw.trim_end_matches(['\n', '\r']).trim();
+            if buffer.is_empty() {
+                continue;
+            }
+            let mut ms = MiniScan::new(buffer);
+            let name = ms.s();
+            let mut got = 0usize;
+            let mut addr = [0u32; 4];
+            if name.is_some() {
+                got = 1;
+                for f in 0..4 {
+                    if !ms.lit(b'\t') {
+                        break;
+                    }
+                    let _ = f;
+                    match ms.o() {
+                        Some(v) => {
+                            addr[f] = v;
+                            got += 1;
+                        }
+                        None => break,
+                    }
+                }
+            }
+            if got != 5 {
+                writeln!(w, "Ill-formed symbol table line: {}", buffer)?;
+                return Err(fatal());
+            }
+            let name = name.unwrap();
+            let l = name.len();
+            if l < 1 || l > 9 || (l > 6 && !name.as_bytes()[0].is_ascii_digit()) {
+                writeln!(w, "Symbol length wrong: {}", name)?;
+                return Err(fatal());
+            }
+            if check_address(w, addr[0], addr[1], addr[2], addr[3])? {
+                return Err(fatal());
+            }
+            let stored = if name.as_bytes()[0].is_ascii_digit() || count == 0 {
+                name
+            } else {
+                format!("{}@{}", name, (b'A' + count as u8) as char)
+            };
+            out.push(Symbol {
+                name: stored,
+                module: addr[0],
+                sector: addr[1],
+                syllable: addr[2],
+                loc: addr[3],
+            });
+        }
+        Ok(())
+    }
+
+    /// Mirror of `readSourceLines()`.
+    pub fn load_src<W: Write>(w: &mut W, text: &str, out: &mut Vec<SourceLine>) -> std::io::Result<()> {
+        for raw in text.split('\n') {
+            // stock trim(): only trailing \r/\n stripped (line text keeps spaces!)
+            let buffer = raw.trim_end_matches(['\n', '\r']);
+            if buffer.is_empty() {
+                continue; // split() artifact / blank line (same skip as check_sym)
+            }
+            let mut ms = MiniScan::new(buffer);
+            let mut v = [0u32; 8];
+            let mut got = 0usize;
+            let mut line_number = 0i32;
+            for f in 0..4 {
+                match ms.o() {
+                    Some(x) => v[f] = x,
+                    None => break,
+                }
+                got += 1;
+            }
+            if got == 4 {
+                match ms.d() {
+                    Some(x) => {
+                        line_number = x;
+                        got += 1;
+                    }
+                    None => {}
+                }
+            }
+            let mut rawline: Option<Vec<u8>> = None;
+            if got == 5 {
+                // stock: %o%o%o then %[^\n] (assembled, dm, ds; text starts
+                // at the delimiter the last %o left behind).
+                let mut ok = true;
+                for f in 4..7 {
+                    match ms.o() {
+                        Some(x) => v[f] = x,
+                        None => {
+                            ok = false;
+                            break;
+                        }
+                    }
+                    got += 1;
+                }
+                if ok {
+                    rawline = ms.set(&|c| c != b'\n');
+                    if rawline.is_some() {
+                        got += 1;
+                    }
+                }
+            }
+            if got != 9 {
+                writeln!(w, "Ill-formed source-table line: {}", buffer)?;
+                return Err(fatal());
+            }
+            let rawline = rawline.unwrap();
+            // line = strcpy(rawline + 1): drop the leading delimiter char
+            let line = String::from_utf8_lossy(&rawline[1.min(rawline.len())..]).to_string();
+            if check_address(w, v[0], v[1], v[2], v[3])? {
+                return Err(fatal());
+            }
+            out.push(SourceLine {
+                line,
+                module: v[0],
+                sector: v[1],
+                syllable: v[2],
+                loc: v[3],
+                line_number,
+                assembled: v[4],
+                dm: v[5],
+                ds: v[6],
+            });
+        }
+        Ok(())
+    }
+
+    // sortTables() tier: stable sort (glibc qsort's partition order is
+    // irrelevant here — every comparator tie is fully duplicate-equal),
+    // then the stock adjacent-dedup walk.
+    fn cmp_addr_key(a: (u32, u32, u32, u32), b: (u32, u32, u32, u32)) -> std::cmp::Ordering {
+        a.cmp(&b)
+    }
+
+    pub fn sort_dedup_symbols(symbols: &mut Vec<Symbol>) {
+        symbols.sort_by(|x, y| {
+            cmp_addr_key(
+                (x.module, x.sector, x.syllable, x.loc),
+                (y.module, y.sector, y.syllable, y.loc),
+            )
+            .then_with(|| x.name.as_bytes().cmp(y.name.as_bytes()))
+        });
+        if symbols.is_empty() {
+            return;
+        }
+        let eq = |a: &Symbol, b: &Symbol| {
+            a.module == b.module
+                && a.sector == b.sector
+                && a.syllable == b.syllable
+                && a.loc == b.loc
+                && a.name == b.name
+        };
+        let mut j = 0usize;
+        for i in 0..symbols.len() {
+            if !eq(&symbols[j], &symbols[i]) {
+                j += 1;
+                if i != j {
+                    symbols.swap(j, i);
+                }
+            }
+        }
+        symbols.truncate(j + 1);
+    }
+
+    pub fn sort_dedup_src(lines: &mut Vec<SourceLine>) {
+        lines.sort_by(|x, y| {
+            cmp_addr_key(
+                (x.module, x.sector, x.syllable, x.loc),
+                (y.module, y.sector, y.syllable, y.loc),
+            )
+            .then_with(|| x.line.as_bytes().cmp(y.line.as_bytes()))
+        });
+        if lines.is_empty() {
+            return;
+        }
+        let eq = |a: &SourceLine, b: &SourceLine| {
+            a.module == b.module
+                && a.sector == b.sector
+                && a.syllable == b.syllable
+                && a.loc == b.loc
+                && a.line == b.line
+        };
+        let mut j = 0usize;
+        for i in 0..lines.len() {
+            if !eq(&lines[j], &lines[i]) {
+                j += 1;
+                if i != j {
+                    lines.swap(j, i);
+                }
+            }
+        }
+        lines.truncate(j + 1);
     }
 
     fn parse_oct(s: &str) -> Option<u32> {
@@ -690,6 +953,8 @@ pub struct Lvdc {
     pub printer_octal_mode: i32,
     pub ptc: bool,
     pub dump_pr: bool,
+    /// gdbInterface.c file-static `disassemblyState` (REPL tier).
+    pub dis: crate::repl::DisState,
     typewriter_chars_in_line: i32,
 }
 
@@ -790,7 +1055,7 @@ fn form_hop(h: &Hop) -> Result<u32, ()> {
 
 impl Lvdc {
     pub fn new(st: State) -> Self {
-        Lvdc { st, cycle_count: 0, instruction_count: 0, panel_pause: 0, printer_octal_mode: 0, ptc: true, dump_pr: false, typewriter_chars_in_line: 0 }
+        Lvdc { st, cycle_count: 0, instruction_count: 0, panel_pause: 0, printer_octal_mode: 0, ptc: true, dump_pr: false, typewriter_chars_in_line: 0, dis: crate::repl::DisState::default() }
     }
 
     /// Stock main() boot (cold-start path) + probe contract.
@@ -1600,51 +1865,57 @@ impl Lvdc {
         st.pio_change = -1;
     }
 
+    /// Stock runOneInstruction prologue (busy counters, ai3, parity,
+    /// change latches) — shared by the probe co-run and the REPL step loop.
+    pub fn repl_prologue(&mut self) {
+        let st = &mut self.st;
+        st.pio_change = -1;
+        st.cio_change = -1;
+        st.prs_change = -1;
+        st.last_hop = -1;
+        st.ri_last_hop = st.hop;
+        if st.busy_count_plotter != 0 {
+            st.busy_count_plotter -= 1;
+            if st.busy_count_plotter == 0 {
+                st.bb_plotter = 0;
+            }
+        }
+        if st.busy_count_printer != 0 {
+            st.busy_count_printer -= 1;
+            if st.busy_count_printer == 0 {
+                st.bb_printer = 0;
+            }
+        }
+        if st.busy_count_carriage_printer != 0 && (st.cio[0o210] & 4) == 0 {
+            st.busy_count_carriage_printer -= 1;
+            if st.busy_count_carriage_printer == 0 {
+                st.cio210_carr_busy = 0;
+            }
+        }
+        if st.busy_count_typewriter != 0 && (st.cio[0o210] & 5) == 0 {
+            st.busy_count_typewriter -= 1;
+            if st.busy_count_typewriter == 0 {
+                if st.case_change != 0 {
+                    st.case_change = 0;
+                    st.cio[0o154] |= st.current_typewriter_interrupt;
+                    st.busy_count_typewriter = 1060; // CASE_CHANGE_BUSY_CYCLES
+                } else {
+                    st.bb_typewriter = 0;
+                }
+            }
+        }
+        st.ai3_shifter = (st.ai3_shifter << 1) & 0o377777777i32; // stock 0377777777 (26 bits)
+        if st.prs_parity_delay_count < 3 {
+            st.prs_parity_delay_count += 1;
+        }
+    }
+
     /// The probe loop (oracle dump contract). Runs `steps` steps or until halt.
     pub fn co_run<W: Write>(&mut self, w: &mut W, steps: u32) -> i32 {
         for i in 1..=steps {
             self.check_for_interrupts();
             // stock runOneInstruction prologue (busy counters, ai3, parity)
-            let st = &mut self.st;
-            st.pio_change = -1;
-            st.cio_change = -1;
-            st.prs_change = -1;
-            st.last_hop = -1;
-            st.ri_last_hop = st.hop;
-            if st.busy_count_plotter != 0 {
-                st.busy_count_plotter -= 1;
-                if st.busy_count_plotter == 0 {
-                    st.bb_plotter = 0;
-                }
-            }
-            if st.busy_count_printer != 0 {
-                st.busy_count_printer -= 1;
-                if st.busy_count_printer == 0 {
-                    st.bb_printer = 0;
-                }
-            }
-            if st.busy_count_carriage_printer != 0 && (st.cio[0o210] & 4) == 0 {
-                st.busy_count_carriage_printer -= 1;
-                if st.busy_count_carriage_printer == 0 {
-                    st.cio210_carr_busy = 0;
-                }
-            }
-            if st.busy_count_typewriter != 0 && (st.cio[0o210] & 5) == 0 {
-                st.busy_count_typewriter -= 1;
-                if st.busy_count_typewriter == 0 {
-                    if st.case_change != 0 {
-                        st.case_change = 0;
-                        st.cio[0o154] |= st.current_typewriter_interrupt;
-                        st.busy_count_typewriter = 1060; // CASE_CHANGE_BUSY_CYCLES
-                    } else {
-                        st.bb_typewriter = 0;
-                    }
-                }
-            }
-            st.ai3_shifter = (st.ai3_shifter << 1) & 0o377777777i32; // stock 0377777777 (26 bits)
-            if st.prs_parity_delay_count < 3 {
-                st.prs_parity_delay_count += 1;
-            }
+            self.repl_prologue();
             let (ret, cycles_used) = self.run_one_instruction(w);
             let cu = if ret != 0 { 0 } else { cycles_used };
             if ret == 0 {

@@ -9,7 +9,7 @@ fn run(steps: u32) -> Vec<u8> {
     st.prs_parity_delay_count = 100; // stock main(), wiped by loader memset
     let tsv = include_str!("../fixtures/PAST.tsv");
     let mut full = Vec::new();
-    loader::load_tsv(&mut full, &mut st, "PAST", tsv).unwrap();
+    loader::load_tsv(&mut full, &mut st, "PAST", tsv, &mut loader::AsmMeta::default()).unwrap();
     // load preamble (Reading/conflict prints) excluded from golden contract:
     let stream_start = full.windows(8).position(|wd| wd == b"S 00001 ").unwrap_or(0);
     let mut out: Vec<u8> = Vec::new();

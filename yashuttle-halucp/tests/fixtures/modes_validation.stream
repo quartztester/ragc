@@ -1,0 +1,77 @@
+# modes_validation — channel mode defaults/queries, input-side unpaged
+# default, notify_interactive_input merging, iocode_type_name table,
+# validate_input table (all branches).
+SET trap_outrap 111
+SET trap_intrap 112
+SET trap_cntrap 140
+SET iocode_addr 200
+SET iobuf_addr 210
+CHMODE 0
+CHMODE 1
+MODE 3 unpaged
+CHMODE 3
+MODE 3 paged
+CHMODE 3
+MODE 4 bogusname
+CHMODE 4
+# input channel defaults to unpaged on first IN (channelMode 0 -> 2)
+MEM 200 0
+MEM 210 5
+CTRL
+MEM 200 9
+IN
+INPUT_EOF
+CHMODE 5
+CHMODE 256
+# notify then two back-to-back WRITE statements share one line
+NOTIFY 6
+MEM 200 2
+MEM 210 6
+CTRL
+MEM 200 d
+MEM 210 0101
+MEM 211 c100
+OUT
+MEM 200 2
+MEM 210 6
+CTRL
+MEM 200 d
+MEM 210 0101
+MEM 211 c200
+OUT
+FLUSHALL
+IOTYPE 8
+IOTYPE 9
+IOTYPE 10
+IOTYPE 11
+IOTYPE 12
+IOTYPE 13
+IOTYPE 7
+IOTYPE 99
+VALIDATE 8 010110
+VALIDATE 8 abc
+VALIDATE 9 42
+VALIDATE 9  -42
+VALIDATE 9 12 x
+VALIDATE 9 x
+VALIDATE 9 99999999999
+VALIDATE 10 32767
+VALIDATE 10 40000
+VALIDATE 11 1e3
+VALIDATE 11 -2.5
+VALIDATE 11 abc
+VALIDATE 12 1.0
+VALIDATE 13 anything at all
+VALIDATE 14 x
+# ascii iobuf mode: '"' <-> 0x00, '_' <-> 0x16, others 0x20..0x7E else '.'
+SET ascii 1
+MEM 200 2
+MEM 210 6
+CTRL
+MEM 200 d
+MEM 210 0404
+MEM 211 4100
+MEM 212 1643
+OUT
+FLUSHALL
+SET ascii 0

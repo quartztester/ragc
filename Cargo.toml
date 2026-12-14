@@ -34,6 +34,7 @@ members = [
     "yashuttle-fp",
     "yashuttle-goldens",
     "yashuttle-halmat-loader",
+    "yashuttle-halmat-math",
     "yashuttle-halucp",
     "yashuttle-iop",
     "yashuttle-mdm",

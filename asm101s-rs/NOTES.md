@@ -50,9 +50,10 @@ Crates: `asm101s-rs` with bins `ibmhex` (ibmHex.py) and `a2e`
   on the wire before the print() lines in `--file` stdout mode.
 * `open(file+".ebcdic","wb")` is evaluated before `convert()` → the empty
   side file exists even on abort/crash paths.
-* folder-mode order = raw `scandir`/getdents order (no sort) — matched by
-  not sorting; documented FS-order dependency (stable on the ext4 host this
-  repo lives on).
+* folder-mode order: stock's `glob` raw `scandir` order is machine/FS
+  dependent, so a2e-rs processes in sorted path order and
+  `oracle/gen_goldens.py` runs the stock oracle with `sorted()` bound over
+  its glob — goldens are deterministic on any filesystem (gate fix, sw-150).
 * 128-entry ASCII table (`[`→0xAD, `]`→0xBD, `~`→0x5F), indexing ≥128
   raises IndexError (crash mirror).
 * decimal context prec=20 ROUND_HALF_EVEN for `*` and `/`; `hround` is

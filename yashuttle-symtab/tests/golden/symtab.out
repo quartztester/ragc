@@ -10360,6 +10360,15 @@ Y 1 A
 T entryPoint (null) -1
 T symbols (null) -1
 T IOBUF ascii 43
+== tests/fixtures/nulafter.json
+ep has=1 val=5
+Y 1 A
+T entryPoint (null) -1
+T symbols (null) -1
+T IOBUF ascii 43
+== tests/fixtures/nulmid.json
+SymbolTable: Could not load symbols: Unexpected token in JSON
+ep has=0 val=0
 == tests/fixtures/selfpollute.json (non-.sym.json path: symtypes from own top level)
 SymbolTable: Loaded symtypes from tests/fixtures/selfpollute.json (4 entries)
 SymbolTable: Loaded 6 symbols, 4 sections from tests/fixtures/selfpollute.json

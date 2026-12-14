@@ -103,7 +103,7 @@ Rust replay emits sink lines first).
 
 ## Poison: dropped mutants — extensional-equivalence proofs
 
-Five mutants were run once, survived, and dropped after being proven
+Six mutants were run once, survived, and dropped after being proven
 unobservable (iop P06/P07 standard — proof cites the call-site argument,
 not silence):
 
@@ -129,8 +129,26 @@ not silence):
   rollback): the guard can differ only with exponent digits evaluating
   `e == 0`, where `10**0 == 1` and the token strings ("2e0" vs "2")
   parse to the same f64.
+- `json_nul_cut` (drop the NUL truncation at `json_parse` entry):
+  `Ps::at()` models EOF as byte 0, so a raw NUL and end-of-buffer are
+  indistinguishable at every scan position — string scans fail on NUL in
+  stock too (json.c:89–94), structural scans fail identically, and bytes
+  after a complete top-level value are ignored by the trailing-garbage
+  tolerance quirk. The cut rewrites trailing bytes into the EOF they
+  already behave as; no result changes. The NUL-inside-string
+  parse-fail unit remains as the visible-semantics pin.
+  Two NUL-bearing fixtures (`nulafter.json` = valid doc + NUL + a
+  second poisoned doc; `nulmid.json` = NUL mid-object) run through the
+  stock oracle probe pin Rust==C agreement empirically: stock's
+  strlen-based parser sees the prefix (loads ep=5, ignores the
+  poisoned tail) and fails the mid-doc NUL — goldens show the Rust
+  path byte-identical. And stock-produced inputs never carry embedded
+  NULs at all: symtab/symtypes/srcmap JSON is emitted by the linker
+  and gen_source_map tooling (pure text), and every C writer on the
+  read path uses snprintf with explicit widths that stop at NUL
+  themselves — so on the stock corpus the cut never engages.
 
-All other 12 survivors from the first sweep were coverage gaps, not
+All other 13 survivors from the first sweep were coverage gaps, not
 equivalences: fixed by fixtures/units (`K 123` all-digit token, multi-
 token `W 0 PRE`, dup `name` JSON key, `1e+4`/`1E-5` exponent forms,
 uppercase `\u00E9` escape in a symbol name, duplicate `stmt` number +

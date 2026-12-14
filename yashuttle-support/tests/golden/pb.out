@@ -1,0 +1,898 @@
+D 00000xxx11100yyy | bitLen 16 len 1 type RR mask 63736 maskedVal 224
+F 120 1792 8 3 | get 6 fld 512 set 48367
+F 121 7 0 3 | get 7 fld 2 set 48876
+N 0 0
+D 00000xxx11101yyy | bitLen 16 len 1 type RR mask 63736 maskedVal 232
+F 120 1792 8 3 | get 6 fld 512 set 48367
+F 121 7 0 3 | get 7 fld 2 set 48876
+N 0 0
+D 00000xxx11111abb/X | bitLen 18 len 2 type RS mask 63736 maskedVal 248
+F 97 4 2 1 | get 1 fld 0 set 114411
+F 98 3 0 2 | get 3 fld 2 set 114412
+F 120 1792 8 3 | get 6 fld 512 set 113903
+N 0 0
+D 00000xxxddddddbb | bitLen 16 len 1 type SRS mask 63488 maskedVal 0
+F 98 3 0 2 | get 3 fld 2 set 48876
+F 100 252 2 6 | get 59 fld 104 set 48851
+F 120 1792 8 3 | get 6 fld 512 set 48367
+N 0 0
+D 00001___________ | bitLen 16 len 1 type RR mask 63488 maskedVal 2048
+F 95 2047 0 11 | get 1775 fld 602 set 47668
+N 0 0
+D 0000100000000000 | bitLen 16 len 1 type RR mask 65535 maskedVal 2048
+N 0 0
+D 00001xxx11100yyy | bitLen 16 len 1 type RR mask 63736 maskedVal 2272
+F 120 1792 8 3 | get 6 fld 512 set 48367
+F 121 7 0 3 | get 7 fld 2 set 48876
+N 0 0
+D 00001xxx11101yyy | bitLen 16 len 1 type RR mask 63736 maskedVal 2280
+F 120 1792 8 3 | get 6 fld 512 set 48367
+F 121 7 0 3 | get 7 fld 2 set 48876
+N 0 0
+D 00001xxx11111abb/X | bitLen 18 len 2 type RS mask 63736 maskedVal 2296
+F 97 4 2 1 | get 1 fld 0 set 114411
+F 98 3 0 2 | get 3 fld 2 set 114412
+F 120 1792 8 3 | get 6 fld 512 set 113903
+N 0 0
+D 00001xxxddddddbb | bitLen 16 len 1 type SRS mask 63488 maskedVal 2048
+F 98 3 0 2 | get 3 fld 2 set 48876
+F 100 252 2 6 | get 59 fld 104 set 48851
+F 120 1792 8 3 | get 6 fld 512 set 48367
+N 0 0
+D 0001000000000000 | bitLen 16 len 1 type RR mask 65535 maskedVal 4096
+N 0 0
+D 00010xxx11100yyy | bitLen 16 len 1 type RR mask 63736 maskedVal 4320
+F 120 1792 8 3 | get 6 fld 512 set 48367
+F 121 7 0 3 | get 7 fld 2 set 48876
+N 0 0
+D 00010xxx11101yyy | bitLen 16 len 1 type RR mask 63736 maskedVal 4328
+F 120 1792 8 3 | get 6 fld 512 set 48367
+F 121 7 0 3 | get 7 fld 2 set 48876
+N 0 0
+D 00010xxx11111abb/X | bitLen 18 len 2 type RS mask 63736 maskedVal 4344
+F 97 4 2 1 | get 1 fld 0 set 114411
+F 98 3 0 2 | get 3 fld 2 set 114412
+F 120 1792 8 3 | get 6 fld 512 set 113903
+N 0 0
+D 00010xxxddddddbb | bitLen 16 len 1 type SRS mask 63488 maskedVal 4096
+F 98 3 0 2 | get 3 fld 2 set 48876
+F 100 252 2 6 | get 59 fld 104 set 48851
+F 120 1792 8 3 | get 6 fld 512 set 48367
+N 0 0
+D 00011xxx11100yyy | bitLen 16 len 1 type RR mask 63736 maskedVal 6368
+F 120 1792 8 3 | get 6 fld 512 set 48367
+F 121 7 0 3 | get 7 fld 2 set 48876
+N 0 0
+D 00011xxx11101yyy | bitLen 16 len 1 type RR mask 63736 maskedVal 6376
+F 120 1792 8 3 | get 6 fld 512 set 48367
+F 121 7 0 3 | get 7 fld 2 set 48876
+N 0 0
+D 00011xxx11111abb/X | bitLen 18 len 2 type RS mask 63736 maskedVal 6392
+F 97 4 2 1 | get 1 fld 0 set 114411
+F 98 3 0 2 | get 3 fld 2 set 114412
+F 120 1792 8 3 | get 6 fld 512 set 113903
+N 0 0
+D 00011xxxddddddbb | bitLen 16 len 1 type SRS mask 63488 maskedVal 6144
+F 98 3 0 2 | get 3 fld 2 set 48876
+F 100 252 2 6 | get 59 fld 104 set 48851
+F 120 1792 8 3 | get 6 fld 512 set 48367
+N 0 0
+D 0001___________f | bitLen 16 len 1 type RR mask 61440 maskedVal 4096
+F 95 4094 1 11 | get 1911 fld 1204 set 46185
+F 102 1 0 1 | get 1 fld 0 set 48878
+N 0 0
+D 00100cccdddddddd | bitLen 16 len 1 type SRS mask 63488 maskedVal 8192
+F 99 1792 8 3 | get 6 fld 512 set 48367
+F 100 255 0 8 | get 239 fld 90 set 48692
+N 0 0
+D 00100ddddddddddd | bitLen 16 len 1 type SRS mask 63488 maskedVal 8192
+F 100 2047 0 11 | get 1775 fld 602 set 47668
+N 0 0
+D 00100xxx11100yyy | bitLen 16 len 1 type RR mask 63736 maskedVal 8416
+F 120 1792 8 3 | get 6 fld 512 set 48367
+F 121 7 0 3 | get 7 fld 2 set 48876
+N 0 0
+D 00100xxx11101yyy | bitLen 16 len 1 type RR mask 63736 maskedVal 8424
+F 120 1792 8 3 | get 6 fld 512 set 48367
+F 121 7 0 3 | get 7 fld 2 set 48876
+N 0 0
+D 00100xxx11111abb/X | bitLen 18 len 2 type RS mask 63736 maskedVal 8440
+F 97 4 2 1 | get 1 fld 0 set 114411
+F 98 3 0 2 | get 3 fld 2 set 114412
+F 120 1792 8 3 | get 6 fld 512 set 113903
+N 0 0
+D 00100xxxddddddbb | bitLen 16 len 1 type SRS mask 63488 maskedVal 8192
+F 98 3 0 2 | get 3 fld 2 set 48876
+F 100 252 2 6 | get 59 fld 104 set 48851
+F 120 1792 8 3 | get 6 fld 512 set 48367
+N 0 0
+D 00101cccdddddddd | bitLen 16 len 1 type SRS mask 63488 maskedVal 10240
+F 99 1792 8 3 | get 6 fld 512 set 48367
+F 100 255 0 8 | get 239 fld 90 set 48692
+N 0 0
+D 00101xxx11100yyy | bitLen 16 len 1 type RR mask 63736 maskedVal 10464
+F 120 1792 8 3 | get 6 fld 512 set 48367
+F 121 7 0 3 | get 7 fld 2 set 48876
+N 0 0
+D 00101xxx11101yyy | bitLen 16 len 1 type RR mask 63736 maskedVal 10472
+F 120 1792 8 3 | get 6 fld 512 set 48367
+F 121 7 0 3 | get 7 fld 2 set 48876
+N 0 0
+D 00101xxx11111abb/X | bitLen 18 len 2 type RS mask 63736 maskedVal 10488
+F 97 4 2 1 | get 1 fld 0 set 114411
+F 98 3 0 2 | get 3 fld 2 set 114412
+F 120 1792 8 3 | get 6 fld 512 set 113903
+N 0 0
+D 00101xxxddddddbb | bitLen 16 len 1 type SRS mask 63488 maskedVal 10240
+F 98 3 0 2 | get 3 fld 2 set 48876
+F 100 252 2 6 | get 59 fld 104 set 48851
+F 120 1792 8 3 | get 6 fld 512 set 48367
+N 0 0
+D 00110xxx11101yyy | bitLen 16 len 1 type RR mask 63736 maskedVal 12520
+F 120 1792 8 3 | get 6 fld 512 set 48367
+F 121 7 0 3 | get 7 fld 2 set 48876
+N 0 0
+D 00110xxx11111abb/X | bitLen 18 len 2 type RS mask 63736 maskedVal 12536
+F 97 4 2 1 | get 1 fld 0 set 114411
+F 98 3 0 2 | get 3 fld 2 set 114412
+F 120 1792 8 3 | get 6 fld 512 set 113903
+N 0 0
+D 00110xxxddddddbb | bitLen 16 len 1 type SRS mask 63488 maskedVal 12288
+F 98 3 0 2 | get 3 fld 2 set 48876
+F 100 252 2 6 | get 59 fld 104 set 48851
+F 120 1792 8 3 | get 6 fld 512 set 48367
+N 0 0
+D 00111xxx11100yyy | bitLen 16 len 1 type RR mask 63736 maskedVal 14560
+F 120 1792 8 3 | get 6 fld 512 set 48367
+F 121 7 0 3 | get 7 fld 2 set 48876
+N 0 0
+D 00111xxx11101yyy | bitLen 16 len 1 type RR mask 63736 maskedVal 14568
+F 120 1792 8 3 | get 6 fld 512 set 48367
+F 121 7 0 3 | get 7 fld 2 set 48876
+N 0 0
+D 00111xxx11111abb/X | bitLen 18 len 2 type RS mask 63736 maskedVal 14584
+F 97 4 2 1 | get 1 fld 0 set 114411
+F 98 3 0 2 | get 3 fld 2 set 114412
+F 120 1792 8 3 | get 6 fld 512 set 113903
+N 0 0
+D 00111xxxddddddbb | bitLen 16 len 1 type SRS mask 63488 maskedVal 14336
+F 98 3 0 2 | get 3 fld 2 set 48876
+F 100 252 2 6 | get 59 fld 104 set 48851
+F 120 1792 8 3 | get 6 fld 512 set 48367
+N 0 0
+D 0011Illlllllllll | bitLen 16 len 1 type RR mask 61440 maskedVal 12288
+F 73 2048 11 1 | get 1 fld 0 set 46831
+F 108 2047 0 11 | get 1775 fld 602 set 47668
+N 0 0
+D 01000xxx11100yyy | bitLen 16 len 1 type RR mask 63736 maskedVal 16608
+F 120 1792 8 3 | get 6 fld 512 set 48367
+F 121 7 0 3 | get 7 fld 2 set 48876
+N 0 0
+D 01000xxx11101yyy | bitLen 16 len 1 type RR mask 63736 maskedVal 16616
+F 120 1792 8 3 | get 6 fld 512 set 48367
+F 121 7 0 3 | get 7 fld 2 set 48876
+N 0 0
+D 01000xxx11111abb/X | bitLen 18 len 2 type RS mask 63736 maskedVal 16632
+F 97 4 2 1 | get 1 fld 0 set 114411
+F 98 3 0 2 | get 3 fld 2 set 114412
+F 120 1792 8 3 | get 6 fld 512 set 113903
+N 0 0
+D 01000xxxddddddbb | bitLen 16 len 1 type SRS mask 63488 maskedVal 16384
+F 98 3 0 2 | get 3 fld 2 set 48876
+F 100 252 2 6 | get 59 fld 104 set 48851
+F 120 1792 8 3 | get 6 fld 512 set 48367
+N 0 0
+D 01001xxx11100yyy | bitLen 16 len 1 type RR mask 63736 maskedVal 18656
+F 120 1792 8 3 | get 6 fld 512 set 48367
+F 121 7 0 3 | get 7 fld 2 set 48876
+N 0 0
+D 01001xxx11101yyy | bitLen 16 len 1 type RR mask 63736 maskedVal 18664
+F 120 1792 8 3 | get 6 fld 512 set 48367
+F 121 7 0 3 | get 7 fld 2 set 48876
+N 0 0
+D 01001xxx11111abb/X | bitLen 18 len 2 type RS mask 63736 maskedVal 18680
+F 97 4 2 1 | get 1 fld 0 set 114411
+F 98 3 0 2 | get 3 fld 2 set 114412
+F 120 1792 8 3 | get 6 fld 512 set 113903
+N 0 0
+D 01001xxxddddddbb | bitLen 16 len 1 type SRS mask 63488 maskedVal 18432
+F 98 3 0 2 | get 3 fld 2 set 48876
+F 100 252 2 6 | get 59 fld 104 set 48851
+F 120 1792 8 3 | get 6 fld 512 set 48367
+N 0 0
+D 0100iddddddddddd | bitLen 16 len 1 type SRS mask 61440 maskedVal 16384
+F 100 2047 0 11 | get 1775 fld 602 set 47668
+F 105 2048 11 1 | get 1 fld 0 set 46831
+N 0 0
+D 0100mddddddddddd | bitLen 16 len 1 type SRS mask 61440 maskedVal 16384
+F 100 2047 0 11 | get 1775 fld 602 set 47668
+F 109 2048 11 1 | get 1 fld 0 set 46831
+N 0 0
+D 01010xxx11100yyy | bitLen 16 len 1 type RR mask 63736 maskedVal 20704
+F 120 1792 8 3 | get 6 fld 512 set 48367
+F 121 7 0 3 | get 7 fld 2 set 48876
+N 0 0
+D 01010xxx11101yyy | bitLen 16 len 1 type RR mask 63736 maskedVal 20712
+F 120 1792 8 3 | get 6 fld 512 set 48367
+F 121 7 0 3 | get 7 fld 2 set 48876
+N 0 0
+D 01010xxx11111abb/X | bitLen 18 len 2 type RS mask 63736 maskedVal 20728
+F 97 4 2 1 | get 1 fld 0 set 114411
+F 98 3 0 2 | get 3 fld 2 set 114412
+F 120 1792 8 3 | get 6 fld 512 set 113903
+N 0 0
+D 01010xxxddddddbb | bitLen 16 len 1 type SRS mask 63488 maskedVal 20480
+F 98 3 0 2 | get 3 fld 2 set 48876
+F 100 252 2 6 | get 59 fld 104 set 48851
+F 120 1792 8 3 | get 6 fld 512 set 48367
+N 0 0
+D 01011xxx11100yyy | bitLen 16 len 1 type RR mask 63736 maskedVal 22752
+F 120 1792 8 3 | get 6 fld 512 set 48367
+F 121 7 0 3 | get 7 fld 2 set 48876
+N 0 0
+D 01011xxx11101yyy | bitLen 16 len 1 type RR mask 63736 maskedVal 22760
+F 120 1792 8 3 | get 6 fld 512 set 48367
+F 121 7 0 3 | get 7 fld 2 set 48876
+N 0 0
+D 01011xxx11111abb/X | bitLen 18 len 2 type RS mask 63736 maskedVal 22776
+F 97 4 2 1 | get 1 fld 0 set 114411
+F 98 3 0 2 | get 3 fld 2 set 114412
+F 120 1792 8 3 | get 6 fld 512 set 113903
+N 0 0
+D 01011xxxddddddbb | bitLen 16 len 1 type SRS mask 63488 maskedVal 22528
+F 98 3 0 2 | get 3 fld 2 set 48876
+F 100 252 2 6 | get 59 fld 104 set 48851
+F 120 1792 8 3 | get 6 fld 512 set 48367
+N 0 0
+D 0101iddddddddddd | bitLen 16 len 1 type SRS mask 61440 maskedVal 20480
+F 100 2047 0 11 | get 1775 fld 602 set 47668
+F 105 2048 11 1 | get 1 fld 0 set 46831
+N 0 0
+D 0101mddddddddddd | bitLen 16 len 1 type SRS mask 61440 maskedVal 20480
+F 100 2047 0 11 | get 1775 fld 602 set 47668
+F 109 2048 11 1 | get 1 fld 0 set 46831
+N 0 0
+D 01100xxx11100yyy | bitLen 16 len 1 type RR mask 63736 maskedVal 24800
+F 120 1792 8 3 | get 6 fld 512 set 48367
+F 121 7 0 3 | get 7 fld 2 set 48876
+N 0 0
+D 01100xxx11111abb/X | bitLen 18 len 2 type RS mask 63736 maskedVal 24824
+F 97 4 2 1 | get 1 fld 0 set 114411
+F 98 3 0 2 | get 3 fld 2 set 114412
+F 120 1792 8 3 | get 6 fld 512 set 113903
+N 0 0
+D 01100xxxddddddbb | bitLen 16 len 1 type SRS mask 63488 maskedVal 24576
+F 98 3 0 2 | get 3 fld 2 set 48876
+F 100 252 2 6 | get 59 fld 104 set 48851
+F 120 1792 8 3 | get 6 fld 512 set 48367
+N 0 0
+D 0110100011111abb/X | bitLen 18 len 2 type RS mask 65528 maskedVal 26872
+F 97 4 2 1 | get 1 fld 0 set 114411
+F 98 3 0 2 | get 3 fld 2 set 114412
+N 0 0
+D 01101xxx11100yyy | bitLen 16 len 1 type RR mask 63736 maskedVal 26848
+F 120 1792 8 3 | get 6 fld 512 set 48367
+F 121 7 0 3 | get 7 fld 2 set 48876
+N 0 0
+D 01101xxx11101yyy | bitLen 16 len 1 type RR mask 63736 maskedVal 26856
+F 120 1792 8 3 | get 6 fld 512 set 48367
+F 121 7 0 3 | get 7 fld 2 set 48876
+N 0 0
+D 01101xxxddddddbb | bitLen 16 len 1 type SRS mask 63488 maskedVal 26624
+F 98 3 0 2 | get 3 fld 2 set 48876
+F 100 252 2 6 | get 59 fld 104 set 48851
+F 120 1792 8 3 | get 6 fld 512 set 48367
+N 0 0
+D 0110iddddddddddd | bitLen 16 len 1 type SRS mask 61440 maskedVal 24576
+F 100 2047 0 11 | get 1775 fld 602 set 47668
+F 105 2048 11 1 | get 1 fld 0 set 46831
+N 0 0
+D 01110xxx11100yyy | bitLen 16 len 1 type RR mask 63736 maskedVal 28896
+F 120 1792 8 3 | get 6 fld 512 set 48367
+F 121 7 0 3 | get 7 fld 2 set 48876
+N 0 0
+D 01110xxx11111abb/X | bitLen 18 len 2 type RS mask 63736 maskedVal 28920
+F 97 4 2 1 | get 1 fld 0 set 114411
+F 98 3 0 2 | get 3 fld 2 set 114412
+F 120 1792 8 3 | get 6 fld 512 set 113903
+N 0 0
+D 01110xxxddddddbb | bitLen 16 len 1 type SRS mask 63488 maskedVal 28672
+F 98 3 0 2 | get 3 fld 2 set 48876
+F 100 252 2 6 | get 59 fld 104 set 48851
+F 120 1792 8 3 | get 6 fld 512 set 48367
+N 0 0
+D 01111xxx11100yyy | bitLen 16 len 1 type RR mask 63736 maskedVal 30944
+F 120 1792 8 3 | get 6 fld 512 set 48367
+F 121 7 0 3 | get 7 fld 2 set 48876
+N 0 0
+D 01111xxx11101yyy | bitLen 16 len 1 type RR mask 63736 maskedVal 30952
+F 120 1792 8 3 | get 6 fld 512 set 48367
+F 121 7 0 3 | get 7 fld 2 set 48876
+N 0 0
+D 01111xxx11111abb/X | bitLen 18 len 2 type RS mask 63736 maskedVal 30968
+F 97 4 2 1 | get 1 fld 0 set 114411
+F 98 3 0 2 | get 3 fld 2 set 114412
+F 120 1792 8 3 | get 6 fld 512 set 113903
+N 0 0
+D 01111xxxddddddbb | bitLen 16 len 1 type SRS mask 63488 maskedVal 30720
+F 98 3 0 2 | get 3 fld 2 set 48876
+F 100 252 2 6 | get 59 fld 104 set 48851
+F 120 1792 8 3 | get 6 fld 512 set 48367
+N 0 0
+D 0111iddddddddddd | bitLen 16 len 1 type SRS mask 61440 maskedVal 28672
+F 100 2047 0 11 | get 1775 fld 602 set 47668
+F 105 2048 11 1 | get 1 fld 0 set 46831
+N 0 0
+D 011cccccdddddddd | bitLen 16 len 1 type SRS mask 57344 maskedVal 24576
+F 99 7936 8 5 | get 30 fld 6656 set 46319
+F 100 255 0 8 | get 239 fld 90 set 48692
+N 0 0
+D 10000xxx11111abb/X | bitLen 18 len 2 type RS mask 63736 maskedVal 33016
+F 97 4 2 1 | get 1 fld 0 set 114411
+F 98 3 0 2 | get 3 fld 2 set 114412
+F 120 1792 8 3 | get 6 fld 512 set 113903
+N 0 0
+D 10000xxxddddddbb | bitLen 16 len 1 type SRS mask 63488 maskedVal 32768
+F 98 3 0 2 | get 3 fld 2 set 48876
+F 100 252 2 6 | get 59 fld 104 set 48851
+F 120 1792 8 3 | get 6 fld 512 set 48367
+N 0 0
+D 1000100011111abb/X | bitLen 18 len 2 type RS mask 65528 maskedVal 35064
+F 97 4 2 1 | get 1 fld 0 set 114411
+F 98 3 0 2 | get 3 fld 2 set 114412
+N 0 0
+D 10001xxx1110yyyy | bitLen 16 len 1 type RR mask 63728 maskedVal 35040
+F 120 1792 8 3 | get 6 fld 512 set 48367
+F 121 15 0 4 | get 15 fld 10 set 48868
+N 0 0
+D 10001xxxddddddbb | bitLen 16 len 1 type SRS mask 63488 maskedVal 34816
+F 98 3 0 2 | get 3 fld 2 set 48876
+F 100 252 2 6 | get 59 fld 104 set 48851
+F 120 1792 8 3 | get 6 fld 512 set 48367
+N 0 0
+D 1000iddddddddddd | bitLen 16 len 1 type SRS mask 61440 maskedVal 32768
+F 100 2047 0 11 | get 1775 fld 602 set 47668
+F 105 2048 11 1 | get 1 fld 0 set 46831
+N 0 0
+D 1001000011111abb/X | bitLen 18 len 2 type RS mask 65528 maskedVal 37112
+F 97 4 2 1 | get 1 fld 0 set 114411
+F 98 3 0 2 | get 3 fld 2 set 114412
+N 0 0
+D 10010xxx11101yyy | bitLen 16 len 1 type RR mask 63736 maskedVal 37096
+F 120 1792 8 3 | get 6 fld 512 set 48367
+F 121 7 0 3 | get 7 fld 2 set 48876
+N 0 0
+D 10010xxxddddddbb | bitLen 16 len 1 type SRS mask 63488 maskedVal 36864
+F 98 3 0 2 | get 3 fld 2 set 48876
+F 100 252 2 6 | get 59 fld 104 set 48851
+F 120 1792 8 3 | get 6 fld 512 set 48367
+N 0 0
+D 10011xxx11101yyy | bitLen 16 len 1 type RR mask 63736 maskedVal 39144
+F 120 1792 8 3 | get 6 fld 512 set 48367
+F 121 7 0 3 | get 7 fld 2 set 48876
+N 0 0
+D 10011xxx11111abb/X | bitLen 18 len 2 type RS mask 63736 maskedVal 39160
+F 97 4 2 1 | get 1 fld 0 set 114411
+F 98 3 0 2 | get 3 fld 2 set 114412
+F 120 1792 8 3 | get 6 fld 512 set 113903
+N 0 0
+D 10011xxxddddddbb | bitLen 16 len 1 type SRS mask 63488 maskedVal 38912
+F 98 3 0 2 | get 3 fld 2 set 48876
+F 100 252 2 6 | get 59 fld 104 set 48851
+F 120 1792 8 3 | get 6 fld 512 set 48367
+N 0 0
+D 1001iddddddddddd | bitLen 16 len 1 type SRS mask 61440 maskedVal 36864
+F 100 2047 0 11 | get 1775 fld 602 set 47668
+F 105 2048 11 1 | get 1 fld 0 set 46831
+N 0 0
+D 100cccccdddddddd | bitLen 16 len 1 type SRS mask 57344 maskedVal 32768
+F 99 7936 8 5 | get 30 fld 6656 set 46319
+F 100 255 0 8 | get 239 fld 90 set 48692
+N 0 0
+D 10100000ddddddbb | bitLen 16 len 1 type SRS mask 65280 maskedVal 40960
+F 98 3 0 2 | get 3 fld 2 set 48876
+F 100 252 2 6 | get 59 fld 104 set 48851
+N 0 0
+D 10100001ddddddbb | bitLen 16 len 1 type SRS mask 65280 maskedVal 41216
+F 98 3 0 2 | get 3 fld 2 set 48876
+F 100 252 2 6 | get 59 fld 104 set 48851
+N 0 0
+D 10100010ddddddbb | bitLen 16 len 1 type SRS mask 65280 maskedVal 41472
+F 98 3 0 2 | get 3 fld 2 set 48876
+F 100 252 2 6 | get 59 fld 104 set 48851
+N 0 0
+D 10100011ddddddbb | bitLen 16 len 1 type SRS mask 65280 maskedVal 41728
+F 98 3 0 2 | get 3 fld 2 set 48876
+F 100 252 2 6 | get 59 fld 104 set 48851
+N 0 0
+D 10100xxx11101yyy | bitLen 16 len 1 type RR mask 63736 maskedVal 41192
+F 120 1792 8 3 | get 6 fld 512 set 48367
+F 121 7 0 3 | get 7 fld 2 set 48876
+N 0 0
+D 10100xxx11111abb/X | bitLen 18 len 2 type RS mask 63736 maskedVal 41208
+F 97 4 2 1 | get 1 fld 0 set 114411
+F 98 3 0 2 | get 3 fld 2 set 114412
+F 120 1792 8 3 | get 6 fld 512 set 113903
+N 0 0
+D 10101xxxddddddbb | bitLen 16 len 1 type SRS mask 63488 maskedVal 43008
+F 98 3 0 2 | get 3 fld 2 set 48876
+F 100 252 2 6 | get 59 fld 104 set 48851
+F 120 1792 8 3 | get 6 fld 512 set 48367
+N 0 0
+D 1010iddddddddddd | bitLen 16 len 1 type SRS mask 61440 maskedVal 40960
+F 100 2047 0 11 | get 1775 fld 602 set 47668
+F 105 2048 11 1 | get 1 fld 0 set 46831
+N 0 0
+D 1011000011100yyy/I | bitLen 18 len 2 type RI mask 65528 maskedVal 45280
+F 121 7 0 3 | get 7 fld 2 set 114412
+N 0 0
+D 10110000ddddddbb/I | bitLen 18 len 2 type SI mask 65280 maskedVal 45056
+F 98 3 0 2 | get 3 fld 2 set 114412
+F 100 252 2 6 | get 59 fld 104 set 114387
+N 0 0
+D 1011000111100yyy/I | bitLen 18 len 2 type RI mask 65528 maskedVal 45536
+F 121 7 0 3 | get 7 fld 2 set 114412
+N 0 0
+D 10110001ddddddbb/I | bitLen 18 len 2 type SI mask 65280 maskedVal 45312
+F 98 3 0 2 | get 3 fld 2 set 114412
+F 100 252 2 6 | get 59 fld 104 set 114387
+N 0 0
+D 1011001011100yyy/I | bitLen 18 len 2 type RI mask 65528 maskedVal 45792
+F 121 7 0 3 | get 7 fld 2 set 114412
+N 0 0
+D 10110010ddddddbb/I | bitLen 18 len 2 type SI mask 65280 maskedVal 45568
+F 98 3 0 2 | get 3 fld 2 set 114412
+F 100 252 2 6 | get 59 fld 104 set 114387
+N 0 0
+D 1011001111100yyy/I | bitLen 18 len 2 type RI mask 65528 maskedVal 46048
+F 121 7 0 3 | get 7 fld 2 set 114412
+N 0 0
+D 10110011ddddddbb/I | bitLen 18 len 2 type SI mask 65280 maskedVal 45824
+F 98 3 0 2 | get 3 fld 2 set 114412
+F 100 252 2 6 | get 59 fld 104 set 114387
+N 0 0
+D 1011010011100yyy/I | bitLen 18 len 2 type RI mask 65528 maskedVal 46304
+F 121 7 0 3 | get 7 fld 2 set 114412
+N 0 0
+D 10110100ddddddbb/I | bitLen 18 len 2 type SI mask 65280 maskedVal 46080
+F 98 3 0 2 | get 3 fld 2 set 114412
+F 100 252 2 6 | get 59 fld 104 set 114387
+N 0 0
+D 1011010111100yyy/I | bitLen 18 len 2 type RI mask 65528 maskedVal 46560
+F 121 7 0 3 | get 7 fld 2 set 114412
+N 0 0
+D 10110101ddddddbb/I | bitLen 18 len 2 type SI mask 65280 maskedVal 46336
+F 98 3 0 2 | get 3 fld 2 set 114412
+F 100 252 2 6 | get 59 fld 104 set 114387
+N 0 0
+D 1011011011100yyy/I | bitLen 18 len 2 type RI mask 65528 maskedVal 46816
+F 121 7 0 3 | get 7 fld 2 set 114412
+N 0 0
+D 10110110ddddddbb/I | bitLen 18 len 2 type SI mask 65280 maskedVal 46592
+F 98 3 0 2 | get 3 fld 2 set 114412
+F 100 252 2 6 | get 59 fld 104 set 114387
+N 0 0
+D 1011011111100yyy/I | bitLen 18 len 2 type RI mask 65528 maskedVal 47072
+F 121 7 0 3 | get 7 fld 2 set 114412
+N 0 0
+D 10110111ddddddbb/I | bitLen 18 len 2 type SI mask 65280 maskedVal 46848
+F 98 3 0 2 | get 3 fld 2 set 114412
+F 100 252 2 6 | get 59 fld 104 set 114387
+N 0 0
+D 10110ddddddddddd | bitLen 16 len 1 type SRS mask 63488 maskedVal 45056
+F 100 2047 0 11 | get 1775 fld 602 set 47668
+N 0 0
+D 1011100011111abb/X | bitLen 18 len 2 type RS mask 65528 maskedVal 47352
+F 97 4 2 1 | get 1 fld 0 set 114411
+F 98 3 0 2 | get 3 fld 2 set 114412
+N 0 0
+D 10111ddddddddddd | bitLen 16 len 1 type SRS mask 63488 maskedVal 47104
+F 100 2047 0 11 | get 1775 fld 602 set 47668
+N 0 0
+D 10111xxx1110yyyy | bitLen 16 len 1 type RR mask 63728 maskedVal 47328
+F 120 1792 8 3 | get 6 fld 512 set 48367
+F 121 15 0 4 | get 15 fld 10 set 48868
+N 0 0
+D 10111xxxddddddbb | bitLen 16 len 1 type SRS mask 63488 maskedVal 47104
+F 98 3 0 2 | get 3 fld 2 set 48876
+F 100 252 2 6 | get 59 fld 104 set 48851
+F 120 1792 8 3 | get 6 fld 512 set 48367
+N 0 0
+D 11000iiiiiiiiiii | bitLen 16 len 1 type RR mask 63488 maskedVal 49152
+F 105 2047 0 11 | get 1775 fld 602 set 47668
+N 0 0
+D 11000xxx11100yyy | bitLen 16 len 1 type RR mask 63736 maskedVal 49376
+F 120 1792 8 3 | get 6 fld 512 set 48367
+F 121 7 0 3 | get 7 fld 2 set 48876
+N 0 0
+D 11000xxx11101yyy | bitLen 16 len 1 type RR mask 63736 maskedVal 49384
+F 120 1792 8 3 | get 6 fld 512 set 48367
+F 121 7 0 3 | get 7 fld 2 set 48876
+N 0 0
+D 11000xxx11110abb/X | bitLen 18 len 2 type RS mask 63736 maskedVal 49392
+F 97 4 2 1 | get 1 fld 0 set 114411
+F 98 3 0 2 | get 3 fld 2 set 114412
+F 120 1792 8 3 | get 6 fld 512 set 113903
+N 0 0
+D 11000xxx11111abb/X | bitLen 18 len 2 type RS mask 63736 maskedVal 49400
+F 97 4 2 1 | get 1 fld 0 set 114411
+F 98 3 0 2 | get 3 fld 2 set 114412
+F 120 1792 8 3 | get 6 fld 512 set 113903
+N 0 0
+D 1100100011101yyy | bitLen 16 len 1 type RR mask 65528 maskedVal 51432
+F 121 7 0 3 | get 7 fld 2 set 48876
+N 0 0
+D 1100100011111abb/X | bitLen 18 len 2 type RS mask 65528 maskedVal 51448
+F 97 4 2 1 | get 1 fld 0 set 114411
+F 98 3 0 2 | get 3 fld 2 set 114412
+N 0 0
+D 1100100111111abb/X | bitLen 18 len 2 type RS mask 65528 maskedVal 51704
+F 97 4 2 1 | get 1 fld 0 set 114411
+F 98 3 0 2 | get 3 fld 2 set 114412
+N 0 0
+D 1100110011111abb/X | bitLen 18 len 2 type RS mask 65528 maskedVal 52472
+F 97 4 2 1 | get 1 fld 0 set 114411
+F 98 3 0 2 | get 3 fld 2 set 114412
+N 0 0
+D 1100110111111abb/X | bitLen 18 len 2 type RS mask 65528 maskedVal 52728
+F 97 4 2 1 | get 1 fld 0 set 114411
+F 98 3 0 2 | get 3 fld 2 set 114412
+N 0 0
+D 11001ddddddddddd | bitLen 16 len 1 type SRS mask 63488 maskedVal 51200
+F 100 2047 0 11 | get 1775 fld 602 set 47668
+N 0 0
+D 11001xxx11100yyy | bitLen 16 len 1 type RR mask 63736 maskedVal 51424
+F 120 1792 8 3 | get 6 fld 512 set 48367
+F 121 7 0 3 | get 7 fld 2 set 48876
+N 0 0
+D 11001xxx11110abb/X | bitLen 18 len 2 type RS mask 63736 maskedVal 51440
+F 97 4 2 1 | get 1 fld 0 set 114411
+F 98 3 0 2 | get 3 fld 2 set 114412
+F 120 1792 8 3 | get 6 fld 512 set 113903
+N 0 0
+D 1100iddddddddddd | bitLen 16 len 1 type SRS mask 61440 maskedVal 49152
+F 100 2047 0 11 | get 1775 fld 602 set 47668
+F 105 2048 11 1 | get 1 fld 0 set 46831
+N 0 0
+D 11010xxx11100yyy | bitLen 16 len 1 type RR mask 63736 maskedVal 53472
+F 120 1792 8 3 | get 6 fld 512 set 48367
+F 121 7 0 3 | get 7 fld 2 set 48876
+N 0 0
+D 11010xxx11110abb/X | bitLen 18 len 2 type RS mask 63736 maskedVal 53488
+F 97 4 2 1 | get 1 fld 0 set 114411
+F 98 3 0 2 | get 3 fld 2 set 114412
+F 120 1792 8 3 | get 6 fld 512 set 113903
+N 0 0
+D 11010xxx11111abb/X | bitLen 18 len 2 type RS mask 63736 maskedVal 53496
+F 97 4 2 1 | get 1 fld 0 set 114411
+F 98 3 0 2 | get 3 fld 2 set 114412
+F 120 1792 8 3 | get 6 fld 512 set 113903
+N 0 0
+D 11011xxx11100yyy | bitLen 16 len 1 type RR mask 63736 maskedVal 55520
+F 120 1792 8 3 | get 6 fld 512 set 48367
+F 121 7 0 3 | get 7 fld 2 set 48876
+N 0 0
+D 11011xxx11101yyy | bitLen 16 len 1 type RR mask 63736 maskedVal 55528
+F 120 1792 8 3 | get 6 fld 512 set 48367
+F 121 7 0 3 | get 7 fld 2 set 48876
+N 0 0
+D 11011xxx11110abb/X | bitLen 18 len 2 type RS mask 63736 maskedVal 55536
+F 97 4 2 1 | get 1 fld 0 set 114411
+F 98 3 0 2 | get 3 fld 2 set 114412
+F 120 1792 8 3 | get 6 fld 512 set 113903
+N 0 0
+D 11011xxxdddddd00 | bitLen 16 len 1 type SRS mask 63491 maskedVal 55296
+F 100 252 2 6 | get 59 fld 104 set 48851
+F 120 1792 8 3 | get 6 fld 512 set 48367
+N 0 0
+D 11011xxxdddddd01 | bitLen 16 len 1 type SRS mask 63491 maskedVal 55297
+F 100 252 2 6 | get 59 fld 104 set 48851
+F 120 1792 8 3 | get 6 fld 512 set 48367
+N 0 0
+D 11011xxxdddddd10 | bitLen 16 len 1 type SRS mask 63491 maskedVal 55298
+F 100 252 2 6 | get 59 fld 104 set 48851
+F 120 1792 8 3 | get 6 fld 512 set 48367
+N 0 0
+D 11011xxxdddddd11 | bitLen 16 len 1 type SRS mask 63491 maskedVal 55299
+F 100 252 2 6 | get 59 fld 104 set 48851
+F 120 1792 8 3 | get 6 fld 512 set 48367
+N 0 0
+D 1101i000dddddddd | bitLen 16 len 1 type SRS mask 63232 maskedVal 53248
+F 100 255 0 8 | get 239 fld 90 set 48692
+F 105 2048 11 1 | get 1 fld 0 set 46831
+N 0 0
+D 1101i001dddddddd | bitLen 16 len 1 type SRS mask 63232 maskedVal 53504
+F 100 255 0 8 | get 239 fld 90 set 48692
+F 105 2048 11 1 | get 1 fld 0 set 46831
+N 0 0
+D 1101i100dddddddd | bitLen 16 len 1 type SRS mask 63232 maskedVal 54272
+F 100 255 0 8 | get 239 fld 90 set 48692
+F 105 2048 11 1 | get 1 fld 0 set 46831
+N 0 0
+D 1101i101dddddddd | bitLen 16 len 1 type SRS mask 63232 maskedVal 54528
+F 100 255 0 8 | get 239 fld 90 set 48692
+F 105 2048 11 1 | get 1 fld 0 set 46831
+N 0 0
+D 11100___________ | bitLen 16 len 1 type RR mask 63488 maskedVal 57344
+F 95 2047 0 11 | get 1775 fld 602 set 47668
+N 0 0
+D 11100000dddddddd | bitLen 16 len 1 type SRS mask 65280 maskedVal 57344
+F 100 255 0 8 | get 239 fld 90 set 48692
+N 0 0
+D 1110000100000000 | bitLen 16 len 1 type RR mask 65535 maskedVal 57600
+N 0 0
+D 1110001000000000 | bitLen 16 len 1 type RR mask 65535 maskedVal 57856
+N 0 0
+D 1110001100000000 | bitLen 16 len 1 type RR mask 65535 maskedVal 58112
+N 0 0
+D 1110010000000000 | bitLen 16 len 1 type RR mask 65535 maskedVal 58368
+N 0 0
+D 1110010100000000 | bitLen 16 len 1 type RR mask 65535 maskedVal 58624
+N 0 0
+D 1110011000000000 | bitLen 16 len 1 type RR mask 65535 maskedVal 58880
+N 0 0
+D 11100111bbbbb000 | bitLen 16 len 1 type RR mask 65287 maskedVal 59136
+F 98 248 3 5 | get 29 fld 208 set 48807
+N 0 0
+D 11100xxx11100yyy | bitLen 16 len 1 type RR mask 63736 maskedVal 57568
+F 120 1792 8 3 | get 6 fld 512 set 48367
+F 121 7 0 3 | get 7 fld 2 set 48876
+N 0 0
+D 11100xxx11101yyy | bitLen 16 len 1 type RR mask 63736 maskedVal 57576
+F 120 1792 8 3 | get 6 fld 512 set 48367
+F 121 7 0 3 | get 7 fld 2 set 48876
+N 0 0
+D 11100xxx11110abb/X | bitLen 18 len 2 type RS mask 63736 maskedVal 57584
+F 97 4 2 1 | get 1 fld 0 set 114411
+F 98 3 0 2 | get 3 fld 2 set 114412
+F 120 1792 8 3 | get 6 fld 512 set 113903
+N 0 0
+D 11100xxxddddddbb | bitLen 16 len 1 type SRS mask 63488 maskedVal 57344
+F 98 3 0 2 | get 3 fld 2 set 48876
+F 100 252 2 6 | get 59 fld 104 set 48851
+F 120 1792 8 3 | get 6 fld 512 set 48367
+N 0 0
+D 11101___________ | bitLen 16 len 1 type RR mask 63488 maskedVal 59392
+F 95 2047 0 11 | get 1775 fld 602 set 47668
+N 0 0
+D 11101000iiiiiiii | bitLen 16 len 1 type RR mask 65280 maskedVal 59392
+F 105 255 0 8 | get 239 fld 90 set 48692
+N 0 0
+D 11101001iiiiiiii | bitLen 16 len 1 type RR mask 65280 maskedVal 59648
+F 105 255 0 8 | get 239 fld 90 set 48692
+N 0 0
+D 11101010iiiiiiii | bitLen 16 len 1 type RR mask 65280 maskedVal 59904
+F 105 255 0 8 | get 239 fld 90 set 48692
+N 0 0
+D 11101011iiiiiiii | bitLen 16 len 1 type RR mask 65280 maskedVal 60160
+F 105 255 0 8 | get 239 fld 90 set 48692
+N 0 0
+D 11101100iiiiiiii | bitLen 16 len 1 type RR mask 65280 maskedVal 60416
+F 105 255 0 8 | get 239 fld 90 set 48692
+N 0 0
+D 11101101iiiiiiii | bitLen 16 len 1 type RR mask 65280 maskedVal 60672
+F 105 255 0 8 | get 239 fld 90 set 48692
+N 0 0
+D 11101110iiiiiiii | bitLen 16 len 1 type RR mask 65280 maskedVal 60928
+F 105 255 0 8 | get 239 fld 90 set 48692
+N 0 0
+D 11101111iiiiiiii | bitLen 16 len 1 type RR mask 65280 maskedVal 61184
+F 105 255 0 8 | get 239 fld 90 set 48692
+N 0 0
+D 11101xxx11101yyy | bitLen 16 len 1 type RR mask 63736 maskedVal 59624
+F 120 1792 8 3 | get 6 fld 512 set 48367
+F 121 7 0 3 | get 7 fld 2 set 48876
+N 0 0
+D 11101xxx11110011/I | bitLen 18 len 2 type RI mask 63743 maskedVal 59635
+F 120 1792 8 3 | get 6 fld 512 set 113903
+N 0 0
+D 11101xxx11111abb/X | bitLen 18 len 2 type RS mask 63736 maskedVal 59640
+F 97 4 2 1 | get 1 fld 0 set 114411
+F 98 3 0 2 | get 3 fld 2 set 114412
+F 120 1792 8 3 | get 6 fld 512 set 113903
+N 0 0
+D 11101xxxddddddbb | bitLen 16 len 1 type SRS mask 63488 maskedVal 59392
+F 98 3 0 2 | get 3 fld 2 set 48876
+F 100 252 2 6 | get 59 fld 104 set 48851
+F 120 1792 8 3 | get 6 fld 512 set 48367
+N 0 0
+D 11110000000000aaaaaaaaaaaaaaaaaa | bitLen 32 len 1 type RR mask 4294705152 maskedVal 4026531840
+F 97 262143 0 18 | get 114415 fld 23130 set 3735818804
+N 0 0
+D 11110001ddddddddcccccccccccccccc | bitLen 32 len 1 type SRS mask 4278190080 maskedVal 4043309056
+F 99 65535 0 16 | get 48879 fld 23130 set 3735884340
+F 100 16711680 16 8 | get 173 fld 5898240 set 3727998703
+N 0 0
+D 11110010000000aaaaaaaaaaaaaaaaaa | bitLen 32 len 1 type RR mask 4294705152 maskedVal 4060086272
+F 97 262143 0 18 | get 114415 fld 23130 set 3735818804
+N 0 0
+D 11110011000000cccccccccccccccccc | bitLen 32 len 1 type RR mask 4294705152 maskedVal 4076863488
+F 99 262143 0 18 | get 114415 fld 23130 set 3735818804
+N 0 0
+D 11110100000000cccccccccccccccccc | bitLen 32 len 1 type RR mask 4294705152 maskedVal 4093640704
+F 99 262143 0 18 | get 114415 fld 23130 set 3735818804
+N 0 0
+D 11110101ddddddddcccccccccccccccc | bitLen 32 len 1 type SRS mask 4278190080 maskedVal 4110417920
+F 99 65535 0 16 | get 48879 fld 23130 set 3735884340
+F 100 16711680 16 8 | get 173 fld 5898240 set 3727998703
+N 0 0
+D 11110110uuuuuiiiiiiiiiiiiiiiiiii | bitLen 32 len 1 type RR mask 4278190080 maskedVal 4127195136
+F 105 524287 0 19 | get 376559 fld 23130 set 3735556660
+F 117 16252928 19 5 | get 21 fld 13631488 set 3735404271
+N 0 0
+D 11110xxxdddddd00 | bitLen 16 len 1 type SRS mask 63491 maskedVal 61440
+F 100 252 2 6 | get 59 fld 104 set 48851
+F 120 1792 8 3 | get 6 fld 512 set 48367
+N 0 0
+D 11110xxxdddddd01 | bitLen 16 len 1 type SRS mask 63491 maskedVal 61441
+F 100 252 2 6 | get 59 fld 104 set 48851
+F 120 1792 8 3 | get 6 fld 512 set 48367
+N 0 0
+D 11110xxxdddddd10 | bitLen 16 len 1 type SRS mask 63491 maskedVal 61442
+F 100 252 2 6 | get 59 fld 104 set 48851
+F 120 1792 8 3 | get 6 fld 512 set 48367
+N 0 0
+D 11110xxxdddddd11 | bitLen 16 len 1 type SRS mask 63491 maskedVal 61443
+F 100 252 2 6 | get 59 fld 104 set 48851
+F 120 1792 8 3 | get 6 fld 512 set 48367
+N 0 0
+D 11111000000000aaaaaaaaaaaaaaaaaa | bitLen 32 len 1 type RR mask 4294705152 maskedVal 4160749568
+F 97 262143 0 18 | get 114415 fld 23130 set 3735818804
+N 0 0
+D 11111001000000aaaaaaaaaaaaaaaaaa | bitLen 32 len 1 type RR mask 4294705152 maskedVal 4177526784
+F 97 262143 0 18 | get 114415 fld 23130 set 3735818804
+N 0 0
+D 11111010000000aaaaaaaaaaaaaaaaaa | bitLen 32 len 1 type RR mask 4294705152 maskedVal 4194304000
+F 97 262143 0 18 | get 114415 fld 23130 set 3735818804
+N 0 0
+D 11111011000000cccccccccccccccccc | bitLen 32 len 1 type RR mask 4294705152 maskedVal 4211081216
+F 99 262143 0 18 | get 114415 fld 23130 set 3735818804
+N 0 0
+D 11111100000000aaaaaaaaaaaaaaaaaa | bitLen 32 len 1 type RR mask 4294705152 maskedVal 4227858432
+F 97 262143 0 18 | get 114415 fld 23130 set 3735818804
+N 0 0
+D 11111101000000aaaaaaaaaaaaaaaaaa | bitLen 32 len 1 type RR mask 4294705152 maskedVal 4244635648
+F 97 262143 0 18 | get 114415 fld 23130 set 3735818804
+N 0 0
+D 11111110000000aaaaaaaaaaaaaaaaaa | bitLen 32 len 1 type RR mask 4294705152 maskedVal 4261412864
+F 97 262143 0 18 | get 114415 fld 23130 set 3735818804
+N 0 0
+D 11111xxxdddddd00 | bitLen 16 len 1 type SRS mask 63491 maskedVal 63488
+F 100 252 2 6 | get 59 fld 104 set 48851
+F 120 1792 8 3 | get 6 fld 512 set 48367
+N 0 0
+D 11111xxxdddddd01 | bitLen 16 len 1 type SRS mask 63491 maskedVal 63489
+F 100 252 2 6 | get 59 fld 104 set 48851
+F 120 1792 8 3 | get 6 fld 512 set 48367
+N 0 0
+D 11111xxxdddddd10 | bitLen 16 len 1 type SRS mask 63491 maskedVal 63490
+F 100 252 2 6 | get 59 fld 104 set 48851
+F 120 1792 8 3 | get 6 fld 512 set 48367
+N 0 0
+D 11111xxxdddddd11 | bitLen 16 len 1 type SRS mask 63491 maskedVal 63491
+F 100 252 2 6 | get 59 fld 104 set 48851
+F 120 1792 8 3 | get 6 fld 512 set 48367
+N 0 0
+D 1111i000_____0aaaaaaaaaaaaaaaaaa | bitLen 32 len 1 type RR mask 4144234496 maskedVal 4026531840
+F 95 16252928 19 5 | get 21 fld 13631488 set 3735404271
+F 97 262143 0 18 | get 114415 fld 23130 set 3735818804
+F 105 134217728 27 1 | get 1 fld 0 set 3601710831
+N 0 0
+D 1111i000_____1aaaaaaaaaaaaaaaaaa | bitLen 32 len 1 type RR mask 4144234496 maskedVal 4026793984
+F 95 16252928 19 5 | get 21 fld 13631488 set 3735404271
+F 97 262143 0 18 | get 114415 fld 23130 set 3735818804
+F 105 134217728 27 1 | get 1 fld 0 set 3601710831
+N 0 0
+D 1111i001ttttt0aaaaaaaaaaaaaaaaaa | bitLen 32 len 1 type RR mask 4144234496 maskedVal 4043309056
+F 97 262143 0 18 | get 114415 fld 23130 set 3735818804
+F 105 134217728 27 1 | get 1 fld 0 set 3601710831
+F 116 16252928 19 5 | get 21 fld 13631488 set 3735404271
+N 0 0
+D 1111i001ttttt1aaaaaaaaaaaaaaaaaa | bitLen 32 len 1 type RR mask 4144234496 maskedVal 4043571200
+F 97 262143 0 18 | get 114415 fld 23130 set 3735818804
+F 105 134217728 27 1 | get 1 fld 0 set 3601710831
+F 116 16252928 19 5 | get 21 fld 13631488 set 3735404271
+N 0 0
+D 1111i010bbbbb0aaaaaaaaaaaaaaaaaa | bitLen 32 len 1 type RR mask 4144234496 maskedVal 4060086272
+F 97 262143 0 18 | get 114415 fld 23130 set 3735818804
+F 98 16252928 19 5 | get 21 fld 13631488 set 3735404271
+F 105 134217728 27 1 | get 1 fld 0 set 3601710831
+N 0 0
+D 1111i010bbbbb1aaaaaaaaaaaaaaaaaa | bitLen 32 len 1 type RR mask 4144234496 maskedVal 4060348416
+F 97 262143 0 18 | get 114415 fld 23130 set 3735818804
+F 98 16252928 19 5 | get 21 fld 13631488 set 3735404271
+F 105 134217728 27 1 | get 1 fld 0 set 3601710831
+N 0 0
+D 1111i011bbbbb0aaaaaaaaaaaaaaaaaa | bitLen 32 len 1 type RR mask 4144234496 maskedVal 4076863488
+F 97 262143 0 18 | get 114415 fld 23130 set 3735818804
+F 98 16252928 19 5 | get 21 fld 13631488 set 3735404271
+F 105 134217728 27 1 | get 1 fld 0 set 3601710831
+N 0 0
+D 1111i011bbbbb1aaaaaaaaaaaaaaaaaa | bitLen 32 len 1 type RR mask 4144234496 maskedVal 4077125632
+F 97 262143 0 18 | get 114415 fld 23130 set 3735818804
+F 98 16252928 19 5 | get 21 fld 13631488 set 3735404271
+F 105 134217728 27 1 | get 1 fld 0 set 3601710831
+N 0 0
+D 1111i100000000aaaaaaaaaaaaaaaaaa | bitLen 32 len 1 type RR mask 4160487424 maskedVal 4093640704
+F 97 262143 0 18 | get 114415 fld 23130 set 3735818804
+F 105 134217728 27 1 | get 1 fld 0 set 3601710831
+N 0 0
+D 1111i100000010aaaaaaaaaaaaaaaaaa | bitLen 32 len 1 type RR mask 4160487424 maskedVal 4094164992
+F 97 262143 0 18 | get 114415 fld 23130 set 3735818804
+F 105 134217728 27 1 | get 1 fld 0 set 3601710831
+N 0 0
+D 1111i101000000aaaaaaaaaaaaaaaaaa | bitLen 32 len 1 type RR mask 4160487424 maskedVal 4110417920
+F 97 262143 0 18 | get 114415 fld 23130 set 3735818804
+F 105 134217728 27 1 | get 1 fld 0 set 3601710831
+N 0 0
+D 1111i101000010aaaaaaaaaaaaaaaaaa | bitLen 32 len 1 type RR mask 4160487424 maskedVal 4110942208
+F 97 262143 0 18 | get 114415 fld 23130 set 3735818804
+F 105 134217728 27 1 | get 1 fld 0 set 3601710831
+N 0 0
+D 1111i110_____0aaaaaaaaaaaaaaaaaa | bitLen 32 len 1 type RR mask 4144234496 maskedVal 4127195136
+F 95 16252928 19 5 | get 21 fld 13631488 set 3735404271
+F 97 262143 0 18 | get 114415 fld 23130 set 3735818804
+F 105 134217728 27 1 | get 1 fld 0 set 3601710831
+N 0 0
+D 1111i110_____1aaaaaaaaaaaaaaaaaa | bitLen 32 len 1 type RR mask 4144234496 maskedVal 4127457280
+F 95 16252928 19 5 | get 21 fld 13631488 set 3735404271
+F 97 262143 0 18 | get 114415 fld 23130 set 3735818804
+F 105 134217728 27 1 | get 1 fld 0 set 3601710831
+N 0 0
+D 1111i111_____0aaaaaaaaaaaaaaaaaa | bitLen 32 len 1 type RR mask 4144234496 maskedVal 4143972352
+F 95 16252928 19 5 | get 21 fld 13631488 set 3735404271
+F 97 262143 0 18 | get 114415 fld 23130 set 3735818804
+F 105 134217728 27 1 | get 1 fld 0 set 3601710831
+N 0 0
+D 1111i111_____1aaaaaaaaaaaaaaaaaa | bitLen 32 len 1 type RR mask 4144234496 maskedVal 4144234496
+F 95 16252928 19 5 | get 21 fld 13631488 set 3735404271
+F 97 262143 0 18 | get 114415 fld 23130 set 3735818804
+F 105 134217728 27 1 | get 1 fld 0 set 3601710831
+N 0 0
+D _bcdfprsuv | bitLen 10 len 1 type SRS mask 0 maskedVal 0
+F 95 512 9 1 | get 1 fld 0 set 239
+F 98 256 8 1 | get 0 fld 0 set 751
+F 99 128 7 1 | get 1 fld 0 set 623
+F 100 64 6 1 | get 1 fld 0 set 687
+F 102 32 5 1 | get 1 fld 0 set 719
+F 112 16 4 1 | get 0 fld 0 set 751
+F 114 8 3 1 | get 1 fld 0 set 743
+F 115 4 2 1 | get 1 fld 0 set 747
+F 117 2 1 1 | get 1 fld 0 set 749
+F 118 1 0 1 | get 1 fld 0 set 750
+N 0 0
+D mmmmmmmmeeeercwpiiiiiiiiiiiiiiiiii | bitLen 34 len 1 type RR mask 0 maskedVal 0
+F 99 1048576 20 1 | get 0 fld 0 set 3735928559
+F 101 62914560 22 4 | get 10 fld 41943040 set 3710762735
+F 105 262143 0 18 | get 114415 fld 23130 set 3735818804
+F 109 4227858432 26 8 | get 55 fld 1744830464 set 3534601967
+F 112 262144 18 1 | get 1 fld 0 set 3735666415
+F 114 2097152 21 1 | get 1 fld 0 set 3733831407
+F 119 524288 19 1 | get 1 fld 0 set 3735404271
+N 0 0
+D ppppppppppppppppccrvf_usbbbbdddd | bitLen 32 len 1 type SRS mask 0 maskedVal 0
+F 95 1024 10 1 | get 1 fld 0 set 3735927535
+F 98 240 4 4 | get 14 fld 160 set 3735928399
+F 99 49152 14 2 | get 2 fld 32768 set 3735895791
+F 100 15 0 4 | get 15 fld 10 set 3735928548
+F 102 2048 11 1 | get 1 fld 0 set 3735926511
+F 112 4294901760 16 16 | get 57005 fld 1515847680 set 305446639
+F 114 8192 13 1 | get 1 fld 0 set 3735920367
+F 115 256 8 1 | get 0 fld 0 set 3735928559
+F 117 512 9 1 | get 1 fld 0 set 3735928047
+F 118 4096 12 1 | get 1 fld 0 set 3735924463
+N 0 0
+D ________uuuuuccccccccccccccccccc | bitLen 32 len 1 type RR mask 0 maskedVal 0
+F 95 4278190080 24 8 | get 222 fld 1509949440 set 883801839
+F 99 524287 0 19 | get 376559 fld 23130 set 3735556660
+F 117 16252928 19 5 | get 21 fld 13631488 set 3735404271
+N 0 0
+D ________uuuuummmmmmmmmmmmmmmmmmm | bitLen 32 len 1 type RR mask 0 maskedVal 0
+F 95 4278190080 24 8 | get 222 fld 1509949440 set 883801839
+F 109 524287 0 19 | get 376559 fld 23130 set 3735556660
+F 117 16252928 19 5 | get 21 fld 13631488 set 3735404271
+N 0 0
+D 0101/1I | bitLen 7 len 2 type RI mask 15 maskedVal 5
+N 0 0
+D 11010/1X | bitLen 8 len 2 type RS mask 31 maskedVal 26
+N 0 0

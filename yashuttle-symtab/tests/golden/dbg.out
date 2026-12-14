@@ -27,6 +27,7 @@ E ok=0 val=0
 E ok=0 val=0
 E ok=1 val=2427178479
 E ok=1 val=4294967295
+K t=1 s=1 [123]
 K t=1 s=2 [step] [5]
 K t=1 s=1 [x32]
 K t=2 s=2 [x] [32]

@@ -1,0 +1,6 @@
+WIRE port=16988 len=20 444e4c31000100000001409f4000000000001111
+WIRE port=16988 len=20 444e4c3100010000000140a38800000000001111
+WIRE port=16988 len=20 444e4c3100020002000140a7700000000000aaaa
+WIRE port=16988 len=32 444e4c3100010000000740af4000000000001111222233334444000066667777
+mdmdev: 4 downlist frame(s) sent to the ground
+mdmdev: healthy vehicle at rest -- 0 forward and 0 aft MDM read(s) answered, 0 and 0 write(s) taken; IMU reads 0/0/0, commands 0/0/0; GPS reads 0/0/0, writes 0/0/0

@@ -1,0 +1,54 @@
+CREATE OK
+CMD 1
+DRAIN n=0 syncs=0 first=ffffffff
+CMD 1
+OPS REM
+W 80524c26
+DRAIN n=1 syncs=1 first=ffffffff
+RECV 1 00000000
+CMD 1
+CMD 1
+DRAIN n=0 syncs=0 first=ffffffff
+W 80524c26
+DRAIN n=1 syncs=1 first=ffffffff
+W 00000000
+W 00000000
+W 00000000
+W 00000000
+W 00000000
+W 00000000
+W 80524c26
+W 00000000
+W 00000000
+W 00000000
+W 00000000
+W 00000000
+W 00000000
+W 00000000
+W 80524c26
+DRAIN n=15 syncs=2 first=00000000
+CMD 1
+CMD 1
+CMD 1
+CMD 1
+CMD 1
+CMD 1
+CMD 1
+CMD 1
+CMD 1
+CMD 1
+CMD 1
+CMD 1
+CMD 1
+CMD 1
+DRAIN n=0 syncs=0 first=ffffffff
+CLEAR 70
+CLEAR 34
+REPORT-BEGIN
+mtu: {"commands":18,"timeReads":4,"wordsOut":0,"lastTime":"0000 0000 0008"}
+mtu: 14 NSP read(s) answered by the forward MDM (the NSP is not powered in this vehicle)
+mtu: 29 transfer(s) carried over a following command for a reader still taking them, 8 dropped as a second; 27 untaken command(s) carried with them for a listener that had not yet looked, 0 backlog(s) dropped as stale
+mtu: a new command landed on a reader still owed words 18 time(s): the COMMANDER alone 0, LISTENERS only 1, both 17; readers at once 1=0 2=0 3=0 4=0 5+=18 -- only a count of ONE is fatal (FIOGPCWE)
+mtu: 59 call(s) checked; another computer had changed the shared clock underneath 0 of them and the armed count under 0 command(s) -- a floor, collisions mid-call are not seen (YAGPC_MTU_LOCKED: should be 0)
+mtu: 15 word(s) delivered to listening computers
+REPORT-END

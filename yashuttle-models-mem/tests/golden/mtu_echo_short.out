@@ -1,0 +1,10 @@
+CREATE OK
+CMD 1
+RECV 1 80524c26
+RECV 1 00000000
+REPORT-BEGIN
+mtu: {"commands":1,"timeReads":1,"wordsOut":0,"lastTime":"0000 0000 0050"}
+mtu: a new command landed on a reader still owed words 1 time(s): the COMMANDER alone 0, LISTENERS only 1, both 0; readers at once 1=0 2=0 3=0 4=0 5+=1 -- only a count of ONE is fatal (FIOGPCWE)
+mtu: 3 call(s) checked; another computer had changed the shared clock underneath 0 of them and the armed count under 0 command(s) -- a floor, collisions mid-call are not seen (YAGPC_MTU_LOCKED: should be 0)
+mtu: 1 word(s) delivered to listening computers
+REPORT-END

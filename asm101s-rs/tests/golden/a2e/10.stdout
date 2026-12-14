@@ -1,0 +1,4 @@
+Converting double-high.xpl
+Byte C3 found at offset 0x0 is not legal ASCII
+Byte C3 found at offset 0x6 is not legal ASCII
+2 error(s) were encountered.  Aborting double-high.xpl.

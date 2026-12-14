@@ -90,3 +90,84 @@ contract), not a scripted CPU co-run.
 aca3_new31_mask, aca3_deadzone, uplink_encode, uplink_map,
 deda_sign_slot, deda_entr_word, deda_shift_fill, deda_timeout;
 post-restore solo run GREEN rc=0, `git diff --exit-code` clean.
+
+# sw-140 — batch 113 (#48 row 1 second half: yaACA, yaACA2, yaTelemetry, MessageBox, sterm)
+
+## Per-module verdict
+
+| stock module | verdict | Rust home | golden |
+|---|---|---|---|
+| yaACA (C/allegro, 755 LoC) | PORTED core | `src/aca1.rs` | `aca1_basic` 0-diff |
+| yaACA2 (C++/wx, 941 LoC) | PORTED core | `src/aca2.rs` | `aca2_basic` 0-diff |
+| yaTelemetry (C++/wx, 1385 LoC) | PORTED framing core | `src/telemetry.rs` | `telemetry_basic` 0-diff + `telemetry_print_clipping` |
+| yaDEDA2 (C++/wx, 1183 LoC) | ALREADY COVERED (sw-139 `deda.rs`) — the wx shell is a reskin of the GTK yaDEDA FSM already proven token-identical (`diff` of `HandleDigit`/`OnDigitTimer`/`ClearLine`/`Scroll` against `callbacks.c`: same state updates); no new golden needed | `src/deda.rs` | existing `deda_stock_stream_diff` |
+| MessageBox (110 LoC) | DOCUMENT-SKIPPED | — | evidence below |
+| sterm (180 LoC) | DOCUMENT-SKIPPED | — | evidence below |
+
+## Document-skip evidence (MessageBox / sterm)
+
+`MessageBox/MessageBox.cpp` + `.h`: 110 lines, `MessageBoxAppClass: public
+wxApp` frame wrapping one `wxMessageDialog`; grep for
+`socket|recv|send(|FormIoPacket|ParseIoPacket` = 0 hits in both files.
+`sterm/sterm.cpp` + `.h`: 180 lines, `StermAppClass: public wxApp`
+text-frame; grep `socket|recv|send|open|serial|termios|Read|Write` in
+sterm.cpp = 0 hits (the serial/pty plumbing lives in yaAGC `--stdout`,
+not here). Deterministic surface <50 LoC pure-GUI wrapper in both — same
+precedent as the yaDEDA GUI-shell skip above.
+
+## yaACA2 vs yaACA3 diff report (honest)
+
+Core math IDENTICAL (Translate ch31/170/166/167 encoding): shared as
+`aca3::translate_reading` / `aca3::status31_mask` rather than duplicated.
+Genuine differences kept in `aca2.rs`:
+- wxJoystick enumeration with absent-axis fallback Midpoint=0,
+  Deadzone=13, Divisor=2 (SDL aca3 uses axis-enumerated ranges).
+- `UpdateJoystick` has no `First` flag: `Last31=-1`, `LastAdjusted*=1000`
+  statics; first connected tick emits ch31 pair via the -1 sentinel.
+- `OutputTranslated` assigns `LastAdjusted*` in the ARGUMENT list even
+  when socket==-1 (stock C sequencing quirk — replicated; the first
+  unconnected tick consumes the initial send of 170/166/167).
+- `PulseACA`: startup-delay counter + reuses ServerSocket without the
+  `IoErrorCount>10` reconnect path aca3 has.
+Separate files justified; `aca1.rs` differs again (f32 scale+offset,
+inline ±13/2 translate on SCALED values, 8-byte ch431+ch31 burst).
+
+## yaTelemetry scope note
+
+The module's deterministic surface = byte-framer + yaAGC 00/01/10/11
+signature + ParseIoPacket dispatch (`feed_byte`/`act_on_incoming_io`,
+0-diff golden incl. mid-packet restart shapes and the dead
+`IoErrorCount` branch) + `Print()` screen-window clipping
+(`clip_print`, incl. the len-0-at-COLS slip the stock guard allows).
+`DecodeDigitalDownlink`/downlist specs + Sbuffer rendering live in
+`yaAGC/` (yaAGC module's files, listed there in #48), surfaced here as
+`TelemetryEvent::Dispatch(ch, val)`.
+
+## Oracle inventory (all stock sources VERBATIM, built by oracle/build.sh)
+
+- `aca1_oracle`: yaACA.c + fake `include/allegro.h` (Allegro dev absent);
+  probe `aca1_probe.c` scripts `joy[].pos`, stages yaACA-0.cfg, shims
+  send/recv/CallSocket/nanosleep. Golden preamble stripped after the
+  `Left roll... negative values.` banner line.
+- `aca2_oracle`: yaACA2.cpp + fake `include/wx/_shim.h` (wx dev absent,
+  `pkg-config wxgtk-3.0` NO; IMPLEMENT_APP redefined to instantiate only);
+  probe `a2_probe.cpp` drives OnInit + per-tick `TimerClass::Notify` via
+  the fake `wxTimer::Fire`, labels captured as `L <text>`. Preamble
+  stripped after `Refer to` (banner carries `__DATE__`).
+- `telem_oracle`: verbatim Notify/ActOnIncomingIO framing loops + stock
+  `agc_utilities.o` ParseIoPacket/FormIoPacket; probe `telem_probe.c`.
+
+## Mutation kills (sw-140) — log `~/.hermes/cache/scratch/logs/sw140_poison.log`
+
+KILLED (rc=101): ACA2_XLATE_DZ, ACA2_LAST31, ACA2_LAST31B, ACA1_PITCH_OFF,
+ACA1_CLAMP (after anchor correction: condition-only sed was a no-op —
+assignment stayed 127), ACA1_DZ, ACA3_STATUS31_ROLLBIT (regression on the
+re-extracted shared helper), TELE_SIG, TELE_FRAME.
+Honest SURVIVEDs: ACA3_XLATE_DZ (divisor-16 truncation absorbs the +1
+deadzone shift for every golden input — equivalent mutant, negative
+branch +1 does kill via ACA2), TELE_ERRCOUNT (stock dead branch: the
+ActOnIncomingIO signature mask is the ParseIoPacket mask, so
+IoErrorCount++ is unreachable in stock and in the port alike).
+Process lesson recorded the hard way: poison scripts must restore with
+`cp` backups, not `git checkout --` (untracked new ports get CLOBBERED;
+v1 run wiped the uncommitted aca3 helper extraction, re-applied + re-greened).

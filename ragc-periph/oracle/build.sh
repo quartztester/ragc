@@ -45,7 +45,38 @@ gcc -O0 -c -o "$OUT/deda_callbacks.o" -Iinclude -I"$STOCK/yaAGC" -I"$STOCK/yaDED
 gcc -O0 -c -o "$OUT/deda_probe.o" -Iinclude -I"$STOCK/yaAGC" deda_probe.c
 gcc -O0 -o "$OUT/deda_oracle" "$OUT/deda_callbacks.o" "$OUT/deda_probe.o" "$OUT/agc_utilities.o" -lm
 
-echo "oracles: $OUT/aca3_oracle $OUT/uplink_b1_oracle $OUT/deda_oracle"
+# --- yaACA (sw-140) ------------------------------------------------------
+# Stock yaACA.c VERBATIM; fake allegro.h (Allegro dev headers absent),
+# main/nanosleep/send/recv/CallSocket renamed via -D; probe scripts
+# joy[].pos per tick and pre-stages yaACA-0.cfg (run from a scratch CWD).
+gcc -O0 -c -o "$OUT/aca1_stock.o" -Iinclude -I"$STOCK/yaAGC" \
+    -DNVER='"20250102"' \
+    -Dmain=stock_main -Dnanosleep=shim_nanosleep -Dsend=shim_send \
+    -Drecv=shim_recv -DCallSocket=shim_CallSocket \
+    "$STOCK/yaACA/yaACA.c"
+gcc -O0 -c -o "$OUT/aca1_probe.o" -Iinclude -I"$STOCK/yaAGC" aca1_probe.c
+gcc -O0 -o "$OUT/aca1_oracle" "$OUT/aca1_stock.o" "$OUT/aca1_probe.o" "$OUT/agc_utilities.o"
+
+# --- yaTelemetry framing oracle (sw-140) ---------------------------------
+# Verbatim stock ParseIoPacket/FormIoPacket + framing/signature loops
+# transcribed from stock yaTelemetry.cpp Notify/ActOnIncomingIO (cited).
+gcc -O0 -c -o "$OUT/telem_probe.o" -I"$STOCK/yaAGC" telem_probe.c
+gcc -O0 -o "$OUT/telem_oracle" "$OUT/telem_probe.o" "$OUT/agc_utilities.o"
+
+# --- yaACA2 (sw-140) ------------------------------------------------------
+# Stock yaACA2.cpp VERBATIM against the fake wxWidgets shim (wx dev
+# packages ABSENT: pkg-config wxgtk-3.0 -> WX_NO).  IMPLEMENT_APP is
+# redefined by the shim to just instantiate the app object; send/CallSocket
+# renamed via -D (applies to the glibc/yaAGC declarations too, hence the
+# probes shims are extern "C").  Probe drives OnInit + per-tick Notify via
+# the fake wxTimer::Fire virtual hook.
+g++ -O0 -c -o "$OUT/aca2_stock.o" -Iinclude -I"$STOCK/yaAGC" -I"$STOCK/yaACA2" \
+    -DNVER=20250102 -Dsend=shim_send -DCallSocket=shim_CallSocket \
+    "$STOCK/yaACA2/yaACA2.cpp"
+g++ -O0 -c -o "$OUT/aca2_probe.o" -Iinclude -I"$STOCK/yaAGC" -I"$STOCK/yaACA2" a2_probe.cpp
+g++ -O0 -o "$OUT/aca2_oracle" "$OUT/aca2_stock.o" "$OUT/aca2_probe.o" "$OUT/agc_utilities.o"
+
+echo "oracles: $OUT/aca3_oracle $OUT/uplink_b1_oracle $OUT/deda_oracle $OUT/aca1_oracle $OUT/aca2_oracle $OUT/telem_oracle"
 # Regenerate goldens (run each from a scratch CWD; yaACA3 writes its cfg file):
 #   cd ../tests/golden && for m in aca3 uplink_b1 deda; do for f in ${m}_*.in; do
 #     (cd ../../oracle/bin && ln -f ... ) ../../oracle/bin/${m}_oracle < $f > ${f%.in}.out; done; done

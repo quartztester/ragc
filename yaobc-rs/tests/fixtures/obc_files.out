@@ -1,0 +1,24 @@
+Writing snapshot file "obc_snap.bin" ...
+Finished writing snapshot file.
+SAVE rc=0
+Reading binary file "obc_snap.bin" ...
+Finished reading binary file.
+Program entry point: 0-00-0-000
+LOAD rc=0
+MEM 0-0-0-0=06010
+Reading binary file "obc_missing.bin" ...
+Selected binary file "obc_missing.bin" not found.
+LOAD rc=1
+SAVEIO rc=0
+READIO rc=0
+READIO rc=1
+IOFLAGS ignore_bp=0
+CYC 0 ADR=0-00-1-002 HWM=1 ACC=000000000 PQ=012345670 TMR=0 FLG=000
+Writing snapshot file "obc_snap2.bin" ...
+Finished writing snapshot file.
+SAVE rc=0
+Reading binary file "obc_snap2.bin" ...
+Finished reading binary file.
+Program entry point: 0-00-1-002
+LOAD rc=0
+CYC 0 ADR=0-00-1-002 HWM=1 ACC=000000000 PQ=012345670 TMR=0 FLG=000

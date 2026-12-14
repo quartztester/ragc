@@ -1,0 +1,23 @@
+VERB 1
+W 0 0 0 0 006010
+SAVE obc_snap.bin
+LOAD obc_snap.bin
+MEM 0 0 0 0
+LOAD obc_missing.bin
+W 0 0 1 5 000012
+PV 040 000000077
+CV 011 000000001
+ACC 000000055
+PQ 012345670
+SETHOP 0 0 1 2 1
+SAVEIO obc_state.io
+PV 040 000000000
+ACC 000000000
+READIO obc_state.io
+PV 040
+READIO obc_missing.io
+IOFLAGS
+CYC
+SAVE obc_snap2.bin
+LOAD obc_snap2.bin
+CYC

@@ -202,6 +202,8 @@ main(int argc, char** argv)
         { evs[nevs].cyc = atol(argv[i] + 9); evs[nevs].kind = 'p'; nevs++; }
       else if (!strncmp(argv[i], "--run1=", 7))
         { evs[nevs].cyc = atol(argv[i] + 7); evs[nevs].kind = 'r'; nevs++; }
+      else if (!strncmp(argv[i], "--step1=", 8))
+        { evs[nevs].cyc = atol(argv[i] + 8); evs[nevs].kind = 's'; nevs++; }
       else if (!strncmp(argv[i], "--key=", 6))
         {
           evs[nevs].cyc = atol(argv[i] + 6);
@@ -232,6 +234,8 @@ main(int argc, char** argv)
             MON::PURST = 0;
           else if (evs[e].kind == 'r')
             MON::RUN = 1;
+          else if (evs[e].kind == 's')
+            MON::STEP = 1;
           else if (evs[e].kind == 'k')
             KBD::keypress((keyInType) evs[e].code);
         }

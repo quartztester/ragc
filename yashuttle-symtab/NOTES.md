@@ -97,9 +97,10 @@ Rust replay emits sink lines first).
   all byte-exact vs committed goldens.
 - `oracle/poison.py`: mutation matrix, fresh-scratch sequential,
   hang-counts-as-killed (see `~/.hermes/cache/scratch/logs/
-  sw150_poison_symtab.log`); KILLED count recorded in the batch ledger.
-  Two mutants dropped as provably equivalent (`tr_2048_offby1`,
-  `sm_no_addrs_gate`, `sn_exp_gate`) — zero-byte-append / defensive-gate proofs inline.
+  sw150_poison_symtab.log`).
+  Final sweep: **KILLED=72/72** (hang/timeout counts as killed per fleet
+  rule). Six further mutants were dropped as provably equivalent with
+  call-site proofs below (78 authored → 72 run).
 
 ## Poison: dropped mutants — extensional-equivalence proofs
 

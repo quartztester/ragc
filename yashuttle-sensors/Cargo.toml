@@ -1,0 +1,9 @@
+[package]
+name = "yashuttle-sensors"
+version = "0.1.0"
+edition = "2021"
+license = "AGPL-3.0-or-later"
+description = "Rust port of the yaGPC2 sensor tier (kuradar.c/h, landaids.c/h, startrk.c/h): Ku rendezvous radar, MLS/TACAN/radar-altimeter landing aids, star trackers; golden vs stock C"
+
+[dependencies]
+

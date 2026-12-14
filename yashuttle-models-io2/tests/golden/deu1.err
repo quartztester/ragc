@@ -1,0 +1,35 @@
+deu: model installed on bus 6
+deu: bus 6 major function 2 (SM)
+deu: first service call, svc=1 bus=6
+deu: YAGPC_DEUKEYS: unknown key 'BOGUS'
+deu: YAGPC_DEUKEYS delivered 2 keystroke(s) poll=1 simt=-1.000 s wall=T s
+deu: unheadered fill of 3 halfwords, ignored: 0005 0100 0200   (func 908)
+deu: load started
+deu: timefill mission=100.000 (000/00:01:40) event=100.250 conv=1234 hostGMT=T
+deu: timefill mission=100.500 (000/00:01:41) event=100.750 conv=1235 hostGMT=T
+deu: timefill mission=101.000 (000/00:01:41) event=101.250 conv=1236 hostGMT=T
+deu: timefill mission=101.500 (000/00:01:42) event=101.750 conv=1237 hostGMT=T
+deu: timefill mission=109.500 (000/00:01:50) event=109.750 conv=1247 hostGMT=T
+deu: load complete (250 halfwords at 0x1c), reporting initialized as unit 66
+deu: transfer abandoned, 3 halfwords short
+deu: image 7945 zeros, 238 fill, 12 distinct of 8192 words
+  0x001c..0x0025 (10): c9fb 0042 c9fb c9fb c9fb c6c6 c9fb c9fb  |w{  w{w{w{ Fw{w{w{w{|
+  0x0027..0x002a (4): 0001 c1c2 c3c4 c082  |  ?B.D][|
+  0x002c..0x002f (4): c9fb c9fb c9fb c9fb  |w{w{w{w{|
+  0x0031..0x0032 (2): 4001 c001  |   ]|
+  0x0034..0x0034 (1): 3fff  |  |
+  0x0036..0x0115 (224): c9fb c9fb c9fb c9fb c9fb c9fb c9fb c9fb  |w{w{w{w{w{w{w{w{w{w{w{w{w{w{w{w{|
+  0x0200..0x0201 (2): d3c3 c9fb  |'Cw{|
+deu: {"commands":200,"fills":3,"timeFills":25,"displayFills":1,"formatFills":1,"medsXfers":1,"headerless":1,"polls":2,"bite":2,"dumps":0,"resets":1,"unknown":163,"wordsIn":540,"wordsOut":27,"abandoned":1,"modeStatus":1,"ipled":true}
+deu (bus 6): 5 word(s) delivered to listening computers
+deu: image 7945 zeros, 238 fill, 12 distinct of 8192 words
+  0x001c..0x0025 (10): c9fb 0042 c9fb c9fb c9fb c6c6 c9fb c9fb  |w{  w{w{w{ Fw{w{w{w{|
+  0x0027..0x002a (4): 0001 c1c2 c3c4 c082  |  ?B.D][|
+  0x002c..0x002f (4): c9fb c9fb c9fb c9fb  |w{w{w{w{|
+  0x0031..0x0032 (2): 4001 c001  |   ]|
+  0x0034..0x0034 (1): 3fff  |  |
+  0x0036..0x0115 (224): c9fb c9fb c9fb c9fb c9fb c9fb c9fb c9fb  |w{w{w{w{w{w{w{w{w{w{w{w{w{w{w{w{|
+  0x0200..0x0201 (2): d3c3 c9fb  |'Cw{|
+deu: {"commands":201,"fills":3,"timeFills":25,"displayFills":1,"formatFills":1,"medsXfers":1,"headerless":1,"polls":2,"bite":2,"dumps":0,"resets":1,"unknown":165,"wordsIn":540,"wordsOut":27,"abandoned":1,"modeStatus":1,"ipled":true}
+deu (bus 6): 5 word(s) delivered to listening computers
+dump deuimg-bus6.bin size=16384 fnv=b830184f892b5144

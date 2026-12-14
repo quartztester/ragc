@@ -1,3 +1,4 @@
+#define EVT_TIMER(...)
 /* Fake wxWidgets shim — probe header so the PINNED stock yaACA2.cpp (and
  * friends) compile VERBATIM without wxWidgets dev packages (absent on this
  * box: `pkg-config --exists wxgtk-3.0` -> WX_NO; same typedef/shim
@@ -45,6 +46,7 @@ public:
     wxString() { buf[0] = 0; }
     wxString(const char *s) { snprintf(buf, sizeof(buf), "%s", s ? s : ""); }
     wxString(const wxString &o) { strcpy(buf, o.buf); }
+    wxString(const char *s, const char *) { snprintf(buf, sizeof(buf), "%s", s ? s : ""); }
     wxString &operator=(const wxString &o) { strcpy(buf, o.buf); return *this; }
     wxString &operator=(const char *s) { snprintf(buf, sizeof(buf), "%s", s ? s : ""); return *this; }
     static wxString Format(const char *fmt, ...) {
@@ -88,19 +90,29 @@ class wxIcon { public: void CopyFromBitmap(const class wxBitmap &) {} };
 class wxImage {
 public:
     int w, h;
+    wxImage() : w(1), h(1) {}
+    wxImage(int W, int H, int = 1) : w(W), h(H) {}
     wxImage(const wxString &, int) : w(1), h(1) {}
     void Rescale(int W, int H) { w = W; h = H; }
+    wxImage Scale(int W, int H, int = 0) const { wxImage r(*this); r.w = W; r.h = H; return r; }
+    wxImage Rotate(double, const wxPoint & = wxPoint()) const { return *this; }
+    bool LoadFile(const wxString &, int = 0) { return true; }
+    unsigned char *GetData() const { return 0; }
+    void SetData(unsigned char *) {}
     int GetWidth() const { return w; }
     int GetHeight() const { return h; }
 };
 class wxBitmap {
 public:
     wxBitmap() {}
-    wxBitmap(const wxString &, int) {}
+    wxBitmap(int, int, int = 1) {}
+    wxBitmap(const wxString &, int = 0) {}
     wxBitmap(const wxImage &) {}
-    void LoadFile(const wxString &, int) {}
+    void LoadFile(const wxString &, int = 0) {}
+    int GetWidth() const { return 1; }
+    int GetHeight() const { return 1; }
 };
-enum wxBitmapType { wxBITMAP_TYPE_ANY = 0, wxBITMAP_TYPE_XPM = 1 };
+enum wxBitmapType { wxBITMAP_TYPE_ANY = 0, wxBITMAP_TYPE_XPM = 1, wxBITMAP_TYPE_PNG = 5 };
 enum { wxID_ANY = -1 };
 enum { wxHORIZONTAL = 0, wxVERTICAL = 1 };
 enum { wxSUNKEN_BORDER = 1, wxTAB_TRAVERSAL = 2, wxSP_ARROW_KEYS = 4,
@@ -117,6 +129,8 @@ public:
     template <typename A, typename B, typename C, typename D, typename E>
     void Add(A, B, C, D, E) {}
     void Fit(class wxWindow *) {}
+    void Add(class wxWindow *, int = 0, int = 0, int = 0) {}
+    void Add(int, int = 0, int = 0) {}
 };
 class wxStaticBox;
 class wxBoxSizer : public wxSizer { public: wxBoxSizer(int) {} };
@@ -143,6 +157,8 @@ public:
     void SetToolTip(const wxString &) {}
     void SetMinSize(const wxSize &) {}
     void SetPosition(const wxPoint &) {}
+    bool CaptureMouse() { return true; }
+    void ReleaseMouse() {}
     void SetClientSize(const wxSize &) {}
     void SetBackgroundColour(const wxColour &) {}
     void SetForegroundColour(const wxColour &) {}
@@ -211,6 +227,7 @@ public:
 
 class wxTimer {
 public:
+    wxTimer(wxWindow * = 0, int = -1) {}
     virtual ~wxTimer() {}
     bool Start(int = 1000, bool = false) { return true; }
     void Stop() {}
@@ -237,7 +254,7 @@ extern wxApp *wxTheApp;
     wxApp *wxTheApp = (wxApp *)new app();
 
 #define DECLARE_EVENT_TABLE()
-#define BEGIN_EVENT_TABLE(a, b)
+#define BEGIN_EVENT_TABLE(...)
 #define END_EVENT_TABLE()
 #define EVT_BUTTON(...)
 #define EVT_CLOSE(...)
@@ -341,4 +358,72 @@ public:
     int GetRudderPosition() { return wxJoyRaw[5]; }
 };
 
+
+/* ---- yaPanel probe additions (sw-144; additive) ------------------------ */
+#define wxOK 4
+#define wxICON_ERROR 16
+#define wxIMAGE_QUALITY_HIGH 2
+static const char *const wxConvUTF8 = 0;
+
+class wxDC {
+public:
+    wxSize GetSize() const { return wxSize(1, 1); }
+    void GetSize(int *w, int *h) const { if (w) *w = 1; if (h) *h = 1; }
+    void SetPen(const wxString &) {}
+    void SetBrush(const wxString &) {}
+    void DrawBitmap(const wxBitmap &, int = 0, int = 0, bool = false) {}
+    void DrawText(const wxString &, int = 0, int = 0) {}
+    void SetBackground(const wxString &) {}
+    void SetTextForeground(const wxString &) {}
+    void SetBackgroundMode(int) {}
+    void SetLogicalOrigin(int, int) {}
+};
+class wxPaintDC : public wxDC { public: wxPaintDC(wxWindow * = 0) {} };
+class wxClientDC : public wxDC { public: wxClientDC(wxWindow * = 0) {} };
+class wxMemoryDC : public wxDC {
+public:
+    wxMemoryDC() {}
+    wxMemoryDC(const wxBitmap &) {}
+    void SelectObject(const wxBitmap &) {}
+    wxSize GetSize() const { return wxSize(1, 1); }
+};
+
+class wxEvent { public: int eventType; int GetEventType() const { return eventType; } };
+class wxPaintEvent : public wxEvent {};
+class wxTimerEvent : public wxEvent {};
+class wxSizeEvent : public wxEvent { public: wxSize GetSize() const { return wxSize(0, 0); } void Skip() {} };
+class wxMouseEvent : public wxEvent {
+public:
+    int GetX() const { return 0; }
+    int GetY() const { return 0; }
+    bool LeftDown() const { return false; }
+    bool LeftUp() const { return false; }
+    bool LeftDClick() const { return false; }
+    bool Dragging() const { return false; }
+    bool Button(int) const { return false; }
+    bool Moving() const { return false; }
+};
+
+class wxEvtHandler {
+public:
+    void Connect(int, int, void *, void * = 0) {}
+};
+class wxLongLong {
+public:
+    long long v;
+    wxLongLong() : v(0) {}
+    wxLongLong &operator+=(int d) { v += d; return *this; }
+    operator long long() const { return v; }
+};
+inline wxLongLong wxGetLocalTimeMillis() { wxLongLong r; return r; }
+#define EVT_PAINT(...)
+#define EVT_SIZE(...)
+#define EVT_LEFT_DOWN(...)
+#define EVT_LEFT_UP(...)
+#define EVT_RIGHT_DOWN(...)
+#define EVT_MOTION(...)
+#define EVT_COMMAND_SCROLL(...)
+#define EVT_COMMAND(f, t, h)
+#define EVT_CHECKBOX(f, t, h)
+#define EVT_MENU(f, t, h)
 #endif /* FAKE_WX_SHIM_H */

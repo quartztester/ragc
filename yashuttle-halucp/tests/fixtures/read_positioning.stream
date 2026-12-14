@@ -1,0 +1,98 @@
+# read_positioning — SKIP(0)+COLUMN(n) re-read idiom, TAB on READ,
+# COLUMN beyond not-yet-buffered data (retry), EOF paths.
+SET trap_outrap 111
+SET trap_intrap 112
+SET trap_cntrap 140
+SET iocode_addr 200
+SET iobuf_addr 210
+# READ "12 34": first IIN takes 12; then SKIP(0)+COLUMN(4) re-reads 34
+MEM 200 0
+MEM 210 3
+CTRL
+MEM 200 9
+IN
+INPUT 12 34
+DUMP 210 2
+# second READ on the same buffered line: SKIP(0) then COLUMN(4)
+MEM 200 0
+MEM 210 3
+CTRL
+IN
+# (skipTrap consume)
+IN
+MEM 200 8
+MEM 210 0
+CTRL
+MEM 200 5
+MEM 210 4
+CTRL
+MEM 200 9
+DUMP 210 2
+# TAB on READ: fresh statement, SKIP(0) + TAB(3) from column 1 -> col 4
+MEM 200 0
+MEM 210 3
+CTRL
+IN
+IN
+MEM 200 8
+MEM 210 0
+CTRL
+MEM 200 6
+MEM 210 3
+CTRL
+MEM 200 9
+DUMP 210 2
+# COLUMN beyond buffered: statement requests COLUMN(9) BEFORE any data is
+# on the new line -> first attempt blocks (not buffered), provide_input
+# retries positioning against the freshly delivered line.
+MEM 200 0
+MEM 210 3
+CTRL
+IN
+IN
+MEM 200 8
+MEM 210 0
+CTRL
+MEM 200 5
+MEM 210 9
+CTRL
+MEM 200 9
+IN
+INPUT XXX     567
+DUMP 210 2
+# rewind COLUMN below consumed column: unsupported, stock continues
+# without moving (field comes from current position)
+MEM 200 0
+MEM 210 3
+CTRL
+IN
+IN
+MEM 200 5
+MEM 210 2
+CTRL
+MEM 200 9
+IN
+INPUT 99 88
+DUMP 210 2
+# EOF with no handler: flush buffered WRITE line, ERR, wait-state
+MEM 200 2
+MEM 210 6
+CTRL
+MEM 200 d
+MEM 210 0404
+MEM 211 c1c2
+MEM 212 c3c4
+OUT
+MEM 200 0
+MEM 210 6
+CTRL
+MEM 200 9
+IN
+INPUT_EOF
+STATE
+STATUS
+PSW
+# provide_input/eof when not waiting are no-ops
+INPUT ignored
+INPUT_EOF
+STATE

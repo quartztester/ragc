@@ -1,0 +1,5 @@
+# oracle build artifacts (build.sh output; sources are stock/ probe.c stubs.c)
+*.o
+halucp_probe
+*.c.out
+*.rs.out

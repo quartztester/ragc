@@ -1,0 +1,38 @@
+ERR HAL/S SEND ERROR: RUNTIME: #5 SQRT HAS ARGUMENT < 0 
+SVC 300=handled
+STATE active=1 waiting=0 svcTrapped=0 haltedEof=0 err=4:5 sendErrPend=1 pendingIO=0 readTerm=0
+STATUS 1005
+STATUS 0
+SVC 310=handled
+R5=00040000
+SVC 310=handled
+R5=00050000
+ERR HAL/S SEND ERROR: RUNTIME: #8 TSIN OR COS FUNCTION HAS |ARGUMENT| > ~2**18Π (823,296)
+SVC 300=handled
+ERR HAL/S SEND ERROR: GROUP 6: #6 USER-DEFINED ERROR
+SVC 300=handled
+ERR HAL/S SEND ERROR: RUNTIME: #68 ERROR 68
+SVC 300=handled
+STATE active=1 waiting=0 svcTrapped=0 haltedEof=0 err=4:68 sendErrPend=1 pendingIO=0 readTerm=0
+STATUS 1068
+SVC 320=handled
+MEM 400 0001
+SVC 320=handled
+MEM 400 0001
+SVC 320=handled
+MEM 400 0000
+SVC 340=handled
+F0=41180000,00000000
+SVC 300=passed
+SVC 300=passed
+SVC 350=passed
+TRAP CTRL used=1
+TRAP OUT used=1
+OUT 6 HI
+EOL 6
+SVC 360=handled
+STATE active=1 waiting=0 svcTrapped=1 haltedEof=0 err=4:68 sendErrPend=0 pendingIO=0 readTerm=0
+STATUS -1
+PSW1=00000000 PSW2=00020000 NIA=0 WAIT=1
+SVC 360=handled
+STATUS -1

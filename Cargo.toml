@@ -26,5 +26,6 @@ members = [
     "yashuttle-cpuea",
     "yashuttle-decode",
     "yashuttle-fp",
+    "yashuttle-halucp",
     "yayul-rs",
 ]

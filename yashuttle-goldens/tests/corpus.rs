@@ -14,7 +14,8 @@
 //!          --line-width 240 --max-steps <N, default 200000>
 //!          --time-scale 1000000 --pacing burst <deck>.fcm
 //! Per-deck overrides live in manifest.tsv (dartboard needs 500000 steps,
-//! ioreadfixes needs a stdin fixture file).
+//! ioreadfixes needs a stdin fixture file, datetimefn pins the halUCP
+//! clock with the stock binary's own --date-time-epoch flag).
 //!
 //! shortcut: decks are bounded by --max-steps/--pacing burst (whole sweep
 //! ~30 s); no per-run timeout wrapper. Add one if a deck ever hangs.
@@ -24,7 +25,7 @@ use std::path::PathBuf;
 use std::process::{Command, Stdio};
 
 const TOTAL_GOLDENS: usize = 59;
-const EXPECTED_BLOCKED: usize = 7;
+const EXPECTED_BLOCKED: usize = 6;
 
 fn stock_fixtures() -> PathBuf {
     let stock = std::env::var("YAGPC2_SRC")
@@ -76,6 +77,7 @@ struct Row {
     missing_tier: String,
     stdin: String,
     max_steps: String,
+    clock_pin: String,
 }
 
 fn read_manifest() -> Vec<Row> {
@@ -86,7 +88,7 @@ fn read_manifest() -> Vec<Row> {
         .filter(|l| !l.trim().is_empty())
         .map(|l| {
             let f: Vec<&str> = l.split('\t').collect();
-            assert_eq!(f.len(), 7, "manifest row has 7 columns: {l}");
+            assert_eq!(f.len(), 8, "manifest row has 8 columns: {l}");
             Row {
                 golden: f[0].into(),
                 deck: f[1].into(),
@@ -95,6 +97,7 @@ fn read_manifest() -> Vec<Row> {
                 missing_tier: f[4].into(),
                 stdin: f[5].into(),
                 max_steps: f[6].into(),
+                clock_pin: f[7].into(),
             }
         })
         .collect()
@@ -144,8 +147,14 @@ fn corpus_byte_goldens() {
         }
         cmd.args(["--line-width", "240", "--max-steps"])
             .arg(if row.max_steps == "-" { "200000" } else { &row.max_steps })
-            .args(["--time-scale", "1000000", "--pacing", "burst"])
-            .arg(&deck);
+            .args(["--time-scale", "1000000", "--pacing", "burst"]);
+        if row.clock_pin != "-" {
+            // clock pin: stock's own halUCP clock injection (same epoch as
+            // stock test_scheduler.sh's datetimefn arm) — freezes the
+            // CLOCKTIME/DATE anchor so output is byte-stable across runs.
+            cmd.args(["--date-time-epoch", &row.clock_pin]);
+        }
+        cmd.arg(&deck);
         if row.stdin != "-" {
             // real file redirection, not a pipe: stock stdin handling on the
             // io-read decks differs between the two

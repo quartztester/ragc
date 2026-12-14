@@ -32,7 +32,7 @@ Per-deck overrides (from stock's own test scripts): `dartboard` needs
 `--max-steps 500000` (test_random.sh arm; Monte Carlo needs ~400K steps);
 `ioreadfixes` reads `ioreadfixes_stdin.txt` on stdin (test_io_read.sh arm).
 
-## Result on stock: 52 ready (byte-0) / 7 blocked, sums to 59
+## Result on stock: 53 ready (byte-0) / 6 blocked, sums to 59
 
 Blocked = needs a not-yet-ported tier; named in `manifest.tsv`, asserted
 present-but-unrun by the harness (never silently skipped).
@@ -96,12 +96,21 @@ present-but-unrun by the harness (never silently skipped).
 | 60|debugger_wrap_golden.txt | debugger_wrap_commands.txt | stdout | blocked | driven by `debugger_<n>_commands.txt` through the `--debug` stdin REPL — document-skip tier (recon-sw149 T6, jWiz precedent); never asserted from Rust, kept as stock-only transcript goldens |
 | 6|countup_golden.txt | countup.fcm | stdout | ready | pinned recipe, byte-0 |
 | 7|dartboard_golden.txt | dartboard.fcm | stdout | ready | pinned recipe, byte-0 (--max-steps 500000) |
-| 8|datetimefn_golden.txt | datetimefn.fcm | stdout | blocked | CLOCKTIME/DATE read host wall clock (halUCP); pinned value needs the halUCP clock-injection tier |
+| 8|datetimefn_golden.txt | datetimefn.fcm | stdout | ready | pinned recipe + clock pin `--date-time-epoch 951912000` (stock's own halUCP clock injection, same epoch as stock test_scheduler.sh's datetimefn arm: 2000-01-01 13:00:00 GMT), byte-0, byte-stable across 2 consecutive runs |
 | 9|dependentclose_golden.txt | dependentclose.fcm | stdout | ready | pinned recipe, byte-0 |
 
 ## Blocked tiers
-- `datetimefn` (1): CLOCKTIME/DATE come from host wall clock via halUCP —
-  unbyteable until the halUCP tier lands with clock injection.
+- ~~`datetimefn`~~ **unblocked 2026-12-14 (#48 row 13)**: no faketime/LD_PRELOAD
+  needed — the stock binary has its own halUCP clock injection,
+  `--date-time-epoch <epoch-sec>` (opts.c; anchors `cpu->dateTimeAnchorEpochSec`
+  instead of `time(NULL)`; CLOCKTIME/DATE then read deterministic virtual
+  time off that anchor). Pinned to `951912000` (stock test_scheduler.sh's own
+  datetimefn epoch, = 2000-01-01 13:00:00 GMT → golden `CLOCKTIME 4.6800000E+04`
+  / `DATE 61`). Verified: 2 consecutive runs byte-identical AND byte-0 against
+  the committed vendored/stock golden. Carried in manifest.tsv `clock_pin`
+  column; runner appends `--date-time-epoch <pin>` when it is not `-`.
+  The Rust-side port still needs the halUCP clock-injection tier; the
+  stock-vs-golden co-run does not.
 - `debugger_*` (6): `--debug` REPL transcripts; the REPL is a **document-skip**
   tier (recon-sw149 T6, jWiz precedent) — these goldens stay stock-vs-golden
   forever; no Rust target is promised.
@@ -109,7 +118,7 @@ present-but-unrun by the harness (never silently skipped).
 ## Poison gate
 N/A by design: zero ported Rust logic (empty lib), so no mutants exist. The
 harness's own failure modes are asserted live by the byte-0 comparisons plus
-ledger invariants (row count == 59, blocked == 7, vendored golden == stock
+ledger invariants (row count == 59, blocked == 6, vendored golden == stock
 fixture golden) in `tests/corpus.rs`.
 
 ## Run

@@ -1,0 +1,7 @@
+[{'operator': '/'}, {'operator': '*'}, {'identifier': 'TESTS'}, {'identifier': 'STUFF'}, {'identifier': 'HAVING'}, {'reserved': 'TO'}, {'reserved': 'DO'}, {'identifier': 'WITH'}, {'identifier': 'DELIVERY'}, {'identifier': 'OF'}, {'identifier': 'THE'}, {'identifier': 'JCL'}, {'string': 's (actually, command-line', 'unterminated': True}]
+[{'identifier': 'SWITCH'}, {'string': 's) parm field to the running program. */', 'unterminated': True}]
+[]
+[{'builtin': 'OUTPUT'}, {'operator': '='}, {'string': 'PARM='}, {'string': ''}, {'operator': '||'}, {'builtin': 'PARM_FIELD'}, {'operator': '||'}, {'string': ''}, {'string': ''}, ';']
+[]
+[{'reserved': 'EOF'}]
+[]

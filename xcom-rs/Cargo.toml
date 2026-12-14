@@ -1,0 +1,8 @@
+[package]
+name = "xcom-rs"
+version = "0.1.0"
+edition = "2021"
+description = "Rust port of XCOM-I.py's XPL/I tokenizer (Virtual AGC stock Python, python3-live-oracle differentials)"
+license = "Unlicense OR MIT"
+
+[dependencies]

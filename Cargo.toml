@@ -19,4 +19,6 @@ members = [
     "lemap-rs",
     "enet-rs",
     "yaobc-rs",
+    "xcom-rs",
+    "asm101s-rs",
 ]

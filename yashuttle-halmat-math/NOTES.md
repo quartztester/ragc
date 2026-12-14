@@ -13,11 +13,13 @@ the stock C two ways:
 2. **HAL tier** (`oracle/hal/gen_hal_goldens.sh`): the prebuilt stock
    `yaHALMAT2` binary (`/tmp/halmat2-oracle`, zlib rpath `/tmp/zlibroot`,
    PROOF.txt green) driven with the stock `tests/hal` fixtures through
-   the real HALSFC passes; 9 byte goldens (`tests/golden/hal_*.txt`),
-   8 of them replayed from the port in `tests/hal_replay.rs`.
+   the real HALSFC passes; 17 byte goldens (`tests/golden/hal_*.txt`):
+   8 replayed from the port in `tests/hal_replay.rs`, 8 sha256-pinned
+   binary-tier (`hal_corpus_pins`; interp.c-composition semantics) plus
+   `hal_bfnc_det`/`hal_bfnc_invtrig` kept as capture-only snapshots.
 
-Suite: `bash oracle/run_tests.sh` → 13 tests (5 probe goldens + 8 HAL
-replays). Poison: `python3 oracle/poison.py` (38 mutants, anchor
+Suite: `bash oracle/run_tests.sh` → 14 tests (5 probe goldens + 8 HAL
+replays + 1 corpus pin). Poison: `python3 oracle/poison.py` (38 mutants, anchor
 pre-flight over the whole table, mkdtemp + own target dir +
 killpg-on-timeout, sequential; hang == killed per v2). 33 are killed by
 the goldens; 5 (exp_log2e, log_limit, fovpi_lsw, lecra_off,
@@ -91,12 +93,17 @@ zero quotient instead; the lecra sweep therefore restricts itself to
 
 ## Fixture provenance (deviation, documented)
 
-`origin/sw-151-halfixtures` **does not exist on the remote** as of this
-batch (`git ls-remote origin | grep sw-151` → empty). Per the batch
-fallback the golden scenario list was picked from stock
-`src/tests/hal` + `run_all.sh` instead: bfnc, bfnc_inv, bfnc_det,
-bfnc_hyperbolic, bfnc_invtrig, bfnc_rounding, random,
-random_deterministic (28-draw id-36 lock-in), dsqrt_precision — plus
+`origin/sw-151-halfixtures` did **not** exist on the remote when the
+scenario list was chosen (batch-start `git ls-remote origin | grep
+sw-151` → empty), so per the batch fallback the golden scenario list was
+picked from stock `src/tests/hal` + `run_all.sh`: bfnc, bfnc_inv,
+bfnc_det, bfnc_hyperbolic, bfnc_invtrig, bfnc_rounding, random,
+random_deterministic (28-draw id-36 lock-in), dsqrt_precision.
+The branch landed mid-batch (commit `6da49f7`, 21:57 UTC) and was then
+cross-checked: all H2-relevant baseline.tsv entries beyond that set
+(`minv`, `repeated_singular_inverse`, `scalar_arith/sub/muldiv/double/
+exp`, `arctan`) were added to the HAL tier (captured + sha256-pinned;
+replay only where the semantics ARE H2).  Plus
 the probe scenarios designed to hit every branch (align-drop at
 shift≥14, unnormalized frac-only cells, char-0/char-127 corners, tie
 roundings, singular + repeated-singular matrices, ATAN2 SCALE/CHK paths

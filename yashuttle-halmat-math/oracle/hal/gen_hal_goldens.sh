@@ -40,4 +40,16 @@ capture bfnc_rounding
 capture random
 capture random_deterministic
 capture dsqrt_precision
+# scenarios cross-checked against origin/sw-151-halfixtures baseline.tsv
+# (that branch landed mid-batch, after the fallback choice was made; these
+# are its H2-relevant entries beyond the bfnc/random/dsqrt set). Captured
+# binary-tier; replay lives only for scenarios whose semantics ARE H2.
+capture minv
+capture repeated_singular_inverse
+capture scalar_arith
+capture scalar_sub
+capture scalar_muldiv
+capture scalar_double
+capture scalar_exp
+capture arctan
 echo "done"

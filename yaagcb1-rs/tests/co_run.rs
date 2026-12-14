@@ -169,6 +169,11 @@ difftest!(
     run(DECK, Some(include_str!("../fixtures/decks/keyrupt.pad")), false, 0o2030, 50, false, None)
 );
 difftest!(
+    deck_dv_s40,
+    "deck_dv_s40.out",
+    run(DECK, Some(include_str!("../fixtures/decks/dv.pad")), false, 0o2030, 40, false, None)
+);
+difftest!(
     halt_ccs_fixed_s8,
     "halt_ccs_s8.out",
     run(CCSFIX, Some(include_str!("../fixtures/decks/ccsfix.pad")), false, 0o2030, 8, false, None)

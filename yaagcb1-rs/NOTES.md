@@ -51,7 +51,7 @@ output `oracle/bin/b1_probe`, never /tmp).
 - Timers: `nextTimerIncrement` static starts 1280; each firing adds
   2560; TIME1/3/4 +1 per firing, TIME2 on TIME1 overflow at 040000
   (u16 wrap); each `incTimer` itself `countMCT += 1`; downlinkReady
-  when `TIME1%4==0 && !(OUT1&01000)` (drives DSRUPT in goldens).
+  when `TIME1%4==0 && !(OUT1&01000)` (drives DOWNRUPT in goldens).
 
 ## ROMs + goldens (tests/co_run.rs, all byte-0-diff)
 
@@ -60,14 +60,15 @@ header for exact commands; fixtures/SHA256SUMS pins bytes):
 
 | golden | ROM + knobs | coverage |
 |---|---|---|
-| `test_s100.out` | stock `yaAGCb1/test.agc.bin`, 100 steps | CCS x14, AD overflow (OVCTR), MP, DV (+/-), TS, INDEX/EXTEND |
+| `test_s100.out` | stock `yaAGCb1/test.agc.bin`, 100 steps | CCS x14 (CYR edit path), TS with +/- overflow, AD +/- overflow (OVCTR). NOTE the file's later "EXTEND/DV" block does NOT execute DV: yaYUL block1 encodes `EXTEND` as INDEX 25777 and `DV` as 52xxx (TS+fixed, bit-15 EC clear) — see assembler gap below. |
 | `deck_erupt_s120.out` | deck.bin + erupt.pad | ERRUPT storm: IN2 fail bit, vector stub, RESUME loop every step |
-| `deck_dsrupt_s5000.out` | deck.bin + dsrupt.pad | timer-driven DSRUPT arm + resume |
-| `deck_keyrupt_s50.out` | deck.bin + keyrupt.pad | KEYRUPT one-shot (IN0&040 cleared, printf in stream) |
+| `deck_dsrupt_s5000.out` | deck.bin + dsrupt.pad | timer-driven DOWNRUPT (02024) arm: downlinkReady when TIME1 first hits 4, stub TC 0 attractor, INTERRUPTED-stuck state; OUT1 mask keeps DOWNRUPT (not DL storm re-trigger) dominant. True DSRUPT = TIME4 overflow = ~34M steps, unarmed. |
+| `deck_dv_s40.out` | deck.bin + dv.pad | REAL DV words (12xxx) code-patched: quotient+remainder /3, /3, quotient fast-path /1 loop |
+| `deck_keyrupt_s50.out` | deck.bin + keyrupt.pad | KEYRUPT one-shot: pad sets IN0 (cell 04!) bit 040, vector stub, IN0 clear, `KEYRUPT` printf, RESUME replay |
 | `halt_ccs_s8.out` | ccsfix.bin + ccsfix.pad | implementationError: CCS-fixed rollback loop |
 | `halt_ts_s8.out` | haltts.bin | implementationError: TS-fixed |
 | `halt_rnaked_s12.out` | rnaked.bin | implementationError: RESUME without RUPT + BRUPT=0 fallthrough |
-| `validation_s32000.out` | **Validation-Block1.bin** `--keys`, 32000 steps | full stock Block-1 validation suite boot: init, ERRORDSP DSKY display (CH0-CH4 lines), first 2 PRONWAIT checkpoint cycles via deterministic virtual ENTER key (press at Z=06046, release at Z=06050 — probe+Rust share the state machine), instruction tests, timer/DSRUPT interleaving; 6.8 MB byte-exact stream |
+| `validation_s32000.out` | **Validation-Block1.bin** `--keys`, 32000 steps | full stock Block-1 validation suite boot: init, ERRORDSP DSKY display (CH0-CH4 lines), first 2 PRONWAIT checkpoint cycles via deterministic virtual ENTER key (press at Z=06046, release at Z=06050 — probe+Rust share the state machine), instruction tests, timer/DOWNRUPT interleaving; 6.8 MB byte-exact stream |
 | `validation_uninit_s2000.out` | Validation-Block1.bin `--uninit`, 2000 steps | `defaultErasable=0166666` seed variant (different fold/state path) |
 | `validation_deep_endpoint_gate` | run to 6th PRONWAIT park (step 0o143557) | endpoint registers + MCT=77168 + CK/EK folds vs stock probe line |
 
@@ -91,10 +92,15 @@ needed (pure POSIX TUs); probe provides `defaultErasable`, `loggingOn`,
 - The stock suite's terminal DONE-park (after ~many checkpoints of
   IODELAY) was observed live but is not a golden (stream would be
   hundreds of MB); the 6th-checkpoint endpoint gate stands in.
-- UPRUPT/T3RUPT arms not golden-exercised: uplinkReady has no setter
-  without sockets; TIME3 overflow needs ~040000 timer firings.
-  Decode arms are ported line-by-line; poison matrix excludes them
-  (not armable).
+- UPRUPT/T3RUPT/DSRUPT arms not golden-exercised: uplinkReady has no
+  setter without sockets; TIME3/TIME4 overflow needs 040000 timer
+  firings ~= 34M steps. Decode arms ported line-by-line; poison matrix
+  excludes them (not armable).
+- MP engine arm (opcode 010000+EC) is DEAD for assembler-reachable code:
+  yaYUL block1 encodes `MP` as word 40060 = CS|EC (executes as CS) and
+  `DV` as 52xxx = TS|fixed-operand. A real DV word (12xxx) must be
+  injected via `Patch fixed` pad (dv.pad). Block-I `CAF` word is 32xxx,
+  IN0 is erasable cell 04 (not 05).
 - `SpToDecent`/`AbsSP` in fromYaAGC.c are dead for the Block-1
   engine TUs (only MP's DecentToSp path is live); not ported.
 - Console debugger, listing, logging, socket API, realtime pacing:
@@ -104,8 +110,7 @@ needed (pure POSIX TUs); probe provides `defaultErasable`, `loggingOn`,
 
 `scripts/sw142_poison.py` (run from repo root): one mutation per run,
 every entry MUST print `[NAME] rc=101 (test)` in
-`~/.hermes/cache/scratch/logs/sw142_poison.log`. Log line format:
-`[NAME] rc=N (test)`; DONE terminator.
+`~/.hermes/cache/scratch/logs/sw142_poison.log`.\nLog line format:\n`[NAME] rc=N (test)`; DONE terminator. 51 mutations; all killed\nrc=101 except documented-not-armable arms above (excluded from matrix).
 
 ## Verdict
 

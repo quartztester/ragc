@@ -129,14 +129,77 @@ Three previously UNPROVEN shipped paths closed; kills appended to
   15 under PTC). Arm now `0o011 if !self.ptc`. PTC-decode census against
   the remaining stock arm conditions is still open for increment 3.
 
-## Next — increment 3 (what "done" means)
-- gdbInterface REPL tier: `--run`/interactive banner, backtrace,
-  disassembly printouts (`printInstruction`), symbol lookup
-  (`-sym=`-style queries), snapshot save/restore print stream —
-  goldens vs live stock binary (yaags `debugger_diff.rs` template).
-- .sym/.src full fidelity: sortTables + symbol source-line join for
-  disassembly annotations (currently existence-checked only).
+## Increment 3A: full decode census vs stock ptc/LVDC swap table (batch 109)
+
+Census of EVERY arm in stock `runOneInstruction.c` (if/else chain,
+first-match) against the Rust `match` guards. Arm conditions partition
+by (mode, op, a8, a9); both chains cover the same partition, so arm
+ORDER is irrelevant — verified arm-by-arm, then proven by oracle
+co-run goldens (`micro_ptc2`, `micro_ptc3`, 0-diff, kills 8/8 in
+`sw136_poison.log`):
+
+| op  | LVDC arm               | PTC arm                        | Rust arm(s) |
+|-----|------------------------|--------------------------------|-------------|
+| 000 | HOP                    | HOP                            | `0o000` |
+| 001 | MPY                    | PRS                            | `0o001 if ptc` / in `0o001\|0o005 if !ptc` |
+| 002 | SUB                    | SUB                            | `0o002` |
+| 003 | DIV                    | **RSU** (swap)                 | `0o003 if ptc`→RSU, then unguarded→DIV |
+| 004 | TNZ                    | TNZ                            | `0o004` |
+| 005 | MPH                    | **CIO** (swap)                 | in `0o001\|0o005 if !ptc` / `0o005 if ptc` |
+| 006 | AND                    | AND                            | `0o006` |
+| 007 | ADD                    | ADD                            | `0o007` |
+| 010 | TRA                    | TRA                            | `0o010` |
+| 011 | XOR                    | **NONE** → "Implementation error" halt | `0o011 if !self.ptc`; PTC falls to `_` |
+| 012 | PIO (change=op&0177)   | PIO (change=operand9, 9-bit)   | `0o012` + ptc branch |
+| 013 | STO                    | STO                            | `0o013` |
+| 014 | TMI                    | TMI                            | `0o014` |
+| 015 | **RSU**                | **XOR** (swap)                 | `0o015 if ptc`→XOR, then unguarded→RSU |
+| 016 | a9=0→CDS(dm=op>>1&7,ds=op>>4&17,dupdn); a9a8=01→SHF(cases 000/001/002/020/040); 11→EXM | a8=1→**CDS**(dm=(op>>4)&1,ds=op&17); a8=0→**SHF**(dir=op&100, codes 001/002/004/010/020/040 both ways, a9 ignored) | `0o016` five-guard chain |
+| 017 | CLA                    | CLA                            | `0o017` |
+| —   | Implementation error   | Implementation error           | `_` arm |
+
+Non-arm mode swaps checked too: `parseHopConstant` validity mask
+(LVDC `0100000`, PTC `03300003`); `fetchData` residual loc 0375=PQ is
+LVDC-only; empty data fetch fatal in LVDC, `data=0` pass in PTC;
+`storeData` 0375→PQ & 0376/77→hopSaver BOTH modes; PTC forces
+module=0 for residual refs. All match Rust.
+
+Verdict: **zero mis-decodes found.** Only real PTC-decode bug ever was
+op-011 (fixed increment 2 gap closure); remaining arms were unPROVEN,
+not wrong. That hole is now closed:
+
+- `fixtures/micro_ptc2.tsv` (PTC, 9 steps): CLA / op003-RSU /
+  op015-XOR / CDS-ptc (operand 0233 → dm=1,ds=013, negative word
+  CLA'd from 1-13) / SHF-ptc asr4 sign-fill / SHF-ptc <<3 truncate /
+  PRS acc-variant (residual=1 op=0375, PR= column moves) / op011
+  Implementation-error halt. Golden `g_micro_ptc2.txt` (probe
+  `LVDC_PROBE_PR=1`).
+- `fixtures/micro_ptc3.tsv` (PTC, 2 steps): SHF-ptc left code 003 →
+  "Illegal SHF instruction" + ret=1 (no runStepN clear). Golden
+  `g_micro_ptc3.txt`.
+- Fixture gotcha re-confirmed: TSV fields are **2x native** —
+  `readOctalListing` stores `syl>>1` (pd/pi01) / `syl>>2` (pi10).
+- Kills 8/8 (one per newly-pinned arm/branch): RSU operand swap,
+  XOR→OR, CDS ds mask 17→7, SHF-left shift+1, SHF-right asr4→5,
+  PRS-0375 data zeroed, op011 guard removal, illegal SHF code
+  accepted. Log `~/.hermes/cache/scratch/logs/sw136_poison.log`.
+
+## Next — increment 4 delta (module "done" list)
+- gdbInterface REPL tier: NOT socket-bound — stock reads commands via
+  `fgets(lineBuffer,…,stdin)` (gdbInterface.c:1120), so the loop IS
+  scriptable stdin-first like yaags `debugger_diff.rs`. 21 command
+  tokens (STEP/NEXT/CONTINUE/RUN/GOTO/JUMP/DISASSEMBLE/PRINT(x)/
+  BREAK/TBREAK/CLEAR/DELETE/BACKTRACE/LIST/INFO/SET/SHOW/MULTIPLIER/
+  PANEL/HELP/QUIT/ctNone) + ~1100 LoC dispatch + support tier
+  (`formHopDescription`, `findSymbol`/`findSymbolByAddress`,
+  `findLineNumber`, `printSourceBlock`, `setupDisassembly`/
+  `disassemble`, `parseInputAddress`) — full increment-scale; needs
+  `sortTables` + .sym/.src fidelity below as prerequisite (INFO/
+  LIST/DISASSEMBLE annotate from them). Budget cut here at 3A.
+- .sym/.src full fidelity: `sortTables` + symbol/source-line joins
+  (currently existence-checked only) — prerequisite for REPL.
 - Wall-clock pacing + panel-pause + virtual-wire socket tier:
-  decide port-vs-drop; if port, needs deterministic test hooks.
-- `whimper_diff` in luminary099-rs fails on this host at pristine
-  6aee18a (pre-existing, unrelated; investigate separately).
+  DECIDE port-vs-drop; drop recommended (probe contract proves engine
+  closed without it; panel-pause only reachable via PTC panel tier).
+- `whimper_diff` pre-existing host failure unchanged (see above).
+

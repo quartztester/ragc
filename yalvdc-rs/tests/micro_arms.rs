@@ -15,6 +15,8 @@ fn run(base: &str, ptc: bool, dump_pr: bool, steps: u32) -> Vec<u8> {
         "micro_lvdc" => include_str!("../fixtures/micro_lvdc.tsv"),
         "micro_exm" => include_str!("../fixtures/micro_exm.tsv"),
         "micro_ptc" => include_str!("../fixtures/micro_ptc.tsv"),
+        "micro_ptc2" => include_str!("../fixtures/micro_ptc2.tsv"),
+        "micro_ptc3" => include_str!("../fixtures/micro_ptc3.tsv"),
         _ => unreachable!(),
     };
     let mut sink = Vec::new();
@@ -47,6 +49,34 @@ fn micro_exm_matches_stock_golden() {
         String::from_utf8_lossy(&golden[..]).trim_end(),
         String::from_utf8_lossy(&got[..]).trim_end(),
         "micro_exm stream differs"
+    );
+}
+
+#[test]
+fn micro_ptc_swap_arms_match_stock_golden() {
+    // Increment-3 census goldens: PTC-mode arms that the LVDC/PTC swap table
+    // relocates: op003=RSU, op015=XOR, op016+a8=1=CDS(ptc), op016+a8=0=SHF(ptc)
+    // (sign-fill asr4 then <<3), PRS acc-variant 0375, op011 = fallthrough
+    // "Implementation error" halt (no such op in PTC).
+    let golden = include_bytes!("../tests/golden/g_micro_ptc2.txt");
+    let got = run("micro_ptc2", true, true, 12);
+    assert_eq!(
+        String::from_utf8_lossy(&golden[..]).trim_end(),
+        String::from_utf8_lossy(&got[..]).trim_end(),
+        "micro_ptc2 stream differs"
+    );
+}
+
+#[test]
+fn micro_ptc_illegal_shf_matches_stock_golden() {
+    // PTC SHF left-code table rejects operand 003 mid-run: stock prints
+    // "Illegal SHF instruction" and returns 1 (no runStepN clear).
+    let golden = include_bytes!("../tests/golden/g_micro_ptc3.txt");
+    let got = run("micro_ptc3", true, false, 6);
+    assert_eq!(
+        String::from_utf8_lossy(&golden[..]).trim_end(),
+        String::from_utf8_lossy(&got[..]).trim_end(),
+        "micro_ptc3 stream differs"
     );
 }
 

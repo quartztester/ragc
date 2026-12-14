@@ -1,0 +1,56 @@
+@EMPTY@	foo.fcm
+
+run	foo.fcm
+--help
+-h
+--bogus
+--start
+--start=1000
+--start	0x1f
+--start	xyz
+@EMPTY@	foo.fcm	bar.fcm
+@EMPTY@	foo.fcm	bar.fcm	baz.fcm
+--bce-network
+--bce-network	--discretes
+--bce-network	--real-time	--discretes
+--mmu-model	A.mmv
+--mmu-model	A.mmv	--discretes
+--mmu-model	1:A.mmv	--mmu-model	2:B.mmv	--discretes	--gpcs	1-3,5
+--mmu-unit	2	--mmu-model	B.mmv	--discretes
+--resume	rdir
+--resume	rdir	foo.fcm
+--snapshot	sdir	--discretes
+--watch	1A:3	--watch	FF	--watch	10:	foo.fcm
+--rt-factor	0	foo.fcm
+--rt-factor	-1
+--rt-factor	abc
+--rt-factor	nan	foo.fcm
+--rt-min-sleep-ms	-1
+--rt-idle-poll-ms	0	foo.fcm
+--barrier-us	-0.5
+--barrier-us	0	--barrier-spin-us	200	foo.fcm
+--timing	pass2	foo.fcm
+--timing	bad
+--timing=pass2	foo.fcm
+--no-trace
+--trace	--no-trace	foo.fcm
+-	foo.fcm
+-
+--infile0	in.dat	--outfile7	out.dat	foo.fcm
+--tape-password-fd	3	foo.fcm
+--start	--symbols	foo.fcm
+--line-width	80	--line-width	120	foo.fcm
+--time-scale	1000000	--pacing	signal	foo.fcm
+--date-time-epoch	1700000000	foo.fcm
+--gpc-id	2	--port-base	7000	foo.fcm
+--discrete-a	0B000000	--discrete-b	21000000	--discretes	foo.fcm
+--deu-bus	2:7	--deu-model	--mtu-model	--debug	foo.fcm
+--power-on	--ipl	foo.fcm
+--state	s.json	--dump-state	d	--symbols	s.json	--start	2000	--break	3000	--max-steps	5000	--dump-interval	7	--trace	--verbose	--interactive	--watch-log	--fcos	--ebcdic	--no-halucp-svc	--no-trap-svc-error	--halucp-format-num-blanks	3	--source-map	m.json	--pacing	signal	--real-time	--rt-factor	2	--rt-idle-timeout	5	--rt-idle-poll-ms	3	--time-scale	2	--timing	pass2	foo.fcm
+--watch	1:999999999999999999999999	foo.fcm
+--start	0x7fffffffffffffff	foo.fcm
+--start	-1f	foo.fcm
+--mmu-model	:x.mmv	--discretes
+--mmu-model	3:x.mmv	foo.fcm
+--power-on
+--discretes	--gpcs	1,2,3	--port-base	7100

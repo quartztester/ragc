@@ -1,0 +1,11 @@
+POLL bus=6 avail=0
+POLL bus=6 avail=0
+WORD bus=6 avail=1 word=0x00001111
+WORD bus=6 avail=1 word=0x00002222
+WORD bus=6 avail=1 word=0x00001111
+WORD bus=6 avail=1 word=0x00002222
+TX bus=6 gpc=1 iua=2 shuttle=0 w=2 0xabcd 0xef00
+XMIT bus=6 ok=1
+WORD bus=6 avail=1 word=0x80abcdef
+WORD bus=6 avail=0
+WORD bus=6 avail=0

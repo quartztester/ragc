@@ -11,8 +11,8 @@
 
 use std::io::Write;
 
-pub const SIGN: u32 = 0o2000_0000;
-pub const DATA_WORD_MASK: u32 = 0o37_77_777_777; // 28-bit
+pub const SIGN: u32 = 0o200000000; // stock signMask 0200000000 (bit 25)
+pub const DATA_WORD_MASK: u32 = 0o377777777; // stock dataWordMask 0377777777 (26 bits)
 const EMPTY: i32 = -1;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -151,169 +151,349 @@ pub mod loader {
     use super::*;
     use std::io::Write;
 
-    /// Mirror of `readOctalListing()`: parses a yaASM.py .tsv octal listing
-    /// into `state.core` (incl. duplex mirroring + conflict messages).
+    /// stock: any of these messages ends readAssemblies() with retVal=1,
+    /// which makes main() abort. `fatal()` mirrors that single exit path.
+    fn fatal() -> std::io::Error {
+        std::io::Error::other("readAssemblies fatal")
+    }
+
+    // ---- MiniScan: faithful mirror of the C sscanf field sequences -----
+    // C quirk honored: %[@0-7] is documented not to skip leading spaces.
+    struct MiniScan<'a> {
+        b: &'a [u8],
+        i: usize,
+    }
+    impl<'a> MiniScan<'a> {
+        fn new(s: &'a str) -> Self {
+            MiniScan { b: s.as_bytes(), i: 0 }
+        }
+        fn skip_ws(&mut self) {
+            while self.i < self.b.len() && (self.b[self.i] as char).is_ascii_whitespace() {
+                self.i += 1;
+            }
+        }
+        fn lit(&mut self, c: u8) -> bool {
+            // a literal tab in the format matches a (possibly empty) run of
+            // whitespace in C; our buffers are tab-delimited so exact match
+            // is the observed behavior; empty-field runs are kept by [%..].
+            if self.i < self.b.len() && self.b[self.i] == c {
+                self.i += 1;
+                true
+            } else {
+                false
+            }
+        }
+        fn backslash_lit(&mut self) -> bool {
+            self.lit(b'\\')
+        }
+        fn o(&mut self) -> Option<u32> {
+            self.skip_ws();
+            let st = self.i;
+            while self.i < self.b.len() && (b'0'..=b'7').contains(&self.b[self.i]) {
+                self.i += 1;
+            }
+            if self.i == st {
+                self.i = st;
+                return None;
+            }
+            u32::from_str_radix(std::str::from_utf8(&self.b[st..self.i]).unwrap(), 8).ok()
+        }
+        fn s(&mut self) -> Option<String> {
+            self.skip_ws();
+            let st = self.i;
+            while self.i < self.b.len() && !(self.b[self.i] as char).is_ascii_whitespace() {
+                self.i += 1;
+            }
+            if self.i == st {
+                return None;
+            }
+            Some(std::str::from_utf8(&self.b[st..self.i]).unwrap().to_string())
+        }
+        fn set(&mut self, ok: &dyn Fn(u8) -> bool) -> Option<Vec<u8>> {
+            // %[..]: no leading-skip (per stock comment). Zero-width match
+            // is a scan FAILURE in C sscanf: parsing aborts there and the
+            // line falls through to the corrupt-line check.
+            let st = self.i;
+            while self.i < self.b.len() && ok(self.b[self.i]) {
+                self.i += 1;
+            }
+            if self.i == st {
+                return None;
+            }
+            Some(self.b[st..self.i].to_vec())
+        }
+        fn c(&mut self) -> Option<u8> {
+            if self.i < self.b.len() {
+                let c = self.b[self.i];
+                self.i += 1;
+                Some(c)
+            } else {
+                None
+            }
+        }
+    }
+
+    /// Mirror of `readOctalListing()`. Every stock `goto done` error path is
+    /// reproduced: message to `w`, then Err (caller exits 1).
     pub fn load_tsv<W: Write>(w: &mut W, st: &mut State, name: &str, text: &str) -> std::io::Result<()> {
-        writeln!(w, "Reading octal file {name}.tsv")?;
+        writeln!(w, "Reading octal file {}", format!("{}.tsv", name))?;
         let mut cur_mod: u32 = 0;
         let mut cur_sec: u32 = 0;
-        for raw in text.lines() {
-            let mut line: String = raw.trim_end_matches(['\n', '\r']).to_string();
+        for raw in text.split('\n') {
+            // stock trim(): strips only trailing \n/\r (spaces & tabs kept!)
+            let buffer0 = raw.trim_end_matches(['\n', '\r']);
+            // SECTOR\t%o\t%o
             {
-                // SECTOR header
-                let f: Vec<&str> = line.split('\t').collect();
-                if f.len() == 3 && f[0] == "SECTOR" {
-                    if let (Some(mo), Some(se)) = (parse_oct(f[1].trim()), parse_oct(f[2].trim())) {
-                        cur_mod = mo;
-                        cur_sec = se;
+                let mut ms = MiniScan::new(buffer0);
+                let hdr = ms.b.starts_with(b"SECTOR\t");
+                if hdr {
+                    ms.i = 7; // consume "SECTOR", leave '\t' for the literal
+                    let _ = ms.lit(b'\t');
+                    let mo = ms.o();
+                    let ok1 = ms.lit(b'\t');
+                    let se = if ok1 { ms.o() } else { None };
+                    let i = match (mo, se) {
+                        (Some(a), Some(b2)) => {
+                            if check_address(w, a, b2, 0, 0)? {
+                                return Err(fatal());
+                            }
+                            cur_mod = a;
+                            cur_sec = b2;
+                            2
+                        }
+                        _ => 0,
+                    };
+                    if i == 2 {
+                        continue;
                     }
-                    continue;
                 }
-                let _ = check_address(w, cur_mod, cur_sec, 0, 0);
             }
-            // stock space->'@' trick then split the 8 value/type field pairs
-            line = line.replace(' ', "@");
-            let fields: Vec<&str> = line.split('\t').collect();
-            if fields.is_empty() {
-                continue;
-            }
-            let offset = match parse_oct(fields[0]) {
+            // ' ' -> '@' before sscanf (stock workaround for %[...])
+            let atbuf = buffer0.replace(' ', "@");
+            let mut ms = MiniScan::new(&atbuf);
+            let offset = match ms.o() {
                 Some(o) => o,
                 None => {
-                    // comments / blank lines ignored; anything else corrupt
-                    if line.starts_with('#') || line.trim_matches('@').is_empty() {
+                    // i < 17: comments/blank ignored; else corrupt (fatal)
+                    if buffer0.starts_with('#') || buffer0.chars().all(|c| c.is_whitespace()) {
                         continue;
                     }
-                    let restored = line.replace('@', " ");
-                    writeln!(w, "Corrupt octal-listing line: {}", restored)?;
-                    continue;
+                    writeln!(w, "Corrupt octal-listing line: {}", buffer0)?;
+                    return Err(fatal());
                 }
             };
-            if fields.len() != 17 {
-                let restored = line.replace('@', " ");
-                if line.starts_with('#') || line.trim_matches('@').is_empty() {
-                    continue;
-                }
-                writeln!(w, "Corrupt octal-listing line: {}", restored)?;
-                continue;
-            }
-            for j in 0..8 {
-                let vals = fields[1 + 2 * j].replace('@', " ");
-                let mut types = fields[2 + 2 * j].replace('@', " ");
-                let tc = types.as_bytes()[0] as char;
-                let loc = (offset + j as u32) as usize;
-                if vals.len() != 11 {
-                    writeln!(w, "Octal field is wrong length: {}", vals)?;
-                    continue;
-                }
-                if vals == "           " {
-                    continue;
-                }
-                let duplex = match tc {
-                    ' ' => false,
-                    'D' => true,
-                    c => {
-                        writeln!(w, "Unknown octal type {}", c)?;
-                        continue;
-                    }
-                };
-                types.clear();
-                types.push(tc);
-                // 11-char pattern classifier (pd/pi10/pi01/pi11)
-                let (mut pd, mut pi10, mut pi01, mut pi11) = (0, 0, 0, 0);
-                let b = vals.as_bytes();
-                for k in 0..11 {
-                    let c = b[k] as char;
-                    let space = c == ' ';
-                    let octal = ('0'..='7').contains(&c);
-                    if !space && !octal {
-                        writeln!(w, "Illegal octal pattern A: {}", vals)?;
-                        pd = -1;
+            let mut vals: Vec<Vec<u8>> = Vec::with_capacity(8);
+            let mut types: Vec<u8> = Vec::with_capacity(8);
+            let mut complete = true;
+            for _j in 0..8 {
+                // C sscanf whitespace directive: matches zero-or-more ws,
+                // never fails -- a value that ends mid-field (scanset stop)
+                // still lets the following %c eat the stray char as type.
+                ms.skip_ws();
+                let v = match ms.set(&|ch| ch == b'@' || (b'0'..=b'7').contains(&ch)) {
+                    Some(v) => v,
+                    None => {
+                        complete = false;
                         break;
                     }
-                    if k == 0 {
-                        if space { pd += 1; pi01 += 1; } else { pi10 += 1; pi11 += 1; }
-                    } else if k == 10 {
-                        if space { pd += 1; pi10 += 1; } else { pi01 += 1; pi11 += 1; }
-                    } else if k == 5 {
-                        if octal { pd += 1; } else { pi01 += 1; pi10 += 1; pi11 += 1; }
-                    } else if k < 5 {
-                        if octal { pd += 1; pi10 += 1; pi11 += 1; } else { pi01 += 1; }
-                    } else {
-                        if octal { pd += 1; pi01 += 1; pi11 += 1; } else { pi10 += 1; }
+                };
+                // C sscanf whitespace directive: matches zero-or-more ws,
+                // never fails -- a value that ends mid-field (scanset stop)
+                // still lets the following %c eat the stray char as type.
+                ms.skip_ws();
+                let t = match ms.c() {
+                    Some(t) => t,
+                    None => {
+                        complete = false;
+                        break;
                     }
+                };
+                vals.push(v);
+                types.push(t);
+            }
+            // restore '@' -> ' ' exactly as stock does after sscanf
+            let dec = |v: &Vec<u8>| String::from_utf8_lossy(v).replace('@', " ");
+            let i = if complete { 17 } else { 1 + 2 * vals.len() };
+            if i == 17 {
+                if check_address(w, cur_mod, cur_sec, 0, offset)? {
+                    return Err(fatal());
                 }
-                if pd == -1 {
-                    continue;
-                }
-                let mut values = [-1i32; 3];
-                let mut conflict = false;
-                if pd == 11 {
-                    let syl2 = parse_oct(vals.trim()).unwrap_or(0) as i32;
-                    values[2] = syl2 >> 1;
-                    conflict = st.core[cur_mod as usize][cur_sec as usize][0][loc] != EMPTY
-                        || st.core[cur_mod as usize][cur_sec as usize][1][loc] != EMPTY
-                        || (duplex && st.core[(cur_mod ^ 1) as usize][cur_sec as usize][0][loc] != EMPTY)
-                        || (duplex && st.core[(cur_mod ^ 1) as usize][cur_sec as usize][1][loc] != EMPTY);
-                } else if pi10 == 11 {
-                    let syl1 = parse_oct(vals.trim_start()).unwrap_or(0) as i32;
-                    values[1] = syl1 >> 2;
-                    conflict = st.core[cur_mod as usize][cur_sec as usize][2][loc] != EMPTY
-                        || (duplex && st.core[(cur_mod ^ 1) as usize][cur_sec as usize][2][loc] != EMPTY);
-                } else if pi01 == 11 {
-                    // sscanf("      %o") on an 11-char field: right-justified 5-octal
-                    let syl0 = parse_oct(vals.trim()).unwrap_or(0) as i32;
-                    values[0] = syl0 >> 1;
-                    conflict = st.core[cur_mod as usize][cur_sec as usize][2][loc] != EMPTY
-                        || (duplex && st.core[(cur_mod ^ 1) as usize][cur_sec as usize][2][loc] != EMPTY);
-                } else if pi11 == 11 {
-                    let two: Vec<&str> = vals.split(' ').filter(|s| !s.is_empty()).collect();
-                    let syl1 = parse_oct(two[0]).unwrap_or(0) as i32;
-                    let syl0 = parse_oct(two[1]).unwrap_or(0) as i32;
-                    values[1] = syl1 >> 2;
-                    values[0] = syl0 >> 1;
-                    conflict = st.core[cur_mod as usize][cur_sec as usize][2][loc] != EMPTY
-                        || (duplex && st.core[(cur_mod ^ 1) as usize][cur_sec as usize][2][loc] != EMPTY);
-                } else {
-                    writeln!(w, "Illegal octal pattern B: {}", line.replace('@', " "))?;
-                    continue;
-                }
-                if conflict {
-                    // stock prints WITHOUT a newline; the next print appends.
-                    write!(w, "Conflict between instruction and data memory at {:o}-{:02o}-{:03o}", cur_mod, cur_sec, loc)?;
-                }
-                for s in 0..3 {
-                    if values[s] == -1 {
+                for j in 0..8 {
+                    let vals_s = dec(&vals[j]);
+                    let mut tc = types[j];
+                    if tc == b'@' {
+                        tc = b' ';
+                    }
+                    let loc = (offset + j as u32) as usize;
+                    if vals_s.len() != 11 {
+                        writeln!(w, "Octal field is wrong length: {}", vals_s)?;
+                        return Err(fatal());
+                    }
+                    if vals_s == "           " {
                         continue;
                     }
-                    let old = st.core[cur_mod as usize][cur_sec as usize][s][loc];
-                    let other = st.core[(cur_mod ^ 1) as usize][cur_sec as usize][s][loc];
-                    let fmtv = |v: i32| -> String {
-                        if s == 2 {
-                            format!("{:09o}", v as u32)
-                        } else {
-                            format!("{:05o}", v as u32)
+                    let duplex = match tc {
+                        b' ' => false,
+                        b'D' => true,
+                        c => {
+                            write!(w, "Unknown octal type {}", c as char)?;
+                            return Err(fatal());
                         }
                     };
-                    if old != EMPTY && old != values[s] {
-                        writeln!(
-                            w,
-                            "Octal conflict at {:o}-{:02o}-{:o}-{:03o}, {} != {}",
-                            cur_mod, cur_sec, s, loc, fmtv(old), fmtv(values[s])
-                        )?;
-                    } else if duplex && other != EMPTY && other != values[s] {
-                        writeln!(
-                            w,
-                            "Duplex octal conflict at {:o}-{:02o}-{:o}-{:03o}, {} != {}",
-                            cur_mod ^ 1, cur_sec, s, loc, fmtv(other), fmtv(values[s])
-                        )?;
+                    // 11-char pattern classifier (pd/pi10/pi01/pi11)
+                    let (mut pd, mut pi10, mut pi01, mut pi11) = (0, 0, 0, 0);
+                    let b = vals_s.as_bytes();
+                    let mut illegal_a = false;
+                    for k in 0..11 {
+                        let c = b[k] as char;
+                        let space = c == ' ';
+                        let octal = ('0'..='7').contains(&c);
+                        if !space && !octal {
+                            writeln!(w, "Illegal octal pattern A: {}", vals_s)?;
+                            illegal_a = true;
+                            break;
+                        }
+                        if k == 0 {
+                            if space { pd += 1; pi01 += 1; } else { pi10 += 1; pi11 += 1; }
+                        } else if k == 10 {
+                            if space { pd += 1; pi10 += 1; } else { pi01 += 1; pi11 += 1; }
+                        } else if k == 5 {
+                            if octal { pd += 1; } else { pi01 += 1; pi10 += 1; pi11 += 1; }
+                        } else if k < 5 {
+                            if octal { pd += 1; pi10 += 1; pi11 += 1; } else { pi01 += 1; }
+                        } else {
+                            if octal { pd += 1; pi01 += 1; pi11 += 1; } else { pi10 += 1; }
+                        }
+                    }
+                    if illegal_a {
+                        return Err(fatal());
+                    }
+                    let mut values = [-1i32; 3];
+                    let mut conflict = false;
+                    if pd == 11 {
+                        let syl2 = parse_oct(vals_s.trim()).unwrap_or(0) as i32;
+                        values[2] = syl2 >> 1;
+                        conflict = st.core[cur_mod as usize][cur_sec as usize][0][loc] != EMPTY
+                            || st.core[cur_mod as usize][cur_sec as usize][1][loc] != EMPTY
+                            || (duplex && st.core[(cur_mod ^ 1) as usize][cur_sec as usize][0][loc] != EMPTY)
+                            || (duplex && st.core[(cur_mod ^ 1) as usize][cur_sec as usize][1][loc] != EMPTY);
+                    } else if pi10 == 11 {
+                        let syl1 = parse_oct(vals_s.trim()).unwrap_or(0) as i32;
+                        values[1] = syl1 >> 2;
+                        conflict = st.core[cur_mod as usize][cur_sec as usize][2][loc] != EMPTY
+                            || (duplex && st.core[(cur_mod ^ 1) as usize][cur_sec as usize][2][loc] != EMPTY);
+                    } else if pi01 == 11 {
+                        let syl0 = parse_oct(vals_s.trim()).unwrap_or(0) as i32;
+                        values[0] = syl0 >> 1;
+                        conflict = st.core[cur_mod as usize][cur_sec as usize][2][loc] != EMPTY
+                            || (duplex && st.core[(cur_mod ^ 1) as usize][cur_sec as usize][2][loc] != EMPTY);
+                    } else if pi11 == 11 {
+                        let two: Vec<&str> = vals_s.split(' ').filter(|t| !t.is_empty()).collect();
+                        if two.len() < 2 {
+                            writeln!(w, "Illegal octal pattern B: {}", buffer0)?;
+                            return Err(fatal());
+                        }
+                        let syl1 = parse_oct(two[0]).unwrap_or(0) as i32;
+                        let syl0 = parse_oct(two[1]).unwrap_or(0) as i32;
+                        values[1] = syl1 >> 2;
+                        values[0] = syl0 >> 1;
+                        conflict = st.core[cur_mod as usize][cur_sec as usize][2][loc] != EMPTY
+                            || (duplex && st.core[(cur_mod ^ 1) as usize][cur_sec as usize][2][loc] != EMPTY);
                     } else {
-                        st.core[cur_mod as usize][cur_sec as usize][s][loc] = values[s];
-                        if duplex {
-                            st.core[(cur_mod ^ 1) as usize][cur_sec as usize][s][loc] = values[s];
+                        writeln!(w, "Illegal octal pattern B: {}", buffer0)?;
+                        return Err(fatal());
+                    }
+                    if conflict {
+                        // stock prints WITHOUT a newline; the next print appends.
+                        write!(w, "Conflict between instruction and data memory at {:o}-{:02o}-{:03o}", cur_mod, cur_sec, loc)?;
+                    }
+                    for sv in 0..3 {
+                        if values[sv] == -1 {
+                            continue;
+                        }
+                        let old = st.core[cur_mod as usize][cur_sec as usize][sv][loc];
+                        let other = st.core[(cur_mod ^ 1) as usize][cur_sec as usize][sv][loc];
+                        let fmtv = |v: i32| -> String {
+                            if sv == 2 { format!("{:09o}", v as u32) } else { format!("{:05o}", v as u32) }
+                        };
+                        if old != EMPTY && old != values[sv] {
+                            writeln!(
+                                w,
+                                "Octal conflict at {:o}-{:02o}-{:o}-{:03o}, {} != {}",
+                                cur_mod, cur_sec, sv, loc, fmtv(old), fmtv(values[sv])
+                            )?;
+                        } else if duplex && other != EMPTY && other != values[sv] {
+                            writeln!(
+                                w,
+                                "Duplex octal conflict at {:o}-{:02o}-{:o}-{:03o}, {} != {}",
+                                cur_mod ^ 1, cur_sec, sv, loc, fmtv(other), fmtv(values[sv])
+                            )?;
+                        } else {
+                            st.core[cur_mod as usize][cur_sec as usize][sv][loc] = values[sv];
+                            if duplex {
+                                st.core[(cur_mod ^ 1) as usize][cur_sec as usize][sv][loc] = values[sv];
+                            }
                         }
                     }
                 }
+                continue;
+            }
+            // i != 17: comments/blank ignored; else corrupt (fatal)
+            if buffer0.starts_with('#') || buffer0.chars().all(|c| c.is_whitespace()) {
+                continue;
+            }
+            writeln!(w, "Corrupt octal-listing line: {}", buffer0)?;
+            return Err(fatal());
+        }
+        Ok(())
+    }
+
+    /// Mirror of `readSymbolTable()` (parse + all fatal checks; the symbol
+    /// table itself feeds only the debugger tier = increment 3).
+    pub fn check_sym<W: Write>(w: &mut W, _filename: &str, text: &str) -> std::io::Result<()> {
+        for raw in text.split('\n') {
+            let buffer = raw.trim_end_matches(['\n', '\r']).trim();
+            if buffer.is_empty() {
+                continue;
+            }
+            let mut ms = MiniScan::new(buffer);
+            let name = ms.s();
+            let mut got = 0usize;
+            let mut addr = [0u32; 4];
+            if name.is_some() {
+                got = 1;
+                for f in 0..4 {
+                    if !ms.lit(b'\t') {
+                        break;
+                    }
+                    if f == 1 {
+                        // stock "\%": gcc yields a bare '%' then 'o'... which
+                        // cannot match a tab-delimited field, so sscanf would
+                        // stall; observed stock behavior on real .sym files is
+                        // full 5-field parse, so we parse normally. (Documented
+                        // deviation, see NOTES.md.)
+                    }
+                    match ms.o() {
+                        Some(v) => {
+                            addr[f] = v;
+                            got += 1;
+                        }
+                        None => break,
+                    }
+                }
+            }
+            if got != 5 {
+                writeln!(w, "Ill-formed symbol table line: {}", buffer)?;
+                return Err(fatal());
+            }
+            let name = name.unwrap();
+            let l = name.len();
+            if l < 1 || l > 9 || (l > 6 && !name.as_bytes()[0].is_ascii_digit()) {
+                writeln!(w, "Symbol length wrong: {}", name)?;
+                return Err(fatal());
+            }
+            if check_address(w, addr[0], addr[1], addr[2], addr[3])? {
+                return Err(fatal());
             }
         }
         Ok(())
@@ -323,22 +503,193 @@ pub mod loader {
         u32::from_str_radix(s.trim(), 8).ok()
     }
 
-    fn check_address<W: Write>(w: &mut W, m: u32, s: u32, sy: u32, l: u32) -> std::io::Result<()> {
+    /// Mirror of `checkAddress()`: prints the first range message and the
+    /// caller aborts. Returns Ok(true) = fatal.
+    pub fn check_address<W: Write>(w: &mut W, m: u32, s: u32, sy: u32, l: u32) -> std::io::Result<bool> {
         if m > 0o7 {
             writeln!(w, "Module out of range: 0{:o}", m)?;
+            return Ok(true);
         }
-        let _ = (s, sy, l);
-        Ok(())
+        if s > 0o17 {
+            writeln!(w, "Sector out of range: 0{:o}", s)?;
+            return Ok(true);
+        }
+        if sy > 2 {
+            writeln!(w, "Syllable out of range: 0{:o}", sy)?;
+            return Ok(true);
+        }
+        if l > 0o377 {
+            writeln!(w, "Location out of range: 0{:o}", l)?;
+            return Ok(true);
+        }
+        Ok(false)
     }
 }
 
-/// The PTC-mode LVDC engine. `ptc=1` fixed (PAST contract).
+/// Stock `state_t` core-image size (offsetof probe against pinned yaLVDC.h).
+pub const STATE_BYTES: usize = 399556;
+
+fn put32(b: &mut Vec<u8>, off: usize, v: i32) {
+    let x = v.to_le_bytes();
+    b[off] = x[0];
+    b[off + 1] = x[1];
+    b[off + 2] = x[2];
+    b[off + 3] = x[3];
+}
+fn get32(b: &[u8], off: usize) -> i32 {
+    i32::from_le_bytes([b[off], b[off + 1], b[off + 2], b[off + 3]])
+}
+
+/// Serialize to the stock `fwrite(&state, sizeof(state), 1, fp)` byte layout
+/// (little-endian ints, gaps zero). Offsets pinned by C offsetof probe.
+pub fn pack_state(st: &State) -> Vec<u8> {
+    let mut b = vec![0u8; STATE_BYTES];
+    put32(&mut b, 4, st.hop);
+    put32(&mut b, 8, st.acc as i32);
+    put32(&mut b, 12, st.pq as i32);
+    put32(&mut b, 16, st.pq_pend1 as i32);
+    put32(&mut b, 20, st.pq_pend2 as i32);
+    put32(&mut b, 24, st.mpy_div_count);
+    put32(&mut b, 28, st.hop_saver as i32);
+    let mut o = 32usize;
+    for m in st.core.iter() {
+        for sec in m.iter() {
+            for sy in sec.iter() {
+                for c in sy.iter() {
+                    put32(&mut b, o, *c);
+                    o += 4;
+                }
+            }
+        }
+    }
+    for (base, arr) in [(393248usize, &st.pio[..]), (395296, &st.cio[..]), (397344, &st.prs[..])] {
+        for (i, v) in arr.iter().enumerate() {
+            put32(&mut b, base + 4 * i, *v);
+        }
+    }
+    put32(&mut b, 399392, st.pending.pending);
+    put32(&mut b, 399396, st.pending.instruction as i32);
+    put32(&mut b, 399400, st.pending.pending_hop);
+    put32(&mut b, 399404, st.pending.next_hop);
+    put32(&mut b, 399408, st.rtc_divider);
+    put32(&mut b, 399412, st.timer_divider);
+    put32(&mut b, 399416, st.pio_change);
+    put32(&mut b, 399420, st.cio_change);
+    put32(&mut b, 399424, st.prs_change);
+    put32(&mut b, 399428, st.pio_change_full);
+    put32(&mut b, 399432, st.last_hop);
+    put32(&mut b, 399436, st.last_instruction as i32);
+    put32(&mut b, 399440, st.busy_count_plotter);
+    put32(&mut b, 399520, st.last_was_printer);
+    for (i, v) in st.prs_delayed_parity.iter().enumerate() {
+        put32(&mut b, 399524 + 4 * i, *v);
+    }
+    put32(&mut b, 399544, st.prs_parity_delay_count);
+    put32(&mut b, 399548, st.inhibit250);
+    put32(&mut b, 399552, st.inhibit_interrupt_cycles);
+    b
+}
+
+/// Inverse of [`pack_state`]; fields outside the pinned map read back 0.
+pub fn unpack_state(b: &[u8]) -> State {
+    let mut st = State::new();
+    st.hop = get32(b, 4);
+    st.acc = get32(b, 8) as u32;
+    st.pq = get32(b, 12) as u32;
+    st.pq_pend1 = get32(b, 16) as u32;
+    st.pq_pend2 = get32(b, 20) as u32;
+    st.mpy_div_count = get32(b, 24);
+    st.hop_saver = get32(b, 28) as u32;
+    let mut o = 32usize;
+    for m in st.core.iter_mut() {
+        for sec in m.iter_mut() {
+            for sy in sec.iter_mut() {
+                for c in sy.iter_mut() {
+                    *c = get32(b, o);
+                    o += 4;
+                }
+            }
+        }
+    }
+    for (base, arr) in [(393248usize, &mut st.pio[..]), (395296, &mut st.cio[..]), (397344, &mut st.prs[..])] {
+        for (i, v) in arr.iter_mut().enumerate() {
+            *v = get32(b, base + 4 * i);
+        }
+    }
+    st.pending.pending = get32(b, 399392);
+    st.pending.instruction = get32(b, 399396) as i16;
+    st.pending.pending_hop = get32(b, 399400);
+    st.pending.next_hop = get32(b, 399404);
+    st.rtc_divider = get32(b, 399408);
+    st.timer_divider = get32(b, 399412);
+    st.pio_change = get32(b, 399416);
+    st.cio_change = get32(b, 399420);
+    st.prs_change = get32(b, 399424);
+    st.pio_change_full = get32(b, 399428);
+    st.last_hop = get32(b, 399432);
+    st.last_instruction = get32(b, 399436) as i16;
+    st.busy_count_plotter = get32(b, 399440);
+    st.last_was_printer = get32(b, 399520);
+    for (i, v) in st.prs_delayed_parity.iter_mut().enumerate() {
+        *v = get32(b, 399524 + 4 * i);
+    }
+    st.prs_parity_delay_count = get32(b, 399544);
+    st.inhibit250 = get32(b, 399548);
+    st.inhibit_interrupt_cycles = get32(b, 399552);
+    st
+}
+
+/// Mirror of readWriteCore.c's post-read sanity sweep ("corrupted" verdict).
+pub fn core_corrupted(st: &State) -> bool {
+    for m in 0..8 {
+        for sec in 0..0o20 {
+            for loc in 0..0o400 {
+                for sy in 0..3 {
+                    let v = st.core[m][sec][sy][loc];
+                    if v == -1 {
+                        continue;
+                    }
+                    if v < 0 {
+                        return true;
+                    }
+                    match sy {
+                        0 => {
+                            if v > 0o77777 || (v & 0o40001) != 0 {
+                                return true;
+                            }
+                        }
+                        1 => {
+                            if v > 0o77777 || (v & 0o3) != 0 {
+                                return true;
+                            }
+                        }
+                        _ => {
+                            if v > 0o777777777i32
+                                || (v & 1) != 0
+                                || st.core[m][sec][0][loc] != -1
+                                || st.core[m][sec][1][loc] != -1
+                            {
+                                return true;
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+    false
+}
+
+/// The LVDC engine. `ptc` selects PTC-mode vs LVDC-mode decode arms
+/// (stock global `ptc`); `dump_pr` appends the probe PR fold column.
 pub struct Lvdc {
     pub st: State,
     pub cycle_count: u64,
     pub instruction_count: u64,
     pub panel_pause: i32,
     pub printer_octal_mode: i32,
+    pub ptc: bool,
+    pub dump_pr: bool,
     typewriter_chars_in_line: i32,
 }
 
@@ -383,8 +734,30 @@ fn word(i: i32) -> u32 {
     (i as u32) & DATA_WORD_MASK
 }
 
-fn parse_hop(h: i32) -> Result<Hop, ()> {
-    if (h as u32) & 0o3300003 != 0 {
+// runOneInstruction.c mpyDelta1/mpyDelta2 (radix-4 multiplication steps).
+fn mpy_delta1(multiplier: i32, multiplicand: i32) -> i64 {
+    match (multiplier & 0o7) as u8 {
+        0o1 | 0o2 => 2 * multiplicand as i64,
+        0o3 => 4 * multiplicand as i64,
+        0o4 => -4 * multiplicand as i64,
+        0o5 | 0o6 => -2 * multiplicand as i64,
+        _ => 0,
+    }
+}
+fn mpy_delta2(multiplier: i32, multiplicand: i32) -> i64 {
+    match ((multiplier >> 2) & 0o7) as u8 {
+        0o1 | 0o2 => 8 * multiplicand as i64,
+        0o3 => 16 * multiplicand as i64,
+        0o4 => -16 * multiplicand as i64,
+        0o5 | 0o6 => -8 * multiplicand as i64,
+        _ => 0,
+    }
+}
+
+fn parse_hop(h: i32, ptc: bool) -> Result<Hop, ()> {
+    // stock parseHopConstant: !ptc rejects bit 0100000; ptc rejects 03300003
+    let bad = if ptc { (h as u32) & 0o3300003 != 0 } else { (h as u32) & 0o100000 != 0 };
+    if bad {
         return Err(());
     }
     let h = h as u32;
@@ -417,12 +790,13 @@ fn form_hop(h: &Hop) -> Result<u32, ()> {
 
 impl Lvdc {
     pub fn new(st: State) -> Self {
-        Lvdc { st, cycle_count: 0, instruction_count: 0, panel_pause: 0, printer_octal_mode: 0, typewriter_chars_in_line: 0 }
+        Lvdc { st, cycle_count: 0, instruction_count: 0, panel_pause: 0, printer_octal_mode: 0, ptc: true, dump_pr: false, typewriter_chars_in_line: 0 }
     }
 
     /// Stock main() boot (cold-start path) + probe contract.
-    pub fn boot(st: State) -> Self {
+    pub fn boot(st: State, ptc: bool) -> Self {
         let mut l = Lvdc::new(st);
+        l.ptc = ptc;
         l.st.hop_saver = 0;
         l.st.hop = 0;
         l
@@ -432,8 +806,13 @@ impl Lvdc {
         let (mut module, mut sector) = (module as usize, sector as usize);
         let loc = loc as usize;
         if residual != 0 {
+            if !self.ptc && loc == 0o375 {
+                return Ok(self.st.pq as u32); // PQ register, not memory
+            }
             sector = 0o17;
-            module = 0; // ptc
+            if self.ptc {
+                module = 0; // ptc
+            }
         }
         let mut data = self.st.core[module][sector][2][loc];
         if data == EMPTY {
@@ -441,6 +820,9 @@ impl Lvdc {
             let fetch0 = self.st.core[module][sector][0][loc];
             if fetch0 == EMPTY && fetch1 == EMPTY {
                 let _ = write!(w, "Fetching data from empty location {:o}-{:02o}-{:03o}\n", module, sector, loc);
+                if !self.ptc {
+                    return Err(()); // LVDC: fatal (stock runStepN=0; goto done)
+                }
                 // ptc: not fatal, data = 0
                 data = 0;
             } else {
@@ -461,7 +843,9 @@ impl Lvdc {
             } else if loc == 0o376 || loc == 0o377 {
                 data = self.st.hop_saver;
             }
-            module = 0; // ptc
+            if self.ptc {
+                module = 0; // ptc
+            }
             sector = 0o17;
         }
         self.st.core[module][sector][2][loc] = data as i32;
@@ -490,20 +874,28 @@ impl Lvdc {
 
     pub fn check_for_interrupts(&mut self) {
         if self.st.master_interrupt_latch == 0 {
-            let mut latch = self.st.cio[0o154] as u32;
-            let mut inhibit = self.st.interrupt_inhibit_latches as u32;
-            let mut i = 0;
-            while i < 16 {
-                if latch & 0o200000000 != 0 && inhibit & 1 == 0 {
-                    break;
+            if self.ptc {
+                let mut latch = self.st.cio[0o154] as u32;
+                let mut inhibit = self.st.interrupt_inhibit_latches as u32;
+                let mut i = 0;
+                while i < 16 {
+                    if latch & 0o200000000 != 0 && inhibit & 1 == 0 {
+                        break;
+                    }
+                    latch = latch.wrapping_shl(1);
+                    inhibit >>= 1;
+                    i += 1;
                 }
-                latch = latch.wrapping_shl(1);
-                inhibit >>= 1;
-                i += 1;
-            }
-            if i < 16 {
-                self.st.master_interrupt_latch = 1;
-                self.st.pending_interrupt_index = i;
+                if i < 16 {
+                    self.st.master_interrupt_latch = 1;
+                    self.st.pending_interrupt_index = i;
+                }
+            } else {
+                // stock LVDC: latch vs inhibit, no index scan.
+                if self.st.pio[0o137] & !(self.st.pio[0o072] << 1) != 0 {
+                    self.st.master_interrupt_latch = 1;
+                    self.st.pending_interrupt_index = 0;
+                }
             }
         } else if self.st.master_interrupt_latch == 1 {
             if self.st.inhibit_interrupt_cycles == 0 {
@@ -543,14 +935,14 @@ impl Lvdc {
             if self.st.pending.pending != 0 {
                 self.st.pending.pending = 0;
                 self.st.hop = self.st.pending.pending_hop;
-                hop_structure = match parse_hop(self.st.hop) {
+                hop_structure = match parse_hop(self.st.hop, self.ptc) {
                     Ok(h) => h,
                     Err(_) => {
                         let _ = writeln!(w, "Cannot interpret current instruction address (HOP={:09o})", self.st.hop as u32);
                         return (1, 0);
                     }
                 };
-                let raw_h = match parse_hop(self.st.pending.next_hop) {
+                let raw_h = match parse_hop(self.st.pending.next_hop, self.ptc) {
                     Ok(h) => h,
                     Err(_) => {
                         let _ = writeln!(w, "Cannot interpret next instruction address (HOP={:09o})", self.st.pending.next_hop as u32);
@@ -562,7 +954,7 @@ impl Lvdc {
                 instruction = self.st.pending.instruction as u16;
                 raw = raw_h;
             } else {
-                hop_structure = match parse_hop(self.st.hop) {
+                hop_structure = match parse_hop(self.st.hop, self.ptc) {
                     Ok(h) => h,
                     Err(_) => {
                         let _ = writeln!(w, "Cannot interpret current instruction address (HOP={:09o})", self.st.hop as u32);
@@ -618,13 +1010,37 @@ impl Lvdc {
                         return (1, 0);
                     }
                 }
-                0o003 => {
+                0o003 if self.ptc => {
                     // RSU (ptc)
                     if let Ok(f) = self.fetch_data(w, hop_structure.dm, residual, hop_structure.ds, operand) {
                         self.st.acc = word(native(f).wrapping_sub(native(self.st.acc)));
                     } else {
                         return (1, 0);
                     }
+                }
+                0o003 => {
+                    // DIV (LVDC): stock non-restoring division, bit at a time.
+                    let f = match self.fetch_data(w, hop_structure.dm, residual, hop_structure.ds, operand) {
+                        Ok(f) => f,
+                        Err(_) => return (1, 0),
+                    };
+                    let mut remainder = native(self.st.acc);
+                    let divisor = native(f);
+                    let mut quotient: i32 = 0;
+                    for _ in 0..24 {
+                        if (remainder >= 0 && divisor >= 0) || (remainder < 0 && divisor < 0) {
+                            quotient = (quotient | 1) << 1;
+                            remainder = (remainder << 1) - divisor;
+                        } else {
+                            quotient = quotient << 1;
+                            remainder = (remainder << 1) + divisor;
+                        }
+                    }
+                    quotient = (quotient << 1) ^ 0o200000000;
+                    self.st.pq_pend1 = 0;
+                    self.st.pq_pend2 = word(quotient);
+                    self.st.mpy_div_count = 8;
+                    self.st.inhibit_interrupt_cycles = 8;
                 }
                 0o004 => {
                     // TNZ
@@ -659,8 +1075,24 @@ impl Lvdc {
                     next_s = residual as i32;
                     self.st.last_hop = self.st.hop;
                 }
+                0o015 if self.ptc => {
+                    // XOR (ptc; LVDC-mode XOR is op 011)
+                    if let Ok(f) = self.fetch_data(w, hop_structure.dm, residual, hop_structure.ds, operand) {
+                        self.st.acc ^= f;
+                    } else {
+                        return (1, 0);
+                    }
+                }
                 0o015 => {
-                    // XOR (ptc; LVDC-mode XOR is op 011, out of scope)
+                    // RSU (LVDC)
+                    if let Ok(f) = self.fetch_data(w, hop_structure.dm, residual, hop_structure.ds, operand) {
+                        self.st.acc = word(native(f).wrapping_sub(native(self.st.acc)));
+                    } else {
+                        return (1, 0);
+                    }
+                }
+                0o011 => {
+                    // XOR (LVDC)
                     if let Ok(f) = self.fetch_data(w, hop_structure.dm, residual, hop_structure.ds, operand) {
                         self.st.acc ^= f;
                     } else {
@@ -672,7 +1104,11 @@ impl Lvdc {
                     if (operand9 & 3) == 3 {
                         self.st.acc = self.st.pio[operand9 as usize] as u32;
                     } else {
-                        self.st.pio_change = operand9 as i32; // ptc
+                        self.st.pio_change = if self.ptc {
+                            operand9 as i32 // ptc keeps the 9-bit channel
+                        } else {
+                            (operand & 0o177) as i32 // LVDC masks off A9
+                        };
                         self.st.pio_change_full = operand9 as i32;
                         let source = if a8 == 0 {
                             self.st.acc
@@ -695,12 +1131,18 @@ impl Lvdc {
                         self.st.last_hop = self.st.hop;
                     }
                 }
-                0o016 if a8 == 1 => {
+                0o016 if self.ptc && a8 == 1 => {
                     // CDS (ptc)
                     raw.dm = ((operand >> 4) & 1) as u8;
                     raw.ds = (operand & 0o17) as u8;
                 }
-                0o016 if a8 == 0 => {
+                0o016 if !self.ptc && a9 == 0 => {
+                    // CDS (LVDC)
+                    raw.dm = ((operand >> 1) & 7) as u8;
+                    raw.ds = ((operand >> 4) & 0o17) as u8;
+                    raw.dupdn = (operand & 1) as u8;
+                }
+                0o016 if self.ptc && a8 == 0 => {
                     // SHF (ptc)
                     let direction = operand & 0o100;
                     let sign = self.st.acc & SIGN;
@@ -739,6 +1181,60 @@ impl Lvdc {
                         self.st.acc = self.st.acc << shift & DATA_WORD_MASK;
                     }
                 }
+                0o016 if !self.ptc && a8 == 0 => {
+                    // SHF (LVDC): operand selects the variant directly.
+                    let sign = self.st.acc & SIGN;
+                    self.st.acc = match operand {
+                        0o000 => 0,
+                        0o001 => sign | (self.st.acc >> 1),
+                        0o002 => sign | (sign >> 1) | (self.st.acc >> 2),
+                        0o020 => self.st.acc << 1,
+                        0o040 => self.st.acc << 2,
+                        _ => {
+                            let _ = writeln!(w, "Illegal SHF instruction");
+                            return (1, 0);
+                        }
+                    } & DATA_WORD_MASK;
+                }
+                0o016 if !self.ptc && a8 == 1 => {
+                    // EXM (LVDC): fetch sector-017 instruction, splice modifier
+                    // bits, execute it immediately via the pending re-entry loop.
+                    const LOCS: [u8; 4] = [0o200, 0o240, 0o300, 0o340];
+                    const SECS: [u8; 8] = [0o04, 0o14, 0o05, 0o15, 0o06, 0o16, 0o07, 0o17];
+                    let mod_bits = operand & 0o17;
+                    let syllable = (operand >> 4) & 1;
+                    let loc = LOCS[((operand >> 5) & 3) as usize];
+                    let mut ins = match self.fetch_instruction(w, hop_structure.dm, 0o17, syllable, loc) {
+                        Ok(i) => i,
+                        Err(_) => return (1, 0),
+                    };
+                    let ds_index = ((ins >> 4) & 7) as usize;
+                    ins = (ins & !0o160) | ((mod_bits as u16) << 5);
+                    self.st.pending.instruction = ins as i16;
+                    raw.loc = next_loc as u8;
+                    raw.s = next_s as u8;
+                    self.st.pending.next_hop = match form_hop(&raw) {
+                        Ok(c) => c as i32,
+                        Err(_) => return (1, 0),
+                    };
+                    let mut ph = Hop {
+                        im: hop_structure.dm,
+                        is: 0o17,
+                        s: syllable,
+                        loc,
+                        dupdn: raw.dupdn,
+                        dm: hop_structure.dm,
+                        ds: SECS[ds_index],
+                        dupin: raw.dupin,
+                    };
+                    self.st.pending.pending_hop = match form_hop(&mut ph) {
+                        Ok(c) => c as i32,
+                        Err(_) => return (1, 0),
+                    };
+                    self.st.pending.pending = 1;
+                    delta_cycles += 1;
+                    continue; // goto reenterForEXM
+                }
                 0o017 => {
                     // CLA
                     if let Ok(f) = self.fetch_data(w, hop_structure.dm, residual, hop_structure.ds, operand) {
@@ -748,7 +1244,7 @@ impl Lvdc {
                     }
                 }
                 // PTC-mode PRS (op 001) and CIO (op 005):
-                0o001 => {
+                0o001 if self.ptc => {
                     let data;
                     if residual == 0 || (residual == 1 && operand <= 0o373) {
                         match self.fetch_data(w, hop_structure.dm, residual, hop_structure.ds, operand) {
@@ -771,7 +1267,35 @@ impl Lvdc {
                     self.st.cio264_buffer = self.st.cio[0o264];
                     self.st.last_was_printer = 1;
                 }
-                0o005 => {
+                0o001 | 0o005 if !self.ptc => {
+                    // MPY / MPH (LVDC): stock radix-4 partial-product loop.
+                    let f = match self.fetch_data(w, hop_structure.dm, residual, hop_structure.ds, operand) {
+                        Ok(f) => f,
+                        Err(_) => return (1, 0),
+                    };
+                    let mut multiplier = ((self.st.acc >> 1) & !1) as i32;
+                    let multiplicand = native(f) & !3;
+                    let mut dummy: i64 = 0;
+                    for i in 0..6u8 {
+                        dummy += mpy_delta2(multiplier, multiplicand) + mpy_delta1(multiplier, multiplicand);
+                        dummy >>= 4;
+                        multiplier >>= 4;
+                        if i == 2 {
+                            self.st.pq_pend1 = (dummy & DATA_WORD_MASK as i64) as u32;
+                        }
+                    }
+                    self.st.pq_pend2 = (dummy & DATA_WORD_MASK as i64) as u32;
+                    if op == 0o005 {
+                        delta_cycles = 5;
+                        self.st.mpy_div_count = 1;
+                        self.st.acc = self.st.pq_pend2;
+                        self.st.inhibit_interrupt_cycles = 1;
+                    } else {
+                        self.st.mpy_div_count = 4;
+                        self.st.inhibit_interrupt_cycles = 5;
+                    }
+                }
+                0o005 if self.ptc => {
                     // CIO (ptc)
                     let o9 = operand9 as usize;
                     if o9 == 0o154 || o9 == 0o214 || o9 == 0o220 || o9 == 0o175 {
@@ -1040,6 +1564,41 @@ impl Lvdc {
         0
     }
 
+    /// Mirror of processLVDAInterruptsAndIO() (pendingVirtualWireActivity = no-op).
+    pub fn process_lvda_io(&mut self) {
+        let st = &mut self.st;
+        // RTC ticks once every 3 cycles; timers at half that rate.
+        while st.rtc_divider >= 3 {
+            st.rtc_divider -= 3;
+            st.pio[0o103] = 0o377760000u32 as i32 | ((st.pio[0o103] + 1) & 0o17777);
+            st.timer_divider = if st.timer_divider != 0 { 0 } else { 1 };
+            if st.timer_divider != 0 {
+                // Minor loop timer: counts down, wraps, latches on 0.
+                st.pio[0o076] = (st.pio[0o076] - 1) & 0o17777;
+                if st.pio[0o076] == 0 {
+                    st.pio[0o137] |= 0o200000000;
+                }
+                // Switch-selector timer: counts to 0, no wrap.
+                if st.pio[0o062] > 0 {
+                    st.pio[0o062] -= 1;
+                    if st.pio[0o062] == 0 {
+                        st.pio[0o137] |= 0o100000000;
+                    }
+                }
+            }
+        }
+        if st.pio_change != -1 {
+            let channel = st.pio_change;
+            let payload = st.pio[channel as usize];
+            if channel == 0o032 {
+                // Written 1-bits clear the interrupt register; latch always resets.
+                st.pio[0o137] &= !(payload << 1);
+                st.master_interrupt_latch = 0;
+            }
+        }
+        st.pio_change = -1;
+    }
+
     /// The probe loop (oracle dump contract). Runs `steps` steps or until halt.
     pub fn co_run<W: Write>(&mut self, w: &mut W, steps: u32) -> i32 {
         for i in 1..=steps {
@@ -1081,7 +1640,7 @@ impl Lvdc {
                     }
                 }
             }
-            st.ai3_shifter = (st.ai3_shifter << 1) & 0o37_77_777_777i32 as i32;
+            st.ai3_shifter = (st.ai3_shifter << 1) & 0o377777777i32; // stock 0377777777 (26 bits)
             if st.prs_parity_delay_count < 3 {
                 st.prs_parity_delay_count += 1;
             }
@@ -1091,11 +1650,15 @@ impl Lvdc {
                 self.st.rtc_divider += cycles_used;
                 self.cycle_count += cycles_used as u64;
                 self.instruction_count += 1;
-                self.process_ptc_io(w);
+                if self.ptc {
+                    self.process_ptc_io(w);
+                } else {
+                    self.process_lvda_io();
+                }
             }
             let (ck, pk) = (fold_core(&self.st), fold_pio(&self.st));
             let st = &self.st;
-            writeln!(
+            write!(
                 w,
                 "S {:05} HOP={:09o} ACC={:09o} PQ={:09o} SAV={:09o} INS={:05o} CU={:01} CY={:01} PD={:01} MPC={:01} IIC={:01} CK={:09o} PK={:09o}",
                 i,
@@ -1113,6 +1676,10 @@ impl Lvdc {
                 pk
             )
             .unwrap();
+            if self.dump_pr {
+                write!(w, " PR={:09o}", fold_prs(&self.st)).unwrap();
+            }
+            writeln!(w).unwrap();
             if ret != 0 {
                 writeln!(w, "HALT i={} ret={}", i, ret).unwrap();
                 return 1;
@@ -1126,7 +1693,7 @@ impl Lvdc {
     }
 }
 
-/// Probe fold: mask matches oracle's `& 0777777777u` (NOT the 30-bit word mask).
+/// Probe fold: mask matches oracle's `& 0777777777u` (NOT the 26-bit word mask).
 pub fn fold_core(st: &State) -> u32 {
     let mut s: u32 = 0;
     for m in st.core.iter() {
@@ -1137,6 +1704,15 @@ pub fn fold_core(st: &State) -> u32 {
                 }
             }
         }
+    }
+    s & 0o777_777_777
+}
+
+/// Probe PR fold (oracle foldPrs): sum of prs[0..01000] masked 30-bit.
+pub fn fold_prs(st: &State) -> u32 {
+    let mut s: u32 = 0;
+    for c in st.prs.iter().take(0o1000) {
+        s = s.wrapping_add(*c as u32);
     }
     s & 0o777_777_777
 }

@@ -1,0 +1,59 @@
+Usage:
+              yaLVDC [OPTIONS]
+The available OPTIONS are:
+--assembly=B   Provides a base name for the output of an assembly
+               performed by the program yaASM.py.  B defaults to yaLVDC.
+               The program will try to read the files B.tsv, B.sym, and
+               B.src.  Respectively, these are the core memory, symbol
+               table, and source lines (vs address).  The B.tsv file
+               defines the initial contents of core memory, unless
+               a --core file (see below) overrides it.  The B.sym and
+               B.src files are used for symbolic debugging. Multiple
+               --assembly arguments can be used if several programs are
+               overlaid in core memory.
+--cold-start   If used, does not load a core-memory image (see --core)
+               upon startup.
+--core=F       The initial core-memory image is filename F. The default
+               is yaLVDC.core.  Note that the file will be periodically
+               modified during emulation as core memory changes.  If the
+               file does not exist initially, then the initial state is
+               instead taken from the --assembly file, but the --core
+               file will still be created and periodically updated.
+--log-pio=N    Logs PIO instructions to a file called yaLVDC.pio.
+               N is a set of flags to determine what's logged:
+                    1     Outputs
+--ptc          Emulate a PTC target rather than an LVDC target.
+--run          Start the LVDC/PTC program running freely.  By default,
+               (without --run), will simply pause without running.
+               This relates only to the built-in yaLVDC debugger.
+--panel-pause  Start the PTC program in a paused state relative to
+               control by the PTC front panel.  By default (without
+               --panel-pause), the emulation will be running freely.
+               This is unrelated to the built-in yaLVDC debugger, and
+               has no effect on whether a debugger prompt appears.
+--port=N       Specifies the port number used by the server for virtual
+               connection to peripherals.  Default is 19653.
+--divisor=N    Slows down the emulated CPU clock by a factor of N (with
+               the default obviously being 1).  This is intended to be
+               used with very slow peripheral emulations, such as 
+               yaPTC.py that cannot keep up with yaLVDC otherwise.
+--multiplier=N Speeds up the emulated CPU clock by a factor of N 
+               (default 1), primarily useful for repeatable flight test
+               mode, which requires no peripherals at all.  Can be used
+               with --divisor to get fractional adjustments.
+               WARNING: If you pause or exit yaLVDC but notice
+               continuing updates to peripherals such as telemetry, then
+               you are running TOO FAST and may find that the memory
+               used by the operating system's networking buffers
+               increases without limit.  Reduce the multiplier.
+The following comment applies only to PTC emulation, and not to LVDC.
+Regarding debugging using the yaLVDC built-in debugger vs the PTC panel's
+debugging features, such as the emulated PTC program being paused, single
+stepped, breakpointed, and so on, these two debugging capabilities
+are separate and essentially independent.  To a certain extent they can
+coexist without problems, but it is best to avoid using the yaLVDC debugger
+when using the PTC debugging, and vice-versa.  Specifically, to use the
+PTC debugger you'd normally allow the yaLVDC debugger to free-run the
+emulation, while to use the yaLVDC debugger you'd allow the PTC panel to
+free run the CPU.  Thus the command-line switches --run and --panel-pause
+would generally be used together (for PTC emulations), or not at all.

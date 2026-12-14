@@ -13,7 +13,7 @@ fn run(steps: u32) -> Vec<u8> {
     // load preamble (Reading/conflict prints) excluded from golden contract:
     let stream_start = full.windows(8).position(|wd| wd == b"S 00001 ").unwrap_or(0);
     let mut out: Vec<u8> = Vec::new();
-    let mut lv = Lvdc::boot(st);
+    let mut lv = Lvdc::boot(st, true);
     lv.co_run(&mut out, steps);
     let _ = Write::write_all(&mut full, &out);
     let _ = stream_start;

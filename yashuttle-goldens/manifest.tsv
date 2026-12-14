@@ -1,60 +1,60 @@
-golden	deck	stream	status	missing_tier	stdin	max_steps
-cancel_golden.txt	cancel.fcm	stdout	ready	-	-	-
-cancelnamed_golden.txt	cancelnamed.fcm	stdout	ready	-	-	-
-charactercompare_golden.txt	charactercompare.fcm	stdout	ready	-	-	-
-charactersubbit_golden.txt	charactersubbit.fcm	stdout	ready	-	-	-
-countup_golden.txt	countup.fcm	stdout	ready	-	-	-
-dartboard_golden.txt	dartboard.fcm	stdout	ready	-	-	500000
-datetimefn_golden.txt	datetimefn.fcm	stdout	blocked	halucp-wall-clock	-	-
-dependentclose_golden.txt	dependentclose.fcm	stdout	ready	-	-	-
-dependent_golden.txt	dependent.fcm	stdout	ready	-	-	-
-dependentin_golden.txt	dependentin.fcm	stdout	ready	-	-	-
-dependentrepeat_golden.txt	dependentrepeat.fcm	stdout	ready	-	-	-
-errordynscope_golden.txt	errordynscope.fcm	stdout	ready	-	-	-
-errorpertask_golden.txt	errorpertask.fcm	stdout	ready	-	-	-
-exclusivecontend_golden.txt	exclusivecontend.fcm	stdout	ready	-	-	-
-exclusive_golden.txt	exclusive.fcm	stdout	ready	-	-	-
-exclusivetwo_golden.txt	exclusivetwo.fcm	stdout	ready	-	-	-
-ioreadfixes_golden.txt	ioreadfixes.fcm	stdout	ready	-	ioreadfixes_stdin.txt	-
-offerror_golden.txt	offerror.fcm	stdout	ready	-	-	-
-prio_golden.txt	prio.fcm	stdout	ready	-	-	-
-processboolean_golden.txt	processboolean.fcm	stdout	ready	-	-	-
-programprocess_golden.txt	programprocess.fcm	stdout	ready	-	-	-
-programprocessrepeat_golden.txt	programprocessrepeat.fcm	stdout	ready	-	-	-
-randomsequence_golden.txt	randomsequence.fcm	stdout	ready	-	-	-
-reentrantautomatic_golden.txt	reentrantautomatic.fcm	stdout	ready	-	-	-
-remotevectorcopy_golden.txt	remotevectorcopy.fcm	stdout	ready	-	-	-
-repeataftercancel_golden.txt	repeataftercancel.fcm	stdout	ready	-	-	-
-repeatafter_golden.txt	repeatafter.fcm	stdout	ready	-	-	-
-repeatbare_golden.txt	repeatbare.fcm	stdout	ready	-	-	-
-repeateveryuntil_golden.txt	repeateveryuntil.fcm	stdout	ready	-	-	-
-repeatuntilevent_golden.txt	repeatuntilevent.fcm	stdout	ready	-	-	-
-repeatwhilefalse_golden.txt	repeatwhilefalse.fcm	stdout	ready	-	-	-
-repeatwhile_golden.txt	repeatwhile.fcm	stdout	ready	-	-	-
-roll_golden.txt	roll.fcm	stdout	ready	-	-	-
-scheduleat_golden.txt	scheduleat.fcm	stdout	ready	-	-	-
-schedulein_golden.txt	schedulein.fcm	stdout	ready	-	-	-
-scheduleon_golden.txt	scheduleon.fcm	stdout	ready	-	-	-
-schedulerepeat_golden.txt	schedulerepeat.fcm	stdout	ready	-	-	-
-selfcancel_golden.txt	selfcancel.fcm	stdout	ready	-	-	-
-selfterminate_golden.txt	selfterminate.fcm	stdout	ready	-	-	-
-structurecompare_golden.txt	structurecompare.fcm	stdout	ready	-	-	-
-terminate_golden.txt	terminate.fcm	stdout	ready	-	-	-
-waitforand_golden.txt	waitforand.fcm	stdout	ready	-	-	-
-waitfordependent_golden.txt	waitfordependent.fcm	stdout	ready	-	-	-
-waitforeventvarand_golden.txt	waitforeventvarand.fcm	stdout	ready	-	-	-
-waitforeventvarblock_golden.txt	waitforeventvarblock.fcm	stdout	ready	-	-	-
-waitforeventvar_golden.txt	waitforeventvar.fcm	stdout	ready	-	-	-
-waitfor_golden.txt	waitfor.fcm	stdout	ready	-	-	-
-waitfornot_golden.txt	waitfornot.fcm	stdout	ready	-	-	-
-waitforor_golden.txt	waitforor.fcm	stdout	ready	-	-	-
-waituntil_golden.txt	waituntil.fcm	stdout	ready	-	-	-
-offerror_stderr_golden.txt	offerror.fcm	stderr	ready	-	-	-
-errordynscope_stderr_golden.txt	errordynscope.fcm	stderr	ready	-	-	-
-errorpertask_stderr_golden.txt	errorpertask.fcm	stderr	ready	-	-	-
-debugger_halmat_golden.txt	debugger_halmat_commands.txt	stdout	blocked	debugger-repl-docskip	-	-
-debugger_hello_golden.txt	debugger_hello_commands.txt	stdout	blocked	debugger-repl-docskip	-	-
-debugger_multiunit_golden.txt	debugger_multiunit_commands.txt	stdout	blocked	debugger-repl-docskip	-	-
-debugger_srcmap_golden.txt	debugger_srcmap_commands.txt	stdout	blocked	debugger-repl-docskip	-	-
-debugger_watch_golden.txt	debugger_watch_commands.txt	stdout	blocked	debugger-repl-docskip	-	-
-debugger_wrap_golden.txt	debugger_wrap_commands.txt	stdout	blocked	debugger-repl-docskip	-	-
+golden	deck	stream	status	missing_tier	stdin	max_steps	clock_pin
+cancel_golden.txt	cancel.fcm	stdout	ready	-	-	-	-
+cancelnamed_golden.txt	cancelnamed.fcm	stdout	ready	-	-	-	-
+charactercompare_golden.txt	charactercompare.fcm	stdout	ready	-	-	-	-
+charactersubbit_golden.txt	charactersubbit.fcm	stdout	ready	-	-	-	-
+countup_golden.txt	countup.fcm	stdout	ready	-	-	-	-
+dartboard_golden.txt	dartboard.fcm	stdout	ready	-	-	500000	-
+datetimefn_golden.txt	datetimefn.fcm	stdout	ready	-	-	-	951912000
+dependentclose_golden.txt	dependentclose.fcm	stdout	ready	-	-	-	-
+dependent_golden.txt	dependent.fcm	stdout	ready	-	-	-	-
+dependentin_golden.txt	dependentin.fcm	stdout	ready	-	-	-	-
+dependentrepeat_golden.txt	dependentrepeat.fcm	stdout	ready	-	-	-	-
+errordynscope_golden.txt	errordynscope.fcm	stdout	ready	-	-	-	-
+errorpertask_golden.txt	errorpertask.fcm	stdout	ready	-	-	-	-
+exclusivecontend_golden.txt	exclusivecontend.fcm	stdout	ready	-	-	-	-
+exclusive_golden.txt	exclusive.fcm	stdout	ready	-	-	-	-
+exclusivetwo_golden.txt	exclusivetwo.fcm	stdout	ready	-	-	-	-
+ioreadfixes_golden.txt	ioreadfixes.fcm	stdout	ready	-	ioreadfixes_stdin.txt	-	-
+offerror_golden.txt	offerror.fcm	stdout	ready	-	-	-	-
+prio_golden.txt	prio.fcm	stdout	ready	-	-	-	-
+processboolean_golden.txt	processboolean.fcm	stdout	ready	-	-	-	-
+programprocess_golden.txt	programprocess.fcm	stdout	ready	-	-	-	-
+programprocessrepeat_golden.txt	programprocessrepeat.fcm	stdout	ready	-	-	-	-
+randomsequence_golden.txt	randomsequence.fcm	stdout	ready	-	-	-	-
+reentrantautomatic_golden.txt	reentrantautomatic.fcm	stdout	ready	-	-	-	-
+remotevectorcopy_golden.txt	remotevectorcopy.fcm	stdout	ready	-	-	-	-
+repeataftercancel_golden.txt	repeataftercancel.fcm	stdout	ready	-	-	-	-
+repeatafter_golden.txt	repeatafter.fcm	stdout	ready	-	-	-	-
+repeatbare_golden.txt	repeatbare.fcm	stdout	ready	-	-	-	-
+repeateveryuntil_golden.txt	repeateveryuntil.fcm	stdout	ready	-	-	-	-
+repeatuntilevent_golden.txt	repeatuntilevent.fcm	stdout	ready	-	-	-	-
+repeatwhilefalse_golden.txt	repeatwhilefalse.fcm	stdout	ready	-	-	-	-
+repeatwhile_golden.txt	repeatwhile.fcm	stdout	ready	-	-	-	-
+roll_golden.txt	roll.fcm	stdout	ready	-	-	-	-
+scheduleat_golden.txt	scheduleat.fcm	stdout	ready	-	-	-	-
+schedulein_golden.txt	schedulein.fcm	stdout	ready	-	-	-	-
+scheduleon_golden.txt	scheduleon.fcm	stdout	ready	-	-	-	-
+schedulerepeat_golden.txt	schedulerepeat.fcm	stdout	ready	-	-	-	-
+selfcancel_golden.txt	selfcancel.fcm	stdout	ready	-	-	-	-
+selfterminate_golden.txt	selfterminate.fcm	stdout	ready	-	-	-	-
+structurecompare_golden.txt	structurecompare.fcm	stdout	ready	-	-	-	-
+terminate_golden.txt	terminate.fcm	stdout	ready	-	-	-	-
+waitforand_golden.txt	waitforand.fcm	stdout	ready	-	-	-	-
+waitfordependent_golden.txt	waitfordependent.fcm	stdout	ready	-	-	-	-
+waitforeventvarand_golden.txt	waitforeventvarand.fcm	stdout	ready	-	-	-	-
+waitforeventvarblock_golden.txt	waitforeventvarblock.fcm	stdout	ready	-	-	-	-
+waitforeventvar_golden.txt	waitforeventvar.fcm	stdout	ready	-	-	-	-
+waitfor_golden.txt	waitfor.fcm	stdout	ready	-	-	-	-
+waitfornot_golden.txt	waitfornot.fcm	stdout	ready	-	-	-	-
+waitforor_golden.txt	waitforor.fcm	stdout	ready	-	-	-	-
+waituntil_golden.txt	waituntil.fcm	stdout	ready	-	-	-	-
+offerror_stderr_golden.txt	offerror.fcm	stderr	ready	-	-	-	-
+errordynscope_stderr_golden.txt	errordynscope.fcm	stderr	ready	-	-	-	-
+errorpertask_stderr_golden.txt	errorpertask.fcm	stderr	ready	-	-	-	-
+debugger_halmat_golden.txt	debugger_halmat_commands.txt	stdout	blocked	debugger-repl-docskip	-	-	-
+debugger_hello_golden.txt	debugger_hello_commands.txt	stdout	blocked	debugger-repl-docskip	-	-	-
+debugger_multiunit_golden.txt	debugger_multiunit_commands.txt	stdout	blocked	debugger-repl-docskip	-	-	-
+debugger_srcmap_golden.txt	debugger_srcmap_commands.txt	stdout	blocked	debugger-repl-docskip	-	-	-
+debugger_watch_golden.txt	debugger_watch_commands.txt	stdout	blocked	debugger-repl-docskip	-	-	-
+debugger_wrap_golden.txt	debugger_wrap_commands.txt	stdout	blocked	debugger-repl-docskip	-	-	-

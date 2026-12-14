@@ -1,0 +1,8 @@
+[package]
+name = "yashuttle-iop"
+version = "0.1.0"
+edition = "2021"
+description = "Rust port of the yaGPC2 I/O Processor tier (MSC + 24 BCE + I/O host), verified against a stock-C oracle"
+license = "MIT OR Apache-2.0"
+
+[dependencies]

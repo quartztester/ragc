@@ -24,5 +24,6 @@ members = [
     "yaobc-rs",
     "yashuttle-goldens",
     "yashuttle-halmat-loader",
+    "yashuttle-halmat-math",
     "yayul-rs",
     ]

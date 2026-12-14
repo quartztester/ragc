@@ -1,0 +1,2 @@
+       .MANTISSA LT 0.25                          00007400
+         DC    X

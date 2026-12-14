@@ -1,0 +1,6 @@
+Not hexadecimal:                       00002900
+.LROK    LR    &R
+Not hexadecimal: &R          SET CONDITION CODE                        00003000
+         AGO   .BCRE                                                    00003100
+.IHLS    AIF   (&INTERN).BCRE                                           00003200
+         AIF   (NOT D

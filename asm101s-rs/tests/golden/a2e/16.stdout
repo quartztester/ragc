@@ -1,0 +1,8 @@
+OUTPUT =
+ 'Hello'
+;
+X = A 
++ B;
+~ C
+;
+Converting plain.xpl

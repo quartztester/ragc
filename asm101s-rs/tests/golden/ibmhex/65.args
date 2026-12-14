@@ -1,0 +1,5 @@
+                      00002900
+.LROK    LR    &R,&R          SET CONDITION CODE                        00003000
+         AGO   .BCRE                                                    00003100
+.IHLS    AIF   (&INTERN).BCRE                                           00003200
+         AIF   (NOT D

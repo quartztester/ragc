@@ -1,0 +1,180 @@
+# virtual-wire co-sim tier session (increment 5). Values octal unless
+# the command takes hex (W). Consumed identically by oracle/socket_probe.c
+# and tests/socket_diff.rs.
+
+# ---- Phase A: LVDC mode (ptc=0) -------------------------------------
+V ptc 0
+V hop 0
+O 6 1
+N 10
+A
+N -1
+E 0 10
+S
+
+# --- server->peripheral PIO/CIO/PRS change packets -------------------
+X 34 123456710
+S
+Y 574 574 3740000421
+S
+I 144 1234
+S
+I 160 1700000000
+S
+I 120 3777777777
+S
+V tcl 80
+I 124 0
+S
+# PRS group mark
+R 774 0
+S
+# PRS BCD mode
+R 4 255
+S
+
+# --- parser: data packets ---------------------------------------------
+V panelPause 0
+W 10 80 43 1f 7f 7f 7f
+S
+W 10 80 50 1f 7f 7f 7f
+W 10 80 51 0f 7f 7f 00
+S
+# mask/data pairs: source, ioType, channel mismatches then a good mask
+W 10 c0 43 1f 7f 7f 7f
+S
+W 10 81 43 1f 00 00 0f
+S
+W 10 c1 43 00 00 00 17
+W 10 80 43 1f 7f 7f 77
+S
+W 10 c0 43 00 00 00 17
+W 10 88 43 1f 7f 7f 70
+S
+W 10 c0 44 00 00 00 07
+W 10 80 43 1f 7f 7f 77
+S
+# CIO write takes bits from pio[channel] where mask is 0 (stock quirk)
+Q 50 3777770000
+W 10 88 50 01 7f 7f 7f
+S
+# ioType 2/3/5/6 receives
+W 10 90 00 00 00 00 00
+W 10 98 00 00 00 00 00
+W 10 a8 00 00 00 00 00
+W 10 b0 00 00 00 00 00
+S
+
+# --- parser: PTC panel commands (ioType 4), LVDC: no status emission --
+W 10 a0 00 00 00 00 00
+S
+W 10 a0 01 00 00 00 00
+S
+V panelPause 0
+W 10 a0 02 00 40 02 00
+S
+W 10 a0 03 00 00 00 77
+S
+W 10 a0 04 0a 39 3b 48
+S
+V panelPause 2
+W 10 a0 05 00 00 00 07
+S
+W 10 a0 03 00 00 00 77
+S
+W 10 a0 03 00 00 00 77
+S
+V panelPause 2
+W 10 a0 05 00 00 00 07
+S
+W 10 a0 03 60 00 00 00
+S
+W 10 a0 04 60 00 00 00
+S
+W 10 a0 05 60 00 00 00
+S
+W 10 a0 06 60 00 00 28
+S
+W 10 a0 07 60 00 00 05
+S
+W 10 a0 77 00 01 02 03
+S
+
+# --- parser: corruption + buffer retention -----------------------------
+W 10 00
+S
+W 10 80 06 00 00
+S
+W 10 00 00
+S
+
+# Garbage boundary: continuation byte >= 0x80 never comes from a spec
+# encoder; parser prints Corrupt and resyncs one byte at a time.
+W 10 80 80 00 00 00 00
+S
+
+# --- error paths --------------------------------------------------------
+A
+S
+N -2
+A
+N 0
+S
+
+# ---- Phase B: PTC mode (ptc=1) ----------------------------------------
+V ptc 1
+M 0 0 2 0 16101
+M 0 0 2 1 123456710
+Q 214 2140
+Q 220 2200
+O 6 2
+E 1 11
+S
+V panelPause 3
+S
+V panelPause 4
+S
+V panelPause 2
+S
+V panelPause 0
+S
+# status request via panel ch 605 (needStatus -> retryStatus, same pass)
+W 10 a0 05 60 00 00 00
+S
+# data-address pattern -> needStatus 3
+W 10 a0 02 00 40 02 00
+S
+# ch4 core write with residual=1 -> DM forced 0, DS forced 017 (ptc)
+W 10 a0 04 07 40 02 50
+S
+# single-step + reset commands
+W 10 a0 03 60 00 00 00
+S
+W 10 a0 04 60 00 00 00
+S
+# PRS octal-mode chain: enter via CIO 164, inhibit250 both branches
+W 10 88 64 00 00 00 00
+S
+V inhibit250 1
+R 4 123456710
+S
+V inhibit250 0
+R 4 123456710
+S
+# leave octal mode via CIO 170, then BCD again
+W 10 88 70 00 00 00 00
+S
+R 4 255
+S
+
+# ---- Phase C: multi-listener fan-out ----------------------------------
+W 11 80 53 1f 7f 7f 7f
+X 40 1
+S
+# ---- Phase D: socket error paths (run last; they disable listeners) ----
+Z 10 2
+X 41 1
+S
+Z 11 1
+X 42 1
+S

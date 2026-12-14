@@ -1,0 +1,56 @@
+t
+i 014880d3
+i 014880d3
+i 014880c3
+i 0145aafc
+i 0145aafc
+i 0144a7fb
+i 014599f9
+t
+t
+t
+t
+t
+t
+t
+t
+t
+t
+t
+t
+t
+i 014589f9
+i 014490dd
+i 0143bffe
+i 0143bffe
+i 01439cf5
+i 0142b9f9
+i 01429def
+i 0141aec3
+i 014180dd
+i 0140b1ff
+i 014091e3
+i 014681c4
+i 206080ff
+i 008080c0
+k verb
+k noun
+k plus
+k minus
+k zero
+k one
+k two
+k three
+k four
+k five
+k six
+k seven
+k eight
+k nine
+k keyrlse
+k enter
+k errreset
+k clear
+k uptel
+t
+q

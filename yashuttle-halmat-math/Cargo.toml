@@ -1,0 +1,8 @@
+[package]
+name = "yashuttle-halmat-math"
+version = "0.1.0"
+edition = "2021"
+license = "AGPL-3.0-or-later"
+description = "Rust port of the yaHALMAT2 H2 tier (value.c + hal_fpu/hal_matrix/hal_random/hal_transcendental: IBM hex-float scalar cells + AP-101S builtin math), golden vs the stock halmat binary + stock-C probe"
+
+[dependencies]

@@ -1,0 +1,10 @@
+TX bus=6 gpc=1 iua=0 shuttle=0 w=1 0x00aa
+XMIT bus=6 ok=1
+TX bus=6 gpc=1 iua=7 shuttle=0 w=2 0x1234 0x5600
+XMIT bus=6 ok=1
+TX bus=6 gpc=1 iua=7 shuttle=0 w=1 0x00bb
+XMIT bus=6 ok=1
+TX bus=6 gpc=1 iua=7 shuttle=0 w=1 0x0000
+XMIT bus=6 ok=1
+TX bus=6 gpc=1 iua=7 shuttle=0 w=1 0xffff
+XMIT bus=6 ok=1

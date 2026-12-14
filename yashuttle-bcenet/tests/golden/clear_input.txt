@@ -1,0 +1,3 @@
+POLL bus=6 avail=1
+CLEAR n=2
+WORD bus=6 avail=0

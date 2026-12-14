@@ -26,8 +26,10 @@ members = [
     "yashuttle-cpuea",
     "yashuttle-decode",
     "yashuttle-fp",
+    "yashuttle-goldens",
     "yashuttle-halucp",
     "yashuttle-iop",
     "yashuttle-mdm",
+    "yashuttle-timing",
     "yayul-rs",
 ]

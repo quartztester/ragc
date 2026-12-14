@@ -1,0 +1,3 @@
+# built oracle artifacts (rebuilt by oracle/build.sh)
+oracle/yagpc_probe
+oracle/.build/

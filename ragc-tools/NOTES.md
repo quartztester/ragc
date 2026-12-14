@@ -113,3 +113,81 @@ address), overwrite test reads `rope[bank][1]` due to
 Deferrals: `webb2burkey-rope` (SKIP-OBSOLETE, one-time Webb→Burkey rope
 migration), `mapperBlock1` (not in Makefile TARGETS; no stock oracle
 target). Python scripts stay as-is (see triage table above).
+
+## Batch 119 — `ControlPulseSim` (ragc#48 row 8) + `jWiz` (row 7)
+
+### `ControlPulseSim.c` — PORT: `control-pulse-sim`
+
+Control-pulse effect simulator (Blair-Smith AGC MEMO #9): REPL over
+registers G/WL/B/Y/X/U/S/SQ + 64-word octal memory, `FILE`-chained script
+input, BR1/BR2 conditional pulse gating. Pure stdin->stdout, `main(void)`,
+exit always 0 — classic CLI differential tier.
+
+Oracle: stock binary built out-of-tree from the pinned read-only tree
+(`gcc -o ControlPulseSim ControlPulseSim.c`, no flags needed). Goldens:
+the six shipped opcode pulse tables (BZF/CA/CS/DCA/DCS/DXCH .txt) run as
+direct stdin, plus 16 hand-built edge cases. Gate A = sha of captured
+goldens in `tests/fixtures/cps/`; Gate B = live byte-diff vs
+`STOCK_CPS_BIN`. 22/22 streams byte-identical, batch 119 run.
+
+Secondary oracle cross-check: N/A — the sim consumes pulse *names*, it
+emits no instruction words, so there is nothing to reconcile against
+ragc-core disasm / yayul-rs decode.
+
+C quirks replicated, not fixed:
+- uppercasing runs only while no whitespace byte has been seen, and never
+  strips whitespace (`time 1` -> `TIME 1` echo; `file bzf.txt` ->
+  `FILE bzf.txt` keeps the filename lowercase, `FILEbzf.txt` ->
+  `FILEBZF.TXT` uppercases it into a missing file);
+- `NEW` validates against DECIMAL 177777 (`Value > 177777`), while `MEM`
+  validates against `0177777`;
+- `TIME` range error prints "1-12 {decimal)." verbatim; `HELP` advertises
+  `TPZG`/`CI`/`NISQ` etc. but the dispatcher only knows `TPGZ` — the
+  shipped .txt tables consequently print "Unimplemented or unrecognized
+  command." inside their `X1` gates (goldens pin this);
+- `fgets(ss, 128, ...)` 127-byte window: >127-byte lines split into two
+  commands, second chunk uppercases from byte 0;
+- `goto DoS` from `NEW` reuses the `S A` range check *after* resetting
+  registers (`NEW 777` resets everything, then prints the address error);
+- the two keyboard-return messages differ (`keyboard.` after file EOF vs
+  `keyboard ...` after a failed fopen);
+- conditional tokens (`00`/`01`/`10`/`11`/`0X`/`1X`/`X0`/`X1`) consume
+  themselves on mismatch and `continue` *without* running the pulse (the
+  `Command:` echo already happened); `XX` is NOT a valid token;
+- registers are `int16_t`: `RC` = ones'-complement negate, `TMZ` compares
+  against `(int16_t)0177777` (i.e. -1), `WG` has the S=020/021/022/023
+  word-format branches, `u()` end-around-carrys only on bit 0o200000 of
+  the *int* sum; `C=%06o` prints the raw promoted bit pattern.
+- dead-but-safe: `RSC`/`WSC` guard `s >= MEMSIZE` only (negative `s` is
+  unreachable: `S`/`NEW` range-check and `WS` masks with 07777).
+
+### `jWiz` — EVIDENCE-SKIP (MessageBox precedent)
+
+wxWidgets joystick-config wizard (yaACA/yaACA2/yaACA3 handlers), 1054
+lines, wxGlade-generated GUI shell. Grep evidence for zero differential
+surface:
+- `grep -c "printf\|std::cout\|fprintf" jWiz.cpp` -> 0;
+- `grep -n "socket\|recv\|send\|listen\|connect" jWiz.cpp` -> 0 hits;
+- only side effects are `wxExecute` (xterm/Terminator GUI subprocess
+  spawn) and `wxRemoveFile` of yaACA*.cfg — both behind mouse-button
+  event handlers;
+- the only deterministic logic (DefaultParameters/GetParameters cfg
+  readback, ~130 LoC) feeds widget values exclusively; no stdout/stderr/
+  exit-code surface exists to diff, and the stock binary needs wx dev
+  headers + an X display (absent) — no primary oracle is buildable or
+  observable headlessly.
+
+No port, no goldens. If a headless consumer ever needs the cfg readback
+semantics, it lives in the yaACA*-0.cfg files themselves, not in jWiz.
+
+### Batch 119 poison matrix (8/8 killed, `sw146_poison.log`)
+
+P01 u() end-around mask (killed by `endaround`: WY-then-MONEX is the only
+x!=0 RU path — WY zeroes x), P02 NEW decimal-range "fix" (new_quirks),
+P03 TMZ target (cond_reuse), P04 uppercasing past whitespace (file_chain),
+P05 WS mask (rsc_ws), P06 missing CondFlags reset on accept (cond_reuse),
+P07 RL 0o40000 mask (sign_paths), P08 fgets window (long_line).
+Equivalent-mutant record: RL `>>1`->`>>2` is *unkillable* — for every
+i16 `l` the sign-extended int shifts agree at bit 14 (negative l leaves
+bit 14 set after either shift; positive l never sets it under the
+0o40000 mask). Retargeted to the mask mutation instead.

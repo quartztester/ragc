@@ -1,0 +1,9 @@
+PROBE iohost
+LINE 0 [FIRST LINE]
+LINE 1 [SECOND]
+LINE 2 []
+LINE 3 [FOURTH (no trailing newline so far)]
+LINE 4 [LAST]
+LINE 5 []
+IOH lines=6 ascii=1 has=0
+OUT-OK

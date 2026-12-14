@@ -1,0 +1,6 @@
+FIRST LINE
+SECOND
+
+FOURTH (no trailing newline so far)
+LAST
+

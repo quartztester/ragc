@@ -1,0 +1,7 @@
+### encode.ping
+E1=12 a00712340b05b6cc85ff0000
+### encode.multi
+E2=26 00031ba0e912010100000009beef0aff0000000186a000030d40
+### encode.compressed_ping
+compLen=6 comp=86788bab5034
+E3=12 4005700031aa86788bab5034

@@ -1,0 +1,13 @@
+cmdsize[0]=0
+cmdsize[1]=8
+cmdsize[2]=48
+cmdsize[3]=44
+cmdsize[4]=8
+cmdsize[5]=4
+cmdsize[6]=6
+cmdsize[7]=8
+cmdsize[8]=24
+cmdsize[9]=8
+cmdsize[10]=12
+cmdsize[11]=16
+cmdsize[12]=24

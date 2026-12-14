@@ -177,8 +177,11 @@ fn main() {
     }
 
     // Folder mode.  Stock glob('**/*.xpl', recursive=True) yields entries in
-    // raw scandir (getdents) order per directory; we match by NOT sorting.
-    // On the CI filesystem (ext4 htree) order is name-hash-deterministic.
+    // raw scandir (getdents) order, which is machine/FS dependent (name-hash
+    // or creation order).  We process in sorted path order instead so the
+    // report is deterministic on every filesystem; goldens are regenerated
+    // in that same order (oracle/gen_goldens.py canonicalizes folder-mode
+    // stdout the same way).
     if std::fs::create_dir(&folder).is_err() {
         out.extend(format!("The output folder {} already exists. Remove it first.\n", folder).as_bytes());
         out.extend(b"Aborting ...\n");
@@ -188,6 +191,7 @@ fn main() {
     let mut aborted: Vec<String> = Vec::new();
     let mut files: Vec<std::path::PathBuf> = Vec::new();
     collect_walk(&std::path::Path::new("."), &mut files);
+    files.sort();
     for ext in ["xpl", "hal", "bal"] {
         for path in &files {
             if path.extension().and_then(|e| e.to_str()) != Some(ext) {
@@ -255,7 +259,7 @@ fn collect_walk(dir: &std::path::Path, out: &mut Vec<std::path::PathBuf>) {
         Ok(rd) => rd.flatten().collect(),
         Err(_) => return,
     };
-    // No sort: mirror CPython glob's scandir order byte-for-byte.
+    // Raw walk; caller sorts (deterministic order across filesystems).
     for e in entries {
         let p = e.path();
         let name = e.file_name().to_string_lossy().to_string();

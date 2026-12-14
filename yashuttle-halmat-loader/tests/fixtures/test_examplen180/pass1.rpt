@@ -1,0 +1,308 @@
+  HAL/S REL32V0                T I T A N  S Y S T E M S  C O R P .                 DECEMBER 14, 2026    21:48:6.68     PAGE 1
+
+
+   HAL/S COMPILER PHASE 1 -- VERSION OF DECEMBER 14, 2026.  CLOCK TIME = 21:32:59.00.
+
+
+TODAY IS DECEMBER 14, 2026.  CLOCK TIME = 21:48:6.68.
+ 
+ PARM FIELD: CARDTYPE=UDVMWCXCYCZM
+
+
+ COMPLETE LIST OF COMPILE-TIME OPTIONS IN EFFECT
+
+
+       *** TYPE 1 OPTIONS ***
+ 
+        NOADDRS
+        NODECK
+        NODUMP
+        NOHALMAT
+        NOHIGHOPT
+          LFXI
+        NOLIST
+        NOLISTING2
+          MICROCODE
+        NOREGOPT
+        NOSDL
+        NOSREF
+        NOSRN
+        NOTABDMP
+          TABLES
+        NOTABLST
+        NOTEMPLATE
+        NOVARSYM
+          ZCON
+
+
+       *** TYPE 2 OPTIONS ***
+ 
+       BLOCKSUM = 400
+       CARDTYPE = UDVMWCXCYCZM
+       COMPUNIT = 0
+            DSR = 1
+      LABELSIZE = 1200
+         LINECT = 59
+     LITSTRINGS = 2000
+      MACROSIZE = 500
+           MFID = 
+          PAGES = 2500
+        SYMBOLS = 200
+          TITLE = 
+       XREFSIZE = 2000
+ 
+
+ *** NO LANGUAGE SUBSET IN EFFECT ***
+------------------------------------------------------------------------------------------------------------------------------------------------------
+  HAL/S REL32V0                T I T A N  S Y S T E M S  C O R P .                 DECEMBER 14, 2026    21:48:6.68     PAGE 2
+STMT                                                                  SOURCE                                                                  REVISION
+
+
+
+     C| / From PDF p. 180 of "Programming in HAL/S".                                                        |
+------------------------------------------------------------------------------------------------------------------------------------------------------
+  HAL/S REL32V0                T I T A N  S Y S T E M S  C O R P .                 DECEMBER 14, 2026    21:48:6.68     PAGE 3
+STMT                                                  SOURCE                                                  CURRENT SCOPE
+
+   1 M| EXAMPLE_N:                                                                                          |EXAMPLE_N
+   1 M| PROGRAM;                                                                                            |EXAMPLE_N
+   2 M|   STRUCTURE SUPER_VECTOR:                                                                           |EXAMPLE_N
+   2 M|     1 V VECTOR,                                                                                     |EXAMPLE_N
+   2 M|     1 STATUS BOOLEAN,                                                                               |EXAMPLE_N
+   2 M|     1 TIMETAG SCALAR;                                                                               |EXAMPLE_N
+   3 M|   DECLARE VEL SUPER_VECTOR-STRUCTURE(3);                                                            |EXAMPLE_N
+   4 M|   DECLARE BEST INTEGER;                                                                             |EXAMPLE_N
+
+     C| /   DECLARE PROCEDURE, READ_IMU, SELECT_BEST, GUIDANCE, OTHER_SW;                                   |EXAMPLE_N
+   5 M|   DO FOR TEMPORARY I = 1 TO 3;                                                                      |EXAMPLE_N
+
+     E|                              +                                                                      | 
+   6 M| 1   CALL READ_IMU(I) ASSIGN(VEL  );                                                                 |EXAMPLE_N
+     S|                                I;                                                                   | 
+
+   7 M|   END;                                                                                              |ST#5
+
+     E|                      +                                                                              | 
+   8 M|   CALL SELECT_BEST({VEL}) ASSIGN(BEST);                                                             |EXAMPLE_N
+
+     E|                  +                                                                                  | 
+   9 M|   CALL GUIDANCE(VEL     );                                                                          |EXAMPLE_N
+     S|                    BEST;                                                                            | 
+
+     E|                  +                                                                                  | 
+  10 M|   CALL OTHER_SW(VEL     );                                                                          |EXAMPLE_N
+     S|                    BEST;                                                                            | 
+
+  11 M|   WRITE(6) 'BEST=', BEST;                                                                           |EXAMPLE_N
+------------------------------------------------------------------------------------------------------------------------------------------------------
+  HAL/S REL32V0                T I T A N  S Y S T E M S  C O R P .                 DECEMBER 14, 2026    21:48:6.68     PAGE 4
+STMT                                                  SOURCE                                                  CURRENT SCOPE
+
+  12 M| SELECT_BEST:                                                                                        |SELECT_BEST
+  12 M| PROCEDURE(V) ASSIGN(SELECTED);                                                                      |SELECT_BEST
+  13 M|   DECLARE V SUPER_VECTOR-STRUCTURE(3),                                                              |SELECT_BEST
+  13 M|           SELECTED INTEGER;                                                                         |SELECT_BEST
+  14 M|   DECLARE N INTEGER;                                                                                |SELECT_BEST
+  15 M|   DECLARE MOST_RECENT SCALAR INITIAL(0) AUTOMATIC;                                                  |SELECT_BEST
+  16 M|   DO FOR N = 1 TO 3;                                                                                |SELECT_BEST
+
+     E|            .                                                                                        | 
+  17 M| 1   IF V.STATUS   = OFF THEN                                                                        |SELECT_BEST
+     S|                N;                                                                                   | 
+
+  18 M| 1     REPEAT;                                                                                       |SELECT_BEST
+  19 M| 1   IF V.TIMETAG   > MOST_RECENT THEN DO;                                                           |DO=ST#20
+     S|                 N;                                                                                  | 
+
+  21 M| 2     SELECTED = N;                                                                                 |SELECT_BEST
+  22 M| 2     MOST_RECENT = V.TIMETAG  ;                                                                    |SELECT_BEST
+     S|                              N;                                                                     | 
+
+  23 M| 1   END;                                                                                            |ST#20
+  24 M|   END;                                                                                              |ST#16
+  25 M|   IF MOST_RECENT = 0 THEN                                                                           |SELECT_BEST
+  26 M|     SELECTED = 1;                                                     /*ALL EQUALLY BAD*/           |SELECT_BEST
+  27 M| CLOSE SELECT_BEST;                                                                                  |SELECT_BEST
+
+
+**** B L O C K   S U M M A R Y ****
+
+OUTER STRUCTURE TEMPLATES USED  
+     SUPER_VECTOR
+------------------------------------------------------------------------------------------------------------------------------------------------------
+  HAL/S REL32V0                T I T A N  S Y S T E M S  C O R P .                 DECEMBER 14, 2026    21:48:6.68     PAGE 5
+STMT                                                  SOURCE                                                  CURRENT SCOPE
+
+  28 M| GUIDANCE:                                                                                           |GUIDANCE
+  28 M| PROCEDURE(BEST_VEL);                                                                                |GUIDANCE
+  29 M|   DECLARE BEST_VEL SUPER_VECTOR-STRUCTURE;                                                          |GUIDANCE
+
+     C|        ...                                                                                          |GUIDANCE
+  30 M| CLOSE GUIDANCE;                                                                                     |GUIDANCE
+
+
+**** B L O C K   S U M M A R Y ****
+
+OUTER STRUCTURE TEMPLATES USED  
+     SUPER_VECTOR
+------------------------------------------------------------------------------------------------------------------------------------------------------
+  HAL/S REL32V0                T I T A N  S Y S T E M S  C O R P .                 DECEMBER 14, 2026    21:48:6.68     PAGE 6
+STMT                                                  SOURCE                                                  CURRENT SCOPE
+
+  31 M| OTHER_SW:                                                                                           |OTHER_SW
+  31 M| PROCEDURE(V);                                                                                       |OTHER_SW
+  32 M|   DECLARE V SUPER_VECTOR-STRUCTURE;                                                                 |OTHER_SW
+
+     C|        ...                                                                                          |OTHER_SW
+  33 M| CLOSE OTHER_SW;                                                                                     |OTHER_SW
+
+
+**** B L O C K   S U M M A R Y ****
+
+OUTER STRUCTURE TEMPLATES USED  
+     SUPER_VECTOR
+------------------------------------------------------------------------------------------------------------------------------------------------------
+  HAL/S REL32V0                T I T A N  S Y S T E M S  C O R P .                 DECEMBER 14, 2026    21:48:6.68     PAGE 7
+STMT                                                  SOURCE                                                  CURRENT SCOPE
+
+  34 M| READ_IMU:                                                                                           |READ_IMU
+  34 M| PROCEDURE(UNIT_NUM) ASSIGN(STRUC);                                                                  |READ_IMU
+  35 M|   DECLARE UNIT_NUM INTEGER,                                                                         |READ_IMU
+  35 M|           STRUC SUPER_VECTOR-STRUCTURE;                                                             |READ_IMU
+
+     C|        ...                                                                                          |READ_IMU
+  36 M| CLOSE READ_IMU;                                                                                     |READ_IMU
+
+
+**** B L O C K   S U M M A R Y ****
+
+OUTER STRUCTURE TEMPLATES USED  
+     SUPER_VECTOR
+------------------------------------------------------------------------------------------------------------------------------------------------------
+  HAL/S REL32V0                T I T A N  S Y S T E M S  C O R P .                 DECEMBER 14, 2026    21:48:6.68     PAGE 8
+STMT                                                  SOURCE                                                  CURRENT SCOPE
+
+     C|  %SVCI(0);                                                                                          |EXAMPLE_N
+  37 M| CLOSE EXAMPLE_N;                                                                                    |EXAMPLE_N
+------------------------------------------------------------------------------------------------------------------------------------------------------
+  HAL/S REL32V0                T I T A N  S Y S T E M S  C O R P .                 DECEMBER 14, 2026    21:48:6.68     PAGE 9
+
+
+
+**** C O M P I L A T I O N   L A Y O U T ****
+
+ EXAMPLE_N: PROGRAM;  
+
+    SELECT_BEST: PROCEDURE;
+
+    GUIDANCE: PROCEDURE;
+
+    OTHER_SW: PROCEDURE;
+
+    READ_IMU: PROCEDURE;
+------------------------------------------------------------------------------------------------------------------------------------------------------
+  HAL/S REL32V0                T I T A N  S Y S T E M S  C O R P .                 DECEMBER 14, 2026    21:48:6.68     PAGE 10
+
+
+
+S T R U C T U R E   T E M P L A T E   S Y M B O L  &  C R O S S   R E F E R E N C E   T A B L E   L I S T I N G :
+
+         (CROSS REFERENCE FLAG KEY:  4 = ASSIGNMENT, 2 = REFERENCE, 1 = SUBSCRIPT USE, 0 = DEFINITION)
+
+ DCL  NAME                  TYPE                          ATTRIBUTES & CROSS REFERENCE
+ 
+   2  SUPER_VECTOR    STRUCTURE TEMPLATE                 ALIGNED   XREF: 0 0002  2 0003  2 0006  2 0008  2 0009  2 0010  2 0013  
+                                                         2 0017  2 0019  2 0022  2 0029  2 0032  2 0035  
+                                                         USED BY: BEST_VEL,STRUC,V,V,VEL
+   2   V              1     3 - VECTOR                   SINGLE, ALIGNED   XREF: 0 0002  POSSIBLY NOT USED
+   2   STATUS         1     BIT(1)                       ALIGNED   XREF: 0 0002  2 0017  POSSIBLY NOT ASSIGNED
+   2   TIMETAG        1     SCALAR                       SINGLE, ALIGNED   XREF: 0 0002  2 0019  2 0022  POSSIBLY NOT ASSIGNED
+------------------------------------------------------------------------------------------------------------------------------------------------------
+  HAL/S REL32V0                T I T A N  S Y S T E M S  C O R P .                 DECEMBER 14, 2026    21:48:6.68     PAGE 11
+
+
+
+S Y M B O L  &  C R O S S   R E F E R E N C E   T A B L E   L I S T I N G :
+
+         (CROSS REFERENCE FLAG KEY:  4 = ASSIGNMENT, 2 = REFERENCE, 1 = SUBSCRIPT USE, 0 = DEFINITION)
+
+ DCL  NAME                  TYPE                          ATTRIBUTES & CROSS REFERENCE
+ 
+   4  BEST            INTEGER                            SINGLE, ALIGNED, STATIC   XREF: 0 0004  4 0008  1 0009  1 0010  2 0011  
+  28  BEST_VEL        STRUCTURE                          SUPER_VECTOR-STRUCTURE, ALIGNED, INPUT-PARM       XREF: 0 0028  0 0029  
+                                                         NOT REFERENCED
+   1  EXAMPLE_N       PROGRAM                              XREF: 0 0001  
+  28  GUIDANCE        PROCEDURE                            XREF: 2 0009  0 0028  
+   5  I               INTEGER                            SINGLE, TEMPORARY         XREF: 0 0005  4 0005  3 0006  
+  15  MOST_RECENT     SCALAR                             SINGLE, ALIGNED, AUTOMATIC, INITIAL       XREF: 0 0015  2 0019  4 0022  
+                                                         2 0025  
+  14  N               INTEGER                            SINGLE, ALIGNED, STATIC   XREF: 0 0014  4 0016  1 0017  1 0019  2 0021  
+                                                         1 0022  
+  31  OTHER_SW        PROCEDURE                            XREF: 2 0010  0 0031  
+  34  READ_IMU        PROCEDURE                            XREF: 2 0006  0 0034  
+  12  SELECT_BEST     PROCEDURE                            XREF: 2 0008  0 0012  
+  12  SELECTED        INTEGER                            SINGLE, ALIGNED, ASSIGN-PARM      XREF: 0 0012  0 0013  4 0021  4 0026  
+                                                         NOT REFERENCED
+   2  STATUS          BIT(1)                              **** SEE STRUCTURE TEMPLATE SUPER_VECTOR
+  34  STRUC           STRUCTURE                          SUPER_VECTOR-STRUCTURE, ALIGNED, ASSIGN-PARM      XREF: 0 0034  0 0035  
+                                                         NOT USED
+   2  TIMETAG         SCALAR                              **** SEE STRUCTURE TEMPLATE SUPER_VECTOR
+  34  UNIT_NUM        INTEGER                            SINGLE, ALIGNED, INPUT-PARM       XREF: 0 0034  0 0035  NOT REFERENCED
+   2  V               3 - VECTOR                          **** SEE STRUCTURE TEMPLATE SUPER_VECTOR
+  31  V               STRUCTURE                          SUPER_VECTOR-STRUCTURE, ALIGNED, INPUT-PARM       XREF: 0 0031  0 0032  
+                                                         NOT REFERENCED
+  12  V               STRUCTURE(3)                       SUPER_VECTOR-STRUCTURE, ALIGNED, INPUT-PARM       XREF: 0 0012  0 0013  
+                                                         2 0017  2 0019  2 0022  
+   3  VEL             STRUCTURE(3)                       SUPER_VECTOR-STRUCTURE, ALIGNED, STATIC   XREF: 0 0003  4 0006  2 0008  
+                                                         2 0009  2 0010  
+
+
+------------------------------------------------------------------------------------------------------------------------------------------------------
+  HAL/S REL32V0                T I T A N  S Y S T E M S  C O R P .                 DECEMBER 14, 2026    21:48:6.68     PAGE 12
+
+
+       OPTIONAL TABLE SIZES
+
+NAME       REQUESTED    USED
+^^^^       ^^^^^^^^^    ^^^^
+ 
+LITSTRINGS      2000       6
+SYMBOLS          200      20
+MACROSIZE        500       0
+XREFSIZE        2000      68
+BLOCKSUM         400       7
+
+
+CALLS TO SCAN        = 260
+CALLS TO IDENTIFY    = 66
+NUMBER OF REDUCTIONS = 623
+MAX STACK SIZE       = 14
+MAX IND. STACK SIZE  = 6
+END IND. STACK SIZE  = 1
+END ARRAY STACK SIZE = 0
+MAX EXT_ARRAY INDEX  = 1
+STATEMENT COUNT      = 37
+MINOR COMPACTIFIES   = 0
+MAJOR COMPACTIFIES   = 0
+REALLOCATIONS        = 0
+MAX NESTING DEPTH    = 2
+FREE STRING AREA     = 16620304
+
+
+END OF HAL/S PHASE 1, DECEMBER 14, 2026.  CLOCK TIME = 21:48:6.69.
+
+77 CARDS WERE PROCESSED.
+NO ERRORS WERE DETECTED DURING PHASE 1 .
+
+
+NUMBER OF FILE 6 LOCATES          = 1
+NUMBER OF FILE 6 READS            = 0
+NUMBER OF FILE 6 WRITES           = 0
+
+
+TOTAL CPU TIME FOR PHASE 1      0:0:0.02.
+CPU TIME FOR PHASE 1 SET UP     0:0:0.01.
+CPU TIME FOR PHASE 1 PROCESSING 0:0:0.01.
+CPU TIME FOR PHASE 1 CLEAN UP   0:0:0.00.
+PROCESSING RATE: 462000 CARDS PER MINUTE.
+

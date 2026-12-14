@@ -1,0 +1,5 @@
+   1 M| TEST_REPEAT:                                                                                        |TEST_REPEAT
+1234 M| PROGRAM;                                                                                            |TEST_REPEAT
+1X   M| PROGRAM;                                                                                            |TEST_REPEAT
+     M| TEST_REPEAT:                                                                                        |TEST_REPEAT
+  12 M| PROGRAM;                                                                                            |TEST_REPEAT

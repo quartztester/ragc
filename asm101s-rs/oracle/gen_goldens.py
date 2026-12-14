@@ -35,6 +35,39 @@ SHUTTLE = os.path.join(
 )
 G = os.path.join(CRATE, "tests", "golden")
 
+A2E_INPUTS = [
+    "header.xpl", "plain.xpl", "crlf.xpl", "nul.xpl",
+    "single-high.xpl", "double-high.xpl", "utf8not.xpl",
+    "badutf8.xpl", "caret.bal", "starbal.bal", "ebc.ebcdic",
+    "SPACELIB.xpl", "brackets.xpl", "high128.xpl",
+]
+A2E_CASES = [
+    ["--help"],
+    ["--file=header.xpl"],
+    ["--file=header.xpl", "--target=EBCDIC"],
+    ["--file=SPACELIB.xpl", "--target=EBCDIC"],
+    ["--file=plain.xpl", "--target=ASCII"],
+    ["--file=plain.xpl", "--target=UTF-8"],
+    ["--file=utf8not.xpl", "--source=UTF-8", "--target=ASCII"],
+    ["--file=utf8not.xpl", "--source=UTF-8", "--target=UTF-8"],
+    ["--file=caret.bal", "--target=EBCDIC"],
+    ["--file=nul.xpl", "--target=ASCII"],
+    ["--file=double-high.xpl", "--target=ASCII"],
+    ["--file=single-high.xpl", "--target=EBCDIC"],   # IndexError crash
+    ["--file=badutf8.xpl", "--source=UTF-8"],        # TypeError crash
+    ["--file=ebc.ebcdic", "--source=EBCDIC", "--target=ASCII"],
+    ["--file=header.xpl", "--remove", "--target=ASCII"],
+    ["--file=starbal.bal", "--remove", "--target=ASCII"],
+    ["--file=plain.xpl", "--target=ASCII", "--columns=8"],
+    ["--target=ASCII"],                               # folder mode
+    ["--target=EBCDIC"],                              # folder mode
+    ["--bogus"],
+    ["--file=missing.xpl"],
+    ["--file=brackets.xpl", "--target=EBCDIC"],
+    ["--file=high128.xpl", "--target=ASCII"],
+    ["--folder=/nonexistent-root-test/a2e", "--target=EBCDIC"],
+]
+
 
 def fresh(d):
     shutil.rmtree(d, ignore_errors=True)
@@ -91,6 +124,18 @@ def run_a2e(cases, inputs):
     d = os.path.join(G, "a2e")
     fresh(d)
     run = os.path.join(RUNTMP, "a2e-run")
+    # Stock folder-mode iterates glob('**/*.ext') in raw readdir order,
+    # which is machine/FS dependent.  The stock script stays READ-ONLY; we
+    # bind sorted() over its glob so the oracle processes (and crashes at)
+    # the exact per-extension sorted order a2e-rs uses (gate fix, sw-150).
+    wrapper = (
+        "import glob, runpy, sys\n"
+        "_glob = glob.glob\n"
+        "glob.glob = lambda p, **k: sorted(_glob(p, **k))\n"
+        "sys.argv = ['asciiToEbcdic.py'] + sys.argv[2:]  # python -c shift\n"
+        "runpy.run_path(%r, run_name='__main__')\n"
+        % os.path.join(STOCK, "asciiToEbcdic.py")
+    )
     for i, argv in enumerate(cases):
         # inputs live in run/in/ so a2e's default "../<TARGET>" folder-mode
         # output lands inside the snapshot root (run/) instead of TMPDIR
@@ -99,7 +144,8 @@ def run_a2e(cases, inputs):
         for name in inputs:
             shutil.copy(os.path.join(CRATE, "tests", "fixtures", "a2e_in", name),
                         os.path.join(run, "in", name))
-        p = subprocess.run([sys.executable, os.path.join(STOCK, "asciiToEbcdic.py")] + argv,
+        p = subprocess.run([sys.executable, "-c", wrapper,
+                            os.path.join(STOCK, "asciiToEbcdic.py")] + argv,
                            capture_output=True, cwd=os.path.join(run, "in"))
         open(os.path.join(d, "%d.args" % i), "w").write("\t".join(argv))
         open(os.path.join(d, "%d.stdout" % i), "wb").write(p.stdout)
@@ -177,38 +223,8 @@ def main():
     print("fn cases:", len(fnc))
 
     # ---- a2e cases ------------------------------------------------------
-    inputs = [
-        "header.xpl", "plain.xpl", "crlf.xpl", "nul.xpl",
-        "single-high.xpl", "double-high.xpl", "utf8not.xpl",
-        "badutf8.xpl", "caret.bal", "starbal.bal", "ebc.ebcdic",
-        "SPACELIB.xpl", "brackets.xpl", "high128.xpl",
-    ]
-    acases = [
-        ["--help"],
-        ["--file=header.xpl"],
-        ["--file=header.xpl", "--target=EBCDIC"],
-        ["--file=SPACELIB.xpl", "--target=EBCDIC"],
-        ["--file=plain.xpl", "--target=ASCII"],
-        ["--file=plain.xpl", "--target=UTF-8"],
-        ["--file=utf8not.xpl", "--source=UTF-8", "--target=ASCII"],
-        ["--file=utf8not.xpl", "--source=UTF-8", "--target=UTF-8"],
-        ["--file=caret.bal", "--target=EBCDIC"],
-        ["--file=nul.xpl", "--target=ASCII"],
-        ["--file=double-high.xpl", "--target=ASCII"],
-        ["--file=single-high.xpl", "--target=EBCDIC"],   # IndexError crash
-        ["--file=badutf8.xpl", "--source=UTF-8"],        # TypeError crash
-        ["--file=ebc.ebcdic", "--source=EBCDIC", "--target=ASCII"],
-        ["--file=header.xpl", "--remove", "--target=ASCII"],
-        ["--file=starbal.bal", "--remove", "--target=ASCII"],
-        ["--file=plain.xpl", "--target=ASCII", "--columns=8"],
-        ["--target=ASCII"],                               # folder mode
-        ["--target=EBCDIC"],                              # folder mode
-        ["--bogus"],
-        ["--file=missing.xpl"],
-        ["--file=brackets.xpl", "--target=EBCDIC"],
-        ["--file=high128.xpl", "--target=ASCII"],
-        ["--folder=/nonexistent-root-test/a2e", "--target=EBCDIC"],
-    ]
+    inputs = A2E_INPUTS
+    acases = A2E_CASES
     run_a2e(acases, inputs)
     print("a2e cases:", len(acases))
     print("goldens written to", G)

@@ -179,3 +179,15 @@ surface:
 
 No port, no goldens. If a headless consumer ever needs the cfg readback
 semantics, it lives in the yaACA*-0.cfg files themselves, not in jWiz.
+
+### Batch 119 poison matrix (8/8 killed, `sw146_poison.log`)
+
+P01 u() end-around mask (killed by `endaround`: WY-then-MONEX is the only
+x!=0 RU path — WY zeroes x), P02 NEW decimal-range "fix" (new_quirks),
+P03 TMZ target (cond_reuse), P04 uppercasing past whitespace (file_chain),
+P05 WS mask (rsc_ws), P06 missing CondFlags reset on accept (cond_reuse),
+P07 RL 0o40000 mask (sign_paths), P08 fgets window (long_line).
+Equivalent-mutant record: RL `>>1`->`>>2` is *unkillable* — for every
+i16 `l` the sign-extended int shifts agree at bit 14 (negative l leaves
+bit 14 set after either shift; positive l never sets it under the
+0o40000 mask). Retargeted to the mask mutation instead.

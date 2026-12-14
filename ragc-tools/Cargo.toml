@@ -11,3 +11,7 @@ description = "Rust port of the VirtualAGC Tools module (oct2bin et al.), byte-e
 [[bin]]
 name = "split-interp"
 path = "src/bin/split_interp.rs"
+
+[[bin]]
+name = "control-pulse-sim"
+path = "src/bin/control_pulse_sim.rs"

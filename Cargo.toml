@@ -37,10 +37,11 @@ members = [
     "yashuttle-iop",
     "yashuttle-mdm",
     "yashuttle-models-io",
+    "yashuttle-models-mem",
     "yashuttle-passdata",
     "yashuttle-sensors",
     "yashuttle-support",
     "yashuttle-timing",
     "yashuttle-vehdyn",
     "yayul-rs",
-]
+    ]

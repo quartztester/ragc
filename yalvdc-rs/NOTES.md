@@ -97,6 +97,38 @@ Three loader divergences found by cell-level diff vs C:
   little-endian int32 fields, zero padding; offsets pinned by C
   offsetof probe).
 
+## Increment 2 gap closure (batch 135, sw-135-lvdc2 @53f2d3c+)
+Three previously UNPROVEN shipped paths closed; kills appended to
+`sw135_poison2.log` (8/8 KILLED this batch):
+- **CDS (LVDC) arm**: the micro_lvdc CDS instruction (loc 020) had operand
+  0, so dm/ds/dupdn extracts were all invisible. Fixture now carries CDS
+  operand 0o27 (ins 01356, TSV field 02734): dm=3, ds=1, dupdn=1; new
+  `SECTOR 3 01` section backs the post-CDS fetches (MPH 044, STO 046,
+  DIV 041, HOP 047 — TSV fields are 2x native). Golden regenerated from
+  the oracle probe (ACC/HOP/SAV/PQ/CK/PK all move from step 17); kills:
+  dm `>>1->>>2`, ds mask `17->16`, dupdn `1->0`.
+- **MiniScan loader mirrors**: cli matrix +3 cases (goldens captured from
+  the live stock binary `lvdc-build/yaLVDC`, still newer than every .c):
+  `asm_crlf_corrupt` (CRLF tsv, 8th type char missing → fatal message
+  echoes buffer0, kills CR-trim removal @244; NOTE the fixture line must
+  end with CRLF, a bare final line has no CR and poisons survive),
+  `asm_crlf_sym` (CRLF .tsv+.sym reach `check_sym`, abort at missing .src),
+  `asm_off700` (offset `700`: stock %o accepts it → "Location out of
+  range: 0700"; kills o() digit-class `7->6` @192 via zero-width failover).
+- **CLI --ptc wiring**: stock global `ptc` only feeds the engine + free-run
+  panel tier (grep-verified + live A/B: abort-path output byte-identical
+  with/without --ptc; PAST free-run panel dumps differ `P-Q` vs
+  `PRT/PR1...` from ~line 2514). CLI now boots the engine through a
+  documented test seam `YALVDC_CORUN=<steps>`; goldens `cli_corun_{lvdc,
+  ptc}.out` = oracle probe streams (PTC arg off/on) with the load prefix +
+  marker spliced. Kills: `ptc = true->false` parse poison, `boot(st,
+  false)` hardwire, and the op-011 guard removal.
+- **Port fix found en route**: Rust XOR arm was unguarded, but stock's is
+  `(!ptc && op==011) || (ptc && op==015)` — PTC-mode op 011 must fall to
+  the Implementation-error halt (probe shows the halt at micro_lvdc step
+  15 under PTC). Arm now `0o011 if !self.ptc`. PTC-decode census against
+  the remaining stock arm conditions is still open for increment 3.
+
 ## Next — increment 3 (what "done" means)
 - gdbInterface REPL tier: `--run`/interactive banner, backtrace,
   disassembly printouts (`printInstruction`), symbol lookup

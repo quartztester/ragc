@@ -1091,8 +1091,9 @@ impl Lvdc {
                         return (1, 0);
                     }
                 }
-                0o011 => {
-                    // XOR (LVDC)
+                0o011 if !self.ptc => {
+                    // XOR (LVDC; PTC-mode XOR is op 015 — stock leaves PTC
+                    // op 011 to the implementation-error fallthrough)
                     if let Ok(f) = self.fetch_data(w, hop_structure.dm, residual, hop_structure.ds, operand) {
                         self.st.acc ^= f;
                     } else {

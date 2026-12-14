@@ -46,7 +46,7 @@ fn main() {
     let mut assemblies: Vec<String> = Vec::new();
     let mut core_filename = "yaLVDC.core".to_string();
     let mut cold_start = false;
-    let mut _ptc = false;
+    let mut ptc = false;
     let mut pio_log_flags = 0i32;
 
     // parseCommandLineArguments(): first violation prints + help + exit 1.
@@ -71,7 +71,7 @@ fn main() {
                 let _ = std::fs::File::create("yaLVDC.pio");
             }
         } else if a == "--ptc" {
-            _ptc = true;
+            ptc = true;
         } else if let Some(b) = a.strip_prefix("--port=") {
             match sscanf_int(b) {
                 Some(_n) => {} // stored; socket bind skipped (see header)
@@ -188,4 +188,19 @@ fn main() {
     st.hop_saver = 0;
     st.hop = 0;
     println!("reached-emulation-loop");
+
+    // --ptc wiring. Stock's global `ptc` selects PTC-vs-LVDC decode
+    // semantics for the entire emulation loop (runOneInstruction/fetchData)
+    // and the free-run panel display; the loop tier itself is the named
+    // skip above. To make the wiring observable, the test-only seam
+    // YALVDC_CORUN=<steps> boots the engine exactly as stock's loop entry
+    // would — Lvdc::boot(st, ptc), every engine arm reading Lvdc.ptc —
+    // and emits the per-step stream in oracle/lvdc_probe.c format, so the
+    // goldens are stock-produceable (probe with/without the LVDC arg).
+    if let Ok(n) = std::env::var("YALVDC_CORUN") {
+        let steps: u32 = n.parse().unwrap_or(0);
+        let mut lv = yalvdc_rs::Lvdc::boot(st, ptc);
+        lv.co_run(&mut out, steps);
+        let _ = out.flush();
+    }
 }

@@ -1,0 +1,14 @@
+env YAGPC_TRACEWIN=0.0001-0.0002:tr.txt
+set_t 50
+setnia 1234
+exec1 0
+set_t 150
+setnia 1240
+exec1 0
+setnia 1248
+exec1 0
+file tr.txt
+set_t 250
+setnia 9999
+exec1 0
+file tr.txt

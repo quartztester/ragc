@@ -1,0 +1,9 @@
+poison: 2 group(s) armed
+poison: group 0 wrote 0 halfword(s) in 0 range(s) at t=0.000100 s
+poison: group 1 wrote 0 halfword(s) in 1 range(s) at t=0.000100 s
+# exec1 0
+state t=100.000000 next=100.500000 ce=1 ie=1 ct=0 src=0 sri=0 dp=0
+hw 00008 0000 0
+hw 00009 0000 0
+hw 0000a 0000 0
+=== end

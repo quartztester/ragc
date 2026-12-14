@@ -1,0 +1,8 @@
+env YAGPC_POISON=0.0005:08-0a=dead
+set_t 499
+exec1 0
+set_t 500
+exec1 0
+dump 07 0b
+set_t 900
+exec1 0

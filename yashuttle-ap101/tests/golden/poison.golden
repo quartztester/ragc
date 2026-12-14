@@ -1,0 +1,14 @@
+poison: 1 group(s) armed
+# exec1 0
+state t=499.000000 next=499.500000 ce=1 ie=1 ct=0 src=0 sri=0 dp=0
+poison: group 0 wrote 3 halfword(s) in 1 range(s) at t=0.000500 s
+# exec1 0
+state t=500.000000 next=500.500000 ce=2 ie=3 ct=0 src=0 sri=0 dp=0
+hw 00007 0000 0
+hw 00008 dead 0
+hw 00009 dead 0
+hw 0000a dead 0
+hw 0000b 0000 0
+# exec1 0
+state t=900.000000 next=900.500000 ce=3 ie=803 ct=0 src=0 sri=0 dp=0
+=== end

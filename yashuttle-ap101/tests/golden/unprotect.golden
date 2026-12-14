@@ -1,0 +1,21 @@
+# exec1 0
+state t=999.500000 next=1000.000000 ce=1 ie=1 ct=0 src=0 sri=0 dp=0
+unprotect: 3 halfword(s) 00008..0000a at t=1000.0
+unprotect: 2 halfword(s) 00010..00011 at t=1000.0
+# exec1 0
+state t=1000.000000 next=1000.500000 ce=2 ie=2 ct=0 src=0 sri=0 dp=0
+hw 00007 0000 0
+hw 00008 0000 0
+hw 00009 0000 0
+hw 0000a 0000 0
+hw 0000b 0000 1
+hw 0000c 0000 0
+hw 0000d 0000 0
+hw 0000e 0000 0
+hw 0000f 0000 0
+hw 00010 0000 0
+hw 00011 0000 0
+# exec1 0
+state t=1500.000000 next=1500.500000 ce=3 ie=1002 ct=0 src=0 sri=0 dp=0
+hw 00008 0000 0
+=== end

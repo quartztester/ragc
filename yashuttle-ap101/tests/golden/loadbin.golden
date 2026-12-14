@@ -1,0 +1,15 @@
+loadbin: cannot open /nonexistent-nope.bin
+# exec1 0
+state t=200.000000 next=200.500000 ce=1 ie=1 ct=0 src=0 sri=0 dp=0
+loadbin: 1 halfwords at 00010, t=250.0
+# exec1 0
+state t=250.000000 next=250.500000 ce=2 ie=101 ct=0 src=0 sri=0 dp=0
+hw 00010 abcd 0
+hw 00011 0000 0
+hw 00012 0000 0
+# exec1 0
+state t=300.000000 next=300.500000 ce=3 ie=201 ct=0 src=0 sri=0 dp=0
+# exec1 0
+state t=350.000000 next=350.500000 ce=4 ie=301 ct=0 src=0 sri=0 dp=0
+hw 00031 0000 0
+=== end

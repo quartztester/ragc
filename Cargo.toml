@@ -31,5 +31,6 @@ members = [
     "yashuttle-iop",
     "yashuttle-mdm",
     "yashuttle-timing",
+    "yashuttle-vehdyn",
     "yayul-rs",
 ]

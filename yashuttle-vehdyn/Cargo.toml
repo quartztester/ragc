@@ -1,0 +1,8 @@
+[package]
+name = "yashuttle-vehdyn"
+version = "0.1.0"
+edition = "2021"
+license = "AGPL-3.0-or-later"
+description = "Rust port of the yaGPC2 vehicle-dynamics tier (vehdyn.c/h): RCS/OMS jets, mass properties, ascent stack, entry aero, landing gear, APDS/docking, golden vs stock C"
+
+[dependencies]

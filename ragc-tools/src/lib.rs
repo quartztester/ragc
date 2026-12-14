@@ -165,6 +165,22 @@ impl<'a> Sscan<'a> {
         }
         Some(if neg { (acc as i32).wrapping_neg() } else { acc as i32 })
     }
+    /// `%s`: skip ws, then a run of non-ws bytes. `None` on no input.
+    pub fn str(&mut self) -> Option<&'a [u8]> {
+        self.skip_ws();
+        let start = self.p;
+        while let Some(c) = self.peek() {
+            if c_isspace(c) {
+                break;
+            }
+            self.p += 1;
+        }
+        if self.p == start {
+            None
+        } else {
+            Some(&self.b[start..self.p])
+        }
+    }
     /// `%c`: consume exactly one byte.
     pub fn chr(&mut self) -> Option<u8> {
         let c = self.peek()?;

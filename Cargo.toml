@@ -28,6 +28,7 @@ members = [
     "yashuttle-cpuea",
     "yashuttle-decode",
     "yashuttle-entryaero",
+    "yashuttle-env",
     "yashuttle-fp",
     "yashuttle-goldens",
     "yashuttle-halucp",

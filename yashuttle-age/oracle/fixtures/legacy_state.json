@@ -1,0 +1,38 @@
+{
+  "psw1": "8DCA4031",
+  "psw2": "0x00080014",
+  "r": ["41000000", "40000000"],
+  "fp": [1073741824, 5, 6, 7, 8, 9, 10, 11, 99],
+  "dse": [[1, 2, "a"], ["ff", 0, 0, 0, 0, 0, 0, 0, 5]],
+  "counter1": "ff",
+  "cpu": {
+    "counter1": "1234abcd",
+    "counter2": 300,
+    "counter1Enabled": true,
+    "counter2Deferred": true,
+    "timerAccumUs": 0.5,
+    "intCode": "0A",
+    "int": {"clk2": true, "svc": "yes", "ext4": false}
+  },
+  "iop": {
+    "halt": 1,
+    "curPE": 3.2,
+    "curBCE": 42.9,
+    "clearWatch": [3.7],
+    "wdCount": "ff",
+    "ls": [[1, 2, 3], [4]],
+    "bce": [
+      {"delayActive": 5, "delayPC": "10", "recvLeft": 3,
+       "delayRemainUs": 42.25, "recvCount": 3, "latch": "0000ffff",
+       "latchCmdSync": 7},
+      {"recvActive": false, "recvPC": 16}
+    ],
+    "interrupts": ["ffffffff", "000000ff", 7],
+    "busFreeRemainUs": [1.5, -2.25],
+    "xmitWords": [5],
+    "dma": [{"addr": "2000", "dir": 1, "bce": 2}, {"addr": 8192, "dir": 0},
+            {"addr": "2010", "dir": 0, "bce": 25}]
+  }
+,
+  "protect": "legacy_state.bin"
+}

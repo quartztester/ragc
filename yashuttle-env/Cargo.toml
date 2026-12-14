@@ -1,0 +1,8 @@
+[package]
+name = "yashuttle-env"
+version = "0.1.0"
+edition = "2021"
+description = "yaGPC2 rtpacer tier (ragc #48 row 13), stock-C-oracle Rust port"
+license = "AGPL-3.0-or-later"
+
+[dependencies]

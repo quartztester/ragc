@@ -1,0 +1,137 @@
+lits=130
+lit 0 S 0 
+lit 1 F N 41A00000 00000000 4024000000000000
+lit 2 S 10 48454c4c4f574f524c44
+lit 3 S 5 574f524c44
+lit 4 F N 41600000 00000000 4018000000000000
+lit 5 S 3 5a5a5a
+lit 6 F N 41600000 00000000 4018000000000000
+lit 7 S 2 4142
+lit 8 F N 41500000 00000000 4014000000000000
+lit 9 F N 41600000 00000000 4018000000000000
+lit 10 F N 41500000 00000000 4014000000000000
+lit 11 F N 41600000 00000000 4018000000000000
+lit 12 S 0 
+lit 13 S 0 
+lit 14 S 0 
+lit 15 S 0 
+lit 16 S 0 
+lit 17 S 0 
+lit 18 S 0 
+lit 19 S 0 
+lit 20 S 0 
+lit 21 S 0 
+lit 22 S 0 
+lit 23 S 0 
+lit 24 S 0 
+lit 25 S 0 
+lit 26 S 0 
+lit 27 S 0 
+lit 28 S 0 
+lit 29 S 0 
+lit 30 S 0 
+lit 31 S 0 
+lit 32 S 0 
+lit 33 S 0 
+lit 34 S 0 
+lit 35 S 0 
+lit 36 S 0 
+lit 37 S 0 
+lit 38 S 0 
+lit 39 S 0 
+lit 40 S 0 
+lit 41 S 0 
+lit 42 S 0 
+lit 43 S 0 
+lit 44 S 0 
+lit 45 S 0 
+lit 46 S 0 
+lit 47 S 0 
+lit 48 S 0 
+lit 49 S 0 
+lit 50 S 0 
+lit 51 S 0 
+lit 52 S 0 
+lit 53 S 0 
+lit 54 S 0 
+lit 55 S 0 
+lit 56 S 0 
+lit 57 S 0 
+lit 58 S 0 
+lit 59 S 0 
+lit 60 S 0 
+lit 61 S 0 
+lit 62 S 0 
+lit 63 S 0 
+lit 64 S 0 
+lit 65 S 0 
+lit 66 S 0 
+lit 67 S 0 
+lit 68 S 0 
+lit 69 S 0 
+lit 70 S 0 
+lit 71 S 0 
+lit 72 S 0 
+lit 73 S 0 
+lit 74 S 0 
+lit 75 S 0 
+lit 76 S 0 
+lit 77 S 0 
+lit 78 S 0 
+lit 79 S 0 
+lit 80 S 0 
+lit 81 S 0 
+lit 82 S 0 
+lit 83 S 0 
+lit 84 S 0 
+lit 85 S 0 
+lit 86 S 0 
+lit 87 S 0 
+lit 88 S 0 
+lit 89 S 0 
+lit 90 S 0 
+lit 91 S 0 
+lit 92 S 0 
+lit 93 S 0 
+lit 94 S 0 
+lit 95 S 0 
+lit 96 S 0 
+lit 97 S 0 
+lit 98 S 0 
+lit 99 S 0 
+lit 100 S 0 
+lit 101 S 0 
+lit 102 S 0 
+lit 103 S 0 
+lit 104 S 0 
+lit 105 S 0 
+lit 106 S 0 
+lit 107 S 0 
+lit 108 S 0 
+lit 109 S 0 
+lit 110 S 0 
+lit 111 S 0 
+lit 112 S 0 
+lit 113 S 0 
+lit 114 S 0 
+lit 115 S 0 
+lit 116 S 0 
+lit 117 S 0 
+lit 118 S 0 
+lit 119 S 0 
+lit 120 S 0 
+lit 121 S 0 
+lit 122 S 0 
+lit 123 S 0 
+lit 124 S 0 
+lit 125 S 0 
+lit 126 S 0 
+lit 127 S 0 
+lit 128 S 0 
+lit 129 S 0 
+case blob-exhausted
+ERR: corrupt linked-archive container: string blob exhausted while decoding a CHARACTER literal
+case blob-truncated
+ERR: corrupt linked-archive container: string blob exhausted while decoding a CHARACTER literal
+case litbuf-not-multiple
+ERR: linked-archive literal table is 100 bytes, not a multiple of the 1560-byte literal record size

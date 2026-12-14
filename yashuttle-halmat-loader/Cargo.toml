@@ -1,0 +1,8 @@
+[package]
+name = "yashuttle-halmat-loader"
+version = "0.1.0"
+edition = "2021"
+license = "AGPL-3.0-or-later"
+description = "Rust port of the yaHALMAT2 H1 loader/format tier (loader/opcode/disasm/literal/symtab/srcmap/container), golden vs stock C (ragc #48 row 15, batch sw-151)"
+
+[dependencies]

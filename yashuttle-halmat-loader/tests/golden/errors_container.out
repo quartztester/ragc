@@ -1,0 +1,24 @@
+case c_badmagic
+sniff=0
+ERR: 'tests/fixtures/c_badmagic.yhla' is not a linked-archive container (bad magic)
+case c_badver
+sniff=1
+ERR: 'tests/fixtures/c_badver.yhla' is a linked-archive container with unrecognized format version 2 (expected 1)
+case c_short
+sniff=1
+ERR: 'tests/fixtures/c_short.yhla' is too small to be a linked-archive container
+case c_badulen
+sniff=1
+ERR: zlib decompression failed or size mismatch (code 0, got 397252 bytes, expected 4278587332)
+case c_trunc
+sniff=1
+ERR: 'tests/fixtures/c_trunc.yhla' is corrupt: header claims 27129 bytes of compressed payload but the file has 27121
+case c_corrupt
+sniff=1
+ERR: zlib decompression failed or size mismatch (code -3, got 9609 bytes, expected 397252)
+case c_primary
+sniff=1
+ERR: 'tests/fixtures/c_primary.yhla' is corrupt: primary_idx 1 out of range for 1 units
+case c_missing
+sniff=0
+ERR: cannot open 'tests/fixtures/c_missing.yhla': No such file or directory

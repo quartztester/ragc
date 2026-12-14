@@ -1,0 +1,175 @@
+srcmap n=15
+stmt=1
+   1 M| TEST_REPEAT:                                                                                        |TEST_REPEAT
+stmt=1
+   1 M| PROGRAM;                                                                                            |TEST_REPEAT
+stmt=2
+   2 M|   DECLARE INTEGER,                                                                                  |TEST_REPEAT
+stmt=2
+   2 M|             I INITIAL(0);                                                                           |TEST_REPEAT
+stmt=3
+   3 M|   DECLARE INTEGER,                                                                                  |TEST_REPEAT
+stmt=3
+   3 M|             COUNT INITIAL(0);                                                                       |TEST_REPEAT
+stmt=4
+   4 M|   DO UNTIL I > 5;                                                                                   |TEST_REPEAT
+stmt=5
+   5 M| 1   I = I + 1;                                                                                      |TEST_REPEAT
+stmt=6
+   6 M| 1   IF I = 3 THEN DO;                                                                               |DO=ST#7
+stmt=8
+   8 M| 2     REPEAT;                                                                                       |TEST_REPEAT
+stmt=9
+   9 M| 1   END;                                                                                            |ST#7
+stmt=10
+  10 M| 1   COUNT = COUNT + 1;                                                                              |TEST_REPEAT
+stmt=11
+  11 M|   END;                                                                                              |ST#4
+stmt=12
+  12 M|   WRITE(6) I, COUNT;                                                                                |TEST_REPEAT
+stmt=13
+  13 M| CLOSE TEST_REPEAT;                                                                                  |TEST_REPEAT
+srcfind 2 -> 2
+   2 M|   DECLARE INTEGER,                                                                                  |TEST_REPEAT
+   2 M|             I INITIAL(0);                                                                           |TEST_REPEAT
+srcmap n=46
+stmt=1
+   1 M| EXAMPLE_N:                                                                                          |EXAMPLE_N
+stmt=1
+   1 M| PROGRAM;                                                                                            |EXAMPLE_N
+stmt=2
+   2 M|   STRUCTURE SUPER_VECTOR:                                                                           |EXAMPLE_N
+stmt=2
+   2 M|     1 V VECTOR,                                                                                     |EXAMPLE_N
+stmt=2
+   2 M|     1 STATUS BOOLEAN,                                                                               |EXAMPLE_N
+stmt=2
+   2 M|     1 TIMETAG SCALAR;                                                                               |EXAMPLE_N
+stmt=3
+   3 M|   DECLARE VEL SUPER_VECTOR-STRUCTURE(3);                                                            |EXAMPLE_N
+stmt=4
+   4 M|   DECLARE BEST INTEGER;                                                                             |EXAMPLE_N
+stmt=5
+   5 M|   DO FOR TEMPORARY I = 1 TO 3;                                                                      |EXAMPLE_N
+stmt=6
+   6 M| 1   CALL READ_IMU(I) ASSIGN(VEL  );                                                                 |EXAMPLE_N
+stmt=7
+   7 M|   END;                                                                                              |ST#5
+stmt=8
+   8 M|   CALL SELECT_BEST({VEL}) ASSIGN(BEST);                                                             |EXAMPLE_N
+stmt=9
+   9 M|   CALL GUIDANCE(VEL     );                                                                          |EXAMPLE_N
+stmt=10
+  10 M|   CALL OTHER_SW(VEL     );                                                                          |EXAMPLE_N
+stmt=11
+  11 M|   WRITE(6) 'BEST=', BEST;                                                                           |EXAMPLE_N
+stmt=12
+  12 M| SELECT_BEST:                                                                                        |SELECT_BEST
+stmt=12
+  12 M| PROCEDURE(V) ASSIGN(SELECTED);                                                                      |SELECT_BEST
+stmt=13
+  13 M|   DECLARE V SUPER_VECTOR-STRUCTURE(3),                                                              |SELECT_BEST
+stmt=13
+  13 M|           SELECTED INTEGER;                                                                         |SELECT_BEST
+stmt=14
+  14 M|   DECLARE N INTEGER;                                                                                |SELECT_BEST
+stmt=15
+  15 M|   DECLARE MOST_RECENT SCALAR INITIAL(0) AUTOMATIC;                                                  |SELECT_BEST
+stmt=16
+  16 M|   DO FOR N = 1 TO 3;                                                                                |SELECT_BEST
+stmt=17
+  17 M| 1   IF V.STATUS   = OFF THEN                                                                        |SELECT_BEST
+stmt=18
+  18 M| 1     REPEAT;                                                                                       |SELECT_BEST
+stmt=19
+  19 M| 1   IF V.TIMETAG   > MOST_RECENT THEN DO;                                                           |DO=ST#20
+stmt=21
+  21 M| 2     SELECTED = N;                                                                                 |SELECT_BEST
+stmt=22
+  22 M| 2     MOST_RECENT = V.TIMETAG  ;                                                                    |SELECT_BEST
+stmt=23
+  23 M| 1   END;                                                                                            |ST#20
+stmt=24
+  24 M|   END;                                                                                              |ST#16
+stmt=25
+  25 M|   IF MOST_RECENT = 0 THEN                                                                           |SELECT_BEST
+stmt=26
+  26 M|     SELECTED = 1;                                                     /*ALL EQUALLY BAD*/           |SELECT_BEST
+stmt=27
+  27 M| CLOSE SELECT_BEST;                                                                                  |SELECT_BEST
+stmt=28
+  28 M| GUIDANCE:                                                                                           |GUIDANCE
+stmt=28
+  28 M| PROCEDURE(BEST_VEL);                                                                                |GUIDANCE
+stmt=29
+  29 M|   DECLARE BEST_VEL SUPER_VECTOR-STRUCTURE;                                                          |GUIDANCE
+stmt=30
+  30 M| CLOSE GUIDANCE;                                                                                     |GUIDANCE
+stmt=31
+  31 M| OTHER_SW:                                                                                           |OTHER_SW
+stmt=31
+  31 M| PROCEDURE(V);                                                                                       |OTHER_SW
+stmt=32
+  32 M|   DECLARE V SUPER_VECTOR-STRUCTURE;                                                                 |OTHER_SW
+stmt=33
+  33 M| CLOSE OTHER_SW;                                                                                     |OTHER_SW
+stmt=34
+  34 M| READ_IMU:                                                                                           |READ_IMU
+stmt=34
+  34 M| PROCEDURE(UNIT_NUM) ASSIGN(STRUC);                                                                  |READ_IMU
+stmt=35
+  35 M|   DECLARE UNIT_NUM INTEGER,                                                                         |READ_IMU
+stmt=35
+  35 M|           STRUC SUPER_VECTOR-STRUCTURE;                                                             |READ_IMU
+stmt=36
+  36 M| CLOSE READ_IMU;                                                                                     |READ_IMU
+stmt=37
+  37 M| CLOSE EXAMPLE_N;                                                                                    |EXAMPLE_N
+srcfind 7 -> 1
+   7 M|   END;                                                                                              |ST#5
+srcmap n=15
+stmt=1
+          1 M| TEST_REPEAT:                                                                                        |TEST_REPEAT
+stmt=1
+          1 M| PROGRAM;                                                                                            |TEST_REPEAT
+stmt=2
+          2 M|   DECLARE INTEGER,                                                                                  |TEST_REPEAT
+stmt=2
+          2 M|             I INITIAL(0);                                                                           |TEST_REPEAT
+stmt=3
+          3 M|   DECLARE INTEGER,                                                                                  |TEST_REPEAT
+stmt=3
+          3 M|             COUNT INITIAL(0);                                                                       |TEST_REPEAT
+stmt=4
+          4 M|   DO UNTIL I > 5;                                                                                   |TEST_REPEAT
+stmt=5
+          5 M| 1   I = I + 1;                                                                                      |TEST_REPEAT
+stmt=6
+          6 M| 1   IF I = 3 THEN DO;                                                                               |DO=ST#7
+stmt=8
+          8 M| 2     REPEAT;                                                                                       |TEST_REPEAT
+stmt=9
+          9 M| 1   END;                                                                                            |ST#7
+stmt=10
+         10 M| 1   COUNT = COUNT + 1;                                                                              |TEST_REPEAT
+stmt=11
+         11 M|   END;                                                                                              |ST#4
+stmt=12
+         12 M|   WRITE(6) I, COUNT;                                                                                |TEST_REPEAT
+stmt=13
+         13 M| CLOSE TEST_REPEAT;                                                                                  |TEST_REPEAT
+srcfind 2 -> 2
+          2 M|   DECLARE INTEGER,                                                                                  |TEST_REPEAT
+          2 M|             I INITIAL(0);                                                                           |TEST_REPEAT
+case crafted
+srcmap n=3
+stmt=1
+   1 M| TEST_REPEAT:                                                                                        |TEST_REPEAT
+stmt=1234
+1234 M| PROGRAM;                                                                                            |TEST_REPEAT
+stmt=12
+  12 M| PROGRAM;                                                                                            |TEST_REPEAT
+srcfind 1234 -> 1
+1234 M| PROGRAM;                                                                                            |TEST_REPEAT
+case missing-srcmap
+ERR: cannot read PASS1 report 'tests/fixtures/no_such.rpt'

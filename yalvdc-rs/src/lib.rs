@@ -37,6 +37,8 @@ pub struct Pending {
     pub instruction: i16,
 }
 
+pub mod virtualwire;
+
 pub struct State {
     pub restart: i32,
     pub hop: i32,
@@ -955,7 +957,7 @@ pub struct Lvdc {
     pub dump_pr: bool,
     /// gdbInterface.c file-static `disassemblyState` (REPL tier).
     pub dis: crate::repl::DisState,
-    typewriter_chars_in_line: i32,
+    pub typewriter_chars_in_line: i32,
 }
 
 // processInterruptsAndIO.c tables
@@ -1019,7 +1021,7 @@ fn mpy_delta2(multiplier: i32, multiplicand: i32) -> i64 {
     }
 }
 
-fn parse_hop(h: i32, ptc: bool) -> Result<Hop, ()> {
+pub(crate) fn parse_hop(h: i32, ptc: bool) -> Result<Hop, ()> {
     // stock parseHopConstant: !ptc rejects bit 0100000; ptc rejects 03300003
     let bad = if ptc { (h as u32) & 0o3300003 != 0 } else { (h as u32) & 0o100000 != 0 };
     if bad {
@@ -1067,7 +1069,7 @@ impl Lvdc {
         l
     }
 
-    fn fetch_data<W: Write>(&mut self, w: &mut W, module: u8, residual: u8, sector: u8, loc: u8) -> Result<u32, ()> {
+    pub(crate) fn fetch_data<W: Write>(&mut self, w: &mut W, module: u8, residual: u8, sector: u8, loc: u8) -> Result<u32, ()> {
         let (mut module, mut sector) = (module as usize, sector as usize);
         let loc = loc as usize;
         if residual != 0 {
@@ -1120,7 +1122,7 @@ impl Lvdc {
         }
     }
 
-    fn fetch_instruction<W: Write>(&mut self, w: &mut W, module: u8, sector: u8, syllable: u8, loc: u8) -> Result<u16, ()> {
+    pub(crate) fn fetch_instruction<W: Write>(&mut self, w: &mut W, module: u8, sector: u8, syllable: u8, loc: u8) -> Result<u16, ()> {
         let (m, s) = (module as usize, sector as usize);
         let mut v = self.st.core[m][s][syllable as usize][loc as usize];
         if v == EMPTY {

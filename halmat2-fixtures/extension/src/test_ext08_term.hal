@@ -1,0 +1,12 @@
+ EXT08_TERM:
+ PROGRAM;
+    T1: TASK;
+       WRITE(6) 'IN T1';
+       TERMINATE;
+       WRITE(6) 'NEVER';
+    CLOSE T1;
+    WRITE(6) 'BEFORE';
+    SCHEDULE T1 PRIORITY(80);
+    WAIT 1.0;
+    WRITE(6) 'DONE';
+ CLOSE EXT08_TERM;

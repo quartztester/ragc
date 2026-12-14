@@ -1,0 +1,13 @@
+ EXT04_NEG:
+ PROGRAM;
+    DECLARE MATRIX(2,2), M1 INITIAL(1, 2, 3, 4);
+    DECLARE MATRIX(2,2), M2 INITIAL(5, 6, 7, 8), M3;
+    DECLARE VECTOR(2), V1 INITIAL(1.0, 2.0);
+    DECLARE VECTOR(2), V3;
+    M3 = -M1;
+    WRITE(6) 'MNEG ', M3;
+    M3 = M1 - M2;
+    WRITE(6) 'MSUB ', M3;
+    V3 = -V1;
+    WRITE(6) 'VNEG ', V3;
+ CLOSE EXT04_NEG;

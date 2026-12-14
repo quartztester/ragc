@@ -1,0 +1,29 @@
+FILE wp.bin 1064
+OPEN OK
+CMD 1
+CMD 1
+CMD 1
+DRAIN n=0 syncs=0
+CMD 1
+W 00001000
+W 00002000
+DRAIN n=2 syncs=0
+CMD 1
+CMD 1
+W 00003ff8
+DRAIN n=1 syncs=0
+REPORT-BEGIN
+mmu2: 1 block(s) from ./wp.bin (write protected)
+mmu2: cmd 5d0000  WRITE ENABLE    pending 0  t=0.0
+mmu2: fault A 0x1000: volume is write protected  t=0.0
+mmu2: cmd 5c0000  WRITE           pending 0  t=0.0
+mmu2: fault A 0x1000: volume is write protected  t=0.0
+mmu2: cmd 5c8fe5  READ            pending 0  t=0.0
+mmu2: fault B 0x2000: blocks run past the file  t=0.0
+mmu2: read 2 block(s) from 0/0/7/30  t=0.0
+mmu2: cmd 588000  BITE STATUS     pending 0  t=0.0
+mmu2: cmd 587ece  POSITION        pending 0  t=0.0
+mmu2: position -> 7/7/7  t=0.0
+mmu2: cmd 590000  POSITION REQ    pending 0  t=0.0
+mmu2: {"commands":6,"blocksRead":2,"blocksWritten":0,"wordsOut":1027,"wordsTaken":3,"wordsLost":1024,"wordsIn":0,"position":"7/7/7"}
+REPORT-END

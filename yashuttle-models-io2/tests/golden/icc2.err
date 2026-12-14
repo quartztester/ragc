@@ -1,0 +1,13 @@
+icc: intercomputer buses 1-5 wired between the computers, each commanding its own
+ICCMSG t=T tshared=1000.0 bus=1 from GPC1 transfer 1 len=6: 4142 0001 0002 0003 0004 0005
+ICCMSG-READ t=T tshared=1000.0 bus=1 transfer 1 read in full by GPC2
+ICCMSG t=T tshared=1000.0 bus=1 from GPC1 transfer 2 len=6: 4142 0001 0002 0003 0004 0005
+ICCMSG-READ t=T tshared=1000.0 bus=1 transfer 2 read in full by GPC2
+ICCMSG t=T tshared=1000.0 bus=1 from GPC1 transfer 4 len=1: ffff
+ICCMSG-READ t=T tshared=1000.0 bus=1 transfer 4 read in full by GPC2
+ICCMSG t=T tshared=1000.0 bus=1 from GPC1 transfer 5 len=60: 4142 0101 0102 0103 0104 0105 0106 0107 0108 0109 010a 010b 010c 010d 010e 010f 0110 0111 0112 0113 0114 0115 0116 0117 0118 0119 011a 011b 011c 011d 011e 011f 0120 0121 0122 0123 0124 0125 0126 0127 0128 0129 012a 012b 012c 012d 012e 012f 0130 0131
+ICCMSG-READ t=T tshared=1000.0 bus=1 transfer 5 read in full by GPC2
+icc: {"xmitCmds":5,"xmitWords":620,"recvPolls":631,"recvCalls":625,"recvWords":625,"pending":0,"dropped":0}
+icc: bus 1 (GPC1's): 5 commands out, 625 words read, 0 pending, 0 dropped
+icc: bus 1 read by GPC2: 5 transfers (0 read before they were sent), lag us min 0 max 0, hist [<1ms 5, <10ms 0, <100ms 0, <150ms 0, <170ms 0, <330ms 0, <1s 0, >=1s 0]; 0 new commands found older words still queued (0 words)
+cleared 0

@@ -1,0 +1,8 @@
+[package]
+name = "yashuttle-models-io2"
+version = "0.1.0"
+edition = "2021"
+license = "AGPL-3.0-or-later"
+description = "Rust port of the yaGPC2 iccmodel/deumodel report tier (RAGC #48 row 13 follow-up): the ICC stderr instrumentation (lag histograms, first-full/head-age observation, ICCCMD/ICCMSG/ICCSEQ/ICCORDER/ICCLAG previews, iccmodel_report) and the DEU dump knobs (deumodel_report, YAGPC_DEUDUMP/DEUIMAGE/TIMEFILL, per-200-command report, deu_render_word), golden vs stock C"
+
+[dependencies]

@@ -16,5 +16,6 @@ members = [
     "yaags-rs",
     "yaagcb1-rs",
     "dskyb1-rs",
+    "lemap-rs",
     "enet-rs",
 ]

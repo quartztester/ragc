@@ -1,0 +1,91 @@
+AGS cross-assembler yaLEMAP rev 1.0
+Copyright 2005 Ronald S. Burkey.
+Licensed under the General Public License (GPL).
+*** Error *** Unknown operator.
+*** Error *** Address expression cannot be resolved.
+0001: 0000 00 0 0000              	*       T-ERR   DEMO
+0002: 0001 20 0 0000              	CLZ     CLA     
+0003:                         2000	X       EQU     2000
+0004:                         1777	Y       DEFINE  1777
+*** Error *** Label not resolved.
+0005:                             	Z       EQU     2080
+0006:                         0031	W       EQU     25
+*** Error *** Label not resolved.
+0007:                             	V       DEFINE  99999
+*** Error *** Unknown operator.
+*** Error *** Address expression cannot be resolved.
+0010: 0002 00 0 0000              	*       UNKNOWN OPERATOR
+*** Error *** Unknown operator.
+0011: 0003 00 0 0000              	ORGX    1777    
+0012: 0004 22 0 4000              	        ADD     4000
+0013: 0005 22 0 2000              	        ADD     X
+0014: 0006 24 0 2000              	        SUB     Y+1
+0015: 0007 32 0 0031              	        ADZ     W
+0016: 0010 34 0 7777              	        SUZ     7777
+0017: 0011 06 0 0003              	        MPY     3
+*** Error *** Address expression cannot be resolved.
+0020: 0012 26 0 0000              	        MPR     Z
+0021: 0013 36 0 4001              	        MPZ     4001
+0022: 0014 04 0 4002              	        DVP     4002
+0023: 0015 60 0 4003              	        COM     4003
+0024: 0016 62 0 4004              	        ABS     4004
+0025: 0017 14 0 4005              	        LDQ     4005
+0026: 0020 10 0 4006              	        STO     4006
+0027: 0021 12 0 4007              	        STQ     4007
+0030: 0022 56 0 4010              	        ALS     4010
+0031: 0023 52 0 4011              	        LLS     4011
+0032: 0024 54 0 4012              	        LRS     4012
+0033: 0025 40 0 4013              	        TRA     4013
+0034: 0026 72 0 4014              	        TSQ     4014
+0035: 0027 46 0 4015              	        TMI     4015
+0036: 0030 44 0 4016              	        TOV     4016
+*** Warning *** Missing tag.
+0037: 0031 50 1 0005              	        AXT     5
+*** Warning *** Missing tag.
+0040: 0032 42 1 4017              	        TIX     4017
+0041: 0033 42 0 4017              	        TIX     4017,0
+*** Error *** Address for index out of range.
+*** Warning *** Missing tag.
+0042: 0034 50 1 0014              	        AXT     12
+0043: 0035 70 0 4020              	        DLY     4020
+0044: 0036 64 0 4021              	        INP     4021
+0045: 0037 66 0 4022              	        OUT     4022
+*** Warning *** Address out of range.
+0046: 0040 22 0 7777              	        ADD     17777
+*** Warning *** Tag out of range.
+0047: 0041 22 1 2000              	        ADD     2000,7
+0050: 0042 20 0 0042              	        CLA     *
+0051: 0043 22 0 0031              	        ADD     *-10
+0052: 0051                        	        BES     5
+0053: 0051                        	        BSS     3
+0054: 0054           000001       	        DEC     1
+0055: 0055           060000       	        DEC     1.5B3
+0056: 0056           777771       	        DEC     -7,255,4096
+0056: 0057           000377
+0056: 0060           010000
+0057: 0061           000017       	        OCT     17,777777
+0057: 0062           777777
+*** Error *** Non-octal digits in variable field.
+*** Error *** Value out of range.
+0060: 0063           000020       	        OCT     2080
+*** Error *** Label not found.
+0061:                             	        SYN     0
+*** Error *** Unknown operator.
+*** Error *** Address expression cannot be resolved.
+0062: 0064 00 0 0000              	        SY2     SYN
+0063: 0100                        	        ORG     100
+0064: 0100 20 0 0000              	        CLA     
+0065: 2000                        	        ORG     X
+0066: 2000 20 0 0000              	        CLA     
+0067: 2001                        	        END     
+
+CHECKSUM at 7777 (4000-7776) = 000000
+
+Symbol Table
+------------
+     1: *          0002		     2: CLZ        0001		     3: ORGX       0003		     4: V          ????	
+     5: W          0031		     6: X          2000		     7: Y          1777		     8: Z          ????	
+
+1 duplicate symbols.
+14 total errors.
+5 total warnings.

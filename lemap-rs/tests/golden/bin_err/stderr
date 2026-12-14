@@ -1,0 +1,14 @@
+5: Octal value 3777777 out of range.
+11: Wrong number of values.
+13: Unrecognized line: 1 2 3 4
+15: Unrecognized line: GARBAGE-LINE
+17: Illegal opcode 100.
+17: Octal value 1004000 out of range.
+18: Illegal opcode 1.
+18: Illegal index bit 5.
+18: Illegal address 10000.
+21: Overwriting address 00100.
+24: Overwriting address 00101.
+Checksum mismatch, computed=576003, embedded=207777.
+Total checksum mismatch, computed=411774000002, provided=1700000000000
+13 total errors.

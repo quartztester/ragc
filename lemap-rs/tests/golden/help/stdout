@@ -1,0 +1,25 @@
+AGS cross-assembler yaLEMAP, rev 1.0
+Copyright 2005,2009 Ronald S. Burkey.
+Licensed under the General Public License (GPL).
+Usage:
+	yaLEMAP [OPTIONS] SourceFile
+The executable binary is output into the
+file yaLEMAP.bin.  The assembly listing is
+written to the file yaLEMAP.lst.
+The available OPTIONs are:
+--compare=F     Compare the binary output to the file F.
+                Note that using this switch causes yaLEMAP's
+                return code to be totally dependent on the
+                result of the file comparison rather than on
+                fatal errors and warnings.  This allows (for
+                example) for a file comparison to be the basis
+                of a regression test run from a makefile.
+--html          Causes an HTML file to be created, which is 
+                the same as the output listing except that it
+                if a lot more convenient to use. It has syntax
+                highlighting and hyperlinks from where each
+                symbol is used back to where it was defined.
+                The top-level HTML file produced is named the
+                same as the input source file, except with .html
+                replacing .s (if applicable).
+--unpound-page  Bypass --html processing for "## Page".

@@ -36,6 +36,6 @@ poison PEER_ACKTOT   src/peer.rs    'self.outgoing_data_total.wrapping_add(8)' '
 poison PROTO_WRAP    src/protocol.rs '(received_sent & 0x8000) > (st & 0x8000)' '(received_sent & 0x8000) >= (st & 0x8000)'
 poison PROTO_HDRSZ   src/protocol.rs 'header_size += 4;' 'header_size += 8;'
 poison PROTO_IDT     src/protocol.rs 'pe.incoming_data_total.wrapping_add(total_len as u32)' 'pe.incoming_data_total.wrapping_add(0)'
-poison PROTO_SESS    src/protocol.rs 'incoming_session = (incoming_session + 1) & 3;' 'incoming_session = (incoming_session + 1) & 7;'
+poison PROTO_VERIFCMD src/protocol.rs 'command: 3 | COMMAND_FLAG_ACKNOWLEDGE' 'command: 3'
 echo DONE >> "$LOG"
 cat "$LOG"

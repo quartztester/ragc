@@ -35,9 +35,11 @@ impl<'a> Scanner<'a> {
         self.assigned as i32
     }
 
-    /// EOF before any conversion assigned => -1, else assigned count.
+    /// glibc EOF return: -1 only when the input ran out (true EOF, pos at
+    /// end — NOT a literal mismatch, which leaves input) before any
+    /// conversion assigned. Otherwise the assigned count.
     pub fn count_eof(&self) -> i32 {
-        if self.assigned == 0 { -1 } else { self.assigned as i32 }
+        if self.assigned == 0 && self.pos == self.s.len() { -1 } else { self.assigned as i32 }
     }
 
     /// One literal character (C literal directive). Returns false on
@@ -309,9 +311,9 @@ mod tests {
         assert_eq!(pound_page(b"## Page 1"), 1);
         assert_eq!(pound_page(b"##Page14"), 1);
         assert_eq!(pound_page(b"## stuff"), 0);
-        assert_eq!(b_d_e(b"B3"), 1);
+        assert_eq!(b_d_e(b"B3").0, 1);
         assert_eq!(b_d_e(b"B3E2").0, 2);
-        assert_eq!(b_d_e(b".5B3"), 0);
+        assert_eq!(b_d_e(b".5B3").0, 0);
         assert_eq!(e_d_b(b"E2B3").0, 2);
         assert_eq!(org_o_s(b"ORG 1777").0, 1);
         assert_eq!(org_o_s(b"ORG 1777 X").0, 2);

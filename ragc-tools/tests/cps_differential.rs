@@ -50,6 +50,7 @@ fn run(bin: &str, cwd: &Path, input: &[u8]) -> (Vec<u8>, i32) {
 const CASES: &[&str] = &[
     "blank_quit",
     "cond_gate",
+    "cond_reuse",
     "crlf",
     "endaround",
     "eof",

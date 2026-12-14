@@ -1,0 +1,98 @@
+t
+i 014880c2
+t
+i 014880c4
+t
+i 014880ca
+t
+i 014880c0
+t
+i 214880c4
+t
+i 0e5887e0
+t
+i 0e5887d0
+t
+i 0e5880c0
+t
+i 0145aae3
+t
+i 014589ef
+t
+i 0144acfb
+t
+i 0145a0e3
+t
+i 014480cf
+t
+i 0143befc
+t
+i 01439ae3
+t
+i 0143aefc
+t
+i 01438ae3
+t
+i 0142b1ef
+t
+i 01429fe0
+t
+i 0141a9f5
+t
+i 0142a1ef
+t
+i 01428fe0
+t
+i 01419ef9
+t
+i 0140b1fb
+t
+i 01418ef9
+t
+i 0140a1fb
+t
+i 0e5880e0
+t
+i 01458dfd
+t
+i 0e5880c0
+t
+i 014680c8
+t
+i 014680c3
+t
+i 014684e0
+t
+i 014682d4
+t
+i 014680c0
+t
+i 014080c5
+t
+i 400080c0
+t
+i 000080c0
+t
+i 014880c0
+t
+k verb
+k noun
+k plus
+k minus
+k zero
+k one
+k two
+k three
+k four
+k five
+k six
+k seven
+k eight
+k nine
+k clr
+k keyrel
+k entr
+k rset
+d
+u
+q

@@ -1,0 +1,149 @@
+T
+SIM
+INIT
+GPCID 1
+SIM
+AHEAD
+AHEADMS 4024000000000000
+PACE-OP
+>SLEEP 3f847ae147ae147b
+DUMP
+  factor 3ff0000000000000
+  rateCheckSeconds 0000000000000000
+  paused 0
+  idleTimeoutMs 408f400000000000
+  minSleepMs 4000000000000000
+  idlePollSeconds 3f50624dd2f1a9fc
+  wallStartSeconds 408f400000000000
+  simStartUs 411e848000000000
+  wallBirthSeconds 408f400000000000
+  idleStartWallSeconds 408f400000000000
+  idleStartSimUs 411e848000000000
+  statLastReportSeconds 408f400000000000
+  statIdleWallSeconds 0000000000000000
+  statSleepSeconds 3f847ae147ae0000
+  statIdleCalls 0
+  statCappedCalls 0
+  statCappedLostMs 0000000000000000
+  statRebaseCalls 0
+  statRebaseLostMs 0000000000000000
+  whyCalls0 0
+  whyMs0 0000000000000000
+  whyCalls1 0
+  whyMs1 0000000000000000
+  whyCalls2 0
+  whyMs2 0000000000000000
+  whyCalls3 0
+  whyMs3 0000000000000000
+  statIdleLoopWallS 0000000000000000
+  statIdleLoopSimS 0000000000000000
+  statFlushWallS 0000000000000000
+  statFlushCalls 0
+  statExecWallS 0000000000000000
+  statExecCalls 0
+  statHoldWallS 0000000000000000
+  statHoldCalls 0
+  statHoldGot 0
+  gpcId 1
+  clock 408f40147ae147ae
+  cpu sim=411f20c000000000 wait=0
+PACE-OP
+SIM
+PACE-OP
+SIM
+AHEAD
+AHEADMS 4010000000002800
+PACE-OP
+>SLEEP 3f70624dd2f1d2f2
+DUMP
+  factor 3ff0000000000000
+  rateCheckSeconds 0000000000000000
+  paused 0
+  idleTimeoutMs 408f400000000000
+  minSleepMs 4000000000000000
+  idlePollSeconds 3f50624dd2f1a9fc
+  wallStartSeconds 408f400000000000
+  simStartUs 411e848000000000
+  wallBirthSeconds 408f400000000000
+  idleStartWallSeconds 408f400000000000
+  idleStartSimUs 411e848000000000
+  statLastReportSeconds 408f400000000000
+  statIdleWallSeconds 0000000000000000
+  statSleepSeconds 3f8cac0831270000
+  statIdleCalls 0
+  statCappedCalls 0
+  statCappedLostMs 0000000000000000
+  statRebaseCalls 0
+  statRebaseLostMs 0000000000000000
+  whyCalls0 0
+  whyMs0 0000000000000000
+  whyCalls1 0
+  whyMs1 0000000000000000
+  whyCalls2 0
+  whyMs2 0000000000000000
+  whyCalls3 0
+  whyMs3 0000000000000000
+  statIdleLoopWallS 0000000000000000
+  statIdleLoopSimS 0000000000000000
+  statFlushWallS 0000000000000000
+  statFlushCalls 0
+  statExecWallS 0000000000000000
+  statExecCalls 0
+  statHoldWallS 0000000000000000
+  statHoldCalls 0
+  statHoldGot 0
+  gpcId 1
+  clock 408f401cac083127
+  cpu sim=411f5f4000000000 wait=0
+INIT
+AHEAD
+AHEADMS 0000000000000000
+PACE-OP
+INIT
+AHEAD
+AHEADMS 0000000000000000
+PACE-OP
+INIT
+AHEAD
+AHEADMS 0000000000000000
+DUMP
+  factor bff0000000000000
+  rateCheckSeconds 0000000000000000
+  paused 0
+  idleTimeoutMs 408f400000000000
+  minSleepMs 4000000000000000
+  idlePollSeconds 3f50624dd2f1a9fc
+  wallStartSeconds 408f401cac083127
+  simStartUs 411f5f4000000000
+  wallBirthSeconds 408f401cac083127
+  idleStartWallSeconds 408f401cac083127
+  idleStartSimUs 411f5f4000000000
+  statLastReportSeconds 408f401cac083127
+  statIdleWallSeconds 0000000000000000
+  statSleepSeconds 0000000000000000
+  statIdleCalls 0
+  statCappedCalls 0
+  statCappedLostMs 0000000000000000
+  statRebaseCalls 0
+  statRebaseLostMs 0000000000000000
+  whyCalls0 0
+  whyMs0 0000000000000000
+  whyCalls1 0
+  whyMs1 0000000000000000
+  whyCalls2 0
+  whyMs2 0000000000000000
+  whyCalls3 0
+  whyMs3 0000000000000000
+  statIdleLoopWallS 0000000000000000
+  statIdleLoopSimS 0000000000000000
+  statFlushWallS 0000000000000000
+  statFlushCalls 0
+  statExecWallS 0000000000000000
+  statExecCalls 0
+  statHoldWallS 0000000000000000
+  statHoldCalls 0
+  statHoldGot 0
+  gpcId 1
+  clock 408f401cac083127
+  cpu sim=411f5f4000000000 wait=0
+END

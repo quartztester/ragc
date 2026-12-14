@@ -1,0 +1,72 @@
+T
+SIM
+INIT
+GPCID 7
+NOTEEXEC
+NOTEEXEC
+NOTEEXEC
+NOTEBUS
+NOTEPEER
+NOTEPEER
+NOTELOOP
+T
+REBASE
+WAIT 1
+T
+ENTERIDLE
+ADVANCE
+>CANWAKE 1
+>ADV 415312d000000000
+RES 3 waiting
+SIM
+PACE-OP
+>SLEEP 3f747ae147ae3d71
+T
+PACE-OP
+PACE gpc=7 wall=    3.60s sim=    0.52s rate=0.143 | idle: 1 calls 0.00s wall, capped 1 (0 ms sim dropped) | slept 0.00s | rebase 1 (1.0s written off)
+  gpc=7 rebase by cause: pace 0/0.0s  wake 1/1.0s  peer 0/0.0s  resync 0/0.0s
+  gpc=7 exec1: 3 calls 0.25s wall (82637.000 us each)
+  gpc=7 bus service: 1 calls 0.00s wall (1000.000 us each)
+  gpc=7 peer holds: 2 (1 answered) 0.75s wall, 375.000 ms each
+  gpc=7 wait loop: 1.50s wall delivered 3.25s sim (2.167)
+DUMP
+  factor 3ff0000000000000
+  rateCheckSeconds 0000000000000000
+  paused 0
+  idleTimeoutMs 408f400000000000
+  minSleepMs 4000000000000000
+  idlePollSeconds 3f50624dd2f1a9fc
+  wallStartSeconds 408f480000000000
+  simStartUs 411e848000000000
+  wallBirthSeconds 408f400000000000
+  idleStartWallSeconds 408f48147ae147ae
+  idleStartSimUs 411e848000000000
+  statLastReportSeconds 408f5ccccccccccd
+  statIdleWallSeconds 0000000000000000
+  statSleepSeconds 3f747ae147ae0000
+  statIdleCalls 1
+  statCappedCalls 1
+  statCappedLostMs 0000000000000000
+  statRebaseCalls 1
+  statRebaseLostMs 408f400000000000
+  whyCalls0 0
+  whyMs0 0000000000000000
+  whyCalls1 1
+  whyMs1 408f400000000000
+  whyCalls2 0
+  whyMs2 0000000000000000
+  whyCalls3 0
+  whyMs3 0000000000000000
+  statIdleLoopWallS 3ff8000000000000
+  statIdleLoopSimS 400a000000000000
+  statFlushWallS 3f50624dd2f1a9fc
+  statFlushCalls 1
+  statExecWallS 3fcfbb8c32a8c9b8
+  statExecCalls 3
+  statHoldWallS 3fe8000000000000
+  statHoldCalls 2
+  statHoldGot 1
+  gpcId 7
+  clock 408f5ccccccccccd
+  cpu sim=411f6ee000000000 wait=1
+END

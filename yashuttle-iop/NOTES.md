@@ -193,3 +193,5 @@ for s in msc1 bce1 mscbce mscbce2 cpulink dmaprot; do ./oracle/build/probe $s >/
 cmp each /tmp pair against tests/golden/          # all byte-0
 source ~/.cargo/env && cargo test                 # 8 passed
 ```
+
+Note: cargo bin renamed to `iop_probe` (path stays `src/bin/probe.rs`) to avoid a workspace-wide `CARGO_BIN_EXE_probe` collision — yashuttle-age owns bin name `probe`.

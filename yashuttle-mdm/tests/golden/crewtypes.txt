@@ -1,0 +1,21 @@
+WIRE port=17000 len=4 00040007
+R bus=20 cmd=5082e8 n=36 ok=0 w= beef beef beef beef beef beef beef beef beef beef beef beef beef beef beef beef beef beef beef beef beef beef beef beef beef beef beef beef beef beef beef beef beef beef beef beef
+WIRE port=17000 len=10 00040007030200010001
+R bus=20 cmd=5082e8 n=36 ok=0 w= beef beef beef beef beef beef beef beef beef beef beef beef beef beef beef beef beef beef beef beef beef beef beef beef beef beef beef beef beef beef beef beef beef beef beef beef
+WIRE port=17000 len=10 00040009000000010001
+R bus=20 cmd=5082e8 n=36 ok=0 w= beef beef beef beef beef beef beef beef beef beef beef beef beef beef beef beef beef beef beef beef beef beef beef beef beef beef beef beef beef beef beef beef beef beef beef beef
+WIRE port=17000 len=10 0004000b000000010001
+R bus=20 cmd=5082e8 n=36 ok=0 w= beef beef beef beef beef beef beef beef beef beef beef beef beef beef beef beef beef beef beef beef beef beef beef beef beef beef beef beef beef beef beef beef beef beef beef beef
+WIRE port=17000 len=10 0004000c000000010001
+R bus=20 cmd=5082e8 n=36 ok=0 w= beef beef beef beef beef beef beef beef beef beef beef beef beef beef beef beef beef beef beef beef beef beef beef beef beef beef beef beef beef beef beef beef beef beef beef beef
+WIRE port=17000 len=10 00010002040000010001
+R bus=20 cmd=5082e8 n=36 ok=1 w= 0001 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000
+WIRE port=17000 len=12 000400060100000200010002
+WIRE port=17002 len=10 00040009000000010001
+WIRE port=17000 len=10 00040008000000010001
+WIRE port=17000 len=12 0004000b0000000200010002
+WIRE port=17000 len=12 0004000c0000000200010002
+WIRE port=17000 len=10 00030004010700010001
+R bus=20 cmd=5082e8 n=36 ok=1 w= 0001 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0001 0002 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000
+WIRE port=17002 len=10 00010002040100010001
+R bus=22 cmd=5082e8 n=36 ok=1 w= 0000 0001 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000

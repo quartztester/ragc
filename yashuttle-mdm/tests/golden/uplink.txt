@@ -1,0 +1,14 @@
+R bus=20 cmd=526420 n=1 ok=0 w= beef
+WIRE port=16999 len=6 55504c310000
+R bus=20 cmd=526420 n=1 ok=0 w= beef
+R bus=21 cmd=526420 n=1 ok=0 w= beef
+R bus=20 cmd=527020 n=1 ok=0 w= beef
+R bus=20 cmd=525000 n=1 ok=0 w= beef
+WIRE port=16999 len=24 55504c310003a0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1
+WIRE port=16999 len=12 55504c31000142a1a2a3a4a5
+WIRE port=16999 len=8 58504c3100010000
+R bus=20 cmd=526c7f n=32 ok=0 w= beef beef beef beef beef beef beef beef beef beef beef beef beef beef beef beef beef beef beef beef beef beef beef beef beef beef beef beef beef beef beef beef
+R bus=20 cmd=526c7f n=32 ok=0 w= beef beef beef beef beef beef beef beef beef beef beef beef beef beef beef beef beef beef beef beef beef beef beef beef beef beef beef beef beef beef beef beef
+R bus=20 cmd=526c7f n=32 ok=0 w= beef beef beef beef beef beef beef beef beef beef beef beef beef beef beef beef beef beef beef beef beef beef beef beef beef beef beef beef beef beef beef beef
+R bus=21 cmd=526c7f n=32 ok=0 w= beef beef beef beef beef beef beef beef beef beef beef beef beef beef beef beef beef beef beef beef beef beef beef beef beef beef beef beef beef beef beef beef
+R bus=18 cmd=526420 n=1 ok=0 w= beef

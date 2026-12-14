@@ -1,0 +1,1 @@
+yaHALMAT2: opcode 0x059 (PMHD): %macro invocations (%SVC etc.) compile to raw AP-101S machine instructions with no portable HALMAT-level semantics -- out of scope for this interpreter (at HALMAT word #16)

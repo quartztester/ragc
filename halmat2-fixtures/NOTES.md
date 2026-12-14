@@ -120,3 +120,49 @@ matrix_col_assign, unit_vcrs_fpu_leak, stos, vtov, cfor.
 (AFOR BNEQ CGT CNEQ CNGT CNLT CTOQ INEQ INGT ITOI MEQU MNEG MNEQ MSPR MSUB
 MTRA NINT PMAR PMHD PMIN SNLT TERM VEQU VMPR VNEG VNEQ VVPR) — notably TERM:
 port goldens for those need new fixtures or the external Halmat set.
+
+## Extension corpus (extension/, same batch)
+
+Hand-written `test_ext*` HAL/S sources (14 files, 13 fixtures) closing the
+opcode gap left by the 30-fixture subset. Each source was compiled fresh with
+stock `HALSFC` under the §1.2 PATH export and run via the same headless
+invocation as the `dots` repro (`timeout 60 yaHALMAT2 halmat.bin` from the
+compile dir; the `ext11_pair` fixture links two units through `@list` per
+run_link_fixture.sh). Per fixture, goldens = byte-exact stdout+stderr of a
+run, asserted identical across TWO independent fresh compile+run cycles
+(zero flakes: all 13 byte-stable, including the FAIL case). Opcode coverage
+read from `yaHALMAT2 --disasm` of the same compiled images. `manifest.tsv` =
+one row per fixture (sources, argv schema, result, rc, sha256 of goldens,
+contributed opcodes).
+
+### Opcode coverage arithmetic
+
+Locally-used opcode universe (per §5 extraction): **152**. Documented set:
+179 = 152 + 27 untouched (§5).
+
+- subset (§5, 30 fixtures): 140/152 = 92.1%
+- extension tier (§5): +12 (TINT MINT CDEF ISHP SEXP BTOQ STOQ STOS VSPR
+  VTOV CFOR MVPR) → 152/152 = **100% ≥ 95% target**
+- all 27 §5-untouched opcodes proved reachable from hand-written sources and
+  are additionally covered here: AFOR BNEQ CGT CNEQ CNGT CNLT CTOQ INEQ INGT
+  ITOI MEQU MNEG MNEQ MSPR MSUB MTRA NINT PMAR PMHD PMIN SNLT TERM VEQU VMPR
+  VNEG VNEQ VVPR → combined corpus 179/179 documented opcodes (100%),
+  incl. TERM (ext08: `TERMINATE;` in a TASK body).
+
+Set-cover: extension contributes exactly those 39 opcodes, disjoint from the
+subset's 140 (152 + 27 = 179; |subset| = 140; |extension| = 39; union = 179).
+
+### Notes on individual fixtures
+
+- `test_ext10_percent` (PMHD/PMAR/PMIN via `%SVC(5);`): FAIL by design —
+  compile succeeds, interpreter refuses `%macro` at HALMAT word #16 (deterministic
+  rc=1 across reruns, message pinned as golden). Coverage stands at the
+  HALMAT level; portable-semantics support is the open item.
+- Trigger syntax pinned empirically (docs were silent/wrong): not-equal is
+  `~=` (NOT `<>`/`/=`); matrix-scalar / vector-scalar / outer product are
+  juxtaposition (`M1 K`, `V1 K`, `V1 V2` — `K * M1` is a syntax error);
+  matrix transpose is `M1**T` (postfix `M1*` and `TRANSPOSE(M1)` do NOT emit
+  MTRA); integer `<=` emits INGT (INGT = "not greater"); `TERMINATE;` inside
+  a scheduled TASK emits TERM.
+- Everything ran under `/tmp` (overlay fs) per §3 — the dots NFS flip does
+  not affect these fixtures.

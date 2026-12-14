@@ -39,6 +39,7 @@ members = [
     "yashuttle-mdm",
     "yashuttle-models-io",
     "yashuttle-models-io2",
+    "yashuttle-models-mem",
     "yashuttle-passdata",
     "yashuttle-sensors",
     "yashuttle-support",
@@ -46,4 +47,4 @@ members = [
     "yashuttle-timing",
     "yashuttle-vehdyn",
     "yayul-rs",
-]
+    ]

@@ -1,0 +1,87 @@
+# write_paging — PAGED page turns (lineNumber > linesPerPage -> PG),
+# PAGE(n)/LINE deltas, LW override wrapping, unpaged LINE-upward clamp.
+SET trap_outrap 111
+SET trap_intrap 112
+SET trap_cntrap 140
+SET iocode_addr 200
+SET iobuf_addr 210
+SET lpp 4
+SET trap_cntrap 140
+# helper: WRITE one COUT char field 'X' each statement, 6 statements
+MEM 200 2
+MEM 210 6
+CTRL
+MEM 200 d
+MEM 210 0101
+MEM 211 e100
+OUT
+MEM 211 e200
+MEM 200 2
+MEM 210 6
+CTRL
+OUT
+MEM 200 2
+MEM 210 6
+CTRL
+OUT
+MEM 200 2
+MEM 210 6
+CTRL
+OUT
+MEM 200 2
+MEM 210 6
+CTRL
+OUT
+MEM 200 2
+MEM 210 6
+CTRL
+OUT
+FLUSHALL
+CHSTAT 6
+# PAGE(2) with deferred absent -> 8 immediate newlines crossing pages
+MEM 200 7
+MEM 210 2
+CTRL
+CHSTAT 6
+# PAGE(2) with deferred present (right after IOINIT WRITE) -> recorded, applied at first field
+MEM 200 2
+MEM 210 6
+CTRL
+MEM 200 7
+MEM 210 2
+CTRL
+MEM 200 d
+MEM 210 0101
+MEM 211 e300
+OUT
+FLUSHALL
+CHSTAT 6
+# LINE(3) paged: from line N wraps forward modulo page length
+MEM 200 4
+MEM 210 3
+CTRL
+CHSTAT 6
+# LW override 8: a long non-char field wraps early
+SET lw 8
+MEM 200 2
+MEM 210 6
+CTRL
+MEM 200 9
+MEM 211 0000ffff
+OUT
+FLUSHALL
+SET lw -1
+# unpaged ch9: LINE upward request clamps (stock logs, delta=0)
+MODE 9 unpaged
+MEM 200 2
+MEM 210 9
+CTRL
+MEM 200 d
+MEM 210 0101
+MEM 211 e400
+OUT
+MEM 200 4
+MEM 210 1
+CTRL
+CHSTAT 9
+FLUSHALL

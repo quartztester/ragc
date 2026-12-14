@@ -1,0 +1,69 @@
+TRAP CTRL used=1
+TRAP OUT used=1
+TRAP OUT used=1
+TRAP OUT used=1
+TRAP OUT used=1
+TRAP OUT used=1
+TRAP OUT used=1
+TRAP OUT used=1
+TRAP OUT used=1
+OUT 6 H?LLO        84266983        84279295        84213760              -5      2.0000000E+00      0.0               -8.0000000E+01
+EOL 6
+TRAP OUT used=1
+TRAP OUT used=1
+TRAP CTRL used=1
+OUT 6  6.2500000000000000E-02     [IOCODE=15?]
+EOL 6
+TRAP OUT used=1
+OUT 6 B 
+EOL 6
+EOL 6
+EOL 6
+EOL 6
+TRAP CTRL used=1
+TRAP OUT used=1
+TRAP CTRL used=1
+TRAP OUT used=1
+TRAP CTRL used=1
+TRAP OUT used=1
+OUT 6  D   VALU?
+EOL 6
+EOL 6
+TRAP CTRL used=1
+TRAP CTRL used=1
+TRAP CTRL used=1
+EOL 6
+EOL 6
+EOL 6
+TRAP OUT used=1
+OUT 6 E
+EOL 6
+CHSTAT 6 line=13 col=1
+MEM 80011 beef
+MEM 11 beef
+TRAP CTRL used=1
+TRAP OUT used=1
+TRAP OUT used=1
+OUT 7 'A''B'        50528257
+EOL 7
+TRAP CTRL used=1
+EOL 6
+TRAP OUT used=1
+OUT 6 0101 0000 00
+EOL 6
+TRAP CTRL used=1
+EOL 7
+TRAP OUT used=1
+OUT 7 '0101 0000 00'
+EOL 7
+TRAP CTRL used=1
+TRAP OUT used=1
+OUT 6 F
+EOL 6
+TRAP CTRL used=1
+EOL 6
+TRAP OUT used=1
+TRAP CTRL used=1
+TRAP OUT used=1
+OUT 6 G               1
+EOL 6

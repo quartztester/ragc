@@ -36,6 +36,7 @@ members = [
     "yashuttle-mdm",
     "yashuttle-models-io",
     "yashuttle-passdata",
+    "yashuttle-sensors",
     "yashuttle-timing",
     "yashuttle-vehdyn",
     "yayul-rs",

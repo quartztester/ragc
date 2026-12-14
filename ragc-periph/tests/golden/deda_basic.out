@@ -1,0 +1,184 @@
+O 005 0757020
+D 7SegOff.xpm
+D 7SegOff.xpm
+D 7SegOff.xpm
+D PlusMinusOff.xpm
+D 7SegOff.xpm
+D 7SegOff.xpm
+D 7SegOff.xpm
+D 7SegOff.xpm
+D 7SegOff.xpm
+O 005 0777020
+D 7Seg-1.xpm
+D 7Seg-2.xpm
+D 7Seg-3.xpm
+D PlusOn.xpm
+D 7Seg-4.xpm
+D 7Seg-5.xpm
+D 7Seg-6.xpm
+D 7Seg-7.xpm
+D 7Seg-8.xpm
+O 005 0773004
+O 007 0020000
+O 007 0040000
+O 007 0060000
+O 007 0000000
+O 007 0100000
+O 007 0120000
+O 007 0140000
+O 007 0160000
+O 007 0200000
+O 005 0777004
+O 007 0360000
+O 005 0777004
+Message of type 27 of value 220000 received.
+Message of type 27 of value 200000 received.
+Message of type 27 of value 160000 received.
+Message of type 27 of value 140000 received.
+Message of type 27 of value 120000 received.
+Message of type 27 of value 100000 received.
+Message of type 27 of value 060000 received.
+Message of type 27 of value 040000 received.
+Message of type 27 of value 020000 received.
+D 7Seg-9.xpm
+D 7Seg-8.xpm
+D 7Seg-7.xpm
+D PlusMinusOff.xpm
+D 7Seg-5.xpm
+D 7Seg-4.xpm
+D 7Seg-3.xpm
+D 7Seg-2.xpm
+D 7Seg-1.xpm
+Message of type 27 of value 020000 received.
+Message of type 27 of value 040000 received.
+Message of type 27 of value 160000 received.
+Message of type 27 of value 020000 received.
+Message of type 27 of value 040000 received.
+Message of type 27 of value 060000 received.
+Message of type 27 of value 100000 received.
+Message of type 27 of value 120000 received.
+Message of type 27 of value 140000 received.
+Message of type 27 of value 160000 received.
+Message of type 27 of value 200000 received.
+D 7Seg-7.xpm
+D 7Seg-1.xpm
+D 7Seg-2.xpm
+D PlusMinusOff.xpm
+D 7Seg-4.xpm
+D 7Seg-5.xpm
+D 7Seg-6.xpm
+D 7Seg-7.xpm
+D 7Seg-8.xpm
+O 005 0757020
+D 7SegOff.xpm
+D 7SegOff.xpm
+D 7SegOff.xpm
+D PlusMinusOff.xpm
+D 7SegOff.xpm
+D 7SegOff.xpm
+D 7SegOff.xpm
+D 7SegOff.xpm
+D 7SegOff.xpm
+O 005 0777020
+D 7Seg-1.xpm
+D 7Seg-2.xpm
+D 7Seg-3.xpm
+O 005 0775002
+O 007 0020000
+O 007 0040000
+O 007 0060000
+O 005 0777002
+O 005 0767010
+O 005 0777010
+O 005 0757020
+D 7SegOff.xpm
+D 7SegOff.xpm
+D 7SegOff.xpm
+D PlusMinusOff.xpm
+D 7SegOff.xpm
+D 7SegOff.xpm
+D 7SegOff.xpm
+D 7SegOff.xpm
+D 7SegOff.xpm
+O 005 0777020
+D 7Seg-1.xpm
+D 7Seg-2.xpm
+D 7Seg-3.xpm
+D OprErrOn.xpm
+D 7SegOff.xpm
+D 7SegOff.xpm
+D 7SegOff.xpm
+D PlusMinusOff.xpm
+D 7SegOff.xpm
+D 7SegOff.xpm
+D 7SegOff.xpm
+D 7SegOff.xpm
+D 7SegOff.xpm
+D OprErrOff.xpm
+O 005 0757020
+D 7SegOff.xpm
+D 7SegOff.xpm
+D 7SegOff.xpm
+D PlusMinusOff.xpm
+D 7SegOff.xpm
+D 7SegOff.xpm
+D 7SegOff.xpm
+D 7SegOff.xpm
+D 7SegOff.xpm
+O 005 0777020
+D 7Seg-1.xpm
+D 7Seg-2.xpm
+D 7Seg-3.xpm
+D OprErrOn.xpm
+D 7SegOff.xpm
+D 7SegOff.xpm
+D 7SegOff.xpm
+D PlusMinusOff.xpm
+D 7SegOff.xpm
+D 7SegOff.xpm
+D 7SegOff.xpm
+D 7SegOff.xpm
+D 7SegOff.xpm
+D OprErrOff.xpm
+O 005 0757020
+D 7SegOff.xpm
+D 7SegOff.xpm
+D 7SegOff.xpm
+D PlusMinusOff.xpm
+D 7SegOff.xpm
+D 7SegOff.xpm
+D 7SegOff.xpm
+D 7SegOff.xpm
+D 7SegOff.xpm
+O 005 0777020
+O 005 0757020
+D 7SegOff.xpm
+D 7SegOff.xpm
+D 7SegOff.xpm
+D PlusMinusOff.xpm
+D 7SegOff.xpm
+D 7SegOff.xpm
+D 7SegOff.xpm
+D 7SegOff.xpm
+D 7SegOff.xpm
+O 005 0777020
+D 7Seg-1.xpm
+D 7Seg-2.xpm
+D 7Seg-3.xpm
+D OprErrOn.xpm
+D 7SegOff.xpm
+D 7SegOff.xpm
+D 7SegOff.xpm
+D PlusMinusOff.xpm
+D 7SegOff.xpm
+D 7SegOff.xpm
+D 7SegOff.xpm
+D 7SegOff.xpm
+D 7SegOff.xpm
+O 007 0360000
+O 005 0777004
+O 007 0360000
+O 005 0777004
+O 007 0360000
+O 005 0777004
+DONE

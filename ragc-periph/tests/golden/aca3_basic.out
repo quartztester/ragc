@@ -1,0 +1,56 @@
+Refer to http://www.ibiblio.org/apollo/index.html for more information.
+SDL library initialized.
+SDL library initialized.
+Checking if can talk to joystick.
+Checking if can talk to joystick.
+Joystick controller model:  ProbeJoy
+Joystick axes are: #0 #1 #2
+Roll=+00	Pitch=+00	Yaw=+00CONNECT 19803
+
+Connection to server established on socket 42
+O 0031 040077
+O 0031 037757
+O 0170 000071
+Roll=+57	Pitch=+00	Yaw=+00O 0031 040077
+O 0031 037776
+O 0170 000000
+O 0166 000071
+Roll=+00	Pitch=+57	Yaw=+00O 0031 040077
+O 0031 037767
+O 0166 000000
+O 0167 077706
+Roll=+00	Pitch=+00	Yaw=-57O 0031 040077
+O 0031 037773
+O 0167 000071
+Roll=+00	Pitch=+00	Yaw=+57O 0031 040077
+O 0031 037735
+O 0170 077706
+O 0166 077706
+O 0167 000000
+Roll=-57	Pitch=-57	Yaw=+00O 0031 040077
+O 0031 077777
+O 0170 000000
+O 0166 000000
+Roll=+00	Pitch=+00	Yaw=+00O 0031 040077
+O 0031 037757
+O 0170 000063
+Roll=+51	Pitch=+00	Yaw=+00O 0031 040077
+O 0031 037775
+O 0170 000000
+O 0166 077714
+Roll=+00	Pitch=-51	Yaw=+00O 0031 040077
+O 0031 037746
+O 0170 000071
+O 0166 000071
+O 0167 077706
+Roll=+57	Pitch=+57	Yaw=-57O 0031 040077
+O 0031 037731
+O 0170 077706
+O 0166 077706
+O 0167 000071
+Roll=-57	Pitch=-57	Yaw=+57O 0031 040077
+O 0031 077777
+O 0170 000000
+O 0166 000000
+O 0167 000000
+Roll=+00	Pitch=+00	Yaw=+00DONE ticks=12

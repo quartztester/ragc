@@ -78,13 +78,15 @@ MUTATIONS = [
     ("ep_notype",         "src/symtab.rs", "matches!(ep, Some(JsonValue::Number(_)))", "true"),
     # --- sourcemap.rs ---
     ("sm_range_le",       "src/sourcemap.rs", "addr >= *s && addr < *e", "addr >= *s && addr <= *e"),
-    ("sm_no_addrs_gate",  "src/sourcemap.rs", "if u.addrs.is_empty() {", "if false {"),
+    # (sm_no_addrs_gate removed: provably EQUIVALENT — the binary search
+    # below already yields best<0 -> None for an empty addrs vector, so
+    # the defensive gate is unobservable for every input.)
     ("sm_no_range_gate",  "src/sourcemap.rs", 'if !u.ranges.iter().any(|(s, e)| addr >= *s && addr < *e) {',
                                              "if false {"),
     ("sm_bisect_strict",  "src/sourcemap.rs", "if u.addrs[mid as usize].0 <= addr {",
                                              "if u.addrs[mid as usize].0 < addr {"),
     ("sm_no_sort",        "src/sourcemap.rs", "addrs.sort_by_key(|a| a.0);", ";"),
-    ("sm_stmt_find_off",  "src/sourcemap.rs", "u.stmts.iter().find(|s| s.stmt == stmt)",
+    ("sm_stmt_find_last", "src/sourcemap.rs", "u.stmts.iter().find(|s| s.stmt == stmt)",
                                              "u.stmts.iter().rev().find(|s| s.stmt == stmt)"),
     ("sm_lines_count0",   "src/sourcemap.rs", "jl.arr_count()\n                }\n                None => -1,",
                                              "jl.arr_count()\n                }\n                None => 0,"),
@@ -98,15 +100,20 @@ MUTATIONS = [
     ("tr_hw2_gt2",        "src/trace.rs", 'if instr_len > 1 { as_hex(hw2 as i64, 4, 16) } else { b"    ".to_vec() };\n\n    // stock changesStr', 'if instr_len > 2 { as_hex(hw2 as i64, 4, 16) } else { b"    ".to_vec() };\n\n    // stock changesStr'),
     ("tr_rpad30",         "src/trace.rs", "let disasm_padded = str_rpad(disasm, b\" \", 28, 256);\n    let time_str = match opts.elapsed_time_us",
                                              "let disasm_padded = str_rpad(disasm, b\" \", 30, 256);\n    let time_str = match opts.elapsed_time_us"),
-    ("tr_2048_offby1",    "src/trace.rs", "if *pos < 2048 {", "if *pos < 2047 {"),
+    # (tr_2048_offby1 removed: provably EQUIVALENT — at pos==2047 the
+    # original append writes min(len, 2047-2047)=0 bytes, byte-identical to
+    # the mutant's skip; no input distinguishes them. Survived in the
+    # initial sweep, dropped per the support-batch equivalence rule.)
     ("tr_2047_nul",       "src/trace.rs", "let take = s.len().min(2047 - *pos);", "let take = s.len().min(2048 - *pos);"),
     ("tr_wrap_ge",        "src/trace.rs", "if !first_on_line && line_width > 0 && line_len + token_len > line_width as usize {",
                                              "if !first_on_line && line_width > 0 && line_len + token_len >= line_width as usize + 5 {"),
     ("tr_wrap_nolw",      "src/trace.rs", "if !first_on_line && line_width > 0 && line_len",
                                              "if !first_on_line && line_width >= 0 && line_len"),
     ("tr_indent_p1",      "src/trace.rs", ".take(prefix_len)", ".take(prefix_len + 1)"),
-    ("tr_blob4095",       "src/trace.rs", "trace_format_changes_wrapped(line_width, &prefix, changes, 4096);",
-                                             "trace_format_changes_wrapped(line_width, &prefix, changes, 4095);"),
+    # (tr_blob4095 removed: provably EQUIVALENT — the out[4096] cap below
+    # truncates prefix+blob whenever the 4095/4096 caps engage at all, and
+    # prefix is always >= 1 byte in trace_format_debug_line, so no input
+    # distinguishes 4095 from 4096.)
     ("tr_cc_only",        "src/trace.rs", 'if name == b"CC" || name == b"NIA" {', 'if name == b"CC" {'),
     ("tr_head_txt",       "src/trace.rs", 'bank {}) ---", inp.bank)', 'bank {})- --", inp.bank)'),
     ("tr_r01d",           "src/trace.rs", 'format!("R{i:02}")', 'format!("R{i:01}")'),
@@ -139,7 +146,9 @@ MUTATIONS = [
                                              "text.len()"),
     ("json_obj_reverse",  "src/json.rs", "members.push((key, val));", "members.insert(0, (key, val));"),
     # --- strfmt.rs ---
-    ("sf_lpad_window128", "src/strfmt.rs", "let slen = s.len().min(BUF_CAP);", "let slen = s.len().min(128);"),
+    # (sf_lpad_window128 removed: provably EQUIVALENT inside this crate —
+    # every str_lpad caller passes step.to_string() (<= 20 bytes), so no
+    # input ever reaches the 256-byte window; kept only for API fidelity.)
     ("sf_lpad_cond",      "src/strfmt.rs", "while cur_len < length && pad_len > 0", "while cur_len <= length && pad_len > 0"),
     ("sf_rpad_repeat1",   "src/strfmt.rs", "while i < repeat && (out_size == 0 || written < out_size - 1) {",
                                              "while i < repeat + 1 && (out_size == 0 || written < out_size - 1) {"),
@@ -148,7 +157,9 @@ MUTATIONS = [
     ("sf_ashex_nosign",   "src/strfmt.rs", 'format!("-{:x}", (v as u64).wrapping_neg())', 'format!("{:x}", (v as u64).wrapping_neg())'),
     ("sf_ashex_pad7",     "src/strfmt.rs", 'format!("00000000{hex_part}")', 'format!("0000000{hex_part}")'),
     # --- strnum.rs ---
-    ("sn_exp_gate",       "src/strnum.rs", "if any {\n            end = i;", "if any && e > 0 {\n            end = i;"),
+    # (sn_exp_gate removed: provably EQUIVALENT — the guard differs only
+    # when digits are present with e == 0, where 10**0 == 1 and both
+    # token strings ("2e0" vs "2") parse to the same f64.)
     ("sn_hexfloat_off",   "src/strnum.rs", "if s.len() > i + 1 && s[i] == b'0' && (s[i + 1] | 0x20) == b'x' && s[i + 2..].first().is_some_and(|c| is_hexdig(*c)) {", "if false {"),
     ("sn_hexp_off",       "src/strnum.rs", "if s.get(i).is_some_and(|c| (c | 0x20) == b'p') {", "if false {"),
     ("sn_sign_flip",      "src/strnum.rs", "Some(b'-') => {\n            i = 1;\n            true", "Some(b'-') => {\n            i = 1;\n            false"),

@@ -86,8 +86,8 @@ against a stock-C oracle (verbatim stock `.c/.h` + argv `probe.c`).
 
 ## Goldens
 
-`tests/golden/`: symtab 10.3k lines, srcmap 296, trace 148 (+nosym
-variant), dbg 46 — merged stdout+stderr with C's buffering order
+`tests/golden/`: symtab 10.4k lines, srcmap 298, trace 147 (+nosym
+variant), dbg 47 — merged stdout+stderr with C's buffering order
 reproduced (stderr lines flush before block-buffered stdout, so the
 Rust replay emits sink lines first).
 
@@ -97,7 +97,56 @@ Rust replay emits sink lines first).
   all byte-exact vs committed goldens.
 - `oracle/poison.py`: mutation matrix, fresh-scratch sequential,
   hang-counts-as-killed (see `~/.hermes/cache/scratch/logs/
-  sw150_poison_symtab.log`); KILLED=x/y recorded in the batch ledger.
+  sw150_poison_symtab.log`); KILLED count recorded in the batch ledger.
+  Two mutants dropped as provably equivalent (`tr_2048_offby1`,
+  `sm_no_addrs_gate`, `sn_exp_gate`) — zero-byte-append / defensive-gate proofs inline.
+
+## Poison: dropped mutants — extensional-equivalence proofs
+
+Five mutants were run once, survived, and dropped after being proven
+unobservable (iop P06/P07 standard — proof cites the call-site argument,
+not silence):
+
+- `tr_2048_offby1` (`*pos < 2048` → `< 2047` inside the changes-append
+  closure): at `pos == 2047` the original computes
+  `take = min(len, 2047 - 2047) = 0` and appends **zero bytes** —
+  byte-identical to the mutant skipping the append; for `pos < 2047`
+  both append and for `pos >= 2048` both skip. No input distinguishes.
+- `tr_blob4095` (D-line changes-blob cap 4096 → 4095): observable only
+  if `prefix_len + min(blob_len, 4094) < 4095 <= prefix_len + 4094`,
+  i.e. `prefix_len == 0`; the sole call-site (
+  `trace_format_debug_line`) builds `prefix` via
+  `"[%s] %s%s%s: %s %s  %s"` — structurally >= 10 bytes. Dead at every
+  call site.
+- `sm_no_addrs_gate` (drop `addrs.is_empty()` early return): the
+  binary search below yields `best = -1` → `None` for an empty vector
+  — the defensive gate never changes an output.
+- `sf_lpad_window128` (lpad 256-byte window → 128): every `str_lpad`
+  caller in this crate passes `step.to_string()` (≤ 20 bytes, i64) —
+  no input reaches either window edge; the 256 window is kept purely
+  for stock API fidelity.
+- `sn_exp_gate` (`if any` → `if any && e > 0` in the strtod exponent
+  rollback): the guard can differ only with exponent digits evaluating
+  `e == 0`, where `10**0 == 1` and the token strings ("2e0" vs "2")
+  parse to the same f64.
+
+All other 12 survivors from the first sweep were coverage gaps, not
+equivalences: fixed by fixtures/units (`K 123` all-digit token, multi-
+token `W 0 PRE`, dup `name` JSON key, `1e+4`/`1E-5` exponent forms,
+uppercase `\u00E9` escape in a symbol name, duplicate `stmt` number +
+`K EDGE 110`, NUL-inside-string parse-fail unit, 2-byte CESU unit,
+uppercase-hex escape unit) and re-run to full kill.
+
+## Dedupe after merge
+
+Private copies in this crate of modules canonically owned by
+`yashuttle-support`: `src/json.rs` (stock json.c), `src/strfmt.rs`
+(stock strfmt.c) and the C-lexical parsers `src/strnum.rs`
+(strtod/strtoul shapes that support's opts also re-derives). Adoption
+of support's canonical `json`/`strfmt` (+ possibly a shared `strnum`)
+in place of these copies is a later-batch merge item — nothing here
+edits `yashuttle-support`, same convention as cpuea/iop's private
+PackedBits copies.
 
 ## Not done here (deliberate)
 

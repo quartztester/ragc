@@ -27,6 +27,7 @@ E 0x
 E x32
 E 1234567890abcdef
 E ffffffffffffffffff
+K 123
 K step5
 K x32
 K x 32

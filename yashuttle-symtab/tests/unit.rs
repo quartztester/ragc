@@ -51,6 +51,17 @@ fn json_quirks() {
     // valid pair -> real UTF-8
     let v = json_parse(br#""\ud83d\ude00""#).unwrap();
     assert_eq!(v.as_string(&[]), "😀".as_bytes());
+    // 2-byte CESU range (0x80..=0x7FF) exercises the >>6 shift
+    let v = json_parse(br#""caf\u00e9""#).unwrap();
+    assert_eq!(v.as_string(&[]), "café".as_bytes());
+    // uppercase hex escapes
+    let v = json_parse(br#""\u00AB""#).unwrap();
+    assert_eq!(v.as_string(&[]), "«".as_bytes());
+    // NUL truncates mid-string -> unterminated document fails
+    let mut doc = br#"{"a"#.to_vec();
+    doc.push(0);
+    doc.extend_from_slice(br#"b": 1}"#);
+    assert!(json_parse(&doc).is_none());
 }
 
 #[test]

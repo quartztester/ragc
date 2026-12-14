@@ -10207,7 +10207,12 @@ Y 65536 FIRST
 Y 700 
 Y 65536 SECOND
 Y 4100 HEXADDR
+Y 100000 EXPUP
+Y 103 DUPFIRST
 Y 1 EPSIZE
+Y 10000 EPP
+Y 0 EPN
+Y 104 éé
 Y 1100 LASTSYM
 Y 1024 UDATA1
 Y 1025 UDATA2
@@ -10221,7 +10226,7 @@ T FOO fw 2
 T BAR (null) -1
 T NOPE (null) -1
 T IOBUF secondwin 7
-L (null)
+L EPN
 L EPSIZE
 S? (null)
 M (null)
@@ -10309,7 +10314,7 @@ P (none) 0
 P (none) 0
 == tests/fixtures/tiny.sym.json
 SymbolTable: Loaded symtypes from tests/fixtures/tiny.symtypes.json (5 entries)
-SymbolTable: Loaded 9 symbols, 4 sections from tests/fixtures/tiny.sym.json
+SymbolTable: Loaded 14 symbols, 4 sections from tests/fixtures/tiny.sym.json
 ep has=1 val=0
 S 512 datamod 8 DATAMOD
 S 1024 UDATA 16 UDATAMOD
@@ -10319,7 +10324,12 @@ Y 65536 FIRST
 Y 700 
 Y 65536 SECOND
 Y 4100 HEXADDR
+Y 100000 EXPUP
+Y 103 DUPFIRST
 Y 1 EPSIZE
+Y 10000 EPP
+Y 0 EPN
+Y 104 éé
 Y 1100 LASTSYM
 Y 1024 UDATA1
 Y 1025 UDATA2

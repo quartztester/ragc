@@ -246,7 +246,9 @@ K rc=0 stmt=0 hc=0
 K rc=0 stmt=0 hc=0
 K rc=0 stmt=0 hc=0
 K rc=0 stmt=0 hc=0
-K rc=0 stmt=0 hc=0
+K rc=2 stmt=1 hc=2 3 9
+  > line one
+  > line two
 K rc=0 stmt=0 hc=0
 K rc=0 stmt=0 hc=0
 K rc=0 stmt=0 hc=0

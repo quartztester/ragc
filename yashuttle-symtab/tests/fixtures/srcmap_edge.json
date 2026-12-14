@@ -4,10 +4,12 @@
     {"stmt": 1, "lines": ["line one", "line two"], "halmat": [3, 9]},
     {"stmt": 7, "lines": ["seven"], "halmat": []},
     {"stmt": 42, "lines": [], "halmat": [5]},
-    {"stmt": 43}
+    {"stmt": 43},
+    {"stmt": 1, "lines": ["dup-stmt"], "halmat": [77]}
   ],
   "addresses": [
     {"addr": 200, "stmt": 7},
+    {"addr": 110, "stmt": 1},
     {"addr": 100, "stmt": 1},
     {"addr": 100, "stmt": 99},
     {"addr": 150, "stmt": 999},

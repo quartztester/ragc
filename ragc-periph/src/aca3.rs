@@ -36,6 +36,66 @@ pub struct PAxis {
     pub divisor: i32,
 }
 
+/// Stock `Translate()` core math, shared with `aca1`/`aca2` (yaACA and
+/// yaACA2 run byte-identical translate arithmetic on their joystick axes):
+/// subtract midpoint, flip polarity if `!positive_sense`, clamp out of the
+/// ±`deadzone` band, integer-divide by `divisor` (C truncates toward zero,
+/// same as Rust), then clamp to ±57.
+pub fn translate_reading(
+    raw: i32,
+    midpoint: i32,
+    deadzone: i32,
+    divisor: i32,
+    positive_sense: bool,
+) -> i32 {
+    let mut i = raw - midpoint;
+    if !positive_sense {
+        i = -i;
+    }
+    if i > 0 {
+        i -= deadzone;
+        if i < 0 {
+            i = 0;
+        }
+    } else if i < 0 {
+        i += deadzone;
+        if i > 0 {
+            i = 0;
+        }
+    }
+    i /= divisor;
+    if i > 57 {
+        57
+    } else if i < -57 {
+        -57
+    } else {
+        i
+    }
+}
+
+/// Stock `PrintJoy()` ch31 status-word masks (shared by aca1/aca2/aca3):
+/// roll −/+ clear 0o40040/0o40020, yaw −/+ clear 0o40010/0o40004, pitch
+/// −/+ clear 0o40002/0o40001 from the all-ones 15-bit word.
+pub fn status31_mask(roll: i32, pitch: i32, yaw: i32) -> i32 {
+    let mut new31: i32 = 0o77777;
+    if roll < 0 {
+        new31 &= !0o40040;
+    } else if roll > 0 {
+        new31 &= !0o40020;
+    }
+    if yaw < 0 {
+        new31 &= !0o40010;
+    } else if yaw > 0 {
+        new31 &= !0o40004;
+    }
+    if pitch < 0 {
+        new31 &= !0o40002;
+    } else if pitch > 0 {
+        new31 &= !0o40001;
+    }
+    new31
+}
+
 impl PAxis {
     fn new() -> Self {
         PAxis {
@@ -160,27 +220,13 @@ impl Aca3 {
                 1 => self.pitch.last_raw_reading,
                 _ => self.yaw.last_raw_reading,
             };
-            i -= self.axes[axis].midpoint;
-            if !positive_sense {
-                i = -i;
-            }
-            if i > 0 {
-                i -= self.axes[axis].deadzone;
-                if i < 0 {
-                    i = 0;
-                }
-            } else if i < 0 {
-                i += self.axes[axis].deadzone;
-                if i > 0 {
-                    i = 0;
-                }
-            }
-            i /= self.axes[axis].divisor;
-            if i > 57 {
-                i = 57;
-            } else if i < -57 {
-                i = -57;
-            }
+            i = translate_reading(
+                i,
+                self.axes[axis].midpoint,
+                self.axes[axis].deadzone,
+                self.axes[axis].divisor,
+                positive_sense,
+            );
         }
         match which {
             0 => self.roll.current_adjusted_reading = i,
@@ -314,22 +360,11 @@ impl Aca3 {
     /// (stock main-loop guard).
     pub fn print_joy<F: FnMut(Aca3Event)>(&mut self, mut ev: F) {
         let mut changed = false;
-        let mut new31: i32 = 0o77777;
-        if self.roll.current_adjusted_reading < 0 {
-            new31 &= !0o40040;
-        } else if self.roll.current_adjusted_reading > 0 {
-            new31 &= !0o40020;
-        }
-        if self.yaw.current_adjusted_reading < 0 {
-            new31 &= !0o40010;
-        } else if self.yaw.current_adjusted_reading > 0 {
-            new31 &= !0o40004;
-        }
-        if self.pitch.current_adjusted_reading < 0 {
-            new31 &= !0o40002;
-        } else if self.pitch.current_adjusted_reading > 0 {
-            new31 &= !0o40001;
-        }
+        let new31 = status31_mask(
+            self.roll.current_adjusted_reading,
+            self.pitch.current_adjusted_reading,
+            self.yaw.current_adjusted_reading,
+        );
         if self.server_socket != -1 && (new31 != self.last31 || self.first) {
             self.last31 = new31;
             // Stock sends the ch431 mask packet and the ch31 word inside

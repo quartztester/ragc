@@ -160,10 +160,10 @@ def main():
         with open(LOG, "a") as lf:
             lf.write(line + "\n")
 
-    killed = survived = 0
     with open(LOG) as lf:
-        killed = lf.read().count("KILLED")
-        survived = lf.read().count("SURVIVED")
+        text = lf.read()  # one read only: second read() on same handle returned "" so survived was always 0
+        killed = text.count("KILLED")
+        survived = text.count("SURVIVED")
     summary = "poison: %d killed, %d survived" % (killed, survived)
     print(summary, flush=True)
     with open(LOG, "a") as lf:

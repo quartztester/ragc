@@ -363,6 +363,13 @@ static void sc_jets(void) {
     readprint(14, FA(0x0836E), 23);
     w1(14, FA(FAA), 0xFF00, 130000.0);               /* reset                     */
     readprint(14, FA(0x0836E), 23);
+    /* PC_OFF_LAG edge: a true RESET (chan bit 0x10 clear), sample at
+       off+39999.5us (glow held) and off+40000.0us (glow gone exactly) */
+    w1(14, FA(0x22800), 0xFF00, 130000.0);           /* FA1 jets RESET            */
+    mdmdev_test_clock_us(169999.5);
+    readprint(14, FA(0x0836E), 23);                  /* word 21: pc glow < 40000  */
+    mdmdev_test_clock_us(170000.0);
+    readprint(14, FA(0x0836E), 23);                  /* word 21: gone at 40000    */
 }
 
 static void sc_readback(void) {
@@ -474,6 +481,7 @@ static void sc_crewtypes(void) {
 }
 
 static void sc_uplink(void) {
+    mdmdev_crew_open(16900);                           /* binds the uplink socket  */
     readprint(20, FF(0x26420), 1);                   /* no ground yet: unanswered */
     uint8_t hello[6] = { 'U','P','L','1', 0, 0 };
     dsc_send(16900 + 99, hello, 6);
@@ -712,7 +720,28 @@ static void sc_dsc_bus(void) {
     dsc_set(P3, DISCRETES_REG_A, 0x00000400u);
     for (int i = 0; i < 33; i++) { g_now += 0.001; discretes_poll(d3); }
     dsc_show(d3, "BATCH");
-    discretes_free(d3); discretes_free(d4);
+    /* exact staleness boundary on a fresh instance: run the attentive clock
+       118 ticks on the +0.05 grid, stamp there, then 30 more ticks -- the
+       double-precision age is then EXACTLY 1.5 s (== staleSec): fresh under
+       the stock `<=`, stale under `<`; one more tick is stale under both */
+    Discretes *d5 = discretes_create(5);
+    g_now = 500.0;
+    for (int tick = 0; tick < 118; tick++) {
+        g_now += 0.05;
+        for (int i = 0; i < 32; i++) discretes_poll_one(d5);
+    }
+    discretes_apply_external(d5, DISCRETES_REG_A, 0x80000000u, true);
+    for (int tick = 0; tick < 30; tick++) {
+        g_now += 0.05;
+        for (int i = 0; i < 32; i++) discretes_poll_one(d5);
+    }
+    dsc_show(d5, "EDGE");                            /* age == 1.5: bit 31 driven */
+    printf("AGE edge=%.3f past_would_be=%.3f\n", discretes_bit_age(d5, DISCRETES_REG_A, 0),
+           discretes_bit_age(d5, DISCRETES_REG_A, 1));
+    g_now += 0.05;
+    for (int i = 0; i < 32; i++) discretes_poll_one(d5);
+    dsc_show(d5, "PAST");                            /* 1.55 > 1.5: reverted */
+    discretes_free(d3); discretes_free(d4); discretes_free(d5);
 }
 
 static void sc_dsc_hist(void) {

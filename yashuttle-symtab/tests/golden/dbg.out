@@ -1,0 +1,48 @@
+A0 00000
+A0 00fff
+A0 10000
+A0 fffff
+A 00000
+A 00140 <#QHOUT>
+A 00144 <#DCOUNTU>
+A 00160 <#ECOUNTU>
+A 00141 <#QHOUT+001>
+A 0016b <#ECOUNTU+00b>
+A 0016c <#LIOINIT>
+A 10000 <$0COUNTU>
+A 10080 <START>
+A 10081 <START+001>
+A 002bc
+A fffff
+E ok=1 val=80
+E ok=1 val=4351
+E ok=1 val=31
+E ok=1 val=0
+E ok=0 val=0
+E ok=1 val=320
+E ok=1 val=320
+E ok=0 val=0
+E ok=0 val=0
+E ok=0 val=0
+E ok=0 val=0
+E ok=1 val=2427178479
+E ok=1 val=4294967295
+K t=1 s=1 [123]
+K t=1 s=2 [step] [5]
+K t=1 s=1 [x32]
+K t=2 s=2 [x] [32]
+K t=1 s=1 [5step]
+K t=2 s=2 [step] [5]
+K t=2 s=2 [b] [0x10]
+K t=0 s=0
+K t=1 s=1 [break12abc]
+K t=1 s=1 [n123456789012345678901234567890123456789012]
+K t=1 s=2 [step] [0000005]
+K t=0 s=0
+K t=8 s=8 [a] [b] [c] [d] [e] [f] [g] [h]
+K t=8 s=8 [h1] [a] [b] [c] [d] [e] [f] [g]
+K t=1 s=1 [clear2x]
+K t=1 s=1 [0abc]
+K t=1 s=1 [a5b]
+K t=2 s=2 [next] [3]
+K t=1 s=1 [mw5watch]

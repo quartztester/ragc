@@ -1,0 +1,298 @@
+== tests/fixtures/hello.srcmap.json
+load=ok
+K rc=0 stmt=0 hc=0
+K rc=0 stmt=0 hc=0
+K rc=2 stmt=1 hc=2 2 8
+  > M| HELLO:
+  > M| PROGRAM;
+K rc=2 stmt=1 hc=2 2 8
+  > M| HELLO:
+  > M| PROGRAM;
+K rc=2 stmt=1 hc=2 2 8
+  > M| HELLO:
+  > M| PROGRAM;
+K rc=1 stmt=6 hc=5 17 18 20 22 24
+  > M|   WRITE(PRINTER) 'THE BEGINNING';
+K rc=1 stmt=6 hc=5 17 18 20 22 24
+  > M|   WRITE(PRINTER) 'THE BEGINNING';
+K rc=1 stmt=6 hc=5 17 18 20 22 24
+  > M|   WRITE(PRINTER) 'THE BEGINNING';
+K rc=1 stmt=7 hc=1 27
+  > M|   DO FOR I = 1 TO 5;
+K rc=1 stmt=7 hc=1 27
+  > M|   DO FOR I = 1 TO 5;
+K rc=1 stmt=7 hc=1 27
+  > M|   DO FOR I = 1 TO 5;
+K rc=1 stmt=8 hc=5 34 36 38 40 42
+  > M| 1   WRITE(PRINTER) I, 'HELLO, WORLD!';
+K rc=1 stmt=8 hc=5 34 36 38 40 42
+  > M| 1   WRITE(PRINTER) I, 'HELLO, WORLD!';
+K rc=1 stmt=8 hc=5 34 36 38 40 42
+  > M| 1   WRITE(PRINTER) I, 'HELLO, WORLD!';
+K rc=1 stmt=9 hc=1 45
+  > M| 1   DO FOR J = 2 TO 8 BY 2;
+K rc=1 stmt=9 hc=1 45
+  > M| 1   DO FOR J = 2 TO 8 BY 2;
+K rc=1 stmt=9 hc=1 45
+  > M| 1   DO FOR J = 2 TO 8 BY 2;
+K rc=2 stmt=10 hc=7 53 55 57 59 62 64 66
+  > E|                                     ,
+  > M| 2     WRITE(PRINTER) '     ', J, MY_NAME || ' SAYS ISN''T THIS FUN?';
+K rc=2 stmt=10 hc=7 53 55 57 59 62 64 66
+  > E|                                     ,
+  > M| 2     WRITE(PRINTER) '     ', J, MY_NAME || ' SAYS ISN''T THIS FUN?';
+K rc=2 stmt=10 hc=7 53 55 57 59 62 64 66
+  > E|                                     ,
+  > M| 2     WRITE(PRINTER) '     ', J, MY_NAME || ' SAYS ISN''T THIS FUN?';
+K rc=1 stmt=11 hc=1 69
+  > M| 1   END;
+K rc=1 stmt=11 hc=1 69
+  > M| 1   END;
+K rc=1 stmt=11 hc=1 69
+  > M| 1   END;
+K rc=1 stmt=12 hc=1 73
+  > M|   END;
+K rc=1 stmt=12 hc=1 73
+  > M|   END;
+K rc=1 stmt=12 hc=1 73
+  > M|   END;
+K rc=1 stmt=13 hc=4 77 79 81 83
+  > M|   WRITE(6) 'THE END';
+K rc=1 stmt=13 hc=4 77 79 81 83
+  > M|   WRITE(6) 'THE END';
+K rc=1 stmt=13 hc=4 77 79 81 83
+  > M|   WRITE(6) 'THE END';
+K rc=1 stmt=14 hc=1 86
+  > M| CLOSE HELLO;
+K rc=1 stmt=14 hc=1 86
+  > M| CLOSE HELLO;
+K rc=0 stmt=0 hc=0
+K rc=0 stmt=0 hc=0
+K rc=0 stmt=0 hc=0
+== tests/fixtures/176-P.srcmap.json
+load=ok
+K rc=0 stmt=0 hc=0
+K rc=0 stmt=0 hc=0
+K rc=2 stmt=7 hc=-1
+  > M| P:
+  > M| PROGRAM;
+K rc=2 stmt=7 hc=-1
+  > M| P:
+  > M| PROGRAM;
+K rc=2 stmt=7 hc=-1
+  > M| P:
+  > M| PROGRAM;
+K rc=2 stmt=15 hc=-1
+  > E|                  +        +
+  > M|   STATE2.STATE.ACCEL = READ_ACC(17);
+K rc=2 stmt=15 hc=-1
+  > E|                  +        +
+  > M|   STATE2.STATE.ACCEL = READ_ACC(17);
+K rc=2 stmt=15 hc=-1
+  > E|                  +        +
+  > M|   STATE2.STATE.ACCEL = READ_ACC(17);
+K rc=2 stmt=16 hc=-1
+  > E|                                 +                           +
+  > M|   CALL INTEGRATE(STATE2.STATE.ACCEL) ASSIGN(STATE2.STATE.VELOCITY);
+K rc=2 stmt=16 hc=-1
+  > E|                                 +                           +
+  > M|   CALL INTEGRATE(STATE2.STATE.ACCEL) ASSIGN(STATE2.STATE.VELOCITY);
+K rc=2 stmt=16 hc=-1
+  > E|                                 +                           +
+  > M|   CALL INTEGRATE(STATE2.STATE.ACCEL) ASSIGN(STATE2.STATE.VELOCITY);
+K rc=2 stmt=17 hc=-1
+  > E|                                  +                             +
+  > M|   CALL INTEGRATE(STATE2.STATE.VELOCITY) ASSIGN(STATE2.STATE.POSITION);
+K rc=2 stmt=17 hc=-1
+  > E|                                  +                             +
+  > M|   CALL INTEGRATE(STATE2.STATE.VELOCITY) ASSIGN(STATE2.STATE.POSITION);
+K rc=2 stmt=17 hc=-1
+  > E|                                  +                             +
+  > M|   CALL INTEGRATE(STATE2.STATE.VELOCITY) ASSIGN(STATE2.STATE.POSITION);
+K rc=1 stmt=18 hc=-1
+  > M|   CYCLE = CYCLE + 1;
+K rc=1 stmt=18 hc=-1
+  > M|   CYCLE = CYCLE + 1;
+K rc=2 stmt=19 hc=-1
+  > E|                                         -
+  > M|   WRITE(6) 'ACCEL=', STATE2.STATE.ACCEL.V;
+K rc=2 stmt=19 hc=-1
+  > E|                                         -
+  > M|   WRITE(6) 'ACCEL=', STATE2.STATE.ACCEL.V;
+K rc=2 stmt=19 hc=-1
+  > E|                                         -
+  > M|   WRITE(6) 'ACCEL=', STATE2.STATE.ACCEL.V;
+K rc=2 stmt=20 hc=-1
+  > E|                                          -
+  > M|   WRITE(6) 'VEL=', STATE2.STATE.VELOCITY.V;
+K rc=2 stmt=20 hc=-1
+  > E|                                          -
+  > M|   WRITE(6) 'VEL=', STATE2.STATE.VELOCITY.V;
+K rc=2 stmt=20 hc=-1
+  > E|                                          -
+  > M|   WRITE(6) 'VEL=', STATE2.STATE.VELOCITY.V;
+K rc=2 stmt=21 hc=-1
+  > E|                                          -
+  > M|   WRITE(6) 'POS=', STATE2.STATE.POSITION.V;
+K rc=2 stmt=21 hc=-1
+  > E|                                          -
+  > M|   WRITE(6) 'POS=', STATE2.STATE.POSITION.V;
+K rc=2 stmt=21 hc=-1
+  > E|                                          -
+  > M|   WRITE(6) 'POS=', STATE2.STATE.POSITION.V;
+K rc=1 stmt=22 hc=-1
+  > M|   WRITE(6) 'CYCLE=', CYCLE;
+K rc=1 stmt=22 hc=-1
+  > M|   WRITE(6) 'CYCLE=', CYCLE;
+K rc=1 stmt=22 hc=-1
+  > M|   WRITE(6) 'CYCLE=', CYCLE;
+K rc=1 stmt=33 hc=-1
+  > M| CLOSE P;
+K rc=1 stmt=33 hc=-1
+  > M| CLOSE P;
+K rc=0 stmt=0 hc=0
+K rc=1 stmt=33 hc=-1
+  > M| CLOSE P;
+K rc=1 stmt=33 hc=-1
+  > M| CLOSE P;
+K rc=1 stmt=33 hc=-1
+  > M| CLOSE P;
+K rc=2 stmt=25 hc=-1
+  > E|              .
+  > M|   IF INPUT.STATUS = FALSE THEN DO;
+K rc=2 stmt=25 hc=-1
+  > E|              .
+  > M|   IF INPUT.STATUS = FALSE THEN DO;
+K rc=2 stmt=25 hc=-1
+  > E|              .
+  > M|   IF INPUT.STATUS = FALSE THEN DO;
+K rc=2 stmt=27 hc=-1
+  > E|              .
+  > M| 1   OUTPUT.STATUS = FALSE;
+K rc=2 stmt=27 hc=-1
+  > E|              .
+  > M| 1   OUTPUT.STATUS = FALSE;
+K rc=1 stmt=28 hc=-1
+  > M| 1   RETURN;
+K rc=1 stmt=30 hc=-1
+  > M|   OUTPUT.TIMETAG = INPUT.TIMETAG;
+K rc=1 stmt=30 hc=-1
+  > M|   OUTPUT.TIMETAG = INPUT.TIMETAG;
+K rc=1 stmt=30 hc=-1
+  > M|   OUTPUT.TIMETAG = INPUT.TIMETAG;
+K rc=2 stmt=31 hc=-1
+  > E|          -          -         -
+  > M|   OUTPUT.V = OUTPUT.V + INPUT.V DELTA_T;
+K rc=2 stmt=31 hc=-1
+  > E|          -          -         -
+  > M|   OUTPUT.V = OUTPUT.V + INPUT.V DELTA_T;
+K rc=2 stmt=31 hc=-1
+  > E|          -          -         -
+  > M|   OUTPUT.V = OUTPUT.V + INPUT.V DELTA_T;
+K rc=1 stmt=32 hc=-1
+  > M| CLOSE INTEGRATE;
+K rc=0 stmt=0 hc=0
+K rc=0 stmt=0 hc=0
+K rc=0 stmt=0 hc=0
+K rc=0 stmt=0 hc=0
+K rc=0 stmt=0 hc=0
+K rc=2 stmt=4 hc=-1
+  > M| READ_ACC:
+  > M| FUNCTION(N) SUPER_VECTOR-STRUCTURE;
+K rc=2 stmt=4 hc=-1
+  > M| READ_ACC:
+  > M| FUNCTION(N) SUPER_VECTOR-STRUCTURE;
+K rc=2 stmt=4 hc=-1
+  > M| READ_ACC:
+  > M| FUNCTION(N) SUPER_VECTOR-STRUCTURE;
+K rc=2 stmt=7 hc=-1
+  > E|          -
+  > M|   RESULT.V = VECTOR(0.1, -0.2, 9.8);
+K rc=2 stmt=7 hc=-1
+  > E|          -
+  > M|   RESULT.V = VECTOR(0.1, -0.2, 9.8);
+K rc=2 stmt=7 hc=-1
+  > E|          -
+  > M|   RESULT.V = VECTOR(0.1, -0.2, 9.8);
+K rc=2 stmt=8 hc=-1
+  > E|            .
+  > M|   RESULT.STATUS = TRUE;
+K rc=2 stmt=8 hc=-1
+  > E|            .
+  > M|   RESULT.STATUS = TRUE;
+K rc=1 stmt=9 hc=-1
+  > M|   RESULT.TIMETAG = N;
+K rc=1 stmt=9 hc=-1
+  > M|   RESULT.TIMETAG = N;
+K rc=2 stmt=10 hc=-1
+  > E|            +
+  > M|   RETURN RESULT;
+K rc=2 stmt=10 hc=-1
+  > E|            +
+  > M|   RETURN RESULT;
+K rc=2 stmt=10 hc=-1
+  > E|            +
+  > M|   RETURN RESULT;
+K rc=1 stmt=11 hc=-1
+  > M| CLOSE READ_ACC;
+K rc=0 stmt=0 hc=0
+K rc=0 stmt=0 hc=0
+K rc=0 stmt=0 hc=0
+== tests/fixtures/srcmap_edge.json
+load=ok
+K rc=0 stmt=0 hc=0
+K rc=0 stmt=0 hc=0
+K rc=0 stmt=0 hc=0
+K rc=0 stmt=0 hc=0
+K rc=0 stmt=0 hc=0
+K rc=0 stmt=0 hc=0
+K rc=2 stmt=1 hc=2 3 9
+  > line one
+  > line two
+K rc=0 stmt=0 hc=0
+K rc=0 stmt=0 hc=0
+K rc=0 stmt=0 hc=0
+K rc=0 stmt=42 hc=1 5
+K rc=0 stmt=42 hc=1 5
+K rc=0 stmt=42 hc=1 5
+K rc=-1 stmt=43 hc=-1
+K rc=-1 stmt=43 hc=-1
+K rc=-1 stmt=43 hc=-1
+K rc=1 stmt=7 hc=0
+  > seven
+K rc=1 stmt=7 hc=0
+  > seven
+K rc=1 stmt=7 hc=0
+  > seven
+K rc=0 stmt=0 hc=0
+K rc=1 stmt=7 hc=0
+  > seven
+K rc=1 stmt=7 hc=0
+  > seven
+K rc=1 stmt=7 hc=0
+  > seven
+K rc=0 stmt=0 hc=0
+K rc=0 stmt=0 hc=0
+K rc=0 stmt=0 hc=0
+K rc=0 stmt=0 hc=0
+K rc=0 stmt=0 hc=0
+K rc=1 stmt=5 hc=1 1
+  > empty-module
+K rc=0 stmt=0 hc=0
+K rc=0 stmt=0 hc=0
+K rc=0 stmt=0 hc=0
+K rc=0 stmt=0 hc=0
+K rc=0 stmt=0 hc=0
+K rc=0 stmt=0 hc=0
+K rc=0 stmt=0 hc=0
+K rc=0 stmt=0 hc=0
+K rc=0 stmt=0 hc=0
+== tests/fixtures/nounits.srcmap.json
+SourceMap: tests/fixtures/nounits.srcmap.json has no units
+load=NULL
+== tests/fixtures/trunc.srcmap.json
+SourceMap: could not parse tests/fixtures/trunc.srcmap.json
+load=NULL
+== tests/fixtures/missing.srcmap.json
+SourceMap: could not open tests/fixtures/missing.srcmap.json
+load=NULL

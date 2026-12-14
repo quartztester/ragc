@@ -138,3 +138,15 @@ constant text.  First golden revision never fired the sign block
 (script generator wrote octal `0o400` where stock needs `0x400`) and
 P3/P4/P7 survived it — goldens regenerated with a real +/-/blank
 precedence walk per row, matrix re-run 12/12.
+
+Block-I half poison (`dskyb1-rs`, same log, run after the initial
+commit which predated any matrix): 12 armable mutations, 12 KILLED —
+B1 ENTR keycode, B2 press frame mask, B3 release frame value, B4 OUT1
+lamp polarity, B5 OUT1 edge-compare invert, B6 glyph selector swap,
+B7 UPTEL toggle no-op, B8 sign both-bits quirk ('+'-like priority),
+B9 wire channel-bit shift, B10 relay-word dedupe invert.  Round-1
+B5/B7/B10 variants were semantic no-ops on the pinned script and B9's
+sed string missed (`0o37`/`as u16` formatting) — replaced with the
+armed versions above, not counted twice; the equivalence of
+`!= last` vs `if true` for the dedupe/edge blocks is exactly why the
+invert is the armable form.

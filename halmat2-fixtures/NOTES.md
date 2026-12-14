@@ -1,0 +1,122 @@
+# yaHALMAT2 — full stock corpus baseline + golden subset (#48 row 15, batch sw-151)
+
+Oracle: `/tmp/halmat2-oracle` (stock build per sw-150 recon §5 recipe, HAVE_ZLIB
++ rpath `/tmp/zlibroot`). Stock tree READ-ONLY. Headless CLI runner throughout;
+no debugger/REPL. baseline.tsv = one row per run (`block A` = the 258 run_all.sh
+invocations in call order; `block B` = direct compile+run of each of the 243
+tests/hal sources from pre-built `halmat.bin` images).
+
+## 1. Harness fixes applied inside the /tmp oracle copies (stock tree untouched)
+
+1. recon rewrote only `run_local_fixture.sh`; **13 other run_*.sh + run_all.sh
+   still hardcoded `/home/rburkey/git/virtualagc/yaShuttle`** → rewritten to
+   `/tmp/halmat2-oracle` in the /tmp copies (first suite attempt: 39× rc=127).
+2. `HALSFC` refuses to run unless the compiler dirs are on PATH ("Directory
+   containing the compiler is not in the PATH", exit 242) → the timed
+   run_all copy exports
+   `PATH=/tmp/halmat2-oracle/XCOM-I:/tmp/halmat2-oracle/Source Code/PASS.REL32V0:/tmp/halmat2-oracle/ported/PASS1.PROCS:$PATH`.
+   (recon's PROOF run must have had this in its shell; the runners do not set it.)
+3. Per-invocation `timeout -k 10 300` wrapper added in the /tmp run_all copy
+   (no stock timeout; suite stayed far below it).
+
+## 2. Counts (sum = baseline.tsv rows)
+
+Block A — stock suite `run_all.sh`, 258 invocations, full headless run ~13 min:
+
+| result | n | breakdown |
+|---|---|---|
+| PASS | 247 | 206 local + 24 read + 16 other runners (ext/link/container/debug/raf/realtime×2/walltime/textio/smoke/read_bytes) |
+| FAIL | 11 | 9× run_fixture.sh + 1× run_py_fixture.sh (external `/mnt/STORAGE/.../Halmat/data` repo absent on this host — cp fails; rerun ×1 each: 10/10 identical FAIL → deterministic, environment) + 1× run_local_fixture.sh **dots** (§3) |
+| TIMEOUT | 0 | — |
+
+Block A runner mix (258 = 9+206+2+4+3+1+24+1+2+1+1+1+1+1+1): matches stock
+run_all.sh; recon's "261" counted the inline py-fixture build steps separately.
+
+Block B — every `tests/hal/test_*.hal` source (243), compiled once (236/243
+compile standalone), each run `timeout 60`:
+
+| result | n | breakdown |
+|---|---|---|
+| PASS | 209 | ran clean standalone (goldens pinned at run_all layer, golden_match n/a here) |
+| FAIL | 27 | context-only, all explained: 21 READ/READALL fixtures need stdin (run_read_fixture PASSes them in A), 5 ext_* library units have no CLOS standalone (ext runners PASS in A), 1 `file` needs `--raf` (raf runner PASS in A) |
+| SKIP | 7 | multi-unit sources (ext_*_prog, ext_mytable, p176_prog/readacc, fcal_boolean_return) — no standalone compile; covered by ext/link runners in A |
+
+**No flakes: every FAIL rerun once (dots 3×) reproduced byte-identically.
+100% deterministic across 2 suite runs + 20× per-artifact interpreter runs.**
+
+## 3. Stock-side finding: `dots` FAIL is filesystem-sensitive (the only real FAIL)
+
+`run_local_fixture.sh dots` FAILs with an all-zero 10×10 result matrix (golden
+wants 1..10). Characterization:
+
+* deterministic: 3/3 runner reruns + 20/20 interpreter runs per artifact.
+* **byte-identical artifacts** (cmp: halmat.bin, litfile*, icfile, optmat same;
+  COMMON*.out.bin.gz differ only in 23 compile-clock bytes): run from
+  `/tmp/…` (overlay fs) → correct golden output; run from any path under
+  `/home/coder` (NFS pvc mount, incl. TMPDIR scratch where mktemp -d lands) →
+  all zeros. `cp -a` of the same dir across mounts flips the result. Not argv
+  path length (108-char /tmp path fine), not TMPDIR/HOME env.
+* interpreter behavior is companion-set sensitive (minimal
+  {halmat.bin,litfile0.bin,COMMON0.out.bin.gz} set → hard error
+  `DSUB: asterisk subscript with 2 indices not yet implemented at word #56`
+  on a program that runs with the full companion set) — the zero-value flip on
+  NFS points at an environment-sensitive companion/symtab load path in
+  literal.c/main.c (no mmap; plain fread/gzread, gzread verified full 16MB on
+  both FS). Root cause not chased further (baseline scope) — file upstream.
+* Consequence for CI: run the suite with TMPDIR on local disk, else `dots`
+  fails (this run used TMPDIR=NFS scratch, hence the FAIL; all 233 other
+  local fixtures are insensitive).
+* Pinned repro:
+
+      export PATH="/tmp/halmat2-oracle/XCOM-I:/tmp/halmat2-oracle/Source Code/PASS.REL32V0:/tmp/halmat2-oracle/ported/PASS1.PROCS:$PATH"
+      mkdir -p /tmp/sw151repro && cd /tmp/sw151repro
+      cp /tmp/halmat2-oracle/yaHALMAT2/src/tests/hal/test_dots.hal .
+      HALSFC test_dots.hal >/dev/null
+      /tmp/halmat2-oracle/yaHALMAT2/src/yaHALMAT2 halmat.bin        # correct: 1.0E+00 row
+      cp -a /tmp/sw151repro /home/coder/sw151repro_nfs
+      /tmp/halmat2-oracle/yaHALMAT2/src/yaHALMAT2 /home/coder/sw151repro_nfs/halmat.bin  # all zeros
+
+* Compiler-side nondet noted in passing: fresh HALSFC compiles of the same
+  source differ in ~23 bytes of COMMON*.out.bin.gz (monotonic clock-like field
+  at payload offset 0x8ca + EBCDIC card-header text); does NOT affect any
+  fixture except via the FS interaction above (all rerun fixtures matched
+  their goldens on recompile).
+
+## 4. Segfault-without-zlib path (from sw-150 recon; not re-hit — oracle built HAVE_ZLIB)
+
+`make CC=gcc` without `-DHAVE_ZLIB` builds clean but SIGSEGVs (exit 139,
+repeatable ×4) on any run that auto-loads `COMMONx.out.bin.gz`; same binary
+with `--memory <decompressed>` runs fine → crash in the literal.c/container.c
+popen fallback region. Pin: `make CC=gcc CFLAGS="-std=c99 -Wall -Wextra -g -O0
+-I../../yaGpcIntegration" LDFLAGS=-lm` in `yaHALMAT2/src`, then run
+`./yaHALMAT2 halmat.bin` beside a `COMMON0.out.bin.gz`.
+
+## 5. Recommended golden SUBSET for the port: 30 fixtures
+
+Selection = greedy set cover over per-fixture opcode sets extracted from
+`yaHALMAT2 --disasm` of all 236 standalone compiles, mapped to the recon's
+class-0..8 docs (179 opcode md). One swap: `bfnc` (full BFNC selector sweep,
+USA003087 App. B) in, `cfor` out — selector semantics beat one opcode.
+
+    array_of_vector  better222      bfnc             bit              bit_array_dsub
+    bit_conv         bitconcat257   char             char_conv        demo_users_manual
+    eint             errfix_matrix  file             idef             int_arith2
+    matvec           mshp           mtom             name             outer164
+    prio             reformat_csz   sched_self_on    send_error       scalar_cmp
+    stri             struct         subbit           vec              vsum
+
+Coverage: **140/152 opcodes used by any local fixture (92%), all 9 opcode
+classes**, plus behavioral diversity: scheduler/SCHEDULE/WAIT/CANC/SGNL/PRIO
+(sched_self_on, prio), error traps ERON/ERSE (send_error), procedures
+FCAL/FDEF/RTRN (reformat_csz), DCAS/CLBL/ECAS (demo_users_manual), READ+READALL
+with stdin (outer164), FILE channel (file), matrix inverse/det (errfix_matrix),
+BFNC selector sweep (bfnc), bit/char/scalar/integer/type compare+convert
+classes, STRUCT ops. All 30 PASS in block A on this host.
+Full-opcode extension tier (optional, 12 single-gain fixtures adding the last
+12 opcodes TINT MINT CDEF ISHP SEXP BTOQ STOQ STOS VSPR VTOV CFOR + MVPR):
+tint, init8, link_pool, sshp_ishp, scalar_exp, subbit_assign, subbit_scalar,
+matrix_col_assign, unit_vcrs_fpu_leak, stos, vtov, cfor.
+27 documented opcodes are exercised by NO local fixture
+(AFOR BNEQ CGT CNEQ CNGT CNLT CTOQ INEQ INGT ITOI MEQU MNEG MNEQ MSPR MSUB
+MTRA NINT PMAR PMHD PMIN SNLT TERM VEQU VMPR VNEG VNEQ VVPR) — notably TERM:
+port goldens for those need new fixtures or the external Halmat set.

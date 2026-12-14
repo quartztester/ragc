@@ -1,0 +1,21 @@
+AGS cross-assembler yaLEMAP rev 1.0
+Copyright 2005 Ronald S. Burkey.
+Licensed under the General Public License (GPL).
+0001:                             	## Header comment block, kept while inHeader
+0002:                             	## still header
+0004: 0000 20 0 0000              	        CLA     
+0007: 0001 22 0 0144              	        ADD     100
+0014: 0002 20 0 0000              	        CLA     
+0020: 0003 72 0 0310              	        TSQ     200
+0024: 0004 10 0 0454              	        STO     300
+0026: 0005 66 0 0620              	        OUT     400
+0027: 0006                        	        END     
+
+CHECKSUM at 7777 (4000-7776) = 000000
+
+Symbol Table
+------------
+
+
+No duplicate symbols.
+Successful!

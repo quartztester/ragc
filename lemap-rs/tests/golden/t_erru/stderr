@@ -1,0 +1,22 @@
+in.aea:1: Error: Unknown operator.
+in.aea:1: Error: Address expression cannot be resolved.
+in.aea:5: Error: Label not resolved.
+in.aea:7: Error: Label not resolved.
+in.aea:8: Error: Unknown operator.
+in.aea:8: Error: Address expression cannot be resolved.
+in.aea:9: Error: Unknown operator.
+in.aea:16: Error: Address expression cannot be resolved.
+in.aea:31: Warning: Missing tag.
+in.aea:32: Warning: Missing tag.
+in.aea:34: Error: Address for index out of range.
+in.aea:34: Warning: Missing tag.
+in.aea:38: Warning: Address out of range.
+in.aea:39: Warning: Tag out of range.
+in.aea:48: Error: Non-octal digits in variable field.
+in.aea:48: Error: Value out of range.
+in.aea:49: Error: Label not found.
+in.aea:50: Error: Unknown operator.
+in.aea:50: Error: Address expression cannot be resolved.
+1 duplicate symbols.
+14 total errors.
+5 total warnings.

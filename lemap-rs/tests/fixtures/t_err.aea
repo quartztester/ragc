@@ -1,0 +1,57 @@
+*       T-ERR demo for lemap-rs differential fixtures.
+CLZ     CLA
+X       EQU 2000
+Y       DEFINE 1777
+Z       EQU 2080
+W       EQU 25
+V       DEFINE 99999
+*       unknown operator line:
+ORGX    1777
+        ADD 4000
+        ADD X
+        SUB Y+1
+        ADZ W
+        SUZ 7777
+        MPY 3
+        MPR Z
+        MPZ 4001
+        DVP 4002
+        COM 4003
+        ABS 4004
+        LDQ 4005
+        STO 4006
+        STQ 4007
+        ALS 4010
+        LLS 4011
+        LRS 4012
+        TRA 4013
+        TSQ 4014
+        TMI 4015
+        TOV 4016
+        AXT 5
+        TIX 4017
+        TIX 4017,0
+        AXT 12
+        DLY 4020
+        INP 4021
+        OUT 4022
+        ADD 17777
+        ADD 2000,7
+        CLA *
+        ADD *-10
+        BES 5
+        BSS 3
+        DEC 1
+        DEC 1.5B3
+        DEC -7,255,4096
+        OCT 17,777777
+        OCT 2080
+        SYN 0
+        SY2 SYN 1777
+        ORG 100
+        CLA
+        ORG X
+        CLA
+        END
+        CLA
+        CHECKSUM RANGE 0-7777

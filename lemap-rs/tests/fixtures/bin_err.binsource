@@ -1,0 +1,25 @@
+# binLEMAP error-surface fixture
+# good: single values
+1777
+177777
+3777777
+0p3600p1234
+CKSM 0-3
+207777
+ORG 100
+# two-value line (error: wrong number)
+1777 2
+# four tokens
+1 2 3 4
+# junk line
+GARBAGE-LINE
+# opcode/index/address range errors
+100 0 4000
+1 5 10000
+# overwrite
+ORG 100
+1
+# checksum mismatch region: cksum of 100..100 should be -1 = 777776, embed 777777
+CKSM 100-100
+777777
+TOTAL 1700000000000

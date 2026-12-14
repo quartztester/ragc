@@ -1,0 +1,19 @@
+in.aea:68: Error: Non-octal digits in variable field.
+in.aea:68: Error: Value out of range.
+in.aea:68: Error: Non-octal digits in variable field.
+in.aea:68: Error: Value out of range.
+in.aea:70: Error: Non-octal digits in variable field.
+in.aea:70: Error: Value out of range.
+in.aea:77: Error: Value out of range.
+in.aea:97: Error: Address expression cannot be resolved.
+in.aea:103: Warning: Missing tag.
+in.aea:126: Error: Address for index out of range.
+in.aea:137: Warning: Address out of range.
+in.aea:143: Warning: Missing tag.
+in.aea:151: Error: Unknown operator.
+in.aea:166: Error: Value out of range.
+in.aea:173: Error: Value out of range.
+in.aea:186: Error: Missing binary point.
+No duplicate symbols.
+13 total errors.
+3 total warnings.

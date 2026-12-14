@@ -1,0 +1,31 @@
+{
+ "entryPoint": 0,
+ "sections": [
+  {"name": "PCODE", "address": 65536, "size": 100},
+  {"name": "datamod", "address": 512, "size": 8, "module": "DATAMOD"},
+  {"name": "UDATA", "address": 1024, "size": 16, "module": "UDATAMOD"},
+  {"name": "PCODE2", "address": 65536, "size": 4, "module": "M2"}
+ ],
+ "symbols": [
+  {"name": "FIRST", "address": 65536},
+  {"address": 700},
+  {"name": "SECOND", "address": 65536},
+  {"name": "HEXADDR", "address": 4100},
+  {"address": 1E5, "name": "EXPUP"},
+  {"address": 103, "name": "DUPFIRST", "name": "DUPSECOND"},
+  {"name": "EPSIZE", "address": 1e},
+  {"name": "EPP", "address": 1e+4},
+  {"name": "EPN", "address": 1E-5},
+  {"name": "\u00E9\u00e9", "address": 104},
+  {"name": "LASTSYM", "address": 1100},
+  {"name": "UDATA1", "address": 1024},
+  {"name": "UDATA2", "address": 1025},
+  {"name": "UDATA4", "address": 1027}
+ ],
+ "relocations": [
+  {"address": 65536, "symbol": "RELOC_ONE"},
+  {"address": 1024, "symbol": "RELOC_TWO"},
+  {"address": 1024, "symbol": "RELOC_DUP"},
+  {"address": 1025, "symbol": "RELOC_THREE"}
+ ]
+}

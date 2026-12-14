@@ -1,0 +1,9 @@
+[package]
+name = "yashuttle-age"
+version = "0.1.0"
+edition = "2021"
+description = "Rust port of the yaGPC2 AGEHarness snapshot codec (--dump-state/--state, register snapshot/diff), verified against a stock-C oracle"
+license = "MIT OR Apache-2.0"
+
+[dependencies]
+

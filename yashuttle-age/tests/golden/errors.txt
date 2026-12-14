@@ -1,0 +1,11 @@
+== badjson
+--state: broken.txt is not valid JSON
+--dump-state: wrote out-bad.json
+rc=0
+== missing-state-file
+--state: cannot open nonexistent.json
+--dump-state: wrote out-missing.json
+rc=0
+== protect-missing
+--state: CANNOT OPEN THE PROTECT MAP (nothere.protect.bin beside protect_ref.json, nor nothere.protect.bin).  Refusing to resume: without it the Instruction Monitor faults on every instruction and the computer will run and answer nothing.
+rc=1

@@ -229,6 +229,18 @@ not wrong. That hole is now closed:
   tier to pause it; unreachable in the golden session. Socket /
   panel-pause / wall-clock tier still decides port-vs-drop.
 
+## Mutation census (increment 4 gate)
+20 poisons, one per compared-output token (log
+`~/.hermes/cache/scratch/logs/sw137_poison.log`): 18 killed (rc101 +
+FAILED line), 2 honest SURVIVED — NEXT (its subroutine-skip tier never
+fires in the session: NEXTI steps STO-only code, both poison variants
+output-identical; the shared step-decrement is killed under STEP) and
+JUMP (in-session args all invalid → messages shared with GOTO and
+killed there; valid foundJump free-run is the documented skip). The
+X handler's `Nonexistent address.` branch proved to be DEAD CODE (not
+in the stock golden either); re-poisoned through the live
+`format_fetched_value` path.
+
 ## Next — increment 5 delta (module "done" list)
 - Wall-clock pacing + panel-pause + virtual-wire socket tier:
   DECIDE port-vs-drop; drop recommended (probe contract proves engine

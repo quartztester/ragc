@@ -29,7 +29,7 @@ use crate::{Lvdc, State, EMPTY};
 use std::collections::{HashMap, VecDeque};
 use std::io::Write;
 
-const MAX_LISTENERS: usize = 10;
+pub const MAX_LISTENERS: usize = 10;
 const MAX_INPACKET_SIZE: usize = 1800;
 const PERIPHERAL_BUSY_CYCLES: i32 = 30;
 const MEDIUM_BUSY_CYCLES: i32 = 20;
@@ -197,11 +197,9 @@ pub fn connect_check<W: Write>(cs: &mut CoSim, st: &mut State, w: &mut W, out: &
             let reassigned = if j < cs.num_listeners {
                 " (reassigned)"
             } else {
+                cs.num_listeners += 1; // stock: only the fresh-slot branch
                 ""
             };
-            // stock: NumListeners++ unconditionally (overshoot defect on
-            // reassignment of a slot beyond count; mirrored verbatim).
-            cs.num_listeners += 1;
             writeln!(w, "\nConnected to peripheral #{j}{reassigned} on handle {i}.").ok();
             cs.new_connect = true;
             out.format_packet(0, 0o6, st.pio[0o6], false);

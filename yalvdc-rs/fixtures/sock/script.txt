@@ -178,3 +178,116 @@ S
 Z 11 1
 X 42 1
 S
+
+ survivor-kill coverage (CIO-quirk mask merge, margin hit,
+# PRS octal pattern table, hopd construction, panel DM extract, connect
+# ch6 packet, recv clamp) -------------------------------------------------
+# Phase D disabled both sockets leaving stale bytes on handle 10's wire;
+# flush, then reconnect INSIDE a pass (scripted accept at connectCheck)
+# so the connect ch6 packet rides the same-pass send.
+C 10
+N 10
+S
+N -1
+# enter octal printer mode via CIO 164 (parsed in this pass; the dump
+# shows oct=1 from the next pass on), then a PRS payload with bits 25-23
+# = 3: the PRS path reads the rotated table[3] entry + delayed parity.
+W 10 88 74 00 00 00 00
+S
+R 4 3
+S
+# partial-mask (0o77770000 = bits 12-26) CIO write on ch 0160. pio[160]
+# is seeded to bits 0-29 by a PIO-change pass, cio[160] keeps
+# all-ones (=-1 in C) -> the merge observably reads the PIO
+# source of unmasked bits is state.pio[channel], never cio). Value
+# 0o1634500000 carries bits inside the mask AND bit 31 outside it.
+Y 160 160 1777777777
+S
+Q 160 3777777777
+W 10 c8 70 0f 77 60 00
+W 10 88 70 13 4a 00 00
+S
+# typewriter margin hit under PTC (tcl octal 120 = 80 == margin)
+V tcl 120
+I 120 3777777777
+S
+# PTC status: nonzero HOP (0-02-0-005) makes hopd = (hop & ~017) |
+# instruction constructible; panel ch2 value 0o5000007 (bit 18 set) ->
+# the 1-bit DM extract is load-bearing (honoring bit 18 would move the
+# ch4 write DM 0 -> DM 1, changing CK); 0604 reset then exposes HOP.
+V ppia 0
+V hop 014
+W 10 a0 02 00 50 00 07
+S
+W 10 a0 05 00 00 00 00
+S
+W 10 a0 04 05 00 00 00
+S
+W 10 a0 04 12 34 56 70
+S
+W 10 a0 05 60 00 00 00
+S
+W 10 a0 04 60 00 00 00
+S
+
+# recv boundary: 1786 queued bytes (297 full PIO-043 chunks + a
+# 4-byte partial). The first pass recv drains everything (len
+# 1800 clamps nothing yet); the parser keeps the 4-byte partial in
+# the per-listener buffer across passes; the second pass parses it
+# into the silence of an incomplete chunk. Proves the min(avail,
+# space) clamp + partial-buffer retention contract.
+W 10 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43
+W 10 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f
+W 10 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f
+W 10 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43
+W 10 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f
+W 10 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f
+W 10 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43
+W 10 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f
+W 10 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f
+W 10 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43
+W 10 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f
+W 10 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f
+W 10 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43
+W 10 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f
+W 10 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f
+W 10 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43
+W 10 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f
+W 10 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f
+W 10 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43
+W 10 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f
+W 10 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f
+W 10 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43
+W 10 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f
+S
+S
+# recv clamp: 1810 queued bytes exceed MAX_INPACKET_SIZE (1800).
+# Clamped recv takes 1800 (300 whole chunks), leaving 10 bytes for
+# the second pass (1 chunk + a 4-byte partial that persists). An
+# unclamped recv swallows 301 chunks in pass one -> PIO prints
+# straddle the PASS marker differently.
+W 10 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43
+W 10 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f
+W 10 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f
+W 10 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43
+W 10 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f
+W 10 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f
+W 10 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43
+W 10 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f
+W 10 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f
+W 10 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43
+W 10 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f
+W 10 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f
+W 10 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43
+W 10 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f
+W 10 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f
+W 10 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43
+W 10 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f
+W 10 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f
+W 10 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43
+W 10 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f
+W 10 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f
+W 10 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43
+W 10 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f 7f 7f 80 43 1f 7f
+S
+S

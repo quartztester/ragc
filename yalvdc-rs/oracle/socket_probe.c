@@ -208,6 +208,13 @@ main(void)
                     (unsigned char)strtoul(tk, NULL, 16);
             free(sv);
             break; }
+        case 'C': {
+            int h, k; sscanf(line + 1, "%d", &h);
+            QHead[h] = QTail[h] = 0;
+            for (k = 0; k < MAX_LISTENERS; k++)
+                if (Listeners[k].Listener == h)
+                    inPacketSizes[k] = 0;
+            break; }
         case 'E': {
             int lis, h; sscanf(line + 1, "%d %d", &lis, &h);
             Listeners[lis].Listener = h;

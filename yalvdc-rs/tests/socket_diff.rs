@@ -10,7 +10,7 @@
 
 use std::collections::VecDeque;
 use std::io::Write;
-use yalvdc_rs::virtualwire::{self, CoSim, Panel};
+use yalvdc_rs::virtualwire::{self, CoSim, Panel, MAX_LISTENERS as MAXL};
 use yalvdc_rs::{fold_core, Lvdc, State};
 
 fn probe_state() -> State {
@@ -88,6 +88,16 @@ fn run_script(script: &str) -> String {
                 let q = cs.queues.entry(h).or_insert_with(VecDeque::new);
                 for b in &t[2..] {
                     q.push_back(u8::from_str_radix(b, 16).unwrap());
+                }
+            }
+            "C" => {
+                // drop queued wire bytes + stale parse buffer
+                let h: i32 = t[1].parse().unwrap();
+                cs.queues.insert(h, VecDeque::new());
+                for l in 0..MAXL {
+                    if cs.listeners[l].0 == h {
+                        cs.buffers[l].clear();
+                    }
                 }
             }
             "E" => {

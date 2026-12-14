@@ -41,6 +41,7 @@ members = [
     "yashuttle-passdata",
     "yashuttle-sensors",
     "yashuttle-support",
+    "yashuttle-symtab",
     "yashuttle-timing",
     "yashuttle-vehdyn",
     "yayul-rs",

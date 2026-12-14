@@ -1,0 +1,7 @@
+{
+ "IOBUF": {"type": "ebcdic", "size": 99},
+ "FOO": {"type": "fw", "size": 2},
+ "BAR": {},
+ "NOPE": "stringvalue",
+ "IOBUF": {"type": "secondwin", "size": 7}
+}

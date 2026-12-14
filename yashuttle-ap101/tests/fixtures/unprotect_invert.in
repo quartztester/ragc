@@ -1,0 +1,6 @@
+env YAGPC_UNPROTECT=06-04
+env YAGPC_UNPROTECT_AT=100
+set_t 100
+exec1 0
+dump 04 06
+frobnicate 1

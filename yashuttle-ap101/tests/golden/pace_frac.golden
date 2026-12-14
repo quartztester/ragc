@@ -1,0 +1,7 @@
+# exec1 0.75
+state t=0.750000 next=1.000000 ce=1 ie=2 ct=0 src=0 sri=0 dp=0
+# exec1 1.25
+state t=2.000000 next=2.500000 ce=2 ie=5 ct=0 src=0 sri=0 dp=0
+# exec1 2
+state t=4.000000 next=4.500000 ce=3 ie=9 ct=0 src=0 sri=0 dp=0
+=== end

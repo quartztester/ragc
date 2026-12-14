@@ -23,6 +23,7 @@ members = [
     "yalvdc-rs",
     "yaobc-rs",
     "yashuttle-age",
+    "yashuttle-ap101",
     "yashuttle-bcenet",
     "yashuttle-cpuea",
     "yashuttle-decode",

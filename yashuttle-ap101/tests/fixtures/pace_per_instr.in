@@ -1,0 +1,7 @@
+# legacy model: exactly one slice per instruction; clock untouched
+# until resync re-anchors it.
+env YAGPC_IOP_PER_INSTR=1
+exec1 5
+exec1 5
+resync
+exec1 5

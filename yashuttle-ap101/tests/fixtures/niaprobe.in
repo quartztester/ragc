@@ -1,0 +1,16 @@
+env YAGPC_NIAPROBE=1234
+env YAGPC_SSLDUMP=1
+setreg 0 0 01234567
+setreg 0 7 fedcba98
+setbsr 3
+setdsr 5
+setmem 72f2 0001
+setmem 72f3 0002
+setmem 731a dead
+setmem 7346 cafe
+setmem 7347 1111
+setmem 7348 2222
+setnia 1234
+exec1 0
+setnia 2222
+exec1 0

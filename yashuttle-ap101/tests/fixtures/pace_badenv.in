@@ -1,0 +1,5 @@
+# non-positive override must be ignored (default 0.5 stays).
+env YAGPC_IOP_PASS_US=***
+exec1 1
+env YAGPC_UNUSED=1
+exec1 1

@@ -37,6 +37,7 @@ members = [
     "yashuttle-iop",
     "yashuttle-mdm",
     "yashuttle-models-io",
+    "yashuttle-models-io2",
     "yashuttle-passdata",
     "yashuttle-sensors",
     "yashuttle-support",

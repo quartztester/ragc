@@ -1,0 +1,8 @@
+[package]
+name = "yashuttle-mdm"
+version = "0.1.0"
+edition = "2021"
+license = "MIT OR Apache-2.0"
+description = "Rust port of the yaGPC2 MDM device model + GPC discrete bus (differential vs stock mdmdev.c/discretes.c)"
+
+[dependencies]

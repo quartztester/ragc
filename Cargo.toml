@@ -28,5 +28,6 @@ members = [
     "yashuttle-fp",
     "yashuttle-halucp",
     "yashuttle-iop",
+    "yashuttle-mdm",
     "yayul-rs",
 ]

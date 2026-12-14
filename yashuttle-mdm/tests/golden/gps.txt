@@ -1,0 +1,3 @@
+R bus=20 cmd=526c5f n=32 ok=0 w= beef beef beef beef beef beef beef beef beef beef beef beef beef beef beef beef beef beef beef beef beef beef beef beef beef beef beef beef beef beef beef beef
+R bus=21 cmd=526c5f n=32 ok=0 w= beef beef beef beef beef beef beef beef beef beef beef beef beef beef beef beef beef beef beef beef beef beef beef beef beef beef beef beef beef beef beef beef
+R bus=23 cmd=526c5f n=32 ok=0 w= beef beef beef beef beef beef beef beef beef beef beef beef beef beef beef beef beef beef beef beef beef beef beef beef beef beef beef beef beef beef beef beef

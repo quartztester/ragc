@@ -1,0 +1,5 @@
+R bus=20 cmd=5082e8 n=36 ok=1 w= 0100 0000 0000 0000 0000 0000 0000 0000 0100 0000 0000 fc00 0000 4e20 4e20 4e20 4e20 4e20 4e20 4e20 4e20 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000
+R bus=14 cmd=60836e n=54 ok=1 w= 0000 0000 4e20 4e20 4e20 4e20 4e20 4e20 5280 5280 4e20 4e20 4e20 4e20 4e20 4e20 5280 5280 0000 0000 a000 00e0 0000 0000 0000 a00c 0000 0000 0000 0000 0000 0000 0397 0000 03b7 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000
+R bus=20 cmd=524c0d n=14 ok=1 w= 8010 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0000 0001 8000
+R bus=20 cmd=526c5f n=32 ok=0 w= beef beef beef beef beef beef beef beef beef beef beef beef beef beef beef beef beef beef beef beef beef beef beef beef beef beef beef beef beef beef beef beef
+mdmdev: healthy vehicle at rest -- 2 forward and 1 aft MDM read(s) answered, 3 and 0 write(s) taken; IMU reads 1/0/0, commands 1/0/0; GPS reads 1/0/0, writes 1/0/0

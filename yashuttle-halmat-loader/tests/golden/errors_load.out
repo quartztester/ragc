@@ -1,0 +1,28 @@
+case empty
+ERR: '<buffer>' contains no HALMAT instructions -- the file is empty or the HAL/S compile that produced it failed/was abandoned
+case operand-first
+ERR: malformed HALMAT stream in '<buffer>': expected an operator word at word index 0, found an operand word (record 0)
+case numop-cap
+ERR: instruction at word index 0 in '<buffer>' claims 32 operands, exceeding the 16-operand cap -- format assumption needs revisiting
+case operand-expected
+ERR: malformed HALMAT stream in '<buffer>': expected an operand word at word index 1 (operand 0 of instruction at 0)
+case unknown-opcode
+count=2
+#0      0x0FF ????  numop=0 tag=0x00 copt=0x0  ; unknown opcode -- not in the 179-entry inventory
+#1      0x002 XREC  numop=0 tag=0x00 copt=0x0  ; End-of-record marker
+case operand-qual-f
+count=2
+#0      0x000 NOP   numop=1 tag=0x00 copt=0x0  ; No operation
+        [0] data=0xABCD(43981) qual=??? tag1=0x21 tag2=0x4
+#2      0x002 XREC  numop=0 tag=0x00 copt=0x0  ; End-of-record marker
+case record-overrun
+ERR: instruction at word index 1799 in '<buffer>' overruns its record boundary
+case xrec-gap
+count=1
+#0      0x002 XREC  numop=0 tag=0x00 copt=0x0  ; End-of-record marker
+case not-multiple-of-record
+ERR: 'tests/fixtures/bad_record.bin' is 100 bytes, not a multiple of the 7200-byte HALMAT record size
+case buffer-marker-file
+ERR: instruction at word index 0 in 'tests/fixtures/bad_numop.bin' claims 32 operands, exceeding the 16-operand cap -- format assumption needs revisiting
+case missing-file
+ERR: cannot open 'tests/fixtures/no_such_file.bin': No such file or directory

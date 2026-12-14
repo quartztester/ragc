@@ -1,0 +1,8 @@
+[package]
+name = "asm101s-rs"
+version = "0.1.0"
+edition = "2021"
+description = "Rust port of ASM101S stdlib cores: IBM hex-float literal conversion (ibmHex.py) + EBCDIC codec (asciiToEbcdic.py)"
+license = "Unlicense OR MIT"
+
+[dependencies]

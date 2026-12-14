@@ -1,0 +1,59 @@
+CREATE OK
+CMD 1
+W 00000083
+W 00008d00
+W 00001778
+W 00000000
+W 00000000
+W 00000000
+W 00000000
+DRAIN n=7 syncs=0 first=00000083
+NOW 40f86a0d9db22d0e
+NOWAT 40f86a0f33333333
+CMD 1
+W 00003200
+W 00000000
+W 0000ce00
+W 00000000
+DRAIN n=4 syncs=0 first=00003200
+CMD 1
+W 00000000
+W 00000000
+W 00000000
+W 00000000
+W 00000000
+W 00000000
+W 00000000
+DRAIN n=7 syncs=0 first=00000000
+CMD 1
+W 00000000
+W 00000000
+W 00000000
+W 00000000
+W 00000000
+W 00000000
+W 00000000
+DRAIN n=7 syncs=0 first=00000000
+CMD 1
+W 00000000
+W 00000000
+W 00000000
+W 00000000
+W 00000000
+W 00000000
+W 00000000
+DRAIN n=7 syncs=0 first=00000000
+CMD 1
+W 00005554
+DRAIN n=1 syncs=0 first=00005554
+DUMP 1
+LOAD 1
+REPORT-BEGIN
+mtu: pending replies restored
+mtu: {"commands":6,"timeReads":1,"wordsOut":7,"lastTime":"0083 8d00 1778"}
+mtu: 5 NSP read(s) answered by the forward MDM (the NSP is not powered in this vehicle)
+mtu: 1 MDM return-word pattern read(s) answered with the pattern shifted left two (AAA8/5554)
+mtu: 1 MDM A/D BITE 4 read(s) answered with the reference voltages (+2.00 V 3200, -2.00 V ce00)
+mtu: a new command landed on a reader still owed words 6 time(s): the COMMANDER alone 0, LISTENERS only 1, both 5; readers at once 1=0 2=0 3=0 4=0 5+=6 -- only a count of ONE is fatal (FIOGPCWE)
+mtu: 78 call(s) checked; another computer had changed the shared clock underneath 0 of them and the armed count under 0 command(s) -- a floor, collisions mid-call are not seen (YAGPC_MTU_LOCKED: should be 0)
+REPORT-END

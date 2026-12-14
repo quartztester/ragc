@@ -1,0 +1,34 @@
+OPEN OK
+CMD 1
+CMD 1
+CMD 1
+CMD 1
+XFER 0
+CMD 1
+CMD 1
+OPS WRD
+CMD 1
+W 00000900
+W 00001000
+W 00008000
+DRAIN n=3 syncs=0
+DUMP 1
+LOAD 1
+REPORT-BEGIN
+mmu2: blank tape
+mmu2: cmd 581002  POSITION        pending 0  t=0.0
+mmu2: position -> 1/1/0  t=0.0
+mmu2: cmd 5c1000  WRITE           pending 0  t=0.0
+mmu2: fault A 0x1000: track is not write enabled  t=0.0
+mmu2: cmd 5c2000  WRITE           pending 0  t=0.0
+mmu2: fault A 0x1000: track is not write enabled  t=0.0
+mmu2: cmd 5d1000  WRITE ENABLE    pending 0  t=0.0
+mmu2: cmd 5c1001  WRITE           pending 0  t=0.0
+mmu2: cmd 580000  POSITION        pending 1  t=0.0
+mmu2: fault B 0x8000: command during a write transfer  t=0.0
+mmu2: position -> 0/0/0  t=0.0
+mmu2: cmd 588000  BITE STATUS     pending 1  t=0.0
+mmu2: captured at 0/0/0, 0 written block(s)
+mmu2: restored at 0/0/0, 0 written block(s)
+mmu2: {"commands":7,"blocksRead":0,"blocksWritten":0,"wordsOut":3,"wordsTaken":3,"wordsLost":0,"wordsIn":0,"position":"0/0/0"}
+REPORT-END

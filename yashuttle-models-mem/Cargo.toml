@@ -1,0 +1,8 @@
+[package]
+name = "yashuttle-models-mem"
+version = "0.1.0"
+edition = "2021"
+license = "MIT OR Apache-2.0"
+description = "Rust port of yaGPC2 mmumodel.c + mtumodel.c (MMU-2F mass memory + Master Timing Unit device models), stock-oracle byte-golden verified (ragc #48 row 13, batch sw-150)"
+
+[dependencies]

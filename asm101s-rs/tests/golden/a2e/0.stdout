@@ -1,0 +1,39 @@
+Recursively convert ASCII, UTF-8, or EBCDIC files with
+names of the form *.xpl, *.hal, or *.bal in the current
+folder to ASCII, UTF-8, or EBCDIC, storing them in a new
+folder.  Optionally remove "modern" program comments
+added by the Virtual AGC Project.
+
+IMPORTANT: These conversions are specific to character
+substitutions present in space-shuttle related software
+presented by the Virtual AGC Project.  *Not* suitable for
+general purposes!
+
+Usage:
+	asciiToEbcdic [OPTIONS]
+
+The allowed [OPTIONS] are:
+    --source=T   (Default "ASCII".) Specify the encoding
+                 of the input file.  The choices are
+                 "ASCII", "UTF-8", or "EBCDIC".
+    --target=T   (Default "EBCDIC".) Specify the encoding
+                 of the otuput file.  The choices are
+                 "ASCII", "UTF-8", or "EBCDIC".
+    --folder=F   (Default is "../" plus the target output
+                 type. See --target.)  F is the pathname
+                 of the desired output folder.  Must start
+                 with either "/" or "../".
+                 NOTE: --target overrides this option, so
+                 make sure it *follows* --target on the
+                 command line.
+    --remove     Removes file headers added by the Virtual
+                 AGC Project.  By default, these kept.
+    --file=F     The requests conversion of a single file
+                 rather than an entire folder.  If the
+                 target encoding is ASCII or UTF-8, then
+                 output is to stdout.  Otherwise, the output
+                 is to a file of the same name, but
+                 suffixed by ".ebcdic".
+    --columns=N  Inserts a newline after every Nth column.
+                 The default is to make no such insertions.
+                 Only for --target=ASCII.

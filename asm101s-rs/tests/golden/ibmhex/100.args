@@ -1,0 +1,6 @@
+ STORED                               00021500
+*                                                                       00021600
+*  COMPUTE EXPONENT IN DECIMAL                                          00021700
+*                                                                       00021800
+         LFXR  R3,F2          RECOVER EXPONENT                          00021900
+         LHI   R4,X

@@ -1,0 +1,16 @@
+Too many commas in      LENGTH=14                                 00002800
+         B     SIGN                                                     00002900
+*                                                                       00003000
+DTOC     AENTRY                                                         00003100
+*                                                                       00003200
+* CONVERT SCALAR DP TO CHARACTER STRING                                 00003300
+*                                                                       00003400
+         INPUT F0             SCALAR  DP                                00003500
+         OUTPUT R2            CHARACTER(23)                             00003600
+         WORK  R1,R3,R4,R5,R6,R7,F1,F2,F4                               00003700
+*                                                                       00003800
+*                                                                       00003900
+*                                                                       00004000
+         ZH    SWITCH                                                   00004100
+         SB    SWITCH,DPREC   INDICATE DOUBLE ENTRY                     00004200
+         LHI   R4,X.

@@ -1,0 +1,10 @@
+                                             00001700
+&SECT0   SETB  1                                                        00001800
+&CNAME   CSECT                                                          00001900
+&NAME    DS    0H             PRIMARY ENTRY POINT                       00002000
+         ENTRY &NAME                                                    00002100
+         AGO   .COMM                                                    00002200
+.REG     ANOP                                                           00002300
+&CNAME   CSECT                                                          00002400
+.COMM    ANOP                                                           00002500
+&LIB     SETB  (

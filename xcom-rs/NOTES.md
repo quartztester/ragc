@@ -56,7 +56,7 @@ contract boundary.
   and `Tests/XCOM.xpl` 44 KB), the crafted `tests/fixtures/edges.xpl`
   under 3 modes (default, `--xpl`, `--declared`), and 4 stock files under
   `--xpl` (the mode only swaps the two tables; `edges.xpl` covers every
-  removed word both ways).  81 goldens, 11 MB.
+  removed word both ways).  85 goldens, 11 MB.
 * `tests/golden.rs` — Rust binary output vs every golden, byte-equal,
   hard 0-diff asserts, first-differing line reported.
 * Probe + CLI read with Python universal newlines (`\r\n`, `\r`, `\n`)
@@ -89,3 +89,6 @@ X01 digit-radix table, X02 operator-pair raw-slice, X03 directive
 prefix, X04 builtins/declared fork, X05 string repr quoting — each sed
 proven to change exactly the intended line and to flip at least one
 golden test to FAILED.
+Rerun in the sw147 combined matrix (see asm101s-rs/NOTES.md): P18 hex
+digit-set case, P19 MOD keyword, P20 caret→tilde emitter — all KILLED
+(20/20 matrix, survivors none after corpus retargets).

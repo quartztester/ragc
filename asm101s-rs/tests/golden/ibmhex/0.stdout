@@ -1,0 +1,22 @@
+
+Utility for converting human floating-point numbers to IBM
+hexadecimal floating-point format and vice-versa. Usage:
+
+	ibmHex.py arg1 arg2 arg3 ...
+
+The arguments can take any of the forms listed below.
+
+--help
+	Prints this message.
+--test
+	Prints several examples of conversions
+number
+	Converts a single floating-point from human-readable form
+	to IBM hexadecimal floating-point.
+hex1,hex2
+	Converts an IBM hexadecimal floating-point number, expressed
+	as a pair of 32-bit hexadecimal numbers, to human-readable
+	floating-point number.
+--test
+	Prints seveveral examples of conversions
+

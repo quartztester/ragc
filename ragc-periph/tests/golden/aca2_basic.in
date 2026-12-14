@@ -1,0 +1,14 @@
+# cfg: yaw on rudder axis (5), roll sense flipped (PositiveSense=1 -> false)
+CFG Roll.Axis=0
+CFG Roll.PositiveSense=1
+CFG Pitch.Axis=1
+CFG Pitch.PositiveSense=0
+CFG Yaw.Axis=5
+CFG Yaw.PositiveSense=0
+.
+JOY 1 -1000 1000 -1000 1000 0 0 0 0 0 0 0 0 0 1 -1000 1000 0
+0 0 0 0 0 0
+N 0 0 0 0 0 0
+500 0 0 0 0 0
+0 -700 0 0 0 0
+0 0 0 0 0 0

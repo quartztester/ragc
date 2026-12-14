@@ -1,0 +1,24 @@
+# cfg: non-default factors/offsets exercise the float-scaling + cfg parse
+CFG Roll.Stick=0
+CFG Roll.Axis=0
+CFG Roll.Offset=0
+CFG Roll.Factor=-1.000000
+CFG Pitch.Stick=0
+CFG Pitch.Axis=1
+CFG Pitch.Offset=1
+CFG Pitch.Factor=2.000000
+CFG Yaw.Stick=1
+CFG Yaw.Axis=0
+CFG Yaw.Offset=5
+CFG Yaw.Factor=1.000000
+.
+# ticks: r p y   (First-print happens pre-loop; tick0 applies at first nanosleep)
+0 0 0
+12 0 0
+13 0 0
+100 -3 -3
+200 60 60
+-14 -40 -40
+-13 0 0
+127 0 0
+0 0 0

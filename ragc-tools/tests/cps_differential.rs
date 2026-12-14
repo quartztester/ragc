@@ -51,6 +51,7 @@ const CASES: &[&str] = &[
     "blank_quit",
     "cond_gate",
     "crlf",
+    "endaround",
     "eof",
     "file_chain",
     "file_nested",

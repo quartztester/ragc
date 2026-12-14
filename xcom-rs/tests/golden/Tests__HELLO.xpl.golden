@@ -1,0 +1,2 @@
+[{'builtin': 'OUTPUT'}, {'operator': '='}, {'string': 'Hello, world!'}, ';']
+[{'reserved': 'EOF'}]

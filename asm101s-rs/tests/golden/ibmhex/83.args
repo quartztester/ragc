@@ -1,0 +1,5 @@
+     ADD -2 TO LENGTH                          00016500
+         BP    LSTRP          ELSE ERROR                                00016600
+         B     ERROR                                                    00016700
+*                                                                       00016800
+CK1      IAL   R2,X

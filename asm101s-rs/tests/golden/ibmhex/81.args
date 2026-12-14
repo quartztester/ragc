@@ -1,0 +1,57 @@
+     00000100
+*
+* WHEN DATA_REMOTE IS IN EFFECT, THE LDM INSTRUCTIONS ARE NEEDED
+* AROUND THE CALL TO THIS RTL ROUTINE BECAUSE R1/R3 IS USED AS
+* A BASE REGISTER. (CR12620)
+*
+         MACRO                                                          00000200
+         WORKAREA                                                       00000300
+TARG2    DS    F                                                        00000400
+TARG4    DS    F                                                        00000500
+         MEND                                                           00000600
+CASRPV   AMAIN                                                          00000700
+*                                                                       00000800
+* ASSIGN C1$(I TO J) TO C2 WHERE C1 IS A REMOTE CHARACTER STRING AND    00000900
+*   C2 IS A TEMPORARY STRING AREA.                                      00001000
+*                                                                       00001100
+         INPUT R4,            ZCON(CHARACTER STRING) C1                X00001200
+               R5,            INTEGER(I) SP                            X00001300
+               R6             INTEGER(J) SP                             00001400
+         OUTPUT R2            ZCON(CHARACTER STRING) C2                 00001500
+         WORK  R1,R3,R7                                                 00001600
+*                                                                       00001700
+* ALGORITHM:                                                            00001800
+*   DESCRIPTOR(C2) = 255 || 255;                                        00001900
+*   GO TO CASRP                                                         00002000
+*                                                                       00002100
+         ST    R4,TARG4       STORE INPUT ZCON IN TARG4                 00002200
+         XR    R4,R4          CLEAR R4                                  00002300
+         SHW@# ARG2(R4)       SET MAXLEN OF VAC TO 255                  00002400
+         B     MERG                                                     00002500
+CASRP    AENTRY                                                         00002600
+*                                                                       00002700
+* ASSIGN C1$(I TO J) TO C2 WHERE C1 IS A REMOTE CHARACTER STRING AND    00002800
+*   C2 IS A DECLARED CHARACTER STRING.                                  00002900
+*                                                                       00003000
+         INPUT R4,            ZCON(CHARACTER STRING) C1                X00003100
+               R5,            INTEGER(I) SP                            X00003200
+               R6             INTEGER(J) SP                             00003300
+         OUTPUT R2            ZCON(CHARACTER STRING) C2                 00003400
+         WORK  R1,R3,R7                                                 00003500
+*                                                                       00003600
+* ALGORITHM:                                                            00003700
+*   IF I <= 0 THEN                                                      00003800
+*     DO;                                                               00003900
+*       I = 1;                                                          00004000
+*       SEND ERROR$(4:17);                                              00004100
+*     END;                                                              00004200
+*   IF J > CURRENT_LENGTH(C1) THEN                                      00004300
+*     DO;                                                               00004400
+*       J = CURRENT_LENGTH(C1);                                         00004500
+*       SEND ERROR$(4:17);                                              00004600
+*     END;                                                              00004700
+*   J = J - I + 1;                                                      00004800
+*   IF J < 0 THEN                                                       00004900
+*     DO;                                                               00005000
+*       J = 0;                                                          00005100
+*       IF C1 ^= 

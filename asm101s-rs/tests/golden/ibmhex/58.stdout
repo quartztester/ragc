@@ -1,0 +1,6 @@
+Too many commas in                                       00028000
+         BNE   EXPONH                                                   00028100
+         SR    R7,R7          R7=0 TO INDEX COUNTE                      00028200
+         B     EXPONENT                                                 00028300
+*                                                                       00028400
+EXPONH   CHI   R5,X.

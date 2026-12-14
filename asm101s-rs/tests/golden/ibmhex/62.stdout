@@ -1,0 +1,34 @@
+Too many commas in                           00000100
+*
+* WHEN DATA_REMOTE IS IN EFFECT, THE LDM INSTRUCTIONS ARE NOT NEEDED
+* AROUND THE CALL TO THIS RTL ROUTINE BECAUSE R1/R3 IS NOT USED AS
+* A BASE REGISTER. (CR12620)
+*
+DSST     AMAIN                                                          00000200
+*                                                                       00000300
+*                                                                       00000400
+*  STORES A BIT STRING INTO                                             00000500
+*   SELECTED BITS OF DOUBLE SCALAR                                      00000600
+*                                                                       00000700
+*                                                                       00000800
+         INPUT R5,            INTEGER  SP                              X00000900
+               R6,            INTEGER  SP                              X00001000
+               R7             BIT STRING                                00001100
+         OUTPUT R2            SCALAR  DP                                00001200
+         WORK  R1,R3,R4                                                 00001300
+*                                                                       00001400
+*                                                                       00001500
+         LR    R5,R5                                                    00001600
+         BP    CONT                                                     00001700
+         AERROR 30           ERROR:FIRST BIT<0                          00001800
+         LA    R5,1                                                     00001900
+*                                                                       00002000
+CONT     LR    R1,R6                                                    00002100
+         SR    R6,R5                                                    00002200
+         AHI   R6,1                                                     00002300
+         XR    R4,R4                                                    00002400
+         LR    R3,R5                                                    00002500
+         L     R5,ONE                                                   00002600
+         SLL   R5,0(R6)                                                 00002700
+         S     R5,ONE                                                   00002800
+         AHI   R1,X.

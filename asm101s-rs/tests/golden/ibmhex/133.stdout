@@ -1,0 +1,4 @@
+Too many commas in s real 0x8000-per-character step. END_OF_COMPARE
+* therefore lands twice as far from NAME(C1) as it should, letting the
+* outer search run about twice as many iterations as it should before
+* ever correctly detecting "out of bounds", walking off the end of C1.

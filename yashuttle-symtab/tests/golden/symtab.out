@@ -1,0 +1,10373 @@
+== tests/fixtures/countup-lnk101.json
+ep has=1 val=65664
+S 320 #QHOUT 2 #QHOUT
+S 322 #QIOINIT 2 #QIOINIT
+S 324 #DCOUNTU 28 countup
+S 352 #ECOUNTU 12 countup
+S 364 #LIOINIT 131 IOINIT
+S 496 @0COUNTU 20 <generated-stacks>
+S 516 @1COUNTU 20 <generated-stacks>
+S 65536 $0COUNTU 19 countup
+S 65556 $1COUNTU 22 countup
+S 65578 IOINIT 86 IOINIT
+S 65664 START 2 countup
+Y 320 #QHOUT
+Y 322 #QIOINIT
+Y 324 #DCOUNTU
+Y 352 #ECOUNTU
+Y 364 #LIOINIT
+Y 364 IOCODE
+Y 366 IOBUF
+Y 496 @0COUNTU
+Y 516 @1COUNTU
+Y 65536 $0COUNTU
+Y 65556 $1COUNTU
+Y 65578 IOINIT
+Y 65586 $RET1
+Y 65587 HOUT
+Y 65593 OUTCOM
+Y 65595 OUTRAP
+Y 65596 $RET2
+Y 65597 OUTER1
+Y 65600 IOUT
+Y 65607 EOUT
+Y 65614 DOUT
+Y 65621 BOUT
+Y 65630 INTRAP
+Y 65631 SKIP
+Y 65635 CTCOM
+Y 65641 $RET3
+Y 65642 CNTRAP
+Y 65643 LINE
+Y 65648 COLUMN
+Y 65653 TAB
+Y 65658 PAGE
+Y 65664 START
+Y 65698 .PASS
+R 320 HOUT
+R 322 IOINIT
+R 336 #ECOUNTU+6
+R 354 $0COUNTU
+R 356 @0COUNTU
+R 360 $1COUNTU
+R 362 @1COUNTU
+R 65537 @0COUNTU
+R 65539 #DCOUNTU
+R 65557 @1COUNTU
+R 65559 #DCOUNTU
+R 65570 #QIOINIT
+R 65573 #QHOUT
+R 65581 IOBUF
+R 65583 IOCODE
+R 65590 IOBUF
+R 65594 IOCODE
+R 65603 IOBUF
+R 65610 IOBUF
+R 65617 IOBUF
+R 65624 IOBUF+2
+R 65626 IOBUF
+R 65636 IOBUF
+R 65638 IOCODE
+R 65665 $0COUNTU
+T version (null) -1
+T imageSize (null) -1
+T entryPoint (null) -1
+T sections (null) -1
+T symbols (null) -1
+T modules (null) -1
+T relocations (null) -1
+T repro (null) -1
+T IOBUF ascii 43
+L (null)
+S? (null)
+M (null)
+C [        +     ]
+O [        +    ]
+R? (null)
+R? HOUT
+L #QHOUT
+S? #QHOUT
+M #QHOUT
+C [#QHOUT  +00000]
+O [#QHOUT  +0000]
+R? HOUT
+R? HOUT
+L (null)
+S? #QHOUT
+M #QHOUT
+C [#QHOUT  +00001]
+O [#QHOUT  +0001]
+R? (null)
+R? IOINIT
+L #QIOINIT
+S? #QIOINIT
+M #QIOINIT
+C [#QIOINIT+00000]
+O [#QIOINIT+0000]
+R? IOINIT
+R? IOINIT
+L (null)
+S? #QIOINIT
+M #QIOINIT
+C [#QIOINIT+00001]
+O [#QIOINIT+0001]
+R? (null)
+R? (null)
+L #DCOUNTU
+S? #DCOUNTU
+M countup
+C [#DCOUNTU+00000]
+O [#DCOUNTU+0000]
+R? (null)
+R? (null)
+L (null)
+S? #DCOUNTU
+M countup
+C [#DCOUNTU+0000c]
+O [#DCOUNTU+000c]
+R? #ECOUNTU+6
+R? #ECOUNTU+6
+L (null)
+S? #DCOUNTU
+M countup
+C [#DCOUNTU+0000e]
+O [#DCOUNTU+000e]
+R? (null)
+R? (null)
+L (null)
+S? #DCOUNTU
+M countup
+C [#DCOUNTU+0001b]
+O [#DCOUNTU+001b]
+R? (null)
+R? (null)
+L #ECOUNTU
+S? #ECOUNTU
+M countup
+C [#ECOUNTU+00000]
+O [#ECOUNTU+0000]
+R? (null)
+R? (null)
+L (null)
+S? #ECOUNTU
+M countup
+C [#ECOUNTU+00002]
+O [#ECOUNTU+0002]
+R? $0COUNTU
+R? $0COUNTU
+L (null)
+S? #ECOUNTU
+M countup
+C [#ECOUNTU+00004]
+O [#ECOUNTU+0004]
+R? @0COUNTU
+R? @0COUNTU
+L (null)
+S? #ECOUNTU
+M countup
+C [#ECOUNTU+00006]
+O [#ECOUNTU+0006]
+R? (null)
+R? (null)
+L (null)
+S? #ECOUNTU
+M countup
+C [#ECOUNTU+00008]
+O [#ECOUNTU+0008]
+R? $1COUNTU
+R? $1COUNTU
+L (null)
+S? #ECOUNTU
+M countup
+C [#ECOUNTU+0000a]
+O [#ECOUNTU+000a]
+R? @1COUNTU
+R? @1COUNTU
+L (null)
+S? #ECOUNTU
+M countup
+C [#ECOUNTU+0000b]
+O [#ECOUNTU+000b]
+R? (null)
+R? (null)
+L #LIOINIT
+S? #LIOINIT
+M IOINIT
+C [#LIOINIT+00000]
+O [#LIOINIT+0000]
+R? (null)
+R? (null)
+L IOBUF
+S? #LIOINIT
+M IOINIT
+C [#LIOINIT+00002]
+O [#LIOINIT+0002]
+R? (null)
+R? (null)
+L (null)
+S? #LIOINIT
+M IOINIT
+C [#LIOINIT+00041]
+O [#LIOINIT+0041]
+R? (null)
+R? (null)
+L (null)
+S? #LIOINIT
+M IOINIT
+C [#LIOINIT+00082]
+O [#LIOINIT+0082]
+R? (null)
+R? (null)
+L (null)
+S? (null)
+M (null)
+C [        +     ]
+O [        +    ]
+R? (null)
+R? (null)
+L @0COUNTU
+S? @0COUNTU
+M <generated-stacks>
+C [@0COUNTU+00000]
+O [@0COUNTU+0000]
+R? (null)
+R? (null)
+L (null)
+S? @0COUNTU
+M <generated-stacks>
+C [@0COUNTU+0000a]
+O [@0COUNTU+000a]
+R? (null)
+R? (null)
+L (null)
+S? @0COUNTU
+M <generated-stacks>
+C [@0COUNTU+00013]
+O [@0COUNTU+0013]
+R? (null)
+R? (null)
+L @1COUNTU
+S? @1COUNTU
+M <generated-stacks>
+C [@1COUNTU+00000]
+O [@1COUNTU+0000]
+R? (null)
+R? (null)
+L (null)
+S? @1COUNTU
+M <generated-stacks>
+C [@1COUNTU+0000a]
+O [@1COUNTU+000a]
+R? (null)
+R? (null)
+L (null)
+S? @1COUNTU
+M <generated-stacks>
+C [@1COUNTU+00013]
+O [@1COUNTU+0013]
+R? (null)
+R? (null)
+L (null)
+S? (null)
+M (null)
+C [        +     ]
+O [        +    ]
+R? (null)
+R? (null)
+L (null)
+S? (null)
+M (null)
+C [        +     ]
+O [        +    ]
+R? (null)
+R? (null)
+L $0COUNTU
+S? $0COUNTU
+M countup
+C [$0COUNTU+00000]
+O [$0COUNTU+0000]
+R? (null)
+R? @0COUNTU
+L (null)
+S? $0COUNTU
+M countup
+C [$0COUNTU+00001]
+O [$0COUNTU+0001]
+R? @0COUNTU
+R? @0COUNTU
+L (null)
+S? $0COUNTU
+M countup
+C [$0COUNTU+00003]
+O [$0COUNTU+0003]
+R? #DCOUNTU
+R? #DCOUNTU
+L (null)
+S? $0COUNTU
+M countup
+C [$0COUNTU+00009]
+O [$0COUNTU+0009]
+R? (null)
+R? (null)
+L (null)
+S? $0COUNTU
+M countup
+C [$0COUNTU+00012]
+O [$0COUNTU+0012]
+R? (null)
+R? (null)
+L (null)
+S? (null)
+M (null)
+C [        +     ]
+O [        +    ]
+R? (null)
+R? (null)
+L $1COUNTU
+S? $1COUNTU
+M countup
+C [$1COUNTU+00000]
+O [$1COUNTU+0000]
+R? (null)
+R? @1COUNTU
+L (null)
+S? $1COUNTU
+M countup
+C [$1COUNTU+00001]
+O [$1COUNTU+0001]
+R? @1COUNTU
+R? @1COUNTU
+L (null)
+S? $1COUNTU
+M countup
+C [$1COUNTU+00003]
+O [$1COUNTU+0003]
+R? #DCOUNTU
+R? #DCOUNTU
+L (null)
+S? $1COUNTU
+M countup
+C [$1COUNTU+0000b]
+O [$1COUNTU+000b]
+R? (null)
+R? (null)
+L (null)
+S? $1COUNTU
+M countup
+C [$1COUNTU+0000e]
+O [$1COUNTU+000e]
+R? #QIOINIT
+R? #QIOINIT
+L (null)
+S? $1COUNTU
+M countup
+C [$1COUNTU+00011]
+O [$1COUNTU+0011]
+R? #QHOUT
+R? #QHOUT
+L (null)
+S? $1COUNTU
+M countup
+C [$1COUNTU+00015]
+O [$1COUNTU+0015]
+R? (null)
+R? (null)
+L IOINIT
+S? IOINIT
+M IOINIT
+C [IOINIT  +00000]
+O [IOINIT  +0000]
+R? (null)
+R? (null)
+L (null)
+S? IOINIT
+M IOINIT
+C [IOINIT  +00003]
+O [IOINIT  +0003]
+R? IOBUF
+R? IOBUF
+L (null)
+S? IOINIT
+M IOINIT
+C [IOINIT  +00005]
+O [IOINIT  +0005]
+R? IOCODE
+R? IOCODE
+L $RET1
+S? IOINIT
+M IOINIT
+C [IOINIT  +00008]
+O [IOINIT  +0008]
+R? (null)
+R? (null)
+L HOUT
+S? IOINIT
+M IOINIT
+C [IOINIT  +00009]
+O [IOINIT  +0009]
+R? (null)
+R? (null)
+L (null)
+S? IOINIT
+M IOINIT
+C [IOINIT  +0000c]
+O [IOINIT  +000c]
+R? IOBUF
+R? IOBUF
+L OUTCOM
+S? IOINIT
+M IOINIT
+C [IOINIT  +0000f]
+O [IOINIT  +000f]
+R? (null)
+R? IOCODE
+L (null)
+S? IOINIT
+M IOINIT
+C [IOINIT  +00010]
+O [IOINIT  +0010]
+R? IOCODE
+R? IOCODE
+L OUTRAP
+S? IOINIT
+M IOINIT
+C [IOINIT  +00011]
+O [IOINIT  +0011]
+R? (null)
+R? (null)
+L $RET2
+S? IOINIT
+M IOINIT
+C [IOINIT  +00012]
+O [IOINIT  +0012]
+R? (null)
+R? (null)
+L OUTER1
+S? IOINIT
+M IOINIT
+C [IOINIT  +00013]
+O [IOINIT  +0013]
+R? (null)
+R? (null)
+L IOUT
+S? IOINIT
+M IOINIT
+C [IOINIT  +00016]
+O [IOINIT  +0016]
+R? (null)
+R? (null)
+L (null)
+S? IOINIT
+M IOINIT
+C [IOINIT  +00019]
+O [IOINIT  +0019]
+R? IOBUF
+R? IOBUF
+L EOUT
+S? IOINIT
+M IOINIT
+C [IOINIT  +0001d]
+O [IOINIT  +001d]
+R? (null)
+R? (null)
+L (null)
+S? IOINIT
+M IOINIT
+C [IOINIT  +00020]
+O [IOINIT  +0020]
+R? IOBUF
+R? IOBUF
+L DOUT
+S? IOINIT
+M IOINIT
+C [IOINIT  +00024]
+O [IOINIT  +0024]
+R? (null)
+R? (null)
+L (null)
+S? IOINIT
+M IOINIT
+C [IOINIT  +00027]
+O [IOINIT  +0027]
+R? IOBUF
+R? IOBUF
+L BOUT
+S? IOINIT
+M IOINIT
+C [IOINIT  +0002b]
+O [IOINIT  +002b]
+R? (null)
+R? (null)
+L (null)
+S? IOINIT
+M IOINIT
+C [IOINIT  +0002e]
+O [IOINIT  +002e]
+R? IOBUF+2
+R? IOBUF+2
+L (null)
+S? IOINIT
+M IOINIT
+C [IOINIT  +00030]
+O [IOINIT  +0030]
+R? IOBUF
+R? IOBUF
+L INTRAP
+S? IOINIT
+M IOINIT
+C [IOINIT  +00034]
+O [IOINIT  +0034]
+R? (null)
+R? (null)
+L SKIP
+S? IOINIT
+M IOINIT
+C [IOINIT  +00035]
+O [IOINIT  +0035]
+R? (null)
+R? (null)
+L CTCOM
+S? IOINIT
+M IOINIT
+C [IOINIT  +00039]
+O [IOINIT  +0039]
+R? (null)
+R? IOBUF
+L (null)
+S? IOINIT
+M IOINIT
+C [IOINIT  +0003a]
+O [IOINIT  +003a]
+R? IOBUF
+R? IOBUF
+L (null)
+S? IOINIT
+M IOINIT
+C [IOINIT  +0003c]
+O [IOINIT  +003c]
+R? IOCODE
+R? IOCODE
+L $RET3
+S? IOINIT
+M IOINIT
+C [IOINIT  +0003f]
+O [IOINIT  +003f]
+R? (null)
+R? (null)
+L CNTRAP
+S? IOINIT
+M IOINIT
+C [IOINIT  +00040]
+O [IOINIT  +0040]
+R? (null)
+R? (null)
+L LINE
+S? IOINIT
+M IOINIT
+C [IOINIT  +00041]
+O [IOINIT  +0041]
+R? (null)
+R? (null)
+L COLUMN
+S? IOINIT
+M IOINIT
+C [IOINIT  +00046]
+O [IOINIT  +0046]
+R? (null)
+R? (null)
+L TAB
+S? IOINIT
+M IOINIT
+C [IOINIT  +0004b]
+O [IOINIT  +004b]
+R? (null)
+R? (null)
+L PAGE
+S? IOINIT
+M IOINIT
+C [IOINIT  +00050]
+O [IOINIT  +0050]
+R? (null)
+R? (null)
+L (null)
+S? IOINIT
+M IOINIT
+C [IOINIT  +00055]
+O [IOINIT  +0055]
+R? (null)
+R? (null)
+L START
+S? START
+M countup
+C [START   +00000]
+O [START   +0000]
+R? (null)
+R? $0COUNTU
+L (null)
+S? START
+M countup
+C [START   +00001]
+O [START   +0001]
+R? $0COUNTU
+R? $0COUNTU
+L (null)
+S? (null)
+M (null)
+C [        +     ]
+O [        +    ]
+R? (null)
+R? (null)
+L .PASS
+S? (null)
+M (null)
+C [        +     ]
+O [        +    ]
+R? (null)
+R? (null)
+P (none) 0
+P (none) 0
+P (none) 0
+P (none) 0
+P (none) 0
+P (none) 0
+P (none) 0
+P (none) 0
+P (none) 0
+P (none) 0
+P (none) 0
+P (none) 0
+P (none) 0
+P (none) 0
+P (none) 0
+P (none) 0
+P (none) 0
+P (none) 0
+P (none) 0
+P (none) 0
+P (none) 0
+P (none) 0
+P (none) 0
+P ascii 43
+P (none) 0
+P (none) 0
+P (none) 0
+P (none) 0
+P (none) 0
+P (none) 0
+P (none) 0
+P (none) 0
+P (none) 0
+P (none) 0
+P (none) 0
+P (none) 0
+P (none) 0
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 4
+Z 4
+Z 2
+Z 5
+Z 0
+Z 1
+Z 2
+Z 5
+Z 0
+Z 1
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 4
+Z 4
+Z 2
+Z 5
+Z 0
+Z 1
+Z 2
+Z 5
+Z 0
+Z 1
+Z 2
+Z 5
+Z 28
+Z 28
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 4
+Z 4
+Z 2
+Z 5
+Z 0
+Z 1
+Z 2
+Z 5
+Z 0
+Z 1
+Z 2
+Z 5
+Z 12
+Z 12
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 4
+Z 4
+Z 2
+Z 5
+Z 0
+Z 1
+Z 2
+Z 5
+Z 0
+Z 1
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 4
+Z 4
+Z 2
+Z 5
+Z 0
+Z 1
+Z 2
+Z 5
+Z 0
+Z 1
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 4
+Z 4
+Z 2
+Z 5
+Z 0
+Z 1
+Z 2
+Z 5
+Z 0
+Z 1
+Z 2
+Z 5
+Z 129
+Z 129
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 4
+Z 4
+Z 2
+Z 5
+Z 0
+Z 1
+Z 2
+Z 5
+Z 0
+Z 1
+Z 2
+Z 5
+Z 20
+Z 20
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 4
+Z 4
+Z 2
+Z 5
+Z 0
+Z 1
+Z 2
+Z 5
+Z 0
+Z 1
+Z 2
+Z 5
+Z 20
+Z 20
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 4
+Z 4
+Z 2
+Z 5
+Z 0
+Z 1
+Z 2
+Z 5
+Z 0
+Z 1
+Z 2
+Z 5
+Z 19
+Z 19
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 4
+Z 4
+Z 2
+Z 5
+Z 0
+Z 1
+Z 2
+Z 5
+Z 0
+Z 1
+Z 2
+Z 5
+Z 22
+Z 22
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 4
+Z 4
+Z 2
+Z 5
+Z 0
+Z 1
+Z 2
+Z 5
+Z 0
+Z 1
+Z 2
+Z 5
+Z 8
+Z 8
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 4
+Z 4
+Z 2
+Z 5
+Z 0
+Z 1
+Z 2
+Z 5
+Z 0
+Z 1
+Z 2
+Z 5
+Z 1
+Z 1
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 4
+Z 4
+Z 2
+Z 5
+Z 0
+Z 1
+Z 2
+Z 5
+Z 0
+Z 1
+Z 2
+Z 5
+Z 6
+Z 6
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 4
+Z 4
+Z 2
+Z 5
+Z 0
+Z 1
+Z 2
+Z 5
+Z 0
+Z 1
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 4
+Z 4
+Z 2
+Z 5
+Z 0
+Z 1
+Z 2
+Z 5
+Z 0
+Z 1
+Z 2
+Z 5
+Z 1
+Z 1
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 4
+Z 4
+Z 2
+Z 5
+Z 0
+Z 1
+Z 2
+Z 5
+Z 0
+Z 1
+Z 2
+Z 5
+Z 1
+Z 1
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 4
+Z 4
+Z 2
+Z 5
+Z 0
+Z 1
+Z 2
+Z 5
+Z 0
+Z 1
+Z 2
+Z 5
+Z 3
+Z 3
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 4
+Z 4
+Z 2
+Z 5
+Z 0
+Z 1
+Z 2
+Z 5
+Z 0
+Z 1
+Z 2
+Z 5
+Z 7
+Z 7
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 4
+Z 4
+Z 2
+Z 5
+Z 0
+Z 1
+Z 2
+Z 5
+Z 0
+Z 1
+Z 2
+Z 5
+Z 7
+Z 7
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 4
+Z 4
+Z 2
+Z 5
+Z 0
+Z 1
+Z 2
+Z 5
+Z 0
+Z 1
+Z 2
+Z 5
+Z 7
+Z 7
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 4
+Z 4
+Z 2
+Z 5
+Z 0
+Z 1
+Z 2
+Z 5
+Z 0
+Z 1
+Z 2
+Z 5
+Z 9
+Z 9
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 4
+Z 4
+Z 2
+Z 5
+Z 0
+Z 1
+Z 2
+Z 5
+Z 0
+Z 1
+Z 2
+Z 5
+Z 1
+Z 1
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 4
+Z 4
+Z 2
+Z 5
+Z 0
+Z 1
+Z 2
+Z 5
+Z 0
+Z 1
+Z 2
+Z 5
+Z 4
+Z 4
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 4
+Z 4
+Z 2
+Z 5
+Z 0
+Z 1
+Z 2
+Z 5
+Z 0
+Z 1
+Z 2
+Z 5
+Z 6
+Z 6
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 4
+Z 4
+Z 2
+Z 5
+Z 0
+Z 1
+Z 2
+Z 5
+Z 0
+Z 1
+Z 2
+Z 5
+Z 1
+Z 1
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 4
+Z 4
+Z 2
+Z 5
+Z 0
+Z 1
+Z 2
+Z 5
+Z 0
+Z 1
+Z 2
+Z 5
+Z 1
+Z 1
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 4
+Z 4
+Z 2
+Z 5
+Z 0
+Z 1
+Z 2
+Z 5
+Z 0
+Z 1
+Z 2
+Z 5
+Z 5
+Z 5
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 4
+Z 4
+Z 2
+Z 5
+Z 0
+Z 1
+Z 2
+Z 5
+Z 0
+Z 1
+Z 2
+Z 5
+Z 5
+Z 5
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 4
+Z 4
+Z 2
+Z 5
+Z 0
+Z 1
+Z 2
+Z 5
+Z 0
+Z 1
+Z 2
+Z 5
+Z 5
+Z 5
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 4
+Z 4
+Z 2
+Z 5
+Z 0
+Z 1
+Z 2
+Z 5
+Z 0
+Z 1
+Z 2
+Z 5
+Z 6
+Z 6
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 4
+Z 4
+Z 2
+Z 5
+Z 0
+Z 1
+Z 2
+Z 5
+Z 0
+Z 1
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 4
+Z 4
+Z 2
+Z 5
+Z 0
+Z 1
+Z 2
+Z 5
+Z 0
+Z 1
+Z 2
+Z 5
+Z 1
+Z 1
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 4
+Z 4
+Z 2
+Z 5
+Z 0
+Z 1
+Z 2
+Z 5
+Z 0
+Z 1
+Z 2
+Z 5
+== tests/fixtures/176-P-lnk101.json
+ep has=1 val=65936
+S 320 #QCASPV 2 #QCASPV
+S 322 #QCASV 2 #QCASV
+S 324 #QCOLUMN 2 #QCOLUMN
+S 326 #QCOUT 2 #QCOUT
+S 328 #QEOUT 2 #QEOUT
+S 330 #QHOUT 2 #QHOUT
+S 332 #QIOINIT 2 #QIOINIT
+S 334 #QMMWSNP 2 #QMMWSNP
+S 336 #QOUTER1 2 #QOUTER1
+S 338 #QSKIP 2 #QSKIP
+S 340 #QVV1S3 2 #QVV1S3
+S 342 #ZREADAC 2 176.1-READ_ACC
+S 344 #DP 126 176-P
+S 470 #DREADAC 19 176.1-READ_ACC
+S 490 #EP 6 176-P
+S 496 #LCASPV 2 CASPV
+S 498 #LIOINIT 131 IOINIT
+S 630 @0P 56 <generated-stacks>
+S 65536 #CREADAC 30 176.1-READ_ACC
+S 65566 $0P 103 176-P
+S 65670 A1P 38 176-P
+S 65708 CASPV 64 CASPV
+S 65772 CASV 28 CASV
+S 65800 COUTP 20 COUTP
+S 65820 IOINIT 86 IOINIT
+S 65906 MMWSNP 30 MMWSNP
+S 65936 START 2 176-P
+S 65938 VV1S3 8 VV1S3
+Y 320 #QCASPV
+Y 322 #QCASV
+Y 324 #QCOLUMN
+Y 326 #QCOUT
+Y 328 #QEOUT
+Y 330 #QHOUT
+Y 332 #QIOINIT
+Y 334 #QMMWSNP
+Y 336 #QOUTER1
+Y 338 #QSKIP
+Y 340 #QVV1S3
+Y 342 #ZREADAC
+Y 344 #DP
+Y 470 #DREADAC
+Y 490 #EP
+Y 496 #LCASPV
+Y 496 AERROR1
+Y 498 #LIOINIT
+Y 498 IOCODE
+Y 500 IOBUF
+Y 630 @0P
+Y 65536 #CREADAC
+Y 65566 $0P
+Y 65670 A1P
+Y 65708 CASPV
+Y 65709 CASP
+Y 65715 L1
+Y 65723 L2
+Y 65732 L3
+Y 65739 L4
+Y 65754 L5
+Y 65763 L6
+Y 65764 L7
+Y 65769 EXIT
+Y 65771 $RET1
+Y 65772 CASV
+Y 65773 CAS
+Y 65783 L1
+Y 65791 L2
+Y 65796 EXIT
+Y 65798 $RET1
+Y 65800 COUTP
+Y 65807 COUT
+Y 65808 .PASS
+Y 65813 CALLOUT1
+Y 65819 $RET1
+Y 65820 IOINIT
+Y 65828 $RET1
+Y 65829 HOUT
+Y 65835 OUTCOM
+Y 65837 OUTRAP
+Y 65838 $RET2
+Y 65839 OUTER1
+Y 65842 IOUT
+Y 65849 EOUT
+Y 65856 DOUT
+Y 65863 BOUT
+Y 65872 INTRAP
+Y 65873 SKIP
+Y 65877 CTCOM
+Y 65883 $RET3
+Y 65884 CNTRAP
+Y 65885 LINE
+Y 65890 COLUMN
+Y 65895 TAB
+Y 65900 PAGE
+Y 65906 MMWSNP
+Y 65906 .PASS
+Y 65918 OK
+Y 65921 OLOOP
+Y 65928 LOOP
+Y 65935 $RET1
+Y 65936 START
+Y 65938 VV1S3
+Y 65940 .PASS
+Y 65945 $RET1
+R 320 CASPV
+R 322 CASV
+R 324 COLUMN
+R 326 COUT
+R 328 EOUT
+R 330 HOUT
+R 332 IOINIT
+R 334 MMWSNP
+R 336 OUTER1
+R 338 SKIP
+R 340 VV1S3
+R 342 #CREADAC
+R 350 #DP+64
+R 476 #DREADAC+A
+R 492 $0P
+R 65537 #DREADAC
+R 65567 @0P
+R 65569 #DP
+R 65579 #ZREADAC
+R 65590 A1P
+R 65596 A1P
+R 65604 #QIOINIT
+R 65608 #QCOUT
+R 65617 #QMMWSNP
+R 65623 #QIOINIT
+R 65627 #QCOUT
+R 65635 #QMMWSNP
+R 65641 #QIOINIT
+R 65645 #QCOUT
+R 65653 #QMMWSNP
+R 65659 #QIOINIT
+R 65663 #QCOUT
+R 65666 #QHOUT
+R 65700 A1P+10
+R 65706 #QVV1S3
+R 65714 #LCASPV
+R 65722 #LCASPV
+R 65731 #LCASPV
+R 65803 IOBUF
+R 65805 #QCASPV
+R 65810 IOBUF
+R 65812 #QCASV
+R 65816 IOCODE
+R 65818 #QOUTER1
+R 65823 IOBUF
+R 65825 IOCODE
+R 65832 IOBUF
+R 65836 IOCODE
+R 65845 IOBUF
+R 65852 IOBUF
+R 65859 IOBUF
+R 65866 IOBUF+2
+R 65868 IOBUF
+R 65878 IOBUF
+R 65880 IOCODE
+R 65924 #QSKIP
+R 65926 #QCOLUMN
+R 65930 #QEOUT
+R 65937 $0P
+T version (null) -1
+T imageSize (null) -1
+T entryPoint (null) -1
+T sections (null) -1
+T symbols (null) -1
+T modules (null) -1
+T relocations (null) -1
+T repro (null) -1
+T IOBUF ascii 43
+L (null)
+S? (null)
+M (null)
+C [        +     ]
+O [        +    ]
+R? (null)
+R? CASPV
+L #QCASPV
+S? #QCASPV
+M #QCASPV
+C [#QCASPV +00000]
+O [#QCASPV +0000]
+R? CASPV
+R? CASPV
+L (null)
+S? #QCASPV
+M #QCASPV
+C [#QCASPV +00001]
+O [#QCASPV +0001]
+R? (null)
+R? CASV
+L #QCASV
+S? #QCASV
+M #QCASV
+C [#QCASV  +00000]
+O [#QCASV  +0000]
+R? CASV
+R? CASV
+L (null)
+S? #QCASV
+M #QCASV
+C [#QCASV  +00001]
+O [#QCASV  +0001]
+R? (null)
+R? COLUMN
+L #QCOLUMN
+S? #QCOLUMN
+M #QCOLUMN
+C [#QCOLUMN+00000]
+O [#QCOLUMN+0000]
+R? COLUMN
+R? COLUMN
+L (null)
+S? #QCOLUMN
+M #QCOLUMN
+C [#QCOLUMN+00001]
+O [#QCOLUMN+0001]
+R? (null)
+R? COUT
+L #QCOUT
+S? #QCOUT
+M #QCOUT
+C [#QCOUT  +00000]
+O [#QCOUT  +0000]
+R? COUT
+R? COUT
+L (null)
+S? #QCOUT
+M #QCOUT
+C [#QCOUT  +00001]
+O [#QCOUT  +0001]
+R? (null)
+R? EOUT
+L #QEOUT
+S? #QEOUT
+M #QEOUT
+C [#QEOUT  +00000]
+O [#QEOUT  +0000]
+R? EOUT
+R? EOUT
+L (null)
+S? #QEOUT
+M #QEOUT
+C [#QEOUT  +00001]
+O [#QEOUT  +0001]
+R? (null)
+R? HOUT
+L #QHOUT
+S? #QHOUT
+M #QHOUT
+C [#QHOUT  +00000]
+O [#QHOUT  +0000]
+R? HOUT
+R? HOUT
+L (null)
+S? #QHOUT
+M #QHOUT
+C [#QHOUT  +00001]
+O [#QHOUT  +0001]
+R? (null)
+R? IOINIT
+L #QIOINIT
+S? #QIOINIT
+M #QIOINIT
+C [#QIOINIT+00000]
+O [#QIOINIT+0000]
+R? IOINIT
+R? IOINIT
+L (null)
+S? #QIOINIT
+M #QIOINIT
+C [#QIOINIT+00001]
+O [#QIOINIT+0001]
+R? (null)
+R? MMWSNP
+L #QMMWSNP
+S? #QMMWSNP
+M #QMMWSNP
+C [#QMMWSNP+00000]
+O [#QMMWSNP+0000]
+R? MMWSNP
+R? MMWSNP
+L (null)
+S? #QMMWSNP
+M #QMMWSNP
+C [#QMMWSNP+00001]
+O [#QMMWSNP+0001]
+R? (null)
+R? OUTER1
+L #QOUTER1
+S? #QOUTER1
+M #QOUTER1
+C [#QOUTER1+00000]
+O [#QOUTER1+0000]
+R? OUTER1
+R? OUTER1
+L (null)
+S? #QOUTER1
+M #QOUTER1
+C [#QOUTER1+00001]
+O [#QOUTER1+0001]
+R? (null)
+R? SKIP
+L #QSKIP
+S? #QSKIP
+M #QSKIP
+C [#QSKIP  +00000]
+O [#QSKIP  +0000]
+R? SKIP
+R? SKIP
+L (null)
+S? #QSKIP
+M #QSKIP
+C [#QSKIP  +00001]
+O [#QSKIP  +0001]
+R? (null)
+R? VV1S3
+L #QVV1S3
+S? #QVV1S3
+M #QVV1S3
+C [#QVV1S3 +00000]
+O [#QVV1S3 +0000]
+R? VV1S3
+R? VV1S3
+L (null)
+S? #QVV1S3
+M #QVV1S3
+C [#QVV1S3 +00001]
+O [#QVV1S3 +0001]
+R? (null)
+R? #CREADAC
+L #ZREADAC
+S? #ZREADAC
+M 176.1-READ_ACC
+C [#ZREADAC+00000]
+O [#ZREADAC+0000]
+R? #CREADAC
+R? #CREADAC
+L (null)
+S? #ZREADAC
+M 176.1-READ_ACC
+C [#ZREADAC+00001]
+O [#ZREADAC+0001]
+R? (null)
+R? (null)
+L #DP
+S? #DP
+M 176-P
+C [#DP     +00000]
+O [#DP     +0000]
+R? (null)
+R? (null)
+L (null)
+S? #DP
+M 176-P
+C [#DP     +00006]
+O [#DP     +0006]
+R? #DP+64
+R? #DP+64
+L (null)
+S? #DP
+M 176-P
+C [#DP     +0003f]
+O [#DP     +003f]
+R? (null)
+R? (null)
+L (null)
+S? #DP
+M 176-P
+C [#DP     +0007d]
+O [#DP     +007d]
+R? (null)
+R? (null)
+L #DREADAC
+S? #DREADAC
+M 176.1-READ_ACC
+C [#DREADAC+00000]
+O [#DREADAC+0000]
+R? (null)
+R? (null)
+L (null)
+S? #DREADAC
+M 176.1-READ_ACC
+C [#DREADAC+00006]
+O [#DREADAC+0006]
+R? #DREADAC+A
+R? #DREADAC+A
+L (null)
+S? #DREADAC
+M 176.1-READ_ACC
+C [#DREADAC+00009]
+O [#DREADAC+0009]
+R? (null)
+R? (null)
+L (null)
+S? #DREADAC
+M 176.1-READ_ACC
+C [#DREADAC+00012]
+O [#DREADAC+0012]
+R? (null)
+R? (null)
+L (null)
+S? (null)
+M (null)
+C [        +     ]
+O [        +    ]
+R? (null)
+R? (null)
+L #EP
+S? #EP
+M 176-P
+C [#EP     +00000]
+O [#EP     +0000]
+R? (null)
+R? (null)
+L (null)
+S? #EP
+M 176-P
+C [#EP     +00002]
+O [#EP     +0002]
+R? $0P
+R? $0P
+L (null)
+S? #EP
+M 176-P
+C [#EP     +00003]
+O [#EP     +0003]
+R? (null)
+R? (null)
+L (null)
+S? #EP
+M 176-P
+C [#EP     +00005]
+O [#EP     +0005]
+R? (null)
+R? (null)
+L #LCASPV
+S? #LCASPV
+M CASPV
+C [#LCASPV +00000]
+O [#LCASPV +0000]
+R? (null)
+R? (null)
+L (null)
+S? #LCASPV
+M CASPV
+C [#LCASPV +00001]
+O [#LCASPV +0001]
+R? (null)
+R? (null)
+L #LIOINIT
+S? #LIOINIT
+M IOINIT
+C [#LIOINIT+00000]
+O [#LIOINIT+0000]
+R? (null)
+R? (null)
+L IOBUF
+S? #LIOINIT
+M IOINIT
+C [#LIOINIT+00002]
+O [#LIOINIT+0002]
+R? (null)
+R? (null)
+L (null)
+S? #LIOINIT
+M IOINIT
+C [#LIOINIT+00041]
+O [#LIOINIT+0041]
+R? (null)
+R? (null)
+L (null)
+S? #LIOINIT
+M IOINIT
+C [#LIOINIT+00082]
+O [#LIOINIT+0082]
+R? (null)
+R? (null)
+L (null)
+S? (null)
+M (null)
+C [        +     ]
+O [        +    ]
+R? (null)
+R? (null)
+L @0P
+S? @0P
+M <generated-stacks>
+C [@0P     +00000]
+O [@0P     +0000]
+R? (null)
+R? (null)
+L (null)
+S? @0P
+M <generated-stacks>
+C [@0P     +0001c]
+O [@0P     +001c]
+R? (null)
+R? (null)
+L (null)
+S? @0P
+M <generated-stacks>
+C [@0P     +00037]
+O [@0P     +0037]
+R? (null)
+R? (null)
+L (null)
+S? (null)
+M (null)
+C [        +     ]
+O [        +    ]
+R? (null)
+R? (null)
+L (null)
+S? (null)
+M (null)
+C [        +     ]
+O [        +    ]
+R? (null)
+R? (null)
+L #CREADAC
+S? #CREADAC
+M 176.1-READ_ACC
+C [#CREADAC+00000]
+O [#CREADAC+0000]
+R? (null)
+R? #DREADAC
+L (null)
+S? #CREADAC
+M 176.1-READ_ACC
+C [#CREADAC+00001]
+O [#CREADAC+0001]
+R? #DREADAC
+R? #DREADAC
+L (null)
+S? #CREADAC
+M 176.1-READ_ACC
+C [#CREADAC+0000f]
+O [#CREADAC+000f]
+R? (null)
+R? (null)
+L (null)
+S? #CREADAC
+M 176.1-READ_ACC
+C [#CREADAC+0001d]
+O [#CREADAC+001d]
+R? (null)
+R? (null)
+L $0P
+S? $0P
+M 176-P
+C [$0P     +00000]
+O [$0P     +0000]
+R? (null)
+R? @0P
+L (null)
+S? $0P
+M 176-P
+C [$0P     +00001]
+O [$0P     +0001]
+R? @0P
+R? @0P
+L (null)
+S? $0P
+M 176-P
+C [$0P     +00003]
+O [$0P     +0003]
+R? #DP
+R? #DP
+L (null)
+S? $0P
+M 176-P
+C [$0P     +0000d]
+O [$0P     +000d]
+R? #ZREADAC
+R? #ZREADAC
+L (null)
+S? $0P
+M 176-P
+C [$0P     +00018]
+O [$0P     +0018]
+R? A1P
+R? A1P
+L (null)
+S? $0P
+M 176-P
+C [$0P     +0001e]
+O [$0P     +001e]
+R? A1P
+R? A1P
+L (null)
+S? $0P
+M 176-P
+C [$0P     +00026]
+O [$0P     +0026]
+R? #QIOINIT
+R? #QIOINIT
+L (null)
+S? $0P
+M 176-P
+C [$0P     +0002a]
+O [$0P     +002a]
+R? #QCOUT
+R? #QCOUT
+L (null)
+S? $0P
+M 176-P
+C [$0P     +00033]
+O [$0P     +0033]
+R? #QMMWSNP
+R? #QMMWSNP
+L (null)
+S? $0P
+M 176-P
+C [$0P     +00039]
+O [$0P     +0039]
+R? #QIOINIT
+R? #QIOINIT
+L (null)
+S? $0P
+M 176-P
+C [$0P     +0003d]
+O [$0P     +003d]
+R? #QCOUT
+R? #QCOUT
+L (null)
+S? $0P
+M 176-P
+C [$0P     +00045]
+O [$0P     +0045]
+R? #QMMWSNP
+R? #QMMWSNP
+L (null)
+S? $0P
+M 176-P
+C [$0P     +0004b]
+O [$0P     +004b]
+R? #QIOINIT
+R? #QIOINIT
+L (null)
+S? $0P
+M 176-P
+C [$0P     +0004f]
+O [$0P     +004f]
+R? #QCOUT
+R? #QCOUT
+L (null)
+S? $0P
+M 176-P
+C [$0P     +00057]
+O [$0P     +0057]
+R? #QMMWSNP
+R? #QMMWSNP
+L (null)
+S? $0P
+M 176-P
+C [$0P     +0005d]
+O [$0P     +005d]
+R? #QIOINIT
+R? #QIOINIT
+L (null)
+S? $0P
+M 176-P
+C [$0P     +00061]
+O [$0P     +0061]
+R? #QCOUT
+R? #QCOUT
+L (null)
+S? $0P
+M 176-P
+C [$0P     +00064]
+O [$0P     +0064]
+R? #QHOUT
+R? #QHOUT
+L (null)
+S? $0P
+M 176-P
+C [$0P     +00066]
+O [$0P     +0066]
+R? (null)
+R? (null)
+L (null)
+S? (null)
+M (null)
+C [        +     ]
+O [        +    ]
+R? (null)
+R? (null)
+L A1P
+S? A1P
+M 176-P
+C [A1P     +00000]
+O [A1P     +0000]
+R? (null)
+R? (null)
+L (null)
+S? A1P
+M 176-P
+C [A1P     +00013]
+O [A1P     +0013]
+R? (null)
+R? (null)
+L (null)
+S? A1P
+M 176-P
+C [A1P     +0001e]
+O [A1P     +001e]
+R? A1P+10
+R? A1P+10
+L (null)
+S? A1P
+M 176-P
+C [A1P     +00024]
+O [A1P     +0024]
+R? #QVV1S3
+R? #QVV1S3
+L (null)
+S? A1P
+M 176-P
+C [A1P     +00025]
+O [A1P     +0025]
+R? (null)
+R? (null)
+L CASPV
+S? CASPV
+M CASPV
+C [CASPV   +00000]
+O [CASPV   +0000]
+R? (null)
+R? (null)
+L CASP
+S? CASPV
+M CASPV
+C [CASPV   +00001]
+O [CASPV   +0001]
+R? (null)
+R? (null)
+L (null)
+S? CASPV
+M CASPV
+C [CASPV   +00006]
+O [CASPV   +0006]
+R? #LCASPV
+R? #LCASPV
+L L1
+S? CASPV
+M CASPV
+C [CASPV   +00007]
+O [CASPV   +0007]
+R? (null)
+R? (null)
+L (null)
+S? CASPV
+M CASPV
+C [CASPV   +0000e]
+O [CASPV   +000e]
+R? #LCASPV
+R? #LCASPV
+L L2
+S? CASPV
+M CASPV
+C [CASPV   +0000f]
+O [CASPV   +000f]
+R? (null)
+R? (null)
+L (null)
+S? CASPV
+M CASPV
+C [CASPV   +00017]
+O [CASPV   +0017]
+R? #LCASPV
+R? #LCASPV
+L L3
+S? CASPV
+M CASPV
+C [CASPV   +00018]
+O [CASPV   +0018]
+R? (null)
+R? (null)
+L L4
+S? CASPV
+M CASPV
+C [CASPV   +0001f]
+O [CASPV   +001f]
+R? (null)
+R? (null)
+L (null)
+S? CASPV
+M CASPV
+C [CASPV   +00020]
+O [CASPV   +0020]
+R? (null)
+R? (null)
+L L5
+S? CASPV
+M CASPV
+C [CASPV   +0002e]
+O [CASPV   +002e]
+R? (null)
+R? (null)
+L L6
+S? CASPV
+M CASPV
+C [CASPV   +00037]
+O [CASPV   +0037]
+R? (null)
+R? (null)
+L L7
+S? CASPV
+M CASPV
+C [CASPV   +00038]
+O [CASPV   +0038]
+R? (null)
+R? (null)
+L EXIT
+S? CASPV
+M CASPV
+C [CASPV   +0003d]
+O [CASPV   +003d]
+R? (null)
+R? (null)
+L $RET1
+S? CASPV
+M CASPV
+C [CASPV   +0003f]
+O [CASPV   +003f]
+R? (null)
+R? (null)
+L CASV
+S? CASV
+M CASV
+C [CASV    +00000]
+O [CASV    +0000]
+R? (null)
+R? (null)
+L CAS
+S? CASV
+M CASV
+C [CASV    +00001]
+O [CASV    +0001]
+R? (null)
+R? (null)
+L L1
+S? CASV
+M CASV
+C [CASV    +0000b]
+O [CASV    +000b]
+R? (null)
+R? (null)
+L (null)
+S? CASV
+M CASV
+C [CASV    +0000e]
+O [CASV    +000e]
+R? (null)
+R? (null)
+L L2
+S? CASV
+M CASV
+C [CASV    +00013]
+O [CASV    +0013]
+R? (null)
+R? (null)
+L EXIT
+S? CASV
+M CASV
+C [CASV    +00018]
+O [CASV    +0018]
+R? (null)
+R? (null)
+L $RET1
+S? CASV
+M CASV
+C [CASV    +0001a]
+O [CASV    +001a]
+R? (null)
+R? (null)
+L (null)
+S? CASV
+M CASV
+C [CASV    +0001b]
+O [CASV    +001b]
+R? (null)
+R? (null)
+L COUTP
+S? COUTP
+M COUTP
+C [COUTP   +00000]
+O [COUTP   +0000]
+R? (null)
+R? (null)
+L (null)
+S? COUTP
+M COUTP
+C [COUTP   +00003]
+O [COUTP   +0003]
+R? IOBUF
+R? IOBUF
+L (null)
+S? COUTP
+M COUTP
+C [COUTP   +00005]
+O [COUTP   +0005]
+R? #QCASPV
+R? #QCASPV
+L COUT
+S? COUTP
+M COUTP
+C [COUTP   +00007]
+O [COUTP   +0007]
+R? (null)
+R? (null)
+L .PASS
+S? COUTP
+M COUTP
+C [COUTP   +00008]
+O [COUTP   +0008]
+R? (null)
+R? (null)
+L (null)
+S? COUTP
+M COUTP
+C [COUTP   +0000a]
+O [COUTP   +000a]
+R? IOBUF
+R? IOBUF
+L (null)
+S? COUTP
+M COUTP
+C [COUTP   +0000c]
+O [COUTP   +000c]
+R? #QCASV
+R? #QCASV
+L CALLOUT1
+S? COUTP
+M COUTP
+C [COUTP   +0000d]
+O [COUTP   +000d]
+R? (null)
+R? (null)
+L (null)
+S? COUTP
+M COUTP
+C [COUTP   +00010]
+O [COUTP   +0010]
+R? IOCODE
+R? IOCODE
+L (null)
+S? COUTP
+M COUTP
+C [COUTP   +00012]
+O [COUTP   +0012]
+R? #QOUTER1
+R? #QOUTER1
+L $RET1
+S? COUTP
+M COUTP
+C [COUTP   +00013]
+O [COUTP   +0013]
+R? (null)
+R? (null)
+L IOINIT
+S? IOINIT
+M IOINIT
+C [IOINIT  +00000]
+O [IOINIT  +0000]
+R? (null)
+R? (null)
+L (null)
+S? IOINIT
+M IOINIT
+C [IOINIT  +00003]
+O [IOINIT  +0003]
+R? IOBUF
+R? IOBUF
+L (null)
+S? IOINIT
+M IOINIT
+C [IOINIT  +00005]
+O [IOINIT  +0005]
+R? IOCODE
+R? IOCODE
+L $RET1
+S? IOINIT
+M IOINIT
+C [IOINIT  +00008]
+O [IOINIT  +0008]
+R? (null)
+R? (null)
+L HOUT
+S? IOINIT
+M IOINIT
+C [IOINIT  +00009]
+O [IOINIT  +0009]
+R? (null)
+R? (null)
+L (null)
+S? IOINIT
+M IOINIT
+C [IOINIT  +0000c]
+O [IOINIT  +000c]
+R? IOBUF
+R? IOBUF
+L OUTCOM
+S? IOINIT
+M IOINIT
+C [IOINIT  +0000f]
+O [IOINIT  +000f]
+R? (null)
+R? IOCODE
+L (null)
+S? IOINIT
+M IOINIT
+C [IOINIT  +00010]
+O [IOINIT  +0010]
+R? IOCODE
+R? IOCODE
+L OUTRAP
+S? IOINIT
+M IOINIT
+C [IOINIT  +00011]
+O [IOINIT  +0011]
+R? (null)
+R? (null)
+L $RET2
+S? IOINIT
+M IOINIT
+C [IOINIT  +00012]
+O [IOINIT  +0012]
+R? (null)
+R? (null)
+L OUTER1
+S? IOINIT
+M IOINIT
+C [IOINIT  +00013]
+O [IOINIT  +0013]
+R? (null)
+R? (null)
+L IOUT
+S? IOINIT
+M IOINIT
+C [IOINIT  +00016]
+O [IOINIT  +0016]
+R? (null)
+R? (null)
+L (null)
+S? IOINIT
+M IOINIT
+C [IOINIT  +00019]
+O [IOINIT  +0019]
+R? IOBUF
+R? IOBUF
+L EOUT
+S? IOINIT
+M IOINIT
+C [IOINIT  +0001d]
+O [IOINIT  +001d]
+R? (null)
+R? (null)
+L (null)
+S? IOINIT
+M IOINIT
+C [IOINIT  +00020]
+O [IOINIT  +0020]
+R? IOBUF
+R? IOBUF
+L DOUT
+S? IOINIT
+M IOINIT
+C [IOINIT  +00024]
+O [IOINIT  +0024]
+R? (null)
+R? (null)
+L (null)
+S? IOINIT
+M IOINIT
+C [IOINIT  +00027]
+O [IOINIT  +0027]
+R? IOBUF
+R? IOBUF
+L BOUT
+S? IOINIT
+M IOINIT
+C [IOINIT  +0002b]
+O [IOINIT  +002b]
+R? (null)
+R? (null)
+L (null)
+S? IOINIT
+M IOINIT
+C [IOINIT  +0002e]
+O [IOINIT  +002e]
+R? IOBUF+2
+R? IOBUF+2
+L (null)
+S? IOINIT
+M IOINIT
+C [IOINIT  +00030]
+O [IOINIT  +0030]
+R? IOBUF
+R? IOBUF
+L INTRAP
+S? IOINIT
+M IOINIT
+C [IOINIT  +00034]
+O [IOINIT  +0034]
+R? (null)
+R? (null)
+L SKIP
+S? IOINIT
+M IOINIT
+C [IOINIT  +00035]
+O [IOINIT  +0035]
+R? (null)
+R? (null)
+L CTCOM
+S? IOINIT
+M IOINIT
+C [IOINIT  +00039]
+O [IOINIT  +0039]
+R? (null)
+R? IOBUF
+L (null)
+S? IOINIT
+M IOINIT
+C [IOINIT  +0003a]
+O [IOINIT  +003a]
+R? IOBUF
+R? IOBUF
+L (null)
+S? IOINIT
+M IOINIT
+C [IOINIT  +0003c]
+O [IOINIT  +003c]
+R? IOCODE
+R? IOCODE
+L $RET3
+S? IOINIT
+M IOINIT
+C [IOINIT  +0003f]
+O [IOINIT  +003f]
+R? (null)
+R? (null)
+L CNTRAP
+S? IOINIT
+M IOINIT
+C [IOINIT  +00040]
+O [IOINIT  +0040]
+R? (null)
+R? (null)
+L LINE
+S? IOINIT
+M IOINIT
+C [IOINIT  +00041]
+O [IOINIT  +0041]
+R? (null)
+R? (null)
+L COLUMN
+S? IOINIT
+M IOINIT
+C [IOINIT  +00046]
+O [IOINIT  +0046]
+R? (null)
+R? (null)
+L TAB
+S? IOINIT
+M IOINIT
+C [IOINIT  +0004b]
+O [IOINIT  +004b]
+R? (null)
+R? (null)
+L PAGE
+S? IOINIT
+M IOINIT
+C [IOINIT  +00050]
+O [IOINIT  +0050]
+R? (null)
+R? (null)
+L (null)
+S? IOINIT
+M IOINIT
+C [IOINIT  +00055]
+O [IOINIT  +0055]
+R? (null)
+R? (null)
+L MMWSNP
+S? MMWSNP
+M MMWSNP
+C [MMWSNP  +00000]
+O [MMWSNP  +0000]
+R? (null)
+R? (null)
+L OK
+S? MMWSNP
+M MMWSNP
+C [MMWSNP  +0000c]
+O [MMWSNP  +000c]
+R? (null)
+R? (null)
+L OLOOP
+S? MMWSNP
+M MMWSNP
+C [MMWSNP  +0000f]
+O [MMWSNP  +000f]
+R? (null)
+R? (null)
+L (null)
+S? MMWSNP
+M MMWSNP
+C [MMWSNP  +00012]
+O [MMWSNP  +0012]
+R? #QSKIP
+R? #QSKIP
+L (null)
+S? MMWSNP
+M MMWSNP
+C [MMWSNP  +00014]
+O [MMWSNP  +0014]
+R? #QCOLUMN
+R? #QCOLUMN
+L LOOP
+S? MMWSNP
+M MMWSNP
+C [MMWSNP  +00016]
+O [MMWSNP  +0016]
+R? (null)
+R? (null)
+L (null)
+S? MMWSNP
+M MMWSNP
+C [MMWSNP  +00018]
+O [MMWSNP  +0018]
+R? #QEOUT
+R? #QEOUT
+L $RET1
+S? MMWSNP
+M MMWSNP
+C [MMWSNP  +0001d]
+O [MMWSNP  +001d]
+R? (null)
+R? (null)
+L START
+S? START
+M 176-P
+C [START   +00000]
+O [START   +0000]
+R? (null)
+R? $0P
+L (null)
+S? START
+M 176-P
+C [START   +00001]
+O [START   +0001]
+R? $0P
+R? $0P
+L VV1S3
+S? VV1S3
+M VV1S3
+C [VV1S3   +00000]
+O [VV1S3   +0000]
+R? (null)
+R? (null)
+L .PASS
+S? VV1S3
+M VV1S3
+C [VV1S3   +00002]
+O [VV1S3   +0002]
+R? (null)
+R? (null)
+L (null)
+S? VV1S3
+M VV1S3
+C [VV1S3   +00004]
+O [VV1S3   +0004]
+R? (null)
+R? (null)
+L $RET1
+S? VV1S3
+M VV1S3
+C [VV1S3   +00007]
+O [VV1S3   +0007]
+R? (null)
+R? (null)
+L (null)
+S? (null)
+M (null)
+C [        +     ]
+O [        +    ]
+R? (null)
+R? (null)
+P (none) 0
+P (none) 0
+P (none) 0
+P (none) 0
+P (none) 0
+P (none) 0
+P (none) 0
+P (none) 0
+P (none) 0
+P (none) 0
+P (none) 0
+P (none) 0
+P (none) 0
+P (none) 0
+P (none) 0
+P (none) 0
+P (none) 0
+P (none) 0
+P (none) 0
+P (none) 0
+P (none) 0
+P (none) 0
+P (none) 0
+P (none) 0
+P (none) 0
+P (none) 0
+P (none) 0
+P (none) 0
+P (none) 0
+P (none) 0
+P (none) 0
+P (none) 0
+P (none) 0
+P (none) 0
+P (none) 0
+P (none) 0
+P (none) 0
+P (none) 0
+P (none) 0
+P (none) 0
+P (none) 0
+P (none) 0
+P (none) 0
+P (none) 0
+P ascii 43
+P (none) 0
+P (none) 0
+P (none) 0
+P (none) 0
+P (none) 0
+P (none) 0
+P (none) 0
+P (none) 0
+P (none) 0
+P (none) 0
+P (none) 0
+P (none) 0
+P (none) 0
+P (none) 0
+P (none) 0
+P (none) 0
+P (none) 0
+P (none) 0
+P (none) 0
+P (none) 0
+P (none) 0
+P (none) 0
+P (none) 0
+P (none) 0
+P (none) 0
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 4
+Z 4
+Z 2
+Z 5
+Z 0
+Z 1
+Z 2
+Z 5
+Z 0
+Z 1
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 4
+Z 4
+Z 2
+Z 5
+Z 0
+Z 1
+Z 2
+Z 5
+Z 0
+Z 1
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 4
+Z 4
+Z 2
+Z 5
+Z 0
+Z 1
+Z 2
+Z 5
+Z 0
+Z 1
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 4
+Z 4
+Z 2
+Z 5
+Z 0
+Z 1
+Z 2
+Z 5
+Z 0
+Z 1
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 4
+Z 4
+Z 2
+Z 5
+Z 0
+Z 1
+Z 2
+Z 5
+Z 0
+Z 1
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 4
+Z 4
+Z 2
+Z 5
+Z 0
+Z 1
+Z 2
+Z 5
+Z 0
+Z 1
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 4
+Z 4
+Z 2
+Z 5
+Z 0
+Z 1
+Z 2
+Z 5
+Z 0
+Z 1
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 4
+Z 4
+Z 2
+Z 5
+Z 0
+Z 1
+Z 2
+Z 5
+Z 0
+Z 1
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 4
+Z 4
+Z 2
+Z 5
+Z 0
+Z 1
+Z 2
+Z 5
+Z 0
+Z 1
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 4
+Z 4
+Z 2
+Z 5
+Z 0
+Z 1
+Z 2
+Z 5
+Z 0
+Z 1
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 4
+Z 4
+Z 2
+Z 5
+Z 0
+Z 1
+Z 2
+Z 5
+Z 0
+Z 1
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 4
+Z 4
+Z 2
+Z 5
+Z 0
+Z 1
+Z 2
+Z 5
+Z 0
+Z 1
+Z 2
+Z 5
+Z 126
+Z 126
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 4
+Z 4
+Z 2
+Z 5
+Z 0
+Z 1
+Z 2
+Z 5
+Z 0
+Z 1
+Z 2
+Z 5
+Z 19
+Z 19
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 4
+Z 4
+Z 2
+Z 5
+Z 0
+Z 1
+Z 2
+Z 5
+Z 0
+Z 1
+Z 2
+Z 5
+Z 6
+Z 6
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 4
+Z 4
+Z 2
+Z 5
+Z 0
+Z 1
+Z 2
+Z 5
+Z 0
+Z 1
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 4
+Z 4
+Z 2
+Z 5
+Z 0
+Z 1
+Z 2
+Z 5
+Z 0
+Z 1
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 4
+Z 4
+Z 2
+Z 5
+Z 0
+Z 1
+Z 2
+Z 5
+Z 0
+Z 1
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 4
+Z 4
+Z 2
+Z 5
+Z 0
+Z 1
+Z 2
+Z 5
+Z 0
+Z 1
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 4
+Z 4
+Z 2
+Z 5
+Z 0
+Z 1
+Z 2
+Z 5
+Z 0
+Z 1
+Z 2
+Z 5
+Z 129
+Z 129
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 4
+Z 4
+Z 2
+Z 5
+Z 0
+Z 1
+Z 2
+Z 5
+Z 0
+Z 1
+Z 2
+Z 5
+Z 56
+Z 56
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 4
+Z 4
+Z 2
+Z 5
+Z 0
+Z 1
+Z 2
+Z 5
+Z 0
+Z 1
+Z 2
+Z 5
+Z 30
+Z 30
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 4
+Z 4
+Z 2
+Z 5
+Z 0
+Z 1
+Z 2
+Z 5
+Z 0
+Z 1
+Z 2
+Z 5
+Z 103
+Z 103
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 4
+Z 4
+Z 2
+Z 5
+Z 0
+Z 1
+Z 2
+Z 5
+Z 0
+Z 1
+Z 2
+Z 5
+Z 38
+Z 38
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 4
+Z 4
+Z 2
+Z 5
+Z 0
+Z 1
+Z 2
+Z 5
+Z 0
+Z 1
+Z 2
+Z 5
+Z 1
+Z 1
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 4
+Z 4
+Z 2
+Z 5
+Z 0
+Z 1
+Z 2
+Z 5
+Z 0
+Z 1
+Z 2
+Z 5
+Z 6
+Z 6
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 4
+Z 4
+Z 2
+Z 5
+Z 0
+Z 1
+Z 2
+Z 5
+Z 0
+Z 1
+Z 2
+Z 5
+Z 8
+Z 8
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 4
+Z 4
+Z 2
+Z 5
+Z 0
+Z 1
+Z 2
+Z 5
+Z 0
+Z 1
+Z 2
+Z 5
+Z 9
+Z 9
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 4
+Z 4
+Z 2
+Z 5
+Z 0
+Z 1
+Z 2
+Z 5
+Z 0
+Z 1
+Z 2
+Z 5
+Z 7
+Z 7
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 4
+Z 4
+Z 2
+Z 5
+Z 0
+Z 1
+Z 2
+Z 5
+Z 0
+Z 1
+Z 2
+Z 5
+Z 15
+Z 15
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 4
+Z 4
+Z 2
+Z 5
+Z 0
+Z 1
+Z 2
+Z 5
+Z 0
+Z 1
+Z 2
+Z 5
+Z 9
+Z 9
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 4
+Z 4
+Z 2
+Z 5
+Z 0
+Z 1
+Z 2
+Z 5
+Z 0
+Z 1
+Z 2
+Z 5
+Z 1
+Z 1
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 4
+Z 4
+Z 2
+Z 5
+Z 0
+Z 1
+Z 2
+Z 5
+Z 0
+Z 1
+Z 2
+Z 5
+Z 5
+Z 5
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 4
+Z 4
+Z 2
+Z 5
+Z 0
+Z 1
+Z 2
+Z 5
+Z 0
+Z 1
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 4
+Z 4
+Z 2
+Z 5
+Z 0
+Z 1
+Z 2
+Z 5
+Z 0
+Z 1
+Z 2
+Z 5
+Z 1
+Z 1
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 4
+Z 4
+Z 2
+Z 5
+Z 0
+Z 1
+Z 2
+Z 5
+Z 0
+Z 1
+Z 2
+Z 5
+Z 1
+Z 1
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 4
+Z 4
+Z 2
+Z 5
+Z 0
+Z 1
+Z 2
+Z 5
+Z 0
+Z 1
+Z 2
+Z 5
+Z 10
+Z 10
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 4
+Z 4
+Z 2
+Z 5
+Z 0
+Z 1
+Z 2
+Z 5
+Z 0
+Z 1
+Z 2
+Z 5
+Z 7
+Z 7
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 4
+Z 4
+Z 2
+Z 5
+Z 0
+Z 1
+Z 2
+Z 5
+Z 0
+Z 1
+Z 2
+Z 5
+Z 1
+Z 1
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 4
+Z 4
+Z 2
+Z 5
+Z 0
+Z 1
+Z 2
+Z 5
+Z 0
+Z 1
+Z 2
+Z 5
+Z 5
+Z 5
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 4
+Z 4
+Z 2
+Z 5
+Z 0
+Z 1
+Z 2
+Z 5
+Z 0
+Z 1
+Z 2
+Z 5
+Z 6
+Z 6
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 4
+Z 4
+Z 2
+Z 5
+Z 0
+Z 1
+Z 2
+Z 5
+Z 0
+Z 1
+Z 2
+Z 5
+Z 8
+Z 8
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 4
+Z 4
+Z 2
+Z 5
+Z 0
+Z 1
+Z 2
+Z 5
+Z 0
+Z 1
+Z 2
+Z 5
+Z 6
+Z 6
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 4
+Z 4
+Z 2
+Z 5
+Z 0
+Z 1
+Z 2
+Z 5
+Z 0
+Z 1
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 4
+Z 4
+Z 2
+Z 5
+Z 0
+Z 1
+Z 2
+Z 5
+Z 0
+Z 1
+Z 2
+Z 5
+Z 1
+Z 1
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 4
+Z 4
+Z 2
+Z 5
+Z 0
+Z 1
+Z 2
+Z 5
+Z 0
+Z 1
+Z 2
+Z 5
+Z 1
+Z 1
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 4
+Z 4
+Z 2
+Z 5
+Z 0
+Z 1
+Z 2
+Z 5
+Z 0
+Z 1
+Z 2
+Z 5
+Z 3
+Z 3
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 4
+Z 4
+Z 2
+Z 5
+Z 0
+Z 1
+Z 2
+Z 5
+Z 0
+Z 1
+Z 2
+Z 5
+Z 7
+Z 7
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 4
+Z 4
+Z 2
+Z 5
+Z 0
+Z 1
+Z 2
+Z 5
+Z 0
+Z 1
+Z 2
+Z 5
+Z 7
+Z 7
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 4
+Z 4
+Z 2
+Z 5
+Z 0
+Z 1
+Z 2
+Z 5
+Z 0
+Z 1
+Z 2
+Z 5
+Z 7
+Z 7
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 4
+Z 4
+Z 2
+Z 5
+Z 0
+Z 1
+Z 2
+Z 5
+Z 0
+Z 1
+Z 2
+Z 5
+Z 9
+Z 9
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 4
+Z 4
+Z 2
+Z 5
+Z 0
+Z 1
+Z 2
+Z 5
+Z 0
+Z 1
+Z 2
+Z 5
+Z 1
+Z 1
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 4
+Z 4
+Z 2
+Z 5
+Z 0
+Z 1
+Z 2
+Z 5
+Z 0
+Z 1
+Z 2
+Z 5
+Z 4
+Z 4
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 4
+Z 4
+Z 2
+Z 5
+Z 0
+Z 1
+Z 2
+Z 5
+Z 0
+Z 1
+Z 2
+Z 5
+Z 6
+Z 6
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 4
+Z 4
+Z 2
+Z 5
+Z 0
+Z 1
+Z 2
+Z 5
+Z 0
+Z 1
+Z 2
+Z 5
+Z 1
+Z 1
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 4
+Z 4
+Z 2
+Z 5
+Z 0
+Z 1
+Z 2
+Z 5
+Z 0
+Z 1
+Z 2
+Z 5
+Z 1
+Z 1
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 4
+Z 4
+Z 2
+Z 5
+Z 0
+Z 1
+Z 2
+Z 5
+Z 0
+Z 1
+Z 2
+Z 5
+Z 5
+Z 5
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 4
+Z 4
+Z 2
+Z 5
+Z 0
+Z 1
+Z 2
+Z 5
+Z 0
+Z 1
+Z 2
+Z 5
+Z 5
+Z 5
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 4
+Z 4
+Z 2
+Z 5
+Z 0
+Z 1
+Z 2
+Z 5
+Z 0
+Z 1
+Z 2
+Z 5
+Z 5
+Z 5
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 4
+Z 4
+Z 2
+Z 5
+Z 0
+Z 1
+Z 2
+Z 5
+Z 0
+Z 1
+Z 2
+Z 5
+Z 6
+Z 6
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 4
+Z 4
+Z 2
+Z 5
+Z 0
+Z 1
+Z 2
+Z 5
+Z 0
+Z 1
+Z 2
+Z 5
+== tests/fixtures/hello-lnk101.json
+ep has=1 val=65892
+S 320 #QCASPV 2 #QCASPV
+S 322 #QCASV 2 #QCASV
+S 324 #QCATV 2 #QCATV
+S 326 #QCOUT 2 #QCOUT
+S 328 #QHOUT 2 #QHOUT
+S 330 #QIOINIT 2 #QIOINIT
+S 332 #QOUTER1 2 #QOUTER1
+S 334 #DHELLO 56 HELLO
+S 390 #EHELLO 6 HELLO
+S 396 #LCASPV 2 CASPV
+S 398 #LIOINIT 131 IOINIT
+S 530 @0HELLO 76 <generated-stacks>
+S 65536 $0HELLO 81 HELLO
+S 65618 CASPV 64 CASPV
+S 65682 CASV 28 CASV
+S 65710 CATV 76 CATV
+S 65786 COUTP 20 COUTP
+S 65806 IOINIT 86 IOINIT
+S 65892 START 2 HELLO
+Y 320 #QCASPV
+Y 322 #QCASV
+Y 324 #QCATV
+Y 326 #QCOUT
+Y 328 #QHOUT
+Y 330 #QIOINIT
+Y 332 #QOUTER1
+Y 334 #DHELLO
+Y 390 #EHELLO
+Y 396 #LCASPV
+Y 396 AERROR1
+Y 398 #LIOINIT
+Y 398 IOCODE
+Y 400 IOBUF
+Y 530 @0HELLO
+Y 65536 $0HELLO
+Y 65618 CASPV
+Y 65619 CASP
+Y 65625 L1
+Y 65633 L2
+Y 65642 L3
+Y 65649 L4
+Y 65664 L5
+Y 65673 L6
+Y 65674 L7
+Y 65679 EXIT
+Y 65681 $RET1
+Y 65682 CASV
+Y 65683 CAS
+Y 65693 L1
+Y 65701 L2
+Y 65706 EXIT
+Y 65708 $RET1
+Y 65710 CATV
+Y 65712 CAT
+Y 65722 L1
+Y 65735 L2
+Y 65741 L3
+Y 65751 L4
+Y 65765 L5
+Y 65778 L6
+Y 65783 EXIT
+Y 65785 $RET1
+Y 65786 COUTP
+Y 65793 COUT
+Y 65794 .PASS
+Y 65799 CALLOUT1
+Y 65805 $RET1
+Y 65806 IOINIT
+Y 65814 $RET1
+Y 65815 HOUT
+Y 65821 OUTCOM
+Y 65823 OUTRAP
+Y 65824 $RET2
+Y 65825 OUTER1
+Y 65828 IOUT
+Y 65835 EOUT
+Y 65842 DOUT
+Y 65849 BOUT
+Y 65858 INTRAP
+Y 65859 SKIP
+Y 65863 CTCOM
+Y 65869 $RET3
+Y 65870 CNTRAP
+Y 65871 LINE
+Y 65876 COLUMN
+Y 65881 TAB
+Y 65886 PAGE
+Y 65892 START
+Y 65926 .PASS
+R 320 CASPV
+R 322 CASV
+R 324 CATV
+R 326 COUT
+R 328 HOUT
+R 330 IOINIT
+R 332 OUTER1
+R 392 $0HELLO
+R 394 @0HELLO
+R 65537 @0HELLO
+R 65539 #DHELLO
+R 65550 #QIOINIT
+R 65553 #QCOUT
+R 65562 #QIOINIT
+R 65565 #QHOUT
+R 65568 #QCOUT
+R 65577 #QIOINIT
+R 65580 #QCOUT
+R 65583 #QHOUT
+R 65588 #QCATV
+R 65591 #QCOUT
+R 65611 #QIOINIT
+R 65614 #QCOUT
+R 65624 #LCASPV
+R 65632 #LCASPV
+R 65641 #LCASPV
+R 65789 IOBUF
+R 65791 #QCASPV
+R 65796 IOBUF
+R 65798 #QCASV
+R 65802 IOCODE
+R 65804 #QOUTER1
+R 65809 IOBUF
+R 65811 IOCODE
+R 65818 IOBUF
+R 65822 IOCODE
+R 65831 IOBUF
+R 65838 IOBUF
+R 65845 IOBUF
+R 65852 IOBUF+2
+R 65854 IOBUF
+R 65864 IOBUF
+R 65866 IOCODE
+R 65893 $0HELLO
+T version (null) -1
+T imageSize (null) -1
+T entryPoint (null) -1
+T sections (null) -1
+T symbols (null) -1
+T modules (null) -1
+T relocations (null) -1
+T repro (null) -1
+T IOBUF ascii 43
+L (null)
+S? (null)
+M (null)
+C [        +     ]
+O [        +    ]
+R? (null)
+R? CASPV
+L #QCASPV
+S? #QCASPV
+M #QCASPV
+C [#QCASPV +00000]
+O [#QCASPV +0000]
+R? CASPV
+R? CASPV
+L (null)
+S? #QCASPV
+M #QCASPV
+C [#QCASPV +00001]
+O [#QCASPV +0001]
+R? (null)
+R? CASV
+L #QCASV
+S? #QCASV
+M #QCASV
+C [#QCASV  +00000]
+O [#QCASV  +0000]
+R? CASV
+R? CASV
+L (null)
+S? #QCASV
+M #QCASV
+C [#QCASV  +00001]
+O [#QCASV  +0001]
+R? (null)
+R? CATV
+L #QCATV
+S? #QCATV
+M #QCATV
+C [#QCATV  +00000]
+O [#QCATV  +0000]
+R? CATV
+R? CATV
+L (null)
+S? #QCATV
+M #QCATV
+C [#QCATV  +00001]
+O [#QCATV  +0001]
+R? (null)
+R? COUT
+L #QCOUT
+S? #QCOUT
+M #QCOUT
+C [#QCOUT  +00000]
+O [#QCOUT  +0000]
+R? COUT
+R? COUT
+L (null)
+S? #QCOUT
+M #QCOUT
+C [#QCOUT  +00001]
+O [#QCOUT  +0001]
+R? (null)
+R? HOUT
+L #QHOUT
+S? #QHOUT
+M #QHOUT
+C [#QHOUT  +00000]
+O [#QHOUT  +0000]
+R? HOUT
+R? HOUT
+L (null)
+S? #QHOUT
+M #QHOUT
+C [#QHOUT  +00001]
+O [#QHOUT  +0001]
+R? (null)
+R? IOINIT
+L #QIOINIT
+S? #QIOINIT
+M #QIOINIT
+C [#QIOINIT+00000]
+O [#QIOINIT+0000]
+R? IOINIT
+R? IOINIT
+L (null)
+S? #QIOINIT
+M #QIOINIT
+C [#QIOINIT+00001]
+O [#QIOINIT+0001]
+R? (null)
+R? OUTER1
+L #QOUTER1
+S? #QOUTER1
+M #QOUTER1
+C [#QOUTER1+00000]
+O [#QOUTER1+0000]
+R? OUTER1
+R? OUTER1
+L (null)
+S? #QOUTER1
+M #QOUTER1
+C [#QOUTER1+00001]
+O [#QOUTER1+0001]
+R? (null)
+R? (null)
+L #DHELLO
+S? #DHELLO
+M HELLO
+C [#DHELLO +00000]
+O [#DHELLO +0000]
+R? (null)
+R? (null)
+L (null)
+S? #DHELLO
+M HELLO
+C [#DHELLO +0001c]
+O [#DHELLO +001c]
+R? (null)
+R? (null)
+L (null)
+S? #DHELLO
+M HELLO
+C [#DHELLO +00037]
+O [#DHELLO +0037]
+R? (null)
+R? (null)
+L #EHELLO
+S? #EHELLO
+M HELLO
+C [#EHELLO +00000]
+O [#EHELLO +0000]
+R? (null)
+R? (null)
+L (null)
+S? #EHELLO
+M HELLO
+C [#EHELLO +00002]
+O [#EHELLO +0002]
+R? $0HELLO
+R? $0HELLO
+L (null)
+S? #EHELLO
+M HELLO
+C [#EHELLO +00003]
+O [#EHELLO +0003]
+R? (null)
+R? @0HELLO
+L (null)
+S? #EHELLO
+M HELLO
+C [#EHELLO +00004]
+O [#EHELLO +0004]
+R? @0HELLO
+R? @0HELLO
+L (null)
+S? #EHELLO
+M HELLO
+C [#EHELLO +00005]
+O [#EHELLO +0005]
+R? (null)
+R? (null)
+L #LCASPV
+S? #LCASPV
+M CASPV
+C [#LCASPV +00000]
+O [#LCASPV +0000]
+R? (null)
+R? (null)
+L (null)
+S? #LCASPV
+M CASPV
+C [#LCASPV +00001]
+O [#LCASPV +0001]
+R? (null)
+R? (null)
+L #LIOINIT
+S? #LIOINIT
+M IOINIT
+C [#LIOINIT+00000]
+O [#LIOINIT+0000]
+R? (null)
+R? (null)
+L IOBUF
+S? #LIOINIT
+M IOINIT
+C [#LIOINIT+00002]
+O [#LIOINIT+0002]
+R? (null)
+R? (null)
+L (null)
+S? #LIOINIT
+M IOINIT
+C [#LIOINIT+00041]
+O [#LIOINIT+0041]
+R? (null)
+R? (null)
+L (null)
+S? #LIOINIT
+M IOINIT
+C [#LIOINIT+00082]
+O [#LIOINIT+0082]
+R? (null)
+R? (null)
+L (null)
+S? (null)
+M (null)
+C [        +     ]
+O [        +    ]
+R? (null)
+R? (null)
+L @0HELLO
+S? @0HELLO
+M <generated-stacks>
+C [@0HELLO +00000]
+O [@0HELLO +0000]
+R? (null)
+R? (null)
+L (null)
+S? @0HELLO
+M <generated-stacks>
+C [@0HELLO +00026]
+O [@0HELLO +0026]
+R? (null)
+R? (null)
+L (null)
+S? @0HELLO
+M <generated-stacks>
+C [@0HELLO +0004b]
+O [@0HELLO +004b]
+R? (null)
+R? (null)
+L (null)
+S? (null)
+M (null)
+C [        +     ]
+O [        +    ]
+R? (null)
+R? (null)
+L (null)
+S? (null)
+M (null)
+C [        +     ]
+O [        +    ]
+R? (null)
+R? (null)
+L $0HELLO
+S? $0HELLO
+M HELLO
+C [$0HELLO +00000]
+O [$0HELLO +0000]
+R? (null)
+R? @0HELLO
+L (null)
+S? $0HELLO
+M HELLO
+C [$0HELLO +00001]
+O [$0HELLO +0001]
+R? @0HELLO
+R? @0HELLO
+L (null)
+S? $0HELLO
+M HELLO
+C [$0HELLO +00003]
+O [$0HELLO +0003]
+R? #DHELLO
+R? #DHELLO
+L (null)
+S? $0HELLO
+M HELLO
+C [$0HELLO +0000e]
+O [$0HELLO +000e]
+R? #QIOINIT
+R? #QIOINIT
+L (null)
+S? $0HELLO
+M HELLO
+C [$0HELLO +00011]
+O [$0HELLO +0011]
+R? #QCOUT
+R? #QCOUT
+L (null)
+S? $0HELLO
+M HELLO
+C [$0HELLO +0001a]
+O [$0HELLO +001a]
+R? #QIOINIT
+R? #QIOINIT
+L (null)
+S? $0HELLO
+M HELLO
+C [$0HELLO +0001d]
+O [$0HELLO +001d]
+R? #QHOUT
+R? #QHOUT
+L (null)
+S? $0HELLO
+M HELLO
+C [$0HELLO +00020]
+O [$0HELLO +0020]
+R? #QCOUT
+R? #QCOUT
+L (null)
+S? $0HELLO
+M HELLO
+C [$0HELLO +00028]
+O [$0HELLO +0028]
+R? (null)
+R? #QIOINIT
+L (null)
+S? $0HELLO
+M HELLO
+C [$0HELLO +00029]
+O [$0HELLO +0029]
+R? #QIOINIT
+R? #QIOINIT
+L (null)
+S? $0HELLO
+M HELLO
+C [$0HELLO +0002c]
+O [$0HELLO +002c]
+R? #QCOUT
+R? #QCOUT
+L (null)
+S? $0HELLO
+M HELLO
+C [$0HELLO +0002f]
+O [$0HELLO +002f]
+R? #QHOUT
+R? #QHOUT
+L (null)
+S? $0HELLO
+M HELLO
+C [$0HELLO +00034]
+O [$0HELLO +0034]
+R? #QCATV
+R? #QCATV
+L (null)
+S? $0HELLO
+M HELLO
+C [$0HELLO +00037]
+O [$0HELLO +0037]
+R? #QCOUT
+R? #QCOUT
+L (null)
+S? $0HELLO
+M HELLO
+C [$0HELLO +0004b]
+O [$0HELLO +004b]
+R? #QIOINIT
+R? #QIOINIT
+L (null)
+S? $0HELLO
+M HELLO
+C [$0HELLO +0004e]
+O [$0HELLO +004e]
+R? #QCOUT
+R? #QCOUT
+L (null)
+S? $0HELLO
+M HELLO
+C [$0HELLO +00050]
+O [$0HELLO +0050]
+R? (null)
+R? (null)
+L (null)
+S? (null)
+M (null)
+C [        +     ]
+O [        +    ]
+R? (null)
+R? (null)
+L CASPV
+S? CASPV
+M CASPV
+C [CASPV   +00000]
+O [CASPV   +0000]
+R? (null)
+R? (null)
+L CASP
+S? CASPV
+M CASPV
+C [CASPV   +00001]
+O [CASPV   +0001]
+R? (null)
+R? (null)
+L (null)
+S? CASPV
+M CASPV
+C [CASPV   +00006]
+O [CASPV   +0006]
+R? #LCASPV
+R? #LCASPV
+L L1
+S? CASPV
+M CASPV
+C [CASPV   +00007]
+O [CASPV   +0007]
+R? (null)
+R? (null)
+L (null)
+S? CASPV
+M CASPV
+C [CASPV   +0000e]
+O [CASPV   +000e]
+R? #LCASPV
+R? #LCASPV
+L L2
+S? CASPV
+M CASPV
+C [CASPV   +0000f]
+O [CASPV   +000f]
+R? (null)
+R? (null)
+L (null)
+S? CASPV
+M CASPV
+C [CASPV   +00017]
+O [CASPV   +0017]
+R? #LCASPV
+R? #LCASPV
+L L3
+S? CASPV
+M CASPV
+C [CASPV   +00018]
+O [CASPV   +0018]
+R? (null)
+R? (null)
+L L4
+S? CASPV
+M CASPV
+C [CASPV   +0001f]
+O [CASPV   +001f]
+R? (null)
+R? (null)
+L (null)
+S? CASPV
+M CASPV
+C [CASPV   +00020]
+O [CASPV   +0020]
+R? (null)
+R? (null)
+L L5
+S? CASPV
+M CASPV
+C [CASPV   +0002e]
+O [CASPV   +002e]
+R? (null)
+R? (null)
+L L6
+S? CASPV
+M CASPV
+C [CASPV   +00037]
+O [CASPV   +0037]
+R? (null)
+R? (null)
+L L7
+S? CASPV
+M CASPV
+C [CASPV   +00038]
+O [CASPV   +0038]
+R? (null)
+R? (null)
+L EXIT
+S? CASPV
+M CASPV
+C [CASPV   +0003d]
+O [CASPV   +003d]
+R? (null)
+R? (null)
+L $RET1
+S? CASPV
+M CASPV
+C [CASPV   +0003f]
+O [CASPV   +003f]
+R? (null)
+R? (null)
+L CASV
+S? CASV
+M CASV
+C [CASV    +00000]
+O [CASV    +0000]
+R? (null)
+R? (null)
+L CAS
+S? CASV
+M CASV
+C [CASV    +00001]
+O [CASV    +0001]
+R? (null)
+R? (null)
+L L1
+S? CASV
+M CASV
+C [CASV    +0000b]
+O [CASV    +000b]
+R? (null)
+R? (null)
+L (null)
+S? CASV
+M CASV
+C [CASV    +0000e]
+O [CASV    +000e]
+R? (null)
+R? (null)
+L L2
+S? CASV
+M CASV
+C [CASV    +00013]
+O [CASV    +0013]
+R? (null)
+R? (null)
+L EXIT
+S? CASV
+M CASV
+C [CASV    +00018]
+O [CASV    +0018]
+R? (null)
+R? (null)
+L $RET1
+S? CASV
+M CASV
+C [CASV    +0001a]
+O [CASV    +001a]
+R? (null)
+R? (null)
+L (null)
+S? CASV
+M CASV
+C [CASV    +0001b]
+O [CASV    +001b]
+R? (null)
+R? (null)
+L CATV
+S? CATV
+M CATV
+C [CATV    +00000]
+O [CATV    +0000]
+R? (null)
+R? (null)
+L CAT
+S? CATV
+M CATV
+C [CATV    +00002]
+O [CATV    +0002]
+R? (null)
+R? (null)
+L L1
+S? CATV
+M CATV
+C [CATV    +0000c]
+O [CATV    +000c]
+R? (null)
+R? (null)
+L L2
+S? CATV
+M CATV
+C [CATV    +00019]
+O [CATV    +0019]
+R? (null)
+R? (null)
+L L3
+S? CATV
+M CATV
+C [CATV    +0001f]
+O [CATV    +001f]
+R? (null)
+R? (null)
+L (null)
+S? CATV
+M CATV
+C [CATV    +00026]
+O [CATV    +0026]
+R? (null)
+R? (null)
+L L4
+S? CATV
+M CATV
+C [CATV    +00029]
+O [CATV    +0029]
+R? (null)
+R? (null)
+L L5
+S? CATV
+M CATV
+C [CATV    +00037]
+O [CATV    +0037]
+R? (null)
+R? (null)
+L L6
+S? CATV
+M CATV
+C [CATV    +00044]
+O [CATV    +0044]
+R? (null)
+R? (null)
+L EXIT
+S? CATV
+M CATV
+C [CATV    +00049]
+O [CATV    +0049]
+R? (null)
+R? (null)
+L $RET1
+S? CATV
+M CATV
+C [CATV    +0004b]
+O [CATV    +004b]
+R? (null)
+R? (null)
+L COUTP
+S? COUTP
+M COUTP
+C [COUTP   +00000]
+O [COUTP   +0000]
+R? (null)
+R? (null)
+L (null)
+S? COUTP
+M COUTP
+C [COUTP   +00003]
+O [COUTP   +0003]
+R? IOBUF
+R? IOBUF
+L (null)
+S? COUTP
+M COUTP
+C [COUTP   +00005]
+O [COUTP   +0005]
+R? #QCASPV
+R? #QCASPV
+L COUT
+S? COUTP
+M COUTP
+C [COUTP   +00007]
+O [COUTP   +0007]
+R? (null)
+R? (null)
+L .PASS
+S? COUTP
+M COUTP
+C [COUTP   +00008]
+O [COUTP   +0008]
+R? (null)
+R? (null)
+L (null)
+S? COUTP
+M COUTP
+C [COUTP   +0000a]
+O [COUTP   +000a]
+R? IOBUF
+R? IOBUF
+L (null)
+S? COUTP
+M COUTP
+C [COUTP   +0000c]
+O [COUTP   +000c]
+R? #QCASV
+R? #QCASV
+L CALLOUT1
+S? COUTP
+M COUTP
+C [COUTP   +0000d]
+O [COUTP   +000d]
+R? (null)
+R? (null)
+L (null)
+S? COUTP
+M COUTP
+C [COUTP   +00010]
+O [COUTP   +0010]
+R? IOCODE
+R? IOCODE
+L (null)
+S? COUTP
+M COUTP
+C [COUTP   +00012]
+O [COUTP   +0012]
+R? #QOUTER1
+R? #QOUTER1
+L $RET1
+S? COUTP
+M COUTP
+C [COUTP   +00013]
+O [COUTP   +0013]
+R? (null)
+R? (null)
+L IOINIT
+S? IOINIT
+M IOINIT
+C [IOINIT  +00000]
+O [IOINIT  +0000]
+R? (null)
+R? (null)
+L (null)
+S? IOINIT
+M IOINIT
+C [IOINIT  +00003]
+O [IOINIT  +0003]
+R? IOBUF
+R? IOBUF
+L (null)
+S? IOINIT
+M IOINIT
+C [IOINIT  +00005]
+O [IOINIT  +0005]
+R? IOCODE
+R? IOCODE
+L $RET1
+S? IOINIT
+M IOINIT
+C [IOINIT  +00008]
+O [IOINIT  +0008]
+R? (null)
+R? (null)
+L HOUT
+S? IOINIT
+M IOINIT
+C [IOINIT  +00009]
+O [IOINIT  +0009]
+R? (null)
+R? (null)
+L (null)
+S? IOINIT
+M IOINIT
+C [IOINIT  +0000c]
+O [IOINIT  +000c]
+R? IOBUF
+R? IOBUF
+L OUTCOM
+S? IOINIT
+M IOINIT
+C [IOINIT  +0000f]
+O [IOINIT  +000f]
+R? (null)
+R? IOCODE
+L (null)
+S? IOINIT
+M IOINIT
+C [IOINIT  +00010]
+O [IOINIT  +0010]
+R? IOCODE
+R? IOCODE
+L OUTRAP
+S? IOINIT
+M IOINIT
+C [IOINIT  +00011]
+O [IOINIT  +0011]
+R? (null)
+R? (null)
+L $RET2
+S? IOINIT
+M IOINIT
+C [IOINIT  +00012]
+O [IOINIT  +0012]
+R? (null)
+R? (null)
+L OUTER1
+S? IOINIT
+M IOINIT
+C [IOINIT  +00013]
+O [IOINIT  +0013]
+R? (null)
+R? (null)
+L IOUT
+S? IOINIT
+M IOINIT
+C [IOINIT  +00016]
+O [IOINIT  +0016]
+R? (null)
+R? (null)
+L (null)
+S? IOINIT
+M IOINIT
+C [IOINIT  +00019]
+O [IOINIT  +0019]
+R? IOBUF
+R? IOBUF
+L EOUT
+S? IOINIT
+M IOINIT
+C [IOINIT  +0001d]
+O [IOINIT  +001d]
+R? (null)
+R? (null)
+L (null)
+S? IOINIT
+M IOINIT
+C [IOINIT  +00020]
+O [IOINIT  +0020]
+R? IOBUF
+R? IOBUF
+L DOUT
+S? IOINIT
+M IOINIT
+C [IOINIT  +00024]
+O [IOINIT  +0024]
+R? (null)
+R? (null)
+L (null)
+S? IOINIT
+M IOINIT
+C [IOINIT  +00027]
+O [IOINIT  +0027]
+R? IOBUF
+R? IOBUF
+L BOUT
+S? IOINIT
+M IOINIT
+C [IOINIT  +0002b]
+O [IOINIT  +002b]
+R? (null)
+R? (null)
+L (null)
+S? IOINIT
+M IOINIT
+C [IOINIT  +0002e]
+O [IOINIT  +002e]
+R? IOBUF+2
+R? IOBUF+2
+L (null)
+S? IOINIT
+M IOINIT
+C [IOINIT  +00030]
+O [IOINIT  +0030]
+R? IOBUF
+R? IOBUF
+L INTRAP
+S? IOINIT
+M IOINIT
+C [IOINIT  +00034]
+O [IOINIT  +0034]
+R? (null)
+R? (null)
+L SKIP
+S? IOINIT
+M IOINIT
+C [IOINIT  +00035]
+O [IOINIT  +0035]
+R? (null)
+R? (null)
+L CTCOM
+S? IOINIT
+M IOINIT
+C [IOINIT  +00039]
+O [IOINIT  +0039]
+R? (null)
+R? IOBUF
+L (null)
+S? IOINIT
+M IOINIT
+C [IOINIT  +0003a]
+O [IOINIT  +003a]
+R? IOBUF
+R? IOBUF
+L (null)
+S? IOINIT
+M IOINIT
+C [IOINIT  +0003c]
+O [IOINIT  +003c]
+R? IOCODE
+R? IOCODE
+L $RET3
+S? IOINIT
+M IOINIT
+C [IOINIT  +0003f]
+O [IOINIT  +003f]
+R? (null)
+R? (null)
+L CNTRAP
+S? IOINIT
+M IOINIT
+C [IOINIT  +00040]
+O [IOINIT  +0040]
+R? (null)
+R? (null)
+L LINE
+S? IOINIT
+M IOINIT
+C [IOINIT  +00041]
+O [IOINIT  +0041]
+R? (null)
+R? (null)
+L COLUMN
+S? IOINIT
+M IOINIT
+C [IOINIT  +00046]
+O [IOINIT  +0046]
+R? (null)
+R? (null)
+L TAB
+S? IOINIT
+M IOINIT
+C [IOINIT  +0004b]
+O [IOINIT  +004b]
+R? (null)
+R? (null)
+L PAGE
+S? IOINIT
+M IOINIT
+C [IOINIT  +00050]
+O [IOINIT  +0050]
+R? (null)
+R? (null)
+L (null)
+S? IOINIT
+M IOINIT
+C [IOINIT  +00055]
+O [IOINIT  +0055]
+R? (null)
+R? (null)
+L START
+S? START
+M HELLO
+C [START   +00000]
+O [START   +0000]
+R? (null)
+R? $0HELLO
+L (null)
+S? START
+M HELLO
+C [START   +00001]
+O [START   +0001]
+R? $0HELLO
+R? $0HELLO
+L (null)
+S? (null)
+M (null)
+C [        +     ]
+O [        +    ]
+R? (null)
+R? (null)
+L .PASS
+S? (null)
+M (null)
+C [        +     ]
+O [        +    ]
+R? (null)
+R? (null)
+P (none) 0
+P (none) 0
+P (none) 0
+P (none) 0
+P (none) 0
+P (none) 0
+P (none) 0
+P (none) 0
+P (none) 0
+P (none) 0
+P (none) 0
+P (none) 0
+P (none) 0
+P (none) 0
+P (none) 0
+P (none) 0
+P (none) 0
+P (none) 0
+P (none) 0
+P (none) 0
+P (none) 0
+P (none) 0
+P (none) 0
+P (none) 0
+P (none) 0
+P (none) 0
+P (none) 0
+P (none) 0
+P (none) 0
+P (none) 0
+P (none) 0
+P (none) 0
+P (none) 0
+P (none) 0
+P (none) 0
+P (none) 0
+P (none) 0
+P (none) 0
+P ascii 43
+P (none) 0
+P (none) 0
+P (none) 0
+P (none) 0
+P (none) 0
+P (none) 0
+P (none) 0
+P (none) 0
+P (none) 0
+P (none) 0
+P (none) 0
+P (none) 0
+P (none) 0
+P (none) 0
+P (none) 0
+P (none) 0
+P (none) 0
+P (none) 0
+P (none) 0
+P (none) 0
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 4
+Z 4
+Z 2
+Z 5
+Z 0
+Z 1
+Z 2
+Z 5
+Z 0
+Z 1
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 4
+Z 4
+Z 2
+Z 5
+Z 0
+Z 1
+Z 2
+Z 5
+Z 0
+Z 1
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 4
+Z 4
+Z 2
+Z 5
+Z 0
+Z 1
+Z 2
+Z 5
+Z 0
+Z 1
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 4
+Z 4
+Z 2
+Z 5
+Z 0
+Z 1
+Z 2
+Z 5
+Z 0
+Z 1
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 4
+Z 4
+Z 2
+Z 5
+Z 0
+Z 1
+Z 2
+Z 5
+Z 0
+Z 1
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 4
+Z 4
+Z 2
+Z 5
+Z 0
+Z 1
+Z 2
+Z 5
+Z 0
+Z 1
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 4
+Z 4
+Z 2
+Z 5
+Z 0
+Z 1
+Z 2
+Z 5
+Z 0
+Z 1
+Z 2
+Z 5
+Z 56
+Z 56
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 4
+Z 4
+Z 2
+Z 5
+Z 0
+Z 1
+Z 2
+Z 5
+Z 0
+Z 1
+Z 2
+Z 5
+Z 6
+Z 6
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 4
+Z 4
+Z 2
+Z 5
+Z 0
+Z 1
+Z 2
+Z 5
+Z 0
+Z 1
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 4
+Z 4
+Z 2
+Z 5
+Z 0
+Z 1
+Z 2
+Z 5
+Z 0
+Z 1
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 4
+Z 4
+Z 2
+Z 5
+Z 0
+Z 1
+Z 2
+Z 5
+Z 0
+Z 1
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 4
+Z 4
+Z 2
+Z 5
+Z 0
+Z 1
+Z 2
+Z 5
+Z 0
+Z 1
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 4
+Z 4
+Z 2
+Z 5
+Z 0
+Z 1
+Z 2
+Z 5
+Z 0
+Z 1
+Z 2
+Z 5
+Z 129
+Z 129
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 4
+Z 4
+Z 2
+Z 5
+Z 0
+Z 1
+Z 2
+Z 5
+Z 0
+Z 1
+Z 2
+Z 5
+Z 76
+Z 76
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 4
+Z 4
+Z 2
+Z 5
+Z 0
+Z 1
+Z 2
+Z 5
+Z 0
+Z 1
+Z 2
+Z 5
+Z 81
+Z 81
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 4
+Z 4
+Z 2
+Z 5
+Z 0
+Z 1
+Z 2
+Z 5
+Z 0
+Z 1
+Z 2
+Z 5
+Z 1
+Z 1
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 4
+Z 4
+Z 2
+Z 5
+Z 0
+Z 1
+Z 2
+Z 5
+Z 0
+Z 1
+Z 2
+Z 5
+Z 6
+Z 6
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 4
+Z 4
+Z 2
+Z 5
+Z 0
+Z 1
+Z 2
+Z 5
+Z 0
+Z 1
+Z 2
+Z 5
+Z 8
+Z 8
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 4
+Z 4
+Z 2
+Z 5
+Z 0
+Z 1
+Z 2
+Z 5
+Z 0
+Z 1
+Z 2
+Z 5
+Z 9
+Z 9
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 4
+Z 4
+Z 2
+Z 5
+Z 0
+Z 1
+Z 2
+Z 5
+Z 0
+Z 1
+Z 2
+Z 5
+Z 7
+Z 7
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 4
+Z 4
+Z 2
+Z 5
+Z 0
+Z 1
+Z 2
+Z 5
+Z 0
+Z 1
+Z 2
+Z 5
+Z 15
+Z 15
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 4
+Z 4
+Z 2
+Z 5
+Z 0
+Z 1
+Z 2
+Z 5
+Z 0
+Z 1
+Z 2
+Z 5
+Z 9
+Z 9
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 4
+Z 4
+Z 2
+Z 5
+Z 0
+Z 1
+Z 2
+Z 5
+Z 0
+Z 1
+Z 2
+Z 5
+Z 1
+Z 1
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 4
+Z 4
+Z 2
+Z 5
+Z 0
+Z 1
+Z 2
+Z 5
+Z 0
+Z 1
+Z 2
+Z 5
+Z 5
+Z 5
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 4
+Z 4
+Z 2
+Z 5
+Z 0
+Z 1
+Z 2
+Z 5
+Z 0
+Z 1
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 4
+Z 4
+Z 2
+Z 5
+Z 0
+Z 1
+Z 2
+Z 5
+Z 0
+Z 1
+Z 2
+Z 5
+Z 1
+Z 1
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 4
+Z 4
+Z 2
+Z 5
+Z 0
+Z 1
+Z 2
+Z 5
+Z 0
+Z 1
+Z 2
+Z 5
+Z 1
+Z 1
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 4
+Z 4
+Z 2
+Z 5
+Z 0
+Z 1
+Z 2
+Z 5
+Z 0
+Z 1
+Z 2
+Z 5
+Z 10
+Z 10
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 4
+Z 4
+Z 2
+Z 5
+Z 0
+Z 1
+Z 2
+Z 5
+Z 0
+Z 1
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 4
+Z 4
+Z 2
+Z 5
+Z 0
+Z 1
+Z 2
+Z 5
+Z 0
+Z 1
+Z 2
+Z 5
+Z 10
+Z 10
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 4
+Z 4
+Z 2
+Z 5
+Z 0
+Z 1
+Z 2
+Z 5
+Z 0
+Z 1
+Z 2
+Z 5
+Z 7
+Z 7
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 4
+Z 4
+Z 2
+Z 5
+Z 0
+Z 1
+Z 2
+Z 5
+Z 0
+Z 1
+Z 2
+Z 5
+Z 1
+Z 1
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 4
+Z 4
+Z 2
+Z 5
+Z 0
+Z 1
+Z 2
+Z 5
+Z 0
+Z 1
+Z 2
+Z 5
+Z 5
+Z 5
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 4
+Z 4
+Z 2
+Z 5
+Z 0
+Z 1
+Z 2
+Z 5
+Z 0
+Z 1
+Z 2
+Z 5
+Z 6
+Z 6
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 4
+Z 4
+Z 2
+Z 5
+Z 0
+Z 1
+Z 2
+Z 5
+Z 0
+Z 1
+Z 2
+Z 5
+Z 8
+Z 8
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 4
+Z 4
+Z 2
+Z 5
+Z 0
+Z 1
+Z 2
+Z 5
+Z 0
+Z 1
+Z 2
+Z 5
+Z 6
+Z 6
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 4
+Z 4
+Z 2
+Z 5
+Z 0
+Z 1
+Z 2
+Z 5
+Z 0
+Z 1
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 4
+Z 4
+Z 2
+Z 5
+Z 0
+Z 1
+Z 2
+Z 5
+Z 0
+Z 1
+Z 2
+Z 5
+Z 1
+Z 1
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 4
+Z 4
+Z 2
+Z 5
+Z 0
+Z 1
+Z 2
+Z 5
+Z 0
+Z 1
+Z 2
+Z 5
+Z 1
+Z 1
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 4
+Z 4
+Z 2
+Z 5
+Z 0
+Z 1
+Z 2
+Z 5
+Z 0
+Z 1
+Z 2
+Z 5
+Z 3
+Z 3
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 4
+Z 4
+Z 2
+Z 5
+Z 0
+Z 1
+Z 2
+Z 5
+Z 0
+Z 1
+Z 2
+Z 5
+Z 7
+Z 7
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 4
+Z 4
+Z 2
+Z 5
+Z 0
+Z 1
+Z 2
+Z 5
+Z 0
+Z 1
+Z 2
+Z 5
+Z 7
+Z 7
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 4
+Z 4
+Z 2
+Z 5
+Z 0
+Z 1
+Z 2
+Z 5
+Z 0
+Z 1
+Z 2
+Z 5
+Z 7
+Z 7
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 4
+Z 4
+Z 2
+Z 5
+Z 0
+Z 1
+Z 2
+Z 5
+Z 0
+Z 1
+Z 2
+Z 5
+Z 9
+Z 9
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 4
+Z 4
+Z 2
+Z 5
+Z 0
+Z 1
+Z 2
+Z 5
+Z 0
+Z 1
+Z 2
+Z 5
+Z 1
+Z 1
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 4
+Z 4
+Z 2
+Z 5
+Z 0
+Z 1
+Z 2
+Z 5
+Z 0
+Z 1
+Z 2
+Z 5
+Z 4
+Z 4
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 4
+Z 4
+Z 2
+Z 5
+Z 0
+Z 1
+Z 2
+Z 5
+Z 0
+Z 1
+Z 2
+Z 5
+Z 6
+Z 6
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 4
+Z 4
+Z 2
+Z 5
+Z 0
+Z 1
+Z 2
+Z 5
+Z 0
+Z 1
+Z 2
+Z 5
+Z 1
+Z 1
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 4
+Z 4
+Z 2
+Z 5
+Z 0
+Z 1
+Z 2
+Z 5
+Z 0
+Z 1
+Z 2
+Z 5
+Z 1
+Z 1
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 4
+Z 4
+Z 2
+Z 5
+Z 0
+Z 1
+Z 2
+Z 5
+Z 0
+Z 1
+Z 2
+Z 5
+Z 5
+Z 5
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 4
+Z 4
+Z 2
+Z 5
+Z 0
+Z 1
+Z 2
+Z 5
+Z 0
+Z 1
+Z 2
+Z 5
+Z 5
+Z 5
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 4
+Z 4
+Z 2
+Z 5
+Z 0
+Z 1
+Z 2
+Z 5
+Z 0
+Z 1
+Z 2
+Z 5
+Z 5
+Z 5
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 4
+Z 4
+Z 2
+Z 5
+Z 0
+Z 1
+Z 2
+Z 5
+Z 0
+Z 1
+Z 2
+Z 5
+Z 6
+Z 6
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 4
+Z 4
+Z 2
+Z 5
+Z 0
+Z 1
+Z 2
+Z 5
+Z 0
+Z 1
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 4
+Z 4
+Z 2
+Z 5
+Z 0
+Z 1
+Z 2
+Z 5
+Z 0
+Z 1
+Z 2
+Z 5
+== tests/fixtures/roll-lnk101.json
+ep has=1 val=65830
+S 320 #QCASPV 2 #QCASPV
+S 322 #QCASV 2 #QCASV
+S 324 #QCOUT 2 #QCOUT
+S 326 #QHOUT 2 #QHOUT
+S 328 #QIOINIT 2 #QIOINIT
+S 330 #QOUTER1 2 #QOUTER1
+S 332 #QRANDOM 2 #QRANDOM
+S 334 #QTAB 2 #QTAB
+S 336 #0ETOH 14 ETOH
+S 350 #DTESTRO 16 TROLL
+S 366 #ETESTRO 6 TROLL
+S 372 #LCASPV 2 CASPV
+S 374 #LIOINIT 131 IOINIT
+S 506 #LRANDOM 2 RANDOM
+S 508 @0TESTRO 58 <generated-stacks>
+S 65536 $0TESTRO 35 TROLL
+S 65572 A1TESTRO 13 TROLL
+S 65586 CASPV 64 CASPV
+S 65650 CASV 28 CASV
+S 65678 COUTP 20 COUTP
+S 65698 IOINIT 86 IOINIT
+S 65784 RANDOM 46 RANDOM
+S 65830 START 2 TROLL
+Y 320 #QCASPV
+Y 322 #QCASV
+Y 324 #QCOUT
+Y 326 #QHOUT
+Y 328 #QIOINIT
+Y 330 #QOUTER1
+Y 332 #QRANDOM
+Y 334 #QTAB
+Y 336 #0ETOH
+Y 336 DTOH
+Y 336 ETOH
+Y 336 CONVERT
+Y 342 POS
+Y 344 $RET1
+Y 350 #DTESTRO
+Y 366 #ETESTRO
+Y 372 #LCASPV
+Y 372 AERROR1
+Y 374 #LIOINIT
+Y 374 IOCODE
+Y 376 IOBUF
+Y 506 #LRANDOM
+Y 506 SEED
+Y 508 @0TESTRO
+Y 65536 $0TESTRO
+Y 65572 A1TESTRO
+Y 65586 CASPV
+Y 65587 CASP
+Y 65593 L1
+Y 65601 L2
+Y 65610 L3
+Y 65617 L4
+Y 65632 L5
+Y 65641 L6
+Y 65642 L7
+Y 65647 EXIT
+Y 65649 $RET1
+Y 65650 CASV
+Y 65651 CAS
+Y 65661 L1
+Y 65669 L2
+Y 65674 EXIT
+Y 65676 $RET1
+Y 65678 COUTP
+Y 65685 COUT
+Y 65686 .PASS
+Y 65691 CALLOUT1
+Y 65697 $RET1
+Y 65698 IOINIT
+Y 65706 $RET1
+Y 65707 HOUT
+Y 65713 OUTCOM
+Y 65715 OUTRAP
+Y 65716 $RET2
+Y 65717 OUTER1
+Y 65720 IOUT
+Y 65727 EOUT
+Y 65734 DOUT
+Y 65741 BOUT
+Y 65750 INTRAP
+Y 65751 SKIP
+Y 65755 CTCOM
+Y 65761 $RET3
+Y 65762 CNTRAP
+Y 65763 LINE
+Y 65768 COLUMN
+Y 65773 TAB
+Y 65778 PAGE
+Y 65784 RANDOM
+Y 65788 $RET1
+Y 65788 EXIT
+Y 65789 RANU
+Y 65798 NOFIX
+Y 65804 RANDG
+Y 65808 .PASS
+Y 65809 LOOP
+Y 65818 NEGMAX
+Y 65818 .PASS
+Y 65830 START
+R 320 CASPV
+R 322 CASV
+R 324 COUT
+R 326 HOUT
+R 328 IOINIT
+R 330 OUTER1
+R 332 RANDOM
+R 334 TAB
+R 368 $0TESTRO
+R 370 @0TESTRO
+R 65537 @0TESTRO
+R 65539 #DTESTRO
+R 65553 #QIOINIT
+R 65556 #QCOUT
+R 65559 #QTAB
+R 65561 A1TESTRO
+R 65563 #QHOUT
+R 65578 #QRANDOM
+R 65582 ETOH
+R 65592 #LCASPV
+R 65600 #LCASPV
+R 65609 #LCASPV
+R 65681 IOBUF
+R 65683 #QCASPV
+R 65688 IOBUF
+R 65690 #QCASV
+R 65694 IOCODE
+R 65696 #QOUTER1
+R 65701 IOBUF
+R 65703 IOCODE
+R 65710 IOBUF
+R 65714 IOCODE
+R 65723 IOBUF
+R 65730 IOBUF
+R 65737 IOBUF
+R 65744 IOBUF+2
+R 65746 IOBUF
+R 65756 IOBUF
+R 65758 IOCODE
+R 65792 #LRANDOM
+R 65799 #LRANDOM
+R 65831 $0TESTRO
+T version (null) -1
+T imageSize (null) -1
+T entryPoint (null) -1
+T sections (null) -1
+T symbols (null) -1
+T modules (null) -1
+T relocations (null) -1
+T repro (null) -1
+T IOBUF ascii 43
+L (null)
+S? (null)
+M (null)
+C [        +     ]
+O [        +    ]
+R? (null)
+R? CASPV
+L #QCASPV
+S? #QCASPV
+M #QCASPV
+C [#QCASPV +00000]
+O [#QCASPV +0000]
+R? CASPV
+R? CASPV
+L (null)
+S? #QCASPV
+M #QCASPV
+C [#QCASPV +00001]
+O [#QCASPV +0001]
+R? (null)
+R? CASV
+L #QCASV
+S? #QCASV
+M #QCASV
+C [#QCASV  +00000]
+O [#QCASV  +0000]
+R? CASV
+R? CASV
+L (null)
+S? #QCASV
+M #QCASV
+C [#QCASV  +00001]
+O [#QCASV  +0001]
+R? (null)
+R? COUT
+L #QCOUT
+S? #QCOUT
+M #QCOUT
+C [#QCOUT  +00000]
+O [#QCOUT  +0000]
+R? COUT
+R? COUT
+L (null)
+S? #QCOUT
+M #QCOUT
+C [#QCOUT  +00001]
+O [#QCOUT  +0001]
+R? (null)
+R? HOUT
+L #QHOUT
+S? #QHOUT
+M #QHOUT
+C [#QHOUT  +00000]
+O [#QHOUT  +0000]
+R? HOUT
+R? HOUT
+L (null)
+S? #QHOUT
+M #QHOUT
+C [#QHOUT  +00001]
+O [#QHOUT  +0001]
+R? (null)
+R? IOINIT
+L #QIOINIT
+S? #QIOINIT
+M #QIOINIT
+C [#QIOINIT+00000]
+O [#QIOINIT+0000]
+R? IOINIT
+R? IOINIT
+L (null)
+S? #QIOINIT
+M #QIOINIT
+C [#QIOINIT+00001]
+O [#QIOINIT+0001]
+R? (null)
+R? OUTER1
+L #QOUTER1
+S? #QOUTER1
+M #QOUTER1
+C [#QOUTER1+00000]
+O [#QOUTER1+0000]
+R? OUTER1
+R? OUTER1
+L (null)
+S? #QOUTER1
+M #QOUTER1
+C [#QOUTER1+00001]
+O [#QOUTER1+0001]
+R? (null)
+R? RANDOM
+L #QRANDOM
+S? #QRANDOM
+M #QRANDOM
+C [#QRANDOM+00000]
+O [#QRANDOM+0000]
+R? RANDOM
+R? RANDOM
+L (null)
+S? #QRANDOM
+M #QRANDOM
+C [#QRANDOM+00001]
+O [#QRANDOM+0001]
+R? (null)
+R? TAB
+L #QTAB
+S? #QTAB
+M #QTAB
+C [#QTAB   +00000]
+O [#QTAB   +0000]
+R? TAB
+R? TAB
+L (null)
+S? #QTAB
+M #QTAB
+C [#QTAB   +00001]
+O [#QTAB   +0001]
+R? (null)
+R? (null)
+L #0ETOH
+S? #0ETOH
+M ETOH
+C [#0ETOH  +00000]
+O [#0ETOH  +0000]
+R? (null)
+R? (null)
+L POS
+S? #0ETOH
+M ETOH
+C [#0ETOH  +00006]
+O [#0ETOH  +0006]
+R? (null)
+R? (null)
+L (null)
+S? #0ETOH
+M ETOH
+C [#0ETOH  +00007]
+O [#0ETOH  +0007]
+R? (null)
+R? (null)
+L $RET1
+S? #0ETOH
+M ETOH
+C [#0ETOH  +00008]
+O [#0ETOH  +0008]
+R? (null)
+R? (null)
+L (null)
+S? #0ETOH
+M ETOH
+C [#0ETOH  +0000d]
+O [#0ETOH  +000d]
+R? (null)
+R? (null)
+L #DTESTRO
+S? #DTESTRO
+M TROLL
+C [#DTESTRO+00000]
+O [#DTESTRO+0000]
+R? (null)
+R? (null)
+L (null)
+S? #DTESTRO
+M TROLL
+C [#DTESTRO+00008]
+O [#DTESTRO+0008]
+R? (null)
+R? (null)
+L (null)
+S? #DTESTRO
+M TROLL
+C [#DTESTRO+0000f]
+O [#DTESTRO+000f]
+R? (null)
+R? (null)
+L #ETESTRO
+S? #ETESTRO
+M TROLL
+C [#ETESTRO+00000]
+O [#ETESTRO+0000]
+R? (null)
+R? (null)
+L (null)
+S? #ETESTRO
+M TROLL
+C [#ETESTRO+00002]
+O [#ETESTRO+0002]
+R? $0TESTRO
+R? $0TESTRO
+L (null)
+S? #ETESTRO
+M TROLL
+C [#ETESTRO+00003]
+O [#ETESTRO+0003]
+R? (null)
+R? @0TESTRO
+L (null)
+S? #ETESTRO
+M TROLL
+C [#ETESTRO+00004]
+O [#ETESTRO+0004]
+R? @0TESTRO
+R? @0TESTRO
+L (null)
+S? #ETESTRO
+M TROLL
+C [#ETESTRO+00005]
+O [#ETESTRO+0005]
+R? (null)
+R? (null)
+L #LCASPV
+S? #LCASPV
+M CASPV
+C [#LCASPV +00000]
+O [#LCASPV +0000]
+R? (null)
+R? (null)
+L (null)
+S? #LCASPV
+M CASPV
+C [#LCASPV +00001]
+O [#LCASPV +0001]
+R? (null)
+R? (null)
+L #LIOINIT
+S? #LIOINIT
+M IOINIT
+C [#LIOINIT+00000]
+O [#LIOINIT+0000]
+R? (null)
+R? (null)
+L IOBUF
+S? #LIOINIT
+M IOINIT
+C [#LIOINIT+00002]
+O [#LIOINIT+0002]
+R? (null)
+R? (null)
+L (null)
+S? #LIOINIT
+M IOINIT
+C [#LIOINIT+00041]
+O [#LIOINIT+0041]
+R? (null)
+R? (null)
+L (null)
+S? #LIOINIT
+M IOINIT
+C [#LIOINIT+00082]
+O [#LIOINIT+0082]
+R? (null)
+R? (null)
+L (null)
+S? (null)
+M (null)
+C [        +     ]
+O [        +    ]
+R? (null)
+R? (null)
+L #LRANDOM
+S? #LRANDOM
+M RANDOM
+C [#LRANDOM+00000]
+O [#LRANDOM+0000]
+R? (null)
+R? (null)
+L (null)
+S? #LRANDOM
+M RANDOM
+C [#LRANDOM+00001]
+O [#LRANDOM+0001]
+R? (null)
+R? (null)
+L @0TESTRO
+S? @0TESTRO
+M <generated-stacks>
+C [@0TESTRO+00000]
+O [@0TESTRO+0000]
+R? (null)
+R? (null)
+L (null)
+S? @0TESTRO
+M <generated-stacks>
+C [@0TESTRO+0001d]
+O [@0TESTRO+001d]
+R? (null)
+R? (null)
+L (null)
+S? @0TESTRO
+M <generated-stacks>
+C [@0TESTRO+00039]
+O [@0TESTRO+0039]
+R? (null)
+R? (null)
+L (null)
+S? (null)
+M (null)
+C [        +     ]
+O [        +    ]
+R? (null)
+R? (null)
+L (null)
+S? (null)
+M (null)
+C [        +     ]
+O [        +    ]
+R? (null)
+R? (null)
+L $0TESTRO
+S? $0TESTRO
+M TROLL
+C [$0TESTRO+00000]
+O [$0TESTRO+0000]
+R? (null)
+R? @0TESTRO
+L (null)
+S? $0TESTRO
+M TROLL
+C [$0TESTRO+00001]
+O [$0TESTRO+0001]
+R? @0TESTRO
+R? @0TESTRO
+L (null)
+S? $0TESTRO
+M TROLL
+C [$0TESTRO+00003]
+O [$0TESTRO+0003]
+R? #DTESTRO
+R? #DTESTRO
+L (null)
+S? $0TESTRO
+M TROLL
+C [$0TESTRO+00011]
+O [$0TESTRO+0011]
+R? #QIOINIT
+R? #QIOINIT
+L (null)
+S? $0TESTRO
+M TROLL
+C [$0TESTRO+00014]
+O [$0TESTRO+0014]
+R? #QCOUT
+R? #QCOUT
+L (null)
+S? $0TESTRO
+M TROLL
+C [$0TESTRO+00017]
+O [$0TESTRO+0017]
+R? #QTAB
+R? #QTAB
+L (null)
+S? $0TESTRO
+M TROLL
+C [$0TESTRO+00019]
+O [$0TESTRO+0019]
+R? A1TESTRO
+R? A1TESTRO
+L (null)
+S? $0TESTRO
+M TROLL
+C [$0TESTRO+0001b]
+O [$0TESTRO+001b]
+R? #QHOUT
+R? #QHOUT
+L (null)
+S? $0TESTRO
+M TROLL
+C [$0TESTRO+00022]
+O [$0TESTRO+0022]
+R? (null)
+R? (null)
+L (null)
+S? (null)
+M (null)
+C [        +     ]
+O [        +    ]
+R? (null)
+R? (null)
+L A1TESTRO
+S? A1TESTRO
+M TROLL
+C [A1TESTRO+00000]
+O [A1TESTRO+0000]
+R? (null)
+R? (null)
+L (null)
+S? A1TESTRO
+M TROLL
+C [A1TESTRO+00006]
+O [A1TESTRO+0006]
+R? #QRANDOM
+R? #QRANDOM
+L (null)
+S? A1TESTRO
+M TROLL
+C [A1TESTRO+0000a]
+O [A1TESTRO+000a]
+R? ETOH
+R? ETOH
+L (null)
+S? A1TESTRO
+M TROLL
+C [A1TESTRO+0000c]
+O [A1TESTRO+000c]
+R? (null)
+R? (null)
+L (null)
+S? (null)
+M (null)
+C [        +     ]
+O [        +    ]
+R? (null)
+R? (null)
+L CASPV
+S? CASPV
+M CASPV
+C [CASPV   +00000]
+O [CASPV   +0000]
+R? (null)
+R? (null)
+L CASP
+S? CASPV
+M CASPV
+C [CASPV   +00001]
+O [CASPV   +0001]
+R? (null)
+R? (null)
+L (null)
+S? CASPV
+M CASPV
+C [CASPV   +00006]
+O [CASPV   +0006]
+R? #LCASPV
+R? #LCASPV
+L L1
+S? CASPV
+M CASPV
+C [CASPV   +00007]
+O [CASPV   +0007]
+R? (null)
+R? (null)
+L (null)
+S? CASPV
+M CASPV
+C [CASPV   +0000e]
+O [CASPV   +000e]
+R? #LCASPV
+R? #LCASPV
+L L2
+S? CASPV
+M CASPV
+C [CASPV   +0000f]
+O [CASPV   +000f]
+R? (null)
+R? (null)
+L (null)
+S? CASPV
+M CASPV
+C [CASPV   +00017]
+O [CASPV   +0017]
+R? #LCASPV
+R? #LCASPV
+L L3
+S? CASPV
+M CASPV
+C [CASPV   +00018]
+O [CASPV   +0018]
+R? (null)
+R? (null)
+L L4
+S? CASPV
+M CASPV
+C [CASPV   +0001f]
+O [CASPV   +001f]
+R? (null)
+R? (null)
+L (null)
+S? CASPV
+M CASPV
+C [CASPV   +00020]
+O [CASPV   +0020]
+R? (null)
+R? (null)
+L L5
+S? CASPV
+M CASPV
+C [CASPV   +0002e]
+O [CASPV   +002e]
+R? (null)
+R? (null)
+L L6
+S? CASPV
+M CASPV
+C [CASPV   +00037]
+O [CASPV   +0037]
+R? (null)
+R? (null)
+L L7
+S? CASPV
+M CASPV
+C [CASPV   +00038]
+O [CASPV   +0038]
+R? (null)
+R? (null)
+L EXIT
+S? CASPV
+M CASPV
+C [CASPV   +0003d]
+O [CASPV   +003d]
+R? (null)
+R? (null)
+L $RET1
+S? CASPV
+M CASPV
+C [CASPV   +0003f]
+O [CASPV   +003f]
+R? (null)
+R? (null)
+L CASV
+S? CASV
+M CASV
+C [CASV    +00000]
+O [CASV    +0000]
+R? (null)
+R? (null)
+L CAS
+S? CASV
+M CASV
+C [CASV    +00001]
+O [CASV    +0001]
+R? (null)
+R? (null)
+L L1
+S? CASV
+M CASV
+C [CASV    +0000b]
+O [CASV    +000b]
+R? (null)
+R? (null)
+L (null)
+S? CASV
+M CASV
+C [CASV    +0000e]
+O [CASV    +000e]
+R? (null)
+R? (null)
+L L2
+S? CASV
+M CASV
+C [CASV    +00013]
+O [CASV    +0013]
+R? (null)
+R? (null)
+L EXIT
+S? CASV
+M CASV
+C [CASV    +00018]
+O [CASV    +0018]
+R? (null)
+R? (null)
+L $RET1
+S? CASV
+M CASV
+C [CASV    +0001a]
+O [CASV    +001a]
+R? (null)
+R? (null)
+L (null)
+S? CASV
+M CASV
+C [CASV    +0001b]
+O [CASV    +001b]
+R? (null)
+R? (null)
+L COUTP
+S? COUTP
+M COUTP
+C [COUTP   +00000]
+O [COUTP   +0000]
+R? (null)
+R? (null)
+L (null)
+S? COUTP
+M COUTP
+C [COUTP   +00003]
+O [COUTP   +0003]
+R? IOBUF
+R? IOBUF
+L (null)
+S? COUTP
+M COUTP
+C [COUTP   +00005]
+O [COUTP   +0005]
+R? #QCASPV
+R? #QCASPV
+L COUT
+S? COUTP
+M COUTP
+C [COUTP   +00007]
+O [COUTP   +0007]
+R? (null)
+R? (null)
+L .PASS
+S? COUTP
+M COUTP
+C [COUTP   +00008]
+O [COUTP   +0008]
+R? (null)
+R? (null)
+L (null)
+S? COUTP
+M COUTP
+C [COUTP   +0000a]
+O [COUTP   +000a]
+R? IOBUF
+R? IOBUF
+L (null)
+S? COUTP
+M COUTP
+C [COUTP   +0000c]
+O [COUTP   +000c]
+R? #QCASV
+R? #QCASV
+L CALLOUT1
+S? COUTP
+M COUTP
+C [COUTP   +0000d]
+O [COUTP   +000d]
+R? (null)
+R? (null)
+L (null)
+S? COUTP
+M COUTP
+C [COUTP   +00010]
+O [COUTP   +0010]
+R? IOCODE
+R? IOCODE
+L (null)
+S? COUTP
+M COUTP
+C [COUTP   +00012]
+O [COUTP   +0012]
+R? #QOUTER1
+R? #QOUTER1
+L $RET1
+S? COUTP
+M COUTP
+C [COUTP   +00013]
+O [COUTP   +0013]
+R? (null)
+R? (null)
+L IOINIT
+S? IOINIT
+M IOINIT
+C [IOINIT  +00000]
+O [IOINIT  +0000]
+R? (null)
+R? (null)
+L (null)
+S? IOINIT
+M IOINIT
+C [IOINIT  +00003]
+O [IOINIT  +0003]
+R? IOBUF
+R? IOBUF
+L (null)
+S? IOINIT
+M IOINIT
+C [IOINIT  +00005]
+O [IOINIT  +0005]
+R? IOCODE
+R? IOCODE
+L $RET1
+S? IOINIT
+M IOINIT
+C [IOINIT  +00008]
+O [IOINIT  +0008]
+R? (null)
+R? (null)
+L HOUT
+S? IOINIT
+M IOINIT
+C [IOINIT  +00009]
+O [IOINIT  +0009]
+R? (null)
+R? (null)
+L (null)
+S? IOINIT
+M IOINIT
+C [IOINIT  +0000c]
+O [IOINIT  +000c]
+R? IOBUF
+R? IOBUF
+L OUTCOM
+S? IOINIT
+M IOINIT
+C [IOINIT  +0000f]
+O [IOINIT  +000f]
+R? (null)
+R? IOCODE
+L (null)
+S? IOINIT
+M IOINIT
+C [IOINIT  +00010]
+O [IOINIT  +0010]
+R? IOCODE
+R? IOCODE
+L OUTRAP
+S? IOINIT
+M IOINIT
+C [IOINIT  +00011]
+O [IOINIT  +0011]
+R? (null)
+R? (null)
+L $RET2
+S? IOINIT
+M IOINIT
+C [IOINIT  +00012]
+O [IOINIT  +0012]
+R? (null)
+R? (null)
+L OUTER1
+S? IOINIT
+M IOINIT
+C [IOINIT  +00013]
+O [IOINIT  +0013]
+R? (null)
+R? (null)
+L IOUT
+S? IOINIT
+M IOINIT
+C [IOINIT  +00016]
+O [IOINIT  +0016]
+R? (null)
+R? (null)
+L (null)
+S? IOINIT
+M IOINIT
+C [IOINIT  +00019]
+O [IOINIT  +0019]
+R? IOBUF
+R? IOBUF
+L EOUT
+S? IOINIT
+M IOINIT
+C [IOINIT  +0001d]
+O [IOINIT  +001d]
+R? (null)
+R? (null)
+L (null)
+S? IOINIT
+M IOINIT
+C [IOINIT  +00020]
+O [IOINIT  +0020]
+R? IOBUF
+R? IOBUF
+L DOUT
+S? IOINIT
+M IOINIT
+C [IOINIT  +00024]
+O [IOINIT  +0024]
+R? (null)
+R? (null)
+L (null)
+S? IOINIT
+M IOINIT
+C [IOINIT  +00027]
+O [IOINIT  +0027]
+R? IOBUF
+R? IOBUF
+L BOUT
+S? IOINIT
+M IOINIT
+C [IOINIT  +0002b]
+O [IOINIT  +002b]
+R? (null)
+R? (null)
+L (null)
+S? IOINIT
+M IOINIT
+C [IOINIT  +0002e]
+O [IOINIT  +002e]
+R? IOBUF+2
+R? IOBUF+2
+L (null)
+S? IOINIT
+M IOINIT
+C [IOINIT  +00030]
+O [IOINIT  +0030]
+R? IOBUF
+R? IOBUF
+L INTRAP
+S? IOINIT
+M IOINIT
+C [IOINIT  +00034]
+O [IOINIT  +0034]
+R? (null)
+R? (null)
+L SKIP
+S? IOINIT
+M IOINIT
+C [IOINIT  +00035]
+O [IOINIT  +0035]
+R? (null)
+R? (null)
+L CTCOM
+S? IOINIT
+M IOINIT
+C [IOINIT  +00039]
+O [IOINIT  +0039]
+R? (null)
+R? IOBUF
+L (null)
+S? IOINIT
+M IOINIT
+C [IOINIT  +0003a]
+O [IOINIT  +003a]
+R? IOBUF
+R? IOBUF
+L (null)
+S? IOINIT
+M IOINIT
+C [IOINIT  +0003c]
+O [IOINIT  +003c]
+R? IOCODE
+R? IOCODE
+L $RET3
+S? IOINIT
+M IOINIT
+C [IOINIT  +0003f]
+O [IOINIT  +003f]
+R? (null)
+R? (null)
+L CNTRAP
+S? IOINIT
+M IOINIT
+C [IOINIT  +00040]
+O [IOINIT  +0040]
+R? (null)
+R? (null)
+L LINE
+S? IOINIT
+M IOINIT
+C [IOINIT  +00041]
+O [IOINIT  +0041]
+R? (null)
+R? (null)
+L COLUMN
+S? IOINIT
+M IOINIT
+C [IOINIT  +00046]
+O [IOINIT  +0046]
+R? (null)
+R? (null)
+L TAB
+S? IOINIT
+M IOINIT
+C [IOINIT  +0004b]
+O [IOINIT  +004b]
+R? (null)
+R? (null)
+L PAGE
+S? IOINIT
+M IOINIT
+C [IOINIT  +00050]
+O [IOINIT  +0050]
+R? (null)
+R? (null)
+L (null)
+S? IOINIT
+M IOINIT
+C [IOINIT  +00055]
+O [IOINIT  +0055]
+R? (null)
+R? (null)
+L RANDOM
+S? RANDOM
+M RANDOM
+C [RANDOM  +00000]
+O [RANDOM  +0000]
+R? (null)
+R? (null)
+L $RET1
+S? RANDOM
+M RANDOM
+C [RANDOM  +00004]
+O [RANDOM  +0004]
+R? (null)
+R? (null)
+L RANU
+S? RANDOM
+M RANDOM
+C [RANDOM  +00005]
+O [RANDOM  +0005]
+R? (null)
+R? (null)
+L (null)
+S? RANDOM
+M RANDOM
+C [RANDOM  +00008]
+O [RANDOM  +0008]
+R? #LRANDOM
+R? #LRANDOM
+L NOFIX
+S? RANDOM
+M RANDOM
+C [RANDOM  +0000e]
+O [RANDOM  +000e]
+R? (null)
+R? #LRANDOM
+L (null)
+S? RANDOM
+M RANDOM
+C [RANDOM  +0000f]
+O [RANDOM  +000f]
+R? #LRANDOM
+R? #LRANDOM
+L RANDG
+S? RANDOM
+M RANDOM
+C [RANDOM  +00014]
+O [RANDOM  +0014]
+R? (null)
+R? (null)
+L (null)
+S? RANDOM
+M RANDOM
+C [RANDOM  +00017]
+O [RANDOM  +0017]
+R? (null)
+R? (null)
+L .PASS
+S? RANDOM
+M RANDOM
+C [RANDOM  +00018]
+O [RANDOM  +0018]
+R? (null)
+R? (null)
+L LOOP
+S? RANDOM
+M RANDOM
+C [RANDOM  +00019]
+O [RANDOM  +0019]
+R? (null)
+R? (null)
+L NEGMAX
+S? RANDOM
+M RANDOM
+C [RANDOM  +00022]
+O [RANDOM  +0022]
+R? (null)
+R? (null)
+L (null)
+S? RANDOM
+M RANDOM
+C [RANDOM  +0002d]
+O [RANDOM  +002d]
+R? (null)
+R? (null)
+L START
+S? START
+M TROLL
+C [START   +00000]
+O [START   +0000]
+R? (null)
+R? $0TESTRO
+L (null)
+S? START
+M TROLL
+C [START   +00001]
+O [START   +0001]
+R? $0TESTRO
+R? $0TESTRO
+L (null)
+S? (null)
+M (null)
+C [        +     ]
+O [        +    ]
+R? (null)
+R? (null)
+P (none) 0
+P (none) 0
+P (none) 0
+P (none) 0
+P (none) 0
+P (none) 0
+P (none) 0
+P (none) 0
+P (none) 0
+P (none) 0
+P (none) 0
+P (none) 0
+P (none) 0
+P (none) 0
+P (none) 0
+P (none) 0
+P (none) 0
+P (none) 0
+P (none) 0
+P (none) 0
+P (none) 0
+P (none) 0
+P (none) 0
+P (none) 0
+P (none) 0
+P (none) 0
+P (none) 0
+P (none) 0
+P (none) 0
+P (none) 0
+P (none) 0
+P (none) 0
+P (none) 0
+P (none) 0
+P (none) 0
+P (none) 0
+P (none) 0
+P (none) 0
+P (none) 0
+P (none) 0
+P (none) 0
+P (none) 0
+P (none) 0
+P ascii 43
+P (none) 0
+P (none) 0
+P (none) 0
+P (none) 0
+P (none) 0
+P (none) 0
+P (none) 0
+P (none) 0
+P (none) 0
+P (none) 0
+P (none) 0
+P (none) 0
+P (none) 0
+P (none) 0
+P (none) 0
+P (none) 0
+P (none) 0
+P (none) 0
+P (none) 0
+P (none) 0
+P (none) 0
+P (none) 0
+P (none) 0
+P (none) 0
+P (none) 0
+P (none) 0
+P (none) 0
+P (none) 0
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 4
+Z 4
+Z 2
+Z 5
+Z 0
+Z 1
+Z 2
+Z 5
+Z 0
+Z 1
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 4
+Z 4
+Z 2
+Z 5
+Z 0
+Z 1
+Z 2
+Z 5
+Z 0
+Z 1
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 4
+Z 4
+Z 2
+Z 5
+Z 0
+Z 1
+Z 2
+Z 5
+Z 0
+Z 1
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 4
+Z 4
+Z 2
+Z 5
+Z 0
+Z 1
+Z 2
+Z 5
+Z 0
+Z 1
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 4
+Z 4
+Z 2
+Z 5
+Z 0
+Z 1
+Z 2
+Z 5
+Z 0
+Z 1
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 4
+Z 4
+Z 2
+Z 5
+Z 0
+Z 1
+Z 2
+Z 5
+Z 0
+Z 1
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 4
+Z 4
+Z 2
+Z 5
+Z 0
+Z 1
+Z 2
+Z 5
+Z 0
+Z 1
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 4
+Z 4
+Z 2
+Z 5
+Z 0
+Z 1
+Z 2
+Z 5
+Z 0
+Z 1
+Z 2
+Z 5
+Z 6
+Z 6
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 4
+Z 4
+Z 2
+Z 5
+Z 0
+Z 1
+Z 2
+Z 5
+Z 0
+Z 1
+Z 2
+Z 5
+Z 6
+Z 6
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 4
+Z 4
+Z 2
+Z 5
+Z 0
+Z 1
+Z 2
+Z 5
+Z 0
+Z 1
+Z 2
+Z 5
+Z 6
+Z 6
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 4
+Z 4
+Z 2
+Z 5
+Z 0
+Z 1
+Z 2
+Z 5
+Z 0
+Z 1
+Z 2
+Z 5
+Z 6
+Z 6
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 4
+Z 4
+Z 2
+Z 5
+Z 0
+Z 1
+Z 2
+Z 5
+Z 0
+Z 1
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 4
+Z 4
+Z 2
+Z 5
+Z 0
+Z 1
+Z 2
+Z 5
+Z 0
+Z 1
+Z 2
+Z 5
+Z 6
+Z 6
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 4
+Z 4
+Z 2
+Z 5
+Z 0
+Z 1
+Z 2
+Z 5
+Z 0
+Z 1
+Z 2
+Z 5
+Z 16
+Z 16
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 4
+Z 4
+Z 2
+Z 5
+Z 0
+Z 1
+Z 2
+Z 5
+Z 0
+Z 1
+Z 2
+Z 5
+Z 6
+Z 6
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 4
+Z 4
+Z 2
+Z 5
+Z 0
+Z 1
+Z 2
+Z 5
+Z 0
+Z 1
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 4
+Z 4
+Z 2
+Z 5
+Z 0
+Z 1
+Z 2
+Z 5
+Z 0
+Z 1
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 4
+Z 4
+Z 2
+Z 5
+Z 0
+Z 1
+Z 2
+Z 5
+Z 0
+Z 1
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 4
+Z 4
+Z 2
+Z 5
+Z 0
+Z 1
+Z 2
+Z 5
+Z 0
+Z 1
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 4
+Z 4
+Z 2
+Z 5
+Z 0
+Z 1
+Z 2
+Z 5
+Z 0
+Z 1
+Z 2
+Z 5
+Z 129
+Z 129
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 4
+Z 4
+Z 2
+Z 5
+Z 0
+Z 1
+Z 2
+Z 5
+Z 0
+Z 1
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 4
+Z 4
+Z 2
+Z 5
+Z 0
+Z 1
+Z 2
+Z 5
+Z 0
+Z 1
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 4
+Z 4
+Z 2
+Z 5
+Z 0
+Z 1
+Z 2
+Z 5
+Z 0
+Z 1
+Z 2
+Z 5
+Z 58
+Z 58
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 4
+Z 4
+Z 2
+Z 5
+Z 0
+Z 1
+Z 2
+Z 5
+Z 0
+Z 1
+Z 2
+Z 5
+Z 35
+Z 35
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 4
+Z 4
+Z 2
+Z 5
+Z 0
+Z 1
+Z 2
+Z 5
+Z 0
+Z 1
+Z 2
+Z 5
+Z 13
+Z 13
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 4
+Z 4
+Z 2
+Z 5
+Z 0
+Z 1
+Z 2
+Z 5
+Z 0
+Z 1
+Z 2
+Z 5
+Z 1
+Z 1
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 4
+Z 4
+Z 2
+Z 5
+Z 0
+Z 1
+Z 2
+Z 5
+Z 0
+Z 1
+Z 2
+Z 5
+Z 6
+Z 6
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 4
+Z 4
+Z 2
+Z 5
+Z 0
+Z 1
+Z 2
+Z 5
+Z 0
+Z 1
+Z 2
+Z 5
+Z 8
+Z 8
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 4
+Z 4
+Z 2
+Z 5
+Z 0
+Z 1
+Z 2
+Z 5
+Z 0
+Z 1
+Z 2
+Z 5
+Z 9
+Z 9
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 4
+Z 4
+Z 2
+Z 5
+Z 0
+Z 1
+Z 2
+Z 5
+Z 0
+Z 1
+Z 2
+Z 5
+Z 7
+Z 7
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 4
+Z 4
+Z 2
+Z 5
+Z 0
+Z 1
+Z 2
+Z 5
+Z 0
+Z 1
+Z 2
+Z 5
+Z 15
+Z 15
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 4
+Z 4
+Z 2
+Z 5
+Z 0
+Z 1
+Z 2
+Z 5
+Z 0
+Z 1
+Z 2
+Z 5
+Z 9
+Z 9
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 4
+Z 4
+Z 2
+Z 5
+Z 0
+Z 1
+Z 2
+Z 5
+Z 0
+Z 1
+Z 2
+Z 5
+Z 1
+Z 1
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 4
+Z 4
+Z 2
+Z 5
+Z 0
+Z 1
+Z 2
+Z 5
+Z 0
+Z 1
+Z 2
+Z 5
+Z 5
+Z 5
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 4
+Z 4
+Z 2
+Z 5
+Z 0
+Z 1
+Z 2
+Z 5
+Z 0
+Z 1
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 4
+Z 4
+Z 2
+Z 5
+Z 0
+Z 1
+Z 2
+Z 5
+Z 0
+Z 1
+Z 2
+Z 5
+Z 1
+Z 1
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 4
+Z 4
+Z 2
+Z 5
+Z 0
+Z 1
+Z 2
+Z 5
+Z 0
+Z 1
+Z 2
+Z 5
+Z 10
+Z 10
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 4
+Z 4
+Z 2
+Z 5
+Z 0
+Z 1
+Z 2
+Z 5
+Z 0
+Z 1
+Z 2
+Z 5
+Z 7
+Z 7
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 4
+Z 4
+Z 2
+Z 5
+Z 0
+Z 1
+Z 2
+Z 5
+Z 0
+Z 1
+Z 2
+Z 5
+Z 1
+Z 1
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 4
+Z 4
+Z 2
+Z 5
+Z 0
+Z 1
+Z 2
+Z 5
+Z 0
+Z 1
+Z 2
+Z 5
+Z 5
+Z 5
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 4
+Z 4
+Z 2
+Z 5
+Z 0
+Z 1
+Z 2
+Z 5
+Z 0
+Z 1
+Z 2
+Z 5
+Z 6
+Z 6
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 4
+Z 4
+Z 2
+Z 5
+Z 0
+Z 1
+Z 2
+Z 5
+Z 0
+Z 1
+Z 2
+Z 5
+Z 8
+Z 8
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 4
+Z 4
+Z 2
+Z 5
+Z 0
+Z 1
+Z 2
+Z 5
+Z 0
+Z 1
+Z 2
+Z 5
+Z 6
+Z 6
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 4
+Z 4
+Z 2
+Z 5
+Z 0
+Z 1
+Z 2
+Z 5
+Z 0
+Z 1
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 4
+Z 4
+Z 2
+Z 5
+Z 0
+Z 1
+Z 2
+Z 5
+Z 0
+Z 1
+Z 2
+Z 5
+Z 1
+Z 1
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 4
+Z 4
+Z 2
+Z 5
+Z 0
+Z 1
+Z 2
+Z 5
+Z 0
+Z 1
+Z 2
+Z 5
+Z 1
+Z 1
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 4
+Z 4
+Z 2
+Z 5
+Z 0
+Z 1
+Z 2
+Z 5
+Z 0
+Z 1
+Z 2
+Z 5
+Z 3
+Z 3
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 4
+Z 4
+Z 2
+Z 5
+Z 0
+Z 1
+Z 2
+Z 5
+Z 0
+Z 1
+Z 2
+Z 5
+Z 7
+Z 7
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 4
+Z 4
+Z 2
+Z 5
+Z 0
+Z 1
+Z 2
+Z 5
+Z 0
+Z 1
+Z 2
+Z 5
+Z 7
+Z 7
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 4
+Z 4
+Z 2
+Z 5
+Z 0
+Z 1
+Z 2
+Z 5
+Z 0
+Z 1
+Z 2
+Z 5
+Z 7
+Z 7
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 4
+Z 4
+Z 2
+Z 5
+Z 0
+Z 1
+Z 2
+Z 5
+Z 0
+Z 1
+Z 2
+Z 5
+Z 9
+Z 9
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 4
+Z 4
+Z 2
+Z 5
+Z 0
+Z 1
+Z 2
+Z 5
+Z 0
+Z 1
+Z 2
+Z 5
+Z 1
+Z 1
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 4
+Z 4
+Z 2
+Z 5
+Z 0
+Z 1
+Z 2
+Z 5
+Z 0
+Z 1
+Z 2
+Z 5
+Z 4
+Z 4
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 4
+Z 4
+Z 2
+Z 5
+Z 0
+Z 1
+Z 2
+Z 5
+Z 0
+Z 1
+Z 2
+Z 5
+Z 6
+Z 6
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 4
+Z 4
+Z 2
+Z 5
+Z 0
+Z 1
+Z 2
+Z 5
+Z 0
+Z 1
+Z 2
+Z 5
+Z 1
+Z 1
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 4
+Z 4
+Z 2
+Z 5
+Z 0
+Z 1
+Z 2
+Z 5
+Z 0
+Z 1
+Z 2
+Z 5
+Z 1
+Z 1
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 4
+Z 4
+Z 2
+Z 5
+Z 0
+Z 1
+Z 2
+Z 5
+Z 0
+Z 1
+Z 2
+Z 5
+Z 5
+Z 5
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 4
+Z 4
+Z 2
+Z 5
+Z 0
+Z 1
+Z 2
+Z 5
+Z 0
+Z 1
+Z 2
+Z 5
+Z 5
+Z 5
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 4
+Z 4
+Z 2
+Z 5
+Z 0
+Z 1
+Z 2
+Z 5
+Z 0
+Z 1
+Z 2
+Z 5
+Z 5
+Z 5
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 2
+Z 2
+Z 2
+Z 5
+Z 4
+Z 4
+Z 2
+Z 5
+Z 0
+Z 1
+Z 2
+Z 5
+Z 0
+Z 1
+Z 2
+Z 5
+== tests/fixtures/tiny.sym.json
+ep has=1 val=0
+S 512 datamod 8 DATAMOD
+S 1024 UDATA 16 UDATAMOD
+S 65536 PCODE 100 
+S 65536 PCODE2 4 M2
+Y 65536 FIRST
+Y 700 
+Y 65536 SECOND
+Y 4100 HEXADDR
+Y 1 EPSIZE
+Y 1100 LASTSYM
+Y 1024 UDATA1
+Y 1025 UDATA2
+Y 1027 UDATA4
+R 65536 RELOC_ONE
+R 1024 RELOC_TWO
+R 1024 RELOC_DUP
+R 1025 RELOC_THREE
+T IOBUF ebcdic 99
+T FOO fw 2
+T BAR (null) -1
+T NOPE (null) -1
+T IOBUF secondwin 7
+L (null)
+L EPSIZE
+S? (null)
+M (null)
+C [        +     ]
+O [        +    ]
+R? (null)
+S? (null)
+C [        +     ]
+O [        +    ]
+S? (null)
+C [        +     ]
+O [        +    ]
+S? (null)
+S? datamod
+M DATAMOD
+S? datamod
+C [datamod +00007]
+O [DATAMOD +0007]
+S? (null)
+S? (null)
+S? UDATA
+M UDATAMOD
+C [UDATA   +00000]
+O [UDATA   +0000]
+S? UDATA
+S? (null)
+S? (null)
+L HEXADDR
+S? (null)
+S? PCODE2
+M M2
+C [PCODE2  +00000]
+O [PCODE2  +0000]
+S? PCODE2
+C [PCODE2  +00003]
+O [PCODE2  +0003]
+S? (null)
+S? (null)
+C [        +     ]
+O [        +    ]
+R? RELOC_ONE
+R? RELOC_ONE
+S? UDATA
+L UDATA1
+M UDATAMOD
+C [UDATA   +00003]
+O [UDATA   +0000]
+O [DATAMOD +0000]
+R? RELOC_DUP
+R? RELOC_DUP
+R? RELOC_THREE
+Z 1
+Z 2
+Z 13
+Z 2
+Z 2
+Z 1
+Z 2
+Z 4
+Z 2
+Z 2
+Z 0
+Z 4
+Z 4
+Z 2
+Z 1
+Z 2
+Z 1
+Z 1
+Z 1
+Z 0
+Z 4
+P (none) 0
+P (none) 0
+P (none) 0
+P (none) 0
+P (none) 0
+P (none) 0
+P ebcdic 99
+P fw 2
+P (null) -1
+P (null) -1
+P (none) 0
+P (none) 0
+P (none) 0
+== tests/fixtures/tiny.sym.json
+SymbolTable: Loaded symtypes from tests/fixtures/tiny.symtypes.json (5 entries)
+SymbolTable: Loaded 9 symbols, 4 sections from tests/fixtures/tiny.sym.json
+ep has=1 val=0
+S 512 datamod 8 DATAMOD
+S 1024 UDATA 16 UDATAMOD
+S 65536 PCODE 100 
+S 65536 PCODE2 4 M2
+Y 65536 FIRST
+Y 700 
+Y 65536 SECOND
+Y 4100 HEXADDR
+Y 1 EPSIZE
+Y 1100 LASTSYM
+Y 1024 UDATA1
+Y 1025 UDATA2
+Y 1027 UDATA4
+R 65536 RELOC_ONE
+R 1024 RELOC_TWO
+R 1024 RELOC_DUP
+R 1025 RELOC_THREE
+T IOBUF ebcdic 99
+T FOO fw 2
+T BAR (null) -1
+T NOPE (null) -1
+T IOBUF secondwin 7
+== tests/fixtures/orphan.sym.json
+ep has=0 val=0
+S 16 ONLY 4 
+Y 16 X
+T IOBUF ascii 43
+== tests/fixtures/bad.json
+SymbolTable: Could not load symbols: Unexpected token in JSON
+ep has=0 val=0
+== tests/fixtures/missing.sym.json
+SymbolTable: Could not load symbols: ENOENT: no such file or directory, open 'tests/fixtures/missing.sym.json'
+ep has=0 val=0
+== tests/fixtures/stringep.json
+ep has=0 val=0
+Y 1 A
+T entryPoint (null) -1
+T symbols (null) -1
+T IOBUF ascii 43
+== tests/fixtures/selfpollute.json (non-.sym.json path: symtypes from own top level)
+SymbolTable: Loaded symtypes from tests/fixtures/selfpollute.json (4 entries)
+SymbolTable: Loaded 6 symbols, 4 sections from tests/fixtures/selfpollute.json
+ep has=1 val=0
+S 512  8 DATAMOD
+S 1024 UDATA 16 UDATAMOD
+S 65536 PCODE 100 
+S 65536 PCODE2 4 M2
+Y 65536 FIRST
+Y 700 
+Y 65536 SECOND
+Y 4100 HEXADDR
+Y 1 EPSIZE
+Y 1100 LASTSYM
+R 65536 RELOC_ONE
+R 1024 RELOC_TWO
+T entryPoint (null) -1
+T sections (null) -1
+T symbols (null) -1
+T relocations (null) -1
+T IOBUF ascii 43

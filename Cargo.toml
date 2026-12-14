@@ -1,7 +1,7 @@
 [workspace]
 members = [
+    "yashuttle-sensors",
     "yashuttle-goldens",
-    "yashuttle-models-mem",
     "yalvdc-rs",
     "agc-sw-support",
     "comanche055-rs",
@@ -25,4 +25,4 @@ members = [
     "asm101s-rs",
     "universe-rs",
     "pultorak-rs",
-]
+    ]

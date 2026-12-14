@@ -25,5 +25,6 @@ members = [
     "yashuttle-bcenet",
     "yashuttle-cpuea",
     "yashuttle-decode",
+    "yashuttle-fp",
     "yayul-rs",
 ]

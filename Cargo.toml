@@ -14,5 +14,6 @@ members = [
     "ragc-tools",
     "dsky-rs",
     "yaags-rs",
+    "yaagcb1-rs",
     "enet-rs",
 ]

@@ -1,0 +1,17 @@
+# everything due at the same t fires in ap101_exec1's fixed order:
+# unprotect, snapshot, pc_count, trace, trig, patch, poison, loadbin.
+env YAGPC_UNPROTECT=05-05
+env YAGPC_UNPROTECT_AT=0
+env YAGPC_PATCH=0:7ff=1234
+env YAGPC_POISON=0:06-06=beef
+env YAGPC_PCCOUNT=0042
+env YAGPC_SNAPSHOT=0:s1
+write ob.bin 99 aa bb cc
+env YAGPC_LOADBIN=0:011:ob.bin
+prot 05 1
+setnia 0042
+exec1 0
+dump 05 06
+dump 011 012
+dump 7ff 7ff
+file s1-0.bin

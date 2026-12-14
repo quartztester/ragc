@@ -1,0 +1,13 @@
+env YAGPC_TRACETRIG=20:cafe0000:2:tg.txt
+setmem 20 cafe
+setmem 21 0000
+setreg 0 0 11111111
+setreg 0 3 33333333
+set_t 500
+setnia 0100
+exec1 0
+file tg.txt
+exec1 0
+exec1 0
+exec1 0
+file tg.txt

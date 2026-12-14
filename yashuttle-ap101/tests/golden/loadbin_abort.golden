@@ -1,0 +1,9 @@
+loadbin: 1 halfwords at 00050, t=250.0
+# exec1 0
+state t=250.000000 next=250.500000 ce=1 ie=1 ct=0 src=0 sri=0 dp=0
+loadbin: 1 halfwords at 00060, t=400.0
+# exec1 0
+state t=400.000000 next=400.500000 ce=2 ie=301 ct=0 src=0 sri=0 dp=0
+hw 00050 1122 0
+hw 00060 1122 0
+=== end

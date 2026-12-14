@@ -1,0 +1,16 @@
+# abort quirk: after group 1, the leftover ";junk=11;..." group fails
+# strtod->':' and ABORTS the whole parse, so the 1500 group never exists.
+env YAGPC_PATCH=500:7c0=abcd,7c1=0011;junk=11;1500:7c2=22
+set_t 400
+exec1 0
+setmem 7c0 9999
+setmem 7c1 9999
+setmem 7c2 9999
+set_t 500
+exec1 0
+dump 7c0 7c2
+set_t 1500
+exec1 0
+dump 7c0 7c2
+set_t 1500
+exec1 0

@@ -1,0 +1,13 @@
+[package]
+name = "yashuttle-ap101"
+version = "0.1.0"
+edition = "2021"
+description = "Rust port of the yaGPC2 AP-101S composition layer (ap101.c: IOP pacing + YAGPC_* timed diagnostics), stock C oracle co-run goldens (ragc #48 row 13, batch sw-150)"
+license = "Unlicense OR MIT"
+
+[dependencies]
+
+[workspace]
+# TEMPORARY pre-merge stanza so `cargo test` works inside the clone before
+# the parent adds this crate to root members (#48 rule: this crate never
+# edits root Cargo.toml). DELETE this stanza at merge time.

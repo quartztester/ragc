@@ -1,0 +1,17 @@
+env YAGPC_UNPROTECT=08-0a,10-11
+env YAGPC_UNPROTECT_AT=1000
+prot 07 1
+prot 08 1
+prot 09 1
+prot 0a 1
+prot 0b 1
+prot 10 1
+prot 11 1
+set_t 999.5
+exec1 0
+set_t 1000
+exec1 0
+dump 07 11
+set_t 1500
+exec1 0
+dump 08 08

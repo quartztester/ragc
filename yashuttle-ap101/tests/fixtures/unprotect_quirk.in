@@ -1,0 +1,8 @@
+# strtol quirk: unparseable range becomes (0,0) and ABORTS the list,
+# so "05-06" is never recorded; empty AT is NULL -> never armed variant is
+# a separate fixture (env both-or-nothing).
+env YAGPC_UNPROTECT=zz,05-06
+env YAGPC_UNPROTECT_AT=100
+set_t 200
+exec1 0
+dump 00 01

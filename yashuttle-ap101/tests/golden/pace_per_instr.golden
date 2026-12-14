@@ -1,0 +1,9 @@
+# exec1 5
+state t=5.000000 next=0.000000 ce=1 ie=1 ct=0 src=0 sri=0 dp=0
+# exec1 5
+state t=10.000000 next=0.000000 ce=2 ie=2 ct=0 src=0 sri=0 dp=0
+# resync
+state t=10.000000 next=10.000000 ce=2 ie=2 ct=0 src=0 sri=0 dp=0
+# exec1 5
+state t=15.000000 next=10.000000 ce=3 ie=3 ct=0 src=0 sri=0 dp=0
+=== end

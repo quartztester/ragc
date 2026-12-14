@@ -1,0 +1,43 @@
+baseline scratch run ...
+M01 KILLED   src/pb.rs: field shift off by one (getFieldShft rightmost-match rule)
+M02 KILLED   src/pb.rs: literal bits enter the field table as fields
+M03 KILLED   src/pb.rs: opcode mask replaced by maskedVal
+M04 KILLED   src/pb.rs: mask bit polarity inverted
+M05 KILLED   src/pb.rs: /X second-halfword marker unrecognized (MSC/BCE forms)
+M06 KILLED   src/pb.rs: SRS/RR classification swapped
+M07 KILLED   src/pb.rs: multi-run field bitlen collapsed to 1
+M08 KILLED   src/pb.rs: js parseInt(str,2) stops-on-nonbinary removed (space-descriptor truncation)
+M09 KILLED   src/mcm.rs: get16 19-bit mask loses odd addresses
+M10 KILLED   src/mcm.rs: get32 stops rounding odd addresses down
+M11 KILLED   src/mcm.rs: checkProtect=false no longer bypasses store-protect
+M12 KILLED   src/mcm.rs: silent-drop write stops returning true (stock JS-TypedArray contract)
+M13 KILLED   src/mcm.rs: set32 all-or-nothing: second halfword protect bit unchecked
+M14 KILLED   src/mcm.rs: get32 halfword order swapped
+M15 KILLED   src/mcm.rs: big-endian high byte written wrong
+M16 KILLED   src/mcm.rs: bounds check off-by-one at array end
+M17 KILLED   src/mcm.rs: load16 odd-byteLen floor removed
+M18 KILLED   src/mcm.rs: load16 stride doubled
+M19 KILLED   src/mcm.rs: protect-array bound off-by-one (index panic)
+M20 KILLED   src/membus.rs: bus addrMask ignores actual MCM size
+M21 KILLED   src/membus.rs: bus get16 drops addrMask before MCM (non-power-of-2 bus breaks)
+M22 KILLED   src/membus.rs: PSA power-off-PSW range one hw too wide
+M23 KILLED   src/membus.rs: PSA BCE-25 range one hw too wide
+M24 KILLED   src/membus.rs: PSA counter-2-high half dropped
+M25 KILLED   src/membus.rs: PSA putaway end boundary shrunk
+M26 KILLED   src/membus.rs: PSA diagnostics end boundary widened
+M27 KILLED   src/membus.rs: old-PSW four-halfword blocks shrunk to three
+M28 KILLED   src/regmem.rs: set16 clobbers the low halfword
+M29 KILLED   src/regmem.rs: get16 reads the low instead of the high halfword
+M30 KILLED   src/regmem.rs: setbit32 can never clear a bit
+M31 KILLED   src/regmem.rs: setbit32 unmasked-v quirk 'fixed' (stock ORs v raw)
+M32 KILLED   src/regmem.rs: dse index masked to 2 bits (the historical 4-register bug)
+M33 KILLED   src/regmem.rs: dse 4-bit truncation widened
+M34 KILLED   src/regmem.rs: inclusive [0..num] RegisterFile count quirk 'fixed'
+M35 KILLED   src/regmem.rs: set_nia sector rule misses exactly 0x8000
+M36 KILLED   src/regmem.rs: get_nia expansion tests bit 14 instead of 15
+M37 KILLED   src/regmem.rs: get_nia sector shift wrong
+M38 KILLED   src/regmem.rs: wait_state re-inverted (the gpc defect stock fixed)
+M39 KILLED   src/regmem.rs: getbit16 reads the 32-bit cell
+M40 KILLED   src/regmem.rs: getbit32 returns the bit suffix, not one bit
+
+==== poison matrix: 40/40 killed, 0 survivor/error ====

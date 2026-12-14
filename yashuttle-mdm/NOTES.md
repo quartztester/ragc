@@ -35,7 +35,7 @@ the four verbatim tier files recorded in `oracle/build.sh`'s `cmp` guard
 | program counter `pc_*` (:591-622) | `Mdm::pc_clock/pc_word` | sharedUs feeds pulse timing |
 | NSP uplink (:782-857) | `Mdm::uplink_open/poll`, `nsp_reply` | `"UPL1"` frames at base+99, queue cap 64 |
 | crew tier (:863-1119) | `Mdm::crew_open/crew_poll/crew_apply` | AID/STU/KU/APDS/BRK types, FF1-4/FA1-4 at base+100/104 |
-| ff/fa hfe/mfe, discretes, NWS, aerosurf, hyd (:1160-1666) | `Mdm::ff_*`/`fa_hfe` etc. | constants pinned incl. `NWS_COUNTS_PER_DEG=2841.6`, `HYD_PRESS_COUNTS=24000` |
+| ff/fa hfe/mfe, discretes, NWS, aerosurf, hyd (:1160-1666) | `Mdm::ff_*`/`fa_hfe` etc. | constants pinned incl. `RCS_HE_P=24000` (=HYD_PRESS_COUNTS); NWS feed is vehdyn-tier (see NOT-ported) |
 | GPS (:1667-1774) | `Mdm::gps_write/gps_words` | `0xAAAA` gate, `mode=(w[1]>>14)&3`, done-bit folds |
 | `mdmdev_downlist_tap` (:2062) | `Mdm::downlist_tap` | PCMMU `addr&7==3`, op 5 write / `0xE` end-of-msg, `"DNL1"` frames |
 | `mdmdev_output/reply` dispatch (:2119/2287) | `Mdm::output/reply` | stock branch order preserved incl. FC `cmd&0x40000` gate |
@@ -56,12 +56,15 @@ overlay is not in this tier; the port exposes `set_canonical` so a host can.
 
 ## Stock quirks and bugs pinned by the goldens
 
-- **The SVC-latch (`OP_VALUE`) arm of `apply()` is DEAD CODE** for a GPC
-  socket: VALUE is the answer to the SVC 25 request 2 / `SETCAMEX`
-  late-joiner query, and only a GPC sends one — a GPC receiving one "is
-  another computer's answer on a channel we should not be hearing" (its own
-  comment). Ported for fidelity, exercised only in its ignore form (GUARD
-  stage of `dsc_bus`); **no poison kill is claimed for it**.
+- **The SVC-latch (`OP_VALUE`) arm of `apply()` is dead on a real GPC
+  wire but live under the probe**: VALUE is the answer to the SVC 25
+  request 2 / `SETCAMEX` late-joiner query, and only a GPC sends one (a
+  GPC hearing one "is another computer's answer on a channel we should
+  not be hearing" — its own comment). The `dsc_bus` GUARD stage feeds
+  live OP_VALUE datagrams into `apply()` (self-answer to REQUEST B plus
+  an explicit `VALUE A 80000000` frame), so the ignore arm is enforced
+  by the `value_apply` poison mutant — increment 1's "no kill claimed"
+  was wrong for the harness and is retracted.
 - `poll_one` applies AT MOST ONE datagram per call and bumps `generation`
   even when the datagram is ignored — three loop-back OUT frames queued by
   `publish_out` must be burned through before a neighbour's datagram
@@ -107,37 +110,87 @@ downlink,fcrelay,dec,modes,report,dsc_wire,dsc_port,dsc_port_bad,
 dsc_port_ok,dsc_bus,dsc_hist}.txt` — 19 files, stdout+stderr merged,
 compared byte-for-byte by `tests/co_run.rs`.
 
-## Poison recipe (per `scripts/sw142_poison.py` precedent — list only; fleet
-runner owns execution; each mutation must turn ≥1 `co_run` test red, rc=101,
-restored by `git checkout`)
+## Poison matrix (executable: `scripts/poison.py`, fleet standard)
 
-| name | file | mutation | expected kill |
+`python3 scripts/poison.py` — one unique `tempfile.mkdtemp` scratch with
+its own `CARGO_TARGET_DIR` per invocation, mutants strictly sequential,
+`cargo test -q -j2`, `RUST_TEST_THREADS=1`, scratch removed only after
+the whole matrix. A mutant is killed iff `cargo test` goes red (rc=101).
+Run serially, never concurrently with another cargo test. Log:
+`~/.hermes/cache/scratch/logs/sw149_mdm_poison.log`.
+
+Result (this commit): **22/25 killed**; the three survivors are
+provably-unobservable arms with written proofs below — no unclassified
+survivors, no fake kills.
+
+| name | file | mutation | result |
 |---|---|---|---|
-| `cmd_chan_mask` | mdm.rs | `cmd_chan`: `& 0x1f` → `& 0x0f` | readback |
-| `write_reset_or` | mdm.rs | discrete reset `&= !mask` → `\|= mask` | readback |
-| `ff_unit_off` | mdm.rs | `ff_unit` busID-19 → busID-18 | imu |
-| `imu_echo_swap` | mdm.rs | `imu_read` w12/w13 echo swap | imu |
-| `sat16_noclamp` | mdm.rs | drop `sat16` clamp | readback |
-| `crew_dscrt_tbl` | mdm.rs | `crew_dscrt` card table first entry 4→6 | crew |
-| `aid_hfe_words` | mdm.rs | AID→HFE base word 21→22 | crew, modes |
-| `uplink_magic` | mdm.rs | `"UPL1"` → `"UPL2"` (never matches) | uplink |
-| `dl_magic` | mdm.rs | `"DNL1"` frame magic mangled | downlink |
-| `dl_left_reset` | mdm.rs | end-of-message op `(op&0xe)==0xe` → `op==0xf` | downlink |
-| `pc_pulse_edge` | mdm.rs | jet pulse window `>=` → `>` | jets |
-| `gps_mode_bits` | mdm.rs | `mode=(w[1]>>14)&3` → `&7` | gps |
-| `gps_gate` | mdm.rs | write gate `w[0]==0xAAAA` → `!=` | gps |
-| `fc_bit_gate` | mdm.rs | `cmd & 0x40000` → `cmd & 0x20000` | fcrelay |
-| `nws_per_deg` | mdm.rs | `2841.6` → `2840.0` | dec |
-| `hyd_counts` | mdm.rs | `HYD_PRESS_COUNTS 24000` → `24001` | hfe |
-| `driven_self` | discretes.rs | drop `& !self` in `driven_mask` | dsc_bus |
-| `localwired_off` | discretes.rs | drop `mask &= !local_wired` | dsc_bus |
-| `value_apply` | discretes.rs | VALUE ignored-arm → apply | dsc_bus GUARD *(the dead-code arm; listed for completeness, NOT counted as a kill)* |
-| `gen_on_recv` | discretes.rs | `poll_one` gen++ only when applied | dsc_hist |
-| `stale_cmp` | discretes.rs | staleness `<=` → `<` on the stale tick | dsc_bus |
-| `rotate_k` | discretes.rs | rotate base `+ (k-1)` → `+ k` | dsc_wire |
-| `syncbit_order` | discretes.rs | `sync_code` A/C bits swapped | dsc_bus, dsc_hist |
-| `hist_svc_fmt` | discretes.rs | svc dump `pl` halves swapped | dsc_hist |
-| `attentive_zero` | discretes.rs | attentive start 1.0 → 0.0 | dsc_bus AGE |
+| `cmd_chan_mask` | mdm.rs | `cmd_chan`: `& 0x1f` → `& 0x0f` | killed |
+| `write_reset_or` | mdm.rs | discrete reset `&= !bit` → `\|= bit` | killed |
+| `ff_unit_off` | mdm.rs | `ff_unit` busID-19 → busID-18 | killed |
+| `imu_echo_swap` | mdm.rs | `imu_read` w12/w13 echo swap | killed |
+| `sat16_noclamp` | mdm.rs | drop SRB-Pc `< 0.0` clamp guard | SURVIVOR (proof) |
+| `crew_dscrt_tbl` | mdm.rs | `crew_dscrt` CARD first entry 4→6 | killed |
+| `aid_hfe_words` | mdm.rs | AID→HFE base word 21→22 | killed |
+| `uplink_magic` | mdm.rs | `"UPL1"` → `"UPL2"` | killed |
+| `dl_magic` | mdm.rs | `"DNL1"` frame magic mangled | killed |
+| `dl_left_reset` | mdm.rs | end-of-message `(op&0xe)==0xe` → `op==0xf` | killed |
+| `pc_pulse_edge` | mdm.rs | `PC_OFF_LAG_US 40000.0` → `39999.0` | killed |
+| `gps_mode_bits` | mdm.rs | `mode=(w[1]>>14)&3` → `&7` | SURVIVOR (proof) |
+| `gps_gate` | mdm.rs | write gate `w[0]==0xAAAA` → `!=` | SURVIVOR (proof) |
+| `fc_bit_gate` | mdm.rs | `cmd & 0x40000` → `cmd & 0x20000` | killed |
+| `hyd_counts` | mdm.rs | `RCS_HE_P 24000` → `24001` (HYD_PRESS_COUNTS) | killed |
+| `driven_self` | discretes.rs | drop `& !self` in `driven_mask` | killed |
+| `localwired_off` | discretes.rs | drop `mask &= !local_wired` | killed |
+| `value_apply` | discretes.rs | OP_VALUE ignore-arm → apply | killed |
+| `gen_on_recv` | discretes.rs | `poll_one` gen++ only when applied | killed |
+| `stale_cmp` | discretes.rs | staleness `<=` → `<` | killed |
+| `rotate_k` | discretes.rs | rotate base `+ (k-1)` → `+ k` | killed |
+| `syncbit_AC` / `syncbit_CA` | discretes.rs | `sync_code` A/C bit weights swapped (both halves) | killed |
+| `hist_svc_fmt` | discretes.rs | svc dump `pl` halves swapped | killed |
+| `attentive_zero` | discretes.rs | attentive start 1.0 → 0.0 | killed |
+
+Recipe corrections vs the increment-1 list (which was written against
+pre-port names): `hyd_counts` anchors `RCS_HE_P` (= stock
+`HYD_PRESS_COUNTS 24000`, visible in `hfe`); `sat16_noclamp` anchors the
+SRB-Pc clamp; `nws_per_deg` was **dropped** — `push_nws` is
+vehdyn-tier and not ported, no anchor exists. `value_apply` replaced the
+increment-1 "dead-code, no kill claimed" entry: the arm is NOT dead
+under the probe (see quirk ledger), so it runs as a real mutant and
+kills. `syncbit_order` became two mutants (A→C and C→A).
+
+Fixtures added to make three recipe rows executable (regenerated from
+stock C via `oracle/build.sh`, `co_run` byte-identical, 19/19):
+- `sc_uplink` now calls `mdmdev_crew_open(16900)` — increment 1 never
+  bound the uplink socket, so the whole NSP payload tier (incl. the
+  `UPL1` gate) was golden-invisible.
+- `sc_jets` ends with a real RESET (`0x22800`, chan bit `0x10` clear —
+  the pre-existing 130000 write was another SET despite its comment) and
+  samples the FA HFE at off+39999.5 µs (Pc glow held: `ffe0`) and
+  off+40000.0 µs (gone: `00e0`), pinning both sides of `PC_OFF_LAG_US`.
+- `sc_dsc_bus` ends with the exact staleness boundary: a fresh instance
+  runs 118 ticks on the +0.05 s attentive grid, stamps a bit, then 30
+  ticks — the double sum `a[n+30]-a[n]` is then EXACTLY 1.5 s, so
+  `<=` keeps the bit driven (`drA=80000000`) and `<` would revert it;
+  one more tick reverts under both.
+
+### Survivor proofs
+
+- `gps_mode_bits` and `gps_gate` — every piece of state they change is
+  dead headless: `gps_write`'s `have_cmd/mode/done` are read only by
+  `gps_words()`, which returns `vehdyn_enabled()`, pinned false by the
+  probe ⇒ `GPS_READ 0x26C5F` is never answered (golden `gps.txt` is all
+  `ok=0`) and those fields have no other reader; `writes`/`reads`
+  (printed by `report`) are incremented before the gate, so flipping
+  `==`/`!=` or the `&3` mask cannot change any emitted byte. Provable
+  unobservability, same class as the unported Ku `RR_READ` arm.
+- `sat16_noclamp` — the guard is `if pc < 0.0` where
+  `pc = if vehdyn_enabled() { 0.0 } else { 14.7 }` (mdm.rs, SRB Pc with
+  K-constants): `pc` is never negative on either branch (probe pins
+  `vehdyn_enabled()` false), so removing the clamp is semantics-
+  preserving in every headless input — stock C carries the same dead
+  guard.
+
 
 ## Ledger
 
@@ -146,3 +199,11 @@ restored by `git checkout`)
   with zero warnings. Not done: `mdmdev_dump/load`, Ku radar read arm,
   `YAGPC_IMU_OPERATE` env branch beyond default, `set_out_hook` (no
   consumer in this tier — `publish_out` callers rotate externally).
+- increment 2 (this commit): executable poison harness `scripts/poison.py`
+  (fleet standard: mkdtemp scratch, private CARGO_TARGET_DIR, sequential
+  mutants, -j2, RUST_TEST_THREADS=1) + fixtures the recipe needed to be
+  executable: `sc_uplink` binds the crew/uplink sockets, `sc_jets` gains
+  the real RESET + Pc off-lag edge samples, `sc_dsc_bus` gains the exact
+  staleness boundary; goldens regenerated from stock C, co_run 19/19
+  byte-identical. Matrix: 22/25 killed, 3 provable survivors (proofs in
+  NOTES above); uplink/NSP payload tier now golden-covered.

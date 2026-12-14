@@ -35,6 +35,10 @@ extern struct WxJoyScript wxJoyScript;
 extern int wxJoyRaw[6];      /* x y z u v rudder readings */
 extern int wxLabelCapture;   /* 1 => SetLabel prints `L <text>` */
 
+/* sw-145 yaPanel probe hooks (additive; defaults reproduce old behavior) */
+extern int wxShimDCW, wxShimDCH;        /* scripted wxDC::GetSize */
+extern class wxWindow *wxShimLastPanel; /* last-constructed wxPanel */
+
 /* ---- tiny string class ----------------------------------------------- */
 typedef char wxChar;
 #define wxT(x) x
@@ -179,7 +183,7 @@ public:
 class wxPanel : public wxWindow {
 public:
     wxPanel(wxWindow * = NULL, int = wxID_ANY, const wxPoint & = wxDefaultPosition,
-            const wxSize & = wxDefaultSize, long = 0) {}
+            const wxSize & = wxDefaultSize, long = 0) { wxShimLastPanel = this; }
 };
 
 class wxStaticText : public wxWindow {
@@ -367,8 +371,8 @@ static const char *const wxConvUTF8 = 0;
 
 class wxDC {
 public:
-    wxSize GetSize() const { return wxSize(1, 1); }
-    void GetSize(int *w, int *h) const { if (w) *w = 1; if (h) *h = 1; }
+    wxSize GetSize() const { return wxSize(wxShimDCW, wxShimDCH); }
+    void GetSize(int *w, int *h) const { if (w) *w = wxShimDCW; if (h) *h = wxShimDCH; }
     void SetPen(const wxString &) {}
     void SetBrush(const wxString &) {}
     void DrawBitmap(const wxBitmap &, int = 0, int = 0, bool = false) {}
@@ -394,8 +398,10 @@ class wxTimerEvent : public wxEvent {};
 class wxSizeEvent : public wxEvent { public: wxSize GetSize() const { return wxSize(0, 0); } void Skip() {} };
 class wxMouseEvent : public wxEvent {
 public:
-    int GetX() const { return 0; }
-    int GetY() const { return 0; }
+    int mx, my; /* sw-145 probe hook: scripted coords (default 0) */
+    wxMouseEvent() : mx(0), my(0) {}
+    int GetX() const { return mx; }
+    int GetY() const { return my; }
     bool LeftDown() const { return false; }
     bool LeftUp() const { return false; }
     bool LeftDClick() const { return false; }

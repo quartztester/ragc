@@ -1,0 +1,99 @@
+# yaobc-rs — yaOBC CPU emulator + yaPanel ENet core port (batch 118)
+
+Tracker: #48 row 6 (`yaOBC`) + #49 (`yaPanel` core). Stock sources:
+pinned VirtualAGC `yaOBC/yaOBC.c` + `yaPanel/yaPanel.cpp` (READ-ONLY,
+`/home/erik/workspace/agc-tools-virtualagc`). Branch sw-145-obc-panel
+off master 5738335.
+
+## Verdicts
+
+| Tier | Verdict | Evidence |
+|---|---|---|
+| OBC CPU core (all 16 opcodes, HOP-from-contents, PQ countdown, bp/watch macros, HWM) | **ported, golden byte-exact** | `obc_ops` + `obc_drain` goldens vs stock probe |
+| enet-HAL protocol state (inbound `R`/`D%02o%1o`/`P%02o` parse, Count/Order int-truncated event queue, drain) | **ported, golden byte-exact** | `obc_queue` + `obc_overflow` (2048-cap drop lines) |
+| Transport (enet wire/peer/protocol) | **reuse ladder rung 2** — `enet-rs` on master; stock enetHost rides it 1:1; not reimplemented | protocol twin goldens already on master |
+| Snapshot + `.io` files | **ported, golden byte-exact** | `obc_files` (incl. missing-file rc paths) |
+| SetCyclesPerTick arithmetic | **ported** | `DUMPCPT` lines in `obc_queue` |
+| PRO/CLD MEM+SOCK HAL drivers | **ported** | B-line capture (`P%02o %09o %lu`, `D%02o%c %lu`, `R 0.0`/`S %lu` halt broadcasts) |
+| yaPanel TimerEvent RX decoder (yx 030-033/040/041/050-052 only — the *whole* stock yx surface, verified grep) | **ported, golden byte-exact** | `panel_mdr`, `panel_mdk` |
+| SendR/SendD/SendP + peer-NULL failure stderr | **ported** | OUT/V lines, `panel_mdk` |
+| leftDown/leftUp widget machines (MDK latch gate, power toggles, IVI/PCDP/TRS rotaries+toggles) | **ported, golden byte-exact** | `panel_periph`, `panel_mdk` |
+| render-resize integer math | **ported** | `panel_resize`, `panel_init` |
+| `yaPanel.coordinates` parser incl. stock `i=i1; i1=i3; i3=i1;` swap bug | **ported verbatim** | `panel_init` F-lines (bh-1 y-flips pinned) |
+| Debugger REPL thread, symbol/source listing | **document-skipped** | separate `while(1)` thread over symbol tables; zero state coupling to CPU core (probe drives the CPU with the thread never started, goldens byte-exact) |
+| Wall-clock timing loop (`ComputeNeededCycles`, ticks bookkeeping) | **document-skipped** | host-clock nondeterministic; only pure `SetCyclesPerTick` math ported |
+| GUI paint compositing, `wxImage` PNG loading, widget `ButtonIsPressed` blits | **document-skipped** | pure drawing — fake-wx shim (sw-144) compiles them to no-ops; no state escapes (DUMP surfaces every decoder-relevant field, all goldens match) |
+
+## Oracle recipe (`oracle/build.sh`)
+
+* **obc_oracle**: stock `yaOBC.c` verbatim (`-Dmain=stock_main`) + real
+  vendored libenet. `-Denet_packet_create/host_broadcast/host_flush/
+  packet_destroy=shim_*` renames land on the `enet.h` decls in both
+  TUs, so `HalSockBroadcastString` emits print `B <string>` and the
+  always-NULL file-static `host` is never dereferenced
+  (`enet_host_flush(NULL)` would segfault). Inbound parse and main-loop
+  drain are transcribed loop drivers (yaOBC.c:2436-2471 / 518-536)
+  touching the STOCK queue storage + stock `HalSockEventCmp` qsort.
+* **panel_oracle**: stock `yaPanel.cpp` verbatim vs the fake-wx shim
+  (sw-144 groundwork + sw-145 scripted hooks: mouse coords, DC size,
+  last-constructed panel) + real vendored libenet on loopback. Probe
+  plays yaOBC's server side. Verbosity stderr re-injected as `V` lines
+  after transport-address noise filtering.
+* Determinism pins: `LINKED` lands on the **2nd Tick after LINK**
+  (connect-confirm rides the client service; verified ×3). Sends are
+  visible at the server only after the NEXT client service → the Rust
+  harness mirrors a wire/inflight two-stage queue (`panel_mdk` OUT
+  ordering pins it; poison M10 kills the queue).
+
+## Pitfalls paid in gold
+
+1. **Instruction fetch is module-0-pinned and 13-bit**:
+   `Binary[0][word&0400 ? RESIDUAL : Page][Syllable][word&0377]`; the
+   HOP register's Module field is ignored by fetch. `HOPRAW 000600`
+   pins the 0377 truncation on jump targets.
+2. **HOP jumps to contents-at-address**, not the address itself.
+3. **fscanf trailing `\n` = whitespace class**: the `.io` reader
+   (`"PRO %o %o\n"`) consumes the newline; a scanner that stops at `%o`
+   desyncs every subsequent line (poison M07).
+4. **Event queue comparator is non-transitive** ((int)-truncated
+   64-bit subtraction): `Count` ≥ 2^31 sorts "before" small counts, and
+   the drain's first-word gate is an **unsigned** compare, so one huge
+   Count stalls the whole queue (`obc_queue` DUMPQ pins the glibc-qsort
+   permutation; Rust stable-sort matches on these inputs — flagged as
+   a known-fragile equivalence if new fixtures perturb it).
+5. **PQ countdown lives in bits 28-30** while the display masks
+   `BITS26`; MPY/DIV stamp `0x5000_0000` and it decrements per cycle.
+6. **Breakpoint/pause flags latch sticky** in the probe path (no stock
+   main loop to clear them) — FLG=011 tails after the first hit; the
+   goldens pin exactly that.
+7. Probe `STEP`/`RUN`/`VERB` are decimal, all addresses/octals are
+   octal (`%lo`); the harness `oct()`/`dec()` split mirrors it.
+
+## Poison matrix (sw145_poison.log)
+
+**9/10 killed** (rc=101 + exact FAILED, each sed proven to change the
+line, `git checkout --` restore after every row; run against commit
+e1f6a67-era tree, ports committed BEFORE the matrix):
+
+M01 decode-shift, M02 hop-word-mask, M03 pro-ClearAcc, M04 sort
+truncation, M05 drain `<=`, M06 PQ timer stamp, M07 io trailing-ws,
+M08 panel yx-040 branch, M10 wire-lag queue — all KILLED.
+
+M09 (`i3 = i1;` swap-bug line "fixed") **SURVIVED — provably dead
+branch**: no line in the pinned `yaPanel.coordinates` has first-X >
+second-X (`awk 'NF==5 && $2+0 > $4+0'` → empty), so the stock bug
+never fires on the stock data file; the line is kept verbatim anyway
+for parity with other coordinate files. Not a coverage gap in the
+port — a data-reachability limit of the pinned fixture.
+
+First matrix run (6/10) exposed the M02/M03/M05 fixture gaps; fixed
+in the follow-up commit (HOP on the page it fetches, `obc_drain.in`
+boundary pair), matrix re-run 9/10.
+
+## Test surface
+
+`cargo test -p yaobc-rs` = 2 golden-differential tests replaying 10
+committed fixtures (5 obc + 5 panel) through the pure-Rust ports,
+byte-compared against stock-probe `.out` files (each regenerated
+×2-identical). No network, no stock tree, no /tmp (snapshot/io files
+go to `CARGO_TARGET_TMPDIR`). Workspace: 995 green (993 + 2).

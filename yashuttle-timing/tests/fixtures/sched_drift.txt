@@ -1,0 +1,21 @@
+# REPEAT EVERY fixed phase anchor: cadence must advance from the stored
+# wake (phase-locked), never drift to "close time + interval"; once the
+# next phase passes the primal's deadline the primal resumes instead.
+CPU elapsed=0 psw1=00000020 psw2=00000000
+MEM 300 0000
+MEM 302 8014
+SCHED pde=300 pri=10 due=30000000 rep=2 ival=20000000
+WAIT dt=100
+CLOSE
+CLOSE
+CLOSE
+CLOSE
+CLOSE
+# Stale phase anchor: re-armed while elapsed is mid-phase, the EVERY
+# re-arm must advance the ANCHOR (wake=1.0e8), never "close time+interval"
+# (1.15e8). Non-aligned elapsed makes the two provably differ.
+CPU elapsed=95000000
+SCHED pde=300 pri=10 due=0 rep=2 ival=20000000
+WAIT dt=1
+CLOSE
+CLOSE

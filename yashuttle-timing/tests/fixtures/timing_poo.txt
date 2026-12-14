@@ -1,0 +1,99 @@
+# POO section-17 model coverage: columns, NA fallback, branches, shifts,
+# MVH/NCT/SUM/LXA/ICR/ISPB parametrics, odd-R multiply/divide, floor.
+CPU elapsed=0 psw1=00000000 psw2=00000000
+T p A x=0 xt=0
+T p A x=0 xt=1
+T p A x=0 xt=6
+T p AEDR x=0 xt=1
+T p FOOBAR x=0 xt=0
+T p BC x=0 xt=0 bt=1
+T p BC x=0 xt=0 bt=0
+T p BC x=0 xt=2 bt=1
+T p BALR x=0 xt=0 bt=1
+T p BALR x=0 xt=1
+T p BVC x=0 xt=0 bt=0
+T p BVCR x=0 xt=0 bt=1
+T p BCR x=0 xt=0
+T p SRDR x=0 op=4 hw1=4
+T p SRDR x=0 op=4 hw1=132
+T p SRL x=0 op=4 hw1=20
+R 0 4 00070000
+T p SRL x=0 op=4 hw1=240
+T p SRR x=0 op=4 hw1=132
+# preN > 32: mod-32 wrap on the plain SRR/shift formulas (insBits 35 = hw1 hex 8C >>2)
+T p SRR x=0 op=4 hw1=8C
+T p SLL x=0 op=4 hw1=8C
+T p SRA x=0 op=4 hw1=8C
+T p SRL x=0 op=4 hw1=8C
+T p SRDA x=0 op=4 hw1=8C
+T p SRDL x=0 op=4 hw1=8C
+T p SLDL x=0 op=4 hw1=8C
+T p SLDL x=0 op=4 hw1=20
+T p SRDA x=0 op=4 hw1=20
+T p SRDL x=0 op=4 hw1=20
+R 0 2 f0000000
+T p NCT y=2
+R 0 3 00000000
+T p NCT y=3
+R 0 1 00050000
+T p SUM y=1
+T p SUM y=3
+R 0 5 10000000
+R 0 6 20000000
+T p MVH x=5 y=6
+R 0 5 10000004
+T p MVH x=5 y=6
+R 0 6 10010000
+T p MVH x=5 y=6
+R 0 5 10000003
+T p MVH x=5 y=6
+R 0 5 10008004
+T p MVH x=5 y=6
+CPU psw1=00000003
+R 0 5 90000000
+R 0 6 20000000
+T p MVH x=5 y=6
+R 0 5 90000004
+R 0 6 80002004
+T p MVH x=5 y=6
+CPU psw1=00000000
+DSE 0 2 5
+T p LXA x=2 lxamid=5
+T p LXA x=2 lxamid=6
+DSE 0 2 5
+T p LXAR x=2 lxamid=5 xt=1
+DSE 0 2 0
+R 0 7 00000000
+T p ICR y=7
+R 0 7 a0000000
+T p ICR y=7
+R 0 7 18000000
+T p ICR y=7
+# ICR command rows via RY bits 27-31: load counter 1 (0x08), load counter 2
+# (0x09), read AGE (0x05), load AGE (0x0d)
+R 0 7 40000000
+T p ICR y=7
+R 0 7 48000000
+T p ICR y=7
+R 0 7 28000000
+T p ICR y=7
+R 0 7 68000000
+T p ICR y=7
+T p ISPB x=1
+T p ISPB x=4
+T p M x=1 xt=0
+T p M x=1 xt=3
+T p M x=0 xt=0
+T p D x=1 xt=2
+T p DR x=1
+T p ME x=1 ni=2
+T p ME x=0 ni=1
+T p ME x=0 ni=2
+T p MR x=1
+T p MER x=1
+T p SHW x=0 xt=0
+T p SCAL x=0 xt=5
+T p LM x=0 xt=2
+T p SSM x=0 xt=1
+T p CBL x=0 xt=0
+T p NCT y=1

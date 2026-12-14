@@ -1,0 +1,23 @@
+# REPEAT EVERY cadence + phase anchor, one-shot AT task, priority order,
+# virtual-time fast-forward, primal wake, context restore, TERMS rc=0.
+CPU elapsed=0 psw1=00000020 psw2=00000000
+R 0 0 deadbeef
+MEM 300 0000
+MEM 302 8014
+MEM 310 0000
+MEM 312 8000
+SCHED pde=300 pri=10 due=0 rep=2 ival=1000000
+SCHED pde=310 pri=20 due=2000000 rep=0
+WAIT dt=5
+CLOSE
+CLOSE
+R 0 1 beefcafe
+CLOSE
+CLOSE
+CLOSE
+CLOSE
+CLOSE
+WAIT dt=0
+WUNTIL at=4
+WAIT dt=1
+TERMS

@@ -1,0 +1,8 @@
+[package]
+name = "yashuttle-timing"
+version = "0.1.0"
+edition = "2021"
+description = "Rust port of the yaGPC2 (yaShuttle) timing+schedule tier (stock C live-oracle byte-goldens)"
+license = "Unlicense OR MIT"
+
+[dependencies]

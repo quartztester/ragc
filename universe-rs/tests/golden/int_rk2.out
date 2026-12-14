@@ -1,0 +1,113 @@
+Ephemeris data loaded for Apollo8.
+Error (km.) in positioning:
+00000 hours:    Earth       0.00   Moon        0.00   Sun         0.00
+                Jupiter     0.00   Saturn      0.00   Venus       0.00
+                Mars        0.00
+00006 hours:    Earth       2.32   Moon       14.18   Sun         0.00
+                Jupiter     7.91   Saturn      1.55   Venus       6.11
+                Mars        0.32
+00012 hours:    Earth       4.63   Moon       28.21   Sun         0.00
+                Jupiter    29.69   Saturn      6.10   Venus      12.22
+                Mars        0.64
+00018 hours:    Earth       6.94   Moon       41.98   Sun         0.01
+                Jupiter    59.62   Saturn     13.57   Venus      18.33
+                Mars        0.97
+00024 hours:    Earth       9.25   Moon       55.38   Sun         0.02
+                Jupiter    89.97   Saturn     23.97   Venus      24.44
+                Mars        1.29
+00030 hours:    Earth      11.55   Moon       68.34   Sun         0.03
+                Jupiter   113.70   Saturn     37.30   Venus      30.56
+                Mars        1.61
+00036 hours:    Earth      13.84   Moon       80.82   Sun         0.04
+                Jupiter   127.65   Saturn     53.45   Venus      36.67
+                Mars        1.93
+00042 hours:    Earth      16.13   Moon       92.79   Sun         0.06
+                Jupiter   136.29   Saturn     72.31   Venus      42.79
+                Mars        2.25
+00048 hours:    Earth      18.41   Moon      104.30   Sun         0.07
+                Jupiter   152.76   Saturn     93.69   Venus      48.91
+                Mars        2.58
+00054 hours:    Earth      20.69   Moon      115.42   Sun         0.09
+                Jupiter   188.45   Saturn    117.35   Venus      55.03
+                Mars        2.90
+00060 hours:    Earth      22.97   Moon      126.27   Sun         0.11
+                Jupiter   239.90   Saturn    143.33   Venus      61.15
+                Mars        3.22
+00066 hours:    Earth      25.24   Moon      137.06   Sun         0.14
+                Jupiter   294.49   Saturn    171.55   Venus      67.27
+                Mars        3.54
+00072 hours:    Earth      27.51   Moon      148.01   Sun         0.16
+                Jupiter   341.11   Saturn    201.97   Venus      73.39
+                Mars        3.86
+00078 hours:    Earth      29.79   Moon      159.42   Sun         0.19
+                Jupiter   374.48   Saturn    234.74   Venus      79.52
+                Mars        4.18
+00084 hours:    Earth      32.07   Moon      171.62   Sun         0.22
+                Jupiter   396.58   Saturn    269.81   Venus      85.64
+                Mars        4.50
+00090 hours:    Earth      34.36   Moon      184.96   Sun         0.26
+                Jupiter   415.55   Saturn    307.15   Venus      91.76
+                Mars        4.82
+00096 hours:    Earth      36.67   Moon      199.80   Sun         0.29
+                Jupiter   440.32   Saturn    346.52   Venus      97.88
+                Mars        5.14
+00102 hours:    Earth      38.99   Moon      216.47   Sun         0.33
+                Jupiter   472.98   Saturn    387.55   Venus     104.01
+                Mars        5.46
+00108 hours:    Earth      41.33   Moon      235.26   Sun         0.37
+                Jupiter   506.52   Saturn    429.92   Venus     110.13
+                Mars        5.79
+00114 hours:    Earth      43.69   Moon      256.42   Sun         0.41
+                Jupiter   530.41   Saturn    473.53   Venus     116.25
+                Mars        6.11
+00120 hours:    Earth      46.07   Moon      280.15   Sun         0.46
+                Jupiter   537.62   Saturn    518.41   Venus     122.37
+                Mars        6.43
+00126 hours:    Earth      48.49   Moon      306.57   Sun         0.50
+                Jupiter   529.07   Saturn    564.69   Venus     128.49
+                Mars        6.75
+00132 hours:    Earth      50.93   Moon      335.76   Sun         0.55
+                Jupiter   514.62   Saturn    612.48   Venus     134.61
+                Mars        7.07
+00138 hours:    Earth      53.41   Moon      367.76   Sun         0.61
+                Jupiter   508.73   Saturn    661.71   Venus     140.73
+                Mars        7.39
+00144 hours:    Earth      55.92   Moon      402.55   Sun         0.66
+                Jupiter   520.18   Saturn    712.06   Venus     146.84
+                Mars        7.71
+00150 hours:    Earth      58.47   Moon      440.11   Sun         0.72
+                Jupiter   544.57   Saturn    763.12   Venus     152.96
+                Mars        8.03
+00156 hours:    Earth      61.06   Moon      480.37   Sun         0.78
+                Jupiter   569.20   Saturn    814.56   Venus     159.07
+                Mars        8.35
+00162 hours:    Earth      63.68   Moon      523.27   Sun         0.84
+                Jupiter   584.06   Saturn    866.13   Venus     165.19
+                Mars        8.67
+00168 hours:    Earth      66.35   Moon      568.71   Sun         0.90
+                Jupiter   588.72   Saturn    917.58   Venus     171.30
+                Mars        8.99
+00174 hours:    Earth      69.05   Moon      616.61   Sun         0.97
+                Jupiter   592.81   Saturn    968.67   Venus     177.41
+                Mars        9.30
+00180 hours:    Earth      71.79   Moon      666.85   Sun         1.04
+                Jupiter   609.38   Saturn   1019.18   Venus     183.52
+                Mars        9.62
+00186 hours:    Earth      74.56   Moon      719.34   Sun         1.11
+                Jupiter   643.66   Saturn   1068.94   Venus     189.63
+                Mars        9.94
+00192 hours:    Earth      77.38   Moon      773.95   Sun         1.18
+                Jupiter   688.24   Saturn   1117.75   Venus     195.73
+                Mars       10.26
+00198 hours:    Earth      80.22   Moon      830.59   Sun         1.26
+                Jupiter   730.30   Saturn   1165.42   Venus     201.84
+                Mars       10.58
+00204 hours:    Earth      83.10   Moon      889.11   Sun         1.34
+                Jupiter   761.95   Saturn   1211.91   Venus     207.94
+                Mars       10.90
+00210 hours:    Earth      86.00   Moon      949.42   Sun         1.42
+                Jupiter   785.70   Saturn   1257.20   Venus     214.04
+                Mars       11.22
+00216 hours:    Earth      88.93   Moon     1011.39   Sun         1.50
+                Jupiter   813.36   Saturn   1301.33   Venus     220.14
+                Mars       11.54

@@ -34,6 +34,7 @@ fn goldens_match_tokenizer() {
     });
     let fx = format!("{}/tests/fixtures/edges.xpl", env!("CARGO_MANIFEST_DIR"));
     let mut checked = 0usize;
+    let mut skipped = 0usize;
     for name in &names {
         // Reverse of run_goldens.sh naming: fixture goldens reference the
         // repo fixture, stock goldens the pinned stock tree.
@@ -62,6 +63,13 @@ fn goldens_match_tokenizer() {
             };
             (mode, format!("{}/{}", stock, rel))
         };
+        if !std::path::Path::new(&file).exists() {
+            // Same graceful skip as yayul-rs cli_differential: env-dependent
+            // case, not a failure. Fixture-backed edges.* cases still run.
+            println!("SKIP stock XCOM-I tree not present: {}", name);
+            skipped += 1;
+            continue;
+        }
         let mut args: Vec<&str> = mode.iter().map(|s| s.as_ref()).collect();
         args.push(file.as_str());
         let got = run(&args);
@@ -85,6 +93,6 @@ fn goldens_match_tokenizer() {
         }
         checked += 1;
     }
-    assert_eq!(checked, names.len());
-    eprintln!("{} goldens byte-identical", checked);
+    assert_eq!(checked + skipped, names.len());
+    eprintln!("{} goldens byte-identical, {} skipped", checked, skipped);
 }

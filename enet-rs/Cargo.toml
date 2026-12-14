@@ -1,0 +1,8 @@
+[package]
+name = "enet-rs"
+version = "0.1.0"
+edition = "2021"
+license = "MIT OR Apache-2.0"
+description = "Rust port of the VirtualAGC-bundled enet (libenet 1.3.3 fork) wire codec: range coder, CRC32 checksum, packet/command framing, peer state subset"
+
+[dependencies]

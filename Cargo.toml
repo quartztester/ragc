@@ -1,5 +1,6 @@
 [workspace]
 members = [
+    "yashuttle-decode",
     "yalvdc-rs",
     "agc-sw-support",
     "comanche055-rs",

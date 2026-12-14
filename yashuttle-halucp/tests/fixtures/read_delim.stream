@@ -1,0 +1,195 @@
+# read_delim — delimited READ field extraction: IIN/HIN/EIN/BIN/CIN,
+# quoted doubled apostrophes, null field, semicolon terminator, READALL
+# raw column transfer, BIT illegal-char error, column tracking.
+SET trap_outrap 111
+SET trap_intrap 112
+SET trap_cntrap 140
+SET iocode_addr 200
+SET iobuf_addr 210
+# IOINIT READ ch3 (iocode 0, param 3), argument IIN (iocode 9)
+MEM 200 0
+MEM 210 3
+CTRL
+MEM 200 9
+IN
+INPUT 42
+DUMP 210 2
+# second IIN on a fresh statement (implicit SKIP -> new line)
+MEM 200 0
+MEM 210 3
+CTRL
+MEM 200 9
+IN
+INPUT -7
+DUMP 210 2
+# HIN
+MEM 200 0
+MEM 210 3
+CTRL
+MEM 200 a
+IN
+INPUT 300
+DUMP 210 1
+# EIN 3.5 -> IBM single 41380000
+MEM 200 0
+MEM 210 3
+CTRL
+MEM 200 b
+IN
+INPUT 3.5
+DUMP 210 2
+# EIN garbage "abc" -> parseFloat or 0 -> 0
+MEM 200 0
+MEM 210 3
+CTRL
+MEM 200 b
+IN
+INPUT abc garbage
+DUMP 210 2
+# EIN 0.25 -> unbiased exp -2 => exp=2 arm of from_float's %4 adjust
+MEM 200 0
+MEM 210 3
+CTRL
+MEM 200 b
+IN
+IN
+INPUT 0.25
+DUMP 210 2
+# BIN legal
+MEM 200 0
+MEM 210 3
+CTRL
+MEM 200 8
+IN
+INPUT 1101 0011
+DUMP 210 2
+# BIN illegal char -> error, 0
+MEM 200 0
+MEM 210 3
+CTRL
+MEM 200 8
+IN
+INPUT 10 2 01
+DUMP 210 2
+# CIN with maxLen clamp: desc maxLen=4, line longer
+MEM 200 0
+MEM 210 3
+CTRL
+MEM 200 d
+MEM 210 0405
+IN
+INPUT HELLO WORLD
+DUMP 210 4
+# quoted CHARACTER with doubled apostrophes (iobuf desc maxLen 12)
+MEM 200 0
+MEM 210 3
+CTRL
+MEM 200 d
+MEM 210 0c00
+IN
+INPUT 'IT''S'
+DUMP 210 7
+# null field: leading comma leaves iobuf untouched (pre-set marker)
+MEM 200 0
+MEM 210 3
+CTRL
+MEM 200 9
+MEM 210 beef
+IN
+INPUT ,5
+DUMP 210 2
+# semicolon terminates the READ statement; the 5 after it is dropped
+MEM 200 0
+MEM 210 3
+CTRL
+MEM 200 9
+IN
+INPUT 9; 5
+DUMP 210 2
+# next argument in the same (terminated) statement is skipped
+MEM 200 a
+IN
+DUMP 210 1
+# a fresh IOINIT clears readTerminated
+MEM 200 0
+MEM 210 3
+CTRL
+MEM 200 9
+IN
+INPUT 77
+DUMP 210 2
+# READALL (iocode 1) CHARACTER: raw column slice, commas/blanks are data
+MEM 200 1
+MEM 210 3
+CTRL
+MEM 200 d
+MEM 210 0500
+IN
+INPUT AB,CD EF
+DUMP 210 3
+# READALL again same line? no SKIP pending default resets; read fresh line
+MEM 200 1
+MEM 210 3
+CTRL
+MEM 200 d
+MEM 210 0500
+IN
+INPUT XY
+DUMP 210 3
+# trailing separator consumption: "5,x" -> two IINs one line, second
+# statement SKIP(0) style re-read is in read_positioning; here plain
+# second IN consumes remainder with default fresh-line reset.
+MEM 200 0
+MEM 210 3
+CTRL
+MEM 200 9
+IN
+INPUT 5,6
+DUMP 210 2
+MEM 200 9
+IN
+DUMP 210 2
+# probe-delivery 1
+MEM 200 0
+MEM 210 3
+CTRL
+MEM 200 b
+IN
+INPUT 0.25
+DUMP 210 2
+# field starting with ';' hits the terminator gate (readTerm set, value kept)
+MEM 210 1111
+MEM 211 2222
+MEM 200 0
+MEM 210 3
+CTRL
+MEM 200 9
+IN
+INPUT ;7
+DUMP 210 2
+STATE
+# SKIP(0)+TAB(3) applied on the next field: "A 34" col4 -> IIN 4
+CTRL
+MEM 200 0
+MEM 210 3
+CTRL
+MEM 200 8
+MEM 210 0
+CTRL
+MEM 200 6
+MEM 210 3
+CTRL
+MEM 200 9
+IN
+IN
+INPUT A 34
+DUMP 210 2
+# lowercase CIN: ASCII_TO_EBCDIC has no lowercase rows -> '.' fill
+MEM 200 0
+MEM 210 3
+CTRL
+MEM 200 d
+MEM 210 0500
+IN
+INPUT hello
+DUMP 210 3

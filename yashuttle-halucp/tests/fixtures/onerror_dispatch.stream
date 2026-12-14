@@ -1,0 +1,108 @@
+# onerror_dispatch — pins the stock outcome that halucp_provide_eof and
+# SEND ERROR never redirect control for any FIXV shape this tier can
+# reach (EOF 10:5 cannot match because grpField(0-5) overlaps tagField
+# (0-3), and the group-0/group-15 frames below still find no handler at
+# stock's scan offsets). The ported scanner is byte-identical on every
+# arm exercised here (direct scan, catch-all, SCAL unwind, ignore-event).
+SET trap_outrap 111
+SET trap_intrap 112
+SET trap_cntrap 140
+SET iocode_addr 200
+SET iobuf_addr 210
+# --- EOF 10:5 with a fully-armed direct handler at R0+18: stock does NOT
+# dispatch (grpField 10 -> tag nibble 10: neither 0 nor 0xF) ---
+SETREG 0 00002000
+MEM 2012 014a
+MEM 2013 0500
+MEM 2005 1111
+MEM 2009 2222
+MEM 200 0
+MEM 210 3
+CTRL
+MEM 200 9
+IN
+INPUT_EOF
+STATE
+PSW
+REG 0
+# --- catch-all FIXV=0x3F (grp 63/num 63) also cannot match 10:5 ---
+MEM 2012 003f
+MEM 2013 0900
+MEM 200 0
+MEM 210 3
+CTRL
+MEM 200 9
+IN
+INPUT_EOF
+PSW
+# --- SEND ERROR group 0 num 5 (tag nibble 0 shape): still no dispatch ---
+# handler 0x0500, R1/R3 restore slots at R0+5/+9 stay untouched ---
+MEM 370 0014
+MEM 371 0005
+SVC 370
+STATE
+PSW
+REG 1
+REG 3
+# --- tag 0xF IGNORE AND SIGNAL: group 15 FIXV (0x?0F: grp&0xF=0xF) ---
+MEM 2012 044f
+MEM 2013 0410
+MEM 410 0000
+# error group 15 num 17 -> fixv grpField 15 tag F: match_ignore_event
+MEM 371 0f11
+SVC 370
+STATE
+DUMP 410 1
+PSW
+# --- no FIXV match: error stands, sendErrorPending visible ---
+MEM 2012 0001
+SVC 370
+STATUS
+# --- dispatch consumes the wait/EOF path cleanly (SCAL unwind case):
+# caller-saved R0 slot sa+2 -> 0x2100 with matching group-0 FIXV ---
+SETREG 0 00003000
+MEM 3002 2100
+MEM 3003 7788
+MEM 3000 abcd
+MEM 3001 ef01
+MEM 3012 0001
+MEM 3013 0001
+MEM 3014 0001
+MEM 3015 0001
+MEM 3016 0001
+MEM 3017 0001
+MEM 3018 0001
+MEM 3019 0001
+MEM 301a 0001
+MEM 301b 0001
+MEM 301c 0001
+MEM 301d 0001
+MEM 301e 0001
+MEM 301f 0001
+MEM 3020 0001
+MEM 3021 0001
+MEM 2112 0005
+MEM 2113 0600
+MEM 2102 2100
+MEM 2103 99aa
+MEM 2104 1100
+MEM 2105 1111
+MEM 2106 0000
+MEM 2107 0000
+MEM 2108 0000
+MEM 2109 0000
+MEM 210a 3300
+MEM 210b 3333
+MEM 210c 0000
+MEM 210d 0000
+MEM 210e 0000
+MEM 210f 0000
+MEM 2110 0000
+MEM 2111 0000
+MEM 371 0005
+SVC 370
+STATE
+PSW
+REG 0
+REG 1
+REG 3

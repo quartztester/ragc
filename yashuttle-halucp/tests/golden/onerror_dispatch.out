@@ -1,0 +1,33 @@
+TRAP CTRL used=1
+INREQ 3 9
+TRAP IN used=1 check=block
+ERR HalUCP: READ exhausted input on channel 3 with no ON ERROR handler installed
+STATE active=1 waiting=0 svcTrapped=1 haltedEof=1 err=0:0 sendErrPend=0 pendingIO=9 readTerm=0
+PSW1=00000000 PSW2=00020000 NIA=0 WAIT=1
+R0=00002000
+TRAP CTRL used=0
+INREQ 3 9
+TRAP IN used=1 check=block
+ERR HalUCP: READ exhausted input on channel 3 with no ON ERROR handler installed
+PSW1=00000000 PSW2=00020000 NIA=0 WAIT=1
+ERR HAL/S SEND ERROR: GROUP 0: #5 USER-DEFINED ERROR
+SVC 370=handled
+STATE active=1 waiting=0 svcTrapped=1 haltedEof=1 err=0:5 sendErrPend=1 pendingIO=9 readTerm=0
+PSW1=00000000 PSW2=00020000 NIA=0 WAIT=1
+R1=00000000
+R3=00000000
+ERR HAL/S SEND ERROR: GROUP 15: #17 USER-DEFINED ERROR
+SVC 370=handled
+STATE active=1 waiting=0 svcTrapped=1 haltedEof=1 err=15:17 sendErrPend=1 pendingIO=9 readTerm=0
+MEM 410 0000
+PSW1=00000000 PSW2=00020000 NIA=0 WAIT=1
+ERR HAL/S SEND ERROR: GROUP 15: #17 USER-DEFINED ERROR
+SVC 370=handled
+STATUS 1017
+ERR HAL/S SEND ERROR: GROUP 0: #5 USER-DEFINED ERROR
+SVC 370=handled
+STATE active=1 waiting=0 svcTrapped=1 haltedEof=1 err=0:5 sendErrPend=1 pendingIO=9 readTerm=0
+PSW1=00000000 PSW2=00020000 NIA=0 WAIT=1
+R0=00003000
+R1=00000000
+R3=00000000

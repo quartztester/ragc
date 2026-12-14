@@ -1,0 +1,47 @@
+CHMODE 0 paged
+CHMODE 1 paged
+CHMODE 3 unpaged
+CHMODE 3 paged
+CHMODE 4 paged
+TRAP CTRL used=1
+INREQ 5 9
+TRAP IN used=1 check=block
+ERR HalUCP: READ exhausted input on channel 5 with no ON ERROR handler installed
+CHMODE 5 unpaged
+CHMODE 256 paged
+TRAP CTRL used=0
+TRAP OUT used=1
+TRAP CTRL used=1
+TRAP OUT used=1
+OUT 5      'A'
+EOL 5
+OUT 6 B
+EOL 6
+IOTYPE 8 BIT
+IOTYPE 9 INTEGER
+IOTYPE 10 SHORT INTEGER
+IOTYPE 11 SCALAR
+IOTYPE 12 DOUBLE SCALAR
+IOTYPE 13 CHARACTER
+IOTYPE 7 UNKNOWN(7)
+IOTYPE 99 UNKNOWN(99)
+VALIDATE 8 010110 -> OK
+VALIDATE 8 abc -> expected binary string (0s and 1s)
+VALIDATE 9 42 -> OK
+VALIDATE 9  -42 -> OK
+VALIDATE 9 12 x -> expected integer
+VALIDATE 9 x -> expected integer
+VALIDATE 9 99999999999 -> integer out of 32-bit range
+VALIDATE 10 32767 -> OK
+VALIDATE 10 40000 -> integer out of 16-bit range
+VALIDATE 11 1e3 -> OK
+VALIDATE 11 -2.5 -> OK
+VALIDATE 11 abc -> expected number
+VALIDATE 12 1.0 -> OK
+VALIDATE 13 anything at all -> OK
+VALIDATE 14 x -> unknown iocode 14
+TRAP CTRL used=1
+EOL 6
+TRAP OUT used=1
+OUT 6 A"_C
+EOL 6

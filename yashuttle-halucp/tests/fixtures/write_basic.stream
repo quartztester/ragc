@@ -1,0 +1,169 @@
+# write_basic — first WRITE semantics, separators, BOUT/IOUT/HOUT/EOUT/DOUT,
+# COUT paged vs unpaged quoting, TAB/COLUMN (incl. backward), SKIP, flushes.
+SET trap_outrap 111
+SET trap_intrap 112
+SET trap_cntrap 140
+SET iocode_addr 200
+SET iobuf_addr 210
+# IOINIT ch6 WRITE (iocode 2, param 6)
+MEM 200 2
+MEM 210 6
+CTRL
+# COUT 'HELLO' (iocode 13): desc maxLen=5 len=5, EBCDIC C845 4C4C 4F40
+MEM 200 d
+MEM 210 0505
+MEM 211 c845
+MEM 212 d3d3
+MEM 213 d640
+OUT
+# second field same statement: IOUT -12345 -> 5-blank separator
+MEM 200 9
+MEM 211 ffffcfe7
+OUT
+# IOUT +2147483647 (11 digits, no pad)
+MEM 211 7fffffff
+OUT
+# IOUT 0
+MEM 211 0
+OUT
+# HOUT -5 (iocode 10, int16 from iobuf low halfword)
+MEM 200 a
+MEM 210 fffb
+OUT
+# EOUT 2.0 (iocode 11, IBM SP 41200000)
+MEM 200 b
+MEM 210 4120
+MEM 211 0000
+OUT
+# EOUT zero
+MEM 210 0
+MEM 211 0
+OUT
+# EOUT -80 (C2500000: char 66 => exp 2, frac 5/16 => -256*0.3125)
+MEM 210 c250
+MEM 211 0000
+OUT
+# DOUT 0.5 DP: 40100000,00000000 -> 16^0 * 1/16 = 0.0625
+MEM 200 c
+MEM 210 4010
+MEM 211 0000
+MEM 212 0000
+MEM 213 0000
+OUT
+# unknown iocode default text
+MEM 200 f
+OUT
+# new WRITE statement (IOINIT) -> forced fresh line before 'B'
+MEM 200 2
+MEM 210 6
+CTRL
+MEM 200 d
+MEM 210 0202
+MEM 211 c240
+OUT
+# COLUMN(4) then field -> lands at col 4 (5-col field 'VALUE')
+MEM 200 8
+MEM 210 4
+CTRL
+MEM 200 d
+MEM 210 0505
+MEM 211 e5c1
+MEM 212 d3e4
+MEM 213 4540
+OUT
+# backward COLUMN(2) + TAB(-1): overstrike territory, pin whatever stock does
+MEM 200 5
+MEM 210 2
+CTRL
+MEM 200 d
+MEM 210 0101
+MEM 211 c300
+OUT
+MEM 200 6
+MEM 210 ffff
+CTRL
+MEM 200 d
+MEM 210 0101
+MEM 211 c400
+OUT
+# SKIP(2) with deferred state cleared (positioned) -> loop newlines
+MEM 200 8
+MEM 210 2
+CTRL
+# new statement, explicit SKIP(3) via control before any field:
+MEM 200 2
+MEM 210 6
+CTRL
+MEM 200 8
+MEM 210 3
+CTRL
+MEM 200 d
+MEM 210 0101
+MEM 211 c500
+OUT
+FLUSHALL
+CHSTAT 6
+# mcm_get16 masks addr & 0x7FFFF; mcm_set16 does NOT (OOB write dropped)
+MEM 11 beef
+MEM 80011 1234
+DUMP 80011 1
+DUMP 11 1
+# unpaged channel 7: COUT A'B -> 'A''B' ; IOUT shows no wrap
+MODE 7 unpaged
+MEM 200 2
+MEM 210 7
+CTRL
+MEM 200 d
+MEM 210 0303
+MEM 211 c17d
+MEM 212 c200
+OUT
+MEM 200 9
+MEM 211 00000001
+OUT
+FLUSHALL
+# BOUT (iocode 8) len 10 bits 0x2A5 on paged ch6: '1010 1001 01'
+MEM 200 2
+MEM 210 6
+CTRL
+MEM 200 8
+MEM 210 000a
+MEM 211 0000
+MEM 212 02a5
+OUT
+FLUSHALL
+# BOUT unpaged ch7 -> quoted
+MEM 200 2
+MEM 210 7
+CTRL
+MEM 200 8
+MEM 210 000a
+MEM 211 0000
+MEM 212 02a5
+OUT
+FLUSHALL
+NOTIFY 6
+# notify: next WRITE statement advances without EOL gap
+MEM 200 2
+MEM 210 6
+CTRL
+MEM 200 d
+MEM 210 0101
+MEM 211 c600
+OUT
+FLUSHALL
+# positioned SKIP(0): stock emits nothing (mutant: spurious newline)
+MEM 200 2
+MEM 210 6
+CTRL
+MEM 200 d
+MEM 210 0101
+MEM 211 c700
+OUT
+MEM 200 8
+MEM 210 0
+CTRL
+MEM 200 9
+MEM 211 00000001
+OUT
+FLUSHALL

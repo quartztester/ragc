@@ -7,7 +7,7 @@ test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; fini
 
 running 1 test
 .
-test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.47s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.71s
 
 
 running 0 tests
@@ -36,7 +36,7 @@ failures:
 
 ---- goldens_match_stock_oracle stdout ----
 
-thread 'goldens_match_stock_oracle' (933701) panicked at tests/golden_ap101.rs:57:5:
+thread 'goldens_match_stock_oracle' (1021228) panicked at tests/golden_ap101.rs:57:5:
 golden mismatches:
 pace_badenv.in: first diff at line 2:
   rust: "state t=1.000000 next=1.500000 ce=1 ie=1 ct=0 src=0 sri=0 dp=0"
@@ -59,7 +59,7 @@ note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
 failures:
     goldens_match_stock_oracle
 
-test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.48s
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.70s
 
 error: test failed, to rerun pass `--test golden_ap101`
 [P01_anchor_now] rc=101 KILLED
@@ -76,7 +76,7 @@ failures:
 
 ---- goldens_match_stock_oracle stdout ----
 
-thread 'goldens_match_stock_oracle' (934350) panicked at tests/golden_ap101.rs:57:5:
+thread 'goldens_match_stock_oracle' (1023072) panicked at tests/golden_ap101.rs:57:5:
 golden mismatches:
 pace_cap.in: first diff at line 2:
   rust: "state t=100001.000000 next=100000.000000 ce=1 ie=200000 ct=0 src=0 sri=0 dp=0"
@@ -90,7 +90,7 @@ note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
 failures:
     goldens_match_stock_oracle
 
-test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.51s
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.63s
 
 error: test failed, to rerun pass `--test golden_ap101`
 [P02_cap_offby1] rc=101 KILLED
@@ -107,7 +107,7 @@ failures:
 
 ---- goldens_match_stock_oracle stdout ----
 
-thread 'goldens_match_stock_oracle' (935128) panicked at tests/golden_ap101.rs:57:5:
+thread 'goldens_match_stock_oracle' (1024785) panicked at tests/golden_ap101.rs:57:5:
 golden mismatches:
 pace_per_instr.in: first diff at line 2:
   rust: "state t=5.000000 next=5.500000 ce=1 ie=11 ct=0 src=0 sri=0 dp=0"
@@ -118,7 +118,7 @@ note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
 failures:
     goldens_match_stock_oracle
 
-test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.49s
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.63s
 
 error: test failed, to rerun pass `--test golden_ap101`
 [P03_per_instr_off] rc=101 KILLED
@@ -135,7 +135,7 @@ failures:
 
 ---- goldens_match_stock_oracle stdout ----
 
-thread 'goldens_match_stock_oracle' (935509) panicked at tests/golden_ap101.rs:57:5:
+thread 'goldens_match_stock_oracle' (1026497) panicked at tests/golden_ap101.rs:57:5:
 golden mismatches:
 reset_sys.in: first diff at line 84:
   rust: "psw1 00000001 psw2 00000000 nia 00000 bsr 0 dsr 1"
@@ -146,7 +146,7 @@ note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
 failures:
     goldens_match_stock_oracle
 
-test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.50s
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.55s
 
 error: test failed, to rerun pass `--test golden_ap101`
 [P18_reset_psw] rc=101 KILLED
@@ -163,7 +163,7 @@ failures:
 
 ---- goldens_match_stock_oracle stdout ----
 
-thread 'goldens_match_stock_oracle' (935900) panicked at tests/golden_ap101.rs:57:5:
+thread 'goldens_match_stock_oracle' (1027478) panicked at tests/golden_ap101.rs:57:5:
 golden mismatches:
 order_combo.in: first diff at line 4:
   rust: "poison: 1 group(s) armed"
@@ -174,7 +174,7 @@ note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
 failures:
     goldens_match_stock_oracle
 
-test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.49s
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.52s
 
 error: test failed, to rerun pass `--test golden_ap101`
 [P19_exec1_order] rc=101 KILLED
@@ -191,7 +191,7 @@ failures:
 
 ---- goldens_match_stock_oracle stdout ----
 
-thread 'goldens_match_stock_oracle' (936228) panicked at tests/golden_ap101.rs:57:5:
+thread 'goldens_match_stock_oracle' (1028713) panicked at tests/golden_ap101.rs:57:5:
 golden mismatches:
 order_combo.in: first diff at line 1:
   rust: "snapshot: s1-0.bin at t=0.000 s (524288 halfwords)"
@@ -208,7 +208,7 @@ note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
 failures:
     goldens_match_stock_oracle
 
-test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.47s
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.73s
 
 error: test failed, to rerun pass `--test golden_ap101`
 [P04_unprot_fire] rc=101 KILLED
@@ -225,7 +225,7 @@ failures:
 
 ---- goldens_match_stock_oracle stdout ----
 
-thread 'goldens_match_stock_oracle' (936621) panicked at tests/golden_ap101.rs:57:5:
+thread 'goldens_match_stock_oracle' (1029957) panicked at tests/golden_ap101.rs:57:5:
 golden mismatches:
 unprotect.in: first diff at line 18:
   rust: "unprotect: 3 halfword(s) 00008..0000a at t=1500.0"
@@ -236,7 +236,7 @@ note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
 failures:
     goldens_match_stock_oracle
 
-test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.46s
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.48s
 
 error: test failed, to rerun pass `--test golden_ap101`
 [P05_unprot_latch] rc=101 KILLED
@@ -253,7 +253,7 @@ failures:
 
 ---- goldens_match_stock_oracle stdout ----
 
-thread 'goldens_match_stock_oracle' (937488) panicked at tests/golden_ap101.rs:57:5:
+thread 'goldens_match_stock_oracle' (1030612) panicked at tests/golden_ap101.rs:57:5:
 golden mismatches:
 poison.in: first diff at line 2:
   rust: "poison: group 0 wrote 3 halfword(s) in 1 range(s) at t=0.000499 s"
@@ -264,7 +264,7 @@ note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
 failures:
     goldens_match_stock_oracle
 
-test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.56s
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.53s
 
 error: test failed, to rerun pass `--test golden_ap101`
 [P06_poison_secs] rc=101 KILLED
@@ -281,7 +281,7 @@ failures:
 
 ---- goldens_match_stock_oracle stdout ----
 
-thread 'goldens_match_stock_oracle' (939031) panicked at tests/golden_ap101.rs:57:5:
+thread 'goldens_match_stock_oracle' (1031764) panicked at tests/golden_ap101.rs:57:5:
 golden mismatches:
 order_combo.in: first diff at line 6:
   rust: "loadbin: 2 halfwords at 00011, t=0.0"
@@ -298,7 +298,7 @@ note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
 failures:
     goldens_match_stock_oracle
 
-test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.70s
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.53s
 
 error: test failed, to rerun pass `--test golden_ap101`
 [P07_poison_cond] rc=101 KILLED
@@ -315,7 +315,7 @@ failures:
 
 ---- goldens_match_stock_oracle stdout ----
 
-thread 'goldens_match_stock_oracle' (940455) panicked at tests/golden_ap101.rs:57:5:
+thread 'goldens_match_stock_oracle' (1032593) panicked at tests/golden_ap101.rs:57:5:
 golden mismatches:
 order_combo.in: first diff at line 4:
   rust: "poison: 1 group(s) armed"
@@ -329,7 +329,7 @@ note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
 failures:
     goldens_match_stock_oracle
 
-test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.64s
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.48s
 
 error: test failed, to rerun pass `--test golden_ap101`
 [P07b_patch_cond] rc=101 KILLED
@@ -346,7 +346,7 @@ failures:
 
 ---- goldens_match_stock_oracle stdout ----
 
-thread 'goldens_match_stock_oracle' (941821) panicked at tests/golden_ap101.rs:57:5:
+thread 'goldens_match_stock_oracle' (1033367) panicked at tests/golden_ap101.rs:57:5:
 golden mismatches:
 poison_degen.in: first diff at line 3:
   rust: "poison: group 0 wrote 0 halfword(s) in 1 range(s) at t=0.000100 s"
@@ -357,7 +357,7 @@ note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
 failures:
     goldens_match_stock_oracle
 
-test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.63s
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.60s
 
 error: test failed, to rerun pass `--test golden_ap101`
 [P08_poison_gidx] rc=101 KILLED
@@ -374,7 +374,7 @@ failures:
 
 ---- goldens_match_stock_oracle stdout ----
 
-thread 'goldens_match_stock_oracle' (943300) panicked at src/diag.rs:409:61:
+thread 'goldens_match_stock_oracle' (1034141) panicked at src/diag.rs:409:61:
 index out of bounds: the len is 3 but the index is 3
 note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
 
@@ -382,7 +382,7 @@ note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
 failures:
     goldens_match_stock_oracle
 
-test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
 
 error: test failed, to rerun pass `--test golden_ap101`
 [P09_loadbin_odd] rc=101 KILLED
@@ -399,7 +399,7 @@ failures:
 
 ---- goldens_match_stock_oracle stdout ----
 
-thread 'goldens_match_stock_oracle' (943977) panicked at tests/golden_ap101.rs:57:5:
+thread 'goldens_match_stock_oracle' (1034743) panicked at tests/golden_ap101.rs:57:5:
 golden mismatches:
 pace_badenv.in: first diff at line 2:
   rust: "state t=1.000000 next=1.000000 ce=1 ie=200000 ct=0 src=0 sri=0 dp=0"
@@ -413,7 +413,7 @@ note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
 failures:
     goldens_match_stock_oracle
 
-test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.52s
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.48s
 
 error: test failed, to rerun pass `--test golden_ap101`
 [P20_pass_us_guard] rc=101 KILLED
@@ -430,7 +430,7 @@ failures:
 
 ---- goldens_match_stock_oracle stdout ----
 
-thread 'goldens_match_stock_oracle' (944793) panicked at tests/golden_ap101.rs:57:5:
+thread 'goldens_match_stock_oracle' (1035851) panicked at tests/golden_ap101.rs:57:5:
 golden mismatches:
 order_combo.in: first diff at line 2:
   rust: "patch: 007ff <- 1234 at t=0.0"
@@ -444,7 +444,7 @@ note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
 failures:
     goldens_match_stock_oracle
 
-test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.23s
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.27s
 
 error: test failed, to rerun pass `--test golden_ap101`
 [P10_snapshot_cond] rc=101 KILLED
@@ -461,7 +461,7 @@ failures:
 
 ---- goldens_match_stock_oracle stdout ----
 
-thread 'goldens_match_stock_oracle' (946144) panicked at tests/golden_ap101.rs:57:5:
+thread 'goldens_match_stock_oracle' (1037077) panicked at tests/golden_ap101.rs:57:5:
 golden mismatches:
 snapshot.in: first diff at line 9:
   rust: "# exec1 0"
@@ -472,7 +472,7 @@ note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
 failures:
     goldens_match_stock_oracle
 
-test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.41s
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.68s
 
 error: test failed, to rerun pass `--test golden_ap101`
 [P12_snapshot_next] rc=101 KILLED
@@ -489,7 +489,7 @@ failures:
 
 ---- goldens_match_stock_oracle stdout ----
 
-thread 'goldens_match_stock_oracle' (947679) panicked at tests/golden_ap101.rs:57:5:
+thread 'goldens_match_stock_oracle' (1038251) panicked at tests/golden_ap101.rs:57:5:
 golden mismatches:
 tracewin.in: first diff at line 10:
   rust: "file tr.txt len=28 sum=1266 head=302e30303031352030313234300a302e"
@@ -500,7 +500,7 @@ note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
 failures:
     goldens_match_stock_oracle
 
-test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.67s
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.53s
 
 error: test failed, to rerun pass `--test golden_ap101`
 [P13_tracewin_prec] rc=101 KILLED
@@ -517,7 +517,7 @@ failures:
 
 ---- goldens_match_stock_oracle stdout ----
 
-thread 'goldens_match_stock_oracle' (949712) panicked at tests/golden_ap101.rs:57:5:
+thread 'goldens_match_stock_oracle' (1039655) panicked at tests/golden_ap101.rs:57:5:
 golden mismatches:
 tracetriger.in: first diff at line 10:
   rust: "file tg.txt len=327 sum=16566 head=2a20747269676765722030303032303d"
@@ -528,7 +528,7 @@ note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
 failures:
     goldens_match_stock_oracle
 
-test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.67s
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.54s
 
 error: test failed, to rerun pass `--test golden_ap101`
 [P14_trig_count] rc=101 KILLED
@@ -545,7 +545,7 @@ failures:
 
 ---- goldens_match_stock_oracle stdout ----
 
-thread 'goldens_match_stock_oracle' (951668) panicked at tests/golden_ap101.rs:57:5:
+thread 'goldens_match_stock_oracle' (1040953) panicked at tests/golden_ap101.rs:57:5:
 golden mismatches:
 pccount.in: first diff at line 11:
   rust: "  00100  hits=0         first=0.000      last=0.000"
@@ -556,7 +556,7 @@ note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
 failures:
     goldens_match_stock_oracle
 
-test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.60s
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.66s
 
 error: test failed, to rerun pass `--test golden_ap101`
 [P15_pc_sort] rc=101 KILLED
@@ -573,7 +573,7 @@ failures:
 
 ---- goldens_match_stock_oracle stdout ----
 
-thread 'goldens_match_stock_oracle' (953497) panicked at tests/golden_ap101.rs:57:5:
+thread 'goldens_match_stock_oracle' (1042222) panicked at tests/golden_ap101.rs:57:5:
 golden mismatches:
 pccount.in: first diff at line 16:
   rust: "  00020     0     0     2"
@@ -584,7 +584,7 @@ note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
 failures:
     goldens_match_stock_oracle
 
-test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.52s
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.54s
 
 error: test failed, to rerun pass `--test golden_ap101`
 [P16_pc_bin] rc=101 KILLED
@@ -601,7 +601,7 @@ failures:
 
 ---- goldens_match_stock_oracle stdout ----
 
-thread 'goldens_match_stock_oracle' (955480) panicked at tests/golden_ap101.rs:57:5:
+thread 'goldens_match_stock_oracle' (1043689) panicked at tests/golden_ap101.rs:57:5:
 golden mismatches:
 niaprobe.in: first diff at line 1:
   rust: "# exec1 0"
@@ -612,7 +612,7 @@ note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
 failures:
     goldens_match_stock_oracle
 
-test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.78s
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.60s
 
 error: test failed, to rerun pass `--test golden_ap101`
 [P17_nia_eq] rc=101 KILLED
@@ -624,7 +624,7 @@ failures:
 
 ---- cfmt::tests::c_g_matches_c99_g_style stdout ----
 
-thread 'cfmt::tests::c_g_matches_c99_g_style' (957609) panicked at src/cfmt.rs:59:9:
+thread 'cfmt::tests::c_g_matches_c99_g_style' (1045291) panicked at src/cfmt.rs:59:9:
 assertion `left == right` failed
   left: "2e-04"
  right: "0.0002"

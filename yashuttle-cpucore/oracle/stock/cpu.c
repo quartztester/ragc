@@ -1611,8 +1611,6 @@ static void cpu_wait_trace(CPU *cpu, uint32_t byNia) {
     wasWaiting = now;
 }
 
-void cpu_exec1_end_hook(CPU *cpu); /* ORACLE HOOK (probe seam): see NOTES */
-
 void cpu_exec1(CPU *cpu) {
     uint32_t nia = psw_get_nia(&cpu->psw);
     cpu->curIC = nia;
@@ -1837,7 +1835,6 @@ void cpu_exec1(CPU *cpu) {
         cpu_advance_time_us(cpu, instr_time_us(cpu, desc, &v, timePreN, branchTaken));
     }
 
-    cpu_exec1_end_hook(cpu);
     cpu_check_interrupts(cpu);
 
     /* Sequential-fetch discontinuity (branch taken or interrupt swap):

@@ -1,0 +1,6 @@
+[package]
+name = "yashuttle-decode"
+version = "0.1.0"
+edition = "2021"
+license = "MIT OR Apache-2.0"
+description = "std-only Rust port of the yaGPC2 (yaShuttle) CPU instruction decode table: 135 opcodes, generated hw1->descriptor table, verified by full 65536-entry golden diff vs the stock C oracle"

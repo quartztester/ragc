@@ -23,5 +23,6 @@ members = [
     "yalvdc-rs",
     "yaobc-rs",
     "yashuttle-bcenet",
+    "yashuttle-cpuea",
     "yayul-rs",
 ]

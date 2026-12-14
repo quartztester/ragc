@@ -1,0 +1,8 @@
+[package]
+name = "pultorak-rs"
+version = "0.1.0"
+edition = "2021"
+description = "Rust port of the Pultorak-Simulator-1.16 Block-I AGC pulse-level engine (stock C++ g++-live-oracle differentials)"
+license = "Unlicense OR MIT"
+
+[dependencies]

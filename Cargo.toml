@@ -21,4 +21,5 @@ members = [
     "yaobc-rs",
     "xcom-rs",
     "asm101s-rs",
+    "pultorak-rs",
 ]

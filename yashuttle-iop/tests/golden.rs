@@ -4,7 +4,7 @@
 use std::process::Command;
 
 fn check(scn: &str, args: &[&str]) {
-    let out = Command::new(env!("CARGO_BIN_EXE_probe"))
+    let out = Command::new(env!("CARGO_BIN_EXE_iop_probe"))
         .arg(scn)
         .args(args)
         .output()

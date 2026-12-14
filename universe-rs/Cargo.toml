@@ -1,0 +1,8 @@
+[package]
+name = "universe-rs"
+version = "0.1.0"
+edition = "2021"
+license = "AGPL-3.0-or-later"
+description = "Rust port of yaUniverse (JPL ephemeris loader + N-body RK2/RK4 dynamical model), golden vs stock C"
+
+[dependencies]

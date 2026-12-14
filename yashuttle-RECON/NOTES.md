@@ -191,3 +191,27 @@ older survey, correct the ledger row.
 6. ageharness snapshot codec last, once state layouts are pinned.
 Evidence-skip throughout: run.c, opts.c, bcenet/*, win32, vehicle/vehdyn/physics/
 entryaero/rtpacer/volsource, gpcops, debugger REPL, all GUI trees, ported/.
+
+## Batch sw-150 — `yaGpcIntegration/` (row 13, integration tier): EVIDENCE-SKIP
+
+**Crate `yashuttle-integration`: not created. Zero portable logic in scope.**
+Full inventory of `yaShuttle/yaGpcIntegration/` (8 files, 64 KB, 825 LoC total) —
+it is the embed-contract header + build orchestration the recon row-82 line
+predicted ("DATA/contract"), not a glue lib. Per-file verdicts:
+
+| file | LoC | verdict | cited evidence |
+|---|---|---|---|
+| `yaGpcIntegration.h` | 377 | **SKIP — pure contract header, no code** | sha256 `444ba03d6e81b97fc5834024be672faf4b836d1c3b19b2fc59ba4dccc52a6821`. `grep -n '^[a-zA-Z_].*('` excluding typedefs -> exactly ONE line, and it ends `;`: the `gpc_engine_status_message` prototype (l.160). 0 function bodies; the rest is 7 typedef enums/structs, 9 fn typedefs, `extern const GpcOps yaGPC2_ops/yaHALMAT2_ops`, and rationale comments. A Rust "port" today = type decls with no engine implementing them = dead code. The GpcOps trait shape should instead emerge in the future Rust engine crate (T5 gpcops/halUCP tier). |
+| `gpc_engine_status_message` impl | — | **NOT IN SCOPE** | `grep -rln` in stock tree -> defined only in `yaGPC2/src/yaGpcEngineStatus.c` + mirrored `yaHALMAT2/src/yaGpcEngineStatus.c` (out-of-scope dirs). Its ~25-entry message table's byte-identity contract is already ledgered at recon T5/row-33; it gets goldens there, not here. |
+| `Makefile` | 61 | **SKIP — orchestration only** | Every recipe is `$(MAKE) -C ../yaGPC2|../yaHALMAT2/src` + `cp` of `.a`/binary (ll.38-49); zero compile logic of its own. |
+| `NMakefile` | 64 | **SKIP** | Same orchestration for MSVC; self-documents "NOT build-tested on an actual Windows/MSVC machine" + a known-broken yahalmat2 target. |
+| `samples/paced_run.c` | 140 | **SKIP — demo driver, no standalone oracle** | Links `libyaGPC2.a` + `libyaHALMAT2.a` (samples/Makefile `LIBS`); output is whatever the two C engines emit. `grep -c clock_gettime|nanosleep|Sleep(|QueryPerformance` -> 9 hits: wall-clock pacing loop, nondeterministic by construction. |
+| `samples/multi_gpc_demo.c` | 79 | **SKIP** | Same two-`.a` dependency; round-robins both engines to completion — observable text is engine output, already golden-covered by yaGPC2's 59 fixture pairs, nothing here adds a diffable surface. |
+| `samples/Makefile`, `samples/NMakefile` | 52+28 | **SKIP** | cc-link recipes + zlib/posix-timer probes against the copied `.a`s. |
+| `.gitignore` | 24 | **SKIP** | Ignore list for copied build artifacts. |
+
+No oracle buildable headlessly against this directory alone (a sample link needs
+both sibling engines' libs — yaHALMAT2 outside row 13 entirely), no stdout
+contract independent of those engines, so goldens/poison have nothing to pin.
+jWiz precedent (batch 119) applied: documented, not ported. No `cargo` run, no
+poison matrix this batch — nothing executed, nothing to kill.

@@ -30,6 +30,10 @@ fn golden_mscbce() {
     check("mscbce", &[]);
 }
 #[test]
+fn golden_mscbce2() {
+    check("mscbce2", &[]);
+}
+#[test]
 fn golden_cpulink() {
     check("cpulink", &[]);
 }

@@ -1,0 +1,6 @@
+icc: intercomputer buses 1-5 wired between the computers, each commanding its own
+ICCMSG t=T tshared=1000.0 bus=1 from GPC1 transfer 1 len=4: 1111 0002 0003 0004
+ICCMSG t=T tshared=1000.0 bus=1 from GPC1 transfer 3 len=4: 9999 0002 0003 0004
+ICCMSG t=T tshared=1000.0 bus=1 from GPC1 transfer 4 len=5: 9999 0002 0003 0004 0005
+icc: {"xmitCmds":6,"xmitWords":744,"recvPolls":1,"recvCalls":0,"recvWords":0,"pending":750,"dropped":0}
+icc: bus 1 (GPC1's): 6 commands out, 0 words read, 750 pending, 0 dropped

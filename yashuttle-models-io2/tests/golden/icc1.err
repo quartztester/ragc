@@ -1,0 +1,81 @@
+icc: intercomputer buses 1-5 wired between the computers, each commanding its own
+ICCCMD t=T gpc=1 bus=4 cmd=00280001
+ICCLAG bus=4 rx=GPC4 transfer=1 sent=1000000.0 read=1000000.0 lag_us=0.0 queued_after=0
+ICCCMD t=T gpc=1 bus=4 cmd=00280001
+ICCLAG bus=4 rx=GPC4 transfer=2 sent=2000000.0 read=2001000.0 lag_us=1000.0 queued_after=0
+ICCCMD t=T gpc=1 bus=4 cmd=00280001
+ICCLAG bus=4 rx=GPC4 transfer=3 sent=3000000.0 read=3050000.0 lag_us=50000.0 queued_after=0
+ICCCMD t=T gpc=1 bus=4 cmd=00280001
+ICCLAG bus=4 rx=GPC4 transfer=4 sent=4000000.0 read=4100000.0 lag_us=100000.0 queued_after=0
+ICCCMD t=T gpc=1 bus=4 cmd=00280001
+ICCEXPIRE reader=GPC4 bus=4 sent=5000000.0 age=150000.0 us tshared=5150000.0
+ICCEXPIRE reader=GPC4 bus=4 sent=5000000.0 age=150000.0 us tshared=5150000.0
+ICCEXPIRE reader=GPC4 bus=4 sent=5000000.0 age=150000.0 us tshared=5150000.0
+ICCEXPIRE reader=GPC4 bus=4 sent=6000000.0 age=200000.0 us tshared=6200000.0
+ICCEXPIRE reader=GPC4 bus=4 sent=6000000.0 age=200000.0 us tshared=6200000.0
+ICCEXPIRE reader=GPC4 bus=4 sent=6000000.0 age=200000.0 us tshared=6200000.0
+ICCEXPIRE reader=GPC4 bus=4 sent=7000000.0 age=1000000.0 us tshared=8000000.0
+ICCEXPIRE reader=GPC4 bus=4 sent=7000000.0 age=1000000.0 us tshared=8000000.0
+ICCEXPIRE reader=GPC4 bus=4 sent=7000000.0 age=1000000.0 us tshared=8000000.0
+ICCEXPIRE reader=GPC4 bus=4 sent=8000000.0 age=2000000.0 us tshared=10000000.0
+ICCEXPIRE reader=GPC4 bus=4 sent=8000000.0 age=2000000.0 us tshared=10000000.0
+ICCEXPIRE reader=GPC4 bus=4 sent=8000000.0 age=2000000.0 us tshared=10000000.0
+ICCEXPIRE reader=GPC4 bus=4 sent=9000000.0 age=400000.0 us tshared=9400000.0
+ICCEXPIRE reader=GPC4 bus=4 sent=9100000.0 age=300000.0 us tshared=9400000.0
+ICCEXPIRE reader=GPC4 bus=4 sent=9100000.0 age=300000.0 us tshared=9400000.0
+ICCEXPIRE reader=GPC2 bus=1 sent=50000.0 age=160000.0 us tshared=210000.0
+ICCSEQ t=T bus=1 rx=GPC2 skipped a position: transfer 2 pos 3 (of 3) word=000033, previous transfer 2 pos 1
+ICCLAG bus=1 rx=GPC2 transfer=2 sent=210000.0 read=210000.0 lag_us=0.0 queued_after=2
+ICCEXPIRE reader=GPC2 bus=1 sent=50000.0 age=160000.0 us tshared=210000.0
+ICCSEQ t=T bus=1 rx=GPC2 skipped a position: transfer 2 pos 5 (of 3) word=000035, previous transfer 2 pos 3
+ICCEXPIRE reader=GPC2 bus=1 sent=400000.0 age=130000.0 us tshared=530000.0
+ICCSEQ t=T bus=1 rx=GPC2 moved to a new transfer before finishing the last: transfer 4 pos 1 (of 2) word=000051, previous transfer 3 pos 1
+ICCLAG bus=1 rx=GPC2 transfer=4 sent=530000.0 read=530000.0 lag_us=0.0 queued_after=0
+ICCLAG bus=2 rx=GPC2 transfer=1 sent=450000.0 read=530000.0 lag_us=80000.0 queued_after=0
+ICCLAG bus=5 rx=GPC3 transfer=1 sent=390000.0 read=395000.0 lag_us=5000.0 queued_after=0
+ICCLAG bus=3 rx=GPC5 transfer=1 sent=500000.0 read=-1.0 lag_us=-500001.0 queued_after=0
+icc: {"xmitCmds":19,"xmitWords":2082,"recvPolls":52,"recvCalls":33,"recvWords":33,"pending":8308,"dropped":17}
+icc: bus 1 (GPC1's): 4 commands out, 11 words read, 42 pending, 0 dropped
+icc: bus 1 read by GPC2: 2 transfers (0 read before they were sent), lag us min 0 max 0, hist [<1ms 2, <10ms 0, <100ms 0, <150ms 0, <170ms 0, <330ms 0, <1s 0, >=1s 0]; 0 new commands found older words still queued (0 words)
+icc: bus 1 read by GPC2: the expiry ran 23 time(s), was skipped for want of a reader clock 1 time(s), and the oldest head it ever saw was 160000.0 us
+icc: bus 1 read by GPC2: 3 word(s) queued before their sender had a shared time, and the expiry stopped at such a word 6 time(s)
+icc: bus 1 read by GPC2: 3 word(s) expired unread (not taken within 100000 us of being sent)
+icc: bus 1 read by GPC2: 0 command word(s) taken as data, 2 position(s) skipped, 1 transfer(s) left before finishing
+icc: bus 2 (GPC2's): 1 commands out, 3 words read, 9 pending, 0 dropped
+icc: bus 2 read by GPC2: 1 transfers (0 read before they were sent), lag us min 80000 max 80000, hist [<1ms 0, <10ms 0, <100ms 1, <150ms 0, <170ms 0, <330ms 0, <1s 0, >=1s 0]; 0 new commands found older words still queued (0 words)
+icc: bus 2 read by GPC2: the expiry ran 7 time(s), was skipped for want of a reader clock 0 time(s), and the oldest head it ever saw was 80000.0 us
+icc: bus 3 (GPC3's): 1 commands out, 3 words read, 9 pending, 0 dropped
+icc: bus 3 read by GPC5: 1 transfers (1 read before they were sent), lag us min -500001 max -500001, hist [<1ms 1, <10ms 0, <100ms 0, <150ms 0, <170ms 0, <330ms 0, <1s 0, >=1s 0]; 0 new commands found older words still queued (0 words)
+icc: bus 3 read by GPC5: the expiry ran 0 time(s), was skipped for want of a reader clock 8 time(s), and the oldest head it ever saw was 0.0 us
+icc: bus 4 (GPC4's): 11 commands out, 13 words read, 56 pending, 0 dropped
+icc: bus 4 read by GPC4: 4 transfers (0 read before they were sent), lag us min 0 max 100000, hist [<1ms 1, <10ms 1, <100ms 1, <150ms 1, <170ms 0, <330ms 0, <1s 0, >=1s 0]; 2 new commands found older words still queued (4 words)
+icc: bus 4 read by GPC4: the expiry ran 35 time(s), was skipped for want of a reader clock 1 time(s), and the oldest head it ever saw was 2000000.0 us
+icc: bus 4 read by GPC4: 15 word(s) expired unread (not taken within 100000 us of being sent)
+icc: bus 5 (GPC5's): 2 commands out, 3 words read, 8192 pending, 17 dropped
+icc: bus 5 read by GPC3: 1 transfers (0 read before they were sent), lag us min 5000 max 5000, hist [<1ms 0, <10ms 1, <100ms 0, <150ms 0, <170ms 0, <330ms 0, <1s 0, >=1s 0]; 0 new commands found older words still queued (0 words)
+icc: bus 5 read by GPC3: queue FIRST FULL at shared t=0.410000 s -- compare against when that computer was voted out
+icc: bus 5 read by GPC3: with the queue FULL the head word's age was min 10000.0, mean 10000.0, max 10000.0 us over 2 drop(s) -- the expiry is 100000 us
+icc: bus 5 read by GPC3: the expiry ran 8 time(s), was skipped for want of a reader clock 0 time(s), and the oldest head it ever saw was 20000.0 us
+cleared 2079
+icc: {"xmitCmds":19,"xmitWords":2082,"recvPolls":52,"recvCalls":33,"recvWords":33,"pending":6229,"dropped":17}
+icc: bus 1 (GPC1's): 4 commands out, 11 words read, 42 pending, 0 dropped
+icc: bus 1 read by GPC2: 2 transfers (0 read before they were sent), lag us min 0 max 0, hist [<1ms 2, <10ms 0, <100ms 0, <150ms 0, <170ms 0, <330ms 0, <1s 0, >=1s 0]; 0 new commands found older words still queued (0 words)
+icc: bus 1 read by GPC2: the expiry ran 23 time(s), was skipped for want of a reader clock 1 time(s), and the oldest head it ever saw was 160000.0 us
+icc: bus 1 read by GPC2: 3 word(s) queued before their sender had a shared time, and the expiry stopped at such a word 6 time(s)
+icc: bus 1 read by GPC2: 3 word(s) expired unread (not taken within 100000 us of being sent)
+icc: bus 1 read by GPC2: 0 command word(s) taken as data, 2 position(s) skipped, 1 transfer(s) left before finishing
+icc: bus 2 (GPC2's): 1 commands out, 3 words read, 9 pending, 0 dropped
+icc: bus 2 read by GPC2: 1 transfers (0 read before they were sent), lag us min 80000 max 80000, hist [<1ms 0, <10ms 0, <100ms 1, <150ms 0, <170ms 0, <330ms 0, <1s 0, >=1s 0]; 0 new commands found older words still queued (0 words)
+icc: bus 2 read by GPC2: the expiry ran 7 time(s), was skipped for want of a reader clock 0 time(s), and the oldest head it ever saw was 80000.0 us
+icc: bus 3 (GPC3's): 1 commands out, 3 words read, 6 pending, 0 dropped
+icc: bus 3 read by GPC5: 1 transfers (1 read before they were sent), lag us min -500001 max -500001, hist [<1ms 1, <10ms 0, <100ms 0, <150ms 0, <170ms 0, <330ms 0, <1s 0, >=1s 0]; 0 new commands found older words still queued (0 words)
+icc: bus 3 read by GPC5: the expiry ran 0 time(s), was skipped for want of a reader clock 8 time(s), and the oldest head it ever saw was 0.0 us
+icc: bus 4 (GPC4's): 11 commands out, 13 words read, 28 pending, 0 dropped
+icc: bus 4 read by GPC4: 4 transfers (0 read before they were sent), lag us min 0 max 100000, hist [<1ms 1, <10ms 1, <100ms 1, <150ms 1, <170ms 0, <330ms 0, <1s 0, >=1s 0]; 2 new commands found older words still queued (4 words)
+icc: bus 4 read by GPC4: the expiry ran 35 time(s), was skipped for want of a reader clock 1 time(s), and the oldest head it ever saw was 2000000.0 us
+icc: bus 4 read by GPC4: 15 word(s) expired unread (not taken within 100000 us of being sent)
+icc: bus 5 (GPC5's): 2 commands out, 3 words read, 6144 pending, 17 dropped
+icc: bus 5 read by GPC3: 1 transfers (0 read before they were sent), lag us min 5000 max 5000, hist [<1ms 0, <10ms 1, <100ms 0, <150ms 0, <170ms 0, <330ms 0, <1s 0, >=1s 0]; 0 new commands found older words still queued (0 words)
+icc: bus 5 read by GPC3: queue FIRST FULL at shared t=0.410000 s -- compare against when that computer was voted out
+icc: bus 5 read by GPC3: with the queue FULL the head word's age was min 10000.0, mean 10000.0, max 10000.0 us over 2 drop(s) -- the expiry is 100000 us
+icc: bus 5 read by GPC3: the expiry ran 8 time(s), was skipped for want of a reader clock 0 time(s), and the oldest head it ever saw was 20000.0 us

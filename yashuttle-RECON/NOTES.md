@@ -1,6 +1,6 @@
-# yaShuttle / yaGPC2 — recon for increments 2+ (ragc #48 row 13, batch sw-149)
+# yaShuttle / yaGPC2 — master recon + outcome doc (ragc #48 row 13, batches sw-149/sw-150)
 
-Recon only, no Rust. Source: stock tree `~/workspace/virtualagc/yaShuttle` (READ-ONLY).
+Recon + port-outcome consolidation. Source: stock tree `~/workspace/virtualagc/yaShuttle` (READ-ONLY).
 Convention precedent: pultorak-rs NOTES.md (stock-as-oracle) + jWiz evidence-skip
 (batch 119, issue #48 body): GUI/widget shells with no deterministic core are
 documented and skipped, not ported.
@@ -12,6 +12,11 @@ binary already carries 59 byte-golden .txt outputs (test/fixtures/*_golden.txt) 
 a Rust port gets a two-level oracle chain for free: Rust-vs-stock-C byte goldens,
 and the .cjs fixtures pin stock-vs-JS.
 
+Batch state: every tier verdict below has been executed as a per-crate NOTES.md on
+its branch and verified there; no crate branch is merged into master yet (master
+carries this doc only), so all crates are "verified, held for batch merge". The
+final section is the consolidated outcome table.
+
 ## 1. Module map — yaGPC2/src, ledger order
 
 Tier names per the #48 row-13 ledger: floatIBM FP -> timing -> IOP/BCENet ->
@@ -21,18 +26,18 @@ MDM/discretes -> halUCP/gpcops -> symtab/debugger. LoC = .c + .h from `wc -l`.
 
 | tier | files | LoC | what | coupling | verdict |
 |---|---|---|---|---|---|
-| T1 floatIBM FP | floatIBM, q31 | 791+108 | 56-bit IBM float (BigInt-replica via int64, no __int128), Q31 fixed | math.h only | PORT — cheapest tier; .cjs-harvested fixtures + kills already exist in test/ |
-| T1 deps | regmem 341, util 224, strfmt 112, busword.h 23, ebcdic 66 | 766 | Register/Memory primitives, packed-bit collapse, pad/trunc formatting, EBCDIC tables | standalone | PORT with T1 (each already fixture-golden in test/) |
-| T2 timing | timing | 813 | OBJECTGE.xpl EXECUTION_TIMES port: INST-indexed tables -> 95-entry TIMES() strings | envcache getenv only | PORT — pure table+lookup |
-| T3 IOP | iop, iop_bce_instr, iop_msc_instr, fcbustable.h | 3729+830+1148+141 | BCE/MSC IOP processors, bus programs, MIA | cpu, discretes, compat (monotonic clock) | PORT — 3 fixture decks (bce/msc/exec_processors) exist |
-| T3 BCENet | bcenet_framer 562, bcenet_transport 1284, win32/ 414 | 2260 | UDP-multicast bus bridge, TX thread (pthread), Winsock shims | sockets, threads, wall clock; only under --bce-network | EVIDENCE-SKIP — no byte determinism (sockets/threads/pacing); co-run harness talks to stock via .fcm/.golden, not the wire |
-| T4 MDM/discretes | mdmdev | 2726 | MDM/IDP/CAM device over multicast | sockets, vehdyn reads | PORT-late — deterministic core but needs a bus/clock seam first |
-| T4 | discretes | 1383 | GPC discrete-input bus receive (recvmmsg drain), sync-code rotation, staleness | sockets, compat clock, envcache | PORT-late — same seam; note discrete_rotation fixture exists |
-| T5 halUCP | halucp | 2651 | HAL/S runtime UCP: READ/WRITE/DATE/CLOCKTIME, error dispatch | host gmtime_r/time (needs clock injection), iohost | PORT — determinism requires injected wall clock |
-| T5 | iohost | 218 | HAL/S file channel stdin/stdout/files | stdio | PORT with T5 |
-| T5 gpcops | gpcops 262, yaGpcEngineStatus.c 86 | 348 | C-ABI embedding adapters to yaGpcIntegration.h GpcOps shape | engine entry points | EVIDENCE-SKIP — glue for C embedders; a Rust crate exposes a native API instead. Status string byte-identity contract noted only if co-run text needs it |
-| T6 symtab | symboltable | 412 | -lnk101.json symbol tables | json.c | DEFER — loader; port when disassembly goldens need names |
-| T6 debugger | debugger | 1587 | interactive stdin REPL, poison, trace | readline-ish loop, sourcemap | DOCUMENT-SKIP the REPL (jWiz precedent); the disassembler it rides is in cpu_instr (instr_tostr fixtures) — port that with the CPU tier |
+| T1 floatIBM FP | floatIBM, q31 | 791+108 | 56-bit IBM float (BigInt-replica via int64, no __int128), Q31 fixed | math.h only | PORT — cheapest tier; .cjs-harvested fixtures + kills already exist in test/ → done: yashuttle-fp (sw-149-fp) |
+| T1 deps | regmem 341, util 224, strfmt 112, busword.h 23, ebcdic 66 | 766 | Register/Memory primitives, packed-bit collapse, pad/trunc formatting, EBCDIC tables | standalone | PORT with T1 (each already fixture-golden in test/) → done: yashuttle-support + yashuttle-bus (sw-150) |
+| T2 timing | timing | 813 | OBJECTGE.xpl EXECUTION_TIMES port: INST-indexed tables -> 95-entry TIMES() strings | envcache getenv only | PORT — pure table+lookup → done: yashuttle-timing (sw-149-timing, with schedule) |
+| T3 IOP | iop, iop_bce_instr, iop_msc_instr, fcbustable.h | 3729+830+1148+141 | BCE/MSC IOP processors, bus programs, MIA | cpu, discretes, compat (monotonic clock) | PORT — 3 fixture decks (bce/msc/exec_processors) exist → done: yashuttle-iop (sw-149-iop, incl. iohost line semantics) |
+| T3 BCENet | bcenet_framer 562, bcenet_transport 1284, win32/ 414 | 2260 | UDP-multicast bus bridge, TX thread (pthread), Winsock shims | sockets, threads, wall clock; only under --bce-network | EVIDENCE-SKIP — no byte determinism (sockets/threads/pacing); co-run harness talks to stock via .fcm/.golden, not the wire → refined+done: yashuttle-bcenet (sw-149-bcenet): framer golden-gated PORTED, transport EVIDENCE-SKIP (ported best-effort, not golden-gated) |
+| T4 MDM/discretes | mdmdev | 2726 | MDM/IDP/CAM device over multicast | sockets, vehdyn reads | PORT-late — deterministic core but needs a bus/clock seam first → done: yashuttle-mdm (sw-149-mdm, with discretes) |
+| T4 | discretes | 1383 | GPC discrete-input bus receive (recvmmsg drain), sync-code rotation, staleness | sockets, compat clock, envcache | PORT-late — same seam; note discrete_rotation fixture exists → done: yashuttle-mdm (sw-149-mdm) |
+| T5 halUCP | halucp | 2651 | HAL/S runtime UCP: READ/WRITE/DATE/CLOCKTIME, error dispatch | host gmtime_r/time (needs clock injection), iohost | PORT — determinism requires injected wall clock → done: yashuttle-halucp (sw-149-halucp) |
+| T5 | iohost | 218 | HAL/S file channel stdin/stdout/files | stdio | PORT with T5 → done inside yashuttle-iop (sw-149-iop) |
+| T5 gpcops | gpcops 262, yaGpcEngineStatus.c 86 | 348 | C-ABI embedding adapters to yaGpcIntegration.h GpcOps shape | engine entry points | EVIDENCE-SKIP (superseded): sw-149-halucp ported gpcops alongside halucp — status-priority logic is deterministic, so it was ported + goldened, not skipped |
+| T6 symtab | symboltable | 412 | -lnk101.json symbol tables | json.c | DEFER — loader; port when disassembly goldens need names → still open (in-flight follow-on, see §6) |
+| T6 debugger | debugger | 1587 | interactive stdin REPL, poison, trace | readline-ish loop, sourcemap | DOCUMENT-SKIP the REPL (jWiz precedent); the disassembler it rides is in cpu_instr (instr_tostr fixtures) — port that with the CPU tier. REPL transcripts are nevertheless preserved as 6 goldens in yashuttle-goldens (sw-150) |
 | T6 | sourcemap 299, trace 289 | 588 | HAL source-line mapping JSON; ANSI color tables | json | DEFER / SKIP (trace is display cosmetics) |
 
 ### Ledger gap (surprise): the CPU core is not named by any ledger tier
@@ -44,45 +49,49 @@ unnumbered tier between T2 and T3:
 
 | files | LoC | what | verdict |
 |---|---|---|---|
-| cpu, cpu_instr, instr.h | 2358+2692+114 | AP-101 CPU, decode/exec, disassembly, program-check/interrupt paths | PORT — biggest single win; cpu_ea/decode/exec/instr_tostr fixture decks already exist |
-| mcm 122, membus 152 | 274 | Main Core Memory + halfword bus | PORT (mcm is in the "not in ledger" list in the batch brief but is link-mandatory — flag to ledger owner) |
-| schedule | 1663 | TASK/SCHEDULE/WAIT/DEPENDENT mechanics (schedule.h tables) | PORT — test_schedule + test_scheduler.sh (88 golden cases) exist |
-| ap101 | 710 | composition struct cpu+iop+mcm+timing | PORT-late trivial |
-| main.c | 180 | CLI entry | SKIP |
+| cpu, cpu_instr, instr.h | 2358+2692+114 | AP-101 CPU, decode/exec, disassembly, program-check/interrupt paths | PORT — biggest single win; cpu_ea/decode/exec/instr_tostr fixture decks already exist → split done: yashuttle-cpuea (EA path, sw-149-cpuea) + yashuttle-decode (decode tables, sw-149-decode); exec-opcode bodies remain (cpucore follow-on, §6) |
+| mcm 122, membus 152 | 274 | Main Core Memory + halfword bus | PORT (mcm is in the "not in ledger" list in the batch brief but is link-mandatory — flag to ledger owner) → done: yashuttle-bus (sw-150-bus, with regmem) |
+| schedule | 1663 | TASK/SCHEDULE/WAIT/DEPENDENT mechanics (schedule.h tables) | PORT — test_schedule + test_scheduler.sh (88 golden cases) exist → done: yashuttle-timing (sw-149-timing) |
+| ap101 | 710 | composition struct cpu+iop+mcm+timing | PORT-late trivial → done: yashuttle-ap101 (sw-150-ap101); "trivial" was wrong — the env-driven diagnostics carry 600+ LoC of observable behavior |
+| main.c | 180 | CLI entry | SKIP (opts/CLI parsing itself was ported golden-exact in yashuttle-support) |
 
 ### Everything NOT in the ledger (all of yaGPC2/src + siblings)
 
 | module | LoC | what | coupling | verdict (increments 2+) |
 |---|---|---|---|---|
 | run.c (+run.h) | 4675 | batch runner: bus router, pacing (burst/signal, POSIX timers), snapshot save/restore hooks, cmdtrace | everything; sockets, signals, wall clock | EVIDENCE-SKIP — co-run drives the stock binary itself; reimplementing the CLI harness buys nothing |
-| opts | 851 | CLI parse + HELP_TEXT captured verbatim from `gpc run --help` for byte-match | — | EVIDENCE-SKIP; steal the help text if the Rust CLI claims parity |
-| ageharness | 1469 | AGE = save/restore snapshot codec (JSON), full machine + bus state | json.c, every model header | PORT when snapshot-equivalence is wanted; serde_json replaces json.c in Rust |
-| json | 418 | minimal JSON parser | — | SKIP (std lib in Rust) |
-| envcache 69, compat 66 | 135 | getenv cache (50 yagpc_* knobs), monotonic clock/sleep | — | SKIP (std/Rust equivalents; keep the knob NAMES as doc) |
-| mcm | 122 | (see CPU-core row — link-mandatory despite brief's not-in-ledger list) | — | PORT |
-| adtaair | 165 | air-data transducer model, 6 words @25 Hz | vehdyn | PORT with MDM-model tier |
-| eiumodel (brief's "eumodel") | 419 | SSME EIU valve/launch-sequence model | FSSR/SOP-sourced constants | PORT with model tier |
-| deumodel | 929 | DUs / keyboard protocol (port of meds/deuUnit.coffee) | busword | PORT with model tier (or skip until DSKY goldens exist) |
-| iccmodel | 913 | intercomputer bus ICC queue + overflow policy | compat, envcache | PORT — test_icc_queue exists |
-| lpsmodel | 395 | Launch Processing System on launch data bus | — | PORT-low-priority with model tier |
-| mtumodel | 2476 | Modular Timing Unit incl pthread-internal pacing, BCD packing | vehdyn (GMT/MET), pthreads | PORT with model tier; strip the pthread path |
-| mmumodel | 1468 | mass memory unit over volsource tapes | volsource (7z pipes) | DEFER — needs tape data story first |
-| kuradar | 406 | Ku rendezvous radar 10-word MFE reads | vehdyn | PORT with model tier |
-| landaids | 535 | MLS + radar altimeters, beacon sites via tools/landing_sites.py file | vehdyn, eiumodel | PORT with model tier |
-| startrk | 902 | star trackers, FOV test, aberration, catalog (startable.h 108 table) | vehdyn | PORT with model tier |
-| mecmodel 169, valvemodel 284 | 453 | MECs, propulsion valves/vent doors via discretes | discretes I/O bits | PORT with model tier |
+| opts | 851 | CLI parse + HELP_TEXT captured verbatim from `gpc run --help` for byte-match | — | EVIDENCE-SKIP (superseded): ported golden-exact in yashuttle-support (46 argv cases, full 241-line help block ×2) |
+| ageharness | 1469 | AGE = save/restore snapshot codec (JSON), full machine + bus state | json.c, every model header | PORT when snapshot-equivalence is wanted; serde_json replaces json.c in Rust → done: yashuttle-age (sw-150-age) |
+| json | 418 | minimal JSON parser | — | SKIP std lib in Rust → instead ported byte-exact (quirk-pinned) in yashuttle-support, since stock json quirks are observable |
+| envcache 69, compat 66 | 135 | getenv cache (50 yagpc_* knobs), monotonic clock/sleep | — | SKIP (std/Rust equivalents; keep the knob NAMES as doc) → the observable knob/pair semantics were goldened in yashuttle-support |
+| mcm | 122 | (see CPU-core row — link-mandatory despite brief's not-in-ledger list) | — | PORT → done: yashuttle-bus |
+| adtaair | 165 | air-data transducer model, 6 words @25 Hz | vehdyn | PORT with MDM-model tier → done: yashuttle-adta (sw-150-adta) |
+| eiumodel (brief's "eumodel") | 419 | SSME EIU valve/launch-sequence model | FSSR/SOP-sourced constants | PORT with model tier → done: yashuttle-models-io (sw-150-models-io) |
+| deumodel | 929 | DUs / keyboard protocol (port of meds/deuUnit.coffee) | busword | PORT with model tier (or skip until DSKY goldens exist) → done: yashuttle-models-io |
+| iccmodel | 913 | intercomputer bus ICC queue + overflow policy | compat, envcache | PORT — test_icc_queue exists → done: yashuttle-models-io |
+| lpsmodel | 395 | Launch Processing System on launch data bus | — | PORT-low-priority with model tier → done: yashuttle-models-io (UDP countdown-socket arms left unported by design) |
+| mtumodel | 2476 | Modular Timing Unit incl pthread-internal pacing, BCD packing | vehdyn (GMT/MET), pthreads | PORT with model tier; strip the pthread path → done: yashuttle-models-mem (sw-150-models-mem) |
+| mmumodel | 1468 | mass memory unit over volsource tapes | volsource (7z pipes) | DEFER — needs tape data story first → done in-process: yashuttle-models-mem (model logic only; the 7z tape-data pipeline stays skipped) |
+| kuradar | 406 | Ku rendezvous radar 10-word MFE reads | vehdyn | PORT with model tier → done: yashuttle-sensors (sw-150-sensors) |
+| landaids | 535 | MLS + radar altimeters, beacon sites via tools/landing_sites.py file | vehdyn, eiumodel | PORT with model tier → done: yashuttle-sensors |
+| startrk | 902 | star trackers, FOV test, aberration, catalog (startable.h 108 table) | vehdyn | PORT with model tier → done: yashuttle-sensors |
+| mecmodel 169, valvemodel 284 | 453 | MECs, propulsion valves/vent doors via discretes | discretes I/O bits | PORT with model tier → done: yashuttle-models-io |
 | vehicle | 1859 | vehicle/bus composition layer | bcenet, mdmdev | EVIDENCE-SKIP with run.c (composition of skipped pieces) |
-| vehdyn | 4266 | full flight-dynamics sim (gravity, RCS, drag vs flight data) | physics, envcache | EVIDENCE-SKIP — not GPC logic; separate product, float-physics goldens are yaShuttle-internal |
-| physics | 527 | orbits/gravity helpers | — | EVIDENCE-SKIP with vehdyn |
-| entryaero.h | 2779 | entry aero data tables | vehdyn | DATA with vehdyn skip |
+| vehdyn | 4266 | full flight-dynamics sim (gravity, RCS, drag vs flight data) | physics, envcache | EVIDENCE-SKIP (superseded): sw-149-vehdyn found it headless + deterministic (getenv only) → PORTED as yashuttle-vehdyn, stock co-run oracle |
+| physics | 527 | orbits/gravity helpers | — | EVIDENCE-SKIP with vehdyn → done inside yashuttle-vehdyn (src/phys.rs: RK4, EGM96 4×4, atmosphere, cannonball drag) |
+| entryaero.h | 2779 | entry aero data tables | vehdyn | DATA with vehdyn skip → carried as DATA inside yashuttle-vehdyn (tables ported with the model) |
 | volsource | 461 | encrypted 7z volume reader (pipes 7z subprocess) | subprocess | EVIDENCE-SKIP — data pipeline, not emulation |
 | rtpacer | 546 | real-time pacing of idle waits | wall clock | EVIDENCE-SKIP |
-| yaHALMAT2/ | 26,911 C | separate HAL/S interpreter engine | shared yaGpcIntegration.h | OUT OF SCOPE row-13 — its own ledger row |
+| yaHALMAT2/ | 26,911 C | separate HAL/S interpreter engine | shared yaGpcIntegration.h | OUT OF SCOPE row-13 — its own ledger row → recon done on sw-150-halmat2-recon (halmat2-recon/NOTES.md): HALMAT *interpreter* (interp.c 15,054 LoC = 56%), tiers H1–H4 PORT-mappable, run_all.sh = 261-fixture suite. Row-15 candidate, awaiting ledger row |
+| yaAGC-Block1-Pultorak/ | (sibling of yaShuttle) | "new module" claim for row 14 | — | NOT a module — fork of row-12 pultorak-rs. sw-150-pultorak2 recon: pultorak-rs/tests/fixtures/*.hex all SHA-match the fork's files; recommend CLOSE row 14 as duplicate of row 12 (batch 121 @ fc5ab96), caveat: 4 deliberate fork deviations recorded in pultorak2-recon/NOTES.md §4 |
 | yaHAL-S/, "Source Code/" | data (4.4 MB / 31 MB: 667 .xpl, 509 .asm, 245 .c, 114 .hal + manuals) | original compiler/toolchain sources + docs | — | DATA — parity = pinned files present, not code (per #48 "not module rewrites") |
-| yaGpcIntegration/ | 1 header + Makefile + 2 sample C programs | byte-for-byte embed contract shared by yaGPC2+yaHALMAT2 | — | DATA/contract; samples are the co-run embed examples |
+| yaGpcIntegration/ | 8 files, 64 KB, 825 LoC | byte-for-byte embed contract shared by yaGPC2+yaHALMAT2 | — | DATA/contract; samples are the co-run embed examples → EVIDENCE-SKIP finalized (sw-150-integration): yashuttle-integration deliberately NOT created — grep receipts show 0 function bodies in the 377-LoC header (only the `gpc_engine_status_message` prototype); Makefiles are orchestration; samples link both engines' `.a` (yaHALMAT2 out of row 13), so no independent oracle exists. Status-message table's byte contract stays ledgered at T5 |
 | yagpc2-yahalmat2-issues.db | 496 KB SQLite | project issue ledger | — | DATA |
 
 ## 2. GUI / document-skip inventory (jWiz precedent, one line each)
+
+All finalized EVIDENCE-SKIP by the sw-150-ledger memo (`gui-ported-verdict/NOTES.md`,
+fresh counts + grep receipts, 2026-12-14):
 
 - **discretePanel/** — Python 3 + **tkinter, NOT wx** (record corrected: the only
   "wx" grep hits are a GLSL shader vector in portview.py:2956 and window-coordinate
@@ -104,7 +113,10 @@ The 3 .json (ACCESS.json, ERRORLIB.json, TEMPLIB.json) are PASS-library DATA; th
 compiler tooling, explicitly superseded by the HALSFC/ folder per ported/README.md.
 Nothing in yaGPC2 links or reads any of it at runtime (the 3 .hal include HELLO.hal,
 the provenance source of test fixture hello.fcm). State: PASS-library JSON data +
-legacy dev tooling, not a port — no parity work owed.
+legacy dev tooling, not a port — no parity work owed. Executed (sw-150): the three
+PASS JSONs are pinned with sha256 manifests + normalized byte goldens in
+yashuttle-passdata (DATA-PIN crate); the .py corpus stays legacy-skip
+(grep: zero runtime consumers — test-side provenance citations only, per gui-ported-verdict §2).
 
 ## 4. Dead-code census
 
@@ -123,7 +135,9 @@ legacy dev tooling, not a port — no parity work owed.
   forever, ACK/KYBD MSG bits never set.
 - Recommendation: when the Rust port reaches each site, simply omit the arm and
   note it in the module's NOTES section. Do NOT manufacture fake poison kills for
-  unreachable code — nothing to observe.
+  unreachable code — nothing to observe. (Honored fleet-wide: every surviving
+  poison mutant in sw-149/sw-150 carries a written unobservability or
+  equivalence proof — mdm 3, iop 3, decode 2 — no fake kills claimed.)
 
 ## 5. Build-graph truth for a headless co-run harness
 
@@ -178,9 +192,12 @@ a co-run goldens tier could drive:
 - discretePanel/examples: 34 crew scripts + 11 flights/*.json — full-mission,
   GUI-coupled, not headless-drivable without panelO6/discretePanel.
 Recommend the goldens tier = the 59 stock .fcm/golden pairs; if "8" came from an
-older survey, correct the ledger row.
+older survey, correct the ledger row. → executed as yashuttle-goldens (sw-150):
+59 goldens = 50 .fcm-stdout pairs + 3 stderr arms (offerror/errordynscope/
+errorpertask) + 6 debugger REPL transcripts; 52 ready (byte-0 on stock) / 7
+blocked (need a not-yet-ported tier; named in manifest.tsv, never silently skipped).
 
-## Tier plan for increments 2+ (proposed order)
+## 6. Remaining increments (current as of batch sw-150)
 
 1. CPU core (cpu, cpu_instr, membus, mcm, instr tables) — biggest LoC, fixtures exist.
 2. schedule + timing tiers (both fixture/golden-backed).
@@ -215,3 +232,63 @@ both sibling engines' libs — yaHALMAT2 outside row 13 entirely), no stdout
 contract independent of those engines, so goldens/poison have nothing to pin.
 jWiz precedent (batch 119) applied: documented, not ported. No `cargo` run, no
 poison matrix this batch — nothing executed, nothing to kill.
+
+Done since the original tier plan: T1 fp + support deps, bus backbone, timing +
+schedule, IOP trio + iohost, halUCP + gpcops, MDM + discretes, BCENet framer,
+vehdyn + physics, ap101 composition, ageharness, all model tiers (adta,
+models-io, models-mem, sensors), goldens corpus, passdata.
+
+In-flight follow-ons (next PRs, tier plans already sketched in per-crate NOTES):
+- **cpucore** — cpu.c exec-opcode bodies + cpu_instr exec side (EA path and decode
+  tables already landed via cpuea/decode); instr_tostr/disassembly rides here.
+- **symtab** — symboltable.c -lnk101.json loader (json parser already ported in
+  support); unblocks symbol-named goldens.
+- **env** — remaining yagpc_* knob wiring as the later tiers land (knob semantics
+  goldened in support; wiring is per-tier).
+- **sensors follow-on** — remaining sensor seam wiring into the machine
+  composition once cpucore executes decks.
+- **models-mem-bus follow-ons** — remaining bus/reply-path integration for
+  mmu/mtu behind yashuttle-bus.
+- Goldens corpus unlock: the 7 blocked decks flip to ready as cpucore/symtab
+  land (harness asserts them present-but-unrun meanwhile).
+
+**Next row candidate: yaHALMAT2** — recon complete on sw-150-halmat2-recon
+(26,911 LoC HALMAT interpreter; tiers H1 loader/format PORT, H2 values+BFNC math
+PORT, H3 interp core PORT, H4 CLI PORT-late / debugger REPL DOCUMENT-SKIP;
+run_all.sh 261-fixture local goldens, tests/hal 243 .hal). Awaiting its own
+ledger row. Row 14 (yaAGC-Block1-Pultorak) is recommended for close as a
+duplicate of row 12 (see module-map row).
+
+## 7. Batch sw-149/sw-150 outcome table
+
+Master consolidated ledger. All branches carry a per-crate NOTES.md with full
+evidence; **none merged to master yet → all rows "verified, held for batch
+merge"** (master contains yashuttle-RECON only — verified via `git ls-tree
+origin/master` and `git ls-remote origin`, 2026-12-14).
+
+| module | crate | branch | verdict | evidence (as written in that crate's NOTES) |
+|---|---|---|---|---|
+| floatIBM FP | yashuttle-fp | sw-149-fp | PORTED | 13 golden files / 86,520 rows byte-exact vs stock fixtures (chain 73,064/73,064, 0 mismatches); poison 20/20 KILLED, 0 survivors |
+| timing + schedule | yashuttle-timing | sw-149-timing | PORTED | 11 goldens; poison 24/24 killed, 0 survivors (final rerun) |
+| CPU EA path (cpu.c addressing) | yashuttle-cpuea | sw-149-cpuea | PORTED | 8 tests = 7 byte-goldens + 1 self-pinned quirk; poison 14/14 KILLED |
+| instruction decode tables | yashuttle-decode | sw-149-decode | PORTED | 9 tests (5 golden incl full 65536 sweeps + 4 traps), 135 opcodes asserted; poison 11 kill / 2 survive-expected (provably unobservable) |
+| IOP (iop/bce/msc) + iohost | yashuttle-iop | sw-149-iop | PORTED | 7 golden tests, stdout+stderr byte-compared, SHA256SUMS pins 14 files (3,236 lines), cargo test 8 pass; poison kills 10/13 — 3 survivors carry written equivalence/dead-arm proofs |
+| BCENet | yashuttle-bcenet | sw-149-bcenet | PORTED (framer, golden-gated) / EVIDENCE-SKIP (transport, ported best-effort not golden-gated) | cargo test 8 pass — 7 byte-0-diff stock-oracle transcripts + 1 datagram-codec pin; poison = listed recipes, spot-checked (cmd_lo_half_shift killed 5/8) |
+| MDM + discretes | yashuttle-mdm | sw-149-mdm | PORTED | probe 19 scenarios, 19 byte-goldens, co_run 19/19 green; poison 22/25 killed, 3 survivors provably-unobservable with proofs |
+| halUCP + gpcops | yashuttle-halucp | sw-149-halucp | PORTED | cargo test 7 goldens + 3 unit pins; poison 17/17 killed (rc=101) |
+| vehdyn + physics (+entryaero DATA) | yashuttle-vehdyn | sw-149-vehdyn | PORTED (recon EVIDENCE-SKIP superseded — headless/deterministic) | cargo test --release: 5 co_run byte-comparisons; poison 15/15 killed, 0 survivors |
+| support (ebcdic/strfmt/util/json/envcache/compat/opts, canonical PackedBits) | yashuttle-support | sw-150-support | PORTED, complete | 7 goldens byte-exact (ebcdic 512 rows … json 8.0k, opts 3.2k incl full help block); poison 41/41 KILLED |
+| regmem + mcm + membus backbone | yashuttle-bus | sw-150-bus | PORTED | 10 tests, 2,078 golden lines (busprot 1/3 = stock's deliberate divergence, pinned); poison 40/40 KILLED |
+| ageharness snapshot codec | yashuttle-age | sw-150-age | PORTED | fresh/legacy snapshot goldens vs real stock archive (gen_goldens regenerates-and-requires); poison 22/22 killed, 0 survived |
+| adtaair | yashuttle-adta | sw-150-adta | PORTED | 14 goldens (400-line dump + 13 word arms); poison 30/30 killed, 0 survivors |
+| ap101 composition + diagnostics | yashuttle-ap101 | sw-150-ap101 | PORTED | 21 fixtures byte-for-byte diffed; poison = 21-mutant executable matrix (kill counts reported in batch summary per NOTES) |
+| models-io (eiu/mec/icc/lps/deu/valve) | yashuttle-models-io | sw-150-models-io | PORT, done | 3,703 golden lines (80 KB) byte-for-byte vs stock C; poison 21/21 killed, 0 survivors |
+| models-mem (mmu + mtu) | yashuttle-models-mem | sw-150-models-mem | PORT, whole | 13 goldens, all byte-0-diff; poison 20 mutants — first run 14/20, six survivors were coverage misses fixed by fixtures; final run in log |
+| sensors (kuradar/landaids/startrk) | yashuttle-sensors | sw-150-sensors | PORTED | ~1,950 LoC goldened byte-for-byte vs stock (tests/golden/{ku,la,st}.out); poison 15/15 mutants killed |
+| stock co-run corpus | yashuttle-goldens | sw-150-goldens | DATA (no Rust logic; poison gate N/A) | 59 goldens = 50 .fcm stdout + 3 stderr arms + 6 debugger REPL; 52 ready (byte-0) / 7 blocked on stock, sums to 59 |
+| ported/ PASS JSONs | yashuttle-passdata | sw-150-passdata | DATA-PIN (not a port) | sha256-pinned fixtures + normalized dumps 1/698/6 lines; poison 22/22 killed, 0 survivors |
+| sysconfigs | — (none, deliberately) | sw-150-sysconfigs | SKIP-PHANTOM | named files src/sysconfigs.c/h do not exist in stock tree (cited receipts); NOTES-only dir, no workspace member |
+| yaGpcIntegration | — (yashuttle-integration deliberately not created) | sw-150-integration | EVIDENCE-SKIP | 8 files / 825 LoC: header has 0 function bodies (grep receipt), Makefiles orchestration-only, samples need both engines' .a — no buildable oracle, nothing to pin |
+| GUI trees + ported/ .py | — (memo) | sw-150-ledger (gui-ported-verdict/) | EVIDENCE-SKIP | fresh 2026-12-14 counts + grep receipts; tkinter not wx corrected record; ported/ = DATA/legacy-skip, zero runtime consumers |
+| yaAGC-Block1-Pultorak (row 14) | — (memo) | sw-150-pultorak2 | EVIDENCE-SKIP as new module | fork of row-12 module; all 9 pultorak-rs fixture .hex SHA-match fork files; recommend CLOSE row 14 duplicate of row 12, caveat = 4 deliberate fork deviations (§4) |
+| yaHALMAT2 (row-15 candidate) | — (recon) | sw-150-halmat2-recon | recon only, awaiting ledger row | 26,911 LoC interpreter mapped, interp.c 56%; tiers H1–H4 verdicted; run_all.sh = 261 fixture invocations, tests/hal 243 .hal goldens |

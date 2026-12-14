@@ -1,0 +1,502 @@
+fixture	runner	result	golden_match	note
+simple_do	run_fixture.sh	FAIL	no	external Halmat/data fixture absent on this host (cp /mnt/STORAGE: No such file); rerun FAIL x1 deterministic
+ifelse	run_fixture.sh	FAIL	no	external Halmat/data fixture absent on this host (cp /mnt/STORAGE: No such file); rerun FAIL x1 deterministic
+while	run_fixture.sh	FAIL	no	external Halmat/data fixture absent on this host (cp /mnt/STORAGE: No such file); rerun FAIL x1 deterministic
+repeat	run_local_fixture.sh	PASS	yes	
+discrete_for	run_fixture.sh	FAIL	no	external Halmat/data fixture absent on this host (cp /mnt/STORAGE: No such file); rerun FAIL x1 deterministic
+case	run_fixture.sh	FAIL	no	external Halmat/data fixture absent on this host (cp /mnt/STORAGE: No such file); rerun FAIL x1 deterministic
+nested	run_fixture.sh	FAIL	no	external Halmat/data fixture absent on this host (cp /mnt/STORAGE: No such file); rerun FAIL x1 deterministic
+case_else	run_local_fixture.sh	PASS	yes	
+multi_assign	run_local_fixture.sh	PASS	yes	
+multi_assign_mixed	run_local_fixture.sh	PASS	yes	
+proc	run_fixture.sh	FAIL	no	external Halmat/data fixture absent on this host (cp /mnt/STORAGE: No such file); rerun FAIL x1 deterministic
+array	run_fixture.sh	FAIL	no	external Halmat/data fixture absent on this host (cp /mnt/STORAGE: No such file); rerun FAIL x1 deterministic
+matrix	run_fixture.sh	FAIL	no	external Halmat/data fixture absent on this host (cp /mnt/STORAGE: No such file); rerun FAIL x1 deterministic
+sched_high	run_local_fixture.sh	PASS	yes	
+sched_low	run_local_fixture.sh	PASS	yes	
+scalar_arith	run_local_fixture.sh	PASS	yes	
+scalar_sub	run_local_fixture.sh	PASS	yes	
+scalar_muldiv	run_local_fixture.sh	PASS	yes	
+int_arith2	run_local_fixture.sh	PASS	yes	
+scalar_cmp	run_local_fixture.sh	PASS	yes	
+logical_or	run_local_fixture.sh	PASS	yes	
+mixed_type	run_local_fixture.sh	PASS	yes	
+scalar_double	run_local_fixture.sh	PASS	yes	
+stoi	run_local_fixture.sh	PASS	yes	
+char	run_local_fixture.sh	PASS	yes	
+char_conv	run_local_fixture.sh	PASS	yes	
+link(link_pool link_prog)	run_link_fixture.sh	PASS	yes	
+link(link_pool_array link_prog_array)	run_link_fixture.sh	PASS	yes	
+arrint_write	run_local_fixture.sh	PASS	yes	
+ext_func(ext_mytable ext_square ext_squroo)	run_ext_func_fixture.sh	PASS	yes	
+ext_func(ext_pcal_prog ext_double)	run_ext_func_fixture.sh	PASS	yes	
+ext_func(ext_charfunc_prog ext_charfunc)	run_ext_func_fixture.sh	PASS	yes	
+ext_func(ext_vecprog ext_vecfunc)	run_ext_func_fixture.sh	PASS	yes	
+inline_vector_return	run_local_fixture.sh	PASS	yes	
+link_container(--plain link_pool link_prog) (52759 bytes)	run_link_container_fixture.sh	PASS	yes	
+link_container(--tmpl ext_mytable ext_square ext_squroo) (79336 bytes)	run_link_container_fixture.sh	PASS	yes	
+link_container(--plain link_lit) (26313 bytes)	run_link_container_fixture.sh	PASS	yes	
+debug_link(htrace-step-repeat)	run_debug_link_fixture.sh	PASS	yes	
+write_lit	run_local_fixture.sh	PASS	yes	
+read(read_write)	run_read_fixture.sh	PASS	yes	
+read(rdal)	run_read_fixture.sh	PASS	yes	
+read(read_comma)	run_read_fixture.sh	PASS	yes	
+read(read_leading_comma)	run_read_fixture.sh	PASS	yes	
+read(read_semicolon)	run_read_fixture.sh	PASS	yes	
+read(read_semicolon_loop)	run_read_fixture.sh	PASS	yes	
+read(read_skip_column)	run_read_fixture.sh	PASS	yes	
+read(readall_fixed_width)	run_read_fixture.sh	PASS	yes	
+paged_inference	run_local_fixture.sh	PASS	yes	
+read(read_vecmat)	run_read_fixture.sh	PASS	yes	
+read(read_vecmat_edge)	run_read_fixture.sh	PASS	yes	
+pcal	run_local_fixture.sh	PASS	yes	
+bit	run_local_fixture.sh	PASS	yes	
+scalar_exp	run_local_fixture.sh	PASS	yes	
+matrix_sub	run_local_fixture.sh	PASS	yes	
+array2d	run_local_fixture.sh	PASS	yes	
+array_double	run_local_fixture.sh	PASS	yes	
+matrix_row_assign	run_local_fixture.sh	PASS	yes	
+matrix_col_assign	run_local_fixture.sh	PASS	yes	
+matvec	run_local_fixture.sh	PASS	yes	
+vec	run_local_fixture.sh	PASS	yes	
+bit_conv	run_local_fixture.sh	PASS	yes	
+init8	run_local_fixture.sh	PASS	yes	
+vshp	run_local_fixture.sh	PASS	yes	
+mshp	run_local_fixture.sh	PASS	yes	
+sshp_ishp	run_local_fixture.sh	PASS	yes	
+bfnc	run_local_fixture.sh	PASS	yes	
+arctan	run_local_fixture.sh	PASS	yes	
+vec_atpartition	run_local_fixture.sh	PASS	yes	
+minv	run_local_fixture.sh	PASS	yes	
+bfnc_inv	run_local_fixture.sh	PASS	yes	
+bfnc_det	run_local_fixture.sh	PASS	yes	
+errfix_matrix	run_local_fixture.sh	PASS	yes	
+mm14s3	run_local_fixture.sh	PASS	yes	
+mm14dn	run_local_fixture.sh	PASS	yes	
+repeated_singular_inverse	run_local_fixture.sh	PASS	yes	
+mm12sn_determinant	run_local_fixture.sh	PASS	yes	
+eron_goto	run_local_fixture.sh	PASS	yes	
+eron_goto_appc	run_local_fixture.sh	PASS	yes	
+send_error	run_local_fixture.sh	PASS	yes	
+errfix_scalar	run_local_fixture.sh	PASS	yes	
+errfix_trig	run_local_fixture.sh	PASS	yes	
+eron	run_local_fixture.sh	PASS	yes	
+eron_event	run_local_fixture.sh	PASS	yes	
+subbit	run_local_fixture.sh	PASS	yes	
+subbit_assign	run_local_fixture.sh	PASS	yes	
+name	run_local_fixture.sh	PASS	yes	
+cfor	run_local_fixture.sh	PASS	yes	
+dfor_zero	run_local_fixture.sh	PASS	yes	
+mismatch_array	run_local_fixture.sh	PASS	yes	
+exit_loop	run_local_fixture.sh	PASS	yes	
+struct	run_local_fixture.sh	PASS	yes	
+adlp	run_local_fixture.sh	PASS	yes	
+lfnc	run_local_fixture.sh	PASS	yes	
+idlp	run_local_fixture.sh	PASS	yes	
+stri	run_local_fixture.sh	PASS	yes	
+vecinit	run_local_fixture.sh	PASS	yes	
+vecinit_split	run_local_fixture.sh	PASS	yes	
+arrinit_types	run_local_fixture.sh	PASS	yes	
+matrix_identity_init	run_local_fixture.sh	PASS	yes	
+matrix_identity5_init	run_local_fixture.sh	PASS	yes	
+proc_matrix_arg	run_local_fixture.sh	PASS	yes	
+vecmat_null_assign	run_local_fixture.sh	PASS	yes	
+proc_matrix_precision	run_local_fixture.sh	PASS	yes	
+pcal_assign	run_local_fixture.sh	PASS	yes	
+write_bit_array	run_local_fixture.sh	PASS	yes	
+assign_array	run_local_fixture.sh	PASS	yes	
+nest_call	run_local_fixture.sh	PASS	yes	
+write_vector	run_local_fixture.sh	PASS	yes	
+write_matrix	run_local_fixture.sh	PASS	yes	
+write_wrap	run_local_fixture.sh	PASS	yes	
+write_wrap	run_local_fixture.sh	PASS	yes	
+write_wrap	run_local_fixture.sh	PASS	yes	
+unpaged	run_local_fixture.sh	PASS	yes	
+unpaged	run_local_fixture.sh	PASS	yes	
+bit_write	run_local_fixture.sh	PASS	yes	
+bit_write	run_local_fixture.sh	PASS	yes	
+canc	run_local_fixture.sh	PASS	yes	
+canc_control	run_local_fixture.sh	PASS	yes	
+sgnl	run_local_fixture.sh	PASS	yes	
+idef	run_local_fixture.sh	PASS	yes	
+tdcl	run_local_fixture.sh	PASS	yes	
+stos	run_local_fixture.sh	PASS	yes	
+mtom	run_local_fixture.sh	PASS	yes	
+vtov	run_local_fixture.sh	PASS	yes	
+bcat	run_local_fixture.sh	PASS	yes	
+eint	run_local_fixture.sh	PASS	yes	
+tsub	run_local_fixture.sh	PASS	yes	
+tint	run_local_fixture.sh	PASS	yes	
+structcopy_init	run_local_fixture.sh	PASS	yes	
+file	run_raf_fixture.sh	PASS	yes	
+sched_at	run_local_fixture.sh	PASS	yes	
+sched_in	run_local_fixture.sh	PASS	yes	
+sched_on	run_local_fixture.sh	PASS	yes	
+sched_every	run_local_fixture.sh	PASS	yes	
+sched_after	run_local_fixture.sh	PASS	yes	
+sched_while	run_local_fixture.sh	PASS	yes	
+sched_stopping_only	run_local_fixture.sh	PASS	yes	
+sched_self_on	run_local_fixture.sh	PASS	yes	
+sched_every_wait	run_local_fixture.sh	PASS	yes	
+nested_task_schedule	run_local_fixture.sh	PASS	yes	
+countup2	run_local_fixture.sh	PASS	yes	
+cancel_dormant	run_local_fixture.sh	PASS	yes	
+self_cancel	run_local_fixture.sh	PASS	yes	
+cancel_named_list	run_local_fixture.sh	PASS	yes	
+exclusive_serialized	run_local_fixture.sh	PASS	yes	
+exclusive_cutoff	run_local_fixture.sh	PASS	yes	
+datetime	run_local_fixture.sh	PASS	yes	
+repeat_after_until	run_local_fixture.sh	PASS	yes	
+sched_until_event_between	run_local_fixture.sh	PASS	yes	
+sched_while_reset	run_local_fixture.sh	PASS	yes	
+reentrant_automatic	run_local_fixture.sh	PASS	yes	
+integer_wrap	run_local_fixture.sh	PASS	yes	
+sched_every	run_local_fixture.sh	PASS	yes	
+realtime(realtime_wait, pacing=burst) elapsed=0.295s (expected ~0.2s, bounds [0.100s, 1.000s])	run_realtime_fixture.sh	PASS	yes	
+realtime(realtime_wait, pacing=signal) elapsed=0.313s (expected ~0.2s, bounds [0.100s, 1.000s])	run_realtime_fixture.sh	PASS	yes	
+simple_do	run_py_fixture.sh	FAIL	no	run_py_fixture needs external /mnt/STORAGE data; rerun FAIL x1 deterministic
+bfnc_hyperbolic	run_local_fixture.sh	PASS	yes	
+bfnc_invtrig	run_local_fixture.sh	PASS	yes	
+bfnc_rounding	run_local_fixture.sh	PASS	yes	
+bfnc_intops	run_local_fixture.sh	PASS	yes	
+bfnc_char	run_local_fixture.sh	PASS	yes	
+bfnc_matrix2	run_local_fixture.sh	PASS	yes	
+lfnc_array	run_local_fixture.sh	PASS	yes	
+random	run_local_fixture.sh	PASS	yes	
+random_deterministic	run_local_fixture.sh	PASS	yes	
+runtime	run_local_fixture.sh	PASS	yes	
+errgrp_errnum	run_local_fixture.sh	PASS	yes	
+walltime(date_clocktime) date=26348 clocktime=7.8607000E+04 (real time was 78607-78607 s since midnight)	run_walltime_fixture.sh	PASS	yes	
+array_of_vector	run_local_fixture.sh	PASS	yes	
+exit_dfor_label	run_local_fixture.sh	PASS	yes	
+bit_array_dsub	run_local_fixture.sh	PASS	yes	
+prio	run_local_fixture.sh	PASS	yes	
+wait_until	run_local_fixture.sh	PASS	yes	
+wait_dependent	run_local_fixture.sh	PASS	yes	
+subbit_scalar	run_local_fixture.sh	PASS	yes	
+scalar_double_initial	run_local_fixture.sh	PASS	yes	
+fcal_scalar_return	run_local_fixture.sh	PASS	yes	
+fcal_boolean_return	run_local_fixture.sh	PASS	yes	
+many_call_args	run_local_fixture.sh	PASS	yes	
+dots	run_local_fixture.sh	FAIL	no	deterministic FAIL 3/3 + 20/20: all-zero matrix; byte-identical artifacts PASS on overlay, FAIL on NFS (NOTES s.3)
+tabcol	run_local_fixture.sh	PASS	yes	
+skipline	run_local_fixture.sh	PASS	yes	
+page	run_local_fixture.sh	PASS	yes	
+page	run_local_fixture.sh	PASS	yes	
+statistics	run_local_fixture.sh	PASS	yes	
+vsum	run_local_fixture.sh	PASS	yes	
+bit_at_partition	run_local_fixture.sh	PASS	yes	
+read(read_array)	run_read_fixture.sh	PASS	yes	
+read(char_subscript)	run_read_fixture.sh	PASS	yes	
+read(bit_index)	run_read_fixture.sh	PASS	yes	
+read(bit_index)	run_read_fixture.sh	PASS	yes	
+state_boolean	run_local_fixture.sh	PASS	yes	
+bit_index_assign	run_local_fixture.sh	PASS	yes	
+row_container_write	run_local_fixture.sh	PASS	yes	
+wait_for_event	run_local_fixture.sh	PASS	yes	
+tint_null_terminal	run_local_fixture.sh	PASS	yes	
+tsub_variable_index	run_local_fixture.sh	PASS	yes	
+sched_on_compound	run_local_fixture.sh	PASS	yes	
+sched_on_compound_or	run_local_fixture.sh	PASS	yes	
+sched_until_compound	run_local_fixture.sh	PASS	yes	
+wait_for_compound	run_local_fixture.sh	PASS	yes	
+read(read_eof_onerror)	run_read_fixture.sh	PASS	yes	
+read(return_on_error)	run_read_fixture.sh	PASS	yes	
+on_error_scope_return	run_local_fixture.sh	PASS	yes	
+on_error_scope_task	run_local_fixture.sh	PASS	yes	
+read(read_structure)	run_read_fixture.sh	PASS	yes	
+read(outer_struct)	run_read_fixture.sh	PASS	yes	
+outer170_vecinit	run_local_fixture.sh	PASS	yes	
+read(tasn_array_terminal)	run_read_fixture.sh	PASS	yes	
+reformat_csz	run_local_fixture.sh	PASS	yes	
+vector_to_partition_write	run_local_fixture.sh	PASS	yes	
+limit127	run_local_fixture.sh	PASS	yes	
+limit211	run_local_fixture.sh	PASS	yes	
+filter138	run_local_fixture.sh	PASS	yes	
+test3_255	run_local_fixture.sh	PASS	yes	
+bit_radix	run_local_fixture.sh	PASS	yes	
+bit_illegal_char	run_local_fixture.sh	PASS	yes	
+examplen180	run_local_fixture.sh	PASS	yes	
+examplen184	run_local_fixture.sh	PASS	yes	
+examplen130	run_local_fixture.sh	PASS	yes	
+dfor_until_posttest	run_local_fixture.sh	PASS	yes	
+p177_nested_vec	run_local_fixture.sh	PASS	yes	
+read(outer164)	run_read_fixture.sh	PASS	yes	
+read(read_tab)	run_read_fixture.sh	PASS	yes	
+better222	run_local_fixture.sh	PASS	yes	
+gncpool224	run_local_fixture.sh	PASS	yes	
+test0_253	run_local_fixture.sh	PASS	yes	
+bitconcat257	run_local_fixture.sh	PASS	yes	
+named_nest176	run_local_fixture.sh	PASS	yes	
+ext_struct(p176_prog p176_readacc p176_compool)	run_ext_struct_fixture.sh	PASS	yes	
+table052	run_local_fixture.sh	PASS	yes	
+mmwsnp_sum	run_local_fixture.sh	PASS	yes	
+read(add154)	run_read_fixture.sh	PASS	yes	
+noret14	run_local_fixture.sh	PASS	yes	
+demo_users_manual	run_local_fixture.sh	PASS	yes	
+array_of_matrix_write	run_local_fixture.sh	PASS	yes	
+matrix_field_wildcard	run_local_fixture.sh	PASS	yes	
+array2d_scalar_write	run_local_fixture.sh	PASS	yes	
+vector_precision_write	run_local_fixture.sh	PASS	yes	
+read_bytes(read_eof_no_trailing_blank)	run_read_fixture_bytes.sh	PASS	yes	
+matrix_wildcard_write_rows	run_local_fixture.sh	PASS	yes	
+read(ctoi_invalid_digit)	run_read_fixture.sh	PASS	yes	
+read(ctoi_invalid_digit)	run_read_fixture.sh	PASS	yes	
+tsub_asterisk_broadcast	run_local_fixture.sh	PASS	yes	
+write_whole_structure_recursive	run_local_fixture.sh	PASS	yes	
+page_overflow_no_autoformfeed	run_local_fixture.sh	PASS	yes	
+double_literal_precision	run_local_fixture.sh	PASS	yes	
+dsqrt_precision	run_local_fixture.sh	PASS	yes	
+array_of_vector_precision	run_local_fixture.sh	PASS	yes	
+dtan_precision	run_local_fixture.sh	PASS	yes	
+vcrs_precision	run_local_fixture.sh	PASS	yes	
+unit_vcrs_fpu_leak	run_local_fixture.sh	PASS	yes	
+random_f1_chain	run_local_fixture.sh	PASS	yes	
+literal_double_precision	run_local_fixture.sh	PASS	yes	
+ssdv_double_qdedr	run_local_fixture.sh	PASS	yes	
+empty_character_write	run_local_fixture.sh	PASS	yes	
+gpc_smoke	run_gpc_smoke.sh	PASS	yes	
+gpc_textio_test (captured via GpcOutputFn: TOTAL IS       9.8930933E+02	run_gpc_textio.sh	PASS	yes	
+add154	hal-direct	FAIL	n/a	needs stdin (READ/READALL); run_read_fixture PASS in block A
+adlp	hal-direct	PASS	n/a	ran clean standalone; goldens pinned at run_all layer
+arctan	hal-direct	PASS	n/a	ran clean standalone; goldens pinned at run_all layer
+array2d	hal-direct	PASS	n/a	ran clean standalone; goldens pinned at run_all layer
+array2d_scalar_write	hal-direct	PASS	n/a	ran clean standalone; goldens pinned at run_all layer
+array_double	hal-direct	PASS	n/a	ran clean standalone; goldens pinned at run_all layer
+array_of_matrix_write	hal-direct	PASS	n/a	ran clean standalone; goldens pinned at run_all layer
+array_of_vector	hal-direct	PASS	n/a	ran clean standalone; goldens pinned at run_all layer
+array_of_vector_precision	hal-direct	PASS	n/a	ran clean standalone; goldens pinned at run_all layer
+arrinit_types	hal-direct	PASS	n/a	ran clean standalone; goldens pinned at run_all layer
+arrint_write	hal-direct	PASS	n/a	ran clean standalone; goldens pinned at run_all layer
+assign_array	hal-direct	PASS	n/a	ran clean standalone; goldens pinned at run_all layer
+bcat	hal-direct	PASS	n/a	ran clean standalone; goldens pinned at run_all layer
+better222	hal-direct	PASS	n/a	ran clean standalone; goldens pinned at run_all layer
+bfnc	hal-direct	PASS	n/a	ran clean standalone; goldens pinned at run_all layer
+bfnc_char	hal-direct	PASS	n/a	ran clean standalone; goldens pinned at run_all layer
+bfnc_det	hal-direct	PASS	n/a	ran clean standalone; goldens pinned at run_all layer
+bfnc_hyperbolic	hal-direct	PASS	n/a	ran clean standalone; goldens pinned at run_all layer
+bfnc_intops	hal-direct	PASS	n/a	ran clean standalone; goldens pinned at run_all layer
+bfnc_inv	hal-direct	PASS	n/a	ran clean standalone; goldens pinned at run_all layer
+bfnc_invtrig	hal-direct	PASS	n/a	ran clean standalone; goldens pinned at run_all layer
+bfnc_matrix2	hal-direct	PASS	n/a	ran clean standalone; goldens pinned at run_all layer
+bfnc_rounding	hal-direct	PASS	n/a	ran clean standalone; goldens pinned at run_all layer
+bit	hal-direct	PASS	n/a	ran clean standalone; goldens pinned at run_all layer
+bit_array_dsub	hal-direct	PASS	n/a	ran clean standalone; goldens pinned at run_all layer
+bit_at_partition	hal-direct	PASS	n/a	ran clean standalone; goldens pinned at run_all layer
+bitconcat257	hal-direct	PASS	n/a	ran clean standalone; goldens pinned at run_all layer
+bit_conv	hal-direct	PASS	n/a	ran clean standalone; goldens pinned at run_all layer
+bit_illegal_char	hal-direct	PASS	n/a	ran clean standalone; goldens pinned at run_all layer
+bit_index	hal-direct	FAIL	n/a	needs stdin (READ/READALL); run_read_fixture PASS in block A
+bit_index_assign	hal-direct	PASS	n/a	ran clean standalone; goldens pinned at run_all layer
+bit_radix	hal-direct	PASS	n/a	ran clean standalone; goldens pinned at run_all layer
+bit_write	hal-direct	PASS	n/a	ran clean standalone; goldens pinned at run_all layer
+canc	hal-direct	PASS	n/a	ran clean standalone; goldens pinned at run_all layer
+canc_control	hal-direct	PASS	n/a	ran clean standalone; goldens pinned at run_all layer
+cancel_dormant	hal-direct	PASS	n/a	ran clean standalone; goldens pinned at run_all layer
+cancel_named_list	hal-direct	PASS	n/a	ran clean standalone; goldens pinned at run_all layer
+case_else	hal-direct	PASS	n/a	ran clean standalone; goldens pinned at run_all layer
+cfor	hal-direct	PASS	n/a	ran clean standalone; goldens pinned at run_all layer
+char	hal-direct	PASS	n/a	ran clean standalone; goldens pinned at run_all layer
+char_conv	hal-direct	PASS	n/a	ran clean standalone; goldens pinned at run_all layer
+char_subscript	hal-direct	FAIL	n/a	needs stdin (READ/READALL); run_read_fixture PASS in block A
+countup2	hal-direct	PASS	n/a	ran clean standalone; goldens pinned at run_all layer
+ctoi_invalid_digit	hal-direct	FAIL	n/a	needs stdin (READ/READALL); run_read_fixture PASS in block A
+date_clocktime	hal-direct	PASS	n/a	ran clean standalone; goldens pinned at run_all layer
+datetime	hal-direct	PASS	n/a	ran clean standalone; goldens pinned at run_all layer
+demo_users_manual	hal-direct	PASS	n/a	ran clean standalone; goldens pinned at run_all layer
+dfor_until_posttest	hal-direct	PASS	n/a	ran clean standalone; goldens pinned at run_all layer
+dfor_zero	hal-direct	PASS	n/a	ran clean standalone; goldens pinned at run_all layer
+dots	hal-direct	PASS	n/a	ran clean standalone; goldens pinned at run_all layer
+double_literal_precision	hal-direct	PASS	n/a	ran clean standalone; goldens pinned at run_all layer
+dsqrt_precision	hal-direct	PASS	n/a	ran clean standalone; goldens pinned at run_all layer
+dtan_precision	hal-direct	PASS	n/a	ran clean standalone; goldens pinned at run_all layer
+eint	hal-direct	PASS	n/a	ran clean standalone; goldens pinned at run_all layer
+empty_character_write	hal-direct	PASS	n/a	ran clean standalone; goldens pinned at run_all layer
+eron	hal-direct	PASS	n/a	ran clean standalone; goldens pinned at run_all layer
+eron_event	hal-direct	PASS	n/a	ran clean standalone; goldens pinned at run_all layer
+eron_goto	hal-direct	PASS	n/a	ran clean standalone; goldens pinned at run_all layer
+eron_goto_appc	hal-direct	PASS	n/a	ran clean standalone; goldens pinned at run_all layer
+errfix_matrix	hal-direct	PASS	n/a	ran clean standalone; goldens pinned at run_all layer
+errfix_scalar	hal-direct	PASS	n/a	ran clean standalone; goldens pinned at run_all layer
+errfix_trig	hal-direct	PASS	n/a	ran clean standalone; goldens pinned at run_all layer
+errgrp_errnum	hal-direct	PASS	n/a	ran clean standalone; goldens pinned at run_all layer
+examplen130	hal-direct	PASS	n/a	ran clean standalone; goldens pinned at run_all layer
+examplen180	hal-direct	PASS	n/a	ran clean standalone; goldens pinned at run_all layer
+examplen184	hal-direct	PASS	n/a	ran clean standalone; goldens pinned at run_all layer
+exclusive_cutoff	hal-direct	PASS	n/a	ran clean standalone; goldens pinned at run_all layer
+exclusive_serialized	hal-direct	PASS	n/a	ran clean standalone; goldens pinned at run_all layer
+exit_dfor_label	hal-direct	PASS	n/a	ran clean standalone; goldens pinned at run_all layer
+exit_loop	hal-direct	PASS	n/a	ran clean standalone; goldens pinned at run_all layer
+ext_charfunc	hal-direct	FAIL	n/a	library/FUNCTION unit, no CLOS standalone; ext runner PASS in block A
+ext_charfunc_prog	hal-direct	SKIP	n/a	multi-unit EXTERNAL PROGRAM; compiled via run_ext_func_fixture only (block A)
+ext_double	hal-direct	FAIL	n/a	library/FUNCTION unit, no CLOS standalone; ext runner PASS in block A
+ext_mytable	hal-direct	SKIP	n/a	multi-unit EXTERNAL COMPOOL; compiled via run_link* only (block A)
+ext_pcal_prog	hal-direct	SKIP	n/a	multi-unit EXTERNAL PROGRAM; compiled via run_ext_func_fixture only (block A)
+ext_square	hal-direct	FAIL	n/a	library/FUNCTION unit, no CLOS standalone; ext runner PASS in block A
+ext_squroo	hal-direct	FAIL	n/a	library/FUNCTION unit, no CLOS standalone; ext runner PASS in block A
+ext_vecfunc	hal-direct	FAIL	n/a	library/FUNCTION unit, no CLOS standalone; ext runner PASS in block A
+ext_vecprog	hal-direct	SKIP	n/a	multi-unit EXTERNAL PROGRAM; compiled via run_ext_func_fixture only (block A)
+fcal_boolean_return	hal-direct	SKIP	n/a	multi-unit; compiled via run_ext_func_fixture only (block A)
+fcal_scalar_return	hal-direct	PASS	n/a	ran clean standalone; goldens pinned at run_all layer
+file	hal-direct	FAIL	n/a	needs --raf channel map; run_raf_fixture PASS in block A
+filter138	hal-direct	PASS	n/a	ran clean standalone; goldens pinned at run_all layer
+gncpool224	hal-direct	PASS	n/a	ran clean standalone; goldens pinned at run_all layer
+idef	hal-direct	PASS	n/a	ran clean standalone; goldens pinned at run_all layer
+idlp	hal-direct	PASS	n/a	ran clean standalone; goldens pinned at run_all layer
+init8	hal-direct	PASS	n/a	ran clean standalone; goldens pinned at run_all layer
+inline_vector_return	hal-direct	PASS	n/a	ran clean standalone; goldens pinned at run_all layer
+int_arith2	hal-direct	PASS	n/a	ran clean standalone; goldens pinned at run_all layer
+integer_wrap	hal-direct	PASS	n/a	ran clean standalone; goldens pinned at run_all layer
+lfnc	hal-direct	PASS	n/a	ran clean standalone; goldens pinned at run_all layer
+lfnc_array	hal-direct	PASS	n/a	ran clean standalone; goldens pinned at run_all layer
+limit127	hal-direct	PASS	n/a	ran clean standalone; goldens pinned at run_all layer
+limit211	hal-direct	PASS	n/a	ran clean standalone; goldens pinned at run_all layer
+link_lit	hal-direct	PASS	n/a	ran clean standalone; goldens pinned at run_all layer
+link_pool	hal-direct	PASS	n/a	ran clean standalone; goldens pinned at run_all layer
+link_pool_array	hal-direct	PASS	n/a	ran clean standalone; goldens pinned at run_all layer
+link_prog	hal-direct	PASS	n/a	ran clean standalone; goldens pinned at run_all layer
+link_prog_array	hal-direct	PASS	n/a	ran clean standalone; goldens pinned at run_all layer
+literal_double_precision	hal-direct	PASS	n/a	ran clean standalone; goldens pinned at run_all layer
+logical_or	hal-direct	PASS	n/a	ran clean standalone; goldens pinned at run_all layer
+many_call_args	hal-direct	PASS	n/a	ran clean standalone; goldens pinned at run_all layer
+matrix_col_assign	hal-direct	PASS	n/a	ran clean standalone; goldens pinned at run_all layer
+matrix_field_wildcard	hal-direct	PASS	n/a	ran clean standalone; goldens pinned at run_all layer
+matrix_identity5_init	hal-direct	PASS	n/a	ran clean standalone; goldens pinned at run_all layer
+matrix_identity_init	hal-direct	PASS	n/a	ran clean standalone; goldens pinned at run_all layer
+matrix_row_assign	hal-direct	PASS	n/a	ran clean standalone; goldens pinned at run_all layer
+matrix_sub	hal-direct	PASS	n/a	ran clean standalone; goldens pinned at run_all layer
+matrix_wildcard_write_rows	hal-direct	PASS	n/a	ran clean standalone; goldens pinned at run_all layer
+matvec	hal-direct	PASS	n/a	ran clean standalone; goldens pinned at run_all layer
+minv	hal-direct	PASS	n/a	ran clean standalone; goldens pinned at run_all layer
+mismatch_array	hal-direct	PASS	n/a	ran clean standalone; goldens pinned at run_all layer
+mixed_type	hal-direct	PASS	n/a	ran clean standalone; goldens pinned at run_all layer
+mm12sn_determinant	hal-direct	PASS	n/a	ran clean standalone; goldens pinned at run_all layer
+mm14dn	hal-direct	PASS	n/a	ran clean standalone; goldens pinned at run_all layer
+mm14s3	hal-direct	PASS	n/a	ran clean standalone; goldens pinned at run_all layer
+mmwsnp_sum	hal-direct	PASS	n/a	ran clean standalone; goldens pinned at run_all layer
+mshp	hal-direct	PASS	n/a	ran clean standalone; goldens pinned at run_all layer
+mtom	hal-direct	PASS	n/a	ran clean standalone; goldens pinned at run_all layer
+multi_assign	hal-direct	PASS	n/a	ran clean standalone; goldens pinned at run_all layer
+multi_assign_mixed	hal-direct	PASS	n/a	ran clean standalone; goldens pinned at run_all layer
+name	hal-direct	PASS	n/a	ran clean standalone; goldens pinned at run_all layer
+named_nest176	hal-direct	PASS	n/a	ran clean standalone; goldens pinned at run_all layer
+nest_call	hal-direct	PASS	n/a	ran clean standalone; goldens pinned at run_all layer
+nested_task_schedule	hal-direct	PASS	n/a	ran clean standalone; goldens pinned at run_all layer
+noret14	hal-direct	PASS	n/a	ran clean standalone; goldens pinned at run_all layer
+on_error_scope_return	hal-direct	PASS	n/a	ran clean standalone; goldens pinned at run_all layer
+on_error_scope_task	hal-direct	PASS	n/a	ran clean standalone; goldens pinned at run_all layer
+outer164	hal-direct	FAIL	n/a	needs stdin (READ/READALL); run_read_fixture PASS in block A
+outer170_vecinit	hal-direct	PASS	n/a	ran clean standalone; goldens pinned at run_all layer
+outer_struct	hal-direct	FAIL	n/a	needs stdin (READ/READALL); run_read_fixture PASS in block A
+p176_compool	hal-direct	PASS	n/a	ran clean standalone; goldens pinned at run_all layer
+p176_prog	hal-direct	SKIP	n/a	multi-unit struct-pool PROGRAM; compiled via run_ext_struct_fixture only (block A)
+p176_readacc	hal-direct	SKIP	n/a	multi-unit struct-pool unit; compiled via run_ext_struct_fixture only (block A)
+p177_nested_vec	hal-direct	PASS	n/a	ran clean standalone; goldens pinned at run_all layer
+page	hal-direct	PASS	n/a	ran clean standalone; goldens pinned at run_all layer
+paged_inference	hal-direct	PASS	n/a	ran clean standalone; goldens pinned at run_all layer
+page_overflow_no_autoformfeed	hal-direct	PASS	n/a	ran clean standalone; goldens pinned at run_all layer
+pcal	hal-direct	PASS	n/a	ran clean standalone; goldens pinned at run_all layer
+pcal_assign	hal-direct	PASS	n/a	ran clean standalone; goldens pinned at run_all layer
+prio	hal-direct	PASS	n/a	ran clean standalone; goldens pinned at run_all layer
+proc_matrix_arg	hal-direct	PASS	n/a	ran clean standalone; goldens pinned at run_all layer
+proc_matrix_precision	hal-direct	PASS	n/a	ran clean standalone; goldens pinned at run_all layer
+random	hal-direct	PASS	n/a	ran clean standalone; goldens pinned at run_all layer
+random_deterministic	hal-direct	PASS	n/a	ran clean standalone; goldens pinned at run_all layer
+random_f1_chain	hal-direct	PASS	n/a	ran clean standalone; goldens pinned at run_all layer
+rdal	hal-direct	FAIL	n/a	needs stdin (READ/READALL); run_read_fixture PASS in block A
+readall_fixed_width	hal-direct	FAIL	n/a	needs stdin (READ/READALL); run_read_fixture PASS in block A
+read_array	hal-direct	FAIL	n/a	needs stdin (READ/READALL); run_read_fixture PASS in block A
+read_comma	hal-direct	FAIL	n/a	needs stdin (READ/READALL); run_read_fixture PASS in block A
+read_eof_no_trailing_blank	hal-direct	FAIL	n/a	needs stdin (READ/READALL); run_read_fixture PASS in block A
+read_eof_onerror	hal-direct	PASS	n/a	ran clean standalone; goldens pinned at run_all layer
+read_leading_comma	hal-direct	FAIL	n/a	needs stdin (READ/READALL); run_read_fixture PASS in block A
+read_semicolon	hal-direct	FAIL	n/a	needs stdin (READ/READALL); run_read_fixture PASS in block A
+read_semicolon_loop	hal-direct	FAIL	n/a	needs stdin (READ/READALL); run_read_fixture PASS in block A
+read_skip_column	hal-direct	FAIL	n/a	needs stdin (READ/READALL); run_read_fixture PASS in block A
+read_structure	hal-direct	FAIL	n/a	needs stdin (READ/READALL); run_read_fixture PASS in block A
+read_tab	hal-direct	FAIL	n/a	needs stdin (READ/READALL); run_read_fixture PASS in block A
+read_vecmat	hal-direct	FAIL	n/a	needs stdin (READ/READALL); run_read_fixture PASS in block A
+read_vecmat_edge	hal-direct	FAIL	n/a	needs stdin (READ/READALL); run_read_fixture PASS in block A
+read_write	hal-direct	FAIL	n/a	needs stdin (READ/READALL); run_read_fixture PASS in block A
+realtime_wait	hal-direct	PASS	n/a	ran clean standalone; goldens pinned at run_all layer
+reentrant_automatic	hal-direct	PASS	n/a	ran clean standalone; goldens pinned at run_all layer
+reformat_csz	hal-direct	PASS	n/a	ran clean standalone; goldens pinned at run_all layer
+repeat	hal-direct	PASS	n/a	ran clean standalone; goldens pinned at run_all layer
+repeat_after_until	hal-direct	PASS	n/a	ran clean standalone; goldens pinned at run_all layer
+repeated_singular_inverse	hal-direct	PASS	n/a	ran clean standalone; goldens pinned at run_all layer
+return_on_error	hal-direct	PASS	n/a	ran clean standalone; goldens pinned at run_all layer
+row_container_write	hal-direct	PASS	n/a	ran clean standalone; goldens pinned at run_all layer
+runtime	hal-direct	PASS	n/a	ran clean standalone; goldens pinned at run_all layer
+scalar_arith	hal-direct	PASS	n/a	ran clean standalone; goldens pinned at run_all layer
+scalar_cmp	hal-direct	PASS	n/a	ran clean standalone; goldens pinned at run_all layer
+scalar_double	hal-direct	PASS	n/a	ran clean standalone; goldens pinned at run_all layer
+scalar_double_initial	hal-direct	PASS	n/a	ran clean standalone; goldens pinned at run_all layer
+scalar_exp	hal-direct	PASS	n/a	ran clean standalone; goldens pinned at run_all layer
+scalar_muldiv	hal-direct	PASS	n/a	ran clean standalone; goldens pinned at run_all layer
+scalar_sub	hal-direct	PASS	n/a	ran clean standalone; goldens pinned at run_all layer
+sched_after	hal-direct	PASS	n/a	ran clean standalone; goldens pinned at run_all layer
+sched_at	hal-direct	PASS	n/a	ran clean standalone; goldens pinned at run_all layer
+sched_every	hal-direct	PASS	n/a	ran clean standalone; goldens pinned at run_all layer
+sched_every_wait	hal-direct	PASS	n/a	ran clean standalone; goldens pinned at run_all layer
+sched_high	hal-direct	PASS	n/a	ran clean standalone; goldens pinned at run_all layer
+sched_in	hal-direct	PASS	n/a	ran clean standalone; goldens pinned at run_all layer
+sched_low	hal-direct	PASS	n/a	ran clean standalone; goldens pinned at run_all layer
+sched_on	hal-direct	PASS	n/a	ran clean standalone; goldens pinned at run_all layer
+sched_on_compound	hal-direct	PASS	n/a	ran clean standalone; goldens pinned at run_all layer
+sched_on_compound_or	hal-direct	PASS	n/a	ran clean standalone; goldens pinned at run_all layer
+sched_self_on	hal-direct	PASS	n/a	ran clean standalone; goldens pinned at run_all layer
+sched_stopping_only	hal-direct	PASS	n/a	ran clean standalone; goldens pinned at run_all layer
+sched_until_compound	hal-direct	PASS	n/a	ran clean standalone; goldens pinned at run_all layer
+sched_until_event_between	hal-direct	PASS	n/a	ran clean standalone; goldens pinned at run_all layer
+sched_while	hal-direct	PASS	n/a	ran clean standalone; goldens pinned at run_all layer
+sched_while_reset	hal-direct	PASS	n/a	ran clean standalone; goldens pinned at run_all layer
+self_cancel	hal-direct	PASS	n/a	ran clean standalone; goldens pinned at run_all layer
+send_error	hal-direct	PASS	n/a	ran clean standalone; goldens pinned at run_all layer
+sgnl	hal-direct	PASS	n/a	ran clean standalone; goldens pinned at run_all layer
+skipline	hal-direct	PASS	n/a	ran clean standalone; goldens pinned at run_all layer
+ssdv_double_qdedr	hal-direct	PASS	n/a	ran clean standalone; goldens pinned at run_all layer
+sshp_ishp	hal-direct	PASS	n/a	ran clean standalone; goldens pinned at run_all layer
+state_boolean	hal-direct	PASS	n/a	ran clean standalone; goldens pinned at run_all layer
+statistics	hal-direct	PASS	n/a	ran clean standalone; goldens pinned at run_all layer
+stoi	hal-direct	PASS	n/a	ran clean standalone; goldens pinned at run_all layer
+stos	hal-direct	PASS	n/a	ran clean standalone; goldens pinned at run_all layer
+stri	hal-direct	PASS	n/a	ran clean standalone; goldens pinned at run_all layer
+struct	hal-direct	PASS	n/a	ran clean standalone; goldens pinned at run_all layer
+structcopy_init	hal-direct	PASS	n/a	ran clean standalone; goldens pinned at run_all layer
+subbit	hal-direct	PASS	n/a	ran clean standalone; goldens pinned at run_all layer
+subbit_assign	hal-direct	PASS	n/a	ran clean standalone; goldens pinned at run_all layer
+subbit_scalar	hal-direct	PASS	n/a	ran clean standalone; goldens pinned at run_all layer
+tabcol	hal-direct	PASS	n/a	ran clean standalone; goldens pinned at run_all layer
+table052	hal-direct	PASS	n/a	ran clean standalone; goldens pinned at run_all layer
+tasn_array_terminal	hal-direct	FAIL	n/a	needs stdin (READ/READALL); run_read_fixture PASS in block A
+tdcl	hal-direct	PASS	n/a	ran clean standalone; goldens pinned at run_all layer
+test0_253	hal-direct	PASS	n/a	ran clean standalone; goldens pinned at run_all layer
+test3_255	hal-direct	PASS	n/a	ran clean standalone; goldens pinned at run_all layer
+tint	hal-direct	PASS	n/a	ran clean standalone; goldens pinned at run_all layer
+tint_null_terminal	hal-direct	PASS	n/a	ran clean standalone; goldens pinned at run_all layer
+tsub	hal-direct	PASS	n/a	ran clean standalone; goldens pinned at run_all layer
+tsub_asterisk_broadcast	hal-direct	PASS	n/a	ran clean standalone; goldens pinned at run_all layer
+tsub_variable_index	hal-direct	PASS	n/a	ran clean standalone; goldens pinned at run_all layer
+unit_vcrs_fpu_leak	hal-direct	PASS	n/a	ran clean standalone; goldens pinned at run_all layer
+unpaged	hal-direct	PASS	n/a	ran clean standalone; goldens pinned at run_all layer
+vcrs_precision	hal-direct	PASS	n/a	ran clean standalone; goldens pinned at run_all layer
+vec	hal-direct	PASS	n/a	ran clean standalone; goldens pinned at run_all layer
+vec_atpartition	hal-direct	PASS	n/a	ran clean standalone; goldens pinned at run_all layer
+vecinit	hal-direct	PASS	n/a	ran clean standalone; goldens pinned at run_all layer
+vecinit_split	hal-direct	PASS	n/a	ran clean standalone; goldens pinned at run_all layer
+vecmat_null_assign	hal-direct	PASS	n/a	ran clean standalone; goldens pinned at run_all layer
+vector_precision_write	hal-direct	PASS	n/a	ran clean standalone; goldens pinned at run_all layer
+vector_to_partition_write	hal-direct	PASS	n/a	ran clean standalone; goldens pinned at run_all layer
+vshp	hal-direct	PASS	n/a	ran clean standalone; goldens pinned at run_all layer
+vsum	hal-direct	PASS	n/a	ran clean standalone; goldens pinned at run_all layer
+vtov	hal-direct	PASS	n/a	ran clean standalone; goldens pinned at run_all layer
+wait_dependent	hal-direct	PASS	n/a	ran clean standalone; goldens pinned at run_all layer
+wait_for_compound	hal-direct	PASS	n/a	ran clean standalone; goldens pinned at run_all layer
+wait_for_event	hal-direct	PASS	n/a	ran clean standalone; goldens pinned at run_all layer
+wait_until	hal-direct	PASS	n/a	ran clean standalone; goldens pinned at run_all layer
+write_bit_array	hal-direct	PASS	n/a	ran clean standalone; goldens pinned at run_all layer
+write_lit	hal-direct	PASS	n/a	ran clean standalone; goldens pinned at run_all layer
+write_matrix	hal-direct	PASS	n/a	ran clean standalone; goldens pinned at run_all layer
+write_vector	hal-direct	PASS	n/a	ran clean standalone; goldens pinned at run_all layer
+write_whole_structure_recursive	hal-direct	PASS	n/a	ran clean standalone; goldens pinned at run_all layer
+write_wrap	hal-direct	PASS	n/a	ran clean standalone; goldens pinned at run_all layer

@@ -1,0 +1,5 @@
+# IOP paced by simulated time, default 0.5us slices, anchored at startUs.
+exec1 5
+exec1 0.25
+exec1 1
+exec1 0

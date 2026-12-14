@@ -1,0 +1,8 @@
+write lb2.bin 11 22
+env YAGPC_LOADBIN=250:050:lb2.bin;junk;400:060:lb2.bin
+set_t 250
+exec1 0
+set_t 400
+exec1 0
+dump 050 050
+dump 060 060

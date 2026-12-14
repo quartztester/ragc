@@ -1,0 +1,15 @@
+# unsorted list sorts (insertion sort, pinned by binary-search hits);
+# per-second bins 0-2.
+env YAGPC_PCCOUNT=0100,0020,00ff
+env YAGPC_PCCOUNT_BINS=0-2
+set_t 1000000
+setnia 0020
+exec1 0
+set_t 1500000
+setnia 00ff
+exec1 0
+setnia 0020
+exec1 0
+set_t 2000000
+setnia 9999
+exec1 0

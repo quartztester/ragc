@@ -1,0 +1,4 @@
+# Fractional deltas keep the slice anchor phase across instructions.
+exec1 0.75
+exec1 1.25
+exec1 2

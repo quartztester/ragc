@@ -1,0 +1,8 @@
+unprotect: -1 halfword(s) 00006..00004 at t=100.0
+# exec1 0
+state t=100.000000 next=100.500000 ce=1 ie=1 ct=0 src=0 sri=0 dp=0
+hw 00004 0000 0
+hw 00005 0000 0
+hw 00006 0000 0
+BAD frobnicate 1
+=== end

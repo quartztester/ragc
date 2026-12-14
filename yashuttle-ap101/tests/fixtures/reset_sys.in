@@ -1,0 +1,14 @@
+# ap101_reset zeroes banks 0-2 regs x0-7, dse banks 0-1, psw1/psw2 only.
+setreg 0 0 aaaaaaaa
+setreg 0 7 bbbbbbbb
+setreg 1 3 cccccccc
+setreg 2 7 dddddddd
+setdse 0 4 9
+setdse 1 7 a
+setbsr 2
+setdsr 3
+dumpregs
+reset
+dumpregs
+sysreset
+sysreset

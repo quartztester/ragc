@@ -1,0 +1,18 @@
+unprotect: 1 halfword(s) 00005..00005 at t=0.0
+snapshot: s1-0.bin at t=0.000 s (524288 halfwords)
+stub dump_procs
+patch: 007ff <- 1234 at t=0.0
+poison: 1 group(s) armed
+poison: group 0 wrote 1 halfword(s) in 1 range(s) at t=0.000000 s
+loadbin: 2 halfwords at 00011, t=0.0
+# exec1 0
+state t=0.000000 next=0.500000 ce=1 ie=1 ct=0 src=0 sri=0 dp=1
+hw 00005 0000 0
+hw 00006 beef 0
+hw 00011 99aa 0
+hw 00012 bbcc 0
+hw 007ff 1234 0
+file s1-0.bin len=1048576 sum=0 head=00000000000000000000000000000000
+=== end
+PCCOUNT:
+  00042  hits=1         first=0.000      last=0.000

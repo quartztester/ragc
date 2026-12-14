@@ -1,0 +1,29 @@
+OPEN OK
+CMD 1
+CMD 1
+CMD 1
+W 00000000
+DRAIN n=1 syncs=0
+WRD 1
+WRD 1
+RECV 0 00000000
+DRAIN n=0 syncs=0
+CMD 1
+W 00000000
+W 00008000
+DRAIN n=2 syncs=0
+W 80588000
+W 00000000
+W 00008000
+DRAIN n=3 syncs=1
+REPORT-BEGIN
+mmu1: blank tape
+mmu1: cmd 580000  POSITION        pending 0  t=0.0
+mmu1: position -> 0/0/0  t=0.0
+mmu1: cmd 590000  POSITION REQ    pending 0  t=0.0
+mmu1: fault B 0x8000: data word with no transfer in progress  t=0.0
+mmu1: fault B 0x8000: data word with no transfer in progress  t=0.0
+mmu1: cmd 588000  BITE STATUS     pending 0  t=0.0
+mmu1: {"commands":3,"blocksRead":0,"blocksWritten":0,"wordsOut":3,"wordsTaken":3,"wordsLost":0,"wordsIn":0,"position":"0/0/0"}
+mmu1 listeners: 3 word(s) delivered, 0 gone past unread
+REPORT-END

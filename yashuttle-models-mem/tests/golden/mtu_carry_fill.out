@@ -1,0 +1,15 @@
+CREATE OK
+CMD 1
+CMD 1
+CMD 1
+CMD 1
+CMD 1
+W 00005554
+DRAIN n=1 syncs=0 first=00005554
+REPORT-BEGIN
+mtu: {"commands":5,"timeReads":0,"wordsOut":0,"lastTime":"0000 0000 0000"}
+mtu: 5 NSP read(s) answered by the forward MDM (the NSP is not powered in this vehicle)
+mtu: 1 MDM return-word pattern read(s) answered with the pattern shifted left two (AAA8/5554)
+mtu: a new command landed on a reader still owed words 5 time(s): the COMMANDER alone 0, LISTENERS only 1, both 4; readers at once 1=0 2=0 3=0 4=0 5+=5 -- only a count of ONE is fatal (FIOGPCWE)
+mtu: 8 call(s) checked; another computer had changed the shared clock underneath 0 of them and the armed count under 0 command(s) -- a floor, collisions mid-call are not seen (YAGPC_MTU_LOCKED: should be 0)
+REPORT-END

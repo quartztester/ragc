@@ -1,0 +1,40 @@
+CREATE OK
+MASK 00700000
+CMD 1
+CMD 1
+CMD 1
+DRAIN n=0 syncs=0 first=ffffffff
+CMD 1
+W 00000000
+W 00000000
+W 00000000
+W 00000000
+W 00000000
+W 00000000
+W 00000000
+DRAIN n=7 syncs=0 first=00000000
+CMD 1
+W 00000000
+W 00000000
+W 00000000
+W 00000000
+W 00000000
+W 00000000
+W 00000000
+DRAIN n=7 syncs=0 first=00000000
+CMD 1
+W 00000000
+W 00000000
+W 00000000
+W 00000000
+W 00000000
+W 00000000
+W 00000000
+DRAIN n=7 syncs=0 first=00000000
+REPORT-BEGIN
+mtu: {"commands":6,"timeReads":4,"wordsOut":21,"lastTime":"0000 0000 0000"}
+mtu: a new command landed on a reader still owed words 4 time(s): the COMMANDER alone 0, LISTENERS only 2, both 2; readers at once 1=0 2=0 3=0 4=0 5+=4 -- only a count of ONE is fatal (FIOGPCWE)
+mtu: FIOMDMRT commands by the issuer's armed count: unset 0, 0 0, 1 0, 2-7 0, 8+ 0, negative 0; IUA-8 listen commands 0
+mtu: 3 distinct command code(s); IUA 10/12 ones: 524c26:FIOMTURD=4 624c26=1
+mtu: 36 call(s) checked; another computer had changed the shared clock underneath 0 of them and the armed count under 0 command(s) -- a floor, collisions mid-call are not seen (YAGPC_MTU_LOCKED: should be 0)
+REPORT-END

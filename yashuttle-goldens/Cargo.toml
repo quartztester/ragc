@@ -1,0 +1,8 @@
+[package]
+name = "yashuttle-goldens"
+version = "0.1.0"
+edition = "2021"
+description = "yaGPC2 stock co-run goldens corpus (59 fixtures): the byte-identity regression spine for the yaShuttle port tiers"
+license = "Unlicense OR MIT"
+
+[dependencies]

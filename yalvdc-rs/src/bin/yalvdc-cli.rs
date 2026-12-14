@@ -113,7 +113,10 @@ fn main() {
 
     // readAssemblies(): fresh zeroed state w/ -1 core cells + change latches.
     let mut st = State::new();
-    for name in &assemblies {
+    let repl_mode = std::env::var_os("YALVDC_REPL").is_some();
+    let mut asms: Vec<yalvdc_rs::loader::Asm> = Vec::new();
+    for (ai, name) in assemblies.iter().enumerate() {
+        let mut asm = yalvdc_rs::loader::Asm { name: name.clone(), ..Default::default() };
         let tsv = format!("{}.tsv", name);
         let text = match std::fs::read_to_string(&tsv) {
             Ok(t) => t,
@@ -123,15 +126,23 @@ fn main() {
                 std::process::exit(1);
             }
         };
-        if loader::load_tsv(&mut out, &mut st, name, &text).is_err() {
+        let mut meta = loader::AsmMeta::default();
+        if loader::load_tsv(&mut out, &mut st, name, &text, &mut meta).is_err() {
             let _ = out.flush();
             std::process::exit(1);
         }
+        asm.code_words = meta.code_words;
+        asm.data_words = meta.data_words;
         let sym = format!("{}.sym", name);
         let _ = writeln!(out, "Reading symbol file {}", sym);
         match std::fs::read_to_string(&sym) {
             Ok(t) => {
-                if loader::check_sym(&mut out, &sym, &t).is_err() {
+                let r = if repl_mode {
+                    loader::load_sym(&mut out, &t, ai, &mut asm.symbols)
+                } else {
+                    loader::check_sym(&mut out, &sym, &t)
+                };
+                if r.is_err() {
                     let _ = out.flush();
                     std::process::exit(1);
                 }
@@ -144,13 +155,30 @@ fn main() {
         }
         let src = format!("{}.src", name);
         let _ = writeln!(out, "Reading source file {}", src);
-        // Line-level .src parse deferred to increment 3 (debugger-only
-        // data); existence check is on the fatal path and reproduced.
-        if !PathBuf::from(&src).exists() {
+        if repl_mode {
+            // full .src parse + sortTables parity (debugger tier)
+            match std::fs::read_to_string(&src) {
+                Ok(t) => {
+                    if loader::load_src(&mut out, &t, &mut asm.src).is_err() {
+                        let _ = out.flush();
+                        std::process::exit(1);
+                    }
+                }
+                Err(_) => {
+                    let _ = writeln!(out, "Cannot open file: {}", src);
+                    let _ = out.flush();
+                    std::process::exit(1);
+                }
+            }
+        } else if !PathBuf::from(&src).exists() {
+            // Line-level .src parse deferred (existence check is fatal-path).
             let _ = writeln!(out, "Cannot open file: {}", src);
             let _ = out.flush();
             std::process::exit(1);
         }
+        loader::sort_dedup_symbols(&mut asm.symbols);
+        loader::sort_dedup_src(&mut asm.src);
+        asms.push(asm);
     }
     let _ = out.flush();
 
@@ -187,6 +215,19 @@ fn main() {
     // loop / REPL (skipped; deterministic stepping lives in the probe tier).
     st.hop_saver = 0;
     st.hop = 0;
+    if repl_mode {
+        // gdbInterface tier seam (increment 4): enter the REPL exactly as
+        // stock's default (no --run) path does, drive it from stdin, exit
+        // with stock's rc on QUIT/fatal. No marker line (stock prints none).
+        let lv = yalvdc_rs::Lvdc::boot(st, ptc);
+        let mut sess = yalvdc_rs::repl::Session::new(lv, ptc, cold_start, asms, &mut out, 0, 0);
+        match sess.run() {
+            yalvdc_rs::repl::Exit::Quit(rc) => {
+                let _ = out.flush();
+                std::process::exit(rc);
+            }
+        }
+    }
     println!("reached-emulation-loop");
 
     // --ptc wiring. Stock's global `ptc` selects PTC-vs-LVDC decode

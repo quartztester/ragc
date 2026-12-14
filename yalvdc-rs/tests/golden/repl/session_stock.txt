@@ -1,0 +1,3316 @@
+Reading octal file PAST.tsv
+Octal conflict at 1-00-0-000, 01037 != 00040
+Conflict between instruction and data memory at 1-00-001Octal conflict at 1-00-0-010, 00113 != 03237
+Octal conflict at 1-00-1-010, 03433 != 01037
+Octal conflict at 1-00-0-011, 10556 != 00654
+Octal conflict at 1-00-1-011, 01157 != 03573
+Octal conflict at 1-00-0-012, 10605 != 00604
+Octal conflict at 1-00-1-012, 03473 != 00117
+Octal conflict at 1-00-0-013, 00654 != 00000
+Octal conflict at 1-00-1-013, 07257 != 00505
+Octal conflict at 1-00-0-014, 00710 != 00040
+Octal conflict at 1-00-1-014, 07242 != 01305
+Octal conflict at 1-00-0-015, 05500 != 01037
+Octal conflict at 1-00-1-015, 07564 != 01505
+Octal conflict at 1-00-0-016, 03537 != 17733
+Octal conflict at 1-00-1-016, 01157 != 02305
+Octal conflict at 1-00-0-017, 05547 != 03305
+Octal conflict at 1-00-1-017, 03433 != 02505
+Octal conflict at 1-00-0-020, 03533 != 00117
+Octal conflict at 1-00-1-020, 01217 != 02705
+Octal conflict at 1-00-0-021, 10205 != 00005
+Octal conflict at 1-00-1-021, 03473 != 00305
+Octal conflict at 1-00-0-022, 01037 != 00157
+Octal conflict at 1-00-1-022, 06617 != 02637
+Octal conflict at 1-00-0-023, 03573 != 11165
+Octal conflict at 1-00-1-023, 05542 != 01434
+Octal conflict at 1-00-0-024, 03633 != 00217
+Octal conflict at 1-00-1-024, 06742 != 00117
+Octal conflict at 1-00-0-025, 10605 != 10565
+Octal conflict at 1-00-1-025, 07564 != 01105
+Octal conflict at 1-00-0-026, 01527 != 00257
+Octal conflict at 1-00-1-026, 01217 != 01705
+Octal conflict at 1-00-0-027, 00056 != 01405
+Octal conflict at 1-00-1-027, 03433 != 02105
+Octal conflict at 1-00-0-030, 05613 != 00205
+Octal conflict at 1-00-1-030, 01257 != 17733
+Octal conflict at 1-00-0-031, 00056 != 04405
+Octal conflict at 1-00-1-031, 03473 != 01017
+Octal conflict at 1-00-0-032, 02673 != 01577
+Octal conflict at 1-00-1-032, 06617 != 00705
+Octal conflict at 1-00-0-033, 00056 != 05305
+Octal conflict at 1-00-1-033, 06602 != 03245
+Octal conflict at 1-00-0-034, 02733 != 00305
+Octal conflict at 1-00-1-034, 07564 != 17733
+Octal conflict at 1-00-0-035, 00056 != 00505
+Octal conflict at 1-00-1-035, 01257 != 01057
+Octal conflict at 1-00-0-036, 02773 != 01305
+Octal conflict at 1-00-1-036, 03433 != 00705
+Octal conflict at 1-00-0-037, 00056 != 01505
+Octal conflict at 1-00-1-037, 01317 != 03245
+Octal conflict at 1-00-0-040, 03033 != 05705
+Octal conflict at 1-00-1-040, 03473 != 17733
+Octal conflict at 1-00-0-041, 00056 != 06105
+Octal conflict at 1-00-1-041, 07317 != 00317
+Octal conflict at 1-00-0-042, 03073 != 06305
+Octal conflict at 1-00-1-042, 07342 != 00705
+Octal conflict at 1-00-0-043, 00056 != 02305
+Octal conflict at 1-00-1-043, 07402 != 03245
+Octal conflict at 1-00-0-044, 03133 != 02505
+Octal conflict at 1-00-1-044, 07564 != 17733
+Octal conflict at 1-00-0-045, 00056 != 02705
+Octal conflict at 1-00-1-045, 01317 != 01037
+Octal conflict at 1-00-0-046, 03173 != 17772
+Octal conflict at 1-00-1-046, 03433 != 03045
+Octal conflict at 1-00-0-047, 00056 != 02637
+Octal conflict at 1-00-1-047, 01357 != 17733
+Octal conflict at 1-00-0-050, 03233 != 02654
+Octal conflict at 1-00-1-050, 03473 != 01017
+Octal conflict at 1-00-0-051, 00056 != 00117
+Octal conflict at 1-00-1-051, 07217 != 00305
+Octal conflict at 1-00-0-052, 03273 != 01105
+Octal conflict at 1-00-1-052, 07246 != 02645
+Octal conflict at 1-00-0-053, 00056 != 01705
+Octal conflict at 1-00-1-053, 07564 != 17733
+Octal conflict at 1-00-0-054, 03333 != 02105
+Octal conflict at 1-00-1-054, 01357 != 01117
+Octal conflict at 1-00-0-055, 00056 != 17773
+Octal conflict at 1-00-1-055, 03433 != 00305
+Octal conflict at 1-00-0-056, 03373 != 17777
+Octal conflict at 1-00-1-056, 01417 != 02645
+Octal conflict at 1-00-0-057, 00056 != 03573
+Octal conflict at 1-00-1-057, 03473 != 17733
+Octal conflict at 1-00-0-060, 05653 != 01037
+Octal conflict at 1-00-1-060, 07257 != 01157
+Octal conflict at 1-00-0-061, 00056 != 03045
+Octal conflict at 1-00-1-061, 07206 != 00305
+Octal conflict at 1-00-0-062, 02433 != 00315
+Octal conflict at 1-00-1-062, 07564 != 02645
+Octal conflict at 1-00-0-063, 00056 != 04724
+Octal conflict at 1-00-1-063, 01417 != 17733
+Octal conflict at 1-00-0-064, 02473 != 17773
+Octal conflict at 1-00-1-064, 03433 != 01217
+Octal conflict at 1-00-0-065, 00056 != 17777
+Octal conflict at 1-00-1-065, 01457 != 01305
+Octal conflict at 1-00-0-066, 03414 != 03573
+Octal conflict at 1-00-1-066, 03473 != 03645
+Octal conflict at 1-00-0-067, 03450 != 03245
+Octal conflict at 1-00-1-067, 06757 != 17733
+Octal conflict at 1-00-0-070, 05700 != 04724
+Octal conflict at 1-00-1-070, 06746 != 01257
+Octal conflict at 1-00-0-071, 05657 != 17773
+Octal conflict at 1-00-1-071, 06742 != 01305
+Octal conflict at 1-00-0-072, 03614 != 17777
+Octal conflict at 1-00-1-072, 07564 != 03645
+Octal conflict at 1-00-0-073, 07210 != 03573
+Octal conflict at 1-00-1-073, 01457 != 17733
+Octal conflict at 1-00-0-074, 05617 != 00357
+Octal conflict at 1-00-1-074, 03433 != 01317
+Octal conflict at 1-00-0-075, 05154 != 00505
+Octal conflict at 1-00-1-075, 01517 != 01305
+Octal conflict at 1-00-0-076, 02677 != 01037
+Octal conflict at 1-00-1-076, 03473 != 03645
+Octal conflict at 1-00-0-077, 05314 != 03045
+Octal conflict at 1-00-1-077, 06617 != 17733
+Octal conflict at 1-00-0-100, 02737 != 00355
+Octal conflict at 1-00-1-100, 06606 != 01657
+Octal conflict at 1-00-0-101, 05454 != 04724
+Octal conflict at 1-00-1-101, 07564 != 01505
+Octal conflict at 1-00-0-102, 02777 != 17773
+Octal conflict at 1-00-1-102, 01517 != 04045
+Octal conflict at 1-00-0-103, 05614 != 17777
+Octal conflict at 1-00-1-103, 03433 != 17733
+Octal conflict at 1-00-0-104, 03037 != 03573
+Octal conflict at 1-00-1-104, 01557 != 01717
+Octal conflict at 1-00-0-105, 05754 != 03245
+Octal conflict at 1-00-1-105, 03473 != 01505
+Octal conflict at 1-00-0-106, 03077 != 00415
+Octal conflict at 1-00-1-106, 06757 != 04045
+Octal conflict at 1-00-0-107, 06114 != 04724
+Octal conflict at 1-00-1-107, 06606 != 17733
+Octal conflict at 1-00-0-110, 03137 != 17773
+Octal conflict at 1-00-1-110, 07564 != 01757
+Octal conflict at 1-00-0-111, 06254 != 17777
+Octal conflict at 1-00-1-111, 01557 != 01505
+Octal conflict at 1-00-0-112, 03177 != 03573
+Octal conflict at 1-00-1-112, 03433 != 04045
+Octal conflict at 1-00-0-113, 06414 != 00417
+Octal conflict at 1-00-1-113, 01617 != 02637
+Octal conflict at 1-00-0-114, 03237 != 00505
+Octal conflict at 1-00-1-114, 03473 != 11034
+Octal conflict at 1-00-0-115, 06554 != 01037
+Octal conflict at 1-00-1-115, 06617 != 05470
+Octal conflict at 1-00-0-116, 03277 != 03045
+Octal conflict at 1-00-1-116, 06746 != 17773
+Octal conflict at 1-00-0-117, 06714 != 00415
+Octal conflict at 1-00-1-117, 07564 != 03733
+Octal conflict at 1-00-0-120, 03337 != 04724
+Octal conflict at 1-00-1-120, 01617 != 17777
+Octal conflict at 1-00-0-121, 07054 != 17733
+Octal conflict at 1-00-1-121, 03433 != 03473
+Octal conflict at 1-00-0-122, 00710 != 01037
+Octal conflict at 1-00-1-122, 01657 != 17737
+Octal conflict at 1-00-0-123, 01037 != 03573
+Octal conflict at 1-00-1-123, 03473 != 03433
+Octal conflict at 1-00-0-124, 02673 != 00457
+Octal conflict at 1-00-1-124, 06757 != 02017
+Octal conflict at 1-00-0-125, 07350 != 03305
+Octal conflict at 1-00-1-125, 06755 != 10165
+Octal conflict at 1-00-0-126, 01037 != 01417
+Octal conflict at 1-00-1-126, 07564 != 01160
+Octal conflict at 1-00-0-127, 02733 != 00233
+Octal conflict at 1-00-1-127, 01657 != 03737
+Octal conflict at 1-00-0-130, 11650 != 17733
+Octal conflict at 1-00-1-130, 03433 != 01360
+Octal conflict at 1-00-0-131, 01037 != 00517
+Octal conflict at 1-00-1-131, 01717 != 17733
+Octal conflict at 1-00-0-132, 02773 != 03045
+Octal conflict at 1-00-1-132, 03473 != 02057
+Octal conflict at 1-00-0-133, 05740 != 04730
+Octal conflict at 1-00-1-133, 06617 != 01705
+Octal conflict at 1-00-0-134, 01037 != 17733
+Octal conflict at 1-00-1-134, 06615 != 04245
+Octal conflict at 1-00-0-135, 03033 != 01405
+Octal conflict at 1-00-1-135, 07564 != 17733
+Octal conflict at 1-00-0-136, 06100 != 04405
+Octal conflict at 1-00-1-136, 01717 != 02117
+Octal conflict at 1-00-0-137, 01037 != 17737
+Octal conflict at 1-00-1-137, 03433 != 01705
+Octal conflict at 1-00-0-140, 03073 != 01455
+Octal conflict at 1-00-1-140, 01757 != 04245
+Octal conflict at 1-00-0-141, 06140 != 04724
+Octal conflict at 1-00-1-141, 03473 != 17733
+Octal conflict at 1-00-0-142, 01037 != 17733
+Octal conflict at 1-00-1-142, 06557 != 02157
+Octal conflict at 1-00-0-143, 03133 != 01517
+Octal conflict at 1-00-1-143, 06555 != 01705
+Octal conflict at 1-00-0-144, 06200 != 00233
+Octal conflict at 1-00-1-144, 07564 != 04245
+Octal conflict at 1-00-0-145, 01037 != 00557
+Octal conflict at 1-00-1-145, 01757 != 01027
+Octal conflict at 1-00-0-146, 03173 != 03045
+Octal conflict at 1-00-1-146, 03433 != 17733
+Octal conflict at 1-00-0-147, 06240 != 04730
+Octal conflict at 1-00-1-147, 02017 != 06605
+Octal conflict at 1-00-0-150, 01037 != 01437
+Octal conflict at 1-00-1-150, 03473 != 00446
+Octal conflict at 1-00-0-151, 03233 != 00233
+Octal conflict at 1-00-1-151, 07457 != 06564
+Octal conflict at 1-00-0-152, 06300 != 01405
+Octal conflict at 1-00-1-152, 07455 != 04730
+Octal conflict at 1-00-0-153, 01037 != 04405
+Octal conflict at 1-00-1-153, 07564 != 00405
+Octal conflict at 1-00-0-154, 03273 != 01037
+Octal conflict at 1-00-1-154, 02017 != 04405
+Octal conflict at 1-00-0-155, 06340 != 00305
+Octal conflict at 1-00-1-155, 03433 != 17733
+Octal conflict at 1-00-0-156, 01037 != 01305
+Octal conflict at 1-00-1-156, 02057 != 02217
+Octal conflict at 1-00-0-157, 03333 != 01505
+Octal conflict at 1-00-1-157, 03473 != 02105
+Octal conflict at 1-00-0-160, 06400 != 02305
+Octal conflict at 1-00-1-160, 05557 != 04445
+Octal conflict at 1-00-0-161, 01037 != 02505
+Octal conflict at 1-00-1-161, 05555 != 17733
+Octal conflict at 1-00-0-162, 03373 != 02705
+Octal conflict at 1-00-1-162, 07564 != 02257
+Octal conflict at 1-00-0-163, 06440 != 02637
+Octal conflict at 1-00-1-163, 02057 != 02105
+Octal conflict at 1-00-0-164, 05617 != 07454
+Octal conflict at 1-00-1-164, 03433 != 04445
+Octal conflict at 1-00-0-165, 07354 != 01037
+Octal conflict at 1-00-1-165, 02117 != 17733
+Octal conflict at 1-00-0-166, 11410 != 01105
+Octal conflict at 1-00-1-166, 03473 != 02317
+Octal conflict at 1-00-0-167, 05440 != 01705
+Octal conflict at 1-00-1-167, 07517 != 02105
+Octal conflict at 1-00-0-170, 00017 != 02105
+Octal conflict at 1-00-1-170, 07515 != 04445
+Octal conflict at 1-00-0-171, 03433 != 17733
+Octal conflict at 1-00-1-171, 07564 != 10430
+Octal conflict at 1-00-0-172, 00057 != 00617
+Octal conflict at 1-00-0-173, 03473 != 03305
+Octal conflict at 1-00-0-174, 06557 != 03045
+Octal conflict at 1-00-0-175, 07754 != 17733
+Octal conflict at 1-00-0-176, 01320 != 00657
+Octal conflict at 1-00-0-177, 00057 != 17573
+Octal conflict at 1-00-0-200, 03433 != 00717
+Octal conflict at 1-00-0-201, 00117 != 17572
+Octal conflict at 1-00-0-202, 03473 != 17733
+Octal conflict at 1-00-0-203, 05557 != 01577
+Octal conflict at 1-00-0-204, 10304 != 03305
+Octal conflict at 1-00-0-205, 01320 != 00657
+Octal conflict at 1-00-0-206, 00117 != 17572
+Octal conflict at 1-00-0-207, 03433 != 17733
+Octal conflict at 1-00-0-210, 00157 != 01557
+Octal conflict at 1-00-1-210, 07255 != 02357
+Octal conflict at 1-00-0-211, 03473 != 00233
+Octal conflict at 1-00-1-211, 07564 != 17733
+Octal conflict at 1-00-0-212, 06617 != 01037
+Octal conflict at 1-00-1-212, 02217 != 01105
+Octal conflict at 1-00-0-213, 11354 != 17572
+Octal conflict at 1-00-1-213, 03433 != 03445
+Octal conflict at 1-00-0-214, 10710 != 04730
+Octal conflict at 1-00-1-214, 02257 != 17733
+Octal conflict at 1-00-0-215, 01320 != 01405
+Octal conflict at 1-00-1-215, 03473 != 02417
+Octal conflict at 1-00-0-216, 00157 != 04405
+Octal conflict at 1-00-1-216, 06757 != 01105
+Octal conflict at 1-00-0-217, 03433 != 17733
+Octal conflict at 1-00-1-217, 06615 != 03445
+Octal conflict at 1-00-0-220, 00217 != 01617
+Octal conflict at 1-00-1-220, 06742 != 17733
+Octal conflict at 1-00-0-221, 03473 != 00233
+Octal conflict at 1-00-1-221, 07564 != 02457
+Octal conflict at 1-00-0-222, 06617 != 00757
+Octal conflict at 1-00-1-222, 02257 != 02505
+Octal conflict at 1-00-0-223, 11344 != 17573
+Octal conflict at 1-00-1-223, 03433 != 05045
+Octal conflict at 1-00-0-224, 17570 != 00657
+Octal conflict at 1-00-1-224, 02317 != 17733
+Octal conflict at 1-00-0-225, 01320 != 17572
+Octal conflict at 1-00-1-225, 03473 != 02517
+Octal conflict at 1-00-0-226, 11414 != 04730
+Octal conflict at 1-00-1-226, 06617 != 02505
+Octal conflict at 1-00-0-227, 06640 != 01437
+Octal conflict at 1-00-1-227, 06755 != 05045
+Octal conflict at 1-00-0-230, 02677 != 00233
+Octal conflict at 1-00-1-230, 06742 != 17733
+Octal conflict at 1-00-0-231, 11654 != 01405
+Octal conflict at 1-00-1-231, 07564 != 02557
+Octal conflict at 1-00-0-232, 11604 != 04405
+Octal conflict at 1-00-1-232, 02317 != 02505
+Octal conflict at 1-00-0-233, 00710 != 17733
+Octal conflict at 1-00-1-233, 03433 != 05045
+Octal conflict at 1-00-0-234, 06700 != 00417
+Octal conflict at 1-00-1-234, 02357 != 17733
+Octal conflict at 1-00-0-235, 00317 != 03045
+Octal conflict at 1-00-1-235, 03473 != 02617
+Octal conflict at 1-00-0-236, 03433 != 17773
+Octal conflict at 1-00-1-236, 07217 != 02305
+Octal conflict at 1-00-0-237, 00357 != 17777
+Octal conflict at 1-00-1-237, 07255 != 04645
+Octal conflict at 1-00-0-240, 03473 != 03573
+Octal conflict at 1-00-1-240, 06742 != 17733
+Octal conflict at 1-00-0-241, 06757 != 01037
+Octal conflict at 1-00-1-241, 07564 != 02657
+Octal conflict at 1-00-0-242, 12204 != 02645
+Octal conflict at 1-00-1-242, 02357 != 02305
+Octal conflict at 1-00-0-243, 06640 != 17773
+Octal conflict at 1-00-1-243, 03433 != 04645
+Octal conflict at 1-00-0-244, 03773 != 17777
+Octal conflict at 1-00-1-244, 02417 != 17733
+Octal conflict at 1-00-0-245, 06617 != 03573
+Octal conflict at 1-00-1-245, 03473 != 02717
+Octal conflict at 1-00-0-246, 03777 != 00357
+Octal conflict at 1-00-1-246, 07257 != 02305
+Octal conflict at 1-00-0-247, 12444 != 03245
+Octal conflict at 1-00-1-247, 07215 != 04645
+Octal conflict at 1-00-0-250, 06640 != 17773
+Octal conflict at 1-00-1-250, 06742 != 17733
+Octal conflict at 1-00-0-251, 05547 != 17777
+Octal conflict at 1-00-1-251, 07564 != 00317
+Octal conflict at 1-00-0-252, 07564 != 03573
+Octal conflict at 1-00-1-252, 02417 != 00505
+Octal conflict at 1-00-0-253, 00357 != 01037
+Octal conflict at 1-00-1-253, 03433 != 03045
+Octal conflict at 1-00-0-254, 03433 != 03645
+Octal conflict at 1-00-1-254, 02457 != 17733
+Octal conflict at 1-00-0-255, 00417 != 17773
+Octal conflict at 1-00-1-255, 03473 != 02757
+Octal conflict at 1-00-0-256, 03473 != 17777
+Octal conflict at 1-00-1-256, 06757 != 02705
+Octal conflict at 1-00-0-257, 06617 != 03573
+Octal conflict at 1-00-1-257, 07503 != 05445
+Octal conflict at 1-00-0-260, 03773 != 01037
+Octal conflict at 1-00-1-260, 06742 != 06045
+Octal conflict at 1-00-0-261, 06757 != 04045
+Octal conflict at 1-00-1-261, 07564 != 17733
+Octal conflict at 1-00-0-262, 03777 != 02637
+Octal conflict at 1-00-1-262, 02457 != 03105
+Octal conflict at 1-00-0-263, 07564 != 14554
+Octal conflict at 1-00-1-263, 03433 != 03017
+Octal conflict at 1-00-0-264, 00417 != 17773
+Octal conflict at 1-00-1-264, 02517 != 02705
+Octal conflict at 1-00-0-265, 03433 != 17777
+Octal conflict at 1-00-1-265, 03473 != 05445
+Octal conflict at 1-00-0-266, 00457 != 03573
+Octal conflict at 1-00-1-266, 05557 != 06045
+Octal conflict at 1-00-0-267, 03473 != 01037
+Octal conflict at 1-00-1-267, 06603 != 17733
+Octal conflict at 1-00-0-270, 06617 != 04245
+Octal conflict at 1-00-1-270, 06742 != 03057
+Octal conflict at 1-00-0-271, 06747 != 01027
+Octal conflict at 1-00-1-271, 07564 != 02705
+Octal conflict at 1-00-0-272, 13604 != 01160
+Octal conflict at 1-00-1-272, 02517 != 05445
+Octal conflict at 1-00-0-273, 07570 != 17773
+Octal conflict at 1-00-1-273, 03433 != 06045
+Octal conflict at 1-00-0-274, 06742 != 17777
+Octal conflict at 1-00-1-274, 02557 != 03117
+Octal conflict at 1-00-0-275, 07564 != 03573
+Octal conflict at 1-00-1-275, 03473 != 11165
+Octal conflict at 1-00-0-276, 00457 != 06605
+Octal conflict at 1-00-1-276, 06757 != 02637
+Octal conflict at 1-00-0-277, 03433 != 04724
+Octal conflict at 1-00-1-277, 06743 != 14074
+Octal conflict at 1-00-0-300, 00517 != 01027
+Octal conflict at 1-00-1-300, 07564 != 03140
+Octal conflict at 1-00-0-301, 03473 != 17773
+Octal conflict at 1-00-1-301, 02557 != 03200
+Octal conflict at 1-00-0-302, 06757 != 17777
+Octal conflict at 1-00-0-303, 06607 != 03573
+Octal conflict at 1-00-0-304, 06742 != 01037
+Octal conflict at 1-00-0-305, 07564 != 04445
+Octal conflict at 1-00-0-306, 00517 != 17773
+Octal conflict at 1-00-0-307, 03433 != 17777
+Octal conflict at 1-00-0-310, 00557 != 03573
+Octal conflict at 1-00-0-311, 03473 != 01037
+Octal conflict at 1-00-0-312, 06757 != 03445
+Octal conflict at 1-00-0-313, 05547 != 17773
+Octal conflict at 1-00-0-314, 07564 != 17777
+Octal conflict at 1-00-0-315, 00557 != 03573
+Octal conflict at 1-00-0-316, 03433 != 01037
+Octal conflict at 1-00-0-317, 00617 != 05045
+Octal conflict at 1-00-0-320, 03473 != 17773
+Octal conflict at 1-00-0-321, 05557 != 17777
+Octal conflict at 1-00-0-322, 06747 != 03573
+Octal conflict at 1-00-0-323, 07564 != 01037
+Octal conflict at 1-00-0-324, 15250 != 04645
+Octal conflict at 1-00-0-325, 00617 != 17773
+Octal conflict at 1-00-0-326, 03433 != 17777
+Octal conflict at 1-00-0-327, 00657 != 03573
+Octal conflict at 1-00-0-330, 03473 != 01037
+Octal conflict at 1-00-0-331, 07017 != 05445
+Octal conflict at 1-00-0-332, 07007 != 06045
+Octal conflict at 1-00-0-333, 15654 != 00430
+Conflict between instruction and data memory at 1-01-001Conflict between instruction and data memory at 1-01-002Octal conflict at 1-01-0-012, 11604 != 06717
+Octal conflict at 1-01-1-012, 00674 != 01160
+Octal conflict at 1-01-0-013, 03157 != 17733
+Octal conflict at 1-01-1-013, 00056 != 01037
+Octal conflict at 1-01-0-014, 03433 != 01105
+Octal conflict at 1-01-1-014, 00734 != 03305
+Octal conflict at 1-01-0-015, 03217 != 03445
+Octal conflict at 1-01-1-015, 17600 != 00117
+Octal conflict at 1-01-0-016, 03473 != 17733
+Octal conflict at 1-01-1-016, 17657 != 00005
+Octal conflict at 1-01-0-017, 07257 != 06757
+Octal conflict at 1-01-1-017, 01074 != 02637
+Octal conflict at 1-01-0-020, 00116 != 00245
+Octal conflict at 1-01-1-020, 00670 != 01134
+Octal conflict at 1-01-0-021, 07702 != 17733
+Octal conflict at 1-01-1-021, 00116 != 01170
+Octal conflict at 1-01-0-022, 11604 != 07017
+Octal conflict at 1-01-1-022, 01234 != 10700
+Octal conflict at 1-01-0-023, 03217 != 00445
+Octal conflict at 1-01-1-023, 00670 != 17733
+Octal conflict at 1-01-0-024, 03433 != 17733
+Octal conflict at 1-01-1-024, 00056 != 06605
+Octal conflict at 1-01-1-025, 00664 != 13304
+Octal conflict at 1-01-0-026, 03473 != 00645
+Octal conflict at 1-01-1-026, 10016 != 17733
+Octal conflict at 1-01-0-027, 06757 != 17733
+Octal conflict at 1-01-1-027, 17657 != 00412
+Octal conflict at 1-01-0-030, 00056 != 07057
+Octal conflict at 1-01-1-030, 10556 != 01027
+Octal conflict at 1-01-0-031, 07502 != 01045
+Octal conflict at 1-01-1-031, 00116 != 06605
+Octal conflict at 1-01-0-032, 11604 != 17733
+Octal conflict at 1-01-1-032, 11614 != 10755
+Octal conflict at 1-01-0-033, 03257 != 07117
+Octal conflict at 1-01-1-033, 01664 != 13304
+Octal conflict at 1-01-0-034, 03433 != 01445
+Octal conflict at 1-01-1-034, 11610 != 17733
+Octal conflict at 1-01-0-035, 03317 != 17733
+Octal conflict at 1-01-1-035, 00116 != 01605
+Octal conflict at 1-01-0-036, 03473 != 07157
+Octal conflict at 1-01-1-036, 11604 != 00052
+Octal conflict at 1-01-0-037, 06757 != 01645
+Octal conflict at 1-01-1-037, 11540 != 01027
+Octal conflict at 1-01-0-040, 00116 != 17733
+Octal conflict at 1-01-1-040, 05157 != 06605
+Octal conflict at 1-01-0-041, 10042 != 07217
+Octal conflict at 1-01-1-041, 03433 != 10755
+Octal conflict at 1-01-0-042, 11604 != 02045
+Octal conflict at 1-01-1-042, 05217 != 13304
+Octal conflict at 1-01-0-043, 03317 != 17733
+Octal conflict at 1-01-1-043, 03473 != 17733
+Octal conflict at 1-01-0-044, 03433 != 07257
+Octal conflict at 1-01-1-044, 11617 != 01605
+Octal conflict at 1-01-0-045, 03357 != 02245
+Octal conflict at 1-01-1-045, 17661 != 00312
+Octal conflict at 1-01-0-046, 03473 != 17733
+Octal conflict at 1-01-1-046, 11615 != 13752
+Octal conflict at 1-01-0-047, 06617 != 07317
+Octal conflict at 1-01-1-047, 05724 != 00005
+Octal conflict at 1-01-0-050, 00056 != 02445
+Octal conflict at 1-01-1-050, 05217 != 01027
+Octal conflict at 1-01-0-051, 11604 != 17733
+Octal conflict at 1-01-1-051, 03433 != 06605
+Octal conflict at 1-01-0-052, 03357 != 02317
+Octal conflict at 1-01-1-052, 05257 != 13304
+Octal conflict at 1-01-0-053, 03433 != 01105
+Octal conflict at 1-01-1-053, 03473 != 17733
+Octal conflict at 1-01-0-054, 03417 != 03445
+Octal conflict at 1-01-1-054, 11657 != 01712
+Octal conflict at 1-01-0-055, 03473 != 17733
+Octal conflict at 1-01-1-055, 17621 != 01027
+Octal conflict at 1-01-0-056, 06617 != 07357
+Octal conflict at 1-01-1-056, 11655 != 06605
+Octal conflict at 1-01-0-057, 00116 != 00245
+Octal conflict at 1-01-1-057, 05724 != 11015
+Octal conflict at 1-01-0-060, 11604 != 17733
+Octal conflict at 1-01-1-060, 05257 != 13304
+Octal conflict at 1-01-0-061, 03417 != 07417
+Octal conflict at 1-01-1-061, 03433 != 17733
+Octal conflict at 1-01-0-062, 03433 != 00445
+Octal conflict at 1-01-1-062, 05317 != 00605
+Octal conflict at 1-01-0-063, 03457 != 17733
+Octal conflict at 1-01-1-063, 03473 != 01752
+Octal conflict at 1-01-0-064, 03473 != 01037
+Octal conflict at 1-01-1-064, 06757 != 01612
+Octal conflict at 1-01-0-065, 05557 != 00645
+Octal conflict at 1-01-1-065, 05241 != 01512
+Octal conflict at 1-01-0-066, 02016 != 17733
+Octal conflict at 1-01-1-066, 05255 != 01312
+Octal conflict at 1-01-0-067, 02016 != 07457
+Octal conflict at 1-01-1-067, 05724 != 00712
+Octal conflict at 1-01-0-070, 02016 != 01045
+Octal conflict at 1-01-1-070, 05317 != 03712
+Octal conflict at 1-01-0-071, 02016 != 17733
+Octal conflict at 1-01-1-071, 03433 != 05712
+Octal conflict at 1-01-0-072, 00056 != 07517
+Octal conflict at 1-01-1-072, 05357 != 02637
+Octal conflict at 1-01-0-073, 06542 != 01445
+Octal conflict at 1-01-1-073, 03473 != 03734
+Octal conflict at 1-01-0-074, 11604 != 17733
+Octal conflict at 1-01-1-074, 06757 != 01037
+Octal conflict at 1-01-0-075, 03457 != 07557
+Octal conflict at 1-01-1-075, 05005 != 01705
+Octal conflict at 1-01-0-076, 03433 != 01645
+Octal conflict at 1-01-1-076, 06755 != 01605
+Octal conflict at 1-01-0-077, 03517 != 17733
+Octal conflict at 1-01-1-077, 05724 != 06605
+Octal conflict at 1-01-0-100, 03473 != 01157
+Octal conflict at 1-01-1-100, 05357 != 13304
+Octal conflict at 1-01-0-101, 10117 != 02045
+Octal conflict at 1-01-1-101, 03433 != 17733
+Octal conflict at 1-01-0-102, 00216 != 17733
+Octal conflict at 1-01-1-102, 05417 != 05752
+Octal conflict at 1-01-0-103, 10155 != 07617
+Octal conflict at 1-01-1-103, 03433 != 01027
+Octal conflict at 1-01-0-104, 11604 != 02245
+Octal conflict at 1-01-1-104, 06757 != 06605
+Octal conflict at 1-01-0-105, 03517 != 17733
+Octal conflict at 1-01-1-105, 05205 != 00755
+Octal conflict at 1-01-0-106, 03433 != 07657
+Octal conflict at 1-01-1-106, 06755 != 13304
+Octal conflict at 1-01-0-107, 03557 != 02445
+Octal conflict at 1-01-1-107, 05724 != 17733
+Octal conflict at 1-01-0-110, 03473 != 00117
+Octal conflict at 1-01-1-110, 05417 != 02205
+Octal conflict at 1-01-0-111, 10217 != 01105
+Octal conflict at 1-01-1-111, 03433 != 05652
+Octal conflict at 1-01-0-112, 00416 != 03445
+Octal conflict at 1-01-1-112, 06057 != 05552
+Octal conflict at 1-01-0-113, 10255 != 17733
+Octal conflict at 1-01-1-113, 03473 != 05352
+Octal conflict at 1-01-0-114, 11604 != 00012
+Octal conflict at 1-01-1-114, 06757 != 04752
+Octal conflict at 1-01-0-115, 03557 != 01037
+Octal conflict at 1-01-1-115, 05405 != 07752
+Octal conflict at 1-01-0-116, 03433 != 05245
+Octal conflict at 1-01-1-116, 06755 != 05745
+Octal conflict at 1-01-0-117, 03617 != 17733
+Octal conflict at 1-01-1-117, 05724 != 01605
+Octal conflict at 1-01-0-120, 03473 != 17732
+Octal conflict at 1-01-1-120, 02777 != 06605
+Octal conflict at 1-01-0-121, 10317 != 07717
+Octal conflict at 1-01-1-121, 05634 != 13304
+Octal conflict at 1-01-0-122, 01016 != 05245
+Octal conflict at 1-01-1-122, 02737 != 17733
+Octal conflict at 1-01-0-123, 10355 != 17733
+Octal conflict at 1-01-1-123, 05634 != 11152
+Octal conflict at 1-01-0-124, 11604 != 05272
+Octal conflict at 1-01-1-124, 03037 != 01027
+Octal conflict at 1-01-0-125, 03617 != 07757
+Octal conflict at 1-01-1-125, 05634 != 06605
+Octal conflict at 1-01-0-126, 03433 != 05245
+Octal conflict at 1-01-1-126, 01577 != 11055
+Octal conflict at 1-01-0-127, 03657 != 17733
+Octal conflict at 1-01-1-127, 10405 != 13304
+Octal conflict at 1-01-0-130, 03473 != 12512
+Octal conflict at 1-01-1-130, 01037 != 17733
+Octal conflict at 1-01-0-131, 10417 != 01657
+Octal conflict at 1-01-1-131, 10405 != 02405
+Octal conflict at 1-01-0-132, 02016 != 05245
+Octal conflict at 1-01-1-132, 01160 != 11352
+Octal conflict at 1-01-0-133, 10455 != 02637
+Octal conflict at 1-01-1-133, 06040 != 01027
+Octal conflict at 1-01-0-134, 11604 != 10254
+Octal conflict at 1-01-1-134, 11700 != 06605
+Octal conflict at 1-01-0-135, 03657 != 01037
+Octal conflict at 1-01-1-135, 05330 != 11055
+Octal conflict at 1-01-0-136, 03433 != 03305
+Octal conflict at 1-01-1-136, 06640 != 13304
+Octal conflict at 1-01-0-137, 03717 != 17733
+Octal conflict at 1-01-1-137, 02737 != 17733
+Octal conflict at 1-01-0-140, 03473 != 02417
+Octal conflict at 1-01-1-140, 06234 != 02405
+Octal conflict at 1-01-0-141, 07257 != 05752
+Octal conflict at 1-01-1-141, 06164 != 16552
+Octal conflict at 1-01-0-142, 02016 != 04445
+Octal conflict at 1-01-1-142, 01340 != 01027
+Octal conflict at 1-01-0-143, 10502 != 10015
+Octal conflict at 1-01-1-143, 04400 != 06605
+Octal conflict at 1-01-0-144, 11604 != 13304
+Octal conflict at 1-01-1-144, 00017 != 11055
+Octal conflict at 1-01-0-145, 03717 != 17733
+Octal conflict at 1-01-1-145, 03573 != 13304
+Octal conflict at 1-01-0-146, 03433 != 02357
+Octal conflict at 1-01-1-146, 04457 != 17733
+Octal conflict at 1-01-0-147, 03757 != 05752
+Octal conflict at 1-01-1-147, 00005 != 02405
+Octal conflict at 1-01-0-150, 03473 != 04445
+Octal conflict at 1-01-1-150, 01037 != 17152
+Octal conflict at 1-01-0-151, 07217 != 03315
+Octal conflict at 1-01-1-151, 03633 != 01027
+Octal conflict at 1-01-0-152, 02016 != 13304
+Octal conflict at 1-01-1-152, 06630 != 06605
+Octal conflict at 1-01-0-153, 10542 != 17733
+Octal conflict at 1-01-1-153, 04500 != 11055
+Octal conflict at 1-01-0-154, 11604 != 10057
+Octal conflict at 1-01-1-154, 17733 != 13304
+Octal conflict at 1-01-0-155, 03757 != 05752
+Octal conflict at 1-01-1-155, 00405 != 17733
+Octal conflict at 1-01-0-156, 03433 != 04445
+Octal conflict at 1-01-1-156, 00605 != 02405
+Octal conflict at 1-01-0-157, 04017 != 10115
+Octal conflict at 1-01-1-157, 01005 != 11112
+Octal conflict at 1-01-0-160, 03473 != 13304
+Octal conflict at 1-01-1-160, 01205 != 11052
+Octal conflict at 1-01-0-161, 05557 != 17733
+Octal conflict at 1-01-1-161, 01405 != 11145
+Octal conflict at 1-01-0-162, 04056 != 10157
+Octal conflict at 1-01-1-162, 01605 != 14152
+Octal conflict at 1-01-0-163, 11604 != 05752
+Octal conflict at 1-01-1-163, 02005 != 14552
+Octal conflict at 1-01-0-164, 04017 != 04445
+Octal conflict at 1-01-1-164, 02205 != 14752
+Octal conflict at 1-01-0-165, 03433 != 10215
+Octal conflict at 1-01-1-165, 02405 != 12552
+Octal conflict at 1-01-0-166, 04057 != 13304
+Octal conflict at 1-01-1-166, 02605 != 13152
+Octal conflict at 1-01-0-167, 03473 != 17733
+Octal conflict at 1-01-1-167, 03005 != 17552
+Octal conflict at 1-01-0-170, 10617 != 10257
+Octal conflict at 1-01-1-170, 03205 != 16752
+Octal conflict at 1-01-0-171, 04116 != 05752
+Octal conflict at 1-01-1-171, 03405 != 15152
+Octal conflict at 1-01-0-172, 11604 != 04445
+Octal conflict at 1-01-1-172, 03605 != 17352
+Octal conflict at 1-01-0-173, 04057 != 10315
+Octal conflict at 1-01-1-173, 04005 != 10152
+Octal conflict at 1-01-0-174, 03433 != 13304
+Octal conflict at 1-01-1-174, 04205 != 10552
+Octal conflict at 1-01-0-175, 04117 != 17733
+Octal conflict at 1-01-1-175, 17720 != 01605
+Octal conflict at 1-01-0-176, 03473 != 10357
+Octal conflict at 1-01-0-177, 07217 != 05752
+Octal conflict at 1-01-0-200, 04056 != 04445
+Octal conflict at 1-01-0-201, 10642 != 10415
+Octal conflict at 1-01-0-202, 11604 != 13304
+Octal conflict at 1-01-0-203, 04117 != 00117
+Octal conflict at 1-01-0-204, 03433 != 02105
+Octal conflict at 1-01-0-205, 04157 != 03305
+Octal conflict at 1-01-0-206, 03473 != 17733
+Octal conflict at 1-01-0-207, 07217 != 02417
+Octal conflict at 1-01-0-210, 04116 != 00173
+Octal conflict at 1-01-0-211, 10702 != 00172
+Octal conflict at 1-01-0-212, 11604 != 17733
+Octal conflict at 1-01-0-213, 04157 != 02357
+Octal conflict at 1-01-0-214, 03433 != 00173
+Octal conflict at 1-01-0-215, 04217 != 00172
+Octal conflict at 1-01-0-216, 03473 != 17733
+Octal conflict at 1-01-0-217, 07257 != 03417
+Octal conflict at 1-01-0-220, 04056 != 00173
+Octal conflict at 1-01-0-221, 10742 != 00172
+Octal conflict at 1-01-0-222, 11604 != 17733
+Octal conflict at 1-01-0-223, 04217 != 10457
+Octal conflict at 1-01-0-224, 03433 != 00173
+Octal conflict at 1-01-0-225, 04257 != 00172
+Octal conflict at 1-01-0-226, 03473 != 17733
+Octal conflict at 1-01-0-227, 07257 != 06217
+Octal conflict at 1-01-0-230, 04116 != 00173
+Octal conflict at 1-01-0-231, 11002 != 00172
+Octal conflict at 1-01-0-232, 11604 != 17733
+Octal conflict at 1-01-0-233, 11650 != 10517
+Octal conflict at 1-01-0-234, 06640 != 00173
+Octal conflict at 1-01-0-235, 04257 != 00172
+Octal conflict at 1-01-0-236, 03433 != 17733
+Octal conflict at 1-01-0-237, 04317 != 06717
+Octal conflict at 1-01-0-240, 03473 != 00173
+Octal conflict at 1-01-0-241, 06757 != 00172
+Octal conflict at 1-01-0-242, 04056 != 17733
+Octal conflict at 1-01-0-243, 06742 != 10557
+Octal conflict at 1-01-0-244, 11604 != 00173
+Octal conflict at 1-01-0-245, 04317 != 00172
+Octal conflict at 1-01-0-246, 03433 != 17733
+Octal conflict at 1-01-0-247, 04357 != 02317
+Octal conflict at 1-01-0-250, 03473 != 00173
+Octal conflict at 1-01-0-251, 06757 != 00172
+Octal conflict at 1-01-0-252, 04116 != 17733
+Octal conflict at 1-01-0-253, 06742 != 10617
+Octal conflict at 1-01-0-254, 11604 != 00173
+Octal conflict at 1-01-0-255, 04357 != 00172
+Octal conflict at 1-01-0-256, 03433 != 01037
+Octal conflict at 1-01-0-257, 04417 != 00173
+Octal conflict at 1-01-0-260, 03473 != 01505
+Octal conflict at 1-01-0-261, 06617 != 02637
+Octal conflict at 1-01-0-262, 04056 != 00534
+Octal conflict at 1-01-0-263, 11604 != 01037
+Octal conflict at 1-01-0-264, 04417 != 01705
+Octal conflict at 1-01-0-265, 03433 != 00530
+Octal conflict at 1-01-0-266, 04457 != 17773
+Octal conflict at 1-01-0-267, 03473 != 10640
+Octal conflict at 1-02-0-002, 06605 != 00140
+Conflict between instruction and data memory at 1-02-003Octal conflict at 1-02-0-014, 00145 != 01037
+Octal conflict at 1-02-1-014, 04045 != 02017
+Octal conflict at 1-02-0-015, 06605 != 17733
+Octal conflict at 1-02-1-015, 06605 != 17733
+Octal conflict at 1-02-0-016, 16724 != 01505
+Octal conflict at 1-02-1-016, 11155 != 03473
+Octal conflict at 1-02-0-017, 00217 != 17773
+Octal conflict at 1-02-1-017, 16724 != 00017
+Octal conflict at 1-02-0-020, 03573 != 17777
+Octal conflict at 1-02-1-020, 00605 != 03305
+Octal conflict at 1-02-0-021, 01037 != 03573
+Octal conflict at 1-02-1-021, 02457 != 05505
+Octal conflict at 1-02-0-022, 00205 != 01027
+Octal conflict at 1-02-1-022, 03573 != 05305
+Octal conflict at 1-02-1-023, 04105 != 01437
+Octal conflict at 1-02-0-024, 16724 != 06544
+Octal conflict at 1-02-1-024, 06605 != 00233
+Octal conflict at 1-02-0-025, 00257 != 17773
+Octal conflict at 1-02-1-025, 11615 != 01037
+Octal conflict at 1-02-0-026, 03573 != 17777
+Octal conflict at 1-02-1-026, 16724 != 02505
+Octal conflict at 1-02-0-027, 00045 != 03573
+Octal conflict at 1-02-1-027, 03405 != 05045
+Octal conflict at 1-02-0-030, 06605 != 10605
+Octal conflict at 1-02-1-030, 02517 != 00057
+Octal conflict at 1-02-0-031, 07355 != 11406
+Octal conflict at 1-02-1-031, 03573 != 05705
+Octal conflict at 1-02-0-032, 16724 != 06544
+Octal conflict at 1-02-1-032, 04245 != 06105
+Octal conflict at 1-02-0-033, 01005 != 17733
+Octal conflict at 1-02-1-033, 06605 != 00117
+Octal conflict at 1-02-0-034, 00317 != 01657
+Octal conflict at 1-02-1-034, 07355 != 06305
+Octal conflict at 1-02-0-035, 03573 != 01505
+Octal conflict at 1-02-1-035, 16724 != 05305
+Octal conflict at 1-02-0-036, 00105 != 17773
+Octal conflict at 1-02-1-036, 01005 != 00157
+Octal conflict at 1-02-0-037, 06605 != 17777
+Octal conflict at 1-02-1-037, 02557 != 00205
+Octal conflict at 1-02-0-040, 11055 != 03573
+Octal conflict at 1-02-1-040, 03573 != 01027
+Octal conflict at 1-02-0-041, 16724 != 01027
+Octal conflict at 1-02-1-041, 04305 != 02057
+Octal conflict at 1-02-0-042, 00405 != 06605
+Octal conflict at 1-02-1-042, 06605 != 00233
+Octal conflict at 1-02-0-043, 00357 != 11455
+Octal conflict at 1-02-1-043, 11055 != 01037
+Octal conflict at 1-02-0-044, 03573 != 06544
+Octal conflict at 1-02-1-044, 16724 != 05045
+Octal conflict at 1-02-0-045, 00245 != 17773
+Octal conflict at 1-02-1-045, 00405 != 05045
+Octal conflict at 1-02-0-046, 06605 != 17777
+Octal conflict at 1-02-1-046, 02617 != 05470
+Octal conflict at 1-02-0-047, 11115 != 03573
+Octal conflict at 1-02-1-047, 03573 != 17773
+Octal conflict at 1-02-0-050, 16724 != 10605
+Octal conflict at 1-02-1-050, 04445 != 03733
+Octal conflict at 1-02-0-051, 01205 != 11406
+Octal conflict at 1-02-1-051, 06605 != 01077
+Octal conflict at 1-02-0-052, 00417 != 11515
+Octal conflict at 1-02-1-052, 11115 != 05305
+Octal conflict at 1-02-0-053, 03573 != 06544
+Octal conflict at 1-02-1-053, 16724 != 01405
+Octal conflict at 1-02-0-054, 00305 != 17733
+Octal conflict at 1-02-1-054, 01205 != 04405
+Octal conflict at 1-02-0-055, 06605 != 01037
+Octal conflict at 1-02-1-055, 02657 != 17777
+Octal conflict at 1-02-0-056, 11155 != 01505
+Octal conflict at 1-02-0-057, 16724 != 01205
+Octal conflict at 1-02-1-057, 04505 != 02115
+Octal conflict at 1-02-0-060, 00605 != 01717
+Octal conflict at 1-02-1-060, 06605 != 05524
+Octal conflict at 1-02-0-061, 00457 != 01505
+Octal conflict at 1-02-1-061, 11155 != 03737
+Octal conflict at 1-02-0-062, 03573 != 17773
+Octal conflict at 1-02-1-062, 16724 != 00215
+Octal conflict at 1-02-0-063, 00345 != 17777
+Octal conflict at 1-02-1-063, 00605 != 05464
+Octal conflict at 1-02-0-064, 06605 != 03573
+Octal conflict at 1-02-1-064, 02717 != 02157
+Octal conflict at 1-02-0-065, 16724 != 01027
+Octal conflict at 1-02-1-065, 03573 != 00233
+Octal conflict at 1-02-0-066, 00517 != 06605
+Octal conflict at 1-02-1-066, 04645 != 00217
+Octal conflict at 1-02-0-067, 03573 != 11315
+Octal conflict at 1-02-1-067, 06605 != 05045
+Octal conflict at 1-02-0-070, 00445 != 06544
+Octal conflict at 1-02-1-070, 11215 != 05045
+Octal conflict at 1-02-0-071, 06605 != 17773
+Octal conflict at 1-02-1-071, 16724 != 05470
+Octal conflict at 1-02-0-072, 11215 != 17777
+Octal conflict at 1-02-1-072, 01405 != 17773
+Octal conflict at 1-02-0-073, 16724 != 03573
+Octal conflict at 1-02-1-073, 02757 != 03733
+Octal conflict at 1-02-0-074, 01405 != 10605
+Octal conflict at 1-02-1-074, 03573 != 01405
+Octal conflict at 1-02-0-075, 00557 != 11406
+Octal conflict at 1-02-1-075, 04705 != 04405
+Octal conflict at 1-02-0-076, 03573 != 11555
+Octal conflict at 1-02-1-076, 06605 != 17777
+Octal conflict at 1-02-0-077, 00505 != 06544
+Octal conflict at 1-02-1-077, 07355 != 03573
+Octal conflict at 1-02-0-100, 06605 != 17733
+Octal conflict at 1-02-1-100, 16724 != 02215
+Octal conflict at 1-02-0-101, 07355 != 01037
+Octal conflict at 1-02-1-101, 01005 != 05524
+Octal conflict at 1-02-0-102, 16724 != 01505
+Octal conflict at 1-02-1-102, 03017 != 03737
+Octal conflict at 1-02-1-103, 03573 != 00255
+Octal conflict at 1-02-0-104, 00617 != 11617
+Octal conflict at 1-02-1-104, 05045 != 05464
+Octal conflict at 1-02-0-105, 03573 != 01505
+Octal conflict at 1-02-1-105, 06605 != 02257
+Octal conflict at 1-02-0-106, 00645 != 17773
+Octal conflict at 1-02-1-106, 11255 != 00233
+Octal conflict at 1-02-0-107, 06605 != 17777
+Octal conflict at 1-02-1-107, 16724 != 00257
+Octal conflict at 1-02-0-110, 11255 != 03573
+Octal conflict at 1-02-1-110, 01605 != 05045
+Octal conflict at 1-02-0-111, 16724 != 01027
+Octal conflict at 1-02-1-111, 03057 != 05045
+Octal conflict at 1-02-0-112, 01605 != 06605
+Octal conflict at 1-02-1-112, 03573 != 05470
+Octal conflict at 1-02-0-113, 00657 != 06544
+Octal conflict at 1-02-1-113, 05105 != 17773
+Octal conflict at 1-02-0-114, 03573 != 17773
+Octal conflict at 1-02-1-114, 06605 != 03733
+Octal conflict at 1-02-0-115, 00705 != 17777
+Octal conflict at 1-02-1-115, 11115 != 01405
+Octal conflict at 1-02-0-116, 06605 != 03573
+Octal conflict at 1-02-1-116, 16724 != 04405
+Octal conflict at 1-02-0-117, 11115 != 10605
+Octal conflict at 1-02-1-117, 01205 != 17777
+Octal conflict at 1-02-0-120, 16724 != 11406
+Octal conflict at 1-02-1-120, 03117 != 03573
+Octal conflict at 1-02-0-121, 01205 != 11655
+Octal conflict at 1-02-1-121, 03573 != 02315
+Octal conflict at 1-02-0-122, 00717 != 06544
+Octal conflict at 1-02-1-122, 05245 != 05524
+Octal conflict at 1-02-0-123, 03573 != 17733
+Octal conflict at 1-02-1-123, 06605 != 03737
+Octal conflict at 1-02-0-124, 01045 != 11717
+Octal conflict at 1-02-1-124, 11315 != 00315
+Octal conflict at 1-02-0-125, 06605 != 01505
+Octal conflict at 1-02-1-125, 16724 != 05464
+Octal conflict at 1-02-0-126, 11315 != 17773
+Octal conflict at 1-02-1-126, 02005 != 01577
+Octal conflict at 1-02-0-127, 16724 != 17777
+Octal conflict at 1-02-1-127, 03157 != 05305
+Octal conflict at 1-02-0-130, 02005 != 03573
+Octal conflict at 1-02-1-130, 03573 != 05570
+Octal conflict at 1-02-0-131, 00757 != 01027
+Octal conflict at 1-02-1-131, 05305 != 03733
+Octal conflict at 1-02-0-132, 03573 != 06605
+Octal conflict at 1-02-1-132, 06605 != 01460
+Octal conflict at 1-02-0-133, 01105 != 11755
+Octal conflict at 1-02-1-133, 11215 != 17733
+Octal conflict at 1-02-0-134, 06605 != 06544
+Octal conflict at 1-02-1-134, 16724 != 02357
+Octal conflict at 1-02-0-135, 11215 != 17773
+Octal conflict at 1-02-1-135, 01405 != 03473
+Octal conflict at 1-02-0-136, 16724 != 17777
+Octal conflict at 1-02-1-136, 03217 != 01437
+Octal conflict at 1-02-0-137, 01405 != 03573
+Octal conflict at 1-02-1-137, 03573 != 00233
+Octal conflict at 1-02-0-140, 01017 != 10605
+Octal conflict at 1-02-1-140, 05445 != 00317
+Octal conflict at 1-02-0-141, 03573 != 11406
+Octal conflict at 1-02-1-141, 06605 != 02505
+Octal conflict at 1-02-0-142, 01245 != 12015
+Octal conflict at 1-02-1-142, 11355 != 05045
+Octal conflict at 1-02-0-143, 06605 != 06544
+Octal conflict at 1-02-1-143, 16724 != 00357
+Octal conflict at 1-02-0-144, 11355 != 01037
+Octal conflict at 1-02-1-144, 02205 != 05705
+Octal conflict at 1-02-0-145, 16724 != 01505
+Octal conflict at 1-02-1-145, 03257 != 06105
+Octal conflict at 1-02-0-146, 02205 != 03573
+Octal conflict at 1-02-1-146, 03573 != 00117
+Octal conflict at 1-02-0-147, 01057 != 01005
+Octal conflict at 1-02-1-147, 05505 != 06305
+Octal conflict at 1-02-0-150, 03573 != 01205
+Octal conflict at 1-02-1-150, 06605 != 05305
+Octal conflict at 1-02-0-151, 01305 != 04405
+Octal conflict at 1-02-1-151, 11255 != 01027
+Octal conflict at 1-02-0-152, 06605 != 06650
+Octal conflict at 1-02-1-152, 16724 != 01027
+Octal conflict at 1-02-0-153, 11255 != 17773
+Octal conflict at 1-02-1-153, 01605 != 01027
+Octal conflict at 1-02-0-154, 16724 != 10640
+Octal conflict at 1-02-1-154, 03317 != 02417
+Octal conflict at 1-02-0-155, 01605 != 12057
+Octal conflict at 1-02-1-155, 03573 != 00233
+Octal conflict at 1-02-0-156, 01117 != 03505
+Octal conflict at 1-02-1-156, 05645 != 00317
+Octal conflict at 1-02-0-157, 03573 != 12117
+Octal conflict at 1-02-1-157, 06605 != 05045
+Octal conflict at 1-02-0-160, 01445 != 01522
+Octal conflict at 1-02-1-160, 11415 != 05045
+Octal conflict at 1-02-0-161, 06605 != 07004
+Octal conflict at 1-02-1-161, 16724 != 05470
+Octal conflict at 1-02-0-162, 11415 != 12157
+Octal conflict at 1-02-1-162, 02405 != 17773
+Octal conflict at 1-02-0-163, 16724 != 03505
+Octal conflict at 1-02-1-163, 03357 != 03733
+Octal conflict at 1-02-0-164, 02405 != 12117
+Octal conflict at 1-02-1-164, 03573 != 00417
+Octal conflict at 1-02-0-165, 01157 != 01522
+Octal conflict at 1-02-1-165, 05705 != 05305
+Octal conflict at 1-02-0-166, 03573 != 07244
+Octal conflict at 1-02-1-166, 06605 != 01405
+Octal conflict at 1-02-0-167, 01505 != 12057
+Octal conflict at 1-02-1-167, 11315 != 04405
+Octal conflict at 1-02-0-170, 06605 != 03505
+Octal conflict at 1-02-1-170, 16724 != 17777
+Octal conflict at 1-02-0-171, 11315 != 04105
+Octal conflict at 1-02-1-171, 02005 != 03573
+Octal conflict at 1-02-0-172, 16724 != 12117
+Octal conflict at 1-02-1-172, 03417 != 02455
+Octal conflict at 1-02-0-173, 02005 != 01522
+Octal conflict at 1-02-1-173, 03573 != 05524
+Octal conflict at 1-02-0-174, 01217 != 07544
+Octal conflict at 1-02-1-174, 06045 != 03737
+Octal conflict at 1-02-0-175, 03573 != 12157
+Octal conflict at 1-02-1-175, 06605 != 00455
+Octal conflict at 1-02-0-176, 01645 != 03505
+Octal conflict at 1-02-1-176, 11455 != 05464
+Octal conflict at 1-02-0-177, 06605 != 12217
+Octal conflict at 1-02-1-177, 16724 != 02517
+Octal conflict at 1-02-0-200, 11455 != 01522
+Octal conflict at 1-02-1-200, 02605 != 00233
+Octal conflict at 1-02-0-201, 16724 != 10004
+Octal conflict at 1-02-1-201, 03457 != 00457
+Octal conflict at 1-02-0-202, 02605 != 12057
+Octal conflict at 1-02-1-202, 03573 != 05045
+Octal conflict at 1-02-0-203, 01257 != 03505
+Octal conflict at 1-02-1-203, 06105 != 05045
+Octal conflict at 1-02-0-204, 03573 != 12117
+Octal conflict at 1-02-1-204, 06605 != 05470
+Octal conflict at 1-02-0-205, 01705 != 01522
+Octal conflict at 1-02-1-205, 11355 != 17773
+Octal conflict at 1-02-0-206, 06605 != 10244
+Octal conflict at 1-02-1-206, 16724 != 03733
+Octal conflict at 1-02-0-207, 11355 != 00117
+Octal conflict at 1-02-1-207, 02205 != 01405
+Octal conflict at 1-02-0-210, 16724 != 03505
+Octal conflict at 1-02-1-210, 03517 != 04405
+Octal conflict at 1-02-0-211, 02205 != 03117
+Octal conflict at 1-02-1-211, 03573 != 17777
+Octal conflict at 1-02-0-212, 01317 != 03705
+Octal conflict at 1-02-1-212, 06245 != 03573
+Octal conflict at 1-02-0-213, 03573 != 01522
+Octal conflict at 1-02-1-213, 06605 != 02555
+Octal conflict at 1-02-0-214, 02045 != 10544
+Octal conflict at 1-02-1-214, 11515 != 05524
+Octal conflict at 1-02-0-215, 06605 != 12157
+Octal conflict at 1-02-1-215, 16724 != 03737
+Octal conflict at 1-02-0-216, 11515 != 03505
+Octal conflict at 1-02-1-216, 03005 != 00515
+Octal conflict at 1-02-0-217, 16724 != 01027
+Octal conflict at 1-02-1-217, 03557 != 05464
+Octal conflict at 1-02-0-220, 03005 != 12257
+Octal conflict at 1-02-1-220, 03573 != 02617
+Octal conflict at 1-02-0-221, 01457 != 03705
+Octal conflict at 1-02-1-221, 06305 != 00233
+Octal conflict at 1-02-0-222, 03573 != 01027
+Octal conflict at 1-02-1-222, 06605 != 00517
+Octal conflict at 1-02-0-223, 02105 != 01027
+Octal conflict at 1-02-1-223, 11415 != 05045
+Octal conflict at 1-02-0-224, 06605 != 11005
+Octal conflict at 1-02-1-224, 16724 != 05045
+Octal conflict at 1-02-0-225, 11415 != 10746
+Octal conflict at 1-02-1-225, 02405 != 05470
+Octal conflict at 1-02-0-226, 16724 != 06644
+Octal conflict at 1-02-1-226, 03617 != 17773
+Octal conflict at 1-02-0-227, 02405 != 12317
+Octal conflict at 1-02-1-227, 03573 != 03733
+Octal conflict at 1-02-0-230, 01517 != 03705
+Octal conflict at 1-02-1-230, 06445 != 01405
+Octal conflict at 1-02-0-231, 03573 != 12117
+Octal conflict at 1-02-1-231, 06605 != 04405
+Octal conflict at 1-02-0-232, 02245 != 01522
+Octal conflict at 1-02-1-232, 11555 != 17777
+Octal conflict at 1-02-0-233, 06605 != 11504
+Octal conflict at 1-02-1-233, 16724 != 03573
+Octal conflict at 1-02-0-234, 11555 != 12257
+Octal conflict at 1-02-1-234, 03205 != 02655
+Octal conflict at 1-02-0-235, 16724 != 03705
+Octal conflict at 1-02-1-235, 03657 != 05524
+Octal conflict at 1-02-0-236, 03205 != 12117
+Octal conflict at 1-02-1-236, 03573 != 03737
+Octal conflict at 1-02-0-237, 01557 != 01522
+Octal conflict at 1-02-1-237, 06505 != 00555
+Octal conflict at 1-02-0-240, 03573 != 11744
+Octal conflict at 1-02-1-240, 06605 != 05464
+Octal conflict at 1-02-0-241, 02305 != 12317
+Octal conflict at 1-02-1-241, 11455 != 01577
+Octal conflict at 1-02-0-242, 06605 != 03705
+Octal conflict at 1-02-1-242, 16724 != 05305
+Octal conflict at 1-02-0-243, 11455 != 04105
+Octal conflict at 1-02-1-243, 02605 != 17733
+Octal conflict at 1-02-0-244, 16724 != 12117
+Octal conflict at 1-02-1-244, 03717 != 02717
+Octal conflict at 1-02-0-245, 02605 != 01522
+Octal conflict at 1-02-1-245, 03573 != 03473
+Octal conflict at 1-02-0-246, 01617 != 12244
+Octal conflict at 1-02-1-246, 06705 != 01437
+Octal conflict at 1-02-0-247, 03573 != 12257
+Octal conflict at 1-02-1-247, 06605 != 00233
+Octal conflict at 1-02-0-250, 02445 != 03705
+Octal conflict at 1-02-1-250, 11515 != 01037
+Octal conflict at 1-02-0-251, 06605 != 12217
+Octal conflict at 1-02-1-251, 16724 != 05505
+Octal conflict at 1-02-0-252, 11615 != 01522
+Octal conflict at 1-02-1-252, 03005 != 00557
+Octal conflict at 1-02-0-253, 16724 != 12504
+Octal conflict at 1-02-1-253, 03757 != 02505
+Octal conflict at 1-02-0-254, 03405 != 12317
+Octal conflict at 1-02-1-254, 03573 != 05045
+Octal conflict at 1-02-0-255, 01657 != 03705
+Octal conflict at 1-02-1-255, 07105 != 00617
+Octal conflict at 1-02-0-256, 03573 != 12117
+Octal conflict at 1-02-1-256, 06605 != 06305
+Octal conflict at 1-02-0-257, 02505 != 01522
+Octal conflict at 1-02-1-257, 11555 != 00657
+Octal conflict at 1-02-0-260, 06605 != 12744
+Octal conflict at 1-02-1-260, 16724 != 06105
+Octal conflict at 1-02-0-261, 11515 != 00117
+Octal conflict at 1-02-1-261, 03205 != 05705
+Octal conflict at 1-02-0-262, 16724 != 03705
+Octal conflict at 1-02-1-262, 04017 != 01037
+Octal conflict at 1-02-0-263, 03005 != 03117
+Octal conflict at 1-02-1-263, 03573 != 05305
+Octal conflict at 1-02-0-264, 01717 != 03505
+Octal conflict at 1-02-1-264, 07305 != 01027
+Octal conflict at 1-02-0-265, 03573 != 01522
+Octal conflict at 1-02-1-265, 06605 != 01027
+Octal conflict at 1-02-0-266, 02645 != 13244
+Octal conflict at 1-02-1-266, 11615 != 01027
+Octal conflict at 1-02-0-267, 06605 != 12257
+Octal conflict at 1-02-1-267, 16724 != 02757
+Octal conflict at 1-02-0-270, 11655 != 03705
+Octal conflict at 1-02-1-270, 03405 != 00233
+Octal conflict at 1-02-0-271, 16724 != 01027
+Octal conflict at 1-02-1-271, 04057 != 00557
+Octal conflict at 1-02-0-272, 03605 != 12157
+Octal conflict at 1-02-1-272, 03573 != 05045
+Octal conflict at 1-02-0-273, 01757 != 03505
+Octal conflict at 1-02-1-273, 07505 != 05045
+Octal conflict at 1-02-0-274, 03573 != 11005
+Octal conflict at 1-02-1-274, 06605 != 05470
+Octal conflict at 1-02-0-275, 02705 != 12346
+Octal conflict at 1-02-1-275, 11655 != 17773
+Octal conflict at 1-02-0-276, 06605 != 11344
+Octal conflict at 1-02-1-276, 16724 != 03733
+Octal conflict at 1-02-0-277, 11555 != 12400
+Octal conflict at 1-02-1-277, 03605 != 01537
+Octal conflict at 1-02-1-300, 04117 != 05305
+Octal conflict at 1-02-1-301, 03573 != 01405
+Octal conflict at 1-02-1-302, 07705 != 04405
+Octal conflict at 1-02-1-303, 06605 != 17777
+Octal conflict at 1-02-1-304, 11715 != 03573
+Octal conflict at 1-02-1-305, 16724 != 03015
+Octal conflict at 1-02-1-306, 04005 != 05524
+Octal conflict at 1-02-1-307, 04157 != 03737
+Octal conflict at 1-02-1-310, 03573 != 00515
+Octal conflict at 1-02-1-311, 10105 != 05464
+Octal conflict at 1-02-1-312, 06605 != 03057
+Octal conflict at 1-02-1-313, 11555 != 00233
+Octal conflict at 1-02-1-314, 16724 != 00517
+Octal conflict at 1-02-1-315, 03205 != 05045
+Octal conflict at 1-02-1-316, 04217 != 05045
+Octal conflict at 1-02-1-317, 03573 != 05470
+Octal conflict at 1-02-1-320, 10305 != 17773
+Octal conflict at 1-02-1-321, 06605 != 03733
+Octal conflict at 1-02-1-322, 11655 != 01405
+Octal conflict at 1-02-1-323, 16724 != 04405
+Octal conflict at 1-02-1-324, 03605 != 17777
+Octal conflict at 1-02-1-325, 04257 != 03573
+Octal conflict at 1-02-1-326, 03573 != 03115
+Octal conflict at 1-02-1-327, 10505 != 05524
+Octal conflict at 1-02-1-330, 06605 != 03737
+Octal conflict at 1-02-1-331, 11055 != 00455
+Octal conflict at 1-02-1-332, 16724 != 05464
+Octal conflict at 1-02-1-333, 00405 != 03157
+Octal conflict at 1-02-1-334, 04317 != 00233
+Octal conflict at 1-02-1-335, 03573 != 00457
+Octal conflict at 1-02-1-336, 10705 != 05045
+Octal conflict at 1-02-1-337, 06605 != 05045
+Octal conflict at 1-02-1-340, 11155 != 05470
+Octal conflict at 1-02-1-341, 16724 != 17773
+Octal conflict at 1-02-1-342, 00605 != 03733
+Octal conflict at 1-02-1-343, 04357 != 01405
+Octal conflict at 1-02-1-344, 03573 != 04405
+Octal conflict at 1-02-1-345, 06645 != 17777
+Octal conflict at 1-02-1-346, 07045 != 03573
+Octal conflict at 1-02-1-347, 07245 != 03215
+Octal conflict at 1-02-1-350, 07445 != 05524
+Octal conflict at 1-02-1-351, 07645 != 03737
+Octal conflict at 1-02-1-352, 16724 != 00315
+Octal conflict at 1-02-1-353, 06605 != 05464
+Octal conflict at 1-02-1-354, 16724 != 01577
+Octal conflict at 1-02-1-355, 11740 != 05305
+Octal conflict at 1-02-1-356, 17773 != 00700
+Conflict between instruction and data memory at 1-03-004Octal conflict at 1-03-0-020, 05057 != 03257
+Octal conflict at 1-03-1-020, 12106 != 04517
+Octal conflict at 1-03-0-021, 03433 != 17733
+Octal conflict at 1-03-1-021, 13755 != 17733
+Octal conflict at 1-03-0-022, 05117 != 03473
+Octal conflict at 1-03-1-022, 14264 != 03473
+Octal conflict at 1-03-0-023, 03473 != 01437
+Octal conflict at 1-03-1-023, 06217 != 01437
+Octal conflict at 1-03-0-024, 17737 != 00233
+Octal conflict at 1-03-1-024, 03573 != 00233
+Octal conflict at 1-03-0-025, 01275 != 00317
+Octal conflict at 1-03-1-025, 00405 != 00017
+Octal conflict at 1-03-0-026, 01404 != 02505
+Octal conflict at 1-03-1-026, 00605 != 05505
+Octal conflict at 1-03-0-027, 06000 != 05045
+Octal conflict at 1-03-1-027, 01005 != 01157
+Octal conflict at 1-03-0-030, 01320 != 00617
+Octal conflict at 1-03-1-030, 01205 != 02505
+Octal conflict at 1-03-0-031, 10616 != 06305
+Octal conflict at 1-03-1-031, 01405 != 05045
+Octal conflict at 1-03-0-032, 04557 != 00657
+Octal conflict at 1-03-1-032, 02005 != 01317
+Octal conflict at 1-03-0-033, 03573 != 06105
+Octal conflict at 1-03-1-033, 02205 != 06305
+Octal conflict at 1-03-0-034, 00105 != 05705
+Octal conflict at 1-03-1-034, 14017 != 05705
+Octal conflict at 1-03-0-035, 00305 != 01037
+Octal conflict at 1-03-1-035, 05605 != 01257
+Octal conflict at 1-03-0-036, 00505 != 05305
+Octal conflict at 1-03-1-036, 13517 != 06105
+Octal conflict at 1-03-0-037, 00705 != 01027
+Octal conflict at 1-03-1-037, 10405 != 05305
+Octal conflict at 1-03-0-040, 01105 != 01027
+Octal conflict at 1-03-1-040, 01037 != 01027
+Octal conflict at 1-03-0-041, 01305 != 01027
+Octal conflict at 1-03-1-041, 10405 != 01027
+Octal conflict at 1-03-0-042, 01505 != 03317
+Octal conflict at 1-03-1-042, 06605 != 01027
+Octal conflict at 1-03-0-043, 01705 != 00233
+Octal conflict at 1-03-1-043, 14055 != 04557
+Octal conflict at 1-03-0-044, 02105 != 00317
+Octal conflict at 1-03-1-044, 14264 != 00233
+Octal conflict at 1-03-0-045, 02305 != 05045
+Octal conflict at 1-03-1-045, 06257 != 01157
+Octal conflict at 1-03-0-046, 02505 != 05045
+Octal conflict at 1-03-1-046, 03573 != 05045
+Octal conflict at 1-03-0-047, 02705 != 00740
+Octal conflict at 1-03-1-047, 01605 != 05045
+Octal conflict at 1-03-0-050, 03105 != 17773
+Octal conflict at 1-03-1-050, 03005 != 00740
+Octal conflict at 1-03-0-051, 03305 != 03733
+Octal conflict at 1-03-1-051, 03605 != 17773
+Octal conflict at 1-03-0-052, 03505 != 01537
+Octal conflict at 1-03-1-052, 01505 != 03733
+Octal conflict at 1-03-0-053, 00005 != 05305
+Octal conflict at 1-03-1-053, 01705 != 01077
+Octal conflict at 1-03-0-054, 06605 != 01405
+Octal conflict at 1-03-1-054, 02105 != 05305
+Octal conflict at 1-03-0-055, 12015 != 04405
+Octal conflict at 1-03-1-055, 01037 != 01405
+Octal conflict at 1-03-0-056, 14264 != 17777
+Octal conflict at 1-03-1-056, 06005 != 04405
+Octal conflict at 1-03-0-057, 00405 != 03573
+Octal conflict at 1-03-1-057, 06205 != 17777
+Octal conflict at 1-03-0-060, 06605 != 03355
+Octal conflict at 1-03-1-060, 06605 != 03573
+Octal conflict at 1-03-0-061, 12055 != 16704
+Octal conflict at 1-03-1-061, 14115 != 04615
+Octal conflict at 1-03-0-062, 14264 != 03737
+Octal conflict at 1-03-1-062, 14264 != 16704
+Octal conflict at 1-03-0-063, 04617 != 00255
+Octal conflict at 1-03-1-063, 06317 != 03737
+Octal conflict at 1-03-0-064, 03573 != 16644
+Octal conflict at 1-03-1-064, 03573 != 01355
+Octal conflict at 1-03-0-065, 01037 != 03417
+Octal conflict at 1-03-1-065, 01037 != 16644
+Octal conflict at 1-03-0-066, 00605 != 00233
+Octal conflict at 1-03-1-066, 06405 != 04657
+Octal conflict at 1-03-0-067, 14264 != 00257
+Octal conflict at 1-03-1-067, 14264 != 00233
+Octal conflict at 1-03-0-070, 04657 != 05045
+Octal conflict at 1-03-1-070, 06605 != 01357
+Octal conflict at 1-03-0-071, 03573 != 05045
+Octal conflict at 1-03-1-071, 14115 != 05045
+Octal conflict at 1-03-0-072, 06605 != 00740
+Octal conflict at 1-03-1-072, 14264 != 05045
+Octal conflict at 1-03-0-073, 12115 != 17773
+Octal conflict at 1-03-1-073, 06357 != 00740
+Octal conflict at 1-03-0-074, 14264 != 03733
+Octal conflict at 1-03-1-074, 03573 != 17773
+Octal conflict at 1-03-0-075, 04717 != 01405
+Octal conflict at 1-03-1-075, 02505 != 03733
+Octal conflict at 1-03-0-076, 03573 != 04405
+Octal conflict at 1-03-1-076, 03037 != 01405
+Octal conflict at 1-03-0-077, 00105 != 17777
+Octal conflict at 1-03-1-077, 04174 != 04405
+Octal conflict at 1-03-0-100, 12157 != 03573
+Octal conflict at 1-03-1-100, 14157 != 17777
+Octal conflict at 1-03-0-101, 01005 != 03455
+Octal conflict at 1-03-1-101, 11205 != 03573
+Octal conflict at 1-03-0-102, 12155 != 16704
+Octal conflict at 1-03-1-102, 04630 != 04715
+Octal conflict at 1-03-0-103, 14264 != 03737
+Octal conflict at 1-03-1-103, 14217 != 16704
+Octal conflict at 1-03-0-104, 06605 != 01015
+Octal conflict at 1-03-1-104, 07005 != 03737
+Octal conflict at 1-03-0-105, 12215 != 16644
+Octal conflict at 1-03-1-105, 14257 != 01415
+Octal conflict at 1-03-0-106, 14264 != 03517
+Octal conflict at 1-03-1-106, 10405 != 16644
+Octal conflict at 1-03-0-107, 04757 != 00233
+Octal conflict at 1-03-1-107, 01037 != 04757
+Octal conflict at 1-03-0-110, 03573 != 01017
+Octal conflict at 1-03-1-110, 10405 != 00233
+Octal conflict at 1-03-0-111, 12257 != 05045
+Octal conflict at 1-03-1-111, 06605 != 01417
+Octal conflict at 1-03-0-112, 01205 != 05045
+Octal conflict at 1-03-1-112, 14315 != 05045
+Octal conflict at 1-03-0-113, 06605 != 00740
+Octal conflict at 1-03-1-113, 14264 != 05045
+Octal conflict at 1-03-0-114, 12315 != 17773
+Octal conflict at 1-03-1-114, 06417 != 00740
+Octal conflict at 1-03-0-115, 14264 != 03733
+Octal conflict at 1-03-1-115, 03573 != 17773
+Octal conflict at 1-03-0-116, 05017 != 01405
+Octal conflict at 1-03-1-116, 11117 != 03733
+Octal conflict at 1-03-0-117, 03573 != 04405
+Octal conflict at 1-03-1-117, 07205 != 01405
+Octal conflict at 1-03-0-120, 11257 != 17777
+Octal conflict at 1-03-1-120, 06605 != 04405
+Octal conflict at 1-03-0-121, 01405 != 03573
+Octal conflict at 1-03-1-121, 14315 != 17777
+Octal conflict at 1-03-0-122, 06605 != 03555
+Octal conflict at 1-03-1-122, 14264 != 03573
+Octal conflict at 1-03-0-123, 12355 != 16704
+Octal conflict at 1-03-1-123, 06457 != 05015
+Octal conflict at 1-03-0-124, 14264 != 03737
+Octal conflict at 1-03-1-124, 03573 != 16704
+Octal conflict at 1-03-0-125, 05057 != 16644
+Octal conflict at 1-03-1-125, 03105 != 03737
+Octal conflict at 1-03-0-126, 03573 != 01577
+Octal conflict at 1-03-1-126, 07405 != 16644
+Octal conflict at 1-03-0-127, 01037 != 05305
+Octal conflict at 1-03-1-127, 06605 != 01577
+Octal conflict at 1-03-0-130, 01605 != 17733
+Octal conflict at 1-03-1-130, 14355 != 05305
+Octal conflict at 1-03-0-131, 06605 != 03617
+Octal conflict at 1-03-1-131, 14264 != 17733
+Octal conflict at 1-03-0-132, 12415 != 03473
+Octal conflict at 1-03-1-132, 06517 != 05357
+Octal conflict at 1-03-0-133, 14264 != 01437
+Octal conflict at 1-03-1-133, 03573 != 03473
+Octal conflict at 1-03-0-134, 05117 != 00233
+Octal conflict at 1-03-1-134, 03305 != 01437
+Octal conflict at 1-03-0-135, 03573 != 00017
+Octal conflict at 1-03-1-135, 03505 != 00233
+Octal conflict at 1-03-0-136, 01037 != 05505
+Octal conflict at 1-03-0-137, 02005 != 00557
+Octal conflict at 1-03-1-137, 07605 != 05505
+Octal conflict at 1-03-0-140, 06605 != 02505
+Octal conflict at 1-03-1-140, 13057 != 01037
+Octal conflict at 1-03-0-141, 12455 != 05045
+Octal conflict at 1-03-1-141, 10005 != 02505
+Octal conflict at 1-03-0-142, 14264 != 00057
+Octal conflict at 1-03-1-142, 06605 != 05045
+Octal conflict at 1-03-0-143, 05157 != 05705
+Octal conflict at 1-03-1-143, 14415 != 01457
+Octal conflict at 1-03-0-144, 03573 != 06305
+Octal conflict at 1-03-1-144, 14264 != 06105
+Octal conflict at 1-03-0-145, 01037 != 00117
+Octal conflict at 1-03-1-145, 06557 != 05705
+Octal conflict at 1-03-0-146, 02205 != 06105
+Octal conflict at 1-03-1-146, 03573 != 00617
+Octal conflict at 1-03-0-147, 06605 != 05305
+Octal conflict at 1-03-1-147, 01037 != 06305
+Octal conflict at 1-03-0-150, 12515 != 01027
+Octal conflict at 1-03-1-150, 10605 != 05305
+Octal conflict at 1-03-0-151, 14264 != 01027
+Octal conflict at 1-03-1-151, 13106 != 01027
+Octal conflict at 1-03-0-152, 05217 != 01027
+Octal conflict at 1-03-1-152, 14264 != 01027
+Octal conflict at 1-03-0-153, 03573 != 03657
+Octal conflict at 1-03-1-153, 06617 != 01027
+Octal conflict at 1-03-0-154, 01037 != 00233
+Octal conflict at 1-03-1-154, 03573 != 05057
+Octal conflict at 1-03-0-155, 02405 != 00557
+Octal conflict at 1-03-1-155, 01037 != 00233
+Octal conflict at 1-03-0-156, 06605 != 05045
+Octal conflict at 1-03-1-156, 10205 != 01037
+Octal conflict at 1-03-0-157, 12555 != 05045
+Octal conflict at 1-03-1-157, 14264 != 05045
+Octal conflict at 1-03-0-160, 14264 != 00740
+Octal conflict at 1-03-1-160, 06657 != 05045
+Octal conflict at 1-03-0-161, 05257 != 17773
+Octal conflict at 1-03-1-161, 03573 != 00740
+Octal conflict at 1-03-0-162, 03573 != 03733
+Octal conflict at 1-03-1-162, 11057 != 17773
+Octal conflict at 1-03-0-163, 01037 != 01077
+Octal conflict at 1-03-1-163, 11005 != 03733
+Octal conflict at 1-03-0-164, 02605 != 05305
+Octal conflict at 1-03-1-164, 11155 != 01537
+Octal conflict at 1-03-0-165, 14264 != 01405
+Octal conflict at 1-03-1-165, 14264 != 05305
+Octal conflict at 1-03-0-166, 05317 != 04405
+Octal conflict at 1-03-1-166, 06717 != 01405
+Octal conflict at 1-03-0-167, 03573 != 17777
+Octal conflict at 1-03-1-167, 03573 != 04405
+Octal conflict at 1-03-0-170, 06605 != 03573
+Octal conflict at 1-03-1-170, 06605 != 17777
+Octal conflict at 1-03-0-171, 12615 != 03715
+Octal conflict at 1-03-1-171, 14415 != 03573
+Octal conflict at 1-03-0-172, 14264 != 16704
+Octal conflict at 1-03-1-172, 14264 != 05115
+Octal conflict at 1-03-0-173, 05357 != 03737
+Octal conflict at 1-03-1-173, 06757 != 16704
+Octal conflict at 1-03-0-174, 03573 != 01055
+Octal conflict at 1-03-1-174, 03573 != 03737
+Octal conflict at 1-03-0-175, 07357 != 16644
+Octal conflict at 1-03-1-175, 01005 != 01415
+Octal conflict at 1-03-0-176, 03005 != 03757
+Octal conflict at 1-03-1-176, 01405 != 16644
+Octal conflict at 1-03-0-177, 06605 != 00233
+Octal conflict at 1-03-1-177, 01605 != 05157
+Octal conflict at 1-03-0-200, 12655 != 01057
+Octal conflict at 1-03-1-200, 02005 != 00233
+Octal conflict at 1-03-0-201, 14264 != 05045
+Octal conflict at 1-03-1-201, 02205 != 01417
+Octal conflict at 1-03-0-202, 05417 != 05045
+Octal conflict at 1-03-1-202, 02405 != 05045
+Octal conflict at 1-03-0-203, 03573 != 00740
+Octal conflict at 1-03-1-203, 03005 != 05045
+Octal conflict at 1-03-0-204, 03205 != 17773
+Octal conflict at 1-03-1-204, 03205 != 00740
+Octal conflict at 1-03-0-205, 06605 != 03733
+Octal conflict at 1-03-1-205, 03405 != 17773
+Octal conflict at 1-03-0-206, 12715 != 01405
+Octal conflict at 1-03-1-206, 03605 != 03733
+Octal conflict at 1-03-0-207, 14264 != 04405
+Octal conflict at 1-03-1-207, 04005 != 01405
+Octal conflict at 1-03-0-210, 05457 != 17777
+Octal conflict at 1-03-1-210, 14257 != 04405
+Octal conflict at 1-03-1-211, 10412 != 17777
+Octal conflict at 1-03-0-212, 03405 != 04015
+Octal conflict at 1-03-1-212, 10605 != 03573
+Octal conflict at 1-03-0-213, 06605 != 16704
+Octal conflict at 1-03-1-213, 13106 != 05215
+Octal conflict at 1-03-0-214, 12755 != 03737
+Octal conflict at 1-03-1-214, 14264 != 16704
+Octal conflict at 1-03-0-215, 14264 != 01115
+Octal conflict at 1-03-1-215, 07017 != 03737
+Octal conflict at 1-03-0-216, 05517 != 16644
+Octal conflict at 1-03-1-216, 03573 != 01355
+Octal conflict at 1-03-0-217, 03573 != 04057
+Octal conflict at 1-03-1-217, 14457 != 16644
+Octal conflict at 1-03-0-220, 03605 != 00233
+Octal conflict at 1-03-1-220, 10405 != 05257
+Octal conflict at 1-03-0-221, 06605 != 01117
+Octal conflict at 1-03-1-221, 10605 != 00233
+Octal conflict at 1-03-0-222, 13015 != 05045
+Octal conflict at 1-03-1-222, 13106 != 01357
+Octal conflict at 1-03-0-223, 14264 != 05045
+Octal conflict at 1-03-1-223, 14515 != 05045
+Octal conflict at 1-03-0-224, 05557 != 00740
+Octal conflict at 1-03-1-224, 14264 != 05045
+Octal conflict at 1-03-0-225, 03573 != 17773
+Octal conflict at 1-03-1-225, 07057 != 00740
+Octal conflict at 1-03-0-226, 04005 != 03733
+Octal conflict at 1-03-1-226, 03573 != 17773
+Octal conflict at 1-03-0-227, 06605 != 01405
+Octal conflict at 1-03-1-227, 13517 != 03733
+Octal conflict at 1-03-0-230, 11055 != 04405
+Octal conflict at 1-03-1-230, 10405 != 01405
+Octal conflict at 1-03-0-231, 14264 != 17777
+Octal conflict at 1-03-1-231, 10605 != 04405
+Octal conflict at 1-03-0-232, 05617 != 03573
+Octal conflict at 1-03-1-232, 13106 != 17777
+Octal conflict at 1-03-0-233, 03573 != 04115
+Octal conflict at 1-03-1-233, 14555 != 03573
+Octal conflict at 1-03-0-234, 01037 != 16704
+Octal conflict at 1-03-1-234, 14264 != 05315
+Octal conflict at 1-03-0-235, 10405 != 03737
+Octal conflict at 1-03-1-235, 07117 != 16704
+Octal conflict at 1-03-0-236, 14264 != 01155
+Octal conflict at 1-03-1-236, 03573 != 03737
+Octal conflict at 1-03-0-237, 13057 != 16644
+Octal conflict at 1-03-1-237, 14617 != 01155
+Octal conflict at 1-03-0-240, 10605 != 01577
+Octal conflict at 1-03-1-240, 10405 != 16644
+Octal conflict at 1-03-0-241, 13106 != 05305
+Octal conflict at 1-03-1-241, 10605 != 01577
+Octal conflict at 1-03-0-242, 14264 != 17733
+Octal conflict at 1-03-1-242, 13106 != 05305
+Octal conflict at 1-03-0-243, 05657 != 04157
+Octal conflict at 1-03-1-243, 14655 != 01500
+Octal conflict at 1-03-0-244, 03573 != 03473
+Octal conflict at 1-03-0-245, 13157 != 01437
+Octal conflict at 1-03-0-246, 04405 != 00233
+Octal conflict at 1-03-0-247, 06605 != 01037
+Octal conflict at 1-03-0-250, 11055 != 05505
+Octal conflict at 1-03-0-251, 14264 != 01157
+Octal conflict at 1-03-0-252, 05717 != 02505
+Octal conflict at 1-03-0-253, 03573 != 05045
+Octal conflict at 1-03-0-254, 00305 != 01217
+Octal conflict at 1-03-0-255, 13217 != 06105
+Octal conflict at 1-03-0-256, 10605 != 05705
+Octal conflict at 1-03-0-257, 13106 != 01257
+Octal conflict at 1-03-0-260, 14264 != 06305
+Octal conflict at 1-03-0-261, 06605 != 05305
+Octal conflict at 1-03-0-262, 13255 != 01027
+Octal conflict at 1-03-0-263, 14264 != 01027
+Octal conflict at 1-03-0-264, 05757 != 01027
+Octal conflict at 1-03-0-265, 03573 != 04217
+Octal conflict at 1-03-0-266, 03505 != 00233
+Octal conflict at 1-03-0-267, 13317 != 01157
+Octal conflict at 1-03-0-270, 04205 != 05045
+Octal conflict at 1-03-0-271, 06605 != 05045
+Octal conflict at 1-03-0-272, 13355 != 00740
+Octal conflict at 1-03-0-273, 14264 != 17773
+Octal conflict at 1-03-0-274, 02777 != 03733
+Octal conflict at 1-03-0-275, 14114 != 00417
+Octal conflict at 1-03-0-276, 00405 != 05305
+Octal conflict at 1-03-0-277, 00605 != 01405
+Octal conflict at 1-03-0-300, 04005 != 04405
+Octal conflict at 1-03-0-301, 02270 != 17777
+Octal conflict at 1-03-0-302, 06017 != 03573
+Octal conflict at 1-03-0-303, 03573 != 04255
+Octal conflict at 1-03-0-304, 00505 != 16704
+Octal conflict at 1-03-0-305, 13417 != 03737
+Octal conflict at 1-03-0-306, 05005 != 01115
+Octal conflict at 1-03-0-307, 02677 != 16644
+Octal conflict at 1-03-0-310, 14514 != 04317
+Octal conflict at 1-03-0-311, 14550 != 00233
+Octal conflict at 1-03-0-312, 13440 != 01117
+Octal conflict at 1-03-0-313, 13517 != 05045
+Octal conflict at 1-03-0-314, 10405 != 05045
+Octal conflict at 1-03-0-315, 01037 != 00740
+Octal conflict at 1-03-0-316, 10405 != 17773
+Octal conflict at 1-03-0-317, 06605 != 03733
+Octal conflict at 1-03-0-320, 12106 != 01405
+Octal conflict at 1-03-0-321, 13555 != 04405
+Octal conflict at 1-03-0-322, 14264 != 17777
+Octal conflict at 1-03-0-323, 06057 != 03573
+Octal conflict at 1-03-0-324, 03573 != 04355
+Octal conflict at 1-03-0-325, 00405 != 16704
+Octal conflict at 1-03-0-326, 01005 != 03737
+Octal conflict at 1-03-0-327, 01405 != 01055
+Octal conflict at 1-03-0-330, 02005 != 16644
+Octal conflict at 1-03-0-331, 02405 != 04417
+Octal conflict at 1-03-0-332, 04005 != 00233
+Octal conflict at 1-03-0-333, 00705 != 01057
+Octal conflict at 1-03-0-334, 13617 != 05045
+Octal conflict at 1-03-0-335, 05205 != 05045
+Octal conflict at 1-03-0-336, 13615 != 00740
+Octal conflict at 1-03-0-337, 14264 != 17773
+Octal conflict at 1-03-0-340, 06117 != 03733
+Octal conflict at 1-03-0-341, 03573 != 01405
+Octal conflict at 1-03-0-342, 13517 != 04405
+Octal conflict at 1-03-0-343, 10405 != 17777
+Octal conflict at 1-03-0-344, 01037 != 03573
+Octal conflict at 1-03-0-345, 10405 != 04455
+Octal conflict at 1-03-0-346, 06605 != 16704
+Octal conflict at 1-03-0-347, 12106 != 03737
+Octal conflict at 1-03-0-350, 13655 != 00555
+Octal conflict at 1-03-0-351, 14264 != 16644
+Octal conflict at 1-03-0-352, 00130 != 01577
+Octal conflict at 1-04-0-004, 01005 != 00240
+Conflict between instruction and data memory at 1-04-005Octal conflict at 1-04-0-020, 11205 != 05357
+Octal conflict at 1-04-1-020, 01526 != 05457
+Octal conflict at 1-04-0-021, 06605 != 17733
+Octal conflict at 1-04-1-021, 00764 != 17733
+Octal conflict at 1-04-0-022, 15615 != 03433
+Octal conflict at 1-04-1-022, 07405 != 03433
+Octal conflict at 1-04-0-023, 05744 != 05417
+Octal conflict at 1-04-1-023, 00257 != 05517
+Octal conflict at 1-04-0-024, 07757 != 03473
+Octal conflict at 1-04-1-024, 04033 != 03473
+Octal conflict at 1-04-0-025, 03573 != 01437
+Octal conflict at 1-04-1-025, 01021 != 01437
+Octal conflict at 1-04-0-026, 01405 != 00233
+Octal conflict at 1-04-1-026, 04037 != 00233
+Octal conflict at 1-04-0-027, 02005 != 01557
+Octal conflict at 1-04-1-027, 01522 != 01577
+Octal conflict at 1-04-0-030, 15657 != 05705
+Octal conflict at 1-04-1-030, 01224 != 03305
+Octal conflict at 1-04-0-031, 11205 != 01617
+Octal conflict at 1-04-1-031, 11601 != 01717
+Octal conflict at 1-04-0-032, 06605 != 05305
+Octal conflict at 1-04-1-032, 11641 != 06305
+Octal conflict at 1-04-0-033, 15655 != 01037
+Octal conflict at 1-04-1-033, 11701 != 10317
+Octal conflict at 1-04-0-034, 05744 != 02505
+Octal conflict at 1-04-1-034, 11741 != 05305
+Octal conflict at 1-04-0-035, 10017 != 05045
+Octal conflict at 1-04-1-035, 12001 != 00557
+Octal conflict at 1-04-0-036, 03573 != 01657
+Octal conflict at 1-04-1-036, 12041 != 02505
+Octal conflict at 1-04-0-037, 01605 != 06105
+Octal conflict at 1-04-1-037, 12101 != 05045
+Octal conflict at 1-04-0-040, 03205 != 05305
+Octal conflict at 1-04-1-040, 12141 != 10357
+Octal conflict at 1-04-0-041, 15717 != 01027
+Octal conflict at 1-04-1-041, 12201 != 06105
+Octal conflict at 1-04-0-042, 11205 != 01037
+Octal conflict at 1-04-1-042, 00317 != 05305
+Octal conflict at 1-04-0-043, 06605 != 03305
+Octal conflict at 1-04-1-043, 04033 != 01037
+Octal conflict at 1-04-0-044, 15715 != 01717
+Octal conflict at 1-04-1-044, 01021 != 03305
+Octal conflict at 1-04-0-045, 05744 != 06305
+Octal conflict at 1-04-1-045, 04037 != 01557
+Octal conflict at 1-04-0-046, 02550 != 05305
+Octal conflict at 1-04-1-046, 01522 != 05705
+Octal conflict at 1-04-1-047, 02164 != 01037
+Octal conflict at 1-04-1-050, 12241 != 05305
+Octal conflict at 1-04-1-051, 12301 != 00417
+Octal conflict at 1-04-0-052, 00040 != 17773
+Octal conflict at 1-04-1-052, 00057 != 05505
+Octal conflict at 1-04-0-053, 10057 != 17777
+Octal conflict at 1-04-1-053, 00342 != 01027
+Octal conflict at 1-04-1-054, 04074 != 17773
+Octal conflict at 1-04-0-055, 02005 != 05045
+Octal conflict at 1-04-1-055, 00057 != 17777
+Octal conflict at 1-04-0-056, 03405 != 00215
+Octal conflict at 1-04-1-056, 00442 != 03573
+Octal conflict at 1-04-0-057, 15757 != 07204
+Octal conflict at 1-04-1-057, 04174 != 05045
+Octal conflict at 1-04-0-060, 11205 != 17773
+Octal conflict at 1-04-1-060, 03124 != 00515
+Octal conflict at 1-04-0-061, 06605 != 17777
+Octal conflict at 1-04-1-061, 00357 != 12164
+Octal conflict at 1-04-0-062, 16015 != 03573
+Octal conflict at 1-04-1-062, 12415 != 17773
+Octal conflict at 1-04-0-063, 05744 != 05045
+Octal conflict at 1-04-1-063, 17661 != 17777
+Octal conflict at 1-04-0-064, 10117 != 05655
+Octal conflict at 1-04-1-064, 00057 != 03573
+Octal conflict at 1-04-0-065, 03573 != 07204
+Octal conflict at 1-04-1-065, 12442 != 05045
+Octal conflict at 1-04-0-066, 02205 != 17773
+Octal conflict at 1-04-1-066, 04474 != 10115
+Octal conflict at 1-04-0-067, 03605 != 17777
+Octal conflict at 1-04-1-067, 03733 != 12164
+Octal conflict at 1-04-0-070, 01605 != 03573
+Octal conflict at 1-04-1-070, 00342 != 17773
+Octal conflict at 1-04-0-071, 16057 != 05045
+Octal conflict at 1-04-1-071, 05174 != 17777
+Octal conflict at 1-04-0-072, 11205 != 10055
+Octal conflict at 1-04-1-072, 17621 != 03573
+Octal conflict at 1-04-0-073, 06605 != 07204
+Octal conflict at 1-04-1-073, 10605 != 05045
+Octal conflict at 1-04-0-074, 16115 != 17773
+Octal conflict at 1-04-1-074, 01526 != 10055
+Octal conflict at 1-04-0-075, 05744 != 17777
+Octal conflict at 1-04-1-075, 03564 != 12164
+Octal conflict at 1-04-0-076, 10157 != 03573
+Octal conflict at 1-04-1-076, 12517 != 17773
+Octal conflict at 1-04-0-077, 03573 != 05045
+Octal conflict at 1-04-1-077, 07005 != 17777
+Octal conflict at 1-04-0-100, 01405 != 10115
+Octal conflict at 1-04-1-100, 05570 != 03573
+Octal conflict at 1-04-0-101, 02405 != 07204
+Octal conflict at 1-04-1-101, 00057 != 05045
+Octal conflict at 1-04-0-102, 04005 != 17773
+Octal conflict at 1-04-1-102, 03170 != 05655
+Octal conflict at 1-04-0-103, 16157 != 17777
+Octal conflict at 1-04-1-103, 00057 != 12164
+Octal conflict at 1-04-0-104, 11205 != 03573
+Octal conflict at 1-04-1-104, 00342 != 17773
+Octal conflict at 1-04-0-105, 06605 != 05045
+Octal conflict at 1-04-1-105, 04364 != 17777
+Octal conflict at 1-04-0-106, 16215 != 00515
+Octal conflict at 1-04-1-106, 00357 != 03573
+Octal conflict at 1-04-0-107, 05744 != 07204
+Octal conflict at 1-04-1-107, 12555 != 05045
+Octal conflict at 1-04-0-110, 10217 != 17773
+Octal conflict at 1-04-1-110, 03170 != 00215
+Octal conflict at 1-04-0-111, 03573 != 17777
+Octal conflict at 1-04-1-111, 17621 != 12164
+Octal conflict at 1-04-0-112, 00405 != 03573
+Octal conflict at 1-04-1-112, 10605 != 17773
+Octal conflict at 1-04-0-113, 01205 != 05045
+Octal conflict at 1-04-1-113, 01526 != 17777
+Octal conflict at 1-04-0-114, 02605 != 00555
+Octal conflict at 1-04-1-114, 04524 != 03573
+Octal conflict at 1-04-0-115, 16257 != 07204
+Octal conflict at 1-04-1-115, 00057 != 05045
+Octal conflict at 1-04-0-116, 11205 != 17773
+Octal conflict at 1-04-1-116, 00207 != 01027
+Octal conflict at 1-04-0-117, 06605 != 17777
+Octal conflict at 1-04-1-117, 02016 != 12164
+Octal conflict at 1-04-0-120, 16315 != 03573
+Octal conflict at 1-04-1-120, 02016 != 17773
+Octal conflict at 1-04-0-121, 05744 != 05045
+Octal conflict at 1-04-1-121, 07005 != 17777
+Octal conflict at 1-04-0-122, 10257 != 01055
+Octal conflict at 1-04-1-122, 05570 != 03573
+Octal conflict at 1-04-0-123, 03573 != 07204
+Octal conflict at 1-04-1-123, 03737 != 05045
+Octal conflict at 1-04-0-124, 01005 != 17773
+Octal conflict at 1-04-1-124, 12607 != 01415
+Octal conflict at 1-04-0-125, 03005 != 17777
+Octal conflict at 1-04-1-125, 02016 != 12164
+Octal conflict at 1-04-0-126, 16357 != 03573
+Octal conflict at 1-04-1-126, 02016 != 17773
+Octal conflict at 1-04-0-127, 11205 != 05045
+Octal conflict at 1-04-1-127, 12655 != 17777
+Octal conflict at 1-04-0-130, 06605 != 10155
+Octal conflict at 1-04-1-130, 07005 != 03573
+Octal conflict at 1-04-0-131, 11155 != 07204
+Octal conflict at 1-04-1-131, 17621 != 05045
+Octal conflict at 1-04-0-132, 05744 != 17773
+Octal conflict at 1-04-1-132, 05570 != 10255
+Octal conflict at 1-04-0-133, 10317 != 17777
+Octal conflict at 1-04-1-133, 10605 != 12164
+Octal conflict at 1-04-1-134, 01526 != 17773
+Octal conflict at 1-04-0-135, 00605 != 05045
+Octal conflict at 1-04-1-135, 05564 != 17777
+Octal conflict at 1-04-0-136, 06050 != 10215
+Octal conflict at 1-04-1-136, 00501 != 03573
+Octal conflict at 1-04-0-137, 17773 != 07204
+Octal conflict at 1-04-1-137, 00117 != 05045
+Octal conflict at 1-04-0-140, 16400 != 17773
+Octal conflict at 1-04-1-140, 01727 != 10215
+Octal conflict at 1-04-0-141, 10357 != 17777
+Octal conflict at 1-04-1-141, 00113 != 12164
+Octal conflict at 1-04-1-142, 10216 != 17773
+Octal conflict at 1-04-0-143, 00012 != 05045
+Octal conflict at 1-04-1-143, 05717 != 17777
+Octal conflict at 1-04-0-144, 06605 != 10255
+Octal conflict at 1-04-1-144, 01727 != 03573
+Octal conflict at 1-04-0-145, 14244 != 07204
+Octal conflict at 1-04-1-145, 05713 != 05045
+Octal conflict at 1-04-0-146, 10417 != 17773
+Octal conflict at 1-04-1-146, 10256 != 10155
+Octal conflict at 1-04-0-147, 03573 != 17777
+Octal conflict at 1-04-1-147, 04077 != 12164
+Octal conflict at 1-04-0-150, 00052 != 03573
+Octal conflict at 1-04-1-150, 01727 != 17773
+Octal conflict at 1-04-0-151, 06605 != 05045
+Octal conflict at 1-04-1-151, 04073 != 17777
+Octal conflict at 1-04-0-152, 11055 != 01415
+Octal conflict at 1-04-1-152, 06062 != 03573
+Octal conflict at 1-04-0-153, 14244 != 07204
+Octal conflict at 1-04-1-153, 06724 != 05045
+Octal conflict at 1-04-0-154, 10457 != 17773
+Octal conflict at 1-04-1-154, 04073 != 01055
+Octal conflict at 1-04-0-155, 03573 != 17777
+Octal conflict at 1-04-1-155, 11570 != 12164
+Octal conflict at 1-04-0-156, 00405 != 03573
+Octal conflict at 1-04-1-156, 00117 != 17773
+Octal conflict at 1-04-0-157, 00112 != 05045
+Octal conflict at 1-04-1-157, 12702 != 17777
+Octal conflict at 1-04-0-160, 06605 != 07204
+Octal conflict at 1-04-1-160, 05564 != 03573
+Octal conflict at 1-04-0-161, 11155 != 01577
+Octal conflict at 1-04-1-161, 00113 != 05045
+Octal conflict at 1-04-0-162, 14244 != 05305
+Octal conflict at 1-04-1-162, 17621 != 00555
+Octal conflict at 1-04-0-163, 10517 != 01030
+Octal conflict at 1-04-1-163, 10605 != 12164
+Octal conflict at 1-04-0-164, 03573 != 12170
+Octal conflict at 1-04-1-164, 01526 != 01037
+Octal conflict at 1-04-1-165, 07164 != 03573
+Octal conflict at 1-04-1-166, 00017 != 03305
+Octal conflict at 1-04-1-167, 01727 != 17733
+Octal conflict at 1-04-1-170, 00013 != 11545
+Octal conflict at 1-04-1-171, 12742 != 01245
+Octal conflict at 1-04-1-172, 07674 != 03733
+Octal conflict at 1-04-1-173, 11064 != 05542
+Octal conflict at 1-04-1-174, 10570 != 13634
+Octal conflict at 1-04-1-175, 00017 != 17733
+Octal conflict at 1-04-1-176, 05726 != 05617
+Octal conflict at 1-04-1-177, 10264 != 03722
+Octal conflict at 1-04-1-200, 00017 != 13634
+Octal conflict at 1-04-1-201, 00116 != 17733
+Octal conflict at 1-04-1-202, 06635 != 12145
+Octal conflict at 1-04-1-203, 07005 != 01245
+Octal conflict at 1-04-1-204, 05570 != 03733
+Octal conflict at 1-04-1-205, 00017 != 05542
+Octal conflict at 1-04-1-206, 13002 != 13634
+Octal conflict at 1-04-1-207, 00116 != 17733
+Octal conflict at 1-04-1-210, 06475 != 05617
+Octal conflict at 1-04-1-211, 07005 != 03722
+Octal conflict at 1-04-1-212, 05570 != 13634
+Octal conflict at 1-04-1-213, 00057 != 17733
+Octal conflict at 1-04-1-214, 13042 != 12545
+Octal conflict at 1-04-1-215, 05564 != 01245
+Octal conflict at 1-04-1-216, 13117 != 03733
+Octal conflict at 1-04-1-217, 07005 != 05542
+Octal conflict at 1-04-1-220, 05570 != 13634
+Octal conflict at 1-04-1-221, 01037 != 17733
+Octal conflict at 1-04-1-222, 00013 != 05617
+Octal conflict at 1-04-1-223, 04137 != 03722
+Octal conflict at 1-04-1-224, 01727 != 13634
+Octal conflict at 1-04-1-225, 04133 != 17733
+Octal conflict at 1-04-1-226, 13142 != 13145
+Octal conflict at 1-04-1-227, 11464 != 01245
+Octal conflict at 1-04-1-230, 04133 != 03733
+Octal conflict at 1-04-1-231, 11570 != 05542
+Octal conflict at 1-04-1-232, 13330 != 13634
+Octal conflict at 1-04-1-234, 10216 != 05617
+Octal conflict at 1-04-1-235, 12657 != 03722
+Octal conflict at 1-04-1-236, 02266 != 13634
+Octal conflict at 1-04-1-237, 04127 != 11005
+Octal conflict at 1-04-1-240, 03733 != 10406
+Octal conflict at 1-04-1-241, 12257 != 12424
+Octal conflict at 1-04-1-242, 02026 != 13170
+Octal conflict at 1-04-1-243, 03735 != 03733
+Octal conflict at 1-04-1-244, 12253 != 10457
+Octal conflict at 1-04-1-245, 12717 != 10165
+Octal conflict at 1-04-1-246, 02266 != 03737
+Octal conflict at 1-04-1-247, 03733 != 01360
+Octal conflict at 1-04-1-250, 05717 != 17733
+Octal conflict at 1-04-1-251, 02026 != 01577
+Octal conflict at 1-04-1-252, 03735 != 00005
+Octal conflict at 1-04-1-253, 05713 != 10517
+Octal conflict at 1-04-1-254, 17720 != 10565
+Octal conflict at 1-04-1-255, 12717 != 10557
+Octal conflict at 1-04-1-256, 00501 != 11165
+Octal conflict at 1-04-1-257, 01541 != 06605
+Octal conflict at 1-04-1-260, 02601 != 10555
+Octal conflict at 1-04-1-261, 03641 != 13624
+Octal conflict at 1-04-1-262, 04701 != 03605
+Octal conflict at 1-04-1-263, 05741 != 04305
+Octal conflict at 1-04-1-264, 07001 != 04505
+Octal conflict at 1-04-1-265, 10041 != 04705
+Octal conflict at 1-04-1-266, 00057 != 05105
+Octal conflict at 1-04-1-267, 12442 != 01577
+Octal conflict at 1-04-1-270, 14334 != 00005
+Octal conflict at 1-04-1-271, 14024 != 01160
+Octal conflict at 1-04-1-272, 13217 != 04405
+Octal conflict at 1-04-1-273, 07005 != 10600
+Octal conflict at 1-04-1-274, 10605 != 17773
+Octal conflict at 1-04-1-275, 01526 != 10640
+Conflict between instruction and data memory at 1-05-005Octal conflict at 1-05-2-006, 000000010 != 230414030
+Conflict between instruction and data memory at 1-05-020Conflict between instruction and data memory at 1-05-021Conflict between instruction and data memory at 1-05-022Conflict between instruction and data memory at 1-05-023Conflict between instruction and data memory at 1-05-024Conflict between instruction and data memory at 1-05-025Conflict between instruction and data memory at 1-05-026Conflict between instruction and data memory at 1-05-027Conflict between instruction and data memory at 1-05-030Conflict between instruction and data memory at 1-05-031Conflict between instruction and data memory at 1-05-032Conflict between instruction and data memory at 1-05-033Conflict between instruction and data memory at 1-05-034Conflict between instruction and data memory at 1-05-035Conflict between instruction and data memory at 1-05-036Conflict between instruction and data memory at 1-05-037Conflict between instruction and data memory at 1-05-040Conflict between instruction and data memory at 1-05-041Conflict between instruction and data memory at 1-05-042Conflict between instruction and data memory at 1-05-043Conflict between instruction and data memory at 1-05-044Conflict between instruction and data memory at 1-05-045Conflict between instruction and data memory at 1-05-046Conflict between instruction and data memory at 1-05-047Conflict between instruction and data memory at 1-05-050Conflict between instruction and data memory at 1-05-051Conflict between instruction and data memory at 1-05-052Conflict between instruction and data memory at 1-05-053Conflict between instruction and data memory at 1-05-054Conflict between instruction and data memory at 1-05-055Conflict between instruction and data memory at 1-05-056Conflict between instruction and data memory at 1-05-057Conflict between instruction and data memory at 1-05-060Conflict between instruction and data memory at 1-05-061Conflict between instruction and data memory at 1-05-062Conflict between instruction and data memory at 1-05-063Conflict between instruction and data memory at 1-05-064Conflict between instruction and data memory at 1-05-065Conflict between instruction and data memory at 1-05-066Conflict between instruction and data memory at 1-05-067Conflict between instruction and data memory at 1-05-070Conflict between instruction and data memory at 1-05-071Conflict between instruction and data memory at 1-05-072Conflict between instruction and data memory at 1-05-073Conflict between instruction and data memory at 1-05-074Conflict between instruction and data memory at 1-05-075Conflict between instruction and data memory at 1-05-076Conflict between instruction and data memory at 1-05-077Conflict between instruction and data memory at 1-05-100Conflict between instruction and data memory at 1-05-101Conflict between instruction and data memory at 1-05-102Conflict between instruction and data memory at 1-05-103Conflict between instruction and data memory at 1-05-104Conflict between instruction and data memory at 1-05-105Conflict between instruction and data memory at 1-05-106Conflict between instruction and data memory at 1-05-107Conflict between instruction and data memory at 1-05-110Conflict between instruction and data memory at 1-05-111Conflict between instruction and data memory at 1-05-112Conflict between instruction and data memory at 1-05-113Conflict between instruction and data memory at 1-05-114Conflict between instruction and data memory at 1-05-115Conflict between instruction and data memory at 1-05-116Conflict between instruction and data memory at 1-05-117Conflict between instruction and data memory at 1-05-120Conflict between instruction and data memory at 1-05-121Conflict between instruction and data memory at 1-05-122Conflict between instruction and data memory at 1-05-123Conflict between instruction and data memory at 1-05-124Conflict between instruction and data memory at 1-05-125Conflict between instruction and data memory at 1-05-126Conflict between instruction and data memory at 1-05-127Conflict between instruction and data memory at 1-05-130Conflict between instruction and data memory at 1-05-131Conflict between instruction and data memory at 1-05-132Conflict between instruction and data memory at 1-05-133Conflict between instruction and data memory at 1-05-134Conflict between instruction and data memory at 1-05-135Conflict between instruction and data memory at 1-05-136Conflict between instruction and data memory at 1-05-137Conflict between instruction and data memory at 1-05-140Conflict between instruction and data memory at 1-05-141Conflict between instruction and data memory at 1-05-142Conflict between instruction and data memory at 1-05-143Conflict between instruction and data memory at 1-05-144Conflict between instruction and data memory at 1-05-145Conflict between instruction and data memory at 1-05-146Conflict between instruction and data memory at 1-05-147Conflict between instruction and data memory at 1-05-150Conflict between instruction and data memory at 1-05-151Conflict between instruction and data memory at 1-05-152Conflict between instruction and data memory at 1-05-153Conflict between instruction and data memory at 1-05-154Conflict between instruction and data memory at 1-05-155Conflict between instruction and data memory at 1-05-156Conflict between instruction and data memory at 1-05-157Conflict between instruction and data memory at 1-05-160Conflict between instruction and data memory at 1-05-161Conflict between instruction and data memory at 1-05-162Conflict between instruction and data memory at 1-05-163Conflict between instruction and data memory at 1-05-164Conflict between instruction and data memory at 1-05-165Conflict between instruction and data memory at 1-05-166Conflict between instruction and data memory at 1-05-167Conflict between instruction and data memory at 1-05-170Conflict between instruction and data memory at 1-05-171Conflict between instruction and data memory at 1-05-172Conflict between instruction and data memory at 1-05-173Conflict between instruction and data memory at 1-05-174Conflict between instruction and data memory at 1-05-175Conflict between instruction and data memory at 1-05-176Conflict between instruction and data memory at 1-05-177Conflict between instruction and data memory at 1-05-200Conflict between instruction and data memory at 1-05-201Conflict between instruction and data memory at 1-05-202Conflict between instruction and data memory at 1-05-203Conflict between instruction and data memory at 1-05-204Conflict between instruction and data memory at 1-05-205Conflict between instruction and data memory at 1-05-206Conflict between instruction and data memory at 1-05-207Conflict between instruction and data memory at 1-05-210Conflict between instruction and data memory at 1-05-211Conflict between instruction and data memory at 1-05-212Conflict between instruction and data memory at 1-05-213Conflict between instruction and data memory at 1-05-214Conflict between instruction and data memory at 1-05-215Conflict between instruction and data memory at 1-05-216Conflict between instruction and data memory at 1-05-217Conflict between instruction and data memory at 1-05-220Conflict between instruction and data memory at 1-05-221Conflict between instruction and data memory at 1-05-222Conflict between instruction and data memory at 1-05-223Conflict between instruction and data memory at 1-05-224Conflict between instruction and data memory at 1-05-225Conflict between instruction and data memory at 1-05-226Conflict between instruction and data memory at 1-05-227Conflict between instruction and data memory at 1-05-230Conflict between instruction and data memory at 1-05-231Conflict between instruction and data memory at 1-05-232Conflict between instruction and data memory at 1-05-233Conflict between instruction and data memory at 1-05-234Conflict between instruction and data memory at 1-05-235Conflict between instruction and data memory at 1-05-236Conflict between instruction and data memory at 1-05-237Conflict between instruction and data memory at 1-05-240Conflict between instruction and data memory at 1-05-241Conflict between instruction and data memory at 1-05-242Conflict between instruction and data memory at 1-05-243Conflict between instruction and data memory at 1-05-244Conflict between instruction and data memory at 1-05-245Conflict between instruction and data memory at 1-05-246Conflict between instruction and data memory at 1-05-247Conflict between instruction and data memory at 1-05-250Conflict between instruction and data memory at 1-05-251Conflict between instruction and data memory at 1-05-252Conflict between instruction and data memory at 1-05-253Conflict between instruction and data memory at 1-05-254Conflict between instruction and data memory at 1-05-255Conflict between instruction and data memory at 1-05-256Conflict between instruction and data memory at 1-05-257Conflict between instruction and data memory at 1-05-260Conflict between instruction and data memory at 1-05-261Conflict between instruction and data memory at 1-05-262Conflict between instruction and data memory at 1-05-263Conflict between instruction and data memory at 1-05-264Conflict between instruction and data memory at 1-05-265Conflict between instruction and data memory at 1-05-266Conflict between instruction and data memory at 1-05-267Conflict between instruction and data memory at 1-06-007Octal conflict at 1-06-1-030, 15217 != 03377
+Octal conflict at 1-06-1-031, 14010 != 01574
+Octal conflict at 1-06-1-032, 15257 != 01120
+Octal conflict at 1-06-1-033, 14710 != 01037
+Octal conflict at 1-06-1-034, 15157 != 04073
+Octal conflict at 1-06-1-035, 15610 != 10205
+Octal conflict at 1-06-1-036, 15057 != 10405
+Octal conflict at 1-06-1-037, 16510 != 12453
+Octal conflict at 1-06-1-040, 17773 != 12513
+Octal conflict at 1-06-1-041, 03733 != 12553
+Octal conflict at 1-06-1-042, 17777 != 12613
+Octal conflict at 1-06-1-043, 03473 != 12653
+Octal conflict at 1-06-1-044, 00757 != 04033
+Octal conflict at 1-06-1-045, 03433 != 01577
+Octal conflict at 1-06-1-046, 03737 != 12713
+Octal conflict at 1-06-1-047, 01320 != 04057
+Octal conflict at 1-06-0-060, 00005 != 00340
+Octal conflict at 1-06-1-060, 02777 != 04153
+Octal conflict at 1-06-1-061, 03274 != 04417
+Octal conflict at 1-06-1-062, 03224 != 02026
+Octal conflict at 1-06-1-063, 15340 != 03735
+Octal conflict at 1-06-1-064, 15400 != 04413
+Octal conflict at 1-06-1-065, 10516 != 05057
+Octal conflict at 1-06-1-066, 05457 != 02026
+Octal conflict at 1-06-1-067, 03573 != 03735
+Octal conflict at 1-06-0-070, 03737 != 01037
+Octal conflict at 1-06-1-070, 05517 != 05053
+Octal conflict at 1-06-0-071, 14015 != 17733
+Octal conflict at 1-06-1-071, 03433 != 05257
+Octal conflict at 1-06-0-072, 02024 != 01105
+Octal conflict at 1-06-1-072, 07100 != 02026
+Octal conflict at 1-06-0-073, 00057 != 03445
+Octal conflict at 1-06-1-073, 01577 != 03735
+Octal conflict at 1-06-0-074, 03573 != 17733
+Octal conflict at 1-06-1-074, 00005 != 05253
+Octal conflict at 1-06-0-075, 01757 != 02417
+Octal conflict at 1-06-1-075, 01037 != 11416
+Octal conflict at 1-06-0-076, 00005 != 01105
+Octal conflict at 1-06-1-076, 05405 != 12757
+Octal conflict at 1-06-0-077, 04405 != 03445
+Octal conflict at 1-06-1-077, 04073 != 00345
+Octal conflict at 1-06-0-100, 14057 != 17733
+Octal conflict at 1-06-1-100, 07157 != 13017
+Octal conflict at 1-06-0-101, 00205 != 02357
+Octal conflict at 1-06-1-101, 04033 != 01522
+Octal conflict at 1-06-0-102, 17773 != 00245
+Octal conflict at 1-06-1-102, 07200 != 04064
+Octal conflict at 1-06-0-103, 03733 != 17733
+Octal conflict at 1-06-1-103, 07240 != 04257
+Octal conflict at 1-06-0-104, 17777 != 02217
+Octal conflict at 1-06-0-105, 03633 != 00445
+Octal conflict at 1-06-0-106, 03737 != 17733
+Octal conflict at 1-06-0-107, 14115 != 01037
+Octal conflict at 1-06-0-110, 02024 != 00645
+Octal conflict at 1-06-0-111, 00117 != 17733
+Octal conflict at 1-06-0-112, 03573 != 02217
+Octal conflict at 1-06-0-113, 01757 != 01045
+Octal conflict at 1-06-0-114, 00005 != 17733
+Octal conflict at 1-06-0-115, 04405 != 00417
+Octal conflict at 1-06-0-116, 14157 != 01445
+Octal conflict at 1-06-0-117, 00205 != 17733
+Octal conflict at 1-06-0-120, 17773 != 02417
+Octal conflict at 1-06-1-120, 13530 != 04024
+Octal conflict at 1-06-0-121, 03733 != 01645
+Octal conflict at 1-06-1-121, 17621 != 04257
+Octal conflict at 1-06-0-122, 17777 != 17733
+Octal conflict at 1-06-1-122, 13530 != 00745
+Octal conflict at 1-06-0-123, 03633 != 00417
+Octal conflict at 1-06-1-123, 05737 != 04605
+Octal conflict at 1-06-0-124, 03737 != 02045
+Octal conflict at 1-06-1-124, 07005 != 16570
+Octal conflict at 1-06-0-125, 14215 != 17733
+Octal conflict at 1-06-1-125, 07405 != 04257
+Octal conflict at 1-06-0-126, 02024 != 02217
+Octal conflict at 1-06-1-126, 13530 != 00745
+Octal conflict at 1-06-0-127, 00157 != 02245
+Octal conflict at 1-06-1-127, 01021 != 11005
+Octal conflict at 1-06-0-130, 03573 != 17733
+Octal conflict at 1-06-1-130, 01021 != 11446
+Octal conflict at 1-06-0-131, 01757 != 02357
+Octal conflict at 1-06-1-131, 01021 != 04024
+Octal conflict at 1-06-0-132, 00005 != 02445
+Octal conflict at 1-06-1-132, 16217 != 12757
+Octal conflict at 1-06-0-133, 04405 != 17733
+Octal conflict at 1-06-1-133, 04033 != 04056
+Octal conflict at 1-06-0-134, 14257 != 02357
+Octal conflict at 1-06-1-134, 07357 != 12753
+Octal conflict at 1-06-0-135, 00205 != 01105
+Octal conflict at 1-06-1-135, 12270 != 12717
+Octal conflict at 1-06-0-136, 17773 != 03445
+Octal conflict at 1-06-1-136, 17621 != 06134
+Octal conflict at 1-06-0-137, 03733 != 17733
+Octal conflict at 1-06-1-137, 13530 != 04057
+Octal conflict at 1-06-0-140, 17777 != 02417
+Octal conflict at 1-06-1-140, 17017 != 12753
+Octal conflict at 1-06-0-141, 03633 != 00245
+Octal conflict at 1-06-1-141, 07005 != 06630
+Octal conflict at 1-06-0-142, 03737 != 17733
+Octal conflict at 1-06-1-142, 10316 != 12757
+Octal conflict at 1-06-0-143, 14315 != 00417
+Octal conflict at 1-06-1-143, 12217 != 03724
+Octal conflict at 1-06-0-144, 02024 != 00445
+Octal conflict at 1-06-1-144, 02266 != 12713
+Octal conflict at 1-06-0-145, 00217 != 17733
+Octal conflict at 1-06-1-145, 03733 != 01577
+Octal conflict at 1-06-0-146, 03573 != 03257
+Octal conflict at 1-06-1-146, 07217 != 12453
+Octal conflict at 1-06-0-147, 01757 != 00645
+Octal conflict at 1-06-1-147, 02026 != 04057
+Octal conflict at 1-06-0-150, 00005 != 17733
+Octal conflict at 1-06-1-150, 03735 != 00345
+Octal conflict at 1-06-0-151, 04405 != 03317
+Octal conflict at 1-06-1-151, 07213 != 13017
+Octal conflict at 1-06-0-152, 14357 != 01045
+Octal conflict at 1-06-1-152, 10716 != 01522
+Octal conflict at 1-06-0-153, 00205 != 17733
+Octal conflict at 1-06-1-153, 10457 != 06524
+Octal conflict at 1-06-0-154, 17773 != 02217
+Octal conflict at 1-06-1-154, 04033 != 12457
+Octal conflict at 1-06-0-155, 03733 != 01445
+Octal conflict at 1-06-1-155, 07405 != 06774
+Octal conflict at 1-06-0-156, 17777 != 17733
+Octal conflict at 1-06-1-156, 16257 != 10230
+Octal conflict at 1-06-0-157, 03633 != 02357
+Octal conflict at 1-06-1-157, 03733 != 04257
+Octal conflict at 1-06-0-160, 03737 != 01645
+Octal conflict at 1-06-1-160, 01021 != 07745
+Octal conflict at 1-06-0-161, 14415 != 17733
+Octal conflict at 1-06-1-161, 01021 != 13017
+Octal conflict at 1-06-0-162, 02024 != 03357
+Octal conflict at 1-06-1-162, 01021 != 01522
+Octal conflict at 1-06-0-163, 00257 != 02045
+Octal conflict at 1-06-1-163, 07205 != 07124
+Octal conflict at 1-06-0-164, 03573 != 17733
+Octal conflict at 1-06-1-164, 10501 != 04257
+Octal conflict at 1-06-0-165, 01757 != 00417
+Octal conflict at 1-06-1-165, 10316 != 07745
+Octal conflict at 1-06-0-166, 00005 != 02245
+Octal conflict at 1-06-1-166, 07217 != 01037
+Octal conflict at 1-06-0-167, 04405 != 17733
+Octal conflict at 1-06-1-167, 01727 != 12453
+Octal conflict at 1-06-0-170, 14457 != 02417
+Octal conflict at 1-06-1-170, 07213 != 01577
+Octal conflict at 1-06-0-171, 00205 != 02445
+Octal conflict at 1-06-1-171, 10716 != 12513
+Octal conflict at 1-06-0-172, 17773 != 17733
+Octal conflict at 1-06-1-172, 03737 != 04030
+Octal conflict at 1-06-0-173, 03733 != 03417
+Octal conflict at 1-06-1-173, 01522 != 04257
+Octal conflict at 1-06-0-174, 17777 != 01105
+Octal conflict at 1-06-1-174, 03733 != 04117
+Octal conflict at 1-06-0-175, 03633 != 03445
+Octal conflict at 1-06-1-175, 07224 != 03745
+Octal conflict at 1-06-0-176, 03737 != 17733
+Octal conflict at 1-06-1-176, 17621 != 04605
+Octal conflict at 1-06-0-177, 14515 != 03457
+Octal conflict at 1-06-1-177, 13530 != 16570
+Octal conflict at 1-06-0-200, 02024 != 00245
+Octal conflict at 1-06-1-200, 17017 != 11005
+Octal conflict at 1-06-0-201, 00317 != 17733
+Octal conflict at 1-06-1-201, 07005 != 11446
+Octal conflict at 1-06-0-202, 03573 != 03517
+Octal conflict at 1-06-1-202, 13530 != 05664
+Octal conflict at 1-06-0-203, 01757 != 00445
+Octal conflict at 1-06-1-203, 04037 != 05530
+Octal conflict at 1-06-0-204, 00005 != 17733
+Octal conflict at 1-06-1-204, 01522 != 12517
+Octal conflict at 1-06-0-205, 04405 != 01037
+Octal conflict at 1-06-1-205, 04033 != 12234
+Octal conflict at 1-06-0-206, 14557 != 00645
+Octal conflict at 1-06-1-206, 06664 != 12557
+Octal conflict at 1-06-0-207, 00205 != 17733
+Octal conflict at 1-06-1-207, 07405 != 13574
+Octal conflict at 1-06-0-210, 17773 != 03557
+Octal conflict at 1-06-1-210, 01021 != 12617
+Octal conflict at 1-06-0-211, 03733 != 01045
+Octal conflict at 1-06-1-211, 01021 != 15134
+Octal conflict at 1-06-0-212, 17777 != 17733
+Octal conflict at 1-06-1-212, 01021 != 12657
+Octal conflict at 1-06-0-213, 03633 != 03617
+Octal conflict at 1-06-1-213, 16317 != 10674
+Octal conflict at 1-06-0-214, 03737 != 01445
+Octal conflict at 1-06-1-214, 04033 != 01120
+Octal conflict at 1-06-0-215, 14615 != 17733
+Octal conflict at 1-06-1-215, 07417 != 13057
+Octal conflict at 1-06-0-216, 02024 != 03657
+Octal conflict at 1-06-1-216, 12270 != 11165
+Octal conflict at 1-06-0-217, 00357 != 01645
+Octal conflict at 1-06-1-217, 07205 != 11316
+Octal conflict at 1-06-0-220, 03573 != 17733
+Octal conflict at 1-06-1-220, 02521 != 04157
+Octal conflict at 1-06-0-221, 01757 != 03717
+Octal conflict at 1-06-1-221, 01027 != 01727
+Octal conflict at 1-06-0-222, 00005 != 02045
+Octal conflict at 1-06-1-222, 17621 != 04153
+Octal conflict at 1-06-0-223, 04405 != 17733
+Octal conflict at 1-06-1-223, 13530 != 04417
+Octal conflict at 1-06-0-224, 14657 != 03757
+Octal conflict at 1-06-1-224, 17017 != 01727
+Octal conflict at 1-06-0-225, 00205 != 02245
+Octal conflict at 1-06-1-225, 07005 != 04413
+Octal conflict at 1-06-0-226, 17773 != 17733
+Octal conflict at 1-06-1-226, 07405 != 05057
+Octal conflict at 1-06-0-227, 03733 != 06157
+Octal conflict at 1-06-1-227, 13530 != 01727
+Octal conflict at 1-06-0-230, 17777 != 02445
+Octal conflict at 1-06-1-230, 01021 != 05053
+Octal conflict at 1-06-0-231, 03633 != 17733
+Octal conflict at 1-06-1-231, 01021 != 05257
+Octal conflict at 1-06-0-232, 03737 != 06217
+Octal conflict at 1-06-1-232, 01021 != 01727
+Octal conflict at 1-06-0-233, 14715 != 01105
+Octal conflict at 1-06-1-233, 16317 != 05253
+Octal conflict at 1-06-0-234, 02024 != 03445
+Octal conflict at 1-06-1-234, 04033 != 11416
+Octal conflict at 1-06-0-235, 00417 != 17733
+Octal conflict at 1-06-1-235, 07457 != 04037
+Octal conflict at 1-06-0-236, 03573 != 06257
+Octal conflict at 1-06-1-236, 12270 != 01727
+Octal conflict at 1-06-0-237, 01757 != 00245
+Octal conflict at 1-06-1-237, 07205 != 04033
+Octal conflict at 1-06-0-240, 00005 != 17733
+Octal conflict at 1-06-1-240, 02561 != 13102
+Octal conflict at 1-06-0-241, 04405 != 06317
+Octal conflict at 1-06-1-241, 01027 != 04024
+Octal conflict at 1-06-0-242, 14757 != 00445
+Octal conflict at 1-06-1-242, 17621 != 12653
+Octal conflict at 1-06-0-243, 00205 != 17733
+Octal conflict at 1-06-1-243, 01120 != 04030
+Octal conflict at 1-06-0-244, 17773 != 01037
+Octal conflict at 1-06-1-244, 10501 != 04217
+Octal conflict at 1-06-0-245, 03733 != 00645
+Octal conflict at 1-06-1-245, 17733 != 04745
+Octal conflict at 1-06-0-246, 17777 != 17733
+Octal conflict at 1-06-1-246, 02266 != 04605
+Octal conflict at 1-06-0-247, 03633 != 06357
+Octal conflict at 1-06-1-247, 03733 != 16570
+Octal conflict at 1-06-0-250, 03737 != 01045
+Octal conflict at 1-06-1-250, 10316 != 04217
+Octal conflict at 1-06-0-251, 15015 != 17733
+Octal conflict at 1-06-1-251, 12717 != 04745
+Octal conflict at 1-06-0-252, 02024 != 06417
+Octal conflict at 1-06-1-252, 02026 != 04605
+Octal conflict at 1-06-0-253, 00457 != 01445
+Octal conflict at 1-06-1-253, 03735 != 16570
+Octal conflict at 1-06-0-254, 03573 != 17733
+Octal conflict at 1-06-1-254, 12713 != 12017
+Octal conflict at 1-06-0-255, 01757 != 06457
+Octal conflict at 1-06-1-255, 10716 != 11165
+Octal conflict at 1-06-0-256, 00005 != 01645
+Octal conflict at 1-06-1-256, 16041 != 04117
+Octal conflict at 1-06-0-257, 04405 != 17733
+Octal conflict at 1-06-1-257, 04037 != 02745
+Octal conflict at 1-06-0-260, 15057 != 06517
+Octal conflict at 1-06-1-260, 01522 != 04605
+Octal conflict at 1-06-0-261, 00205 != 02045
+Octal conflict at 1-06-1-261, 04033 != 16570
+Octal conflict at 1-06-0-262, 17773 != 17733
+Octal conflict at 1-06-1-262, 13224 != 04117
+Octal conflict at 1-06-0-263, 03733 != 06557
+Octal conflict at 1-06-1-263, 17720 != 01745
+Octal conflict at 1-06-0-264, 17777 != 02245
+Octal conflict at 1-06-1-264, 10316 != 04605
+Octal conflict at 1-06-0-265, 03633 != 17733
+Octal conflict at 1-06-1-265, 12717 != 16570
+Octal conflict at 1-06-0-266, 03737 != 06617
+Octal conflict at 1-06-1-266, 01727 != 01577
+Octal conflict at 1-06-0-267, 15115 != 02445
+Octal conflict at 1-06-1-267, 12713 != 12553
+Octal conflict at 1-06-0-270, 02024 != 06640
+Octal conflict at 1-06-1-270, 10716 != 01037
+Octal conflict at 1-06-1-271, 12730 != 12513
+Octal conflict at 1-06-1-272, 17733 != 16430
+Octal conflict at 1-06-1-273, 10605 != 04157
+Octal conflict at 1-06-1-274, 01526 != 04745
+Octal conflict at 1-06-1-275, 13564 != 04605
+Octal conflict at 1-06-1-276, 17720 != 16570
+Conflict between instruction and data memory at 1-07-017Octal conflict at 1-07-1-040, 16624 != 03337
+Octal conflict at 1-07-1-041, 05717 != 02734
+Octal conflict at 1-07-1-042, 03573 != 02637
+Octal conflict at 1-07-1-043, 10605 != 02334
+Octal conflict at 1-07-1-044, 01066 != 02633
+Octal conflict at 1-07-1-045, 16624 != 00140
+Octal conflict at 1-07-1-046, 10356 != 03370
+Octal conflict at 1-07-1-047, 00517 != 00217
+Octal conflict at 1-07-1-050, 01727 != 11165
+Octal conflict at 1-07-1-051, 00513 != 01037
+Octal conflict at 1-07-1-052, 01017 != 01105
+Octal conflict at 1-07-1-053, 01727 != 02105
+Octal conflict at 1-07-1-054, 01013 != 01705
+Octal conflict at 1-07-1-055, 10516 != 02230
+Octal conflict at 1-07-1-056, 04077 != 00017
+Octal conflict at 1-07-1-057, 01527 != 13047
+Octal conflict at 1-07-1-060, 04073 != 00013
+Octal conflict at 1-07-1-061, 04022 != 13102
+Octal conflict at 1-07-1-062, 00524 != 02264
+Octal conflict at 1-07-1-063, 04037 != 00013
+Octal conflict at 1-07-1-064, 07142 != 02633
+Octal conflict at 1-07-1-065, 03364 != 03370
+Octal conflict at 1-07-1-066, 04730 != 04030
+Octal conflict at 1-07-1-067, 04037 != 17773
+Octal conflict at 1-07-1-070, 07502 != 13157
+Octal conflict at 1-07-1-071, 03564 != 11165
+Octal conflict at 1-07-1-072, 06530 != 13217
+Octal conflict at 1-07-1-073, 04037 != 10165
+Octal conflict at 1-07-1-074, 07542 != 13257
+Octal conflict at 1-07-1-075, 03764 != 11165
+Octal conflict at 1-07-1-076, 13430 != 03305
+Octal conflict at 1-07-1-077, 04037 != 17760
+Octal conflict at 1-07-1-100, 07602 != 13317
+Octal conflict at 1-07-1-101, 14224 != 00005
+Octal conflict at 1-07-1-102, 04073 != 17733
+Octal conflict at 1-07-1-103, 07657 != 13357
+Octal conflict at 1-07-1-104, 04033 != 11565
+Octal conflict at 1-07-1-105, 10356 != 13417
+Octal conflict at 1-07-1-106, 00557 != 01522
+Octal conflict at 1-07-1-107, 02026 != 04324
+Octal conflict at 1-07-1-110, 02075 != 06605
+Octal conflict at 1-07-1-111, 00553 != 13246
+Octal conflict at 1-07-1-112, 10516 != 05324
+Octal conflict at 1-07-1-113, 05757 != 17733
+Octal conflict at 1-07-1-114, 03573 != 13457
+Octal conflict at 1-07-1-115, 00530 != 01522
+Octal conflict at 1-07-1-116, 06017 != 04664
+Octal conflict at 1-07-1-117, 03573 != 06605
+Octal conflict at 1-07-1-120, 06157 != 13246
+Octal conflict at 1-07-1-121, 03433 != 05164
+Octal conflict at 1-07-1-122, 07077 != 05330
+Octal conflict at 1-07-1-123, 05005 != 04005
+Octal conflict at 1-07-1-124, 03633 != 04405
+Octal conflict at 1-07-1-125, 06605 != 02270
+Octal conflict at 1-07-1-126, 07715 != 17773
+Octal conflict at 1-07-1-127, 16624 != 13500
+Octal conflict at 1-07-1-130, 06057 != 03337
+Octal conflict at 1-07-1-131, 03573 != 05674
+Octal conflict at 1-07-1-132, 10605 != 05624
+Octal conflict at 1-07-1-133, 01066 != 01120
+Octal conflict at 1-07-1-134, 05724 != 13540
+Octal conflict at 1-07-1-135, 16630 != 00017
+Octal conflict at 1-07-1-136, 06117 != 05564
+Octal conflict at 1-07-1-137, 03573 != 17733
+Octal conflict at 1-07-1-140, 00030 != 13317
+Octal conflict at 1-07-1-141, 06605 != 00005
+Octal conflict at 1-07-1-142, 02715 != 13617
+Octal conflict at 1-07-1-143, 16624 != 11565
+Octal conflict at 1-07-1-144, 04073 != 13657
+Octal conflict at 1-07-1-145, 07517 != 01522
+Octal conflict at 1-07-1-146, 04033 != 06264
+Octal conflict at 1-07-1-147, 05517 != 06605
+Octal conflict at 1-07-1-150, 03433 != 13246
+Octal conflict at 1-07-1-151, 01130 != 05324
+Octal conflict at 1-07-1-152, 06217 != 17733
+Octal conflict at 1-07-1-153, 03573 != 13657
+Octal conflict at 1-07-1-154, 06157 != 01522
+Octal conflict at 1-07-1-155, 03433 != 06624
+Octal conflict at 1-07-1-156, 04237 != 06605
+Octal conflict at 1-07-1-157, 05005 != 13246
+Octal conflict at 1-07-1-160, 03633 != 07124
+Octal conflict at 1-07-1-161, 06605 != 05330
+Octal conflict at 1-07-1-162, 07755 != 04005
+Octal conflict at 1-07-1-163, 16624 != 04405
+Octal conflict at 1-07-1-164, 06257 != 01437
+Octal conflict at 1-07-1-165, 03573 != 00233
+Octal conflict at 1-07-1-166, 10605 != 13717
+Octal conflict at 1-07-1-167, 01066 != 03305
+Octal conflict at 1-07-1-170, 07524 != 02633
+Octal conflict at 1-07-1-171, 16630 != 00057
+Octal conflict at 1-07-1-172, 06317 != 10564
+Octal conflict at 1-07-1-173, 03573 != 11356
+Octal conflict at 1-07-1-174, 00030 != 10557
+Octal conflict at 1-07-1-175, 06605 != 02026
+Octal conflict at 1-07-1-176, 10015 != 03733
+Octal conflict at 1-07-0-177, 17300 != 11165
+Octal conflict at 1-07-1-177, 16624 != 12417
+Octal conflict at 1-07-1-200, 06357 != 02266
+Octal conflict at 1-07-1-201, 03573 != 03735
+Octal conflict at 1-07-1-202, 07557 != 10553
+Octal conflict at 1-07-1-203, 10405 != 11017
+Octal conflict at 1-07-1-204, 01037 != 02026
+Octal conflict at 1-07-1-205, 10405 != 03733
+Octal conflict at 1-07-1-206, 07440 != 12457
+Octal conflict at 1-07-1-207, 10605 != 02266
+Octal conflict at 1-07-1-210, 01066 != 03735
+Octal conflict at 1-07-1-211, 16624 != 11013
+Octal conflict at 1-07-1-212, 04073 != 11556
+Octal conflict at 1-07-1-213, 06417 != 00257
+Octal conflict at 1-07-1-214, 03573 != 03633
+Octal conflict at 1-07-1-215, 07557 != 01105
+Octal conflict at 1-07-1-216, 04033 != 03445
+Octal conflict at 1-07-1-217, 10356 != 11516
+Octal conflict at 1-07-1-220, 00557 != 00017
+Octal conflict at 1-07-1-221, 02026 != 03573
+Octal conflict at 1-07-1-222, 02135 != 02105
+Octal conflict at 1-07-1-223, 00553 != 04445
+Octal conflict at 1-07-1-224, 10516 != 11356
+Octal conflict at 1-07-1-225, 10037 != 10557
+Octal conflict at 1-07-1-226, 05005 != 01727
+Octal conflict at 1-07-1-227, 03633 != 10553
+Octal conflict at 1-07-1-230, 00030 != 11017
+Octal conflict at 1-07-1-231, 06605 != 01727
+Octal conflict at 1-07-1-232, 10055 != 11013
+Octal conflict at 1-07-1-233, 16624 != 11556
+Octal conflict at 1-07-1-234, 06457 != 00057
+Octal conflict at 1-07-1-235, 03573 != 01527
+Octal conflict at 1-07-1-236, 07417 != 00053
+Octal conflict at 1-07-1-237, 10405 != 13742
+Octal conflict at 1-07-1-240, 01037 != 12534
+Octal conflict at 1-07-1-241, 10405 != 14017
+Octal conflict at 1-07-1-242, 07440 != 10565
+Octal conflict at 1-07-1-243, 10237 != 00057
+Octal conflict at 1-07-1-244, 05405 != 14042
+Octal conflict at 1-07-1-245, 03633 != 14224
+Octal conflict at 1-07-1-246, 06605 != 00053
+Octal conflict at 1-07-1-247, 07755 != 14230
+Octal conflict at 1-07-1-250, 16624 != 00257
+Octal conflict at 1-07-1-251, 06517 != 00017
+Octal conflict at 1-07-1-252, 03573 != 00057
+Octal conflict at 1-07-1-253, 10605 != 14102
+Octal conflict at 1-07-1-254, 01066 != 13034
+Octal conflict at 1-07-1-255, 12764 != 14157
+Octal conflict at 1-07-1-256, 16630 != 10565
+Octal conflict at 1-07-1-257, 06557 != 14230
+Octal conflict at 1-07-1-260, 03573 != 00057
+Octal conflict at 1-07-1-261, 00030 != 14202
+Octal conflict at 1-07-1-262, 05517 != 13334
+Octal conflict at 1-07-1-263, 03433 != 14257
+Octal conflict at 1-07-1-264, 06605 != 10565
+Octal conflict at 1-07-1-265, 10115 != 14230
+Octal conflict at 1-07-1-266, 16624 != 00057
+Octal conflict at 1-07-1-267, 01130 != 13202
+Octal conflict at 1-07-1-270, 04073 != 13634
+Octal conflict at 1-07-1-271, 05517 != 14317
+Octal conflict at 1-07-1-272, 03433 != 10565
+Octal conflict at 1-07-1-273, 07617 != 14230
+Octal conflict at 1-07-1-274, 04033 != 00057
+Octal conflict at 1-07-1-275, 10356 != 14342
+Octal conflict at 1-07-1-276, 00557 != 13474
+Octal conflict at 1-07-1-277, 02026 != 14064
+Octal conflict at 1-07-1-300, 02175 != 13170
+Octal conflict at 1-07-1-301, 00553 != 01522
+Octal conflict at 1-07-1-302, 10516 != 12064
+Octal conflict at 1-07-1-303, 00530 != 12670
+Octal conflict at 1-07-1-304, 06617 != 17733
+Octal conflict at 1-07-1-305, 03573 != 14417
+Octal conflict at 1-07-1-306, 03433 != 01522
+Octal conflict at 1-07-1-307, 10157 != 14324
+Octal conflict at 1-07-1-310, 10405 != 06605
+Octal conflict at 1-07-1-311, 10605 != 13246
+Octal conflict at 1-07-1-312, 01066 != 05324
+Octal conflict at 1-07-1-313, 14664 != 17733
+Octal conflict at 1-07-1-314, 16630 != 13657
+Octal conflict at 1-07-1-315, 06657 != 01522
+Octal conflict at 1-07-1-316, 03573 != 14664
+Octal conflict at 1-07-1-320, 10215 != 13246
+Octal conflict at 1-07-1-321, 16624 != 15164
+Octal conflict at 1-07-1-322, 06717 != 01420
+Octal conflict at 1-07-1-323, 03573 != 04005
+Octal conflict at 1-07-1-324, 01537 != 02010
+Octal conflict at 1-07-2-375, 200000400 != 100000000
+Conflict between instruction and data memory at 1-10-000Conflict between instruction and data memory at 1-10-001Conflict between instruction and data memory at 1-10-002Conflict between instruction and data memory at 1-10-003Conflict between instruction and data memory at 1-10-004Conflict between instruction and data memory at 1-10-005Conflict between instruction and data memory at 1-10-006Conflict between instruction and data memory at 1-10-007Conflict between instruction and data memory at 1-10-010Conflict between instruction and data memory at 1-10-011Conflict between instruction and data memory at 1-10-012Conflict between instruction and data memory at 1-10-013Conflict between instruction and data memory at 1-10-014Conflict between instruction and data memory at 1-10-015Conflict between instruction and data memory at 1-10-016Conflict between instruction and data memory at 1-10-017Conflict between instruction and data memory at 1-10-020Conflict between instruction and data memory at 1-10-021Conflict between instruction and data memory at 1-10-022Conflict between instruction and data memory at 1-10-023Conflict between instruction and data memory at 1-10-024Conflict between instruction and data memory at 1-10-025Conflict between instruction and data memory at 1-10-026Conflict between instruction and data memory at 1-10-027Conflict between instruction and data memory at 1-10-030Conflict between instruction and data memory at 1-10-031Conflict between instruction and data memory at 1-10-032Conflict between instruction and data memory at 1-10-033Conflict between instruction and data memory at 1-10-034Conflict between instruction and data memory at 1-10-035Conflict between instruction and data memory at 1-10-036Conflict between instruction and data memory at 1-10-037Conflict between instruction and data memory at 1-10-040Conflict between instruction and data memory at 1-10-041Conflict between instruction and data memory at 1-10-042Conflict between instruction and data memory at 1-10-043Conflict between instruction and data memory at 1-10-044Conflict between instruction and data memory at 1-10-045Conflict between instruction and data memory at 1-10-046Conflict between instruction and data memory at 1-10-047Conflict between instruction and data memory at 1-10-050Conflict between instruction and data memory at 1-10-051Conflict between instruction and data memory at 1-10-052Conflict between instruction and data memory at 1-10-053Conflict between instruction and data memory at 1-10-054Conflict between instruction and data memory at 1-10-055Conflict between instruction and data memory at 1-10-056Conflict between instruction and data memory at 1-10-057Conflict between instruction and data memory at 1-10-060Conflict between instruction and data memory at 1-10-061Conflict between instruction and data memory at 1-10-062Conflict between instruction and data memory at 1-10-063Conflict between instruction and data memory at 1-10-064Conflict between instruction and data memory at 1-10-065Conflict between instruction and data memory at 1-10-066Conflict between instruction and data memory at 1-10-067Conflict between instruction and data memory at 1-10-070Conflict between instruction and data memory at 1-10-071Conflict between instruction and data memory at 1-10-072Conflict between instruction and data memory at 1-10-073Conflict between instruction and data memory at 1-10-074Conflict between instruction and data memory at 1-10-075Conflict between instruction and data memory at 1-10-076Conflict between instruction and data memory at 1-10-077Octal conflict at 1-10-0-100, 02717 != 01340
+Conflict between instruction and data memory at 1-10-101Conflict between instruction and data memory at 1-10-102Conflict between instruction and data memory at 1-10-103Conflict between instruction and data memory at 1-10-104Conflict between instruction and data memory at 1-10-105Conflict between instruction and data memory at 1-10-106Conflict between instruction and data memory at 1-10-107Conflict between instruction and data memory at 1-10-110Conflict between instruction and data memory at 1-10-111Conflict between instruction and data memory at 1-10-112Conflict between instruction and data memory at 1-10-113Conflict between instruction and data memory at 1-10-114Conflict between instruction and data memory at 1-10-115Conflict between instruction and data memory at 1-10-116Conflict between instruction and data memory at 1-10-117Conflict between instruction and data memory at 1-10-120Conflict between instruction and data memory at 1-10-121Conflict between instruction and data memory at 1-10-122Conflict between instruction and data memory at 1-10-123Conflict between instruction and data memory at 1-10-124Conflict between instruction and data memory at 1-10-125Conflict between instruction and data memory at 1-10-126Conflict between instruction and data memory at 1-10-127Conflict between instruction and data memory at 1-10-130Conflict between instruction and data memory at 1-10-131Conflict between instruction and data memory at 1-10-132Conflict between instruction and data memory at 1-10-133Conflict between instruction and data memory at 1-10-134Conflict between instruction and data memory at 1-10-135Conflict between instruction and data memory at 1-10-136Conflict between instruction and data memory at 1-10-137Conflict between instruction and data memory at 1-10-140Conflict between instruction and data memory at 1-10-141Conflict between instruction and data memory at 1-10-142Conflict between instruction and data memory at 1-10-143Conflict between instruction and data memory at 1-10-144Conflict between instruction and data memory at 1-10-145Conflict between instruction and data memory at 1-10-146Conflict between instruction and data memory at 1-10-147Conflict between instruction and data memory at 1-10-150Conflict between instruction and data memory at 1-10-151Conflict between instruction and data memory at 1-10-152Conflict between instruction and data memory at 1-10-153Conflict between instruction and data memory at 1-10-154Conflict between instruction and data memory at 1-10-155Conflict between instruction and data memory at 1-10-156Conflict between instruction and data memory at 1-10-157Conflict between instruction and data memory at 1-10-160Conflict between instruction and data memory at 1-10-161Conflict between instruction and data memory at 1-10-162Conflict between instruction and data memory at 1-10-163Conflict between instruction and data memory at 1-10-164Conflict between instruction and data memory at 1-10-165Conflict between instruction and data memory at 1-10-166Conflict between instruction and data memory at 1-10-167Conflict between instruction and data memory at 1-10-170Conflict between instruction and data memory at 1-10-171Conflict between instruction and data memory at 1-10-172Conflict between instruction and data memory at 1-10-173Conflict between instruction and data memory at 1-10-174Conflict between instruction and data memory at 1-10-175Conflict between instruction and data memory at 1-10-176Conflict between instruction and data memory at 1-10-177Conflict between instruction and data memory at 1-10-200Conflict between instruction and data memory at 1-10-201Conflict between instruction and data memory at 1-10-202Conflict between instruction and data memory at 1-10-203Conflict between instruction and data memory at 1-10-204Conflict between instruction and data memory at 1-10-205Conflict between instruction and data memory at 1-10-206Conflict between instruction and data memory at 1-10-207Conflict between instruction and data memory at 1-10-210Conflict between instruction and data memory at 1-10-211Conflict between instruction and data memory at 1-10-212Conflict between instruction and data memory at 1-10-213Conflict between instruction and data memory at 1-10-214Conflict between instruction and data memory at 1-10-215Conflict between instruction and data memory at 1-10-216Conflict between instruction and data memory at 1-10-217Conflict between instruction and data memory at 1-10-220Conflict between instruction and data memory at 1-10-221Conflict between instruction and data memory at 1-10-222Conflict between instruction and data memory at 1-10-223Conflict between instruction and data memory at 1-10-224Conflict between instruction and data memory at 1-10-225Conflict between instruction and data memory at 1-10-226Conflict between instruction and data memory at 1-10-227Conflict between instruction and data memory at 1-10-230Conflict between instruction and data memory at 1-10-231Conflict between instruction and data memory at 1-10-232Conflict between instruction and data memory at 1-10-233Conflict between instruction and data memory at 1-10-234Conflict between instruction and data memory at 1-10-235Conflict between instruction and data memory at 1-10-236Conflict between instruction and data memory at 1-10-237Conflict between instruction and data memory at 1-10-240Conflict between instruction and data memory at 1-10-241Conflict between instruction and data memory at 1-10-242Conflict between instruction and data memory at 1-10-243Conflict between instruction and data memory at 1-10-244Conflict between instruction and data memory at 1-10-245Conflict between instruction and data memory at 1-10-246Conflict between instruction and data memory at 1-10-247Conflict between instruction and data memory at 1-10-250Conflict between instruction and data memory at 1-10-251Conflict between instruction and data memory at 1-10-252Conflict between instruction and data memory at 1-10-253Conflict between instruction and data memory at 1-10-254Conflict between instruction and data memory at 1-10-255Conflict between instruction and data memory at 1-10-256Conflict between instruction and data memory at 1-10-257Conflict between instruction and data memory at 1-10-260Conflict between instruction and data memory at 1-10-261Conflict between instruction and data memory at 1-10-262Conflict between instruction and data memory at 1-10-263Conflict between instruction and data memory at 1-10-264Conflict between instruction and data memory at 1-11-000Conflict between instruction and data memory at 1-11-001Conflict between instruction and data memory at 1-11-002Conflict between instruction and data memory at 1-11-003Conflict between instruction and data memory at 1-11-004Conflict between instruction and data memory at 1-11-005Conflict between instruction and data memory at 1-11-006Conflict between instruction and data memory at 1-11-007Conflict between instruction and data memory at 1-11-010Conflict between instruction and data memory at 1-11-011Conflict between instruction and data memory at 1-11-012Conflict between instruction and data memory at 1-11-013Conflict between instruction and data memory at 1-11-014Conflict between instruction and data memory at 1-11-015Conflict between instruction and data memory at 1-11-016Conflict between instruction and data memory at 1-11-017Conflict between instruction and data memory at 1-11-020Conflict between instruction and data memory at 1-11-021Conflict between instruction and data memory at 1-11-022Conflict between instruction and data memory at 1-11-023Conflict between instruction and data memory at 1-11-024Conflict between instruction and data memory at 1-11-025Conflict between instruction and data memory at 1-11-026Conflict between instruction and data memory at 1-11-027Conflict between instruction and data memory at 1-11-030Conflict between instruction and data memory at 1-11-031Conflict between instruction and data memory at 1-11-032Conflict between instruction and data memory at 1-11-033Conflict between instruction and data memory at 1-11-034Conflict between instruction and data memory at 1-11-035Conflict between instruction and data memory at 1-11-036Conflict between instruction and data memory at 1-11-037Conflict between instruction and data memory at 1-11-040Conflict between instruction and data memory at 1-11-041Conflict between instruction and data memory at 1-11-042Conflict between instruction and data memory at 1-11-043Conflict between instruction and data memory at 1-11-044Conflict between instruction and data memory at 1-11-045Conflict between instruction and data memory at 1-11-046Conflict between instruction and data memory at 1-11-047Conflict between instruction and data memory at 1-11-050Conflict between instruction and data memory at 1-11-051Conflict between instruction and data memory at 1-11-052Conflict between instruction and data memory at 1-11-053Conflict between instruction and data memory at 1-11-054Conflict between instruction and data memory at 1-11-055Conflict between instruction and data memory at 1-11-056Conflict between instruction and data memory at 1-11-057Conflict between instruction and data memory at 1-11-060Conflict between instruction and data memory at 1-11-061Conflict between instruction and data memory at 1-11-062Conflict between instruction and data memory at 1-11-063Conflict between instruction and data memory at 1-11-064Conflict between instruction and data memory at 1-11-065Conflict between instruction and data memory at 1-11-066Conflict between instruction and data memory at 1-11-067Conflict between instruction and data memory at 1-11-070Conflict between instruction and data memory at 1-11-071Conflict between instruction and data memory at 1-11-072Conflict between instruction and data memory at 1-11-073Conflict between instruction and data memory at 1-11-074Conflict between instruction and data memory at 1-11-075Conflict between instruction and data memory at 1-11-076Conflict between instruction and data memory at 1-11-077Conflict between instruction and data memory at 1-11-100Conflict between instruction and data memory at 1-11-101Conflict between instruction and data memory at 1-11-102Conflict between instruction and data memory at 1-11-103Conflict between instruction and data memory at 1-11-104Conflict between instruction and data memory at 1-11-105Conflict between instruction and data memory at 1-11-106Conflict between instruction and data memory at 1-11-107Conflict between instruction and data memory at 1-11-110Conflict between instruction and data memory at 1-11-111Conflict between instruction and data memory at 1-11-112Conflict between instruction and data memory at 1-11-113Conflict between instruction and data memory at 1-11-114Conflict between instruction and data memory at 1-11-115Conflict between instruction and data memory at 1-11-116Conflict between instruction and data memory at 1-11-117Conflict between instruction and data memory at 1-11-120Conflict between instruction and data memory at 1-11-121Conflict between instruction and data memory at 1-11-122Conflict between instruction and data memory at 1-11-123Conflict between instruction and data memory at 1-11-124Conflict between instruction and data memory at 1-11-125Conflict between instruction and data memory at 1-11-126Conflict between instruction and data memory at 1-11-127Conflict between instruction and data memory at 1-11-130Conflict between instruction and data memory at 1-11-131Conflict between instruction and data memory at 1-11-132Conflict between instruction and data memory at 1-11-133Conflict between instruction and data memory at 1-11-134Conflict between instruction and data memory at 1-11-135Conflict between instruction and data memory at 1-11-136Conflict between instruction and data memory at 1-11-137Conflict between instruction and data memory at 1-11-140Conflict between instruction and data memory at 1-11-141Conflict between instruction and data memory at 1-11-142Conflict between instruction and data memory at 1-11-143Conflict between instruction and data memory at 1-11-144Conflict between instruction and data memory at 1-11-145Conflict between instruction and data memory at 1-11-146Conflict between instruction and data memory at 1-11-147Conflict between instruction and data memory at 1-11-150Conflict between instruction and data memory at 1-11-151Conflict between instruction and data memory at 1-11-152Conflict between instruction and data memory at 1-11-153Conflict between instruction and data memory at 1-11-154Conflict between instruction and data memory at 1-11-155Conflict between instruction and data memory at 1-11-156Conflict between instruction and data memory at 1-11-157Conflict between instruction and data memory at 1-11-160Conflict between instruction and data memory at 1-11-161Conflict between instruction and data memory at 1-11-162Conflict between instruction and data memory at 1-11-163Conflict between instruction and data memory at 1-11-164Conflict between instruction and data memory at 1-11-165Conflict between instruction and data memory at 1-11-166Conflict between instruction and data memory at 1-11-167Conflict between instruction and data memory at 1-11-170Conflict between instruction and data memory at 1-11-171Conflict between instruction and data memory at 1-11-172Conflict between instruction and data memory at 1-11-173Conflict between instruction and data memory at 1-11-174Conflict between instruction and data memory at 1-11-175Conflict between instruction and data memory at 1-11-176Conflict between instruction and data memory at 1-11-177Conflict between instruction and data memory at 1-11-201Conflict between instruction and data memory at 1-11-202Conflict between instruction and data memory at 1-11-203Conflict between instruction and data memory at 1-11-204Conflict between instruction and data memory at 1-11-205Conflict between instruction and data memory at 1-11-206Conflict between instruction and data memory at 1-11-207Conflict between instruction and data memory at 1-11-210Conflict between instruction and data memory at 1-11-211Conflict between instruction and data memory at 1-11-212Conflict between instruction and data memory at 1-11-213Conflict between instruction and data memory at 1-11-214Conflict between instruction and data memory at 1-11-215Conflict between instruction and data memory at 1-11-216Conflict between instruction and data memory at 1-11-217Conflict between instruction and data memory at 1-11-220Conflict between instruction and data memory at 1-11-221Conflict between instruction and data memory at 1-11-222Conflict between instruction and data memory at 1-11-223Conflict between instruction and data memory at 1-11-224Conflict between instruction and data memory at 1-11-225Conflict between instruction and data memory at 1-11-226Conflict between instruction and data memory at 1-11-227Conflict between instruction and data memory at 1-11-230Conflict between instruction and data memory at 1-12-000Octal conflict at 1-12-2-001, 074400000 != 377770000
+Octal conflict at 1-12-2-002, 030400000 != 377770000
+Octal conflict at 1-12-2-003, 034000000 != 377776000
+Octal conflict at 1-12-2-004, 050400000 != 376006000
+Octal conflict at 1-12-2-005, 054000000 != 376006000
+Octal conflict at 1-12-2-006, 010000000 != 376006000
+Octal conflict at 1-12-2-007, 014400000 != 376006000
+Octal conflict at 1-12-2-010, 044400000 != 376006000
+Octal conflict at 1-12-2-011, 040000000 != 376004000
+Octal conflict at 1-12-2-012, 076000000 != 376002000
+Octal conflict at 1-12-2-013, 032000000 != 376006000
+Octal conflict at 1-12-2-014, 036400000 != 376006000
+Octal conflict at 1-12-2-015, 052000000 != 376006000
+Octal conflict at 1-12-2-016, 056400000 != 376006000
+Octal conflict at 1-12-2-017, 012400000 != 376006000
+Octal conflict at 1-12-2-020, 016000000 != 376006000
+Octal conflict at 1-12-2-021, 046000000 != 376006000
+Octal conflict at 1-12-2-022, 042400000 != 376016000
+Octal conflict at 1-12-2-023, 031000000 != 376026000
+Octal conflict at 1-12-2-024, 035400000 != 376046000
+Octal conflict at 1-12-2-025, 051000000 != 376106000
+Octal conflict at 1-12-2-026, 055400000 != 376206000
+Octal conflict at 1-12-2-027, 011400000 != 376406000
+Octal conflict at 1-12-2-030, 015000000 != 377006000
+Octal conflict at 1-12-2-031, 045000000 != 376006000
+Octal conflict at 1-12-2-032, 041400000 != 376006000
+Octal conflict at 1-12-2-033, 077400000 != 376006000
+Octal conflict at 1-12-2-034, 033400000 != 376006000
+Octal conflict at 1-12-2-035, 037000000 != 376006000
+Octal conflict at 1-12-2-036, 053400000 != 376006000
+Octal conflict at 1-12-2-037, 057000000 != 376006000
+Octal conflict at 1-12-2-040, 013000000 != 374006000
+Octal conflict at 1-12-2-041, 017400000 != 372006000
+Octal conflict at 1-12-2-042, 047400000 != 366006000
+Octal conflict at 1-12-2-043, 043000000 != 356006000
+Octal conflict at 1-12-2-044, 007000000 != 336006000
+Octal conflict at 1-12-2-045, 003400000 != 276006000
+Octal conflict at 1-12-2-046, 071400000 != 176006000
+Octal conflict at 1-12-2-047, 075000000 != 376006000
+Octal conflict at 1-12-2-050, 001000000 != 376006000
+Octal conflict at 1-12-2-051, 072400000 != 376006000
+Octal conflict at 1-12-2-052, 002000000 != 376006000
+Octal conflict at 1-12-2-053, 070000000 != 376006000
+Octal conflict at 1-12-2-054, 000400000 != 376006000
+Octal conflict at 1-12-2-055, 000004000 != 376006000
+Octal conflict at 1-12-2-056, 247400000 != 377770000
+Octal conflict at 1-12-2-057, 043000000 != 377770000
+Octal conflict at 1-12-2-060, 007000000 != 377770000
+Octal conflict at 1-12-2-061, 003400000 != 377770000
+Octal conflict at 1-12-2-062, 015000000 != 377770000
+Octal conflict at 1-12-2-063, 045000000 != 377772000
+Octal conflict at 1-12-2-064, 041400000 != 377774000
+Octal conflict at 1-12-2-065, 071400000 != 377770000
+Octal conflict at 1-12-2-066, 001000000 != 377770000
+Octal conflict at 1-12-2-067, 016000000 != 377770000
+Octal conflict at 1-12-2-070, 046000000 != 377770000
+Octal conflict at 1-12-2-071, 042400000 != 377770000
+Octal conflict at 1-12-2-072, 072400000 != 377770000
+Octal conflict at 1-12-2-073, 002000000 != 377770000
+Octal conflict at 1-12-2-074, 014400000 != 377760000
+Octal conflict at 1-12-2-075, 044400000 != 377750000
+Octal conflict at 1-12-2-076, 040000000 != 377730000
+Octal conflict at 1-12-2-077, 070000000 != 377670000
+Octal conflict at 1-12-2-100, 000400000 != 377570000
+Octal conflict at 1-12-2-101, 077400000 != 377370000
+Octal conflict at 1-12-2-102, 033400000 != 376770000
+Octal conflict at 1-12-2-103, 037000000 != 377770000
+Octal conflict at 1-12-2-104, 053400000 != 377770000
+Octal conflict at 1-12-2-105, 057000000 != 377770000
+Octal conflict at 1-12-2-106, 013000000 != 377770000
+Octal conflict at 1-12-2-107, 017400000 != 377770000
+Octal conflict at 1-12-2-110, 007000000 != 377770000
+Octal conflict at 1-12-2-111, 077400000 != 377770000
+Octal conflict at 1-12-2-112, 033400000 != 375770000
+Octal conflict at 1-12-2-113, 037000000 != 373770000
+Octal conflict at 1-12-2-114, 053400000 != 367770000
+Octal conflict at 1-12-2-115, 057000000 != 357770000
+Octal conflict at 1-12-2-116, 013000000 != 337770000
+Octal conflict at 1-12-2-117, 017400000 != 277770000
+Octal conflict at 1-12-2-120, 047400000 != 177770000
+Octal conflict at 1-12-2-121, 043000000 != 377770000
+Octal conflict at 1-12-2-122, 007000000 != 377770000
+Octal conflict at 1-12-2-123, 000004000 != 377770000
+Octal conflict at 1-12-2-124, 000200000 != 377770000
+Octal conflict at 1-12-2-125, 000010000 != 377770000
+Octal conflict at 1-12-2-126, 000100000 != 377770000
+Octal conflict at 1-12-2-127, 000040000 != 377770000
+Octal conflict at 1-12-2-130, 000020000 != 377770000
+Octal conflict at 1-12-2-131, 064015330 != 377770000
+Octal conflict at 1-12-2-132, 050001334 != 377770000
+Octal conflict at 1-12-2-133, 050002534 != 377770000
+Octal conflict at 1-12-2-134, 050004534 != 377770000
+Octal conflict at 1-12-2-135, 050006134 != 377772000
+Octal conflict at 1-12-2-136, 050010334 != 377774000
+Octal conflict at 1-12-2-137, 050020534 != 377770000
+Octal conflict at 1-12-2-140, 050023534 != 377770000
+Octal conflict at 1-12-2-141, 050026134 != 377770000
+Octal conflict at 1-12-2-142, 050027534 != 377770000
+Octal conflict at 1-12-2-143, 050006440 != 377770000
+Octal conflict at 1-12-2-144, 050032534 != 377770000
+Octal conflict at 1-12-2-145, 050035134 != 377770000
+Octal conflict at 1-12-2-146, 050036534 != 377760000
+Octal conflict at 1-12-2-147, 050040134 != 377750000
+Octal conflict at 1-12-2-150, 050042534 != 377730000
+Octal conflict at 1-12-2-151, 050047134 != 377670000
+Octal conflict at 1-12-2-152, 050052334 != 377570000
+Octal conflict at 1-12-2-153, 050053734 != 377370000
+Octal conflict at 1-12-2-154, 050061134 != 376770000
+Octal conflict at 1-12-2-155, 050063334 != 377770000
+Octal conflict at 1-12-2-156, 050064534 != 377770000
+Octal conflict at 1-12-2-157, 050066334 != 377770000
+Octal conflict at 1-12-2-160, 050067734 != 377770000
+Octal conflict at 1-12-2-161, 050010240 != 377770000
+Octal conflict at 1-12-2-162, 034001440 != 377770000
+Octal conflict at 1-12-2-163, 000000055 != 377770000
+Octal conflict at 1-12-2-164, 050000134 != 375770000
+Octal conflict at 1-12-2-165, 050001334 != 373770000
+Octal conflict at 1-12-2-166, 000001020 != 367770000
+Octal conflict at 1-12-2-167, 000000001 != 357770000
+Octal conflict at 1-12-2-170, 000000002 != 337770000
+Octal conflict at 1-12-2-171, 060033104 != 277770000
+Octal conflict at 1-12-2-172, 000000023 != 177770000
+Octal conflict at 1-12-2-173, 000000010 != 377770000
+Octal conflict at 1-12-2-174, 000000012 != 377770000
+Octal conflict at 1-12-2-175, 000000006 != 377770000
+Octal conflict at 1-12-2-176, 200000000 != 377770000
+Octal conflict at 1-12-2-177, 100000000 != 377770000
+Octal conflict at 1-12-2-200, 174400000 != 377770000
+Octal conflict at 1-12-2-201, 244400000 != 377770000
+Octal conflict at 1-12-2-202, 177400000 != 377776000
+Octal conflict at 1-12-2-203, 000000004 != 377776000
+Octal conflict at 1-12-2-204, 000010000 != 377776000
+Octal conflict at 1-12-2-205, 050007040 != 377776000
+Octal conflict at 1-12-2-206, 034000240 != 377776000
+Octal conflict at 1-12-2-207, 064015330 != 377774000
+Octal conflict at 1-12-2-210, 054003400 != 377772000
+Octal conflict at 1-12-2-211, 064000144 != 377776000
+Octal conflict at 1-13-2-000, 054036000 != 000000000
+Octal conflict at 1-13-2-001, 054037600 != 000000000
+Octal conflict at 1-13-2-002, 054041400 != 000000000
+Octal conflict at 1-13-2-003, 054043400 != 240402000
+Octal conflict at 1-13-2-004, 054076700 != 000001100
+Octal conflict at 1-13-2-005, 054046000 != 360077777
+Octal conflict at 1-13-2-006, 054047200 != 000077776
+Octal conflict at 1-13-2-007, 054052600 != 017700376
+Octal conflict at 1-13-2-010, 054055000 != 377777777
+Octal conflict at 1-13-2-011, 054057400 != 340077777
+Octal conflict at 1-13-2-012, 054061400 != 320077777
+Octal conflict at 1-13-2-013, 054063200 != 260077777
+Octal conflict at 1-13-2-014, 054065200 != 160077777
+Octal conflict at 1-13-2-015, 054067200 != 360077776
+Octal conflict at 1-13-2-016, 054071000 != 360077777
+Octal conflict at 1-13-2-017, 054073000 != 360077777
+Octal conflict at 1-13-2-020, 054074600 != 360077775
+Octal conflict at 1-13-2-021, 054000100 != 360077773
+Octal conflict at 1-13-2-022, 054001700 != 360077767
+Octal conflict at 1-13-2-023, 054003500 != 360077757
+Octal conflict at 1-13-2-024, 054005500 != 360077737
+Octal conflict at 1-13-2-025, 054007300 != 360077677
+Octal conflict at 1-13-2-026, 054011300 != 360077577
+Octal conflict at 1-13-2-027, 054013100 != 360077777
+Octal conflict at 1-13-2-030, 054014700 != 360077777
+Octal conflict at 1-13-2-031, 054016700 != 360077777
+Octal conflict at 1-13-2-032, 054020500 != 360077777
+Octal conflict at 1-13-2-033, 054022300 != 360077777
+Octal conflict at 1-13-2-034, 054024100 != 360077777
+Octal conflict at 1-13-2-035, 054025700 != 360077777
+Octal conflict at 1-13-2-036, 054027500 != 360077377
+Octal conflict at 1-13-2-037, 054031300 != 360076777
+Octal conflict at 1-13-2-040, 054033100 != 360075777
+Octal conflict at 1-13-2-041, 054034700 != 360073777
+Octal conflict at 1-13-2-042, 054037100 != 360067777
+Octal conflict at 1-13-2-043, 054040700 != 360057777
+Octal conflict at 1-13-2-044, 054042500 != 360037777
+Octal conflict at 1-13-2-045, 054044500 != 360077777
+Octal conflict at 1-13-2-046, 054046500 != 360077777
+Octal conflict at 1-13-2-047, 054050500 != 360077777
+Octal conflict at 1-13-2-050, 054052500 != 360077777
+Octal conflict at 1-13-2-051, 054054500 != 360077777
+Octal conflict at 1-13-2-052, 054056500 != 360077777
+Octal conflict at 1-13-2-053, 054060300 != 360077777
+Octal conflict at 1-13-2-054, 054062100 != 360177777
+Octal conflict at 1-13-2-055, 054064100 != 360277777
+Octal conflict at 1-13-2-056, 054066100 != 360477777
+Octal conflict at 1-13-2-057, 054067700 != 361077777
+Octal conflict at 1-13-2-060, 054071500 != 362077777
+Octal conflict at 1-13-2-061, 054073500 != 364077777
+Octal conflict at 1-13-2-062, 054000604 != 370077777
+Octal conflict at 1-13-2-063, 054002604 != 020077776
+Octal conflict at 1-13-2-064, 054004604 != 040077776
+Octal conflict at 1-13-2-065, 054006604 != 100077776
+Octal conflict at 1-13-2-066, 054010604 != 200077776
+Octal conflict at 1-13-2-067, 054012404 != 000077777
+Octal conflict at 1-13-2-070, 054014204 != 000077776
+Octal conflict at 1-13-2-071, 054017204 != 000077776
+Octal conflict at 1-13-2-072, 054021204 != 000077774
+Octal conflict at 1-13-2-073, 054023204 != 000077772
+Octal conflict at 1-13-2-074, 054025204 != 000077766
+Octal conflict at 1-13-2-075, 054027204 != 000077756
+Octal conflict at 1-13-2-076, 054031204 != 000077736
+Octal conflict at 1-13-2-077, 054033204 != 000077676
+Octal conflict at 1-13-2-100, 054035004 != 000077576
+Octal conflict at 1-13-2-101, 054036604 != 000077776
+Octal conflict at 1-13-2-102, 054040604 != 000077776
+Octal conflict at 1-13-2-103, 054042604 != 000077776
+Octal conflict at 1-13-2-104, 054044604 != 000077776
+Octal conflict at 1-13-2-105, 054047204 != 000077776
+Octal conflict at 1-13-2-106, 054051204 != 000077776
+Octal conflict at 1-13-2-107, 054053204 != 000077776
+Octal conflict at 1-13-2-110, 054055004 != 000077376
+Octal conflict at 1-13-2-111, 054056604 != 000076776
+Octal conflict at 1-13-2-112, 054061604 != 000075776
+Octal conflict at 1-13-2-113, 054063604 != 000073776
+Octal conflict at 1-13-2-114, 054065604 != 000067776
+Octal conflict at 1-13-2-115, 054067604 != 000057776
+Octal conflict at 1-13-2-116, 054071604 != 000037776
+Octal conflict at 1-13-2-117, 054073604 != 000077776
+Octal conflict at 1-13-2-120, 054000504 != 000077776
+Octal conflict at 1-13-2-121, 054003614 != 000077776
+Octal conflict at 1-13-2-122, 054005614 != 000077776
+Octal conflict at 1-13-2-123, 054010104 != 000077776
+Octal conflict at 1-13-2-124, 054012104 != 000077776
+Octal conflict at 1-13-2-125, 054014104 != 000077776
+Octal conflict at 1-13-2-126, 054016104 != 000177776
+Octal conflict at 1-13-2-127, 054020104 != 000277776
+Octal conflict at 1-13-2-130, 054022104 != 000477776
+Octal conflict at 1-13-2-131, 004000404 != 001077776
+Octal conflict at 1-13-2-132, 070014070 != 002077776
+Octal conflict at 1-13-2-133, 000000001 != 004077776
+Octal conflict at 1-13-2-134, 000000000 != 010077776
+Octal conflict at 1-13-2-135, 000000000 != 037700376
+Octal conflict at 1-13-2-136, 070001770 != 057700376
+Octal conflict at 1-13-2-137, 060031104 != 117700376
+Octal conflict at 1-13-2-140, 274472574 != 217700376
+Octal conflict at 1-13-2-141, 060027704 != 017700377
+Octal conflict at 1-13-2-142, 064015330 != 017700376
+Octal conflict at 1-13-2-143, 050010240 != 017700376
+Octal conflict at 1-13-2-144, 064001344 != 017700374
+Octal conflict at 1-13-2-145, 044002444 != 017700372
+Octal conflict at 1-13-2-146, 024000520 != 017700366
+Octal conflict at 1-13-2-147, 240402000 != 017700356
+Octal conflict at 1-13-2-150, 244404024 != 017700336
+Octal conflict at 1-13-2-151, 254410134 != 017700276
+Octal conflict at 1-13-2-152, 240000000 != 017700176
+Octal conflict at 1-13-2-153, 200000000 != 017700376
+Octal conflict at 1-13-2-154, 000000000 != 017700376
+Octal conflict at 1-13-2-155, 070000270 != 017700376
+Octal conflict at 1-13-2-156, 060027704 != 017700376
+Octal conflict at 1-13-2-157, 377777777 != 017700376
+Octal conflict at 1-13-2-160, 100000000 != 017700376
+Octal conflict at 1-13-2-161, 125321264 != 017700376
+Octal conflict at 1-13-2-162, 043540730 != 017700776
+Octal conflict at 1-13-2-163, 171062214 != 017701376
+Octal conflict at 1-13-2-164, 252525252 != 017702376
+Octal conflict at 1-13-2-165, 125252525 != 017704376
+Octal conflict at 1-13-2-166, 023225512 != 017710376
+Octal conflict at 1-13-2-167, 046351164 != 017720376
+Octal conflict at 1-13-2-170, 354654326 != 017740376
+Octal conflict at 1-13-2-171, 177777777 != 017700376
+Octal conflict at 1-13-2-172, 377777776 != 017700376
+Octal conflict at 1-13-2-173, 154415440 != 017700376
+Octal conflict at 1-13-2-174, 132413240 != 017700376
+Octal conflict at 1-13-2-175, 355775600 != 017700376
+Octal conflict at 1-13-2-176, 125252524 != 017700376
+Octal conflict at 1-13-2-177, 252525250 != 017700376
+Octal conflict at 1-13-2-200, 054000604 != 017600376
+Octal conflict at 1-13-2-201, 377777774 != 017500376
+Octal conflict at 1-13-2-202, 021042105 != 017300376
+Octal conflict at 1-13-2-203, 210421050 != 016700376
+Octal conflict at 1-13-2-204, 010204103 != 015700376
+Octal conflict at 1-13-2-205, 204102060 != 013700376
+Octal conflict at 1-13-2-206, 004040405 != 007700376
+Octal conflict at 1-13-2-207, 202020240 != 357777777
+Octal conflict at 1-13-2-210, 002010041 != 337777777
+Octal conflict at 1-13-2-211, 201004100 != 277777777
+Octal conflict at 1-13-2-212, 125252500 != 177777777
+Octal conflict at 1-13-2-213, 252525200 != 377777776
+Octal conflict at 1-13-2-214, 000000002 != 377777777
+Octal conflict at 1-13-2-215, 325252525 != 377777777
+Octal conflict at 1-13-2-216, 352525252 != 377777775
+Octal conflict at 1-13-2-217, 052525252 != 377777773
+Octal conflict at 1-13-2-220, 025252525 != 377777767
+Octal conflict at 1-13-2-221, 104210421 != 377777757
+Octal conflict at 1-13-2-222, 010421042 != 377777737
+Octal conflict at 1-13-2-223, 106041020 != 377777677
+Octal conflict at 1-13-2-224, 004302041 != 377777577
+Octal conflict at 1-13-2-225, 101010100 != 377777777
+Octal conflict at 1-13-2-226, 002020202 != 377777777
+Octal conflict at 1-13-2-227, 100402110 != 377777777
+Octal conflict at 1-13-2-230, 001004021 != 377777777
+Octal conflict at 1-13-2-231, 001252525 != 377777777
+Octal conflict at 1-13-2-232, 376525252 != 377777777
+Octal conflict at 1-13-2-233, 054003614 != 377777777
+Octal conflict at 1-13-2-234, 051627341 != 377777377
+Octal conflict at 1-13-2-235, 372615043 != 377776777
+Octal conflict at 1-13-2-236, 050000134 != 377775777
+Octal conflict at 1-13-2-237, 000000000 != 377773777
+Octal conflict at 1-13-2-240, 000001000 != 377767777
+Octal conflict at 1-13-2-241, 000000000 != 377757777
+Octal conflict at 1-13-2-242, 010000000 != 377737777
+Octal conflict at 1-13-2-243, 000000000 != 377777777
+Octal conflict at 1-13-2-244, 000000037 != 377777777
+Octal conflict at 1-13-2-250, 000000000 != 377777777
+Octal conflict at 1-13-2-251, 200000000 != 377777777
+Octal conflict at 1-13-2-252, 100000000 != 377677777
+Octal conflict at 1-13-2-253, 040000000 != 377577777
+Octal conflict at 1-13-2-254, 020000000 != 377377777
+Octal conflict at 1-13-2-255, 010000000 != 376777777
+Octal conflict at 1-13-2-256, 004000000 != 375777777
+Octal conflict at 1-13-2-257, 002000000 != 373777777
+Octal conflict at 1-13-2-260, 001000000 != 367777777
+Octal conflict at 1-13-2-261, 000400000 != 000000001
+Octal conflict at 1-13-2-262, 000200000 != 000000012
+Octal conflict at 1-13-2-263, 000100000 != 000002000
+Octal conflict at 1-13-2-264, 000040000 != 000000005
+Octal conflict at 1-13-2-265, 000020000 != 000004000
+Octal conflict at 1-13-2-266, 000010000 != 000040000
+Octal conflict at 1-13-2-267, 000004000 != 000000020
+Octal conflict at 1-13-2-270, 000002000 != 000000711
+Octal conflict at 1-13-2-271, 000001000 != 000000133
+Octal conflict at 1-13-2-272, 000000400 != 240423700
+Octal conflict at 1-13-2-273, 000000200 != 240406130
+Octal conflict at 1-13-2-274, 000000100 != 000000040
+Octal conflict at 1-13-2-275, 000000040 != 000000036
+Octal conflict at 1-13-2-276, 000000020 != 200000000
+Octal conflict at 1-13-2-277, 000000010 != 000000203
+Octal conflict at 1-13-2-300, 000000004 != 000014000
+Octal conflict at 1-13-2-301, 000000002 != 000000254
+Octal conflict at 1-13-2-302, 000000001 != 000000131
+Conflict between instruction and data memory at 1-13-310Conflict between instruction and data memory at 1-13-311Conflict between instruction and data memory at 1-13-312Conflict between instruction and data memory at 1-13-313Conflict between instruction and data memory at 1-13-314Conflict between instruction and data memory at 1-13-315Conflict between instruction and data memory at 1-13-316Conflict between instruction and data memory at 1-13-317Conflict between instruction and data memory at 1-13-320Conflict between instruction and data memory at 1-13-321Conflict between instruction and data memory at 1-13-322Conflict between instruction and data memory at 1-13-323Conflict between instruction and data memory at 1-13-324Conflict between instruction and data memory at 1-14-177Conflict between instruction and data memory at 1-15-007Octal conflict at 1-15-2-177, 152140000 != 270400170
+Octal conflict at 1-16-1-000, 17733 != 04000
+Conflict between instruction and data memory at 1-16-100Octal conflict at 1-17-2-000, 000000000 != 070000270
+Octal conflict at 1-17-2-077, 000000000 != 054036000
+Octal conflict at 1-17-2-100, 000000000 != 054006014
+Octal conflict at 1-17-2-101, 000000000 != 274472574
+Conflict between instruction and data memory at 1-17-375Reading symbol file PAST.sym
+Reading source file PAST.src
+
+ HOP = 000000000 (ADR=0-00-0-000/0-00)   VAL = 01037   ACC = 000000000
+(777)= ????????? (empty address      )  (776)= ????????? (empty address      )
+ PRT = 0   CNT = 0   PR1 = 000000000   PR2 = 000000000   PR3 = 000000000   CCB = 0   CB = 000000000  INT = 000000000  INH = 000000000  INB = 0
+ RET = 000000000 (ADR=0-00-0-000/0-00)
+Instructions: 0, Cycles: 0, Time: 0.000000 seconds
+Source line: 302
+0-00-0-000 0-13 01037   L1P1    CLA     ZERO
+
+> 
+Available commands:
+  STEPI [n]                         Step n instructions, default n=1.
+  SI [n]                            Same as STEPI.
+  NEXTI [n]                         Next n instructions, w/o entry.
+  NI [n]                            Same as NEXTI.
+  DELETE                            Delete all breakpoints.
+  DELETE n                          Delete breakpoint n.
+  CONTINUE                          Continue running emulation.
+  JUMP *address M-SS                Jump to code-memory address and assign DM/DS as M-SS and run.
+  JUMP [asm:]name                   Jump. Operand is symbolic name of a HOP constant in data memory.
+  JUMP [asm:]name M-SS              Jump to symbol in code memory and assign DM/DS as M-SS.
+  JUMP octal                        Jump using literal octal HOP constant. Note that JUMP 0 is a restart.
+  GOTO ...                          Same as JUMP, except pause rather than run.
+  LIST                              List following block of source code.
+  LIST -                            List preceding block source code.
+  LIST [asm:]n                      List source block at line #n.
+  LIST [asm:]name                   List source block at function.
+  DISASSEMBLE                       Disassemble next LISTSIZE instructions in current HOP environment.
+  DISASSEMBLE - D-TT                Disassemble preceding LISTSIZE instructions; D-TT is starting DM/DS.
+  DISASSEMBLE M-SS-Y-LLL EEE D-TT   Disassemble from code address M-SS-Y-LLL to EEE using data sector D-TT.
+  X[/[n][b|d|o]] address            Show n words at address.
+  X[/[n][b|d|o]] &[asm:]name        Show n words at name.
+  CLEAR [asm:]name                  Delete breakpoint at function.
+  CLEAR [asm:]number                Delete breakpoint at line #.
+  CLEAR *address                    Delete breakpoint at address.
+  BREAK [asm:]name                  Set breakpoint at function.
+  BREAK [asm:]number                Set breakpoint at line #.
+  BREAK *address                    Set breakpoint at address.
+  TBREAK ...                        Same as BREAK, but temporary.
+  BACKTRACE [n]                     Show last n backtraces, default=20.
+  BT [n]                            Same as BACKTRACE.
+  INFO ASSEMBLIES                   List all loaded assemblies.
+  INFO BREAKPOINTS                  List all breakpoints.
+  INFO BREAK                        List all breakpoint numbers.
+  RUN                               Reboot the LVDC/PTC emulation.
+  QUIT                              Quit the LVDC/PTC emulator.
+  SET LISTSIZE n                    Sets default size used for LIST.
+  SET name = n                      Store value n in variable name.
+  SET *address = n                  Store value n at memory address.
+  SHOW LISTSIZE                     Show current size for LIST.
+  PANEL                             Resume full control by PTC front panel.
+  MULTIPLIER n                      (Don't use.) Temporarily set clock multiplier to n; reverts at next breakpoint.
+  HELP                              Print this list of commands.
+
+Notes:
+ 1. Commands are not case sensitive.
+ 2. Command abbreviations (like S for STEP) are accepted.
+ 3. An empty command sometimes repeats previous command.
+ 4. Addresses have the following formats:
+    * Code memory:  M-SS-Y-LLL, where M is memory module
+      (0-7), SS is sector (00-17 octal), Y is syllable
+      (0 or 1), and LLL is offset within the sector
+      (000-377 octal).
+    * Data memory:  M-SS-LLL, where M is the memory module
+      (0-7), SS is the sector (00-17 octal), and LLL is the
+      offset within the sector (000-377 octal).
+    * PIO port:  PIO-LLL, where LLL is the port number
+      (000-777 octal).
+    * CIO port:  CIO-LLL, where LLL is the port number
+      (000-777 octal).
+    * PRS port:  PRS-LLL, where LLL is the PRS operand number
+      (000-777 octal).
+ 5. Source line numbers (decimal) come from the input .src
+    file, not from the original .lvdc source-code file.
+ 6. A free-running emulation can be paused by hitting any
+    key on the keyboard.
+ 7. If optional assembly names ([asm:]) are omitted, then
+    all loaded assemblies are searched, even though naming
+    conflicts may occur.  Only the first match encountered
+    is affected by the command.
+ 8. For commands like "SET ... = n", the number n is hex
+    if it has leading 0x, octal if it merely has leading
+    0, and decimal otherwise.
+ 9. All data displayed from memory or written to memory does
+    NOT include parity bits or locations for parity bits.
+
+ HOP = 000000000 (ADR=0-00-0-000/0-00)   VAL = 01037   ACC = 000000000
+(777)= ????????? (empty address      )  (776)= ????????? (empty address      )
+ PRT = 0   CNT = 0   PR1 = 000000000   PR2 = 000000000   PR3 = 000000000   CCB = 0   CB = 000000000  INT = 000000000  INH = 000000000  INB = 0
+ RET = 000000000 (ADR=0-00-0-000/0-00)
+Instructions: 0, Cycles: 0, Time: 0.000000 seconds
+Source line: 302
+0-00-0-000 0-13 01037   L1P1    CLA     ZERO
+
+> 
+Default block size for LIST is 20 lines.
+
+ HOP = 000000000 (ADR=0-00-0-000/0-00)   VAL = 01037   ACC = 000000000
+(777)= ????????? (empty address      )  (776)= ????????? (empty address      )
+ PRT = 0   CNT = 0   PR1 = 000000000   PR2 = 000000000   PR3 = 000000000   CCB = 0   CB = 000000000  INT = 000000000  INH = 000000000  INB = 0
+ RET = 000000000 (ADR=0-00-0-000/0-00)
+Instructions: 0, Cycles: 0, Time: 0.000000 seconds
+Source line: 302
+0-00-0-000 0-13 01037   L1P1    CLA     ZERO
+
+> 
+
+ HOP = 000000000 (ADR=0-00-0-000/0-00)   VAL = 01037   ACC = 000000000
+(777)= ????????? (empty address      )  (776)= ????????? (empty address      )
+ PRT = 0   CNT = 0   PR1 = 000000000   PR2 = 000000000   PR3 = 000000000   CCB = 0   CB = 000000000  INT = 000000000  INH = 000000000  INB = 0
+ RET = 000000000 (ADR=0-00-0-000/0-00)
+Instructions: 0, Cycles: 0, Time: 0.000000 seconds
+Source line: 302
+0-00-0-000 0-13 01037   L1P1    CLA     ZERO
+
+> 
+Default block size for LIST is 3 lines.
+
+ HOP = 000000000 (ADR=0-00-0-000/0-00)   VAL = 01037   ACC = 000000000
+(777)= ????????? (empty address      )  (776)= ????????? (empty address      )
+ PRT = 0   CNT = 0   PR1 = 000000000   PR2 = 000000000   PR3 = 000000000   CCB = 0   CB = 000000000  INT = 000000000  INH = 000000000  INB = 0
+ RET = 000000000 (ADR=0-00-0-000/0-00)
+Instructions: 0, Cycles: 0, Time: 0.000000 seconds
+Source line: 302
+0-00-0-000 0-13 01037   L1P1    CLA     ZERO
+
+> 
+Default block size for LIST is 3 lines.
+
+ HOP = 000000000 (ADR=0-00-0-000/0-00)   VAL = 01037   ACC = 000000000
+(777)= ????????? (empty address      )  (776)= ????????? (empty address      )
+ PRT = 0   CNT = 0   PR1 = 000000000   PR2 = 000000000   PR3 = 000000000   CCB = 0   CB = 000000000  INT = 000000000  INH = 000000000  INB = 0
+ RET = 000000000 (ADR=0-00-0-000/0-00)
+Instructions: 0, Cycles: 0, Time: 0.000000 seconds
+Source line: 302
+0-00-0-000 0-13 01037   L1P1    CLA     ZERO
+
+> 
+Assembly PAST, 2489 symbols, 6937 source lines, 4765 code words, 1764 data words.
+
+ HOP = 000000000 (ADR=0-00-0-000/0-00)   VAL = 01037   ACC = 000000000
+(777)= ????????? (empty address      )  (776)= ????????? (empty address      )
+ PRT = 0   CNT = 0   PR1 = 000000000   PR2 = 000000000   PR3 = 000000000   CCB = 0   CB = 000000000  INT = 000000000  INH = 000000000  INB = 0
+ RET = 000000000 (ADR=0-00-0-000/0-00)
+Instructions: 0, Cycles: 0, Time: 0.000000 seconds
+Source line: 302
+0-00-0-000 0-13 01037   L1P1    CLA     ZERO
+
+> 
+No breakpoints are set.
+
+ HOP = 000000000 (ADR=0-00-0-000/0-00)   VAL = 01037   ACC = 000000000
+(777)= ????????? (empty address      )  (776)= ????????? (empty address      )
+ PRT = 0   CNT = 0   PR1 = 000000000   PR2 = 000000000   PR3 = 000000000   CCB = 0   CB = 000000000  INT = 000000000  INH = 000000000  INB = 0
+ RET = 000000000 (ADR=0-00-0-000/0-00)
+Instructions: 0, Cycles: 0, Time: 0.000000 seconds
+Source line: 302
+0-00-0-000 0-13 01037   L1P1    CLA     ZERO
+
+> 
+No breakpoints are set.
+
+ HOP = 000000000 (ADR=0-00-0-000/0-00)   VAL = 01037   ACC = 000000000
+(777)= ????????? (empty address      )  (776)= ????????? (empty address      )
+ PRT = 0   CNT = 0   PR1 = 000000000   PR2 = 000000000   PR3 = 000000000   CCB = 0   CB = 000000000  INT = 000000000  INH = 000000000  INB = 0
+ RET = 000000000 (ADR=0-00-0-000/0-00)
+Instructions: 0, Cycles: 0, Time: 0.000000 seconds
+Source line: 302
+0-00-0-000 0-13 01037   L1P1    CLA     ZERO
+
+> 
+Unrecognized INFO option.
+
+ HOP = 000000000 (ADR=0-00-0-000/0-00)   VAL = 01037   ACC = 000000000
+(777)= ????????? (empty address      )  (776)= ????????? (empty address      )
+ PRT = 0   CNT = 0   PR1 = 000000000   PR2 = 000000000   PR3 = 000000000   CCB = 0   CB = 000000000  INT = 000000000  INH = 000000000  INB = 0
+ RET = 000000000 (ADR=0-00-0-000/0-00)
+Instructions: 0, Cycles: 0, Time: 0.000000 seconds
+Source line: 302
+0-00-0-000 0-13 01037   L1P1    CLA     ZERO
+
+> 
+0-00-0-000: 01037 (02076)
+
+ HOP = 000000000 (ADR=0-00-0-000/0-00)   VAL = 01037   ACC = 000000000
+(777)= ????????? (empty address      )  (776)= ????????? (empty address      )
+ PRT = 0   CNT = 0   PR1 = 000000000   PR2 = 000000000   PR3 = 000000000   CCB = 0   CB = 000000000  INT = 000000000  INH = 000000000  INB = 0
+ RET = 000000000 (ADR=0-00-0-000/0-00)
+Instructions: 0, Cycles: 0, Time: 0.000000 seconds
+Source line: 302
+0-00-0-000 0-13 01037   L1P1    CLA     ZERO
+
+> 
+0-17-020: 0
+0-17-021: 4
+0-17-022: 11536128
+0-17-023: 12596804
+0-17-024: 8412896
+
+ HOP = 000000000 (ADR=0-00-0-000/0-00)   VAL = 01037   ACC = 000000000
+(777)= ????????? (empty address      )  (776)= ????????? (empty address      )
+ PRT = 0   CNT = 0   PR1 = 000000000   PR2 = 000000000   PR3 = 000000000   CCB = 0   CB = 000000000  INT = 000000000  INH = 000000000  INB = 0
+ RET = 000000000 (ADR=0-00-0-000/0-00)
+Instructions: 0, Cycles: 0, Time: 0.000000 seconds
+Source line: 302
+0-00-0-000 0-13 01037   L1P1    CLA     ZERO
+
+> 
+0-00-0-000: 0001000011111
+0-00-0-001: 0011110111011
+0-00-0-002: 0100000011011
+
+ HOP = 000000000 (ADR=0-00-0-000/0-00)   VAL = 01037   ACC = 000000000
+(777)= ????????? (empty address      )  (776)= ????????? (empty address      )
+ PRT = 0   CNT = 0   PR1 = 000000000   PR2 = 000000000   PR3 = 000000000   CCB = 0   CB = 000000000  INT = 000000000  INH = 000000000  INB = 0
+ RET = 000000000 (ADR=0-00-0-000/0-00)
+Instructions: 0, Cycles: 0, Time: 0.000000 seconds
+Source line: 302
+0-00-0-000 0-13 01037   L1P1    CLA     ZERO
+
+> 
+0-00-0-000: 01037 (02076)
+
+ HOP = 000000000 (ADR=0-00-0-000/0-00)   VAL = 01037   ACC = 000000000
+(777)= ????????? (empty address      )  (776)= ????????? (empty address      )
+ PRT = 0   CNT = 0   PR1 = 000000000   PR2 = 000000000   PR3 = 000000000   CCB = 0   CB = 000000000  INT = 000000000  INH = 000000000  INB = 0
+ RET = 000000000 (ADR=0-00-0-000/0-00)
+Instructions: 0, Cycles: 0, Time: 0.000000 seconds
+Source line: 302
+0-00-0-000 0-13 01037   L1P1    CLA     ZERO
+
+> 
+PIO-000: 000000000 (000000000)
+PIO-001: 000000000 (000000000)
+
+ HOP = 000000000 (ADR=0-00-0-000/0-00)   VAL = 01037   ACC = 000000000
+(777)= ????????? (empty address      )  (776)= ????????? (empty address      )
+ PRT = 0   CNT = 0   PR1 = 000000000   PR2 = 000000000   PR3 = 000000000   CCB = 0   CB = 000000000  INT = 000000000  INH = 000000000  INB = 0
+ RET = 000000000 (ADR=0-00-0-000/0-00)
+Instructions: 0, Cycles: 0, Time: 0.000000 seconds
+Source line: 302
+0-00-0-000 0-13 01037   L1P1    CLA     ZERO
+
+> 
+CIO-000: 000000000 (000000000)
+
+ HOP = 000000000 (ADR=0-00-0-000/0-00)   VAL = 01037   ACC = 000000000
+(777)= ????????? (empty address      )  (776)= ????????? (empty address      )
+ PRT = 0   CNT = 0   PR1 = 000000000   PR2 = 000000000   PR3 = 000000000   CCB = 0   CB = 000000000  INT = 000000000  INH = 000000000  INB = 0
+ RET = 000000000 (ADR=0-00-0-000/0-00)
+Instructions: 0, Cycles: 0, Time: 0.000000 seconds
+Source line: 302
+0-00-0-000 0-13 01037   L1P1    CLA     ZERO
+
+> 
+PRS-000: 000000000 (000000000)
+
+ HOP = 000000000 (ADR=0-00-0-000/0-00)   VAL = 01037   ACC = 000000000
+(777)= ????????? (empty address      )  (776)= ????????? (empty address      )
+ PRT = 0   CNT = 0   PR1 = 000000000   PR2 = 000000000   PR3 = 000000000   CCB = 0   CB = 000000000  INT = 000000000  INH = 000000000  INB = 0
+ RET = 000000000 (ADR=0-00-0-000/0-00)
+Instructions: 0, Cycles: 0, Time: 0.000000 seconds
+Source line: 302
+0-00-0-000 0-13 01037   L1P1    CLA     ZERO
+
+> 
+Unrecognized format
+
+ HOP = 000000000 (ADR=0-00-0-000/0-00)   VAL = 01037   ACC = 000000000
+(777)= ????????? (empty address      )  (776)= ????????? (empty address      )
+ PRT = 0   CNT = 0   PR1 = 000000000   PR2 = 000000000   PR3 = 000000000   CCB = 0   CB = 000000000  INT = 000000000  INH = 000000000  INB = 0
+ RET = 000000000 (ADR=0-00-0-000/0-00)
+Instructions: 0, Cycles: 0, Time: 0.000000 seconds
+Source line: 302
+0-00-0-000 0-13 01037   L1P1    CLA     ZERO
+
+> 
+Unrecognized format
+
+ HOP = 000000000 (ADR=0-00-0-000/0-00)   VAL = 01037   ACC = 000000000
+(777)= ????????? (empty address      )  (776)= ????????? (empty address      )
+ PRT = 0   CNT = 0   PR1 = 000000000   PR2 = 000000000   PR3 = 000000000   CCB = 0   CB = 000000000  INT = 000000000  INH = 000000000  INB = 0
+ RET = 000000000 (ADR=0-00-0-000/0-00)
+Instructions: 0, Cycles: 0, Time: 0.000000 seconds
+Source line: 302
+0-00-0-000 0-13 01037   L1P1    CLA     ZERO
+
+> 
+Unrecognized command
+
+ HOP = 000000000 (ADR=0-00-0-000/0-00)   VAL = 01037   ACC = 000000000
+(777)= ????????? (empty address      )  (776)= ????????? (empty address      )
+ PRT = 0   CNT = 0   PR1 = 000000000   PR2 = 000000000   PR3 = 000000000   CCB = 0   CB = 000000000  INT = 000000000  INH = 000000000  INB = 0
+ RET = 000000000 (ADR=0-00-0-000/0-00)
+Instructions: 0, Cycles: 0, Time: 0.000000 seconds
+Source line: 302
+0-00-0-000 0-13 01037   L1P1    CLA     ZERO
+
+> 
+Disassembling:
+          0-00-0-000 0-00 01037   L1P1    CLA     ZERO, stored value = 000000000
+          0-00-0-001 0-00 03673           STO     INTIND, stored value = 000000000
+          0-00-0-002 0-00 04033           STO     STOP, stored value = 000000000
+
+ HOP = 000000000 (ADR=0-00-0-000/0-00)   VAL = 01037   ACC = 000000000
+(777)= ????????? (empty address      )  (776)= ????????? (empty address      )
+ PRT = 0   CNT = 0   PR1 = 000000000   PR2 = 000000000   PR3 = 000000000   CCB = 0   CB = 000000000  INT = 000000000  INH = 000000000  INB = 0
+ RET = 000000000 (ADR=0-00-0-000/0-00)
+Instructions: 0, Cycles: 0, Time: 0.000000 seconds
+Source line: 302
+0-00-0-000 0-13 01037   L1P1    CLA     ZERO
+
+> 
+Disassembling (note: starting DM/DS not known):
+          0-00-0-000 0-13 01037   L1P1    CLA     ZERO, stored value = 000000000
+          0-00-0-001 0-13 03673           STO     INTIND, stored value = 000000000
+          0-00-0-002 0-13 04033           STO     STOP, stored value = 000000000
+          0-00-0-003 0-13 04073           STO     CTR, stored value = 000000000
+          0-00-0-004 0-13 02633           STO     LC8, stored value = 000000000
+          0-00-0-005 0-13 11556           CDS     1,13
+          0-00-0-006 1-13 00013           STO     TIME, stored value = 054036000
+          0-00-0-007 1-13 00053           STO     CSCTR, stored value = 054037600
+          0-00-0-010 1-13 00113           STO     DDCTR, stored value = 054041400
+
+ HOP = 000000000 (ADR=0-00-0-000/0-00)   VAL = 01037   ACC = 000000000
+(777)= ????????? (empty address      )  (776)= ????????? (empty address      )
+ PRT = 0   CNT = 0   PR1 = 000000000   PR2 = 000000000   PR3 = 000000000   CCB = 0   CB = 000000000  INT = 000000000  INH = 000000000  INB = 0
+ RET = 000000000 (ADR=0-00-0-000/0-00)
+Instructions: 0, Cycles: 0, Time: 0.000000 seconds
+Source line: 302
+0-00-0-000 0-13 01037   L1P1    CLA     ZERO
+
+> 
+Disassembling (note: starting DM/DS not known):
+          0-00-0-000 0-13 01037   L1P1    CLA     ZERO, stored value = 000000000
+
+ HOP = 000000000 (ADR=0-00-0-000/0-00)   VAL = 01037   ACC = 000000000
+(777)= ????????? (empty address      )  (776)= ????????? (empty address      )
+ PRT = 0   CNT = 0   PR1 = 000000000   PR2 = 000000000   PR3 = 000000000   CCB = 0   CB = 000000000  INT = 000000000  INH = 000000000  INB = 0
+ RET = 000000000 (ADR=0-00-0-000/0-00)
+Instructions: 0, Cycles: 0, Time: 0.000000 seconds
+Source line: 302
+0-00-0-000 0-13 01037   L1P1    CLA     ZERO
+
+> 
+
+ HOP = 000000000 (ADR=0-00-0-000/0-00)   VAL = 01037   ACC = 000000000
+(777)= ????????? (empty address      )  (776)= ????????? (empty address      )
+ PRT = 0   CNT = 0   PR1 = 000000000   PR2 = 000000000   PR3 = 000000000   CCB = 0   CB = 000000000  INT = 000000000  INH = 000000000  INB = 0
+ RET = 000000000 (ADR=0-00-0-000/0-00)
+Instructions: 0, Cycles: 0, Time: 0.000000 seconds
+Source line: 302
+0-00-0-000 0-13 01037   L1P1    CLA     ZERO
+
+> 
+Assembly PAST:
+   302:   0-00-0-000 0-13 01037   L1P1    CLA     ZERO
+   303:   0-00-0-001 0-13 03673           STO     INTIND
+   304:   0-00-0-002 0-13 04033           STO     STOP
+
+ HOP = 000000000 (ADR=0-00-0-000/0-00)   VAL = 01037   ACC = 000000000
+(777)= ????????? (empty address      )  (776)= ????????? (empty address      )
+ PRT = 0   CNT = 0   PR1 = 000000000   PR2 = 000000000   PR3 = 000000000   CCB = 0   CB = 000000000  INT = 000000000  INH = 000000000  INB = 0
+ RET = 000000000 (ADR=0-00-0-000/0-00)
+Instructions: 0, Cycles: 0, Time: 0.000000 seconds
+Source line: 302
+0-00-0-000 0-13 01037   L1P1    CLA     ZERO
+
+> 
+Assembly PAST:
+
+ HOP = 000000000 (ADR=0-00-0-000/0-00)   VAL = 01037   ACC = 000000000
+(777)= ????????? (empty address      )  (776)= ????????? (empty address      )
+ PRT = 0   CNT = 0   PR1 = 000000000   PR2 = 000000000   PR3 = 000000000   CCB = 0   CB = 000000000  INT = 000000000  INH = 000000000  INB = 0
+ RET = 000000000 (ADR=0-00-0-000/0-00)
+Instructions: 0, Cycles: 0, Time: 0.000000 seconds
+Source line: 302
+0-00-0-000 0-13 01037   L1P1    CLA     ZERO
+
+> 
+Assembly PAST:
+   302:   0-00-0-000 0-13 01037   L1P1    CLA     ZERO
+   303:   0-00-0-001 0-13 03673           STO     INTIND
+   304:   0-00-0-002 0-13 04033           STO     STOP
+
+ HOP = 000000000 (ADR=0-00-0-000/0-00)   VAL = 01037   ACC = 000000000
+(777)= ????????? (empty address      )  (776)= ????????? (empty address      )
+ PRT = 0   CNT = 0   PR1 = 000000000   PR2 = 000000000   PR3 = 000000000   CCB = 0   CB = 000000000  INT = 000000000  INH = 000000000  INB = 0
+ RET = 000000000 (ADR=0-00-0-000/0-00)
+Instructions: 0, Cycles: 0, Time: 0.000000 seconds
+Source line: 302
+0-00-0-000 0-13 01037   L1P1    CLA     ZERO
+
+> 
+Assembly PAST:
+   302:   0-00-0-000 0-13 01037   L1P1    CLA     ZERO
+   303:   0-00-0-001 0-13 03673           STO     INTIND
+   304:   0-00-0-002 0-13 04033           STO     STOP
+
+ HOP = 000000000 (ADR=0-00-0-000/0-00)   VAL = 01037   ACC = 000000000
+(777)= ????????? (empty address      )  (776)= ????????? (empty address      )
+ PRT = 0   CNT = 0   PR1 = 000000000   PR2 = 000000000   PR3 = 000000000   CCB = 0   CB = 000000000  INT = 000000000  INH = 000000000  INB = 0
+ RET = 000000000 (ADR=0-00-0-000/0-00)
+Instructions: 0, Cycles: 0, Time: 0.000000 seconds
+Source line: 302
+0-00-0-000 0-13 01037   L1P1    CLA     ZERO
+
+> 
+Line number not found.
+
+ HOP = 000000000 (ADR=0-00-0-000/0-00)   VAL = 01037   ACC = 000000000
+(777)= ????????? (empty address      )  (776)= ????????? (empty address      )
+ PRT = 0   CNT = 0   PR1 = 000000000   PR2 = 000000000   PR3 = 000000000   CCB = 0   CB = 000000000  INT = 000000000  INH = 000000000  INB = 0
+ RET = 000000000 (ADR=0-00-0-000/0-00)
+Instructions: 0, Cycles: 0, Time: 0.000000 seconds
+Source line: 302
+0-00-0-000 0-13 01037   L1P1    CLA     ZERO
+
+> 
+Symbol not found.
+
+ HOP = 000000000 (ADR=0-00-0-000/0-00)   VAL = 01037   ACC = 000000000
+(777)= ????????? (empty address      )  (776)= ????????? (empty address      )
+ PRT = 0   CNT = 0   PR1 = 000000000   PR2 = 000000000   PR3 = 000000000   CCB = 0   CB = 000000000  INT = 000000000  INH = 000000000  INB = 0
+ RET = 000000000 (ADR=0-00-0-000/0-00)
+Instructions: 0, Cycles: 0, Time: 0.000000 seconds
+Source line: 302
+0-00-0-000 0-13 01037   L1P1    CLA     ZERO
+
+> 
+Overwriting value 115423724 with 000030071.
+
+ HOP = 000000000 (ADR=0-00-0-000/0-00)   VAL = 01037   ACC = 000000000
+(777)= ????????? (empty address      )  (776)= ????????? (empty address      )
+ PRT = 0   CNT = 0   PR1 = 000000000   PR2 = 000000000   PR3 = 000000000   CCB = 0   CB = 000000000  INT = 000000000  INH = 000000000  INB = 0
+ RET = 000000000 (ADR=0-00-0-000/0-00)
+Instructions: 0, Cycles: 0, Time: 0.000000 seconds
+Source line: 302
+0-00-0-000 0-13 01037   L1P1    CLA     ZERO
+
+> 
+0-17-300: 12345
+
+ HOP = 000000000 (ADR=0-00-0-000/0-00)   VAL = 01037   ACC = 000000000
+(777)= ????????? (empty address      )  (776)= ????????? (empty address      )
+ PRT = 0   CNT = 0   PR1 = 000000000   PR2 = 000000000   PR3 = 000000000   CCB = 0   CB = 000000000  INT = 000000000  INH = 000000000  INB = 0
+ RET = 000000000 (ADR=0-00-0-000/0-00)
+Instructions: 0, Cycles: 0, Time: 0.000000 seconds
+Source line: 302
+0-00-0-000 0-13 01037   L1P1    CLA     ZERO
+
+> 
+Overwriting value 000030071 with 000000000.
+
+ HOP = 000000000 (ADR=0-00-0-000/0-00)   VAL = 01037   ACC = 000000000
+(777)= ????????? (empty address      )  (776)= ????????? (empty address      )
+ PRT = 0   CNT = 0   PR1 = 000000000   PR2 = 000000000   PR3 = 000000000   CCB = 0   CB = 000000000  INT = 000000000  INH = 000000000  INB = 0
+ RET = 000000000 (ADR=0-00-0-000/0-00)
+Instructions: 0, Cycles: 0, Time: 0.000000 seconds
+Source line: 302
+0-00-0-000 0-13 01037   L1P1    CLA     ZERO
+
+> 
+0-17-300: 0
+
+ HOP = 000000000 (ADR=0-00-0-000/0-00)   VAL = 01037   ACC = 000000000
+(777)= ????????? (empty address      )  (776)= ????????? (empty address      )
+ PRT = 0   CNT = 0   PR1 = 000000000   PR2 = 000000000   PR3 = 000000000   CCB = 0   CB = 000000000  INT = 000000000  INH = 000000000  INB = 0
+ RET = 000000000 (ADR=0-00-0-000/0-00)
+Instructions: 0, Cycles: 0, Time: 0.000000 seconds
+Source line: 302
+0-00-0-000 0-13 01037   L1P1    CLA     ZERO
+
+> 
+Illegal SET command.
+
+ HOP = 000000000 (ADR=0-00-0-000/0-00)   VAL = 01037   ACC = 000000000
+(777)= ????????? (empty address      )  (776)= ????????? (empty address      )
+ PRT = 0   CNT = 0   PR1 = 000000000   PR2 = 000000000   PR3 = 000000000   CCB = 0   CB = 000000000  INT = 000000000  INH = 000000000  INB = 0
+ RET = 000000000 (ADR=0-00-0-000/0-00)
+Instructions: 0, Cycles: 0, Time: 0.000000 seconds
+Source line: 302
+0-00-0-000 0-13 01037   L1P1    CLA     ZERO
+
+> 
+Unrecognized SET command.
+
+ HOP = 000000000 (ADR=0-00-0-000/0-00)   VAL = 01037   ACC = 000000000
+(777)= ????????? (empty address      )  (776)= ????????? (empty address      )
+ PRT = 0   CNT = 0   PR1 = 000000000   PR2 = 000000000   PR3 = 000000000   CCB = 0   CB = 000000000  INT = 000000000  INH = 000000000  INB = 0
+ RET = 000000000 (ADR=0-00-0-000/0-00)
+Instructions: 0, Cycles: 0, Time: 0.000000 seconds
+Source line: 302
+0-00-0-000 0-13 01037   L1P1    CLA     ZERO
+
+> 
+Recent HOP, TRA, TNZ, or TMI control transfers:
+	(none)
+
+ HOP = 000000000 (ADR=0-00-0-000/0-00)   VAL = 01037   ACC = 000000000
+(777)= ????????? (empty address      )  (776)= ????????? (empty address      )
+ PRT = 0   CNT = 0   PR1 = 000000000   PR2 = 000000000   PR3 = 000000000   CCB = 0   CB = 000000000  INT = 000000000  INH = 000000000  INB = 0
+ RET = 000000000 (ADR=0-00-0-000/0-00)
+Instructions: 0, Cycles: 0, Time: 0.000000 seconds
+Source line: 302
+0-00-0-000 0-13 01037   L1P1    CLA     ZERO
+
+> 
+
+ HOP = 000000000 (ADR=0-00-0-000/0-00)   VAL = 01037   ACC = 000000000
+(777)= ????????? (empty address      )  (776)= ????????? (empty address      )
+ PRT = 0   CNT = 0   PR1 = 000000000   PR2 = 000000000   PR3 = 000000000   CCB = 0   CB = 000000000  INT = 000000000  INH = 000000000  INB = 0
+ RET = 000000000 (ADR=0-00-0-000/0-00)
+Instructions: 0, Cycles: 0, Time: 0.000000 seconds
+Source line: 302
+0-00-0-000 0-13 01037   L1P1    CLA     ZERO
+
+> 
+
+ HOP = 000000000 (ADR=0-00-0-000/0-00)   VAL = 01037   ACC = 000000000
+(777)= ????????? (empty address      )  (776)= ????????? (empty address      )
+ PRT = 0   CNT = 0   PR1 = 000000000   PR2 = 000000000   PR3 = 000000000   CCB = 0   CB = 000000000  INT = 000000000  INH = 000000000  INB = 0
+ RET = 000000000 (ADR=0-00-0-000/0-00)
+Instructions: 0, Cycles: 0, Time: 0.000000 seconds
+Source line: 302
+0-00-0-000 0-13 01037   L1P1    CLA     ZERO
+
+> 
+
+ HOP = 000000000 (ADR=0-00-0-000/0-00)   VAL = 01037   ACC = 000000000
+(777)= ????????? (empty address      )  (776)= ????????? (empty address      )
+ PRT = 0   CNT = 0   PR1 = 000000000   PR2 = 000000000   PR3 = 000000000   CCB = 0   CB = 000000000  INT = 000000000  INH = 000000000  INB = 0
+ RET = 000000000 (ADR=0-00-0-000/0-00)
+Instructions: 0, Cycles: 0, Time: 0.000000 seconds
+Source line: 302
+0-00-0-000 0-13 01037   L1P1    CLA     ZERO
+
+> 
+Breakpoint already exists.
+
+ HOP = 000000000 (ADR=0-00-0-000/0-00)   VAL = 01037   ACC = 000000000
+(777)= ????????? (empty address      )  (776)= ????????? (empty address      )
+ PRT = 0   CNT = 0   PR1 = 000000000   PR2 = 000000000   PR3 = 000000000   CCB = 0   CB = 000000000  INT = 000000000  INH = 000000000  INB = 0
+ RET = 000000000 (ADR=0-00-0-000/0-00)
+Instructions: 0, Cycles: 0, Time: 0.000000 seconds
+Source line: 302
+0-00-0-000 0-13 01037   L1P1    CLA     ZERO
+
+> 
+Breakpoint (permanent) at 0-00-0-006, address match.
+Breakpoint (temporary) at 0-00-0-007, address match.
+Breakpoint (permanent) at 0-00-0-000, name match L1P1.
+
+ HOP = 000000000 (ADR=0-00-0-000/0-00)   VAL = 01037   ACC = 000000000
+(777)= ????????? (empty address      )  (776)= ????????? (empty address      )
+ PRT = 0   CNT = 0   PR1 = 000000000   PR2 = 000000000   PR3 = 000000000   CCB = 0   CB = 000000000  INT = 000000000  INH = 000000000  INB = 0
+ RET = 000000000 (ADR=0-00-0-000/0-00)
+Instructions: 0, Cycles: 0, Time: 0.000000 seconds
+Source line: 302
+0-00-0-000 0-13 01037   L1P1    CLA     ZERO
+
+> 
+0: 0-00-0-006 (permanent)
+1: 0-00-0-007 (temporary)
+2: 0-00-0-000 (permanent)
+
+ HOP = 000000000 (ADR=0-00-0-000/0-00)   VAL = 01037   ACC = 000000000
+(777)= ????????? (empty address      )  (776)= ????????? (empty address      )
+ PRT = 0   CNT = 0   PR1 = 000000000   PR2 = 000000000   PR3 = 000000000   CCB = 0   CB = 000000000  INT = 000000000  INH = 000000000  INB = 0
+ RET = 000000000 (ADR=0-00-0-000/0-00)
+Instructions: 0, Cycles: 0, Time: 0.000000 seconds
+Source line: 302
+0-00-0-000 0-13 01037   L1P1    CLA     ZERO
+
+> 
+Breakpoint #1 deleted.
+
+ HOP = 000000000 (ADR=0-00-0-000/0-00)   VAL = 01037   ACC = 000000000
+(777)= ????????? (empty address      )  (776)= ????????? (empty address      )
+ PRT = 0   CNT = 0   PR1 = 000000000   PR2 = 000000000   PR3 = 000000000   CCB = 0   CB = 000000000  INT = 000000000  INH = 000000000  INB = 0
+ RET = 000000000 (ADR=0-00-0-000/0-00)
+Instructions: 0, Cycles: 0, Time: 0.000000 seconds
+Source line: 302
+0-00-0-000 0-13 01037   L1P1    CLA     ZERO
+
+> 
+Breakpoint #0 deleted.
+
+ HOP = 000000000 (ADR=0-00-0-000/0-00)   VAL = 01037   ACC = 000000000
+(777)= ????????? (empty address      )  (776)= ????????? (empty address      )
+ PRT = 0   CNT = 0   PR1 = 000000000   PR2 = 000000000   PR3 = 000000000   CCB = 0   CB = 000000000  INT = 000000000  INH = 000000000  INB = 0
+ RET = 000000000 (ADR=0-00-0-000/0-00)
+Instructions: 0, Cycles: 0, Time: 0.000000 seconds
+Source line: 302
+0-00-0-000 0-13 01037   L1P1    CLA     ZERO
+
+> 
+
+ HOP = 000000000 (ADR=0-00-0-000/0-00)   VAL = 01037   ACC = 000000000
+(777)= ????????? (empty address      )  (776)= ????????? (empty address      )
+ PRT = 0   CNT = 0   PR1 = 000000000   PR2 = 000000000   PR3 = 000000000   CCB = 0   CB = 000000000  INT = 000000000  INH = 000000000  INB = 0
+ RET = 000000000 (ADR=0-00-0-000/0-00)
+Instructions: 0, Cycles: 0, Time: 0.000000 seconds
+Source line: 302
+0-00-0-000 0-13 01037   L1P1    CLA     ZERO
+
+> 
+Breakpoint already exists.
+
+ HOP = 000000000 (ADR=0-00-0-000/0-00)   VAL = 01037   ACC = 000000000
+(777)= ????????? (empty address      )  (776)= ????????? (empty address      )
+ PRT = 0   CNT = 0   PR1 = 000000000   PR2 = 000000000   PR3 = 000000000   CCB = 0   CB = 000000000  INT = 000000000  INH = 000000000  INB = 0
+ RET = 000000000 (ADR=0-00-0-000/0-00)
+Instructions: 0, Cycles: 0, Time: 0.000000 seconds
+Source line: 302
+0-00-0-000 0-13 01037   L1P1    CLA     ZERO
+
+> 
+Temporarily changing clock multiplier to 4.
+
+ HOP = 000000000 (ADR=0-00-0-000/0-00)   VAL = 01037   ACC = 000000000
+(777)= ????????? (empty address      )  (776)= ????????? (empty address      )
+ PRT = 0   CNT = 0   PR1 = 000000000   PR2 = 000000000   PR3 = 000000000   CCB = 0   CB = 000000000  INT = 000000000  INH = 000000000  INB = 0
+ RET = 000000000 (ADR=0-00-0-000/0-00)
+Instructions: 0, Cycles: 0, Time: 0.000000 seconds
+Source line: 302
+0-00-0-000 0-13 01037   L1P1    CLA     ZERO
+
+> 
+
+ HOP = 000000200 (ADR=0-00-0-001/0-00)   VAL = 03673   ACC = 000000000
+(777)= ????????? (empty address      )  (776)= ????????? (empty address      )
+ PRT = 0   CNT = 1   PR1 = 000000000   PR2 = 000000000   PR3 = 000000000   CCB = 0   CB = 000000000  INT = 000000000  INH = 000000000  INB = 0
+ RET = 000000000 (ADR=0-00-0-000/0-00)
+Instructions: 1, Cycles: 1, Time: 0.000082 seconds
+Source line: 303
+0-00-0-001 0-13 03673           STO     INTIND
+
+> 
+
+ HOP = 000000400 (ADR=0-00-0-002/0-00)   VAL = 04033   ACC = 000000000
+(777)= ????????? (empty address      )  (776)= ????????? (empty address      )
+ PRT = 0   CNT = 2   PR1 = 000000000   PR2 = 000000000   PR3 = 000000000   CCB = 0   CB = 000000000  INT = 000000000  INH = 000000000  INB = 0
+ RET = 000000000 (ADR=0-00-0-000/0-00)
+Instructions: 2, Cycles: 2, Time: 0.000164 seconds
+Source line: 304
+0-00-0-002 0-13 04033           STO     STOP
+
+> 
+Restoring clock multiplier to its normal value.
+Hit breakpoint #1 at address 0-00-0-006 due to address match.
+
+ HOP = 054401400 (ADR=0-00-0-006/1-13)   VAL = 00013   ACC = 000000000
+(777)= ????????? (empty address      )  (776)= ????????? (empty address      )
+ PRT = 0   CNT = 3   PR1 = 000000000   PR2 = 000000000   PR3 = 000000000   CCB = 0   CB = 000000000  INT = 000000000  INH = 000000000  INB = 0
+ RET = 000000000 (ADR=0-00-0-000/0-00)
+Instructions: 6, Cycles: 6, Time: 0.000492 seconds
+Source line: 308
+0-00-0-006 1-13 00013           STO     TIME
+
+> 
+
+ HOP = 054002400 (ADR=0-00-0-012/0-13)   VAL = 10605   ACC = 000000000
+(777)= ????????? (empty address      )  (776)= ????????? (empty address      )
+ PRT = 0   CNT = 3   PR1 = 000000000   PR2 = 000000000   PR3 = 000000000   CCB = 0   CB = 000000000  INT = 000000000  INH = 000000000  INB = 0
+ RET = 054400000 (ADR=0-00-0-000/1-13)
+Instructions: 10, Cycles: 10, Time: 0.000820 seconds
+Source line: 312
+0-00-0-012 0-13 10605           CIO     214
+
+> 
+
+ HOP = 054003000 (ADR=0-00-0-014/0-13)   VAL = 00710   ACC = 000000000
+(777)= ????????? (empty address      )  (776)= ????????? (empty address      )
+ PRT = 0   CNT = 3   PR1 = 000000000   PR2 = 000000000   PR3 = 000000000   CCB = 0   CB = 000000000  INT = 000000000  INH = 000000000  INB = 0
+ RET = 054000000 (ADR=0-00-0-000/0-13)
+Instructions: 12, Cycles: 12, Time: 0.000984 seconds
+Source line: 314
+0-00-0-014 0-13 00710           TRA     L2P1
+
+> 
+Recent HOP, TRA, TNZ, or TMI control transfers:
+	(none)
+
+ HOP = 054003000 (ADR=0-00-0-014/0-13)   VAL = 00710   ACC = 000000000
+(777)= ????????? (empty address      )  (776)= ????????? (empty address      )
+ PRT = 0   CNT = 3   PR1 = 000000000   PR2 = 000000000   PR3 = 000000000   CCB = 0   CB = 000000000  INT = 000000000  INH = 000000000  INB = 0
+ RET = 054000000 (ADR=0-00-0-000/0-13)
+Instructions: 12, Cycles: 12, Time: 0.000984 seconds
+Source line: 314
+0-00-0-014 0-13 00710           TRA     L2P1
+
+> 
+All breakpoints deleted.
+
+ HOP = 054003000 (ADR=0-00-0-014/0-13)   VAL = 00710   ACC = 000000000
+(777)= ????????? (empty address      )  (776)= ????????? (empty address      )
+ PRT = 0   CNT = 3   PR1 = 000000000   PR2 = 000000000   PR3 = 000000000   CCB = 0   CB = 000000000  INT = 000000000  INH = 000000000  INB = 0
+ RET = 054000000 (ADR=0-00-0-000/0-13)
+Instructions: 12, Cycles: 12, Time: 0.000984 seconds
+Source line: 314
+0-00-0-014 0-13 00710           TRA     L2P1
+
+> 
+
+ HOP = 054000600 (ADR=0-00-0-003/0-13)   VAL = 04073   ACC = 000000000
+(777)= ????????? (empty address      )  (776)= ????????? (empty address      )
+ PRT = 0   CNT = 3   PR1 = 000000000   PR2 = 000000000   PR3 = 000000000   CCB = 0   CB = 000000000  INT = 000000000  INH = 000000000  INB = 0
+ RET = 054000000 (ADR=0-00-0-000/0-13)
+Instructions: 12, Cycles: 12, Time: 0.000984 seconds
+Source line: 305
+0-00-0-003 0-13 04073           STO     CTR
+
+> 
+
+ HOP = 000000000 (ADR=0-00-0-000/0-00)   VAL = 01037   ACC = 000000000
+(777)= ????????? (empty address      )  (776)= ????????? (empty address      )
+ PRT = 0   CNT = 3   PR1 = 000000000   PR2 = 000000000   PR3 = 000000000   CCB = 0   CB = 000000000  INT = 000000000  INH = 000000000  INB = 0
+ RET = 054000000 (ADR=0-00-0-000/0-13)
+Instructions: 12, Cycles: 12, Time: 0.000984 seconds
+Source line: 302
+0-00-0-000 0-13 01037   L1P1    CLA     ZERO
+
+> 
+
+ HOP = 054000000 (ADR=0-00-0-000/0-13)   VAL = 01037   ACC = 000000000
+(777)= ????????? (empty address      )  (776)= ????????? (empty address      )
+ PRT = 0   CNT = 3   PR1 = 000000000   PR2 = 000000000   PR3 = 000000000   CCB = 0   CB = 000000000  INT = 000000000  INH = 000000000  INB = 0
+ RET = 054000000 (ADR=0-00-0-000/0-13)
+Instructions: 12, Cycles: 12, Time: 0.000984 seconds
+Source line: 302
+0-00-0-000 0-13 01037   L1P1    CLA     ZERO
+
+> 
+Illegal syntax.
+
+ HOP = 054000000 (ADR=0-00-0-000/0-13)   VAL = 01037   ACC = 000000000
+(777)= ????????? (empty address      )  (776)= ????????? (empty address      )
+ PRT = 0   CNT = 3   PR1 = 000000000   PR2 = 000000000   PR3 = 000000000   CCB = 0   CB = 000000000  INT = 000000000  INH = 000000000  INB = 0
+ RET = 054000000 (ADR=0-00-0-000/0-13)
+Instructions: 12, Cycles: 12, Time: 0.000984 seconds
+Source line: 302
+0-00-0-000 0-13 01037   L1P1    CLA     ZERO
+
+> 
+Symbol not found in data memory.
+
+ HOP = 054000000 (ADR=0-00-0-000/0-13)   VAL = 01037   ACC = 000000000
+(777)= ????????? (empty address      )  (776)= ????????? (empty address      )
+ PRT = 0   CNT = 3   PR1 = 000000000   PR2 = 000000000   PR3 = 000000000   CCB = 0   CB = 000000000  INT = 000000000  INH = 000000000  INB = 0
+ RET = 054000000 (ADR=0-00-0-000/0-13)
+Instructions: 12, Cycles: 12, Time: 0.000984 seconds
+Source line: 302
+0-00-0-000 0-13 01037   L1P1    CLA     ZERO
+
+> 
+Illegal syntax.
+
+ HOP = 054000000 (ADR=0-00-0-000/0-13)   VAL = 01037   ACC = 000000000
+(777)= ????????? (empty address      )  (776)= ????????? (empty address      )
+ PRT = 0   CNT = 3   PR1 = 000000000   PR2 = 000000000   PR3 = 000000000   CCB = 0   CB = 000000000  INT = 000000000  INH = 000000000  INB = 0
+ RET = 054000000 (ADR=0-00-0-000/0-13)
+Instructions: 12, Cycles: 12, Time: 0.000984 seconds
+Source line: 302
+0-00-0-000 0-13 01037   L1P1    CLA     ZERO
+
+> 
+Symbol not found in data memory.
+
+ HOP = 054000000 (ADR=0-00-0-000/0-13)   VAL = 01037   ACC = 000000000
+(777)= ????????? (empty address      )  (776)= ????????? (empty address      )
+ PRT = 0   CNT = 3   PR1 = 000000000   PR2 = 000000000   PR3 = 000000000   CCB = 0   CB = 000000000  INT = 000000000  INH = 000000000  INB = 0
+ RET = 054000000 (ADR=0-00-0-000/0-13)
+Instructions: 12, Cycles: 12, Time: 0.000984 seconds
+Source line: 302
+0-00-0-000 0-13 01037   L1P1    CLA     ZERO
+
+> 
+Illegal syntax.
+
+ HOP = 054000000 (ADR=0-00-0-000/0-13)   VAL = 01037   ACC = 000000000
+(777)= ????????? (empty address      )  (776)= ????????? (empty address      )
+ PRT = 0   CNT = 3   PR1 = 000000000   PR2 = 000000000   PR3 = 000000000   CCB = 0   CB = 000000000  INT = 000000000  INH = 000000000  INB = 0
+ RET = 054000000 (ADR=0-00-0-000/0-13)
+Instructions: 12, Cycles: 12, Time: 0.000984 seconds
+Source line: 302
+0-00-0-000 0-13 01037   L1P1    CLA     ZERO
+
+> 
+Because the --cold-start command-line switch was used,
+this will restore the emulation to a clean start state,
+including all registers, memory, i/o ports, and so on.
+Are you sure?  Input Y to proceed, anything else to cancel: 
+*** Canceled ***
+
+ HOP = 054000000 (ADR=0-00-0-000/0-13)   VAL = 01037   ACC = 000000000
+(777)= ????????? (empty address      )  (776)= ????????? (empty address      )
+ PRT = 0   CNT = 3   PR1 = 000000000   PR2 = 000000000   PR3 = 000000000   CCB = 0   CB = 000000000  INT = 000000000  INH = 000000000  INB = 0
+ RET = 054000000 (ADR=0-00-0-000/0-13)
+Instructions: 12, Cycles: 12, Time: 0.000984 seconds
+Source line: 302
+0-00-0-000 0-13 01037   L1P1    CLA     ZERO
+
+> 

@@ -184,22 +184,59 @@ not wrong. That hole is now closed:
   PRS-0375 data zeroed, op011 guard removal, illegal SHF code
   accepted. Log `~/.hermes/cache/scratch/logs/sw136_poison.log`.
 
-## Next — increment 4 delta (module "done" list)
-- gdbInterface REPL tier: NOT socket-bound — stock reads commands via
-  `fgets(lineBuffer,…,stdin)` (gdbInterface.c:1120), so the loop IS
-  scriptable stdin-first like yaags `debugger_diff.rs`. 21 command
-  tokens (STEP/NEXT/CONTINUE/RUN/GOTO/JUMP/DISASSEMBLE/PRINT(x)/
-  BREAK/TBREAK/CLEAR/DELETE/BACKTRACE/LIST/INFO/SET/SHOW/MULTIPLIER/
-  PANEL/HELP/QUIT/ctNone) + ~1100 LoC dispatch + support tier
-  (`formHopDescription`, `findSymbol`/`findSymbolByAddress`,
-  `findLineNumber`, `printSourceBlock`, `setupDisassembly`/
-  `disassemble`, `parseInputAddress`) — full increment-scale; needs
-  `sortTables` + .sym/.src fidelity below as prerequisite (INFO/
-  LIST/DISASSEMBLE annotate from them). Budget cut here at 3A.
-- .sym/.src full fidelity: `sortTables` + symbol/source-line joins
-  (currently existence-checked only) — prerequisite for REPL.
+## Done — increment 4 (gdbInterface REPL tier, scripted-stdin zero-diff)
+- `src/repl.rs`: full `gdbInterface.c` port — banner (HOP/VAL, ACC,
+  (777)/(776), PRT/CNT/PR1-3/CCB/CB/INT/INH/INB, RET,
+  Instructions/Cycles/Time, Source-line, "Code in memory has changed
+  from load" + disassemble fallback), `parseCommand` alpha-trunc field
+  0, all 21 command tokens, breakpoint scan + NEXT (TRA/TNZ/TMI)
+  analysis + step loop mirroring the stock structure EXACTLY: the
+  iteration that enters `gdbInterface()` already ran its bp scan
+  pre-command, so the first post-command step iteration must NOT
+  re-scan the landing hop (one-shot guard; getting this wrong loses
+  every `Hit breakpoint` line).
+- `.sym`/`.src` loader tier in `lib.rs`: `load_sym`/`load_src` +
+  `sortTables` mirror incl. the stock `sscanf` field quirks
+  (`.src` = 4×%o %d 3×%o `%[^\n]`, text captured at the delimiter
+  the last %o left behind, first char stripped).
+- hopSaver (`RET =` banner row): stock updates it EVERY instruction
+  (automatic HOP-save circuit, `rawestHopStructure.loc = saveLOC`).
+  `saveLOC` is UNINITIALIZED for non-branch instructions, so the
+  stock oracle must be built with `-ftrivial-auto-var-init=zero`
+  (same flags as the engine oracle, scratch `lvdc-build110/`);
+  without the flag hopSaver collects a stable garbage value
+  (`0000077600`-class) that is NOT the porting contract.
+- Gate `tests/repl_diff.rs`: 65-command pump session (HELP/SHOW/SET/
+  INFO/X all formats+PIO/CIO/PRS/DISASSEMBLE/LIST/BACKTRACE/BREAK/
+  TBREAK/CLEAR/DELETE/MULTIPLIER/STEPI/NEXTI/GOTO/JUMP/RUN-cancel/
+  QUIT), lockstep on `\n> ` / `to cancel: ` sentinels — stock build
+  golden `tests/golden/repl/session_stock.txt` 182104 bytes matched
+  byte-for-byte, rc=1. Two mini sessions (bp-hit chain, multi-BREAK
+  INFO listings) byte-identical as scratch checks.
+- Stock quirks mirrored verbatim: BREAK/TBREAK add prints NOTHING
+  (only INFO BREAKPOINTS / INFO BREAK list, or the conflict/clear
+  messages); BREAK's `*%o-%o-%o-%o` ACCEPTS trailing junk
+  (`*0-00-0-00999` → loc 0 → "Breakpoint already exists.") while
+  GOTO's `%o%c`/`*%o-%o-%o-%o%c` forms are strict (junk → "Illegal
+  syntax."); "Restoring clock multiplier" prints ONLY when entering
+  gdbInterface with breakpoint != NULL; empty line repeats lastLine;
+  `X/b`-style format ladder follows sscanf return counts exactly.
+- Named skip (this increment): `kbhit()` char-eating between
+  instructions is only observable in bulk-pipe mode; the lockstep
+  pump keeps the pipe empty, matching the eager-step model here.
+- Named skip (unchanged decision): `JUMP <valid>` foundJump path
+  (runStepN=INT_MAX) free-runs forever without the wall-clock/kbhit
+  tier to pause it; unreachable in the golden session. Socket /
+  panel-pause / wall-clock tier still decides port-vs-drop.
+
+## Next — increment 5 delta (module "done" list)
 - Wall-clock pacing + panel-pause + virtual-wire socket tier:
   DECIDE port-vs-drop; drop recommended (probe contract proves engine
   closed without it; panel-pause only reachable via PTC panel tier).
+  `JUMP`-valid free-run + `CONTINUE` + `PANEL` REPL commands unblock
+  with that decision (currently ported-but-unreachable or document-
+  skipped).
+- REPL co-run against PTC panel telemetry / virtual-wire sockets
+  (only if the socket tier is kept).
 - `whimper_diff` pre-existing host failure unchanged (see above).
 

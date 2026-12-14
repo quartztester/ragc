@@ -1,0 +1,85 @@
+TRAP CTRL used=1
+INREQ 3 9
+TRAP IN used=1 check=block
+MEM 210 0000 002a
+TRAP CTRL used=0
+INREQ 3 9
+TRAP IN used=1 check=block
+MEM 210 ffff fff9
+TRAP CTRL used=0
+INREQ 3 10
+TRAP IN used=1 check=block
+MEM 210 012c
+TRAP CTRL used=0
+INREQ 3 11
+TRAP IN used=1 check=block
+MEM 210 4138 0000
+TRAP CTRL used=0
+INREQ 3 11
+TRAP IN used=1 check=block
+MEM 210 0000 0000
+TRAP CTRL used=0
+TRAP IN used=1 check=continue
+TRAP IN used=0
+MEM 210 0000 0000
+TRAP CTRL used=1
+INREQ 3 8
+TRAP IN used=1 check=block
+MEM 210 0000 000d
+TRAP CTRL used=0
+TRAP IN used=1 check=continue
+MEM 210 0000 0003
+TRAP CTRL used=0
+INREQ 3 13
+TRAP IN used=1 check=block
+MEM 210 0404 c8c5 d3d3 0000
+TRAP CTRL used=0
+TRAP IN used=1 check=continue
+MEM 210 0c05 e6d6 d9d3 c440 0000 0000 0000
+TRAP CTRL used=0
+INREQ 3 9
+TRAP IN used=1 check=block
+MEM 210 beef e6d6
+TRAP CTRL used=0
+TRAP IN used=1 check=continue
+MEM 210 0000 0005
+TRAP IN used=0
+MEM 210 0000
+TRAP CTRL used=1
+INREQ 3 9
+TRAP IN used=1 check=block
+MEM 210 0000 004d
+TRAP CTRL used=0
+INREQ 3 13
+TRAP IN used=1 check=block
+MEM 210 0502 c1c2 d9d3
+TRAP CTRL used=0
+TRAP IN used=1 check=continue
+MEM 210 0502 c3c4 d9d3
+TRAP CTRL used=0
+TRAP IN used=1 check=continue
+MEM 210 0000 0000
+TRAP IN used=0
+MEM 210 0000 0000
+TRAP CTRL used=1
+INREQ 3 11
+TRAP IN used=1 check=block
+MEM 210 4040 0000
+TRAP CTRL used=0
+INREQ 3 9
+TRAP IN used=1 check=block
+MEM 210 0003 2222
+STATE active=1 waiting=0 svcTrapped=0 haltedEof=0 err=0:0 sendErrPend=0 pendingIO=9 readTerm=1
+TRAP CTRL used=0
+TRAP CTRL used=1
+TRAP CTRL used=1
+TRAP CTRL used=1
+INREQ 3 9
+TRAP IN used=1 check=block
+INREQ 3 9
+TRAP IN used=1 check=block
+MEM 210 0000 0004
+TRAP CTRL used=0
+INREQ 3 13
+TRAP IN used=1 check=block
+MEM 210 0505 4040 4040

@@ -1,0 +1,18 @@
+[package]
+name = "yashuttle-cputest"
+version = "0.1.0"
+edition = "2021"
+description = "Deck-replay acceptance harness for the yaGPC2 CPU functional test corpus (stock-oracle byte goldens, replayed through the held yashuttle-decode / yashuttle-cpuea seams)"
+license = "Unlicense OR MIT"
+
+# Merge-time deps: the held sibling crates (#48 batch sw-149, already on
+# origin branches sw-149-decode / sw-149-cpuea). At final merge all three
+# sit side-by-side in the root workspace, so these paths resolve.
+[dependencies]
+yashuttle-decode = { path = "../yashuttle-decode" }
+yashuttle-cpuea = { path = "../yashuttle-cpuea" }
+
+[workspace]
+# standalone until the parent adds "yashuttle-cputest" to root members
+# (#48 rule: this crate never edits root Cargo.toml) — DELETE this stanza
+# at merge time, it exists only so cargo test runs pre-merge.

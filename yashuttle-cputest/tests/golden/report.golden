@@ -1,0 +1,10 @@
+decode       PASS  4620 lines byte-identical
+ea           PASS  4000 lines byte-identical
+ea16         PASS  4000 lines byte-identical
+expand       PASS  500 lines byte-identical
+expanddse    PASS  500 lines byte-identical
+shift        PASS  500 lines byte-identical
+ccarith      PASS  2140 lines byte-identical
+cclogical    PASS  5 lines byte-identical
+cpu-instr-exec STUB  cpu-instr-exec: STUB — no exec-dispatch seam in held crates (yashuttle-decode is decode-only, yashuttle-cpuea is EA/EDS-only); awaits the cpucore port of cpu_instr.c
+decks: 8/8 replayed byte-identical, 1 stub, 0 failed

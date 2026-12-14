@@ -1,0 +1,8 @@
+[package]
+name = "yashuttle-cpuea"
+version = "0.1.0"
+edition = "2021"
+description = "Rust port of the yaGPC2 AP-101S CPU effective-address + decoded-operand exec path (stock C oracle co-run goldens)"
+license = "Unlicense OR MIT"
+
+[dependencies]

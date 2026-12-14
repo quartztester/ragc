@@ -1,0 +1,20 @@
+# Numeric UNTIL deadline == exact first-due time: the between-cycles
+# pre-pass cancellation must fire at elapsed >= ut (a strict > lets the
+# task dispatch for one illegal cycle at the deadline instant).
+CPU elapsed=0 psw1=00000020 psw2=00000000
+MEM 300 0000
+MEM 302 8014
+SCHED pde=300 pri=10 due=2000000 rep=0 hut=1 ut=2000000
+WAIT dt=10
+CLOSE
+CLOSE
+# UNTIL-time must be a fast-forward candidate: with the parent parked,
+# the deadline stop (3e6) - not the task's stale wake (5e6) - must be the
+# time the dependent parent resumes at.
+CPU elapsed=0
+SCHED pde=310 pri=15 due=0 rep=0
+WAIT dt=1000
+SCHED pde=300 pri=10 due=5000000 rep=0 hut=1 ut=3000000 dep=1
+WDEP
+CLOSE
+CLOSE

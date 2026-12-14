@@ -1,0 +1,5 @@
+# zero-range group and inverted range both 'fire' with 0 halfwords.
+env YAGPC_POISON=1e-4:;1e-4:0a-08=ff
+set_t 100
+exec1 0
+dump 08 0a

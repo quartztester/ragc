@@ -1,0 +1,17 @@
+# exec1 0
+state t=400.000000 next=400.500000 ce=1 ie=1 ct=0 src=0 sri=0 dp=0
+patch: 007c0 <- abcd at t=500.0
+patch: 007c1 <- 0011 at t=500.0
+# exec1 0
+state t=500.000000 next=500.500000 ce=2 ie=201 ct=0 src=0 sri=0 dp=0
+hw 007c0 abcd 0
+hw 007c1 0011 0
+hw 007c2 9999 0
+# exec1 0
+state t=1500.000000 next=1500.500000 ce=3 ie=2201 ct=0 src=0 sri=0 dp=0
+hw 007c0 abcd 0
+hw 007c1 0011 0
+hw 007c2 9999 0
+# exec1 0
+state t=1500.000000 next=1500.500000 ce=4 ie=2201 ct=0 src=0 sri=0 dp=0
+=== end

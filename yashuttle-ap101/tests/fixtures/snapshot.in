@@ -1,0 +1,15 @@
+# prefix quirk: strrchr takes the LAST colon -> prefix="x"; after the two
+# real times, atof("snap:x")=0.0 becomes a third (t=0) snapshot time, so a
+# third exec1 dumps "x-0.bin". Snapshot fires BEFORE pc_count/patch/poison.
+env YAGPC_SNAPSHOT=0.0002,0.0004,snap:x
+setmem 00 beef
+exec1 0
+file x-0.bin
+set_t 200
+exec1 0
+file x-0.0002.bin
+set_t 400
+exec1 0
+file x-0.0004.bin
+exec1 0
+file x-0.bin

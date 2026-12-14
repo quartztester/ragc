@@ -168,6 +168,13 @@ fn sc_jets(o: &mut Out) {
     readprint(&mut m, &mut bus, o, 14, fa(0x0836E), 23);
     w1(&mut m, &mut bus, o, 14, fa(faa), 0xFF00, 130000.0);
     readprint(&mut m, &mut bus, o, 14, fa(0x0836E), 23);
+    // PC_OFF_LAG edge: true RESET (chan bit 0x10 clear), sample inside and at
+    // the exact off-lag boundary
+    w1(&mut m, &mut bus, o, 14, fa(0x22800), 0xFF00, 130000.0);
+    m.test_clock_us(169999.5);
+    readprint(&mut m, &mut bus, o, 14, fa(0x0836E), 23); // pc glow < 40000
+    m.test_clock_us(170000.0);
+    readprint(&mut m, &mut bus, o, 14, fa(0x0836E), 23); // gone at 40000
 }
 
 fn sc_readback(o: &mut Out) {
@@ -268,6 +275,7 @@ fn sc_crewtypes(o: &mut Out) {
 fn sc_uplink(o: &mut Out) {
     let mut m = Mdm::new(true);
     let mut bus = Bus::new();
+    m.crew_open(&mut bus, 16900); // binds the uplink socket
     readprint(&mut m, &mut bus, o, 20, ff(0x26420), 1);
     dsc_send(&mut bus, o, 16900 + 99, b"UPL1\0\0");
     readprint(&mut m, &mut bus, o, 20, ff(0x26420), 1);
@@ -522,6 +530,26 @@ fn sc_dsc_bus(o: &mut Out) {
     for _ in 0..33 { d3.now += 0.001; d3.poll(&mut bus); }
     o.drain(&mut bus);
     dsc_show(o, &d3, "BATCH");
+    // exact staleness boundary: run the attentive clock 118 ticks on the
+    // +0.05 grid, stamp there, 30 more ticks -> age is EXACTLY 1.5 s:
+    // fresh under the stock `<=`, stale under `<`; one more tick = both stale
+    let mut d5 = Discretes::new(5, 16900, 0, &mut bus);
+    d5.now = 500.0;
+    for _ in 0..118 {
+        d5.now += 0.05;
+        for _ in 0..32 { d5.poll_one(&mut bus); }
+    }
+    d5.apply_external(discretes::REG_A, 0x8000_0000, true, &mut bus);
+    for _ in 0..30 {
+        d5.now += 0.05;
+        for _ in 0..32 { d5.poll_one(&mut bus); }
+    }
+    dsc_show(o, &d5, "EDGE"); // age == 1.5: bit 31 driven
+    o.say(format!("AGE edge={:.3?} past_would_be={:.3?}",
+                  d5.bit_age(discretes::REG_A, 0), d5.bit_age(discretes::REG_A, 1)));
+    d5.now += 0.05;
+    for _ in 0..32 { d5.poll_one(&mut bus); }
+    dsc_show(o, &d5, "PAST"); // 1.55 > 1.5: reverted
 }
 
 fn sc_dsc_hist(o: &mut Out) {

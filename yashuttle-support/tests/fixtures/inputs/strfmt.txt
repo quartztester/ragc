@@ -1,0 +1,276 @@
+L		 	0
+L		 	1
+L		 	2
+L		 	5
+L		 	6
+L		 	8
+L		0	0
+L		0	1
+L		0	2
+L		0	5
+L		0	6
+L		0	8
+L		ab	0
+L		ab	1
+L		ab	2
+L		ab	5
+L		ab	6
+L		ab	8
+L	x	 	0
+L	x	 	1
+L	x	 	2
+L	x	 	5
+L	x	 	6
+L	x	 	8
+L	x	0	0
+L	x	0	1
+L	x	0	2
+L	x	0	5
+L	x	0	6
+L	x	0	8
+L	x	ab	0
+L	x	ab	1
+L	x	ab	2
+L	x	ab	5
+L	x	ab	6
+L	x	ab	8
+L	12	 	0
+L	12	 	1
+L	12	 	2
+L	12	 	5
+L	12	 	6
+L	12	 	8
+L	12	0	0
+L	12	0	1
+L	12	0	2
+L	12	0	5
+L	12	0	6
+L	12	0	8
+L	12	ab	0
+L	12	ab	1
+L	12	ab	2
+L	12	ab	5
+L	12	ab	6
+L	12	ab	8
+L	12345	 	0
+L	12345	 	1
+L	12345	 	2
+L	12345	 	5
+L	12345	 	6
+L	12345	 	8
+L	12345	0	0
+L	12345	0	1
+L	12345	0	2
+L	12345	0	5
+L	12345	0	6
+L	12345	0	8
+L	12345	ab	0
+L	12345	ab	1
+L	12345	ab	2
+L	12345	ab	5
+L	12345	ab	6
+L	12345	ab	8
+L	abc	 	0
+L	abc	 	1
+L	abc	 	2
+L	abc	 	5
+L	abc	 	6
+L	abc	 	8
+L	abc	0	0
+L	abc	0	1
+L	abc	0	2
+L	abc	0	5
+L	abc	0	6
+L	abc	0	8
+L	abc	ab	0
+L	abc	ab	1
+L	abc	ab	2
+L	abc	ab	5
+L	abc	ab	6
+L	abc	ab	8
+R		 	0
+R		 	1
+R		 	2
+R		 	5
+R		 	6
+R		 	8
+R		0	0
+R		0	1
+R		0	2
+R		0	5
+R		0	6
+R		0	8
+R		ab	0
+R		ab	1
+R		ab	2
+R		ab	5
+R		ab	6
+R		ab	8
+R	x	 	0
+R	x	 	1
+R	x	 	2
+R	x	 	5
+R	x	 	6
+R	x	 	8
+R	x	0	0
+R	x	0	1
+R	x	0	2
+R	x	0	5
+R	x	0	6
+R	x	0	8
+R	x	ab	0
+R	x	ab	1
+R	x	ab	2
+R	x	ab	5
+R	x	ab	6
+R	x	ab	8
+R	12	 	0
+R	12	 	1
+R	12	 	2
+R	12	 	5
+R	12	 	6
+R	12	 	8
+R	12	0	0
+R	12	0	1
+R	12	0	2
+R	12	0	5
+R	12	0	6
+R	12	0	8
+R	12	ab	0
+R	12	ab	1
+R	12	ab	2
+R	12	ab	5
+R	12	ab	6
+R	12	ab	8
+R	12345	 	0
+R	12345	 	1
+R	12345	 	2
+R	12345	 	5
+R	12345	 	6
+R	12345	 	8
+R	12345	0	0
+R	12345	0	1
+R	12345	0	2
+R	12345	0	5
+R	12345	0	6
+R	12345	0	8
+R	12345	ab	0
+R	12345	ab	1
+R	12345	ab	2
+R	12345	ab	5
+R	12345	ab	6
+R	12345	ab	8
+R	abc	 	0
+R	abc	 	1
+R	abc	 	2
+R	abc	 	5
+R	abc	 	6
+R	abc	 	8
+R	abc	0	0
+R	abc	0	1
+R	abc	0	2
+R	abc	0	5
+R	abc	0	6
+R	abc	0	8
+R	abc	ab	0
+R	abc	ab	1
+R	abc	ab	2
+R	abc	ab	5
+R	abc	ab	6
+R	abc	ab	8
+H	0	x	1
+H	0	x	2
+H	0	x	3
+H	0	x	4
+H	0	x	5
+H	0	x	6
+H	0	x	8
+H	0	x	10
+H	1	x	1
+H	1	x	2
+H	1	x	3
+H	1	x	4
+H	1	x	5
+H	1	x	6
+H	1	x	8
+H	1	x	10
+H	15	x	1
+H	15	x	2
+H	15	x	3
+H	15	x	4
+H	15	x	5
+H	15	x	6
+H	15	x	8
+H	15	x	10
+H	16	x	1
+H	16	x	2
+H	16	x	3
+H	16	x	4
+H	16	x	5
+H	16	x	6
+H	16	x	8
+H	16	x	10
+H	255	x	1
+H	255	x	2
+H	255	x	3
+H	255	x	4
+H	255	x	5
+H	255	x	6
+H	255	x	8
+H	255	x	10
+H	4660	x	1
+H	4660	x	2
+H	4660	x	3
+H	4660	x	4
+H	4660	x	5
+H	4660	x	6
+H	4660	x	8
+H	4660	x	10
+H	2147483647	x	1
+H	2147483647	x	2
+H	2147483647	x	3
+H	2147483647	x	4
+H	2147483647	x	5
+H	2147483647	x	6
+H	2147483647	x	8
+H	2147483647	x	10
+H	4294967295	x	1
+H	4294967295	x	2
+H	4294967295	x	3
+H	4294967295	x	4
+H	4294967295	x	5
+H	4294967295	x	6
+H	4294967295	x	8
+H	4294967295	x	10
+H	100000	x	1
+H	100000	x	2
+H	100000	x	3
+H	100000	x	4
+H	100000	x	5
+H	100000	x	6
+H	100000	x	8
+H	100000	x	10
+H	8	x	1
+H	8	x	2
+H	8	x	3
+H	8	x	4
+H	8	x	5
+H	8	x	6
+H	8	x	8
+H	8	x	10
+H	-1	x	1
+H	-1	x	2
+H	-1	x	3
+H	-1	x	4
+H	-1	x	5
+H	-1	x	6
+H	-1	x	8
+H	-1	x	10
+H	-255	x	1
+H	-255	x	2
+H	-255	x	3
+H	-255	x	4
+H	-255	x	5
+H	-255	x	6
+H	-255	x	8
+H	-255	x	10

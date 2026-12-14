@@ -1,0 +1,28 @@
+{"units": [
+ {"module": "EDGE",
+  "statements": [
+    {"stmt": 1, "lines": ["line one", "line two"], "halmat": [3, 9]},
+    {"stmt": 7, "lines": ["seven"], "halmat": []},
+    {"stmt": 42, "lines": [], "halmat": [5]},
+    {"stmt": 43}
+  ],
+  "addresses": [
+    {"addr": 200, "stmt": 7},
+    {"addr": 100, "stmt": 1},
+    {"addr": 100, "stmt": 99},
+    {"addr": 150, "stmt": 999},
+    {"addr": 175, "stmt": 42},
+    {"addr": 180, "stmt": 43}
+  ],
+  "codeRanges": [{"start": 90, "end": 210}, {"start": 300, "end": 305}]
+ },
+ {"module": "",
+  "statements": [{"stmt": 5, "lines": ["empty-module"], "halmat": [1]}],
+  "addresses": [{"addr": 400, "stmt": 5}],
+  "codeRanges": [{"start": 400, "end": 401}]
+ },
+ {"module": "NOADDRS",
+  "statements": [{"stmt": 1, "lines": ["x"]}],
+  "codeRanges": [{"start": 0, "end": 1000}]
+ }
+]}

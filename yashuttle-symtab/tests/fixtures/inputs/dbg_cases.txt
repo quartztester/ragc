@@ -1,0 +1,47 @@
+A0 0
+A0 4095
+A0 65536
+A0 4294967295
+A 0
+A 320
+A 324
+A 352
+A 321
+A 363
+A 364
+A 65536
+A 65664
+A 65665
+A 700
+A 4294967295
+E 0x50
+E 0X10FF
+E 1F
+E 0
+E @EMPTY@
+E #QHOUT
+E #qhout
+E FIRST
+E nonexistent
+E 0x
+E x32
+E 1234567890abcdef
+E ffffffffffffffffff
+K step5
+K x32
+K x 32
+K 5step
+K step 5
+K b 0x10
+K    
+K break12abc
+K n123456789012345678901234567890123456789012
+K step0000005
+K @EMPTY@
+K a b c d e f g h i j
+K h1 a b c d e f g
+K clear2x
+K 0abc
+K a5b
+K    next   3   
+K mw5watch

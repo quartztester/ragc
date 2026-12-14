@@ -34,6 +34,7 @@ members = [
     "yashuttle-halucp",
     "yashuttle-iop",
     "yashuttle-mdm",
+    "yashuttle-models-io",
     "yashuttle-timing",
     "yashuttle-vehdyn",
     "yayul-rs",

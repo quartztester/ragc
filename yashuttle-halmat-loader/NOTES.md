@@ -794,3 +794,42 @@ Gates (scratch logs under $SCRATCH_ROOT):
   (delete the OP_ERSE union line -> pin fails). Final sweep on the pushed
   tip: KILLED=67/68 PROVEN=1 (h_o1_q_bits_zero) RETIRED=0 UNEXPLAINED=0
   EXIT=0 — poison-q12l2-sweep3.log / logs/sw-155-ops2-q12-poison.log.
+
+## queue-12 fold (batch-merge-queue12): seven components onto origin/master 3ea9e18
+
+Merge order + skips (ancestry via ls-remote/merge-base at fold): ops1 e9d8cf9 is an
+ancestor of ops2 e22c2f2 (skipped); sw-156 eed736c is an ancestor of sw-159 2dbfe2d
+(skipped); q12-hygiene 941c059 is already an ancestor of master 3ea9e18 (skipped).
+Merged: e22c2f2, 92f38af (sw-158), 2dbfe2d (sw-159), 453fd4b (L4 docs-only).
+
+Conflicts (5 files) and resolutions:
+- interp.rs x2: both sides comment-only at the Interp field block (took the lane
+  wording). H3LITE WIRING: master 3ea9e18 seam condition (op != OP_RTRN ||
+  h3l.in_call()) is De Morgan-identical to the lane's !(op == OP_RTRN &&
+  !h3l.in_call()); kept the lane form + master's shortcut comment. No behavior change.
+- h5 manifest.tsv + provenance.tsv (both merges): row UNION — dsub_flat (master)
+  + negwrap/negwrap1d (sw-158) + the 9 sw-156/159 promotion rows; 28 rows each,
+  zero duplicate case names, every goldens/<name>.{stdout,stderr} present,
+  check_all.sh 28x EXPECT-OK rc=0, check_provenance.py HASH-OK rc=0.
+- tests/h3c_engine.rs: took the fold-tree side — the 9 sw-156/159 un-defers were
+  already promoted via ca7584c on master and the ops2 lane additionally un-defers
+  eron_event/on_error_scope_task/runtime/tint_null_terminal, so the lane's
+  10-entry DEFERRED was stale. Final: RUNNABLE=58, DEFERRED=6 real blockers
+  (bit_array_dsub h3a row-view, exclusive_cutoff, exclusive_serialized,
+  reentrant_automatic, demo_users_manual EXTN mid_path, examplen180 BEQU/BNEQ
+  BIT); goldens_complete asserts deck.txt == RUNNABLE+DEFERRED (no double list).
+
+Poison tables (fresh per lane at merge time, NOT re-run at the fold — SHAs pin
+the tree they measured):
+- logs/sw-155-ops1-q12-poison.log sha256 12ee7caa1c46d71a...: L1 39 mutants
+  KILLED=38/39 PROVEN=1 (h_o1_q_bits_zero) RETIRED=0 UNEXPLAINED=0 EXIT=0.
+- oracle/h3ops/poison_h3ops.py sha256 b416020c73eddc2a...: L2 68-mutant sweep
+  receipt at e22c2f2 above: KILLED=67/68 PROVEN=1 UNEXPLAINED=0 EXIT=0, 116 tests.
+- oracle/h3lite/poison_h3lite.py sha256 ebcd22a056ef95df...: 23 mutants incl.
+  sw-158's 3 clamp-direction mutants, KILLED by the negwrap/negwrap1d goldens.
+
+Fold gates on merge tip (this tree, docs-only commit follows): workspace
+cargo test --release 339 suites result: ok, 0 FAILED, rc=0; yashuttle-goldens
+rc=0; deck_parity.sh 28/28 MATCH rc=0 (was 16 at ops-fold base — the 12 new h5
+rows all byte-match); open_arms.py: stock 179 / landed 179 / OPEN: 0.
+(#48, q12)

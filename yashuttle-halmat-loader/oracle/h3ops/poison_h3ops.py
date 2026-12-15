@@ -158,6 +158,7 @@ MUTATIONS = [
 
 # Mutants proven SEMANTICALLY EQUIVALENT (each names its live-site proof).
 EXPECTED_SURVIVORS = {
+    "h_o1_q_bits_zero": "Site LIVE (panic probe, value-print: 2 hits — val=0000002A in unit qcvt_tag0_raw_bits CTOQ slot-reread, which asserts nothing downstream, and val=41280000 in ext06_subbit B2=SUBBIT(B1)). The observable BTOQ store target is BIT(16): both b and 0 truncate to 0x0000 at the width-16 store, matching the stock golden (oracle/h3b/goldens/test_ext06_subbit.out 'BTOQ 0000 0000 0000'), so every green-corpus observable is byte-identical. A distinguishing pin would need a full-width (>=18-bit) BTOQ display — no current-corpus deck emits one.",
 }
 
 # Retired-superseded with citation (reach probe 0 hits or superseded site).

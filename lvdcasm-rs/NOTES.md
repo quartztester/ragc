@@ -277,3 +277,25 @@ fire). Cargo: lvdcasm-rs/Cargo.toml gains an empty `[workspace]` (root
 Cargo.toml frozen; crate was not a workspace member, cargo refused to build
 in place). Poison: 44 mutants + control — full sweep rc=0, all KILLED,
 comment-only control SURVIVED (log: $SCRATCH_ROOT/lvdcasm3-poison-full.log).
+
+### Wave-3a follow-up: control-anchor failure in parent repro was env contention, not the anchor
+Parent full-sweep repros of 1b082a7 (twice) died on `equiv-control KILLED (control
+failed: it changed behavior)`. Root cause, with evidence:
+- The control anchor is line 1 of `src/emit.rs`, a pure `//!` doc comment; the
+  applied diff touches comment bytes only. `ONLY=equiv-control python3
+  oracle/poison.py` on a fresh clone is rc=0 (baseline green + control SURVIVED),
+  and a hand-applied edit passes the full golden suite — the edit is provably
+  equivalent (no string/regex anchoring, no real code).
+- `tests/golden.rs` uses a FIXED scratch dir `$TMPDIR/lvdcasm-gold-<case>`.
+  With the fleet's shared `TMPDIR=$SCRATCH_ROOT/tmp`, concurrent poison sweeps
+  on this host delete/rewrite each other's scratch dirs mid-compare: two
+  hand-run golden binaries sharing TMPDIR panic at `golden.rs:106`
+  (read NotFound — a tree file vanished while being compared), impossible
+  single-process. The control is the sweep's only run that *requires* rc==0
+  (baseline aside), so it is the only place the race surfaces; host was
+  running ~27 parallel sweeps and one parent mutant even hit the 600s build
+  timeout (`KILLED? rc='TIMEOUT'`).
+- Fix (oracle/poison.py only; all 44 real mutant anchors byte-identical):
+  per-sweep private `TMPDIR` in `env_for`, every applied edit printed before
+  it lands, and the control-failure line now shows the raw rc instead of
+  asserting "changed behavior".

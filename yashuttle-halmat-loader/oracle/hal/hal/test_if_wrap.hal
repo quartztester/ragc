@@ -1,0 +1,14 @@
+C/ Single-precision INTEGER stores wrap to the 16-bit halfword
+C/ (USA003090 Sec. 8.2): M+M past 32767 wraps NEGATIVE and the wrapped
+C/ value is what the signed comparison sees. Also pins the IF/ELSE
+C/ FBRA+BRA branch pair. See run_all.sh-style expected values.
+ IFWRAP:
+ PROGRAM;
+    DECLARE INTEGER, N, M, SGN;
+    M = 30000;
+    N = M + M;
+    IF N < 0 THEN SGN = 1;
+    ELSE SGN = 0;
+    WRITE(6) N;
+    WRITE(6) SGN;
+ CLOSE IFWRAP;

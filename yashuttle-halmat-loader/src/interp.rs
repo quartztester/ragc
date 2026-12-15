@@ -755,7 +755,6 @@ impl<'a> Interp<'a> {
         let dm = &mut self.mech[device];
         let mut col = if *need_sep { dm.col + self.num_blanks } else { dm.col };
         if *need_sep && col - 1 + width > wrap_col {
-            drop(dm);
             self.advance_lines(device, 1);
             col = self.mech[device].col;
         }
@@ -971,7 +970,7 @@ impl<'a> Interp<'a> {
                     need_cnt!(1, "BRA");
                     true
                 };
-                if !cond_ok {
+                if op == OP_BRA || !cond_ok {
                     let label = o[0].data as usize;
                     let target = if o[0].qual == QUAL_SYT {
                         if label < HALMAT_SYT_MAX {

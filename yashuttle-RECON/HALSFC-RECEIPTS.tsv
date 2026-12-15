@@ -1,0 +1,29 @@
+# HALSFC skip-with-receipts manifest (#48 row K, EVIDENCE-SKIP per HALFC-SCOPE.md ruling D+C-lite)
+# Build env (receipts computed 2026-12-15 on this machine; $S = $SCRATCH_ROOT = /tmp/opencode/workspace/fleet):
+#   sources: $S/halfc-build/{Source Code,ported,XCOM-I} (copy of stock virtualagc/yaShuttle + XCOM-I, READ-ONLY stock untouched)
+#   CC="gcc -I$S/zlibroot/include -L$S/zlibroot/lib"  gcc (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0
+#   PATH per halmat2-recon NOTES §5 / HALFC-SCOPE §1.4.2 (XCOM-I.py prereq; without it make rc=2 "command not found"):
+#     export PATH="$S/halfc-build/XCOM-I:$S/halfc-build/Source Code/PASS.REL32V0:$S/halfc-build/ported/PASS1.PROCS:$PATH"
+#   make PASS1 FLO OPT AUXP PASS2 PASS3 PASS4 -> rc=0, 0 warnings, 7 HALSFC-* binaries (hashes below)
+#   e2e: stock tests/hal/test_repeat.hal through freshly-built HALSFC in $S/halfc-build/e2e.qrHI
+# artifact	sha256	bytes	kind	note
+HALSFC-PASS1	5644b2a131d139be7f89508b3627d4545ac7b44489e5eadae55e11400a07503b	2559880	binary	$S/halfc-build/Source Code/PASS.REL32V0/HALSFC-PASS1 (fresh build from stock)
+HALSFC-FLO	27f355aeb81a6060924a48a671a744121a08da7f2999d4e6c1b5ded072eb5438	865136	binary	fresh build from stock
+HALSFC-OPT	706c73dc086e9e3e44c46cd28e905ab99391258daa8a7bdde273873a1b3bc078	1503144	binary	fresh build from stock
+HALSFC-AUXP	884a048d1c7e2571bc1133ca2ab1cd870a6745efca1e8cd44c70dc4f1d39b7c8	861408	binary	fresh build from stock
+HALSFC-PASS2	686f29634b3b476a93995216dc0ba7324d7a2084aac83a0c758e65704fa8c02b	3467456	binary	fresh build from stock
+HALSFC-PASS3	f36d9354191a2607520b6e54a414d0eaa3d719528d8f35b11e278e496a0eccf0	1084920	binary	fresh build from stock
+HALSFC-PASS4	808e14613dd4c1cbc069bf213edc94b5e114e84ee6d84064ba9a286838c9c146	838568	binary	fresh build from stock
+e2e/test_repeat/halmat.bin	55ee229efac3678cb69a2732713957309eb81f1415a502b04d874aebb3854a4a	7200	e2e-output	$S/halfc-build/e2e.qrHI/halmat.bin; cmp-clean vs committed fixture below
+yashuttle-halmat-loader/tests/fixtures/test_repeat/halmat.bin	55ee229efac3678cb69a2732713957309eb81f1415a502b04d874aebb3854a4a	7200	committed-fixture	byte-identical to fresh e2e output (cmp rc=0)
+e2e/test_repeat/pass1.rpt	8aed2c965bab1cd285042a0eba59363f03331615be61ffaf7380d541dde13b8d	5875	e2e-output	$S/halfc-build/e2e.qrHI/pass1.rpt; NOT byte-identical to fixture — fresh build stamps its own build-date/clock (6 lines: header/version/TODAY/END footer); masking all "DECEMBER n, 2026" + hh:mm:ss[.cc] tokens, fresh == fixture exactly
+yashuttle-halmat-loader/tests/fixtures/test_repeat/pass1.rpt	0f6fea9c3ad4818f53ec3f61ef6ab5e72ef40fc8d6ea772c9c3f5324dc31733d	5892	committed-fixture	timestamp-bearing compiler report; identical to fresh modulo embedded timestamps
+halmat2-fixtures/h5/test_simple_do.hal	0df7fb26d8ad2a8bca933e6daffcfc8c4f95f1ee03a02b809a1efc53adb769e8	202	corpus-hal	cross-ref only (vendored in-tree; NOT re-vendored here) — pinned in halmat2-fixtures/h5/provenance.tsv; recomputed 2026-12-15: match
+halmat2-fixtures/h5/test_ifelse.hal	a3dd304ced4d8a1116cab41a4bbffa715b62c94af62e73405ea6041d595c36ef	231	corpus-hal	cross-ref halmat2-fixtures/h5/provenance.tsv; recomputed match
+halmat2-fixtures/h5/test_while.hal	efacb2babc2f2f39c9a50daec693169407f46d9f8c25239c3f5023280056a4ba	274	corpus-hal	cross-ref halmat2-fixtures/h5/provenance.tsv; recomputed match
+halmat2-fixtures/h5/test_discrete_for.hal	10607c6e11e5c16784dbc00607bbda85c1e597ef4988a62a70fb0ec2055d26bf	189	corpus-hal	cross-ref halmat2-fixtures/h5/provenance.tsv; recomputed match
+halmat2-fixtures/h5/test_case.hal	47cddba3c4bbbea0812e50d9af2b71ab26f7cc075b91fc34fb57419d521eefb8	214	corpus-hal	cross-ref halmat2-fixtures/h5/provenance.tsv; recomputed match
+halmat2-fixtures/h5/test_nested.hal	d608d410637c0056ce8a41277439b6ce915547aee088f3b1424050e1715eb6e0	294	corpus-hal	cross-ref halmat2-fixtures/h5/provenance.tsv; recomputed match
+halmat2-fixtures/h5/test_proc.hal	04ae2430138632d51dbb62f813fbc46018ae91f770601f6eae6c8be00cc99831	240	corpus-hal	cross-ref halmat2-fixtures/h5/provenance.tsv; recomputed match
+halmat2-fixtures/h5/test_array.hal	2917219f80552ea89ef986dd84ebb3217624e895a012091e07a584efc771e8ca	160	corpus-hal	cross-ref halmat2-fixtures/h5/provenance.tsv; recomputed match
+halmat2-fixtures/h5/test_matrix.hal	f3feaa986978e4a4c787c7aae2dd0364f1c7efbeafbf20e4c247c51df5db1e72	154	corpus-hal	cross-ref halmat2-fixtures/h5/provenance.tsv; recomputed match

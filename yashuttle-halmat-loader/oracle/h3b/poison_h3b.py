@@ -170,27 +170,44 @@ def run_mutant(name, rel, old, new, logf):
         shutil.rmtree(scratch, ignore_errors=True)
         return None
     open(path, "w").write(src.replace(old, new, 1))
-    env = dict(os.environ, CARGO_TARGET_DIR=os.path.join(scratch, "target"),
+    # Shared target dir (opt-in, serial matrices only): the crate has zero
+    # deps, so per-mutant rebuild is one crate — cold scratch targets made
+    # the 76-table needlessly 4h+. NEVER share across CONCURRENT lanes.
+    shared = os.environ.get("Q10_SHARED_TARGET")
+    env = dict(os.environ,
+               CARGO_TARGET_DIR=shared or os.path.join(scratch, "target"),
                RUST_TEST_THREADS="1")
+    out_path = os.path.join(scratch, "cargo-test.out")
     sweep_orphans(scratch)
-    proc = subprocess.Popen(
-        ["cargo", "test", "-j2", "--", "--test-threads=1"],
-        cwd=crate, env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
-        start_new_session=True)
-    kind = "test"
-    try:
-        rc = proc.wait(timeout=BUDGET_S)
-    except subprocess.TimeoutExpired:
-        kind = "timeout"
+    with open(out_path, "wb") as outf:
+        proc = subprocess.Popen(
+            ["cargo", "test", "-j2", "--", "--test-threads=1"],
+            cwd=crate, env=env, stdout=outf, stderr=subprocess.STDOUT,
+            start_new_session=True)
+        kind = "test"
         try:
-            os.killpg(os.getpgid(proc.pid), signal.SIGKILL)
-        except OSError:
-            pass
-        proc.wait()
-        rc = -9
+            rc = proc.wait(timeout=BUDGET_S)
+        except subprocess.TimeoutExpired:
+            kind = "timeout"
+            try:
+                os.killpg(os.getpgid(proc.pid), signal.SIGKILL)
+            except OSError:
+                pass
+            proc.wait()
+            rc = -9
+    # Non-vacuity gate (q10): a verdict from zero executed tests is not a
+    # verdict. Count executed tests from the captured stream.
+    try:
+        tout = open(out_path, errors="replace").read()
+    except OSError:
+        tout = ""
+    n_tests = sum(int(m_) for m_ in re.findall(r"test result: \w+\. (\d+) passed", tout)) \
+        + sum(int(m_) for m_ in re.findall(r"(\d+) failed", tout))
+    if n_tests == 0 and rc == 0:
+        kind = "VACUOUS-zero-tests"
     sweep_orphans(scratch)
     shutil.rmtree(scratch, ignore_errors=True)
-    line = f"[{name}] rc={rc} ({kind})"
+    line = f"[{name}] rc={rc} ({kind}) tests={n_tests}"
     print(line); logf.write(line + "\n"); logf.flush()
     return rc
 

@@ -27,6 +27,7 @@ members = [
     "yashuttle-ap101",
     "yashuttle-bcenet",
     "yashuttle-bus",
+    "yashuttle-cpucore",
     "yashuttle-cpuea",
     "yashuttle-decode",
     "yashuttle-entryaero",

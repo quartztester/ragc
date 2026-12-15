@@ -181,6 +181,9 @@ pub struct State {
     pub forms: OrderMap<Vec<String>>,
     pub nameless: HashMap<String, i64>,
     pub symbols: HashMap<String, usize>,
+    /// first-definition order of `symbols` keys — python dict insertion order,
+    /// replayed for html anchor numbering (H3).
+    pub symbol_order: Vec<String>,
     pub hops: Vec<Hop>,
     pub input_file: Vec<Entry>,
     pub errors: Errors,
@@ -289,6 +292,7 @@ impl State {
             forms: OrderMap::new(),
             nameless: HashMap::new(),
             symbols: HashMap::new(),
+            symbol_order: Vec::new(),
             hops: Vec::new(),
             input_file: Vec::new(),
             errors: Errors::new(),
@@ -354,6 +358,14 @@ impl State {
     pub fn push_hop(&mut self, h: Hop) -> usize {
         self.hops.push(h);
         self.hops.len() - 1
+    }
+
+    /// symbols[name] = hop, recording python-dict first-insertion order.
+    pub fn sym_insert(&mut self, name: &str, idx: usize) {
+        if !self.symbols.contains_key(name) {
+            self.symbol_order.push(name.to_string());
+        }
+        self.symbols.insert(name.to_string(), idx);
     }
 
     // ---- memory helpers (index-checked like Python would raise) -------

@@ -1,0 +1,139 @@
+
+    # PAGE 001
+
+                                                                                                                PAGE 001
+
+    IM IS S LOC DM DS   A8-A1 A9 OP    CONSTANT    SOURCE STATEMENT
+
+    # COMMENT <SPECIAL> FOR THE MO CLASS
+                                                   * FLOW/A START                                                        J
+                                                   ABC     EQU     277
+                                                   X       REQ     12
+                                                   X       REQ     14
+0: Mismatch: Octal mismatch, 0,00,2,000, 000000000 != 000000007, xor = 000000007
+            000  0 00                  000000000   VAR     DEC     0
+0: Error: No memory available at current location
+0: Mismatch: Octal mismatch, 0,00,1,000, 00074 != None
+     0 00 1 000  0 00    000  0  17                       CLA     VAR
+0: Mismatch: Octal mismatch, 0,00,1,001, 00474 != None
+     0 00 1 001  0 00    002  0  17                       CLA     VARDEC
+0: Mismatch: Octal mismatch, 0,00,2,002, 000000030 != None
+            002  0 00                  000000030   VARDEC DEC     12
+0: Mismatch: Octal mismatch, 0,00,2,012, 000000012 != None
+0: Mismatch: Octal mismatch, 0,00,1,002, 02434 != None
+W    0 00 1 002  0 00    012  0  07    000000012          ADD     =5
+0: Error: Symbol (ABC) from operand not found
+0: Mismatch: Octal mismatch, 0,00,1,003, 00034 != None
+     0 00 1 003  0 00    000  0  07                       ADD     ABC
+0: Error: Symbol (X#001) from operand not found
+0: Mismatch: Octal mismatch, 0,00,1,004, 00034 != None
+     0 00 1 004  0 00    000  0  07                       ADD     X#001
+                                                          ADD     =(ABC+ZZ)
+0: Error: Error: Expression token = ZZ, tokens = ['(', {'number': 277}, 'B+', 'ZZ', ')']
+0: Implementation: Expression (ABC#000+ZZ) unevaluated
+0: Mismatch: Octal mismatch, 0,00,2,013, 000000000 != None
+0: Mismatch: Octal mismatch, 0,00,1,005, 02634 != None
+     0 00 1 005  0 00    013  0  07    000000000 +        ADD     =(ABC#000+ZZ)
+0: Mismatch: Octal mismatch, 0,00,1,006, 02600 != None
+     0 00 1 006  0 00    013  0  00                       HOP*    =H'VAR
+0: Mismatch: Octal mismatch, 0,00,2,007, 000000016 != None
+            007  0 00                  000000016   LONGSYMBOLNAMEOVER38COLUMNSWIDE DEC 7
+0: Mismatch: Octal mismatch, 0,00,1,007, 01674 != None
+W    0 00 1 007  0 00    007  0  17                       CLA     LONGSYMBOLNAMEOVER38COLUMNSWIDE
+                                                   WFORM  FORM    5B,9B
+0: Error: Illegal operand or form definition
+0: Error: Invalid operand
+0: Mismatch: Octal mismatch, 0,00,2,010, 000000000 != None
+            010  0 00                                     WFORM   3,4
+0: Error: Unrecognized operator: NOPE
+                                                          NOPE    VAR
+                                                          UNLIST
+0: Mismatch: Octal mismatch, 0,00,1,010, 00074 != None
+     0 00 1 010  0 00    000  0  17                       CLA     VAR
+                                                          LIST
+
+    # PAGE 002
+
+                                                                                                                PAGE 002
+
+    IM IS S LOC DM DS   A8-A1 A9 OP    CONSTANT    SOURCE STATEMENT
+
+0: Error: Target location of TRA not found
+0: Mismatch: Octal mismatch, 0,00,1,011, 00040 != None
+     0 00 1 011  0 00    000  0  10                       TRA     TGT
+                                                          END
+Warning: Location following WORK ROOF 0,00,1,004 already filled
+Mismatch: Missing octal at 0,00,2,077
+
+
+Assembly-message summary:
+	Implementation errors:  1
+	Errors:                 11
+	Warnings:               3
+	Mismatches:             18 (vs htmlquirk.tsv)
+	Rollovers:              0
+	Infos:                  0
+	Other:                  0
+
+
+Symbol Table:
+
+
+ 0 00   007  LONGSYMBOLNAMEOVER38COLUMNSWIDE
+
+ 0 00   000  VAR                      0 00   002  VARDEC
+
+
+Literal Table:
+
+
+ 0 00   013  000000000                0 00   012  000000012
+
+
+Constant Table:
+
+
+ ABC        277
+
+
+
+Octal Listing:
+
+
+                                                         MODULE 0      SECTOR 00
+
+
+            0               1               2               3               4               5               6               7         
+
+ 000    000000000      00474            000000030      00034           00034           02634           02600            000000016   
+ 010    000000000      00040            000000012       000000000                                                                   
+ 020                                                                                                                                
+ 030                                                                                                                                
+ 040                                                                                                                                
+ 050                                                                                                                                
+ 060                                                                                                                                
+ 070                                                                                                                                
+ 100                                                                                                                                
+ 110                                                                                                                                
+ 120                                                                                                                                
+ 130                                                                                                                                
+ 140                                                                                                                                
+ 150                                                                                                                                
+ 160                                                                                                                                
+ 170                                                                                                                                
+ 200                                                                                                                                
+ 210                                                                                                                                
+ 220                                                                                                                                
+ 230                                                                                                                                
+ 240                                                                                                                                
+ 250                                                                                                                                
+ 260                                                                                                                                
+ 270                                                                                                                                
+ 300                                                                                                                                
+ 310                                                                                                                                
+ 320                                                                                                                                
+ 330                                                                                                                                
+ 340                                                                                                                                
+ 350                                                                                                                                
+ 360                                                                                                                                
+ 370                                                                                                                                

@@ -224,7 +224,7 @@ pub fn discover(st: &mut State, lines: &[String], expanded_lines: &[Vec<String>]
                             st.ae("Error: Symbol already defined");
                         }
                         let idx = hop_idx.unwrap();
-                        st.symbols.insert(lhs.clone(), idx);
+                        st.sym_insert(&lhs, idx);
                         let h = &mut st.hops[idx];
                         h.in_data_memory = Some(in_data_memory);
                         h.is_cds = Some(false);
@@ -284,7 +284,7 @@ pub fn discover(st: &mut State, lines: &[String], expanded_lines: &[Vec<String>]
                         if st.symbols.contains_key(&lhs) {
                             st.ae("Error: Symbol already defined");
                         }
-                        st.symbols.insert(lhs.clone(), idx);
+                        st.sym_insert(&lhs, idx);
                         let h = &mut st.hops[idx];
                         h.in_data_memory = Some(in_data_memory);
                         h.is_cds = Some(false);
@@ -568,7 +568,7 @@ pub fn discover(st: &mut State, lines: &[String], expanded_lines: &[Vec<String>]
                             let mut h = Hop::new(new_dm, new_dupdn, new_ds, 0, new_dloc, new_dm, new_dupdn, new_ds, new_dloc);
                             h.in_data_memory = Some(true);
                             let idx = st.push_hop(h);
-                            st.symbols.insert(fields[0].clone(), idx);
+                            st.sym_insert(&fields[0], idx);
                             input_line.ud_dm = Some(new_dm);
                             input_line.ud_ds = Some(new_ds);
                         }
@@ -775,7 +775,7 @@ pub fn discover(st: &mut State, lines: &[String], expanded_lines: &[Vec<String>]
             let idx_opt = st.input_file.last().unwrap().expanded_line.hop;
             if lhs_final != "" {
                 if let Some(idx) = idx_opt {
-                    st.symbols.insert(lhs_final.clone(), idx);
+                    st.sym_insert(&lhs_final, idx);
                     let idm = st.input_file.last().unwrap().expanded_line.in_data_memory
                         || st.use_dat;
                     let iscds = st.input_file.last().unwrap().expanded_line.is_cds;
@@ -854,7 +854,7 @@ pub fn discover_tail(st: &mut State) {
                     }
                 } else {
                     let using_dat = input_line.use_dat;
-                    st.symbols.insert(lhs.clone(), hop);
+                    st.sym_insert(&lhs, hop);
                     let h = &mut st.hops[hop];
                     h.in_data_memory = Some(input_line.in_data_memory);
                     h.is_cds = Some(input_line.is_cds);
@@ -883,7 +883,7 @@ pub fn discover_tail(st: &mut State) {
                     let src = st.symbols[&original];
                     for u in upper.iter() {
                         if !st.symbols.contains_key(u) {
-                            st.symbols.insert(u.clone(), src);
+                            st.sym_insert(&u, src);
                         }
                     }
                 }

@@ -97,3 +97,61 @@ committed fixtures (5 obc + 5 panel) through the pure-Rust ports,
 byte-compared against stock-probe `.out` files (each regenerated
 ×2-identical). No network, no stock tree, no /tmp (snapshot/io files
 go to `CARGO_TARGET_TMPDIR`). Workspace: 995 green (993 + 2).
+
+## GeminiCatchUp `.obc` fixtures (q12 L4) — EVIDENCE-SKIP, no new fixtures
+
+L4 asked: assemble the GeminiCatchUp programs with the stock gcc-yaASM
+toolchain (yaasm-rs recipe: `yaasm-rs/oracle/build.sh`, verbatim
+`yaASM.c`) and pin byte-exact `.obc` fixtures here. Verdict: **not
+assemblable — no assemblable source exists; the 7 real stock `.obc`
+programs are already byte-covered in yaasm-rs.** No new fixtures, no
+duplication.
+
+### 1. `GeminiCatchUpandRendezvousProgram/` (35 files) is not OBC source
+
+1965 **ground-based IBM 7090/7094 simulation** software (Gemini 7/6
+catch-up/rendezvous study): 20 FORTRAN II `.f` + 10 IBM 7090/7094 BAL
+`.s` + 4 `.c` + Makefile, 134,923 B. Full per-file sha256 inventory +
+grep evidence: `gemini-audit/NOTES.md` (sw-152; that memo's FALSE-CLAIM
+correction of the #48 DATA row stands — this section closes only the
+leftover "optional .obc fixtures" clause).
+
+Exact missing inputs:
+- **No `.obc` (or `.yul`/`.cards`/`.ba`) source in the folder** — the
+  only stock `.obc` files live under `yaASM/` and `yaPanel/`.
+- The 10 `.s` files are **IBM 7090/7094 BAL**, not OBC assembler
+  grammar. Demonstrated with the stock probe (gcc, verbatim `yaASM.c`,
+  `--input=`): `SELFLD.s` 335 errors / `TCTRL.s` 125 / `MEDP3.s` 126 /
+  `MAIN7.f` 1366 — all `Unrecognized operator` class errors, rc=1,
+  **zero `yaASM.bin` written** on every file.
+- The stock build (folder `Makefile`) **ignores the `.s` files even
+  itself** ("replaced by FORTRAN work-alikes in ASM.f"); its only
+  runtime is gfortran on sed-transformed `.for` files. No OBC program
+  to load, nothing for yaobc-rs (yaOBC emulator core; `Obc` has no
+  program-deck loader, see Verdicts table) to consume or pin.
+- No stock-provided binary/checksum to goldens against: the folder
+  ships none; the only binaries derivable from stock are yaASM outputs
+  of the `yaASM/*.obc` sources (item 2, already covered).
+
+### 2. All 7 stock `.obc` programs: already covered byte-exact (yaasm-rs)
+
+Vendored in `yaasm-rs/tests/decks/` sha256-identical to stock (verified
+q12 L4), each with stock-gcc-yaASM byte-goldens (`tests/golden/`:
+listing/stderr/rc + binary tape where produced; only `ctime` header
+normalized), enforced by `tests/goldens.rs` deck-count guard (n=14):
+
+| .obc program (stock dir) | sha256 | yaasm-rs goldens |
+|---|---|---|
+| Test.obc (yaASM/) | c9118391…d219c05 | lst/err/rc/**bin** |
+| Test2.obc (yaASM/) | 9740b22c…e8e8635 | lst/err/rc/**bin** |
+| Sample-AldenMinnick.obc (yaASM/) | aebbb989…3634e37b | lst/err/rc/**bin** |
+| Sample-CharlieLeist.obc (yaASM/) | 3ecd6ef9…44b61b69 | lst/err/rc (aborts pre-bin) |
+| 6444540-B-reimplemented.obc (yaASM/) | e67bcb9f…e40ffda | lst/err/rc/**bin** |
+| GEMINI_EXECUTOR_and_REENTRY_CODE-original.obc (yaASM/) | 0cbe2cad…8f180916 | lst/err/rc (aborts pre-bin) |
+| MdiuTest.obc (yaPanel/) | f62b8c70…211672f1 | lst/err/rc/**bin** |
+
+Per the L4 instruction ("if already covered there, count as covered,
+don't duplicate"), the DATA-row completion closes with **0 new
+fixtures**; gemini-audit/NOTES.md §4 row wording remains the #48
+disposition for the folder. Docs-only change; no code, tests, or
+fixture touched.

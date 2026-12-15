@@ -1,0 +1,7 @@
+FYI: On pass 1, symbol SYN2 referenced by symbol SYN1 not resolved.
+FYI: On pass 1, symbol SYN3 referenced by symbol SYN2 not resolved.
+FYI: On pass 1, symbol SYN4 referenced by symbol SYN3 not resolved.
+FYI: On pass 2, symbol SYN2 referenced by symbol SYN1 not resolved.
+FYI: On pass 2, symbol SYN3 referenced by symbol SYN2 not resolved.
+FYI: On pass 3, symbol SYN2 referenced by symbol SYN1 not resolved.
+FYI: 4 symbol-resolution passes performed, 0 symbols remain unresolved.

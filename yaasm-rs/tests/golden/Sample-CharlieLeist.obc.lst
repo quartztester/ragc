@@ -1,0 +1,67 @@
+Sample-CharlieLeist.obc:35: error: Unrecognized operator [001,.
+Sample-CharlieLeist.obc:36: error: Unrecognized operator [041,.
+Sample-CharlieLeist.obc:37: error: Unrecognized operator [043,.
+Sample-CharlieLeist.obc:38: error: Unrecognized operator [045,.
+Sample-CharlieLeist.obc:39: error: Unrecognized operator [048,.
+Sample-CharlieLeist.obc:40: error: Unrecognized operator [061,068].
+Sample-CharlieLeist.obc:41: error: Unrecognized operator [079,.
+Sample-CharlieLeist.obc:42: error: Unrecognized operator [095].
+Sample-CharlieLeist.obc:43: error: Unrecognized operator [129].
+Sample-CharlieLeist.obc:44: error: Unrecognized operator [131].
+Sample-CharlieLeist.obc:45: error: Unrecognized operator [132].
+Sample-CharlieLeist.obc:46: error: Unrecognized operator [134].
+Sample-CharlieLeist.obc:47: error: Unrecognized operator [135].
+Sample-CharlieLeist.obc:48: error: Unrecognized operator [130].
+Sample-CharlieLeist.obc:49: error: Unrecognized operator [133].
+Sample-CharlieLeist.obc:50: error: Unrecognized operator [136].
+Sample-CharlieLeist.obc:59: error: Unrecognized operator [067].
+Sample-CharlieLeist.obc:60: error: Unrecognized operator [002].
+Sample-CharlieLeist.obc:61: error: Unrecognized operator [Not.
+Sample-CharlieLeist.obc:62: error: Unrecognized operator [005].
+Sample-CharlieLeist.obc:63: error: Unrecognized operator [008].
+Sample-CharlieLeist.obc:64: error: Unrecognized operator [011].
+Sample-CharlieLeist.obc:65: error: Unrecognized operator [014].
+Sample-CharlieLeist.obc:66: error: Unrecognized operator [017].
+Sample-CharlieLeist.obc:67: error: Unrecognized operator [020].
+Sample-CharlieLeist.obc:68: error: Unrecognized operator [023].
+Sample-CharlieLeist.obc:69: error: Unrecognized operator [026].
+Sample-CharlieLeist.obc:70: error: Unrecognized operator [029].
+Sample-CharlieLeist.obc:71: error: Unrecognized operator [032].
+Sample-CharlieLeist.obc:72: error: Unrecognized operator [035].
+Sample-CharlieLeist.obc:73: error: Unrecognized operator [038].
+Sample-CharlieLeist.obc:74: error: Unrecognized operator [050].
+Sample-CharlieLeist.obc:75: error: Unrecognized operator [052].
+Sample-CharlieLeist.obc:76: error: Unrecognized operator [060].
+Sample-CharlieLeist.obc:77: error: Unrecognized operator [078].
+Sample-CharlieLeist.obc:78: error: Unrecognized operator [094].
+Sample-CharlieLeist.obc:79: error: Unrecognized operator [103].
+Sample-CharlieLeist.obc:80: error: Unrecognized operator [081],.
+Sample-CharlieLeist.obc:81: error: Unrecognized operator [110],.
+Sample-CharlieLeist.obc:82: error: Unrecognized operator [121],.
+Sample-CharlieLeist.obc:83: error: Unrecognized operator [126],.
+Sample-CharlieLeist.obc:84: error: Unrecognized operator [118].
+Sample-CharlieLeist.obc:85: error: Unrecognized operator [040].
+Sample-CharlieLeist.obc:86: error: Unrecognized operator [042].
+Sample-CharlieLeist.obc:87: error: Unrecognized operator [054].
+Sample-CharlieLeist.obc:88: error: Unrecognized operator [056],.
+Sample-CharlieLeist.obc:89: error: Unrecognized operator [062],.
+Sample-CharlieLeist.obc:90: error: Unrecognized operator [064].
+Sample-CharlieLeist.obc:91: error: Unrecognized operator [069].
+Sample-CharlieLeist.obc:92: error: Unrecognized operator [071],.
+Sample-CharlieLeist.obc:93: error: Unrecognized operator [083].
+Sample-CharlieLeist.obc:94: error: Unrecognized operator [085].
+Sample-CharlieLeist.obc:95: error: Unrecognized operator [088],.
+Sample-CharlieLeist.obc:96: error: Unrecognized operator [090].
+Sample-CharlieLeist.obc:97: error: Unrecognized operator [105].
+Sample-CharlieLeist.obc:98: error: Unrecognized operator [107].
+Sample-CharlieLeist.obc:99: error: Unrecognized operator [124].
+Sample-CharlieLeist.obc:100: error: Unrecognized operator [126].
+Sample-CharlieLeist.obc:101: error: Unrecognized operator [044].
+Sample-CharlieLeist.obc:102: error: Unrecognized operator [047].
+The symbol KAPL had multiple definitions, at line 89 and line 93.
+The symbol KRP1 had multiple definitions, at line 75 and line 88.
+The symbol KRP2 had multiple definitions, at line 92 and line 94.
+The symbol KRP4 had multiple definitions, at line 83 and line 100.
+The symbol KRPL had multiple definitions, at line 90 and line 96.
+
+65 error(s) detected.

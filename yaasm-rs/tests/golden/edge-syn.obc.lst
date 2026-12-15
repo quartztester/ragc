@@ -1,0 +1,96 @@
+edge-syn.obc:26: error: Garbage after operand: C1	.
+edge-syn.obc:26: error: SYN, EQU, or SYN meaningful only with left-hand symbol.
+Listing created by OBC assembler yaASM rev 1.0
+Source file edge-syn.obc processed <CTIME>
+
+                      	# edge deck (yaasm-rs): SYN chains, EQU, HOPC, HOP/CLA/STO
+                      	# left-hand auto-constants, residual HOP bits, *+ relative addressing.
+                      	# Public Domain (written for ragc #48 F).
+
+                      	         DATA 0-00-0-000
+0-00-0-000           	X        (ALLOCATION)          
+0-00-0-001           	Y        (ALLOCATION)          
+0-00-0-002 000000041 	C1       DEC  033              
+0-00-0-003 000000041 	W        EQU  C1               
+0-00-0-000           	S1       SYN  S2               
+0-00-0-000           	S2       SYN  X                
+
+                      	         CODE 0-00-0-000
+0-00-0-004           	OBCENTRY (ALLOCATION)          
+0-00-0-000     00400 	         HOP  START            	# allocates (START) in residual sector
+0-00-0-001     04000 	         ADD  X                
+edge-syn.obc:17: error: Write-binary error.
+0-00-0-002     14000 	         STO  X                
+edge-syn.obc:18: error: Write-binary error.
+0-00-0-003     04001 	START    ADD  Y                
+0-00-0-004     11006 	         TRA  LATER            
+edge-syn.obc:20: error: Write-binary error.
+0-00-0-005     06400 	         CLA  START            	# reuses (START)
+0-00-0-006     11007 	LATER    NOP                   
+0-00-0-007     00004 	         HOP  OBCENTRY         	# allocates (OBCENTRY)
+edge-syn.obc:23: error: Symbol used as operand not found.
+edge-syn.obc:23: error: Operand symbol is wrong type (code vs. data).
+0-00-0-010     00000 	         HOP  *+4              
+edge-syn.obc:24: error: Symbol used as operand not found.
+edge-syn.obc:24: error: Operand symbol is wrong type (code vs. data).
+0-00-0-011     00000 	         HOP  *-2              
+0-00-0-012     04003 	         ADD  W                
+edge-syn.obc:26: error: Garbage after operand: C1	.
+edge-syn.obc:26: error: SYN, EQU, or SYN meaningful only with left-hand symbol.
+0-00-0-005 000000003 	H2       HOPC START            
+0-00-0-013     14401 	         STO  LATER            	# STO(OP_STO=014) also allocates (LATER)
+                      	         HALF
+edge-syn.obc:30: error: Half-word mode not implemented yet.
+0-00-0-014     04000 	HLC      ADD  X                
+                      	         NORM
+0-00-0-015     00402 	         HOP  HLC              	# (HLC) constant carries the 0400000 half bit
+edge-syn.obc:33: error: Symbol used as operand not found.
+edge-syn.obc:33: error: Operand symbol is wrong type (code vs. data).
+0-00-0-016     00000 	         HOP  H1               
+0-00-0-017     00005 	         HOP  H2               
+
+ALPHABETIZED SYMBOL TABLE
+-------------------------
+(HLC)    at address 0-17-0-002: Constant (000400014), created indirectly via LHS operand in HOP/CLS/STO
+(LATER)  at address 0-17-0-001: Constant (000000006), created indirectly via LHS operand in HOP/CLS/STO
+(START)  at address 0-17-0-000: Constant (000000003), created indirectly via LHS operand in HOP/CLS/STO
+C1       at address 0-00-0-002: Constant (000000041)
+H2       at address 0-00-0-005: Constant (000000003), created via "HOPC START"
+HLC      at address 0-00-0-014: Left-hand symbol
+LATER    at address 0-00-0-006: Left-hand symbol
+OBCENTRY at address 0-00-0-004: Uninitialized variable
+S1       at address 0-00-0-000: Uninitialized variable, created via "SYN S2"
+S2       at address 0-00-0-000: Uninitialized variable, created via "SYN X"
+START    at address 0-00-0-003: Left-hand symbol
+W        at address 0-00-0-003: Constant (000000041), created via "EQU C1"
+X        at address 0-00-0-000: Uninitialized variable
+Y        at address 0-00-0-001: Uninitialized variable
+
+SYMBOL TABLE, BY ADDRESS
+------------------------
+0-00-0-000, X       : Uninitialized variable
+0-00-0-000, S1      : Uninitialized variable, created via "SYN S2"
+0-00-0-000, S2      : Uninitialized variable, created via "SYN X"
+0-00-0-001, Y       : Uninitialized variable
+0-00-0-002, C1      : Constant (000000041)
+0-00-0-003, START   : Left-hand symbol
+0-00-0-003, W       : Constant (000000041), created via "EQU C1"
+0-00-0-004, OBCENTRY: Uninitialized variable
+0-00-0-005, H2      : Constant (000000003), created via "HOPC START"
+0-00-0-006, LATER   : Left-hand symbol
+0-00-0-014, HLC     : Left-hand symbol
+0-17-0-000, (START) : Constant (000000003), created indirectly via LHS operand in HOP/CLS/STO
+0-17-0-001, (LATER) : Constant (000000006), created indirectly via LHS operand in HOP/CLS/STO
+0-17-0-002, (HLC)   : Constant (000400014), created indirectly via LHS operand in HOP/CLS/STO
+
+OCTAL LISTING (SYL2-SYL1-SYL0)
+------------------------------
+0-00-N-000:  XXXXX-XXXXX-00400  XXXXX-XXXXX-04000  XXXXX-00000-00041  XXXXX-00000-00041
+0-00-N-004:  XXXXX-XXXXX-11006  XXXXX-00000-00003  XXXXX-XXXXX-11007  XXXXX-XXXXX-00004
+0-00-N-010:  XXXXX-XXXXX-00000  XXXXX-XXXXX-00000  XXXXX-XXXXX-04003  XXXXX-XXXXX-14401
+0-00-N-014:  XXXXX-XXXXX-04000  XXXXX-XXXXX-00402  XXXXX-XXXXX-00000  XXXXX-XXXXX-00005
+0-00-N-020:  ----------------------------- (uninitialized) ----------------------------
+0-17-N-000:  XXXXX-00000-00003  XXXXX-00000-00006  XXXXX-00020-00014  XXXXX-XXXXX-XXXXX
+0-17-N-004:  ----------------------------- (uninitialized) ----------------------------
+
+14 error(s) detected.

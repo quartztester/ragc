@@ -1,0 +1,24 @@
+# edge deck (yaasm-rs): DEC/OCT constants, signs, fractions,
+# range-error truncation paths. Public Domain (written for ragc #48 F).
+
+	DATA 0-00-0-000
+A	DEC 5
+B	DEC -5
+C	DEC 0
+D	OCT 77777777
+E	DEC 0.5
+F	DEC -0.25
+G	DEC 3.0
+H	OCT 17777777777	# >= 2^27: octal out-of-range error, value 0
+I	DEC 70000000	# >= 2<<25: out-of-range error, ov KEPT then masked
+J	DEC 67108863
+O5	OCT 200000000	# exactly 2^25: legal, arm for range-threshold mutants
+O6	OCT 400000000	# 2^26: in [2^26,2^27), legal, kept then masked -> 0
+K	OCT 1234X		# not an octal number
+L	DEC 12X5		# not a decimal number -> "0"
+M	DEC .5
+N	DEC 0.
+	DATA 0-06-0-376	# octal 376 = word 254
+W0
+W1
+W2	# third variable: Word>255 error, clamped to 377

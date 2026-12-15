@@ -1,0 +1,67 @@
+edge-modes.obc:9: error: Data syllable for OBC must be 0 or 2.
+edge-modes.obc:10: error: Data syllable for OBC must be 0 or 2.
+Listing created by OBC assembler yaASM rev 1.0
+Source file edge-modes.obc processed <CTIME>
+
+                      	# edge deck (yaasm-rs): NORM/DATA syllable placement, half-word
+                      	# mode error paths, DATA operand errors. Public Domain (ragc #48 F).
+
+                      	         HALF
+                      	         DATA 0-02-2-000
+0-02-2-000     00015 	P        DEC  13               
+0-02-2-001     07777 	Q        OCT  7777             
+edge-modes.obc:8: error: Half-word mode not implemented yet.
+0-00-2-000     03001 	R        RSU  Q                	# still half-word mode: operand errors but encodes
+edge-modes.obc:9: error: Data syllable for OBC must be 0 or 2.
+                      	         DATA 0-00-0-000
+edge-modes.obc:10: error: Data syllable for OBC must be 0 or 2.
+                      	         DATA 0-01-0-000
+                      	         NORM
+                      	         DATA 0-03-0-000
+0-03-0-000 000000052 	S        DEC  42               
+0-00-2-001     04000 	         ADD  S                
+edge-modes.obc:15: error: Not in half-word mode, cannot access syllable 2 data.
+edge-modes.obc:15: error: Operand symbol is in an inaccessible page.
+0-00-2-002     04000 	         ADD  P                	# syl-2 data while not in half-word mode -> error
+                      	         DATA 0-04-0-100
+0-04-0-100 000000007 	T        DEC  7                
+                      	         HALF
+0-04-0-101 000000001 	U        DEC  1                	# global mode now half-word -> symbol operands error
+                      	         NORM
+                      	         DATA 0-05-0-000
+0-05-0-000 000000002 	V        DEC  2                
+
+ALPHABETIZED SYMBOL TABLE
+-------------------------
+P        at address 0-02-2-000: Constant (000000015)
+Q        at address 0-02-2-001: Constant (000007777)
+R        at address 0-00-2-000: Left-hand symbol
+S        at address 0-03-0-000: Constant (000000052)
+T        at address 0-04-0-100: Constant (000000007)
+U        at address 0-04-0-101: Constant (000000001)
+V        at address 0-05-0-000: Constant (000000002)
+
+SYMBOL TABLE, BY ADDRESS
+------------------------
+0-00-2-000, R       : Left-hand symbol
+0-02-2-000, P       : Constant (000000015)
+0-02-2-001, Q       : Constant (000007777)
+0-03-0-000, S       : Constant (000000052)
+0-04-0-100, T       : Constant (000000007)
+0-04-0-101, U       : Constant (000000001)
+0-05-0-000, V       : Constant (000000002)
+
+OCTAL LISTING (SYL2-SYL1-SYL0)
+------------------------------
+0-00-N-000:  03001-XXXXX-XXXXX  04000-XXXXX-XXXXX  04000-XXXXX-XXXXX  XXXXX-XXXXX-XXXXX
+0-00-N-004:  ----------------------------- (uninitialized) ----------------------------
+0-02-N-000:  00015-XXXXX-XXXXX  07777-XXXXX-XXXXX  XXXXX-XXXXX-XXXXX  XXXXX-XXXXX-XXXXX
+0-02-N-004:  ----------------------------- (uninitialized) ----------------------------
+0-03-N-000:  XXXXX-00000-00052  XXXXX-XXXXX-XXXXX  XXXXX-XXXXX-XXXXX  XXXXX-XXXXX-XXXXX
+0-03-N-004:  ----------------------------- (uninitialized) ----------------------------
+0-04-N-100:  XXXXX-00000-00007  XXXXX-00000-00001  XXXXX-XXXXX-XXXXX  XXXXX-XXXXX-XXXXX
+0-04-N-104:  ----------------------------- (uninitialized) ----------------------------
+0-05-N-000:  XXXXX-00000-00002  XXXXX-XXXXX-XXXXX  XXXXX-XXXXX-XXXXX  XXXXX-XXXXX-XXXXX
+0-05-N-004:  ----------------------------- (uninitialized) ----------------------------
+
+7 error(s) detected.

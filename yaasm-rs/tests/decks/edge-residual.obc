@@ -1,0 +1,18 @@
+# edge deck (yaasm-rs): code placed IN residual sector 017,
+# auto HOP-constants colliding territory, residual operand bit.
+# Public Domain (written for ragc #48 F).
+
+	DATA 0-00-0-000
+D0
+D1	DEC 010
+
+CODE 0-17-0-000
+RS	TRA NEXT2
+	NOP
+NEXT2	ADD D1
+	HOP RS		# (RS) lands at residual max-word+1
+
+CODE 0-00-0-000
+	HOP NEXT2	# residual operand -> bit 0400
+	TRA RS		# residual code, different page -> inaccessible-page error
+	CLA D0		# data operand fine

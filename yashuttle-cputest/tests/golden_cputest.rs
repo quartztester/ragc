@@ -58,6 +58,11 @@ fn golden_cpu_instr_exec() {
     check_deck("cpu-instr-exec");
 }
 
+#[test]
+fn golden_tostr() {
+    check_deck("tostr");
+}
+
 /// The harness's own stdout is a committed golden too: report format and
 /// deck order are part of the acceptance contract.
 #[test]

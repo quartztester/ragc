@@ -7,4 +7,5 @@ shift        PASS  500 lines byte-identical
 ccarith      PASS  2140 lines byte-identical
 cclogical    PASS  5 lines byte-identical
 cpu-instr-exec PASS  4001 lines byte-identical
-decks: 9/9 replayed byte-identical, 0 stub, 0 failed
+tostr        PASS  20000 lines byte-identical
+decks: 10/10 replayed byte-identical, 0 stub, 0 failed

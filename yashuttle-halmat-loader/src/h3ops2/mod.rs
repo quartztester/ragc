@@ -13,7 +13,7 @@
 //! Interp::exec_one for every opcode it does not own).
 
 use super::*;
-use crate::halmat::{HalmatInstr, HalmatOperand, QUAL_IMD, QUAL_LIT, QUAL_SYT, QUAL_VAC, HALMAT_MAX_OPERANDS};
+use crate::halmat::{HalmatInstr, HalmatOperand, QUAL_IMD, QUAL_LIT, QUAL_SYT, QUAL_VAC};
 
 pub const OP_EXTN: u16 = 0x001;
 pub const OP_FILE: u16 = 0x022;
@@ -21,7 +21,8 @@ pub const OP_ERON: u16 = 0x03C;
 pub const OP_ERSE: u16 = 0x03D;
 pub const OP_SFST: u16 = 0x045;
 pub const OP_SFND: u16 = 0x046;
-pub const OP_SFAR: u16 = 0x047;
+// OP_SFAR (0x047) is sibling-owned: src/h3ops/shaping.rs, reached through
+// the exec_h3ops fallback below this family's dispatch arm.
 pub const OP_BFNC: u16 = 0x04A;
 pub const OP_LFNC: u16 = 0x04B;
 pub const OP_IDEF: u16 = 0x051;
@@ -164,15 +165,9 @@ impl Ops2 {
 }
 
 /// shape_pending (state.h / interp.c SFST/SFAR/SFND 9953-10000): the raw
-/// SFAR operand list between SFST...SFND, consumed by the shaping-result
-/// opcode (this tier's LFNC; the SHP family reads it via the same frame).
-#[derive(Clone, Debug, Default)]
-pub struct ShapeFrame {
-    pub active: bool,
-    pub items: Vec<HalmatOperand>,
-    pub resolved: Vec<Scalar>,
-    pub has_resolved: Vec<bool>,
-}
+/// SFAR operand list between SFST...SFND lives in the h3ops-owned store
+/// (Interp::h3ops.shape_items); this tier's SFST/SFND bracket it and LFNC
+/// consumes it via the helpers below.
 
 /// arithmetic_error_should_apply_fixup (interp.c 1910). true = apply the
 /// standard fixup; false = a GOTO handler redirected (pc/branched set).
@@ -225,7 +220,6 @@ pub fn exec(it: &mut Interp, ins: &HalmatInstr) -> bool {
         OP_ERSE => op_erse(it, ins),
         OP_SFST => op_sfst(it, ins),
         OP_SFND => op_sfnd(it, ins),
-        OP_SFAR => op_sfar(it, ins),
         OP_LFNC => op_lfnc(it, ins),
         OP_BFNC => op_bfnc(it, ins),
         _ => true,
@@ -256,15 +250,30 @@ fn op_extn(it: &mut Interp, ins: &HalmatInstr) -> bool {
     }
     let base = match ins.operands[0].qual {
         QUAL_SYT => ins.operands[0].data as usize,
+        QUAL_VAC => {
+            // QUAL_VAC base = a TSUB copy-select result (stock 5634-5642:
+            // the explicit copy index overrides the ambient one).
+            match it.vac.get(&(ins.operands[0].data as usize)) {
+                Some(VacSlot::CopyRef { base, copy }) => {
+                    let slot = VacSlot::StructRef {
+                        base: *base as usize,
+                        field: ins.operands[cnt - 1].data as usize,
+                        copy: *copy,
+                    };
+                    it.vac.insert(ins.index, slot);
+                    return true;
+                }
+                _ => {
+                    return need(
+                        it,
+                        ins,
+                        "EXTN: VAC base operand does not reference a TSUB result".into(),
+                    );
+                }
+            }
+        }
         _ => {
-            // QUAL_VAC base = a TSUB copy-select result; TSUB is the
-            // sw-155-ops1 sibling family, so no VAC slot can be a
-            // copy-ref here (stock's own check fails identically).
-            return need(
-                it,
-                ins,
-                "EXTN: VAC base operand does not reference a TSUB result".into(),
-            );
+            return need(it, ins, "EXTN: unsupported base operand qualifier".into());
         }
     };
     let slot = VacSlot::StructRef {
@@ -314,6 +323,53 @@ pub(crate) fn inline_return_vac(it: &Interp) -> Option<usize> {
         .inline_stack
         .last()
         .map(|p| it.prog.instrs[*p].index)
+}
+
+/// Inline FUNCTION RTRN (stock 4614): with no active call frame, an RTRN
+/// inside an IDEF...ICLS body stores the result into the IDEF's VAC slot
+/// and falls through (the inline body just ends, no pc jump). None =
+/// not an inline return — caller keeps its own frame semantics. Shared
+/// by the exec_data_op RTRN arm and h3lite's exec_one catch-all (which
+/// routes every RTRN, so it must yield this shape to the ops2 tier).
+pub(crate) fn inline_rtrn(it: &mut Interp, ins: &HalmatInstr) -> Option<bool> {
+    let vac_index = inline_return_vac(it)?;
+    let pc0 = it.pc;
+    let cnt = ins.operand_count as usize;
+    let o = &ins.operands;
+    if cnt != 1 {
+        it.fail(ins, "RTRN: inline FUNCTION requires a return value".into());
+        it.pc = pc0 + 1;
+        return Some(false);
+    }
+    let whole = (o[0].qual == QUAL_SYT
+        && it.sym_of(o[0].data as usize)
+            .map(|s| (s.hal_class == 3 || s.hal_class == 4) && s.shape != SymShape::None)
+            .unwrap_or(false))
+        || (o[0].qual == QUAL_VAC
+            && matches!(
+                it.vac.get(&(o[0].data as usize)),
+                Some(VacSlot::Cont { .. }) | Some(VacSlot::CRef { .. })
+            ));
+    if whole {
+        let (els, rows, cols, _) = match it.resolve_container(&o[0], ins) {
+            Ok(v) => v,
+            Err(()) => {
+                it.pc = pc0 + 1;
+                return Some(false);
+            }
+        };
+        it.store_container_result(vac_index, els, rows, cols);
+    } else {
+        let v = match it.resolve_operand(&o[0], ins) {
+            Ok(v) => v,
+            Err(()) => {
+                it.pc = pc0 + 1;
+                return Some(false);
+            }
+        };
+        it.set_vac(vac_index, v);
+    }
+    Some(true)
 }
 
 // ---- FILE (interp.c 12090) -----------------------------------------------
@@ -523,44 +579,20 @@ fn op_erse(it: &mut Interp, ins: &HalmatInstr) -> bool {
     true
 }
 
-// ---- SFST / SFAR / SFND (interp.c 9953-10000) ------------------------------
+// ---- SFST / SFND (interp.c 9953-9960/9998-10000) -------------------------
+// The bracket arms drive the h3ops-owned shape_pending store (the SFAR
+// arm itself stays sibling-owned in src/h3ops/shaping.rs — single store
+// after the ops1/ops2 fold).
 
 fn op_sfst(it: &mut Interp, ins: &HalmatInstr) -> bool {
     let _ = ins; // own operand (nesting level/flow number) is compiler-internal
-    it.shape.active = true;
-    it.shape.items.clear();
-    it.shape.resolved.clear();
-    it.shape.has_resolved.clear();
-    true
-}
-
-fn op_sfar(it: &mut Interp, ins: &HalmatInstr) -> bool {
-    if !it.shape.active {
-        return need(it, ins, "SFAR outside of an SFST...SFND block".into());
-    }
-    if ins.operand_count != 1 {
-        return need(it, ins, "SFAR: expected 1 operand".into());
-    }
-    if it.shape.items.len() >= HALMAT_MAX_OPERANDS {
-        return need(it, ins, "shaping-function argument list too long".into());
-    }
-    let op = ins.operands[0];
-    // Mid-replay QUAL_VAC operands are eagerly resolved (the VAC slot
-    // won't still hold this pass's value when the consumer runs).
-    let mut eager = None;
-    if op.qual == QUAL_VAC && it.arrayed_index >= 0 {
-        if let Ok(v) = it.resolve_operand(&op, ins) {
-            eager = Some(to_scalar(&v));
-        }
-    }
-    it.shape.items.push(op);
-    it.shape.resolved.push(eager.unwrap_or_else(|| Scalar::zero(false)));
-    it.shape.has_resolved.push(eager.is_some());
+    it.h3ops.shape_active = true;
+    it.h3ops.shape_items.clear();
     true
 }
 
 fn op_sfnd(it: &mut Interp, _ins: &HalmatInstr) -> bool {
-    it.shape.active = false;
+    it.h3ops.shape_active = false;
     true
 }
 
@@ -569,16 +601,17 @@ fn op_sfnd(it: &mut Interp, _ins: &HalmatInstr) -> bool {
 /// eagerly-resolved per-element buffer when the whole list resolved
 /// mid-replay (the LFNC.md per-element-expression shape), else None.
 pub(crate) fn shape_single_arg<'a>(it: &'a Interp<'_>) -> Option<&'a HalmatOperand> {
-    if it.shape.active && it.shape.items.len() == 1 {
-        Some(&it.shape.items[0])
+    if it.h3ops.shape_active && it.h3ops.shape_items.len() == 1 {
+        Some(&it.h3ops.shape_items[0].op)
     } else {
         None
     }
 }
 
 pub(crate) fn shape_replayed(it: &Interp) -> Option<Vec<Scalar>> {
-    if it.shape.items.len() > 1 && it.shape.has_resolved.iter().all(|h| *h) {
-        Some(it.shape.resolved.clone())
+    let items = &it.h3ops.shape_items;
+    if items.len() > 1 && items.iter().all(|i| i.resolved.is_some()) {
+        Some(items.iter().map(|i| i.resolved.unwrap()).collect())
     } else {
         None
     }
@@ -961,3 +994,209 @@ fn op_bfnc(it: &mut Interp, ins: &HalmatInstr) -> bool {
 }
 
 
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn prog(n: usize) -> HalmatProgram {
+        HalmatProgram {
+            instrs: (0..n)
+                .map(|i| HalmatInstr {
+                    index: i,
+                    tag: 0,
+                    numop: 0,
+                    opcode: OP_NOP,
+                    copt: 0,
+                    operand_count: 0,
+                    operands: Default::default(),
+                })
+                .collect(),
+        }
+    }
+
+    fn ins(opcode: u16, tag: u8, ops: &[(u8, u16)]) -> HalmatInstr {
+        let mut i = HalmatInstr {
+            index: 0,
+            tag,
+            numop: ops.len() as u8,
+            opcode,
+            copt: 0,
+            operand_count: ops.len() as u8,
+            operands: Default::default(),
+        };
+        for (k, (qual, data)) in ops.iter().enumerate() {
+            i.operands[k] = HalmatOperand { qual: *qual, tag1: 0, tag2: 0, data: *data };
+        }
+        i
+    }
+
+    fn fresh() -> Interp<'static> {
+        // Safety of 'static: Interp::new only borrows the program during
+        // the call, but the struct keeps the reference; leak one per test.
+        let p: &'static HalmatProgram = Box::leak(Box::new(prog(4)));
+        Interp::new(p, None, None)
+    }
+
+    #[test]
+    fn dispatch_owns_every_arm() {
+        // Every family arm must be OWNED by h3ops2::exec: deleting a match
+        // arm drops the opcode into `_ => true` (silent no-op), which each
+        // observable-effect pin below kills even while some decks stay
+        // DEFERRED (mirrors h3ops::tests::dispatch_table_covers_every_arm).
+        let mut it = fresh();
+        it.pc = 0;
+        assert!(exec(&mut it, &ins(OP_SFST, 0, &[])), "SFST arm missing");
+        assert!(it.h3ops.shape_active, "SFST arm inert");
+        // Stock re-entry clears a stale shape_pending (SFST inside SFST);
+        // killing this with a leftover item only shows on bracket re-entry.
+        it.h3ops.shape_items
+            .push(crate::interp::h3ops::ShapeItem { op: ins(OP_NOP, 0, &[(0, 0)]).operands[0], resolved: None });
+        assert!(exec(&mut it, &ins(OP_SFST, 0, &[])), "SFST re-entry");
+        assert!(it.h3ops.shape_items.is_empty(), "SFST re-entry must clear shape_items");
+        assert!(exec(&mut it, &ins(OP_SFND, 0, &[])), "SFND arm missing");
+        assert!(!it.h3ops.shape_active, "SFND arm inert");
+        assert!(exec(&mut it, &ins(OP_IDEF, 0, &[])), "IDEF arm missing");
+        assert_eq!(it.ops2.inline_stack.len(), 1, "IDEF arm inert");
+        assert!(exec(&mut it, &ins(OP_ICLS, 0, &[])), "ICLS arm missing");
+        assert!(it.ops2.inline_stack.is_empty(), "ICLS arm inert");
+        // EXTN: garbage fails loudly, 2-operand SYT form stores StructRef.
+        assert!(!exec(&mut it, &ins(OP_EXTN, 0, &[])), "EXTN arm missing/silent");
+        assert!(exec(&mut it, &ins(OP_EXTN, 0, &[(QUAL_SYT, 5), (QUAL_SYT, 6)])), "EXTN");
+        assert!(matches!(it.vac.get(&0), Some(VacSlot::StructRef { base: 5, field: 6, copy: -1 })));
+        // Fail-loudly arms: a silent `_ => true` fallback trips these.
+        for (op, ops) in [
+            (OP_ERON, vec![]),
+            (OP_ERSE, vec![]),
+            (OP_FILE, vec![]),
+        ] {
+            it.stderr_bytes.clear();
+            assert!(!exec(&mut it, &ins(op, 0, &ops)), "{op:#05X} must fail loudly");
+        }
+        it.stderr_bytes.clear();
+        assert!(!exec(&mut it, &ins(OP_LFNC, 0, &[(QUAL_IMD, 23)])), "LFNC must fail without bracket");
+        assert!(!exec(&mut it, &ins(OP_BFNC, 200, &[(QUAL_IMD, 0)])), "BFNC selector 200 must fail loudly");
+    }
+
+    #[test]
+    fn extn_consumes_tsub_copyref() {
+        // ops1/ops2 seam: TSUB's CopyRef base becomes a StructRef with
+        // the EXPLICIT copy index (stock 5634-5642).
+        let mut it = fresh();
+        it.vac.insert(3, VacSlot::CopyRef { base: 7, copy: 1 });
+        assert!(exec(&mut it, &ins(OP_EXTN, 0, &[(QUAL_VAC, 3), (QUAL_SYT, 6)])));
+        assert!(
+            matches!(it.vac.get(&0), Some(VacSlot::StructRef { base: 7, field: 6, copy: 1 })),
+            "copy-ref base must carry the explicit copy, got {:?}",
+            it.vac.get(&0)
+        );
+        // Non-copy-ref VAC base fails loudly (stock 5638).
+        let mut it2 = fresh();
+        it2.vac.insert(3, VacSlot::Int(5));
+        assert!(!exec(&mut it2, &ins(OP_EXTN, 0, &[(QUAL_VAC, 3), (QUAL_SYT, 6)])));
+    }
+
+    #[test]
+    fn inline_rtrn_stores_into_idef_vac() {
+        // IDEF at instr 0 (index 0): the inline RTRN result lands in VAC 0
+        // and pc does NOT move (falls through, stock 4614).
+        let mut it = fresh();
+        assert!(exec(&mut it, &ins(OP_IDEF, 0, &[])));
+        it.syt[2].kind = SytKind::Int;
+        it.syt[2].value = 12;
+        let pc0 = it.pc;
+        assert_eq!(inline_rtrn(&mut it, &ins(0x032, 0, &[(QUAL_SYT, 2)])), Some(true));
+        assert!(matches!(it.vac.get(&0), Some(VacSlot::Int(12))), "{:?}", it.vac.get(&0));
+        assert_eq!(it.pc, pc0, "inline return must fall through");
+        // Outside an inline body it is not our RTRN (caller keeps its own).
+        let mut it2 = fresh();
+        assert_eq!(inline_rtrn(&mut it2, &ins(0x032, 0, &[(QUAL_SYT, 2)])), None);
+    }
+
+    #[test]
+    fn interp_union_routes_every_arm() {
+        // The INTERP-level union must route ALL 10 family arms here; a
+        // dropped union line sends the opcode to the exec_h3ops fallback
+        // and the verbatim "H3b: opcode ... not ported" fail (no live
+        // deck replays SFST/SFND/ERSE byte-green yet, so decks cannot
+        // catch that routing hole — this pin does). FRESH Interp per arm:
+        // a loud-fail arm halts, and a halted interp would mask every
+        // later arm (that masking is exactly how union_erse first
+        // survived the sweep).
+        for (op, ops) in [
+            (OP_SFST, vec![]),
+            (OP_SFND, vec![]),
+            (OP_IDEF, vec![]),
+            (OP_ICLS, vec![]),
+            (OP_EXTN, vec![]),
+            (OP_ERON, vec![]),
+            (OP_ERSE, vec![]),
+            (OP_FILE, vec![]),
+            (OP_LFNC, vec![(QUAL_IMD, 23)]),
+            (OP_BFNC, vec![(QUAL_IMD, 0)]),
+        ] {
+            let mut it = fresh();
+            it.stderr_bytes.clear();
+            it.exec_h3b(&ins(op, 0, &ops));
+            let err = String::from_utf8_lossy(&it.stderr_bytes).into_owned();
+            assert!(!err.contains("H3b: opcode"), "op {op:#05X} fell through the INTERP union: {err}");
+        }
+    }
+    #[test]
+    fn find_respects_task_scope() {
+        // Sec. 25.1: another process's error environment must not answer.
+        let mut it = fresh();
+        it.ops2.cur_task = 1;
+        it.ops2.register(4, -1, 1, 0, false, 0, 0, 0);
+        it.ops2.cur_task = 0;
+        assert!(it.ops2.find(4, -1).is_none(), "find must filter by cur_task");
+        it.ops2.cur_task = 1;
+        assert!(it.ops2.find(4, -1).is_some(), "own-task handler must resolve");
+    }
+
+    #[test]
+    fn eron_goto_body_starts_at_next_instruction() {
+        // The GOTO form registers the handler body at pc+1 (stock 5946)
+        // and then skips it via the bookkeeping label.
+        let mut it = fresh();
+        it.pc = 0;
+        it.label_pos[3] = 60;
+        assert!(exec(
+            &mut it,
+            &ins(OP_ERON, 0, &[(QUAL_IMD, 4), (QUAL_IMD, 3)])
+        ));
+        assert_eq!(it.pc, 60, "ERON GOTO must branch via the label");
+        assert!(it.branched);
+        let h = it.ops2.error_handlers.last().expect("handler registered");
+        assert_eq!(h.goto_pc, 1, "GOTO body must start at pc+1");
+        assert_eq!(h.action, ERRACT_GOTO);
+    }
+
+    #[test]
+fn file_seek_is_record_num_times_record_size() {
+        // stock FILE: position = record_size * record_num (no off-by-one).
+        let dir = std::env::temp_dir().join(format!("h3ops2-file-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let path = dir.join("raf.bin");
+        let _ = std::fs::remove_file(&path);
+        let lits: &'static crate::literal::HalmatLiteralTable = Box::leak(Box::new(
+            crate::literal::HalmatLiteralTable {
+                entries: vec![crate::literal::HalmatLiteral {
+                    kind: crate::literal::LitType::Bit,
+                    bits: 2, // -> record 2
+                    ..Default::default()
+                }],
+            },
+        ));
+        let p: &'static HalmatProgram = Box::leak(Box::new(prog(4)));
+        let mut it = Interp::new(p, Some(lits), None);
+        it.pc = 0;
+        it.set_raf(4, &path);
+        let mut fi = ins(OP_FILE, 0, &[(QUAL_LIT, 0), (QUAL_SYT, 1)]);
+        fi.operands[1].tag2 = 1; // write form
+        assert!(exec(&mut it, &fi), "stderr={}", String::from_utf8_lossy(&it.stderr_bytes));
+        assert_eq!(std::fs::metadata(&path).unwrap().len(), 4 * 2 + 4, "record 2 @ recsize 4 must land at byte 8");
+        let _ = std::fs::remove_dir_all(&dir);
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+}

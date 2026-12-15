@@ -104,12 +104,12 @@ const RUNNABLE: [&str; 58] = [
 // (h3ops2 section). bit_array_dsub got past SFST/SFND/SFAR (0x045-0x047,
 // now ported) but is still blocked on the sibling branch's VSHP (0x042).
 const DEFERRED: [(&str, &str); 6] = [
-    ("bit_array_dsub", "sw-155-ops1 VSHP 0x042; SFST/SFND/SFAR un-blocked at sw-155-ops2, still red: opcode 0x042 not ported (word #219)"),
+    ("bit_array_dsub", "post-q12-L2 remeasure: row-slice/row-view of the VSHP-shaped container (h3a SASN-stream row quirk, same family as h3ops shaping); VSHP/SFST/SFND/EXTN themselves all run now (word #222)"),
     ("exclusive_cutoff", "PCAL/FCAL + EXCLUSIVE blocking (H3b); still red: stdout diff — port re-enters P instead of blocking second call"),
     ("exclusive_serialized", "PCAL/FCAL + EXCLUSIVE blocking (H3b); still red: stdout diff — port interleaves B's ENTER/LEAVE P instead of serializing"),
-    ("reentrant_automatic", "PCAL/FCAL + AUTOMATIC swap (H3b); still red: stdout diff — RA=1.0E+01/RB=2.0E+01 vs golden RA=2.0E+01/RB=0.0 (frame swap missing)"),
-    ("demo_users_manual", "procedure CALL brackets (H3b); still red: opcode 0x01B (TSUB) not ported (word #109)"),
-    ("examplen180", "procedure CALL brackets (H3b); still red: opcode 0x01B (TSUB) not ported (word #26)"),
+    ("reentrant_automatic", "PCAL/FCAL + AUTOMATIC swap (H3b); still red: RA=1.0E+01/RB=2.0E+01 vs golden RA=2.0E+01/RB=0.0 (frame swap missing)"),
+    ("demo_users_manual", "post-q12-L2 remeasure: EXTN multi-hop mid_path reference (word #112) — the ONE corpus deck with a real mid-path qualified chain; single-hop EXTN/TSUB/struct-WRITE all run now"),
+    ("examplen180", "post-q12-L2 remeasure: BEQU/BNEQ BIT-operand comparison (word #129); TSUB path from the old reason runs"),
 ];
 
 macro_rules! h3c_golden {

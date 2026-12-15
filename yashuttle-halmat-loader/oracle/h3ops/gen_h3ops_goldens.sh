@@ -39,7 +39,7 @@ for name in $DECK; do
     echo "$name UNSTABLE r1=$r1 r2=$r2"; rc_all=1; rm -rf "$wd"; continue
   fi
   mkdir -p "$FIX/$base"
-  for f in halmat.bin litfile0.bin COMMON0.out COMMON0.out.bin.gz; do
+  for f in halmat.bin litfile0.bin litfile.bin COMMON0.out COMMON0.out.bin.gz; do
     [ -f "$wd/$f" ] && cp "$wd/$f" "$FIX/$base/" || rm -f "$FIX/$base/$f"
   done
   cp "$wd/r1.out" "$OUT/$base.out"; cp "$wd/r1.err" "$OUT/$base.err"; echo "$r1" >"$OUT/$base.rc"

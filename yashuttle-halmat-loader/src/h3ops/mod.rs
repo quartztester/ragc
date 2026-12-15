@@ -7,14 +7,12 @@
 //! NNEQ), 554-556 + 571-597 (current_copy_index + struct shadow slots).
 //! std-only, no unsafe.
 //!
-//! Hangs as a CHILD module of `interp` (wired by the BEGIN/END H3OPS
-//! WIRING block in interp.rs), entered from exec_h3b's fallback arm —
-//! same seam as h3c. The sibling sw-155-ops2 branch owns EXTN/IDEF/ICLS/
-//! FILE/BFNC/LFNC/SFST/SFND/ERON/ERSE; this module does NOT port those.
-//! Cross-family dependencies (documented, deck-pinned via DEFERRED):
-//!  - shaping decks also need SFST/SFND (sw-155-ops2) to bracket SFAR;
-//!  - TASN/TEQU/TNEQ read EXTN-produced `VacSlot::SRef` slots (sw-155-ops2);
-//!    TSUB produces `VacSlot::CopyRef` for EXTN to consume.
+//! Cross-family seams (single store each after the sw-155-ops2 fold):
+//!  - the SFST/SFND bracket arms live in h3ops2 and drive this tier's
+//!    shape_pending store (shape_active/shape_items) that SFAR fills;
+//!  - TASN/TEQU/TNEQ read EXTN-produced `VacSlot::StructRef` slots
+//!    (h3ops2); TSUB produces `VacSlot::CopyRef` for EXTN to consume;
+//!    the shadow fields are the shared Interp::struct_fields map.
 //!  - SFAR/EDCL were miscounted as "landed" by the recon regex (OP_ token
 //!    present but undispatched); SFAR's own arm lands here because the
 //!    whole SHP family is otherwise unrunnable and no sibling owns it.
@@ -55,35 +53,21 @@ pub(crate) const HALMAT_VAC_MAX: usize = crate::halmat::HALMAT_RECORD_WORDS;
 pub const HALMAT_CONTAINER_CAPACITY: usize = 64;
 
 /// One SFAR argument, stored raw (stock shape_pending.items[idx] +
-/// has_resolved/resolved — the has_resolved side is consumed only by the
-/// sibling-owned LFNC per-element-expression shape; carried for it).
+/// has_resolved/resolved — the has_resolved side is consumed by the
+/// folded-in LFNC per-element-expression shape, h3ops2::shape_replayed).
 #[derive(Clone, Debug)]
 pub(crate) struct ShapeItem {
-    pub op: HalmatOperand,
-    // kept for sibling-owned LFNC has_resolved consumption (sw-155-ops2)
-    #[allow(dead_code)]
-    resolved: Option<Scalar>,
+    pub(crate) op: HalmatOperand,
+    pub(crate) resolved: Option<Scalar>,
 }
 
-/// halmat_struct_field_t (state.h): shadow storage for one
-/// (base, mid_path, field, copy) struct-field reference — field symbols
-/// are shared across template instances, so field_syt alone is not a
-/// storage key (interp.c 558-568).
-#[derive(Clone, Debug)]
-pub(crate) struct StructFieldSlot {
-    pub base: u16,
-    pub field: u16,
-    pub copy: i32,
-    pub mid: Vec<u16>,
-    e: SytEntry,
-}
-
-/// This tier's state (stock shape_pending + struct_fields[] statics).
+/// This tier's state (stock shape_pending static; the struct_fields[]
+/// static is the Interp-level struct_fields map, shared with TINT/XPT
+/// since the ops1/ops2 fold).
 #[derive(Clone, Debug, Default)]
 pub(crate) struct H3OpsState {
-    shape_active: bool,
-    shape_items: Vec<ShapeItem>,
-    struct_fields: Vec<StructFieldSlot>,
+    pub(crate) shape_active: bool,
+    pub(crate) shape_items: Vec<ShapeItem>,
 }
 
 /// exec_h3b fallback hook: Some(result) when this tier owns the opcode,
@@ -236,57 +220,43 @@ mod tests {
     #[test]
     fn tasn_deep_copies_src_fields() {
         let mut it = fresh();
-        it.h3ops.struct_fields.push(StructFieldSlot {
-            base: 10,
-            field: 20,
-            copy: 0,
-            mid: vec![],
-            e: SytEntry { kind: SytKind::Int, value: 7, ..Default::default() },
-        });
+        it.struct_fields.insert(
+            (10, 20, 0),
+            StructShadow {
+                entry: SytEntry { kind: SytKind::Int, value: 7, ..Default::default() },
+                ..Default::default()
+            },
+        );
         let mut srcvec = SytEntry::default();
         srcvec.els = vec![Scalar::from_integer(1, false), Scalar::from_integer(2, false)];
         srcvec.el_count = 2;
-        it.h3ops.struct_fields.push(StructFieldSlot {
-            base: 10,
-            field: 21,
-            copy: 0,
-            mid: vec![],
-            e: srcvec,
-        });
-        it.vac.insert(
-            2,
-            VacSlot::SRef { base: 10, field: 0, mid: vec![], copy: 0 },
-        );
-        it.vac.insert(
-            3,
-            VacSlot::SRef { base: 11, field: 0, mid: vec![], copy: 0 },
-        );
+        it.struct_fields.insert((10, 21, 0), StructShadow { entry: srcvec, ..Default::default() });
+        it.vac.insert(2, VacSlot::StructRef { base: 10, field: 0, copy: 0 });
+        it.vac.insert(3, VacSlot::StructRef { base: 11, field: 0, copy: 0 });
         let t = ins(OP_TASN, 0, &[(QUAL_XPT, 2), (QUAL_XPT, 3)]);
         assert!(structs::op_tasn(&mut it, &t));
-        let d1 = it.h3ops.struct_fields.iter().find(|f| f.base == 11 && f.field == 20).unwrap();
-        assert_eq!(d1.e.value, 7);
-        let d2 = it.h3ops.struct_fields.iter().find(|f| f.base == 11 && f.field == 21).unwrap();
-        assert_eq!(d2.e.els.len(), 2); // deep copy, no aliasing possible in Rust
+        let d1 = &it.struct_fields[&(11, 20, 0)];
+        assert_eq!(d1.entry.value, 7);
+        let d2 = &it.struct_fields[&(11, 21, 0)];
+        assert_eq!(d2.entry.els.len(), 2); // deep copy, no aliasing possible in Rust
     }
 
     #[test]
     fn tequ_tneq_polarity_and_union() {
         let mut it = fresh();
         // base 10 {A=1}, base 11 {A=1} plus rhs-only field B: union comparison.
-        it.h3ops.struct_fields.push(StructFieldSlot {
-            base: 10, field: 20, copy: 0, mid: vec![],
-            e: SytEntry { kind: SytKind::Int, value: 1, ..Default::default() },
-        });
-        it.h3ops.struct_fields.push(StructFieldSlot {
-            base: 11, field: 20, copy: 0, mid: vec![],
-            e: SytEntry { kind: SytKind::Int, value: 1, ..Default::default() },
-        });
-        it.h3ops.struct_fields.push(StructFieldSlot {
-            base: 11, field: 22, copy: 0, mid: vec![],
-            e: SytEntry { kind: SytKind::Int, value: 5, ..Default::default() },
-        });
-        it.vac.insert(2, VacSlot::SRef { base: 10, field: 0, mid: vec![], copy: 0 });
-        it.vac.insert(3, VacSlot::SRef { base: 11, field: 0, mid: vec![], copy: 0 });
+        let one = || SytEntry { kind: SytKind::Int, value: 1, ..Default::default() };
+        it.struct_fields.insert((10, 20, 0), StructShadow { entry: one(), ..Default::default() });
+        it.struct_fields.insert((11, 20, 0), StructShadow { entry: one(), ..Default::default() });
+        it.struct_fields.insert(
+            (11, 22, 0),
+            StructShadow {
+                entry: SytEntry { kind: SytKind::Int, value: 5, ..Default::default() },
+                ..Default::default()
+            },
+        );
+        it.vac.insert(2, VacSlot::StructRef { base: 10, field: 0, copy: 0 });
+        it.vac.insert(3, VacSlot::StructRef { base: 11, field: 0, copy: 0 });
         let e = ins(OP_TEQU, 0, &[(QUAL_XPT, 2), (QUAL_XPT, 3)]);
         assert!(structs::op_tequality(&mut it, &e));
         // field 22 exists only on rhs: 5 vs implicit-zero -> unequal.
@@ -325,5 +295,23 @@ mod tests {
         let op = ins(OP_SFAR, 0, &[(QUAL_IMD, 1)]);
         assert!(!shaping::op_sfar(&mut it, &op)); // stock 9970 "SFAR outside..."
         assert!(String::from_utf8_lossy(&it.stderr_bytes).contains("SFAR outside"));
+    }
+
+    #[test]
+    fn dispatch_table_covers_every_arm() {
+        // exec_h3ops must OWN every ported arm: routing an arm out of the
+        // match kills this pin even when that arm's deck is DEFERRED
+        // (shaping/tsub brackets need ops2's SFST/SFND/EXTN to replay).
+        // Handlers may fail on these synthetic operands; Some(_) is the pin.
+        let mut it = fresh();
+        it.h3ops.shape_active = true;
+        for op in [
+            OP_BTOQ, OP_CTOQ, OP_STOQ, OP_ITOQ, OP_SFAR, OP_VSHP, OP_SSHP, OP_ISHP,
+            OP_MSHP, OP_TSUB, OP_TASN, OP_TEQU, OP_TNEQ, OP_NASN, OP_NEQU, OP_NNEQ,
+        ] {
+            it.pc = 0;
+            let i = ins(op, 0, &[(QUAL_SYT, 3), (QUAL_SYT, 4), (QUAL_IMD, 1)]);
+            assert!(exec_h3ops(&mut it, &i).is_some(), "opcode {op:#05X} fell through h3ops dispatch");
+        }
     }
 }

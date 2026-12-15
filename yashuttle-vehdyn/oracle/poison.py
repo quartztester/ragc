@@ -5,12 +5,12 @@ edit to the Rust port; a mutant is KILLED if any co_run golden diverges.
 Run from the crate dir:  python3 oracle/poison.py [name-substring]
 Each mutant rebuilds and runs the co_run suite; the tree is restored
 after every mutant."""
-import re
-import subprocess
-import sys
+import os, shutil, signal, subprocess, sys, tempfile
 from pathlib import Path
 
 CRATE = Path(__file__).resolve().parent.parent
+SCRATCH = os.environ.get("SCRATCH_ROOT") or tempfile.gettempdir()
+TIMEOUT_S = 600
 
 # (name, file, old, new)
 MUTANTS = [
@@ -62,28 +62,42 @@ MUTANTS = [
 ]
 
 
-def run_tests() -> bool:
-    r = subprocess.run(
-        ["cargo", "test", "--release", "--test", "co_run"],
-        cwd=CRATE, capture_output=True, text=True)
-    return r.returncode == 0
+def run_tests(target_dir) -> bool:
+    """True = suite passed (survived). Wall-timeout SIGKILLs the whole
+    process group (killpg) and counts as killed — no orphan cargo lock."""
+    env = dict(os.environ, CARGO_TARGET_DIR=target_dir, RUST_TEST_THREADS="1")
+    p = subprocess.Popen(
+        ["cargo", "test", "-j2", "--release", "--test", "co_run"],
+        cwd=CRATE, env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+        start_new_session=True)
+    try:
+        return p.wait(timeout=TIMEOUT_S) == 0
+    except subprocess.TimeoutExpired:
+        os.killpg(os.getpgid(p.pid), signal.SIGKILL)
+        p.wait()
+        return False
 
 
 def main():
     filt = sys.argv[1] if len(sys.argv) > 1 else ""
+    # whole-table anchor pre-flight: each anchor exactly once, checked on the
+    # untouched tree before any mutant runs
+    for name, rel, old, new in MUTANTS:
+        n = (CRATE / rel).read_text().count(old)
+        assert n == 1, f"{name}: anchor found {n} times in {rel}"
     killed, survived = [], []
     for name, rel, old, new in MUTANTS:
         if filt and filt not in name:
             continue
         path = CRATE / rel
         src = path.read_text()
-        n = src.count(old)
-        assert n == 1, f"{name}: anchor found {n} times in {rel}"
-        path.write_text(src.replace(old, new, 1))
+        sc = tempfile.mkdtemp(prefix=f"vehdyn-poison.{name}.", dir=SCRATCH)
         try:
-            ok = run_tests()
+            path.write_text(src.replace(old, new, 1))
+            ok = run_tests(os.path.join(sc, "target"))
         finally:
             path.write_text(src)
+            shutil.rmtree(sc, ignore_errors=True)
         (killed if not ok else survived).append(name)
         print(f"{'KILLED ' if not ok else 'SURVIVED'} {name}")
     print(f"\n{len(killed)}/{len(killed) + len(survived)} killed")

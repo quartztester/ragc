@@ -1,0 +1,6 @@
+=== step 0 argv: --color-prompt=gray f
+--- stdout ---
+--- stderr ---
+./yaHALMAT2: --color-* names must be one of black/red/green/yellow/blue/magenta/cyan/white/brown
+--- rc ---
+1

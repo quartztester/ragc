@@ -1,0 +1,6 @@
+=== step 0 argv: --link-only out.yhla --disasm @l
+--- stdout ---
+--- stderr ---
+./yaHALMAT2: --link-only is mutually exclusive with --disasm/--debug
+--- rc ---
+1

@@ -1,0 +1,6 @@
+=== step 0 argv: --disasm c_badmagic.yhla
+--- stdout ---
+--- stderr ---
+yaHALMAT2: 'c_badmagic.yhla' is 27150 bytes, not a multiple of the 7200-byte HALMAT record size
+--- rc ---
+1

@@ -1,0 +1,6 @@
+=== step 0 argv: d/halmat.bin
+--- stdout ---
+          6               5
+--- stderr ---
+--- rc ---
+0

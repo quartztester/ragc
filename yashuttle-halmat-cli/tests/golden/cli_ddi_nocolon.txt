@@ -1,0 +1,6 @@
+=== step 0 argv: --ddi 5 f
+--- stdout ---
+--- stderr ---
+./yaHALMAT2: --ddi expects N:PATH (e.g. 7:input.txt)
+--- rc ---
+1

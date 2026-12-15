@@ -1,0 +1,6 @@
+=== step 0 argv: --pacing=bogus
+--- stdout ---
+--- stderr ---
+./yaHALMAT2: --pacing expects burst or signal
+--- rc ---
+1

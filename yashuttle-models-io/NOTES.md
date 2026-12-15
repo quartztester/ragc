@@ -149,3 +149,12 @@ vehdyn's own reads need). This crate owns the FULL models per the
 batch assignment; the two stay independent on purpose — the same stock
 files sit verbatim in both oracles, and if a future tier wants shared
 EIUs it should lift from here, not from vehdyn's copy.
+
+CI divergence (ad727d3 runner red): scen_deu failed only on the
+GitHub runner because CI runs `cargo test` with the default 4-thread
+harness while every local proof used RUST_TEST_THREADS=1.  The suite
+mutates process-global env (YAGPC_DEUKEYS*) and scen_deukeys' key spec
+leaked into scen_deu's live getenv() polls (poll_ipled grew HDR_KYBD_MSG
+0008 + ff03 + a07c = the ITEM,1,EXEC batch).  No host-clock/path/socket
+factor.  Fix: suite self-serialises on ENV_LOCK via clear_env(), so the
+byte-0 comparisons are unchanged and safe at any --test-threads.

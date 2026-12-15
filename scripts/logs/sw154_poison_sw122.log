@@ -1,0 +1,8 @@
+KILLED kresume2_diff exit=101
+KILLED setdesmd_diff exit=101
+KILLED rcsswit_diff exit=101
+KILLED endjets_diff exit=101
+KILLED reinit_diff exit=101
+KILLED cmend_diff exit=101
+KILLED stbydump_diff exit=101
+RESTORED_GREEN

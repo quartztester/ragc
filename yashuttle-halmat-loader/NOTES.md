@@ -833,3 +833,21 @@ cargo test --release 339 suites result: ok, 0 FAILED, rc=0; yashuttle-goldens
 rc=0; deck_parity.sh 28/28 MATCH rc=0 (was 16 at ops-fold base — the 12 new h5
 rows all byte-match); open_arms.py: stock 179 / landed 179 / OPEN: 0.
 (#48, q12)
+
+## sw-160-h3cdefer2: re-probe of the final 6 h3c DEFERRED decks on the row-15-closed engine (#48, sw-160)
+
+Remeasure on e59f9b1 (all 179 arms landed, post ops2): all 6 DEFERRED fixtures
+replayed through sched3c_run against the committed goldens — all still red,
+zero un-defers; RUNNABLE=58 / DEFERRED=6 unchanged. Fresh blocker strings now
+in the tests/h3c_engine.rs DEFERRED tuples:
+- exclusive_cutoff / exclusive_serialized / reentrant_automatic MOVED from the
+  0b5548e "rc=0 stdout diff" state to rc=1 'H3lite: nested CALL brackets not
+  ported' (words #54/#54/#67): the PCAL/FCAL path now hits the nested-CALL
+  wall before the EXCLUSIVE-ordering / AUTOMATIC-frame-swap divergence is
+  reachable — old reasons are stale, the decks fail earlier.
+- bit_array_dsub: rc=1 'container operand in scalar context' (word #222) —
+  same h3a row-view family as the pinned reason; VSHP/SFST/SFND/EXTN run.
+- demo_users_manual: unchanged — EXTN mid-path (multi-hop) ref (word #112).
+- examplen180: unchanged — BEQU/BNEQ both-operands-must-be-BIT (word #129).
+Gate on this branch: cargo test -p yashuttle-halmat-loader -p yashuttle-goldens
+RUST_TEST_THREADS=1: 13 suites "result: ok", 0 failed, rc=0.

@@ -103,13 +103,16 @@ const RUNNABLE: [&str; 58] = [
 // byte-exact against the committed goldens, per-opcode notes in NOTES.md
 // (h3ops2 section). bit_array_dsub got past SFST/SFND/SFAR (0x045-0x047,
 // now ported) but is still blocked on the sibling branch's VSHP (0x042).
+// sw-160 re-probe on e59f9b1 (row-15 closed, post ops2): all 6 still red,
+// replayed byte-for-byte through sched3c_run against the committed goldens;
+// exact live blocker in each tuple below.
 const DEFERRED: [(&str, &str); 6] = [
-    ("bit_array_dsub", "post-q12-L2 remeasure: row-slice/row-view of the VSHP-shaped container (h3a SASN-stream row quirk, same family as h3ops shaping); VSHP/SFST/SFND/EXTN themselves all run now (word #222)"),
-    ("exclusive_cutoff", "PCAL/FCAL + EXCLUSIVE blocking (H3b); still red: stdout diff — port re-enters P instead of blocking second call"),
-    ("exclusive_serialized", "PCAL/FCAL + EXCLUSIVE blocking (H3b); still red: stdout diff — port interleaves B's ENTER/LEAVE P instead of serializing"),
-    ("reentrant_automatic", "PCAL/FCAL + AUTOMATIC swap (H3b); still red: RA=1.0E+01/RB=2.0E+01 vs golden RA=2.0E+01/RB=0.0 (frame swap missing)"),
-    ("demo_users_manual", "post-q12-L2 remeasure: EXTN multi-hop mid_path reference (word #112) — the ONE corpus deck with a real mid-path qualified chain; single-hop EXTN/TSUB/struct-WRITE all run now"),
-    ("examplen180", "post-q12-L2 remeasure: BEQU/BNEQ BIT-operand comparison (word #129); TSUB path from the old reason runs"),
+    ("bit_array_dsub", "sw-160 remeasure @e59f9b1: rc=1 'container operand in scalar context' (HALMAT word #222) — row-slice/row-view of the VSHP-shaped container still unmodeled (h3a SASN-stream row quirk family); VSHP/SFST/SFND/EXTN themselves all run now"),
+    ("exclusive_cutoff", "sw-160 remeasure @e59f9b1: rc=1 'H3lite: nested CALL brackets not ported' (word #54) — EXCLUSIVE body P contains a nested CALL; deck now dies there (old 'port re-enters P' stdout diff unreachable: only 3 of 5 golden lines emitted)"),
+    ("exclusive_serialized", "sw-160 remeasure @e59f9b1: rc=1 'H3lite: nested CALL brackets not ported' (word #54) — same nested-CALL wall as exclusive_cutoff; golden needs 8+ lines of serialized ENTER/LEAVE trace, port stops at line 3"),
+    ("reentrant_automatic", "sw-160 remeasure @e59f9b1: rc=1 'H3lite: nested CALL brackets not ported' (word #67) — AUTOMATIC frame-swap path now blocked earlier than the old RA/RB value diff: deck dies before printing anything"),
+    ("demo_users_manual", "sw-160 remeasure @e59f9b1: rc=1 unchanged — 'EXTN: mid-path (multi-hop) qualified references not ported' (word #112); the ONE corpus deck with a real mid-path qualified chain; single-hop EXTN/TSUB/struct-WRITE all run"),
+    ("examplen180", "sw-160 remeasure @e59f9b1: rc=1 unchanged — 'BEQU/BNEQ: both operands must be BIT' (word #129); TSUB path from the old reason runs"),
 ];
 
 macro_rules! h3c_golden {

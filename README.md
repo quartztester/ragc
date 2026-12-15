@@ -43,8 +43,9 @@ traces.
 
 ## Does it work? The executable proof
 
-`cargo test --workspace --release` runs 64 tests (~2 min; ragc-periph
-takes ~80 s). The centerpiece runs the entire Validation ROM in-process:
+`cargo test --workspace --release` runs 1290 tests in 321 test
+binaries, all green (queue-8 gate log; ragc-periph takes ~90 s). The
+centerpiece runs the entire Validation ROM in-process:
 
 ```bash
 cargo test --release validation_rom_boots_to_pronwait
@@ -114,7 +115,7 @@ counts are octal; symtab naming) live in
 |---|---|
 | `ragc-core` | CPU, memory map, 15 instructions, timers, `no_std` |
 | `ragc-periph` | DSKY + digital-downlink peripherals, TCP |
-| `ragc-ropes` | ROM images as zero-copy static arrays |
+| `ragc-ropes` | ROM images as zero-copy static arrays + rope-dump corpus |
 | `yaagc-protocol` | wire structs shared with yaAGC-style clients |
 | `ragc` | CLI: ROM selection, pacing, logging |
 
@@ -143,20 +144,98 @@ keypress needed.
 comment cites the yaAGC `agc_engine.c` line it mirrors, and — where a unit
 test can't reach — an integration test on a real ROM.
 
+## Workspace inventory
+
+`cargo metadata --no-deps` lists **52 workspace members** — the five
+emulator crates above plus 47 #48 port-batch crates and corpora.
+Descriptions are the crates' own `Cargo.toml` / NOTES first lines.
+Verification column: `poison` = a committed mutation-poison matrix log
+under `logs/`; `goldens` = committed stock-oracle golden/fixture files;
+`rom-diff` = differential harness running the port under real ropes on
+this emulator; `corpus` = data corpus, nothing to mutate; `unit` = unit
+tests only. Six crates ship committed poison-matrix logs
+(`yaasm-rs`, `yashuttle-ap101`, `yashuttle-bus`, `yashuttle-cpucore`,
+`yashuttle-cpuea`, `yashuttle-cputest`).
+
+| Crate | What it is | Verification committed |
+|---|---|---|
+| `ragc` | CLI: ROM selection, pacing, logging | unit |
+| `ragc-core` | CPU, memory map, 15 instructions, timers, no_std | goldens |
+| `ragc-periph` | DSKY + digital-downlink peripherals, TCP | goldens |
+| `ragc-ropes` | Rope-Module Dump Library corpus (RAGC #48 row I, batch sw-152) | corpus |
+| `yaagc-protocol` | wire structs shared with yaAGC-style clients | unit |
+| `agc-sw-support` | Shared support for the PAL-to-Rust rewrite of AGC Block II software (comanche055-rs, luminary099-rs) | unit |
+| `comanche055-rs` | Rust rewrite of the Comanche 55 AGC software (CMFDDI for Block II, Apollo 11 era) | rom-diff |
+| `luminary099-rs` | Rust rewrite of the Luminary 099 AGC software + differential harness vs ragc under real ROMs | rom-diff |
+| `luminary116-rs` | Rust rewrite of the Luminary 116 AGC software (LM guidance, Apollo 12 era) | rom-diff |
+| `yayul-rs` | Rust port of yaYUL (VirtualAGC PAL assembler) | goldens |
+| `asm101s-rs` | Rust port of ASM101S stdlib cores: IBM hex-float literal conversion (ibmHex.py) + EBCDIC codec (asciiToEbcdic.py) | goldens |
+| `dsky-rs` | Rust port of `yaDSKY` (VirtualAGC pinned tree, batch sw-129, tracker #47). | goldens |
+| `dskyb1-rs` | Rust port of the yaDSKYb1 Block-1 DSKY deterministic core (wire codec, keycodes, display state machines) | goldens |
+| `enet-rs` | Rust port of the VirtualAGC-bundled enet (libenet 1.3.3 fork) wire codec: range coder, CRC32 checksum, packet/command framing, peer state subset | goldens |
+| `lemap-rs` | Rust port of VirtualAGC yaLEMAP/binaryLEMAP (AGS AEA assembler), differential-verified against stock | goldens |
+| `pultorak-rs` | Rust port of the Pultorak-Simulator-1.16 Block-I AGC pulse-level engine (stock C++ g++-live-oracle differentials) | goldens |
+| `ragc-tools` | Rust port of the VirtualAGC Tools module (oct2bin et al.), byte-exact vs stock C binaries | goldens |
+| `universe-rs` | Rust port of yaUniverse (JPL ephemeris loader + N-body RK2/RK4 dynamical model), golden vs stock C | goldens |
+| `xcom-rs` | Rust port of XCOM-I.py's XPL/I tokenizer (Virtual AGC stock Python, python3-live-oracle differentials) | goldens |
+| `yaagcb1-rs` | Rust port of the yaAGCb1 Block 1 AGC engine (differential vs stock yaAGCb1) | goldens |
+| `yaags-rs` | Rust port of the yaAGS AEA CPU engine (differential vs stock yaAGS) | goldens |
+| `yaasm-rs` | Rust port of the Gemini OBC assembler yaASM (CLI, listing, .bin tape), verified byte-exact against a stock-C oracle (ragc #48 row F, batch sw-152) | poison |
+| `yalvdc-rs` | Rust port of yaLVDC's LVDC/PTC CPU engine (tracker #47) | goldens |
+| `yaobc-rs` | Rust port of VirtualAGC yaOBC (Gemini OBC CPU emulator + enet HAL protocol) and yaPanel ENet decoder core, differential-verified against stock | goldens |
+| `yashuttle-adta` | Rust port of the yaGPC2 ADTA tier (adtaair.c + adtatables/startable data): air-data transducer encoder, generated tables, golden vs stock C | goldens |
+| `yashuttle-age` | Rust port of the yaGPC2 AGEHarness snapshot codec (--dump-state/--state, register snapshot/diff), verified against a stock-C oracle | goldens |
+| `yashuttle-ap101` | Rust port of the yaGPC2 AP-101S composition layer (ap101.c: IOP pacing + YAGPC_* timed diagnostics), stock C oracle co-run goldens (ragc #48 row 13, … | poison |
+| `yashuttle-bcenet` | Rust port of yaGPC2 BCENet (bcenet_framer + bcenet_transport): bus-message framing, big-endian datagram codec, per-bus FIFO + token-bucket pump, IUA … | goldens |
+| `yashuttle-bus` | Rust port of the yaGPC2 MCM/MemoryBus/regmem/PackedBits shared-memory backbone (stock C oracle co-run goldens) | poison |
+| `yashuttle-cpucore` | Rust port of the yaGPC2 AP-101S CPU main execution loop + interrupt/trap machinery (stock C oracle co-run goldens) | poison |
+| `yashuttle-cpuea` | Rust port of the yaGPC2 AP-101S CPU effective-address + decoded-operand exec path (stock C oracle co-run goldens) | poison |
+| `yashuttle-cputest` | Deck-replay acceptance harness for the yaGPC2 CPU functional test corpus (stock-oracle byte goldens, replayed through the held yashuttle-decode / … | poison |
+| `yashuttle-decode` | std-only Rust port of the yaGPC2 (yaShuttle) CPU instruction decode table: 135 opcodes, generated hw1->descriptor table, verified by full 65536-entry … | goldens |
+| `yashuttle-entryaero` | Rust port of the yaGPC2 entry air-data table tier (entryaero.h + vehdyn.c aero lookup): generated tables, bit-exact interpolation, goldens vs stock C | goldens |
+| `yashuttle-env` | yaGPC2 rtpacer tier (ragc #48 row 13), stock-C-oracle Rust port | goldens |
+| `yashuttle-fp` | Rust port of the yaGPC2 floatIBM (IBM hex float) tier, golden vs stock C (ragc #48 row 13, batch sw-149) | goldens |
+| `yashuttle-goldens` | yaGPC2 stock co-run goldens corpus (59 fixtures): the byte-identity regression spine for the yaShuttle port tiers | corpus |
+| `yashuttle-halmat-cli` | Rust port of the yaHALMAT2 H4 tier (main.c CLI: option parsing, companion auto-discovery, @list/linked-archive dispatch, --disasm/--link-only; … | goldens |
+| `yashuttle-halmat-loader` | Rust port of the yaHALMAT2 H1 loader/format tier + H3a interp/class-0 tier (loader/opcode/disasm/literal/symtab/srcmap/container + … | goldens |
+| `yashuttle-halmat-math` | Rust port of the yaHALMAT2 H2 tier (value.c + hal_fpu/hal_matrix/hal_random/hal_transcendental: IBM hex-float scalar cells + AP-101S builtin math), … | goldens |
+| `yashuttle-halucp` | Rust port of yaGPC2 halucp.c + gpcops.c (HAL/S UCP I/O trap layer), stock-oracle byte-golden verified (ragc #48 row 13, batch sw-149) | goldens |
+| `yashuttle-iop` | Rust port of the yaGPC2 I/O Processor tier (MSC + 24 BCE + I/O host), verified against a stock-C oracle | goldens |
+| `yashuttle-mdm` | Rust port of the yaGPC2 MDM device model + GPC discrete bus (differential vs stock mdmdev.c/discretes.c) | goldens |
+| `yashuttle-models-io` | Rust port of the yaGPC2 I/O-model tier (eiumodel, deumodel, iccmodel, lpsmodel, mecmodel, valvemodel): SSME EIUs, MEC pyro controllers, the … | goldens |
+| `yashuttle-models-io2` | Rust port of the yaGPC2 iccmodel/deumodel report tier (RAGC #48 row 13 follow-up): the ICC stderr instrumentation (lag histograms, … | goldens |
+| `yashuttle-models-mem` | Rust port of yaGPC2 mmumodel.c + mtumodel.c (MMU-2F mass memory + Master Timing Unit device models), stock-oracle byte-golden verified (ragc #48 row … | goldens |
+| `yashuttle-passdata` | Pinned yaShuttle PASS-library JSON tier (ported/ACCESS.json, ERRORLIB.json, TEMPLIB.json): verbatim fixtures, sha256 manifest, std-only … | corpus |
+| `yashuttle-sensors` | Rust port of the yaGPC2 sensor tier (kuradar.c/h, landaids.c/h, startrk.c/h): Ku rendezvous radar, MLS/TACAN/radar-altimeter landing aids, star … | goldens |
+| `yashuttle-support` | Rust port of the yaGPC2 support tier (ebcdic/strfmt/packedbits/json/envcache/compat/opts), golden vs stock C (ragc #48 row 13, batch sw-150) | goldens |
+| `yashuttle-symtab` | Rust port of the yaGPC2 symtab tier (symboltable/sourcemap/trace codecs + the debugger pure-parse seam), golden vs stock C (ragc #48 row 13, batch … | goldens |
+| `yashuttle-timing` | Rust port of the yaGPC2 (yaShuttle) timing+schedule tier (stock C live-oracle byte-goldens) | goldens |
+| `yashuttle-vehdyn` | Rust port of the yaGPC2 vehicle-dynamics tier (vehdyn.c/h): RCS/OMS jets, mass properties, ascent stack, entry aero, landing gear, APDS/docking, … | goldens |
+
+Top-level dirs `gemini-audit`, `gui-ported-verdict`,
+`halmat2-fixtures`, `halmat2-recon`, `ledger-sw150`, `pultorak2-recon`,
+`yashuttle-RECON`, `yashuttle-sysconfigs` are NOTES/recon memos, not
+members. `docs/PORTING_LEDGER.md` tracks the PAL rewrite at routine
+level: 774 labels `ported+ROM-diffed`.
+
 ## ROMs
 
-`ragc-ropes/res/` ships three: `LUMINARY131.ROM` and `RETREAD50.ROM` from
-virtualagc module dumps, and `VALIDATION.ROM`, assembled with
-`yaYUL --simulation` and byte-reproducible (md5 above).
-`scripts/fetch_roms.sh` documents provenance.
+`ragc-ropes/res/` ships six ROMs: `LUMINARY131.ROM` and `RETREAD50.ROM`
+from virtualagc module dumps, `VALIDATION.ROM`, assembled with
+`yaYUL --simulation` and byte-reproducible (md5 above), and
+`COMANCHE055.ROM`, `LUMINARY099.ROM`, `LUMINARY116.ROM` pinned for the
+software ports. `scripts/fetch_roms.sh` documents provenance.
 
 ## Software rewrite
 
-The AGC *software* itself is being ported PAL-to-Rust in this workspace:
-`comanche055-rs`, `luminary099-rs`, and the shared `agc-sw-support` crate.
-Conventions and the differential-test pattern (Rust port vs the original
-assembly running under a real rope on this emulator) are in
-[docs/SOFTWARE_REWRITE.md](docs/SOFTWARE_REWRITE.md). Pilot routine:
+The AGC *software* itself is being ported PAL-to-Rust in this
+workspace: `comanche055-rs`, `luminary099-rs`, `luminary116-rs`, and the
+shared `agc-sw-support` crate, assembled by `yayul-rs` (Rust port of
+yaYUL). Conventions and the differential-test pattern (Rust port vs the
+original assembly running under a real rope on this emulator) are in
+[docs/SOFTWARE_REWRITE.md](docs/SOFTWARE_REWRITE.md); the routine-level
+census (774 labels ported+ROM-diffed) is in
+[docs/PORTING_LEDGER.md](docs/PORTING_LEDGER.md). Pilot routine:
 `LODSAMPT`, the V16 N65 UPTIME sampler — 16/16 vectors byte-exact.
 
 ## Resources

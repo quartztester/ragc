@@ -182,7 +182,9 @@ fn golden_fanout() {
     for _ in 0..2 {
         h.svc(&f2, ServiceNumber::RecvWord, 6, 0, 0);
     }
-    h.svc(&f1, ServiceNumber::XmitCmd, 6, 2, 0x00ABCDEF);
+    h.inject(&wire, 6, &[0x3333]);
+    h.svc(&f1, ServiceNumber::RecvWord, 6, 0, 0); // f1 drains 0x3333, fans to f2
+    h.svc(&f1, ServiceNumber::XmitCmd, 6, 2, 0x00ABCDEF); // clears observer
     h.svc(&f2, ServiceNumber::RecvWord, 6, 0, 0);
     h.svc(&f2, ServiceNumber::RecvWord, 6, 0, 0);
     h.svc(&f1, ServiceNumber::RecvWord, 6, 0, 0);
@@ -219,6 +221,58 @@ fn golden_peer_wait() {
     f.trust_peers_once();
     h.pw(&f, 6);
     assert_eq!(h.take(), golden("peer_wait.txt"));
+}
+
+// Queue-full fan semantics, from stock scenario `queue_full` (probe.c):
+// the 17th 1024-word datagram over RECV_QUEUE_WORDS restarts the quiet
+// (observer) queue but drops (with stderr) on our own.
+#[test]
+fn golden_queue_full() {
+    let (h, wire) = H::new();
+    let f1 = Framer::create(wire.clone(), 1);
+    let f2 = Framer::create(wire.clone(), 2);
+    h.svc(&f1, ServiceNumber::RecvPoll, 6, 0, 0);
+    h.svc(&f2, ServiceNumber::RecvPoll, 6, 0, 0);
+    let big: Vec<u16> = (0..1024u16).collect();
+    for _ in 0..17 {
+        h.inject(&wire, 6, &big);
+    }
+    h.svc(&f1, ServiceNumber::RecvPoll, 6, 0, 0); // drains 17 datagrams, fans
+    let count = |f: &Framer| {
+        let mut n = 0;
+        loop {
+            let o = f.service(
+                ServiceNumber::RecvWord,
+                &ServiceInput { bus_id: 6, address: 0, word: 0 },
+            );
+            if !o.available {
+                break;
+            }
+            n += 1;
+        }
+        n
+    };
+    let n1 = count(&f1);
+    let n2 = count(&f2);
+    h.log.borrow_mut().push(format!("F1 n={}\nF2 n={}", n1, n2));
+    assert_eq!(h.take(), golden("queue_full.txt"));
+}
+
+// peer_wait holds only when a reply is owed (stock scenario `pw_owes`):
+// a live peer's unsolicited word is NOT waited for or consumed without
+// an outstanding command.
+#[test]
+fn golden_pw_owes() {
+    let (h, wire) = H::new();
+    let f = Framer::create(wire.clone(), 1);
+    h.svc(&f, ServiceNumber::RecvPoll, 6, 0, 0);
+    h.inject(&wire, 6, &[0x0005]);
+    h.svc(&f, ServiceNumber::RecvPoll, 6, 0, 0); // peer live
+    h.svc(&f, ServiceNumber::RecvWord, 6, 0, 0);
+    h.inject(&wire, 6, &[0x0003]); // no cmd owed
+    h.pw(&f, 6);
+    h.svc(&f, ServiceNumber::RecvWord, 6, 0, 0); // word still queued
+    assert_eq!(h.take(), golden("pw_owes.txt"));
 }
 
 #[test]

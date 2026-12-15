@@ -1,0 +1,5 @@
+POLL bus=6 avail=0
+POLL bus=6 avail=1
+WORD bus=6 avail=1 word=0x00000005
+PW bus=6 ret=0
+WORD bus=6 avail=1 word=0x00000003

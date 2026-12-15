@@ -73,6 +73,8 @@ no APRING in yaShuttle — the comms framing is BCENet).
 | `fanout.txt` | ≥2 registered framers: drain fans every datagram to all framers on buses 1–23; commander's cmd re-enters listeners cleared queue as `cmd24|0x80000000` (busword.h CMD_SYNC); sender never sees its own cmd word |
 | `clear_input.txt` | `clear_input` returns words dropped |
 | `peer_wait.txt` | hold only when a reply is owed; word-present true fast path; full-budget timeout consumes `cmdPending` and marks peer gone; `trust_peers_once` after spend is inert |
+| `queue_full.txt` | 17x1024-word datagrams over `RECV_QUEUE_WORDS`: quiet observer queue is RESTARTED (keeps only the last 1024) while our own DROPS the overflow (keeps 16384); pins the quiet flag + cap constant |
+| `pw_owes.txt` | live peer + unsolicited word but no cmd owed: `peer_wait` returns false WITHOUT draining (word still queued after) |
 
 ## Stock quirks pinned (framer)
 
@@ -101,33 +103,42 @@ no APRING in yaShuttle — the comms framing is BCENet).
   shuttle receive filter **drops** it (a later poll for the right IUA does
   not see it).
 
-## Poison recipe (list, per scripts/sw142_poison.py precedent — run on a
-scratch copy, never fleet-wide)
+## Poison matrix (`oracle/poison.py`, executable — sw-152, #48 completeness gap)
 
-Sed `src/framer.rs`; each MUST turn ≥1 golden test red (rc=101):
+25 mutants over real semantic sites (thresholds, constants, bit ops) in
+`src/framer.rs` + the golden-pinned `build_datagram` codec, run strictly
+sequentially: whole-table anchor count==1 pre-flight, per-mutant mkdtemp +
+own `CARGO_TARGET_DIR` under `SCRATCH_ROOT`, `start_new_session` + killpg on
+timeout, `cargo -j2 RUST_TEST_THREADS=1`. Each mutant must turn >=1 golden
+red (rc=101). Smoke modes: `--only NAME`, `--survivor-check` (clean tree must
+run green so rc==0 detection is proven). Log: `logs/sw152_poison_bcenet.log`.
 
-| name | old → new | expect red |
-|---|---|---|
-| `cmd_lo_half_shift` | `(cmd24 & 0xff) << 8` → `cmd24 & 0xff` | cmd_codec, cmd_clear, fanout, words, peer_wait |
-| `cmd_hi_mask` | `(cmd24 >> 8) & 0xffff` → `cmd24 >> 8` on 64-bit… use `(cmd24 >> 7)` | cmd_codec, words |
-| `cmd24_mask` | `input.word & 0x00ff_ffff` → `input.word` | cmd_codec |
-| `cmd_no_clear` | delete `bs.recv_queue.clear();` in XmitCmd | cmd_clear |
-| `word_batch` | XmitWord send `&[word]` → queue 1 datagram per tick (delete send) | words |
-| `fan_noclear` | delete `obs.recv_queue.clear();` fan block | fanout |
-| `fan_nomark` | `cmd24 \| BUSWORD_CMD_SYNC` → `cmd24` | fanout |
-| `fan_quiet_flip` | `!Rc::ptr_eq(&o, source)` → `false` in fan_out quiet arg | recv_queue (overflow quiet path: no direct kill — pair with queue-full scenario) |
-| `iua_no_fallback` | `if bs.have_last_iua { bs.last_iua } else { 0 }` → `0` in XmitWord | words |
-| `clear_input_zero` | `n += bs.recv_queue.len()` → `n += 0` | clear_input |
-| `pw_nocmd_ok` | `!cmd_pending` early-return → remove | peer_wait |
-| `pw_no_spend` | delete `bs.cmd_pending = false;` in timeout tail | peer_wait |
+Result: **24/25 killed**. One proven-unobservable survivor:
 
-Spot-checked 2026-12-14 on a scratch copy: `cmd_lo_half_shift` killed 5/8
-tests; `cmd_no_clear` killed cmd_clear. Rest are listed recipes.
+* `pw_no_spend` (delete `bs.cmd_pending = false;` in the peer_wait timeout
+  tail): `cmd_pending`'s only reader is peer_wait's own gate, and stock
+  clears it exclusively where `held_since_cmd >= budget_full` (or budget<=0).
+  With the clear deleted, the next `peer_wait` passes the gate but its
+  budget check (`budget_full - held_since_cmd <= 0`) independently returns
+  the same `(false, 0)` and re-clears the flag; every other observable
+  (drain side effects, `held_since_cmd`, `last_peer_wall`) runs identically,
+  and no scenario can reach cmd_pending=true with budget>0 except a fresh
+  XmitCmd, which sets both together. State divergence never reaches the
+  printed surface.
+
+The earlier aspirational recipe table (this section, sw-149) under-claimed
+coverage in three places, now settled empirically by added fixtures:
+`fan_noclear` needed the fanout stale-word step (added), `pw_nocmd_ok` and
+the queue-full quiet path needed the `pw_owes`/`queue_full` scenarios (added,
+goldens regenerated from the stock oracle), and `cmd24_no_mask` survives the
+TX split alone (mask bits are disjoint from the two halfword reads) but is
+KILLED by the fan-out mark step (a >24-bit commander cmd must mark observers
+`0x80abcdef`, not `0xffabcdef`).
 
 ## Verification
 
-* `cargo test` (edition 2021, `#![forbid(unsafe_code)]`, no deps): 8 tests,
-  8 pass — 7 byte-0-diff stock-oracle transcripts + 1 datagram-codec pin.
+* `cargo test` (edition 2021, `#![forbid(unsafe_code)]`, no deps): 10 tests,
+  10 pass — 9 byte-0-diff stock-oracle transcripts + 1 datagram-codec pin.
 * Committed Cargo.toml carries **no `[workspace]` table** (fleet rule: the
   parent adds the member at merge). To run tests standalone, copy the crate
   out of the ragc clone (or temporarily append an empty `[workspace]`).

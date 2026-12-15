@@ -194,6 +194,8 @@ static void sc_fanout(void) {
     print_xmit(6, call(f1, GPC_SVC_XMIT_CMD, 6, 2, 0x00ABCDEF)); /* clears observer */
     print_word(6, call(f2, GPC_SVC_RECV_WORD, 6, 0, 0));  /* 0x80ABCDEF cmd-sync */
     print_word(6, call(f2, GPC_SVC_RECV_WORD, 6, 0, 0));
+    print_xmit(6, call(f1, GPC_SVC_XMIT_CMD, 6, 2, 0xFFABCDEF)); /* >24-bit: mask */
+    print_word(6, call(f2, GPC_SVC_RECV_WORD, 6, 0, 0));  /* mark is 0x80abcdef, not 0xffabcdef */
     print_word(6, call(f1, GPC_SVC_RECV_WORD, 6, 0, 0));  /* own cmd not echoed back */
     bcenet_framer_free(f1);
     bcenet_framer_free(f2);

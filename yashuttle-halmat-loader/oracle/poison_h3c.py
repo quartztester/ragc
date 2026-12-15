@@ -232,15 +232,13 @@ def run_mutant(name, rel, old, new, logf):
         sweep_orphans(scratch)
         shutil.rmtree(scratch, ignore_errors=True)
         return None
-    proc = subprocess.Popen(
-        ["cargo", "test", "-j2", "--", "--test-threads=1"],
-        cwd=crate, env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
-        start_new_session=True)
-    kind = "test"
-    try:
-        rc = proc.wait(timeout=BUDGET_S)
-    except subprocess.TimeoutExpired:
-        kind = "timeout"
+    # Captured stream: non-vacuity gate below needs the actual test results.
+    with open(out_path, "wb") as outf:
+        proc = subprocess.Popen(
+            ["cargo", "test", "-j2", "--", "--test-threads=1"],
+            cwd=crate, env=env, stdout=outf, stderr=subprocess.STDOUT,
+            start_new_session=True)
+        kind = "test"
         try:
             rc = proc.wait(timeout=BUDGET_S)
         except subprocess.TimeoutExpired:

@@ -1,0 +1,7 @@
+Module 0/1 is duplex.
+Mismatch 00002 vs 00003 at 0-00-0-000 vs 1-00-0-000
+Mismatch 000000007 vs 777777777 at 0-00-013 vs 1-00-013
+Sector 01 in module 0 but not in module 1
+Module 2 is simplex.
+Module 4 not used.
+Module 6 not used.

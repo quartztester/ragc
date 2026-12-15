@@ -1,0 +1,48 @@
+        # PAGE 001
+*   Wave-2 macro corpus: MACRO/ENDMAC definitions whose bodies are CALLED.
+*   Exercises: multi-arg substitution, zero-arg calls, nested calls,
+*   SPACE n bodies, &C1 ampersand counters, '='/'==' argument fixup,
+*   wrong-arg-count, empty macro, LHS label propagation.
+CBSTA	MACRO	ARG1,ARG2,ARG3
+	DEC	ARG1
+	DEC	ARG2
+	DEC	ARG3
+	ENDMAC
+INHIB	MACRO
+	PIO	072
+	ENDMAC
+MOVE1	MACRO	ARG1,ARG2
+	CDS	ARG1
+	CLA	ARG1
+	CDS	ARG2
+	STO	ARG2
+	ENDMAC
+NEST	MACRO	A,B
+	MOVE1	A,B
+	ADD	B
+	ENDMAC
+SPACER	MACRO
+	SPACE	2
+	CLA	V9
+	ENDMAC
+AMP	MACRO
+	DEC	=1&C1
+	ENDMAC
+EQFIX	MACRO	ARG1
+	CLA	=ARG1
+	ENDMAC
+EMPTY	MACRO
+	ENDMAC
+*   Calls
+START	MOVE1	V1,V2
+	INHIB
+T2	NEST	V2,V3
+	SPACER
+	AMP
+	AMP
+	EQFIX	=O5
+T3	CBSTA	V4,V5,V6
+	MOVE1	V1
+	EMPTY
+	CLA	V9
+	END

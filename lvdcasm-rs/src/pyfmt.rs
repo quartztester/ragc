@@ -132,7 +132,32 @@ pub fn py_float_repr(f: f64) -> String {
     let esc = format!("{:e}", af);
     let (mant, exp) = esc.split_once('e').unwrap();
     let exp: i32 = exp.parse().unwrap();
-    let digits: String = mant.chars().filter(|c| *c != '.').collect();
+    let mut digits: String = mant.chars().filter(|c| *c != '.').collect();
+    // Ryu ties-away vs CPython ties-to-even on exact decimal midpoints.
+    // Detect a tie exactly: format the value to 31 significant digits (exact
+    // for any f64 needing <=31); if the digits past ryu's shortest length
+    // are '5' followed by all zeros, the exact value is the midpoint between
+    // the two shortest candidates and CPython prints the even-last-digit one.
+    // A no-op for every other value, so wave-1 goldens are unaffected.
+    if digits.len() >= 2 {
+        let wide = format!("{:.30e}", af);
+        let wd: String = wide
+            .split('e')
+            .next()
+            .unwrap()
+            .chars()
+            .filter(|c| *c != '.')
+            .collect();
+        let l = digits.len();
+        if wd.len() > l && wd.as_bytes()[l] == b'5' && wd.as_bytes()[l + 1..].iter().all(|&c| c == b'0') {
+            let last = *digits.as_bytes().last().unwrap();
+            if (last - b'0') % 2 == 1 {
+                let mut alt: String = digits[..l - 1].into();
+                alt.push((last - 1) as char);
+                digits = alt;
+            }
+        }
+    }
     let decpt = exp + 1; // value == 0.<digits> * 10^decpt
     let body = if decpt <= -4 || decpt > 16 {
         // exponential form

@@ -103,7 +103,7 @@ as designed; log at SCRATCH_ROOT/lvdcasm-poison-full.log. Killed-or-written:
 the only survivors ever seen were the three equivalents documented above
 (then replaced); no semantic mutant survives.
 
-## Wave-2 seam (recon row 8 / tier T2 slot 8 — LATER agent's scope)
+## Wave-2 seam (recon row 8 / tier T2 slot 8) — RESOLVED by wave 2; see Wave-2 record below
 
 Explicit module/function-granularity boundary of everything wave 1
 deliberately does NOT port (stubbed or absent — nothing else in the crate
@@ -137,3 +137,95 @@ touches these):
 
 Anything in `src/` marked `wave-2 seam` in a comment is this agent's only
 concession to row 8; wave 2 must not need changes elsewhere.
+## Wave-2 record (this batch)
+
+Items 1, 4, 5, 6 of the seam are ported; items 2-3 are EVIDENCE-SKIPped
+(receipts below).
+
+### defineMacros (seam item 1)
+`lex::define_macros` ports `yaASMdefineMacros::defineMacros` verbatim
+(including the leaked loop-variable `n` used for the trailing
+"MACRO without ENDMAC" error index and the ASCII-only `py_isdigit`
+shortcut), wired at the pass-1 site in `main.rs` (stock yaASM.py:1294).
+Two fidelity fixes over wave-1 guesses: only ZERO-arg macro calls are the
+no-op at discovery (stock 1480) — wrong-arg-count calls fall through to the
+unknown-operator error — and the "Wrong number ... of macro arguments:"
+message uses Python's single-quote list repr. Goldens `macros`,
+`macroerr`, `ptcmac` exercise CALLed bodies: multi-arg, zero-arg, nested
+macro-calls-macro, `SPACE n` bodies, `=expr`/`==expr` fixup propagation,
+`&C1`, wrong-arg call, illegal/duplicate/dangling macro names, `--ptc`.
+Corpus scan (`$SCRATCH_ROOT/scan_macros.py`): no stock file calls macros
+(sample-1967.lvdc defines 6, calls 0), so wave-2 fixtures are synthetic.
+
+### Standalone tools (seam items 4-6) — ported as src/bin/
+`unOP`, `unHOP`, `checkDuplex`, `leftSequence`, `arithmetic360`,
+`arithmeticIBM`, `lvdcMultiply`, `yaASMexpression` (the
+`--test-expressions` REPL; the evaluator itself is wave-1 `expr.rs`).
+Stock tool scripts vendored into `oracle/`; the REPL tools (`--test`,
+`--test-expressions`) loop `while True: sys.stdin.readline()` and SPIN
+FOREVER at EOF, so their goldens run through `oracle/eof_exit.py`
+(readline at EOF -> SystemExit(0)); non-REPL tools need no shim.
+`tests/golden/<case>/1.bin` selects the Rust binary (golden.rs); cases
+whose stock death is a path-dependent Python traceback pin rc=1 + empty
+stderr instead of traceback bytes (gen_goldens `TOOLS[...,tb]`).
+
+Stock quirks pinned by these goldens, do NOT "fix":
+- lvdcMultiply returns the constant 0o777777776 (the p computation is
+  dead; it is pure, so the dead body is not ported — that is the receipt).
+- leftSequence reads its TABLE from stdin (queries from argv); its
+  "not found" report is dead code (`if i == range(...)` compares int to
+  range); empty table + >=1 query dies on the unbound-`i` NameError
+  (rc=1). `--check` in arithmeticIBM computes a B-scale then ignores it
+  (stock passes default 26 to ibmToOctal); its int() on the B-scale is
+  OUTSIDE the try (rc=1 crash).
+- checkDuplex: single-arg stderr dies for corrupted data/type fields,
+  two-arg dies (trailing space even for empty line) for corrupted line /
+  bad address.
+- unHOP/leftSequence crash (rc=1, no message) where stock raises an
+  uncaught traceback.
+- 360 REPL lacks '-' and the --system banner; ibmToOctal XORs negatives
+  only in the 7090 variant. The two REPL headers differ by exactly two
+  lines (parametrized in `ibm::repl_lines`).
+- `py_float_repr` now matches CPython's ties-to-EVEN at exact decimal
+  midpoints (ryu ties away). Detected exactly via the 31-digit expansion;
+  provably a no-op for every non-midpoint, so no wave-1 output changes
+  (full suite re-verified). This fires on IBM-float outputs like
+  4063.4920043945312 (P.CSR) — ryu alone gives ...313.
+
+### EVIDENCE-SKIP (seam items 2-3) with receipts
+`yaASMflowchart.py` + `yaASMflowchart2.py` (1545 L) and `--flowcharts`:
+NOT ported. Receipts: (a) never imported by yaASM.py (grep: the only
+mention is a filename-formatting comment at 2326); (b) their purpose is
+emitting `.dot` files for the EXTERNAL graphviz toolchain — the script
+docstring's own pipeline is `dot -Tps -l sdl.ps` with `sdl.ps` from the
+graphviz source tree; `which dot ps2png gs` are all empty on the fleet
+host, so nothing downstream is verifiable here; (c) no stock corpus or
+oracle path consumes their output. Inside the assembler, `--flowcharts=D`
+without `--html` has literally zero output effect (the link text is only
+emitted into the html stream).
+`--html` + template.html + anchors/colorizer: STAY stubbed (flag parsed,
+`htmlFile` fixed `None`, no yaASM.html emitted). Receipts: (a) requires
+`sys.path[0]/template.html` and 28 interleaved `file=htmlFile` print
+sites inside the pass-4 printer (grep counts them; wave-1 documented the
+~40 `if htmlFile != None` omissions); (b) purely cosmetic presentation of
+the same listing — none of the assembler's semantic products (.src, .sym,
+.tsv, octal cross-check, summary tables) change; (c) no file in the stock
+tree invokes `--html`. Porting would be a ~3700-line-file-wide cosmetic
+diff with zero golden surface except the decorative file itself. If ever
+demanded: golden one kitchen-with---html stock run and fill the sites.
+
+### Wave-2 verification
+Goldens: 24 cases total (11 assembler incl. 3 macro fixtures + 13 tool
+cases), byte-exact rc/stdout/stderr/tree, 2-run stable via gen_goldens.
+Unit: 20 passed. Poison: 27 mutants — all KILLED (rc=101); the
+comment-only control SURVIVED as designed. Wave-2 additions cover:
+zero-arg-discovery narrowing, SPACE registration, python list repr in the
+wrong-args message, str-vs-repr in the shunting-yard error, the CPython
+ties-to-even branch of py_float_repr, all three ibmToOctal/toIBM
+constants, the lvdcMultiply constant return, unOP op-0o16 dispatch + SHF
+mask (fixture carries inputs hitting CDS/SHF-generic/SHL/SHR/EXM), the
+unHOP IM field, the leftSequence `<` boundary (fixture queries 200,
+exactly a table entry), and two checkDuplex report fields. The arith
+fixture pins `0.000467` specifically because its fraction lands at the
+rounding boundary where stock's +0.5 is observable (the first candidate
+found by brute-force scan against the live stock toIBM).

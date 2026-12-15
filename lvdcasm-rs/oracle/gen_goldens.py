@@ -19,9 +19,47 @@ CASES = [
     ("kitchen",   [], "kitchen.lvdc", []),
     ("ptcsmall",  ["--ptc"], "ptcsmall.lvdc", []),
     ("probe",     [], "probe.lvdc", []),
+    ("macros",    [], "macros.lvdc", []),
+    ("macroerr",  [], "macroerr.lvdc", []),
+    ("ptcmac",    ["--ptc"], "ptcmac.lvdc", []),
     ("help",      ["--help"], None, []),
     ("bogus",     ["--nope"], None, []),
+    # wave-2 standalone dev tools (see NOTES.md); "shim" cases run the stock
+    # script through oracle/eof_exit.py because stock REPL loops spin at EOF.
+    ("unop",       [], "unop.in", []),
+    ("unhop",      [], "unhop.in", []),
+    ("checkdup",   [], "checkdup.tsv", []),
+    ("checkdupbad",[], "checkdupbad.tsv", []),
+    ("checkdupaddr",[], "checkdupaddr.tsv", []),
+    ("leftseq",    ["50", "200", "250", "1000", "203XX"], "leftseq.tsv", []),
+    ("leftseqbad", ["XX"], "leftseq.tsv", []),
+    ("lvdcmult",   ["--test"], "lvdcmult.in", []),
+    ("replexpr",   ["--test-expressions"], "replexpr.in", []),
+    ("arith360",   ["--test"], "arith.in", []),
+    ("arithibm",   ["--test"], "arith.in", []),
+    ("arithibm360",["--system=360", "--test"], "arith.in", []),
+    ("arithcheck", ["--check"], "arithcheck.lst", []),
 ]
+
+# tool cases: name -> (rust bin, stock script, run through eof_exit shim,
+# tb).  tb=True means stock dies with a traceback whose text embeds the
+# script path (unportable byte-for-byte); the golden then pins rc=1 and an
+# empty stderr, and the Rust port exits 1 silently.
+TOOLS = {
+    "unop":        ("unOP", "unOP.py", False, False),
+    "unhop":       ("unHOP", "unHOP.py", False, True),
+    "checkdup":    ("checkDuplex", "checkDuplex.py", False, False),
+    "checkdupbad": ("checkDuplex", "checkDuplex.py", False, False),
+    "checkdupaddr":("checkDuplex", "checkDuplex.py", False, False),
+    "leftseq":     ("leftSequence", "leftSequence.py", False, False),
+    "leftseqbad":  ("leftSequence", "leftSequence.py", False, True),
+    "lvdcmult":    ("lvdcMultiply", "lvdcMultiply.py", True, False),
+    "replexpr":    ("yaASMexpression", "yaASMexpression.py", True, False),
+    "arith360":    ("arithmetic360", "arithmetic360.py", True, True),
+    "arithibm":    ("arithmeticIBM", "arithmeticIBM.py", True, True),
+    "arithibm360": ("arithmeticIBM", "arithmeticIBM.py", True, True),
+    "arithcheck":  ("arithmeticIBM", "arithmeticIBM.py", False, False),
+}
 
 def run(case):
     name, argv, stdin, extras = case
@@ -29,7 +67,16 @@ def run(case):
     for e in extras:
         shutil.copy(os.path.join(FIX, e), os.path.join(d, e))
     si = subprocess.DEVNULL if stdin is None else open(os.path.join(FIX, stdin), "rb")
-    p = subprocess.run([sys.executable, STOCK] + argv, stdin=si, cwd=d,
+    if name in TOOLS:
+        _, script, shim, _tb = TOOLS[name]
+        script = os.path.join(HERE, script)
+        if shim:
+            cmd = [sys.executable, os.path.join(HERE, "eof_exit.py"), script] + argv
+        else:
+            cmd = [sys.executable, script] + argv
+    else:
+        cmd = [sys.executable, STOCK] + argv
+    p = subprocess.run(cmd, stdin=si, cwd=d,
                        stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=600)
     if si is not subprocess.DEVNULL:
         si.close()
@@ -56,9 +103,12 @@ def main():
         os.makedirs(os.path.join(gdir, "1.tree"))
         open(os.path.join(gdir, "1.args"), "w").write("\t".join(case[1]) + "\n")
         open(os.path.join(gdir, "1.stdin"), "w").write(case[2] or "")
+        if case[0] in TOOLS:
+            open(os.path.join(gdir, "1.bin"), "w").write(TOOLS[case[0]][0] + "\n")
         open(os.path.join(gdir, "1.rc"), "w").write(str(a[0]) + "\n")
         open(os.path.join(gdir, "1.stdout"), "wb").write(a[1])
-        open(os.path.join(gdir, "1.stderr"), "wb").write(a[2])
+        tb = case[0] in TOOLS and TOOLS[case[0]][3]
+        open(os.path.join(gdir, "1.stderr"), "wb").write(b"" if tb else a[2])
         for f, data in a[3].items():
             open(os.path.join(gdir, "1.tree", f), "wb").write(data)
         print("golden %-10s rc=%d stdout=%d tree=%s" % (case[0], a[0], len(a[1]), sorted(a[3])))

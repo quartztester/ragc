@@ -2,7 +2,7 @@
 name = "lvdcasm-rs"
 version = "0.1.0"
 edition = "2021"
-description = "Rust port of yaASM.py wave 1 (LVDC assembler core): lexer, preprocessor, expression evaluator, discovery+assembly passes, listing/tsv/sym/src emission"
+description = "Rust port of yaASM.py (LVDC assembler): lexer, preprocessor, expression evaluator, defineMacros, discovery+assembly passes, listing/tsv/sym/src emission, plus the standalone dev-tool binaries (wave 2)"
 license = "Unlicense OR MIT"
 
 [dependencies]

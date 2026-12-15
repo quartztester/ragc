@@ -444,10 +444,15 @@ pub fn ya_shunting_yard(tokens: &[Tok]) -> (Vec<Tok>, String) {
             }
             continue;
         }
-        // Sym (constant lookup should have replaced it) -> error string
+        // Sym (constant lookup should have replaced it) -> error string.
+        // stock: "Error.. = " + str(token): str() of a str token drops the
+        // quotes that repr/list-printing would add.
         error = format!(
             "Expression token = {}, tokens = {}",
-            token.py_repr(),
+            match token {
+                Tok::Sym(s) => s.clone(),
+                other => other.py_repr(),
+            },
             Tok::list_repr(tokens)
         );
         done = true;

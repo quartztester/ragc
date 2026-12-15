@@ -12,10 +12,14 @@ binary already carries 59 byte-golden .txt outputs (test/fixtures/*_golden.txt) 
 a Rust port gets a two-level oracle chain for free: Rust-vs-stock-C byte goldens,
 and the .cjs fixtures pin stock-vs-JS.
 
-Batch state: every tier verdict below has been executed as a per-crate NOTES.md on
-its branch and verified there; no crate branch is merged into master yet (master
-carries this doc only), so all crates are "verified, held for batch merge". The
-final section is the consolidated outcome table.
+Batch state (post-merge refresh, master 471a213): every sw-149/sw-150 row-13
+crate branch is now MERGED into master and parent-verified there — root
+Cargo.toml carries 23 row-13 yashuttle-* members plus the 2 row-15 HALMAT crates
+(yashuttle-sysconfigs stays a NOTES-only SKIP-PHANTOM dir, no member). The only
+row-13 deliverable NOT merged is the cputest deck-replay spine (branch
+`sw-150-cputest` @ e234389, on origin, pending merge — §6/§7). Row 15 (yaHALMAT2)
+is open with H1+H2 landed (sw-151), H3a in flight. The final section is the
+consolidated outcome table.
 
 ## 1. Module map — yaGPC2/src, ledger order
 
@@ -36,7 +40,7 @@ MDM/discretes -> halUCP/gpcops -> symtab/debugger. LoC = .c + .h from `wc -l`.
 | T5 halUCP | halucp | 2651 | HAL/S runtime UCP: READ/WRITE/DATE/CLOCKTIME, error dispatch | host gmtime_r/time (needs clock injection), iohost | PORT — determinism requires injected wall clock → done: yashuttle-halucp (sw-149-halucp) |
 | T5 | iohost | 218 | HAL/S file channel stdin/stdout/files | stdio | PORT with T5 → done inside yashuttle-iop (sw-149-iop) |
 | T5 gpcops | gpcops 262, yaGpcEngineStatus.c 86 | 348 | C-ABI embedding adapters to yaGpcIntegration.h GpcOps shape | engine entry points | EVIDENCE-SKIP (superseded): sw-149-halucp ported gpcops alongside halucp — status-priority logic is deterministic, so it was ported + goldened, not skipped |
-| T6 symtab | symboltable | 412 | -lnk101.json symbol tables | json.c | DEFER — loader; port when disassembly goldens need names → still open (in-flight follow-on, see §6) |
+| T6 symtab | symboltable | 412 | -lnk101.json symbol tables | json.c | DEFER — loader; port when disassembly goldens need names → done: yashuttle-symtab (sw-150, merged; +sourcemap/trace + debugger pure-parse seam, poison 72/72 final sweep) |
 | T6 debugger | debugger | 1587 | interactive stdin REPL, poison, trace | readline-ish loop, sourcemap | DOCUMENT-SKIP the REPL (jWiz precedent); the disassembler it rides is in cpu_instr (instr_tostr fixtures) — port that with the CPU tier. REPL transcripts are nevertheless preserved as 6 goldens in yashuttle-goldens (sw-150) |
 | T6 | sourcemap 299, trace 289 | 588 | HAL source-line mapping JSON; ANSI color tables | json | DEFER / SKIP (trace is display cosmetics) |
 
@@ -79,11 +83,11 @@ unnumbered tier between T2 and T3:
 | vehicle | 1859 | vehicle/bus composition layer | bcenet, mdmdev | EVIDENCE-SKIP with run.c (composition of skipped pieces) |
 | vehdyn | 4266 | full flight-dynamics sim (gravity, RCS, drag vs flight data) | physics, envcache | EVIDENCE-SKIP (superseded): sw-149-vehdyn found it headless + deterministic (getenv only) → PORTED as yashuttle-vehdyn, stock co-run oracle |
 | physics | 527 | orbits/gravity helpers | — | EVIDENCE-SKIP with vehdyn → done inside yashuttle-vehdyn (src/phys.rs: RK4, EGM96 4×4, atmosphere, cannonball drag) |
-| entryaero.h | 2779 | entry aero data tables | vehdyn | DATA with vehdyn skip → carried as DATA inside yashuttle-vehdyn (tables ported with the model) |
+| entryaero.h | 2779 | entry aero data tables | vehdyn | DATA with vehdyn skip → superseded: dedicated crate yashuttle-entryaero (sw-150) took the DATA + lookup core as the retarget of the phantom "sysconfigs" tier — merged, 24 goldens (dump pins 43,528 values), poison 46/46; the tables also stay mirrored inside yashuttle-vehdyn |
 | volsource | 461 | encrypted 7z volume reader (pipes 7z subprocess) | subprocess | EVIDENCE-SKIP — data pipeline, not emulation |
-| rtpacer | 546 | real-time pacing of idle waits | wall clock | EVIDENCE-SKIP |
-| yaHALMAT2/ | 26,911 C | separate HAL/S interpreter engine | shared yaGpcIntegration.h | OUT OF SCOPE row-13 — its own ledger row → recon done on sw-150-halmat2-recon (halmat2-recon/NOTES.md): HALMAT *interpreter* (interp.c 15,054 LoC = 56%), tiers H1–H4 PORT-mappable, run_all.sh = 261-fixture suite. Row-15 candidate, awaiting ledger row |
-| yaAGC-Block1-Pultorak/ | (sibling of yaShuttle) | "new module" claim for row 14 | — | NOT a module — fork of row-12 pultorak-rs. sw-150-pultorak2 recon: pultorak-rs/tests/fixtures/*.hex all SHA-match the fork's files; recommend CLOSE row 14 as duplicate of row 12 (batch 121 @ fc5ab96), caveat: 4 deliberate fork deviations recorded in pultorak2-recon/NOTES.md §4 |
+| rtpacer | 546 | real-time pacing of idle waits | wall clock | EVIDENCE-SKIP (superseded): yashuttle-env found the virtual-clock seam headless → PORTED golden-exact, 25 fixtures + poison 36/36 |
+| yaHALMAT2/ | 26,911 C | separate HAL/S interpreter engine | shared yaGpcIntegration.h | OUT OF SCOPE row-13 — its own ledger row → recon done on sw-150-halmat2-recon (halmat2-recon/NOTES.md): HALMAT *interpreter* (interp.c 15,054 LoC = 56%), tiers H1–H4 PORT-mappable, run_all.sh = 261-fixture suite. → row 15 OPENED: H1 landed (yashuttle-halmat-loader, sw-151-h1), H2 landed (yashuttle-halmat-math, sw-151-h2 @ 5af7108), H3a interp class-0 in flight (no branch on origin as of 471a213) — see §6 |
+| yaAGC-Block1-Pultorak/ | (sibling of yaShuttle) | "new module" claim for row 14 | — | NOT a module — fork of row-12 pultorak-rs. sw-150-pultorak2 recon: pultorak-rs/tests/fixtures/*.hex all SHA-match the fork's files; recommend CLOSE row 14 as duplicate of row 12 (batch 121 @ fc5ab96), caveat: 4 deliberate fork deviations recorded in pultorak2-recon/NOTES.md §4 — recommendation logged, PENDING ledger-owner sign-off |
 | yaHAL-S/, "Source Code/" | data (4.4 MB / 31 MB: 667 .xpl, 509 .asm, 245 .c, 114 .hal + manuals) | original compiler/toolchain sources + docs | — | DATA — parity = pinned files present, not code (per #48 "not module rewrites") |
 | yaGpcIntegration/ | 8 files, 64 KB, 825 LoC | byte-for-byte embed contract shared by yaGPC2+yaHALMAT2 | — | DATA/contract; samples are the co-run embed examples → EVIDENCE-SKIP finalized (sw-150-integration): yashuttle-integration deliberately NOT created — grep receipts show 0 function bodies in the 377-LoC header (only the `gpc_engine_status_message` prototype); Makefiles are orchestration; samples link both engines' `.a` (yaHALMAT2 out of row 13), so no independent oracle exists. Status-message table's byte contract stays ledgered at T5 |
 | yagpc2-yahalmat2-issues.db | 496 KB SQLite | project issue ledger | — | DATA |
@@ -238,35 +242,51 @@ poison matrix this batch — nothing executed, nothing to kill.
 Done since the original tier plan: T1 fp + support deps, bus backbone, timing +
 schedule, IOP trio + iohost, halUCP + gpcops, MDM + discretes, BCENet framer,
 vehdyn + physics, ap101 composition, ageharness, all model tiers (adta,
-models-io, models-mem, sensors), goldens corpus, passdata.
+models-io, models-io2 report tier, models-mem, sensors), goldens corpus,
+passdata, symtab (+sourcemap/trace + debugger pure-parse seam), env (rtpacer),
+entryaero (retarget of the phantom sysconfigs tier). All merged to master
+(471a213) and workspace members.
 
 In-flight follow-ons (next PRs, tier plans already sketched in per-crate NOTES):
 - **cpucore** — cpu.c exec-opcode bodies + cpu_instr exec side (EA path and decode
   tables already landed via cpuea/decode); instr_tostr/disassembly rides here.
-- **symtab** — symboltable.c -lnk101.json loader (json parser already ported in
-  support); unblocks symbol-named goldens.
-- **env** — remaining yagpc_* knob wiring as the later tiers land (knob semantics
-  goldened in support; wiring is per-tier).
+  The deck-replay spine exists as **yashuttle-cputest** on branch `sw-150-cputest`
+  (origin, NOT merged as of 471a213): 8 stock-oracle decks byte-0-diff via the
+  held decode/cpuea seams, harness poison 11/11 (commit e234389).
+- **symtab** — LANDED: yashuttle-symtab merged (poison 72/72 final sweep);
+  symbol-named goldens unblocked.
+- **env** — LANDED as yashuttle-env (rtpacer pacer + envcache/compat knobs,
+  25 fixtures, poison 36/36); remaining yagpc_* knob wiring continues per-tier.
 - **sensors follow-on** — remaining sensor seam wiring into the machine
   composition once cpucore executes decks.
 - **models-mem-bus follow-ons** — remaining bus/reply-path integration for
   mmu/mtu behind yashuttle-bus.
-- Goldens corpus unlock: the 6 blocked decks (per sw-150-datetime 53/6) flip to
-  ready as cpucore/symtab land (harness asserts them present-but-unrun meanwhile).
+- Goldens corpus: final split is 53 ready (byte-0) / 6 blocked (manifest.tsv);
+  the 6 blocked are the debugger REPL transcripts — document-skip tier per
+  yashuttle-goldens/NOTES.md, kept stock-only, never asserted from Rust.
+  **Row 15 (yaHALMAT2):** H1 loader landed (yashuttle-halmat-loader: cargo test
+  19/19, poison 48/49 + 1 proven-equivalent), H2 values+math landed
+  (yashuttle-halmat-math: 14-test suite, poison 33/38 + 5 proven-equivalent),
+  **H3a (interp labels + class-0 ops) in flight** — no branch on origin as of
+  471a213.
 
 **Next row candidate: yaHALMAT2** — recon complete on sw-150-halmat2-recon
 (26,911 LoC HALMAT interpreter; tiers H1 loader/format PORT, H2 values+BFNC math
 PORT, H3 interp core PORT, H4 CLI PORT-late / debugger REPL DOCUMENT-SKIP;
-run_all.sh 261-fixture local goldens, tests/hal 243 .hal). Awaiting its own
-ledger row. Row 14 (yaAGC-Block1-Pultorak) is recommended for close as a
-duplicate of row 12 (see module-map row).
+run_all.sh 261-fixture local goldens, tests/hal 243 .hal). Row 15 is now open:
+H1+H2 merged (see §6/§7), H3a in flight. Row 14 (yaAGC-Block1-Pultorak)
+duplicate-of-row-12 close recommendation stands, PENDING ledger-owner sign-off
+(see module-map row + pultorak2-recon/NOTES.md §4).
 
 ## 7. Batch sw-149/sw-150 outcome table
 
-Master consolidated ledger. All branches carry a per-crate NOTES.md with full
-evidence; **none merged to master yet → all rows "verified, held for batch
-merge"** (master contains yashuttle-RECON only — verified via `git ls-tree
-origin/master` and `git ls-remote origin`, 2026-12-14).
+Master consolidated ledger, **post-merge refresh as of master 471a213**. Every
+crate row below is merged into master, a root-Cargo.toml workspace member, and
+carries its per-crate NOTES.md with full evidence — tallies here are re-cited
+from those NOTES.md files on master. Of the row-13 poison-matrix crates, 21 are
+parent-reproduced; bcenet was spot-checked; yashuttle-goldens is DATA (poison
+gate N/A). The only row-13 deliverable NOT merged is the yashuttle-cputest
+deck-replay spine (last row). The two HALMAT rows are row 15, not row 13.
 
 Poison tallies are now **parent-reproduced**: the parent agent re-ran every
 crate's poison matrix independently; the "parent kills" column is that
@@ -295,8 +315,15 @@ rows (no poison matrix to reproduce).
 | sensors (kuradar/landaids/startrk) | yashuttle-sensors | sw-150-sensors | PORTED | ~1,950 LoC goldened byte-for-byte vs stock (tests/golden/{ku,la,st}.out); poison 15/15 mutants killed | 15/15 | parent-reproduced |
 | stock co-run corpus | yashuttle-goldens | **sw-150-datetime supersedes sw-150-goldens** | DATA (no Rust logic; poison gate N/A) | 59 goldens = 50 .fcm stdout + 3 stderr arms + 6 debugger REPL; **53 ready (byte-0) / 6 blocked**, sums to 59 — determinism via stock `--date-time-epoch` pin, no faketime | N/A (data) | parent-reproduced |
 | ported/ PASS JSONs | yashuttle-passdata | sw-150-passdata | DATA-PIN (not a port) | sha256-pinned fixtures + normalized dumps 1/698/6 lines; poison 22/22 killed, 0 survivors | 22/22 | parent-reproduced |
-| sysconfigs | — (none, deliberately) | sw-150-sysconfigs | SKIP-PHANTOM | named files src/sysconfigs.c/h do not exist in stock tree (cited receipts); NOTES-only dir, no workspace member | N/A | memo (no matrix) |
+| symboltable + sourcemap/trace + debugger pure-parse seam | yashuttle-symtab | sw-150-symtab | PORTED | 5 golden + 5 unit tests byte-exact (symtab golden 10.4k lines, srcmap 298, trace 147, dbg 47); NOTES: "Final sweep: **KILLED=72/72**" (78 authored → 72 run + call-site proofs) | 72/72 | parent-reproduced (exact match, d226ebf) |
+| rtpacer wait-state pacer | yashuttle-env | sw-150-env | PORTED | 25 byte-exact golden scenarios (vs stock-C transcripts); NOTES: "Result: **KILLED=36/36**" | 36/36 | parent-reproduced (exact match, a81e23a) |
+| entryaero.h DATA + aero lookup core | yashuttle-entryaero | sw-150-entryaero | PORTED (retarget of the phantom sysconfigs tier) | 24 goldens — `dump` golden bit-pins all 43,528 table values + c1..c14 coefficient scenarios; NOTES: "**46/46 real mutants killed, 0 survivors**" (`smoke_equiv` survives by design) | 46/46 | parent-reproduced (3/3 parent-side green) |
+| icc/deu REPORT tier (ICC stderr instrumentation + DEU dumps) | yashuttle-models-io2 | vio2/sw-150-io2 | PORTED | 6 co-run scenarios, 147 golden lines byte-identical; 25-mutant killed-or-proof menu (`oracle/poison.py`) | 25/25 | parent-reproduced (exact match, 2b4c4f8) |
+| CPU functional deck-replay spine | yashuttle-cputest | **sw-150-cputest — NOT merged as of 471a213** | IN FLIGHT | branch tip e234389: 8 stock-oracle decks byte-0-diff via held decode/cpuea seams, exec deck documented stub, harness poison 11/11 | 11/11 (branch-side) | pending merge |
+| yaHALMAT2 H1 loader/format (**row 15**) | yashuttle-halmat-loader | sw-151-h1 (merged via vh1, verify f456625) | PORTED | `RUST_TEST_THREADS=1 cargo test` 19/19 (13 golden tests / 14 golden files + 6 unit); poison 48/49 killed + 1 proven-equivalent (`st_tabs_6`) | 48/49 + 1 proof | merged-verified |
+| yaHALMAT2 H2 values + builtin math (**row 15**) | yashuttle-halmat-math | sw-151-h2 @ 5af7108 (merged 8dc88ba) | PORTED | 14-test suite (5 probe goldens 861 raw-bit lines + 8 HAL replays + 1 corpus pin, 17 HAL byte goldens); poison 33/38 killed + 5 PROVEN EQUIVALENT via stock-vs-stock sweeps | 33/38 + 5 proofs | merged-verified |
+| sysconfigs | — (none, deliberately; retarget landed as yashuttle-entryaero above) | sw-150-sysconfigs | SKIP-PHANTOM | named files src/sysconfigs.c/h do not exist in stock tree (cited receipts); NOTES-only dir, no workspace member; NOTES recommended retarget to entryaero.h — executed by yashuttle-entryaero | N/A | memo (no matrix) |
 | yaGpcIntegration | — (yashuttle-integration deliberately not created) | sw-150-integration | EVIDENCE-SKIP | 8 files / 825 LoC: header has 0 function bodies (grep receipt), Makefiles orchestration-only, samples need both engines' .a — no buildable oracle, nothing to pin | N/A | memo (no matrix) |
 | GUI trees + ported/ .py | — (memo) | sw-150-ledger (gui-ported-verdict/) | EVIDENCE-SKIP | fresh 2026-12-14 counts + grep receipts; tkinter not wx corrected record; ported/ = DATA/legacy-skip, zero runtime consumers | N/A | memo (no matrix) |
-| yaAGC-Block1-Pultorak (row 14) | — (memo) | sw-150-pultorak2 | EVIDENCE-SKIP as new module | fork of row-12 module; all 9 pultorak-rs fixture .hex SHA-match fork files; recommend CLOSE row 14 duplicate of row 12, caveat = 4 deliberate fork deviations (§4) | N/A | memo (no matrix) |
-| yaHALMAT2 (row-15 candidate) | — (recon) | sw-150-halmat2-recon | recon only, awaiting ledger row | 26,911 LoC interpreter mapped, interp.c 56%; tiers H1–H4 verdicted; run_all.sh = 261 fixture invocations, tests/hal 243 .hal goldens | N/A | memo (no matrix) |
+| yaHALMAT2 (row 15) | — (recon) | sw-150-halmat2-recon | recon merged; row 15 OPENED | 26,911 LoC interpreter mapped, interp.c 56%; tiers H1–H4 verdicted; run_all.sh = 261 fixture invocations, tests/hal 243 .hal goldens; H1+H2 landed (rows above), H3a in flight | N/A | memo (no matrix) |
+| yaAGC-Block1-Pultorak (row 14) | — (memo) | sw-150-pultorak2 | EVIDENCE-SKIP as new module | fork of row-12 module; all 9 pultorak-rs fixture .hex SHA-match fork files; recommend CLOSE row 14 duplicate of row 12, caveat = 4 deliberate fork deviations (§4); **pending ledger-owner sign-off** | N/A | memo (no matrix) |

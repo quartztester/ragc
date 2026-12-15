@@ -306,3 +306,84 @@ Suite changes:
   WRITE AA$(ROW,*)), proc_valname (CLOS). Tally 2026-12-15 (build-gated, clean machine): loader 8/8 killed,
   h3c 3/3 killed (h3c_clos_pc = 300 s budget hang-kill, gate-built
   first); survivors/skips 0.
+
+## q10 survivor disposition (three-bucket register, folded tree)
+
+Evidence: file-hit reachability probe at every survivor's mutation site
+(reach10: `q10-reachability10.json`; statement/branch/value probe replayed
+through the full green loader suite on the sw-154-h3int-folded tree).
+Bucket rule: DEAD = 0 hits (mutated code never executes) -> retired-superseded;
+LIVE + green = executes, byte-identical output -> proven-equivalent with the
+citation below (kill-or-proven rule, #48).
+
+| mutant | bucket | disposition |
+|---|---|---|
+| h_bint_anykind | retired-superseded | reach10 DEAD (0 hits). BINT/SINT kind/qual/store branch inside the pre-h3int INITIAL side-store; replaced by ensure_container 2-D rows/cols + Interp::init_container_elem write-through (stock interp.c 1766/7782) |
+| h_bint_noqual | retired-superseded | reach10 DEAD (0 hits). BINT/SINT kind/qual/store branch inside the pre-h3int INITIAL side-store; replaced by ensure_container 2-D rows/cols + Interp::init_container_elem write-through (stock interp.c 1766/7782) |
+| h_bint_store | retired-superseded | reach10 DEAD (0 hits). BINT/SINT kind/qual/store branch inside the pre-h3int INITIAL side-store; replaced by ensure_container 2-D rows/cols + Interp::init_container_elem write-through (stock interp.c 1766/7782) |
+| h_cap_inactive | retired-superseded | reach10 DEAD (0 hits). capture inactive-gate; deferred (read_vecmat/read_vecmat_edge) |
+| h_cost_efor | retired-superseded | reach10 DEAD (0 hits). private h3c scheduler cost evaluator (deleted by the q10 reroute); carried by h3c table h3c_cost_* |
+| h_cost_iasn | retired-superseded | reach10 DEAD (0 hits). private h3c scheduler cost evaluator (deleted by the q10 reroute); carried by h3c table h3c_cost_* |
+| h_cost_rows1 | retired-superseded | reach10 DEAD (0 hits). private h3c scheduler cost evaluator (deleted by the q10 reroute); carried by h3c table h3c_cost_* |
+| h_intleft | retired-superseded | reach10 DEAD (0 hits). INTEGER WRITE width/align/format family; no green fixture emits a non-default INTEGER vecmat write (capture-only; unit_vcrs_fpu_leak deferred) |
+| h_inttoflt | retired-superseded | reach10 DEAD (0 hits). INTEGER WRITE width/align/format family; no green fixture emits a non-default INTEGER vecmat write (capture-only; unit_vcrs_fpu_leak deferred) |
+| h_intwidth | retired-superseded | reach10 DEAD (0 hits). INTEGER WRITE width/align/format family; no green fixture emits a non-default INTEGER vecmat write (capture-only; unit_vcrs_fpu_leak deferred) |
+| h_ld_exp | retired-superseded | reach10 DEAD (0 hits). LID exponent decode; deferred (bit_index family) |
+| h_lf_nodig | retired-superseded | reach10 DEAD (0 hits). READ line-format digit path; deferred with the READ separator/fan-out family |
+| h_lf_noexp | retired-superseded | reach10 DEAD (0 hits). READ line-format digit path; deferred with the READ separator/fan-out family |
+| h_para_dup2 | retired-superseded | reach10 DEAD (0 hits). duplicate paragraph registration guard; deferred (outer164/read_skip_column BFNC selector dispatch) |
+| h_para_notrail | retired-superseded | reach10 DEAD (0 hits). paragraph trailing-register trim; deferred with BFNC selector family |
+| h_rdal_nonl | retired-superseded | reach10 DEAD (0 hits). READ array-line nonl variant; deferred (read_array ADLP whole-array capture) |
+| h_rddest_ok | retired-superseded | reach10 DEAD (0 hits). READ destination check; deferred (read_structure/read_tab BFNC selector shapes) |
+| h_read_bitsint | retired-superseded | reach10 DEAD (0 hits). READ BIT subscript / fan-out jump; pins deferred: bit_index, read_vecmat (fan-out + ADLP replay) |
+| h_read_fanjump | retired-superseded | reach10 DEAD (0 hits). READ BIT subscript / fan-out jump; pins deferred: bit_index, read_vecmat (fan-out + ADLP replay) |
+| h_read_fanlast | retired-superseded | reach10 DEAD (0 hits). READ BIT subscript / fan-out jump; pins deferred: bit_index, read_vecmat (fan-out + ADLP replay) |
+| h_rep_execpc | retired-superseded | reach10 DEAD (0 hits). pre-mount run()-loop replay index/restore paths; execution now goes through the h3int CLI Execute wiring (main.rs Interp + h3c scheduler) — behavior carried by h3c-table mutants (h3c_run_once/h3c_close_*/h3c_schd_*) |
+| h_rep_flatidx | retired-superseded | reach10 DEAD (0 hits). pre-mount run()-loop replay index/restore paths; execution now goes through the h3int CLI Execute wiring (main.rs Interp + h3c scheduler) — behavior carried by h3c-table mutants (h3c_run_once/h3c_close_*/h3c_schd_*) |
+| h_rep_halt | retired-superseded | reach10 DEAD (0 hits). pre-mount run()-loop replay index/restore paths; execution now goes through the h3int CLI Execute wiring (main.rs Interp + h3c scheduler) — behavior carried by h3c-table mutants (h3c_run_once/h3c_close_*/h3c_schd_*) |
+| h_rep_idxouter | retired-superseded | reach10 DEAD (0 hits). pre-mount run()-loop replay index/restore paths; execution now goes through the h3int CLI Execute wiring (main.rs Interp + h3c scheduler) — behavior carried by h3c-table mutants (h3c_run_once/h3c_close_*/h3c_schd_*) |
+| h_rep_nestedall | retired-superseded | reach10 DEAD (0 hits). pre-mount run()-loop replay index/restore paths; execution now goes through the h3int CLI Execute wiring (main.rs Interp + h3c scheduler) — behavior carried by h3c-table mutants (h3c_run_once/h3c_close_*/h3c_schd_*) |
+| h_rep_pcstart | retired-superseded | reach10 DEAD (0 hits). pre-mount run()-loop replay index/restore paths; execution now goes through the h3int CLI Execute wiring (main.rs Interp + h3c scheduler) — behavior carried by h3c-table mutants (h3c_run_once/h3c_close_*/h3c_schd_*) |
+| h_rep_restore | retired-superseded | reach10 DEAD (0 hits). pre-mount run()-loop replay index/restore paths; execution now goes through the h3int CLI Execute wiring (main.rs Interp + h3c scheduler) — behavior carried by h3c-table mutants (h3c_run_once/h3c_close_*/h3c_schd_*) |
+| h_rep_startreg | retired-superseded | reach10 DEAD (0 hits). pre-mount run()-loop replay index/restore paths; execution now goes through the h3int CLI Execute wiring (main.rs Interp + h3c scheduler) — behavior carried by h3c-table mutants (h3c_run_once/h3c_close_*/h3c_schd_*) |
+| h_rep_unitoff | retired-superseded | reach10 DEAD (0 hits). pre-mount run()-loop replay index/restore paths; execution now goes through the h3int CLI Execute wiring (main.rs Interp + h3c scheduler) — behavior carried by h3c-table mutants (h3c_run_once/h3c_close_*/h3c_schd_*) |
+| h_run_idxout | retired-superseded | reach10 DEAD (0 hits). pre-mount run() loop hook/index; replaced by the h3int Execute wiring (main.rs:19-34) |
+| h_run_nohook | retired-superseded | reach10 DEAD (0 hits). pre-mount run() loop hook/index; replaced by the h3int Execute wiring (main.rs:19-34) |
+| h_sep_nocomma | retired-superseded | reach10 DEAD (0 hits). READ separator/fan-out; detector pins deferred: read_comma/read_leading_comma/read_semicolon/read_semicolon_loop/read_write (READ separator/fan-out semantics, h3b_engine DEFERRED) |
+| h_sep_nullno | retired-superseded | reach10 DEAD (0 hits). READ separator/fan-out; detector pins deferred: read_comma/read_leading_comma/read_semicolon/read_semicolon_loop/read_write (READ separator/fan-out semantics, h3b_engine DEFERRED) |
+| h_sep_semino | retired-superseded | reach10 DEAD (0 hits). READ separator/fan-out; detector pins deferred: read_comma/read_leading_comma/read_semicolon/read_semicolon_loop/read_write (READ separator/fan-out semantics, h3b_engine DEFERRED) |
+| h_slri_imdq | retired-superseded | reach10 DEAD (0 hits). SLRI immediate/unit decode inside the pre-h3int side-store path (superseded by sw-154-h3int rework (870cbd7)); scalar write-through via init_container_elem |
+| h_slri_imdswap | retired-superseded | reach10 DEAD (0 hits). SLRI immediate/unit decode inside the pre-h3int side-store path (superseded by sw-154-h3int rework (870cbd7)); scalar write-through via init_container_elem |
+| h_slri_noterm | retired-superseded | reach10 DEAD (0 hits). SLRI immediate/unit decode inside the pre-h3int side-store path (superseded by sw-154-h3int rework (870cbd7)); scalar write-through via init_container_elem |
+| h_slri_unitneg | retired-superseded | reach10 DEAD (0 hits). SLRI immediate/unit decode inside the pre-h3int side-store path (superseded by sw-154-h3int rework (870cbd7)); scalar write-through via init_container_elem |
+| h_xadd_shapeeq | retired-superseded | reach10 DEAD (0 hits). xADD VAC shape branch; replaced by XXAR whole-VAC-container WRITE capture (stock whole_vac_container, interp.c 11647); distinguishing shapes deferred: matvec (tests/h3b_engine.rs DEFERRED) |
+| h_xadd_swap | retired-superseded | reach10 DEAD (0 hits). xADD VAC shape branch; replaced by XXAR whole-VAC-container WRITE capture (stock whole_vac_container, interp.c 11647); distinguishing shapes deferred: matvec (tests/h3b_engine.rs DEFERRED) |
+| h_align_none | proven-equivalent (LIVE 4 hits) | see proof comment in oracle/h3b/poison_h3b.py |
+| h_cap_tag3 | proven-equivalent (LIVE 230 hits) | see proof comment in oracle/h3b/poison_h3b.py |
+| h_mmwsnp_all | proven-equivalent (LIVE 17 hits) | see proof comment in oracle/h3b/poison_h3b.py |
+| h_para_allext | proven-equivalent (LIVE 64 hits) | see proof comment in oracle/h3b/poison_h3b.py |
+| h_para_count0 | proven-equivalent (LIVE 43 hits) | see proof comment in oracle/h3b/poison_h3b.py |
+| h_para_dlnz | proven-equivalent (LIVE 43 hits) | see proof comment in oracle/h3b/poison_h3b.py |
+| h_para_imd16 | proven-equivalent (LIVE 41 hits) | see proof comment in oracle/h3b/poison_h3b.py |
+| h_para_nochain | proven-equivalent (LIVE 133 hits) | see proof comment in oracle/h3b/poison_h3b.py |
+| h_para_noreg | proven-equivalent (LIVE 22 hits) | see proof comment in oracle/h3b/poison_h3b.py |
+| h_para_prevsfar | proven-equivalent (LIVE 43 hits) | see proof comment in oracle/h3b/poison_h3b.py |
+| h_para_smrk | proven-equivalent (LIVE 2013 hits) | see proof comment in oracle/h3b/poison_h3b.py |
+| h_raf_recsize | proven-equivalent (LIVE 1 hits) | see proof comment in oracle/h3b/poison_h3b.py |
+| h_rdal_cap254 | proven-equivalent (LIVE 16 hits) | see proof comment in oracle/h3b/poison_h3b.py |
+| h_rdal_wmax | proven-equivalent (LIVE 16 hits) | see proof comment in oracle/h3b/poison_h3b.py |
+| h_rows_nonvec | proven-equivalent (LIVE 17 hits) | see proof comment in oracle/h3b/poison_h3b.py |
+| h_scale_always | proven-equivalent (LIVE 9 hits) | see proof comment in oracle/h3b/poison_h3b.py |
+| h_scale_never | proven-equivalent (LIVE 9 hits) | see proof comment in oracle/h3b/poison_h3b.py |
+
+h3c table on the same folded tree: 46/55 killed; 9 survivors registered in
+oracle/poison_h3c.py with the 91f802d proofs. reach10 refinement: h3c_adv_strict (DEAD), h3c_close_bare (DEAD), h3c_close_dep_rev (LIVE), h3c_close_rearm_pos (LIVE), h3c_close_until (DEAD), h3c_neq_swap (DEAD), h3c_nint_null (DEAD), h3c_sgnl_kind (LIVE), h3c_tint_slot (DEAD).
+For the six reach10-DEAD ones the 0-boundary-hits proof is upgraded to a
+0-execution proof. The three LIVE ones (close_dep_rev, close_rearm_pos,
+sgnl_kind) keep the 91f802d boundary-instrumentation proof: the statement
+runs, the distinguishing boundary/input never fires across the 64-deck corpus.
+h3c expected-set 11 -> 9 (folded tree): h3c_flush_or and h3c_xint_run flipped
+to KILLED — h3int's init_container_elem/XXAR rework and strict per-deck
+verdicts made their decks reach the mutated boundary, so the pre-h3int
+instrumented-0-hits proofs no longer hold.
+

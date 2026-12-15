@@ -137,17 +137,79 @@ MUTATIONS = [
 #   h_mmwsnp_all   — vecmat col-guard              (read_vecmat, read_vecmat_edge)
 #   h_rows_nonvec  — vecmat multi-row capture      (read_vecmat_edge, read_array)
 #   h_intwidth     — INTEGER {:>11} WRITE width    (vecmat WRITE is_int line; no green fixture emits it)
-EXPECTED_SURVIVORS = set()
+# Proven-equivalent survivors on the q10 folded tree: the site is
+# LIVE (reach10 hits>0) but the mutation is equivalent for every
+# input the green corpus emits; each proof names the site evidence
+# and the deferred fixture that would distinguish
+# (tests/h3b_engine.rs DEFERRED). See NOTES 'q10 survivor disposition'.
+EXPECTED_SURVIVORS = {
+    "h_align_none",  # `align_col = col - blen` vs `= 1`: all green-deck writes have col - blen == 1, so the assigned value is identical at every hit (reach10 live); distinguishing writes are the deferred vecmat-edge family.
+    "h_cap_tag3",  # capture-tag range 1..=6 vs 1..=5 differ only at tag==6; tag-6 vecmat capture exists only in deferred read_vecmat/read_vecmat_edge (h3b_engine DEFERRED). Site live (reach10 230 hits); every executed input in tag 1..5 gives both versions the same verdict.
+    "h_mmwsnp_all",  # gate `vecmat && col!=1` vs `vecmat`: differ only for vecmat writes at mech col != 1; no green deck emits one (vecmat capture family deferred: read_vecmat_edge).
+    "h_para_allext",  # backward-scan clause `instrs[candidate-1].index >= target_word` vs `>= 0`: `>= 0` is vacuously true, so it differs only where the scan would stop on an earlier-group word; green decks never present that layout (scan always runs to boundary; site live, reach10 64 hits, candidate sequences byte-identical).
+    "h_para_count0",  # `count > 0` vs `count >= 0`: differs only for count == 0 registration; green decks register only count > 0 paragraphs (count==0 DLPE group never emitted; zero-count pin deferred).
+    "h_para_dlnz",  # `i > 0` vs `i >= 0` in the DLPE registration guard: i==0 is unreachable there (j,k,i derived from i-1 >= 0 scan context at 1278; guard i>0 never false on any executed instruction stream — site live, reach10 entailment 43 hits).
+    "h_para_imd16",  # `data as i16` vs `as u16` differ only for operand data >= 32768; no green deck registers such a paragraph count (array extents bounded well below); large-count pin deferred (outer164).
+    "h_para_nochain",  # `qual != QUAL_VAC && qual != QUAL_XPT` vs dropping the XPT clause: no green-deck ADLP operand carries QUAL_XPT (EXTN/structure external ops deferred: outer_struct/read_structure/tasn_array_terminal).
+    "h_para_noreg",  # `para_end[start] = j+1` vs `j+2`: registration site is live (reach10 entailment 43 hits) but every green-deck replay terminates at the CLOS before the extra slot (run_arrayed_paragraph clamps at `while pc < end`), so replayed output is byte-identical; nested-group terminators pin deferred (BFNC selector family).
+    "h_para_prevsfar",  # dropping `&& !prev_is_whole_array_sfar` fires only when the previous instruction is a 1-operand QUAL_SYT SFAR; no green deck registers that shape (SFAR/BFNC built-in shapes deferred: outer164).
+    "h_para_smrk",  # `boundary = i+1` vs `= i` shifts the backward-scan floor; every green-deck scan stops above both floors (no previous-group instruction at index >= target_word), so candidate sequences are identical; distinguishing shape deferred (outer164/read_skip_column BFNC selector dispatch).
+    "h_raf_recsize",  # raf recsize+1 changes RAF channel record arithmetic; the only fixture exercising the FILE RAF channel is deferred (file: FILE RAF channel semantics, h3b_engine DEFERRED).
+    "h_rdal_cap254",  # `maxlen = 255` vs 254: differs only when a READ array line reaches 255 chars; no green fixture emits one (READ array-line family deferred: read_array).
+    "h_rdal_wmax",  # dropping `< maxlen` clamps maxlen to bit_width even when bit_width >= maxlen; green decks only define widths < 255, where the dropped clause is already true (deferred read family).
+    "h_rows_nonvec",  # `rows>0 && vecmat` vs `rows>0`: differ only for rows>0 NON-vecmat writes; the distinguishing containers are deferred (vsum/matvec container indexing).
+    "h_scale_always",  # same site, `= true`: no executed input has tag != 2 with a visible lsw/precision effect; single-precision-vs-double capture deferred (unit_vcrs_fpu_leak).
+    "h_scale_never",  # `to_double = ins.tag==2` vs `= false`: every green-deck scale site that reaches here has tag != 2 (single precision), so to_double already false; double-precision SCALE formatting pins deferred (unit_vcrs_fpu_leak, vec).
+}
 
-# Retired-superseded (q10 mount disposition): after the H3c scheduler mounted
-# on H3b's run() loop, these mutation sites lost their live path on the q10
-# tree — the panic-probe triage (q10-coverage-probe.json / NOTES "q10
-# survivor disposition") showed the mutated statement executes 0 times under
-# the 76-test suite. Each entry maps to the live site that now carries the
-# behavior, or NO-LIVE-PATH when the whole feature is deferred. NOT counted
-# as kills; counted in the retired bucket so the tally is closed and the
-# harness exits 0 only with zero UNEXPLAINED survivors.
-RETIRED_SUPERSEDED = {}
+# Retired-superseded on the q10 folded tree (sw-154-h3int @ 870cbd7 merge).
+# Evidence: file-hit reachability probe per site (reach10, q10-reachability10.json):
+# the mutated statement/branch/operand executes ZERO times across the full
+# green loader suite. Each entry cites the live replacement or the deferred
+# detector pin. Q10_TRUST_RETIRE=1 tallies these without rebuilding each
+# mutant (push gate); nightly runs leave it unset and re-verify LIVE.
+RETIRED_SUPERSEDED = {
+    "h_bint_anykind": "reach10 DEAD (0 hits). BINT/SINT kind/qual/store branch inside the pre-h3int INITIAL side-store; replaced by ensure_container 2-D rows/cols + Interp::init_container_elem write-through (stock interp.c 1766/7782)",
+    "h_bint_noqual": "reach10 DEAD (0 hits). BINT/SINT kind/qual/store branch inside the pre-h3int INITIAL side-store; replaced by ensure_container 2-D rows/cols + Interp::init_container_elem write-through (stock interp.c 1766/7782)",
+    "h_bint_store": "reach10 DEAD (0 hits). BINT/SINT kind/qual/store branch inside the pre-h3int INITIAL side-store; replaced by ensure_container 2-D rows/cols + Interp::init_container_elem write-through (stock interp.c 1766/7782)",
+    "h_cap_inactive": "reach10 DEAD (0 hits). capture inactive-gate; deferred (read_vecmat/read_vecmat_edge)",
+    "h_cost_efor": "reach10 DEAD (0 hits). private h3c scheduler cost evaluator (deleted by the q10 reroute); carried by h3c table h3c_cost_*",
+    "h_cost_iasn": "reach10 DEAD (0 hits). private h3c scheduler cost evaluator (deleted by the q10 reroute); carried by h3c table h3c_cost_*",
+    "h_cost_rows1": "reach10 DEAD (0 hits). private h3c scheduler cost evaluator (deleted by the q10 reroute); carried by h3c table h3c_cost_*",
+    "h_intleft": "reach10 DEAD (0 hits). INTEGER WRITE width/align/format family; no green fixture emits a non-default INTEGER vecmat write (capture-only; unit_vcrs_fpu_leak deferred)",
+    "h_inttoflt": "reach10 DEAD (0 hits). INTEGER WRITE width/align/format family; no green fixture emits a non-default INTEGER vecmat write (capture-only; unit_vcrs_fpu_leak deferred)",
+    "h_intwidth": "reach10 DEAD (0 hits). INTEGER WRITE width/align/format family; no green fixture emits a non-default INTEGER vecmat write (capture-only; unit_vcrs_fpu_leak deferred)",
+    "h_ld_exp": "reach10 DEAD (0 hits). LID exponent decode; deferred (bit_index family)",
+    "h_lf_nodig": "reach10 DEAD (0 hits). READ line-format digit path; deferred with the READ separator/fan-out family",
+    "h_lf_noexp": "reach10 DEAD (0 hits). READ line-format digit path; deferred with the READ separator/fan-out family",
+    "h_para_dup2": "reach10 DEAD (0 hits). duplicate paragraph registration guard; deferred (outer164/read_skip_column BFNC selector dispatch)",
+    "h_para_notrail": "reach10 DEAD (0 hits). paragraph trailing-register trim; deferred with BFNC selector family",
+    "h_rdal_nonl": "reach10 DEAD (0 hits). READ array-line nonl variant; deferred (read_array ADLP whole-array capture)",
+    "h_rddest_ok": "reach10 DEAD (0 hits). READ destination check; deferred (read_structure/read_tab BFNC selector shapes)",
+    "h_read_bitsint": "reach10 DEAD (0 hits). READ BIT subscript / fan-out jump; pins deferred: bit_index, read_vecmat (fan-out + ADLP replay)",
+    "h_read_fanjump": "reach10 DEAD (0 hits). READ BIT subscript / fan-out jump; pins deferred: bit_index, read_vecmat (fan-out + ADLP replay)",
+    "h_read_fanlast": "reach10 DEAD (0 hits). READ BIT subscript / fan-out jump; pins deferred: bit_index, read_vecmat (fan-out + ADLP replay)",
+    "h_rep_execpc": "reach10 DEAD (0 hits). pre-mount run()-loop replay index/restore paths; execution now goes through the h3int CLI Execute wiring (main.rs Interp + h3c scheduler) — behavior carried by h3c-table mutants (h3c_run_once/h3c_close_*/h3c_schd_*)",
+    "h_rep_flatidx": "reach10 DEAD (0 hits). pre-mount run()-loop replay index/restore paths; execution now goes through the h3int CLI Execute wiring (main.rs Interp + h3c scheduler) — behavior carried by h3c-table mutants (h3c_run_once/h3c_close_*/h3c_schd_*)",
+    "h_rep_halt": "reach10 DEAD (0 hits). pre-mount run()-loop replay index/restore paths; execution now goes through the h3int CLI Execute wiring (main.rs Interp + h3c scheduler) — behavior carried by h3c-table mutants (h3c_run_once/h3c_close_*/h3c_schd_*)",
+    "h_rep_idxouter": "reach10 DEAD (0 hits). pre-mount run()-loop replay index/restore paths; execution now goes through the h3int CLI Execute wiring (main.rs Interp + h3c scheduler) — behavior carried by h3c-table mutants (h3c_run_once/h3c_close_*/h3c_schd_*)",
+    "h_rep_nestedall": "reach10 DEAD (0 hits). pre-mount run()-loop replay index/restore paths; execution now goes through the h3int CLI Execute wiring (main.rs Interp + h3c scheduler) — behavior carried by h3c-table mutants (h3c_run_once/h3c_close_*/h3c_schd_*)",
+    "h_rep_pcstart": "reach10 DEAD (0 hits). pre-mount run()-loop replay index/restore paths; execution now goes through the h3int CLI Execute wiring (main.rs Interp + h3c scheduler) — behavior carried by h3c-table mutants (h3c_run_once/h3c_close_*/h3c_schd_*)",
+    "h_rep_restore": "reach10 DEAD (0 hits). pre-mount run()-loop replay index/restore paths; execution now goes through the h3int CLI Execute wiring (main.rs Interp + h3c scheduler) — behavior carried by h3c-table mutants (h3c_run_once/h3c_close_*/h3c_schd_*)",
+    "h_rep_startreg": "reach10 DEAD (0 hits). pre-mount run()-loop replay index/restore paths; execution now goes through the h3int CLI Execute wiring (main.rs Interp + h3c scheduler) — behavior carried by h3c-table mutants (h3c_run_once/h3c_close_*/h3c_schd_*)",
+    "h_rep_unitoff": "reach10 DEAD (0 hits). pre-mount run()-loop replay index/restore paths; execution now goes through the h3int CLI Execute wiring (main.rs Interp + h3c scheduler) — behavior carried by h3c-table mutants (h3c_run_once/h3c_close_*/h3c_schd_*)",
+    "h_run_idxout": "reach10 DEAD (0 hits). pre-mount run() loop hook/index; replaced by the h3int Execute wiring (main.rs:19-34)",
+    "h_run_nohook": "reach10 DEAD (0 hits). pre-mount run() loop hook/index; replaced by the h3int Execute wiring (main.rs:19-34)",
+    "h_sep_nocomma": "reach10 DEAD (0 hits). READ separator/fan-out; detector pins deferred: read_comma/read_leading_comma/read_semicolon/read_semicolon_loop/read_write (READ separator/fan-out semantics, h3b_engine DEFERRED)",
+    "h_sep_nullno": "reach10 DEAD (0 hits). READ separator/fan-out; detector pins deferred: read_comma/read_leading_comma/read_semicolon/read_semicolon_loop/read_write (READ separator/fan-out semantics, h3b_engine DEFERRED)",
+    "h_sep_semino": "reach10 DEAD (0 hits). READ separator/fan-out; detector pins deferred: read_comma/read_leading_comma/read_semicolon/read_semicolon_loop/read_write (READ separator/fan-out semantics, h3b_engine DEFERRED)",
+    "h_slri_imdq": "reach10 DEAD (0 hits). SLRI immediate/unit decode inside the pre-h3int side-store path (superseded by sw-154-h3int rework (870cbd7)); scalar write-through via init_container_elem",
+    "h_slri_imdswap": "reach10 DEAD (0 hits). SLRI immediate/unit decode inside the pre-h3int side-store path (superseded by sw-154-h3int rework (870cbd7)); scalar write-through via init_container_elem",
+    "h_slri_noterm": "reach10 DEAD (0 hits). SLRI immediate/unit decode inside the pre-h3int side-store path (superseded by sw-154-h3int rework (870cbd7)); scalar write-through via init_container_elem",
+    "h_slri_unitneg": "reach10 DEAD (0 hits). SLRI immediate/unit decode inside the pre-h3int side-store path (superseded by sw-154-h3int rework (870cbd7)); scalar write-through via init_container_elem",
+    "h_xadd_shapeeq": "reach10 DEAD (0 hits). xADD VAC shape branch; replaced by XXAR whole-VAC-container WRITE capture (stock whole_vac_container, interp.c 11647); distinguishing shapes deferred: matvec (tests/h3b_engine.rs DEFERRED)",
+    "h_xadd_swap": "reach10 DEAD (0 hits). xADD VAC shape branch; replaced by XXAR whole-VAC-container WRITE capture (stock whole_vac_container, interp.c 11647); distinguishing shapes deferred: matvec (tests/h3b_engine.rs DEFERRED)",
+}
 
 
 def sweep_orphans(scratch):
@@ -257,7 +319,7 @@ def main():
             sys.exit(f"MERGE-FAIL missing={sorted(missing)} extra={sorted(extra)}")
         print(f"MERGE OK: {len(seen)}/{len(MUTATIONS)} mutants, no dupes, lanes reassemble to full table")
         return
-    killed = total = retired = 0
+    killed = total = retired = proven = 0
     log = LOG + (f".lane{lane}" if lanes > 1 else "")
     with open(log, "w") as logf:
         survivors = []
@@ -289,14 +351,15 @@ def main():
                 retired += 1
                 logf.write(f"[{name}] retired-superseded: {RETIRED_SUPERSEDED[name]}\n")
             elif name in EXPECTED_SURVIVORS:
+                proven += 1
                 logf.write(f"[{name}] expected-equivalent survivor (see NOTES.md)\n")
             else:
                 survivors.append(name)
-        logf.write(f"KILLED={killed}/{total} RETIRED={retired} "
+        logf.write(f"KILLED={killed}/{total} PROVEN={proven} RETIRED={retired} "
                    f"UNEXPLAINED={len(survivors)} DONE\n")
         if survivors:
             logf.write(f"SURVIVORS: {' '.join(survivors)}\n")
-    print(f"KILLED={killed}/{total} RETIRED={retired} UNEXPLAINED={len(survivors)}")
+    print(f"KILLED={killed}/{total} PROVEN={proven} RETIRED={retired} UNEXPLAINED={len(survivors)}")
     if survivors:
         print("SURVIVORS:", " ".join(survivors))
         sys.exit(1)

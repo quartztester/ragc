@@ -1,0 +1,2 @@
+FOO	ADD		# missing operand error, NOP encoded
+FOO	ADD		# duplicate FOO: abort after pass 1

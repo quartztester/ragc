@@ -1,0 +1,129 @@
+MdiuTest.obc:65: error: Unrecognized operator KZERO.
+Listing created by OBC assembler yaASM rev 1.0
+Source file MdiuTest.obc processed <CTIME>
+
+                      	# I (Ron Burkey), the author of this file, declare that it is the Public Domain
+                      	# and may be used, altered, or redistributed for any purpose that anybody sees fit.
+                      	# Filename:	yaAGC/yaPanel/MdiuTest.obc
+                      	# Purpose:	This is a Gemini on-board computer (OBC) assembly-language file
+                      	#		which demonstrates/tests OBC access of the MDIU peripheral device.
+                      	# Reference:	http://www.ibiblio.org/apollo/Gemini.html
+                      	# History:	2012-01-22 RSB	Wrote.
+
+                      	# Usage instructions (if, for example, an emulated OBC is provided by the yaOBC program
+                      	# and an emulated MDIU is provided by the yaPanel program, if both of the programs
+                      	# are running, with MdiuTest having already been loaded into yaOBC, and if the MDR
+                      	# power switch is in the ON position):
+                      	#
+                      	#   1.	To see a count (in octal) displayed that increments once per second, press 
+                      	#	the MDR key labeled READ OUT.
+                      	#   2.  To set a different count value:
+                      	#	a.  Press MDR CLEAR key to stop the counting and start the data-entry procedure.
+                      	#	b.  Enter a 7-digit octal count at on the MDK keypad.
+                      	#	c.  Press the MDR ENTER key to finalize the data-entry procedure and start counting.
+
+                      	         CODE 0-00-2-000
+                      	         DATA 0-00-0-000
+
+                      	# Variables.  I'm initializing them with zeroes, but they're not constants.
+0-00-0-000 000000000 	COUNTER  OCT  0                	# The current value of the counter
+0-00-0-001 000000000 	COUNTING OCT  0                	# 1 when counting and 0 when just waiting for input.
+0-00-0-002 000000001 	KONE     OCT  1                	# This *is* a constant.
+0-00-0-003 000000000 	KZERO    OCT  0                	# Another actual constant.
+0-00-0-004           	KEYVALUE (ALLOCATION)          	# For storing a fetched keystroke
+0-00-0-005 000000000 	ENTRY    OCT  0                	# 0 if in process of entering a number, 1 if not.
+
+                      	# This is the program's main loop.  
+0-00-2-000           	OBCENTRY SYN  MAINLOOP         	# Mark this as the program-entry point as well.
+0-00-2-000     16001 	MAINLOOP CLD  01               	# Numeric keypad key pressed?
+0-00-2-001     17011 	         TNZ  NUMBER           
+0-00-2-002     16002 	         CLD  02               	# ENTER key pressed?
+0-00-2-003     17020 	         TNZ  ENTER            
+0-00-2-004     16003 	         CLD  03               	# READ OUT key pressed?
+0-00-2-005     17024 	         TNZ  READOUT          
+0-00-2-006     16004 	         CLD  04               	# CLEAR key pressed?
+0-00-2-007     17032 	         TNZ  CLEAR            
+0-00-2-010     11000 	         TRA  MAINLOOP         
+
+                      	# Number-key pressed.
+MdiuTest.obc:45: error: Not a legal operand.
+0-00-2-011     02000 	NUMBER   PRO  443              	# Fetch the keystroke, clearing accumulator first.
+0-00-2-012     14004 	         STO  KEYVALUE         	# Temporarily save the keycode.
+0-00-2-013     06002 	         CLA  KONE             
+0-00-2-014     02040 	         PRO  40               	# Reset the MDIU's buffers.
+0-00-2-015     06005 	         CLA  ENTRY            	# In process of data entry?
+0-00-2-016     17000 	         TNZ  MAINLOOP         	# No, go back to main loop.
+
+0-00-2-017     11000 	         TRA  MAINLOOP         
+
+                      	# ENTER key pressed.
+0-00-2-020     02040 	ENTER    PRO  40               	# Reset the MDIU's buffers.
+0-00-2-021     06005 	         CLA  ENTRY            	# In process of data entry?
+0-00-2-022     17000 	         TNZ  MAINLOOP         	# No, go back to main loop.
+
+0-00-2-023     11000 	         TRA  MAINLOOP         
+
+                      	# READ OUT key pressed.
+0-00-2-024     02040 	READOUT  PRO  40               	# Reset the MDIU's buffers.
+0-00-2-025     06002 	         CLA  KONE             
+0-00-2-026     14001 	         STO  COUNTING         	# Start counting, if not already counting.
+MdiuTest.obc:65: error: Unrecognized operator KZERO.
+0-00-2-027     11030 	CLS      NOP                   	# And stop data-entry if it's in process.
+0-00-2-030     14005 	         STO  ENTRY            
+0-00-2-031     11000 	         TRA  MAINLOOP         
+
+                      	# CLEAR key pressed.
+0-00-2-032     02040 	CLEAR    PRO  40               	# Reset the MDIU's buffers.
+0-00-2-033     06003 	         CLA  KZERO            
+0-00-2-034     14001 	         STO  COUNTING         	# Stops counting, if it's in process.
+0-00-2-035     06002 	         CLA  KONE             
+0-00-2-036     14005 	         STO  ENTRY            	# And start data entry process.
+
+0-00-2-037     11000 	         TRA  MAINLOOP         
+
+
+ALPHABETIZED SYMBOL TABLE
+-------------------------
+CLEAR    at address 0-00-2-032: Left-hand symbol
+CLS      at address 0-00-2-027: Left-hand symbol
+COUNTER  at address 0-00-0-000: Constant (000000000)
+COUNTING at address 0-00-0-001: Constant (000000000)
+ENTER    at address 0-00-2-020: Left-hand symbol
+ENTRY    at address 0-00-0-005: Constant (000000000)
+KEYVALUE at address 0-00-0-004: Uninitialized variable
+KONE     at address 0-00-0-002: Constant (000000001)
+KZERO    at address 0-00-0-003: Constant (000000000)
+MAINLOOP at address 0-00-2-000: Left-hand symbol
+NUMBER   at address 0-00-2-011: Left-hand symbol
+OBCENTRY at address 0-00-2-000: Left-hand symbol, created via "SYN MAINLOOP"
+READOUT  at address 0-00-2-024: Left-hand symbol
+
+SYMBOL TABLE, BY ADDRESS
+------------------------
+0-00-0-000, COUNTER : Constant (000000000)
+0-00-0-001, COUNTING: Constant (000000000)
+0-00-0-002, KONE    : Constant (000000001)
+0-00-0-003, KZERO   : Constant (000000000)
+0-00-0-004, KEYVALUE: Uninitialized variable
+0-00-0-005, ENTRY   : Constant (000000000)
+0-00-2-000, MAINLOOP: Left-hand symbol
+0-00-2-000, OBCENTRY: Left-hand symbol, created via "SYN MAINLOOP"
+0-00-2-011, NUMBER  : Left-hand symbol
+0-00-2-020, ENTER   : Left-hand symbol
+0-00-2-024, READOUT : Left-hand symbol
+0-00-2-027, CLS     : Left-hand symbol
+0-00-2-032, CLEAR   : Left-hand symbol
+
+OCTAL LISTING (SYL2-SYL1-SYL0)
+------------------------------
+0-00-N-000:  16001-00000-00000  17011-00000-00000  16002-00000-00001  17020-00000-00000
+0-00-N-004:  16003-XXXXX-XXXXX  17024-00000-00000  16004-XXXXX-XXXXX  17032-XXXXX-XXXXX
+0-00-N-010:  11000-XXXXX-XXXXX  02000-XXXXX-XXXXX  14004-XXXXX-XXXXX  06002-XXXXX-XXXXX
+0-00-N-014:  02040-XXXXX-XXXXX  06005-XXXXX-XXXXX  17000-XXXXX-XXXXX  11000-XXXXX-XXXXX
+0-00-N-020:  02040-XXXXX-XXXXX  06005-XXXXX-XXXXX  17000-XXXXX-XXXXX  11000-XXXXX-XXXXX
+0-00-N-024:  02040-XXXXX-XXXXX  06002-XXXXX-XXXXX  14001-XXXXX-XXXXX  11030-XXXXX-XXXXX
+0-00-N-030:  14005-XXXXX-XXXXX  11000-XXXXX-XXXXX  02040-XXXXX-XXXXX  06003-XXXXX-XXXXX
+0-00-N-034:  14001-XXXXX-XXXXX  06002-XXXXX-XXXXX  14005-XXXXX-XXXXX  11000-XXXXX-XXXXX
+0-00-N-040:  ----------------------------- (uninitialized) ----------------------------
+
+3 error(s) detected.

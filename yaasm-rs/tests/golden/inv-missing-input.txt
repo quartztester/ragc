@@ -1,0 +1,29 @@
+rc=1
+--stderr--
+Could not open input file nope.obc
+USAGE:
+	yaASM [OPTIONS] --input=Input.obc >Output.lst
+The binary (if any) is output to yaASM.bin.
+The available OPTIONS are:
+--help          Shows this help-menu.
+--hwm           Start assembly in "half-word
+                mode". (HALF or NORM directives
+                within the source code itself can
+                change the mode.)
+--code=M-P-S-W  Starting address for instructions.
+                M is the module number (0-7). P is
+                the page number in octal (0-17). S is
+                the syllable number (0,1,2). W is the
+                word number in octal (0-377).  CODE
+                directives embedded within the source
+                code can change this.
+--data=M-P-S-W  Starting address for data. The same
+                interpretations apply as for --code, except
+                that for the OBC S=2 is legal only with
+                --hwm and S=0 is legal only without --hwm,
+                while S=1 is never legal.  DATA directives
+                within the source code can change the data
+                pointer as well.
+--stdout--
+
+0 error(s) detected.

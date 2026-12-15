@@ -1,0 +1,5 @@
+FYI: On pass 1, symbol S2 referenced by symbol S1 not resolved.
+FYI: 2 symbol-resolution passes performed, 0 symbols remain unresolved.
+Trying to overwrite binary at address 0-00-0-002
+Trying to overwrite binary at address 0-00-0-003
+Trying to overwrite binary at address 0-00-0-005

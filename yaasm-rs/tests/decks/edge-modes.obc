@@ -1,0 +1,22 @@
+# edge deck (yaasm-rs): NORM/DATA syllable placement, half-word
+# mode error paths, DATA operand errors. Public Domain (ragc #48 F).
+
+HALF
+	DATA 0-02-2-000
+P	DEC 13
+Q	OCT 7777
+R	RSU Q	# still half-word mode: operand errors but encodes
+	DATA 0-00-1-000	# data syllable must be 0 or 2
+	DATA 0-1-1-000	# syllable 1 error too
+NORM
+	DATA 0-03-0-000
+S	DEC 42
+	ADD S
+	ADD P	# syl-2 data while not in half-word mode -> error
+	DATA 0-04-0-100	# mid-page restart
+T	DEC 7
+	HALF	# instruction half-word flag on
+U	DEC 1	# global mode now half-word -> symbol operands error
+	NORM
+	DATA 0-05-0-000
+V	DEC 2

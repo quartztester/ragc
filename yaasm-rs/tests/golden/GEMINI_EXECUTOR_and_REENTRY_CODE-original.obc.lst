@@ -1,0 +1,10 @@
+GEMINI_EXECUTOR_and_REENTRY_CODE-original.obc:73: error: Missing operand for HOP.
+GEMINI_EXECUTOR_and_REENTRY_CODE-original.obc:134: error: Missing operand for HOP.
+The symbol E7834 had multiple definitions, at line 22 and line 32.
+The symbol E7836 had multiple definitions, at line 27 and line 38.
+The symbol R35P2A had multiple definitions, at line 49 and line 74.
+The symbol R35P2A had multiple definitions, at line 74 and line 109.
+The symbol R35P2B had multiple definitions, at line 112 and line 126.
+The symbol R35P3 had multiple definitions, at line 76 and line 133.
+
+8 error(s) detected.

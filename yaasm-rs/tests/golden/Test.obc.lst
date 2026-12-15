@@ -1,0 +1,457 @@
+Listing created by OBC assembler yaASM rev 1.0
+Source file Test.obc processed <CTIME>
+
+                      	# The contents of this file have been placed into the Public Domain by its
+                      	# author and may be reused in any way whatever.
+                      	#
+                      	# Filename:	Test.obc
+                      	# Purpose:	This is Gemini OBC code created solely for the purpose
+                      	#		of testing the OBC assembler, yaASM.  I don't claim
+                      	#		that the program implemented by this source code has
+                      	#		any interesting functionality beyond that.
+                      	# Website:	http://www.ibiblo.org/apollo/Gemini.html
+                      	# Mod history:	2011-12-15 RSB	Created.
+                      	#		2011-12-20 RSB	Fixed SPQ operand.
+                      	#		2011-12-23 RSB	Added module numbers to CODE and DATA.
+                      	#				Also, added some junk to program 
+                      	#				module II.
+                      	#
+                      	# This code doesn't account for any of the physical constraints of the
+                      	# OBC such as the need to avoid certain instructions sequences to prevent
+                      	# overheating or the need to periodically refresh delay lines.  It's simply
+                      	# a logical test of the assembler, and nothing more than that.  
+                      	#
+                      	# What the code actually does is to loop endlessly, calling EVENFN on even
+                      	# iterations and ODDFN on odd iterations.  The functions EVENFN or ODDFN
+                      	# do something (or nothing, depending on my whim), and then return to the
+                      	# main loop.  Just for fun, I put the main loop, EVENFN, and ODDFUN in
+                      	# different memory sectors.  I've thrown in various random comments and 
+                      	# variables/constants that aren't used, as well, just to exercise the 
+                      	# assembler and see if the output listing is reasonably aesthetically
+                      	# pleasing.
+                      	#
+                      	# Memory allocation for Program Module 0:
+                      	#	Sector 00:	Just enough code and data to jump to sector 17
+                      	#			(the residual sector), where the main program
+                      	#			resides.
+                      	#	Sector 05:	Some code that does nothing much, which the
+                      	#			main program HOPs to from time to time, and
+                      	#			which is supposed to HOP back to the main
+                      	#			program immediately.
+                      	#	Sector 07:	Some code that the main program HOPs to 
+                      	#			occasionally, which is intended to exercise
+                      	#			the entire instruction set of the CPU and
+                      	#			then HOP back to the main program.
+                      	#	Sector 17:	(The residual sector.)  This is where the
+                      	#			main program is stored.  It's just an 
+                      	#			endless loop that alternately runs the
+                      	#			code in sector 05 and 07.
+                      	# Memory allocation for Program Module 1:
+                      	#	Sector 07:	A mutated form of the code from sector 07
+                      	#			of program module 0, which is functionally
+                      	#			identical but word-for-word different. It
+                      	#			can be loaded into main memory by the 
+                      	#			debugger's ATM command, and is intended to
+                      	#			test the ability of the assembler, 
+                      	#			emulator, and debugger to deal with loadable
+                      	#			program modules.
+
+                      	#        	******** IMPORTANT NOTE ********
+                      	# DATA and CODE are operators I invented for the new OBC assembler, yaASM,
+                      	# and which don't exist in the original OBC assembler as far as I can
+                      	# ascertain.  DATA sets the current pointer for assembling variables 
+                      	# and constants, while CODE sets the current pointer for assembling 
+                      	# instructions.  The operand is of the form SECTOR-SYLLABLE-WORD for OBC
+                      	# (or MODULE-SECTOR-SYLLABLE-WORD for LVDC).  Multiple DATA or CODE
+                      	# operators can appear in the file, in order to assemble different
+                      	# blocks of source code into different regions of memory. DATA and CODE
+                      	# use whatever mode (half-word or normal) that happens to be in effect
+                      	# at the moment.  The newly-invented directives HALF and NORM
+                      	# can be used to change that mode at any time.
+                      	         NORM
+                      	         DATA 0-00-0-000
+                      	         CODE 0-00-2-000
+
+                      	# I'm going to put the main program in the residual sector, so let's
+                      	# just start out by jumping up there.
+0-00-0-000 000117400 	HSTART   HOPC START            
+0-00-2-000     00000 	         HOP  HSTART           
+
+                      	         DATA 0-17-0-000
+                      	         CODE 0-17-2-000
+
+                      	# VARIABLES.  Any left-hand symbol without an operator allocates
+                      	# an uninitialized variable at the current data address.  So if we
+                      	# happened to be at 0-17-0-000 right now (which we are),
+                      	# they'd be at 0-17-0-000, 0-17-0-001, and so on.
+                      	                               	# COMMENT 0
+0-17-0-000           	LOOPCNT  (ALLOCATION)          
+0-17-0-001           	VAR2     (ALLOCATION)          	# COMMENT 1
+0-17-0-002           	MDIUKEY  (ALLOCATION)          
+
+                      	# CONSTANTS
+0-17-0-003 000000000 	KZERO    OCT  0                
+0-17-0-004 000000053 	K53      OCT  53               
+0-17-0-005 000000001 	K1       OCT  1                	# COMMENT 2
+0-17-0-006 000000201 	CONST3   DEC  129              
+0-17-0-007 377777577 	CONST4   DEC  -129             
+0-17-0-010 144417637 	CONST5   DEC  3.14159          
+0-17-0-011 101000000 	CONST6   DEC  32.5             
+0-17-0-012 263146315 	CONST7   DEC  -153.6           
+0-17-0-013 172702437 	CONST8   DEC  .12              
+0-17-0-014 175650405 	CONST9   DEC  .00012           
+0-17-0-015 000000064 	CONST10  DEC  52               	# COMMENT 3
+0-17-0-016 000000757 	CONST13  OCT  00757            
+                      	# The following are supposed to be HOP constants.  The bit ordering I'm
+                      	# using is actually the exact opposite of what I *think* the documentation
+                      	# says it's supposed to be, but basically I don't believe what the 
+                      	# documentation says.  HEVENFN, HODDFN, and HLOOP are supposed to point to
+                      	# the left-hand symbols EVENFN, ODDFN, and LOOP, respectively, which 
+                      	# appear later in the code.  There's a newly-invented directive, HOPC,
+                      	# to do this, so as to avoid having manually figure out the addresses of
+                      	# the targets and form OCT constants instead.  But I do show what OCT
+                      	# constants I think should have been formed.
+                      	#HEVEN		HOPC	EVEN		# OCT 000105123
+                      	#HODD		HOPC	ODD		# OCT 000107010
+                      	#HLOOP		HOPC	LOOP		# OCT 000100002
+
+                      	# Let's put some more variables and constants in sectors 05 and 07, since
+                      	# that's where I'm going to put the code for EVENFN and ODDFN.  These 
+                      	# variables and constants aren't currently referenced by the code, however.
+                      	         DATA 0-05-0-000
+0-05-0-000           	VAR3     (ALLOCATION)          
+0-05-0-001           	VAR4     (ALLOCATION)          
+0-05-0-002 000001234 	CONST11  OCT  1234             
+                      	         DATA 0-07-0-000
+0-07-0-000           	VAR5     (ALLOCATION)          
+0-07-0-001           	VAR6     (ALLOCATION)          
+0-07-0-002 000000026 	CONST12  DEC  22               
+
+                      	# Here are some examples of SYN and EQU, though I don't think that they're
+                      	# all examples that would be usable in practice.
+0-17-0-001           	SVAR2    SYN  VAR2             
+0-17-0-006 000000201 	SCONST3  SYN  CONST3           
+0-05-0-000           	SVAR3    SYN  VAR3             
+0-07-0-002 000000026 	SCONST12 SYN  CONST12          
+0-17-0-015 000000064 	SHLOOP   SYN  CONST10          
+0-07-0-003 000000026 	ECONST12 EQU  CONST12          
+0-07-0-004 000000201 	ECONST3  EQU  CONST3           
+0-17-2-002           	SLOOP    SYN  LOOP             
+
+                      	# Test out a bunch of weird forward references.
+0-07-0-005 000000201 	SYN1     SYN  SYN2             	# forward
+0-07-0-005 000000201 	SYN2     SYN  SYN3             	# forward
+0-07-0-005 000000201 	SYN3     SYN  SYN4             	# forward
+0-07-0-005 000000201 	SYN4     EQU  EQU5             	# forward
+0-07-0-006 000000201 	EQU5     EQU  ECONST3          	# finally, a backward reference.
+
+                      	###########################################################################
+                      	# CODE
+
+                      	# Recall that we're at address 0-17-2-0000 here (because of the CODE directive
+                      	# we used earlier), so this is where the program would start executing if we 
+                      	# actually ran it.  The left-hand symbol START isn't referenced, but the
+                      	# code looks prettier if it's there.
+0-17-2-000     06403 	START    CLA  KZERO            	# Get 0 into accumulator
+0-17-2-001     14400 	         STO  LOOPCNT          	# Save it ... it's our loop counter.
+                      	# What our loop is going to do is to HOP using HOP constant
+                      	# HEVENFN on even loop counts and HODDFN on odd loop counts.  (The code
+                      	# pointed to by HCONST1 and HCONST2 will always end up coming back to LOOP
+                      	# so that we can perform the next iteration.)
+0-17-2-002     06400 	LOOP     CLA  LOOPCNT          	# Get the loop counter.
+0-17-2-003     04405 	         ADD  K1               	# Increment it.
+0-17-2-004     14400 	         STO  LOOPCNT          	# Save it back to memory.
+0-17-2-005     07405 	         AND  K1               	# Test the least significant bit.
+0-17-2-006     17010 	         TNZ  *+2              	# On even iterations do one thing.
+0-17-2-007     00417 	         HOP  ODD              	# On odd iterations do different thing.
+0-17-2-010     00420 	         HOP  EVEN             
+
+                      	# The routines pointed to by HCONST1 and HCONST2 are in memory sectors 05 and
+                      	# 07 rather than sector 00 like the code above, so we have to use the CODE 
+                      	# directive to change the assembler's instruction pointer to those sectors.  
+                      	# The left-hand symbols EVENFN and ODDFN aren't actually referenced elsewhere, 
+                      	# but we add them just to look pretty. 
+
+                      	# This one just does nothing. 
+                      	         CODE 0-05-2-123
+0-05-2-123     00421 	EVEN     HOP  LOOP             	# Just HOP back to LOOP.
+
+                      	# This one sort of minimally exercises the entire instruction set.
+                      	         CODE 0-07-2-010
+0-07-2-010     00421 	BACKWARD HOP  LOOP             	# Just HOP back to LOOP.
+0-07-2-011     06406 	ODD      CLA  CONST3           	# Divide 129 decimal by 53 octal
+0-07-2-012     01404 	         DIV  K53              	# and wait a while.
+0-07-2-013     11014 	         NOP                   
+0-07-2-014     11015 	         NOP                   
+0-07-2-015     11016 	         NOP                   
+0-07-2-016     11017 	         NOP                   
+0-07-2-017     15000 	         SPQ  VAR5             	# Save the result.
+0-07-2-020     06000 	         CLA  VAR5             
+0-07-2-021     10415 	         MPY  CONST10          	# Multiply by decimal 52
+0-07-2-022     11023 	         NOP                   	# and wait a while.
+0-07-2-023     11024 	         NOP                   
+0-07-2-024     15001 	         SPQ  VAR6             	# Save the result.
+0-07-2-025     06001 	         CLA  VAR6             
+0-07-2-026     12030 	         SHF  30               	# Shift left by 1 position.
+0-07-2-027     12021 	         SHF  21               	# Shift it back.
+0-07-2-030     12040 	         SHF  40               	# Shift left by 2 positions.
+0-07-2-031     12020 	         SHF  20               	# Shift it back.
+0-07-2-032     12030 	         SHL  1                	# Same thing as above but
+0-07-2-033     12021 	         SHR  1                	# using the SHL and SHR 
+0-07-2-034     12040 	         SHL  2                	# synonyms for the SHF
+0-07-2-035     12020 	         SHR  2                	# insruction instead!
+0-07-2-036     05405 	         SUB  K1               	# Subtract 1.
+0-07-2-037     04405 	         ADD  K1               	# Add it back.
+0-07-2-040     03403 	         RSU  KZERO            	# Negate it ... i.e., 0-ACC.
+0-07-2-041     13043 	         TMI  MINUS            	# Test sign.
+0-07-2-042     11043 	         NOP                   	# Shouldn't ever be able to get here!
+0-07-2-043     03403 	MINUS    RSU  KZERO            	# Negate it back.  Should be 156 decimal.
+0-07-2-044     13060 	         TMI  MINUS2           	# Shouldn't ever take this branch.
+0-07-2-045     07416 	HOME     AND  CONST13          	# Should be decimal 140 after this.
+0-07-2-046     14401 	         STO  VAR2             	# Save it.
+0-07-2-047     16001 	         CLD  01               	# Check if MDIU has a keystroke ready.
+0-07-2-050     13053 	         TMI  FETCHKEY         	# Branch if it does.
+0-07-2-051     11052 	         NOP                   	# If we got here, there was no key pressed.
+0-07-2-052     11010 	ENDFETCH TRA  BACKWARD         	# All done!
+
+0-07-2-053     02043 	FETCHKEY PRO  43               	# Fetch keystroke from MDIU
+0-07-2-054     14402 	         STO  MDIUKEY          	# Save it for later.
+0-07-2-055     06403 	         CLA  KZERO            	# Reset MDIU buffer.
+0-07-2-056     02040 	         PRO  40               
+0-07-2-057     11052 	         TRA  ENDFETCH         
+
+0-07-2-060     11061 	MINUS2   NOP                   	# Shouldn't ever be able to get here!
+0-07-2-061     11045 	         TRA  HOME             
+
+                      	###########################################################################
+                      	# Though this test file has code in it for overlaying memory using the ATM,
+                      	# here are a few doo-dads for other program modules in the ATM at addresses
+                      	# that overlap some of those above.  It's really just a duplicate of what's
+                      	# already in sector 07, but with the names changed ... and using syllable
+                      	# 0 for code rather than syllable 2, since syllable 2 can't be modified at
+                      	# runtime.
+                      	         CODE 1-07-2-011
+                      	# When module 1 is loaded from ATM, the following instruction
+                      	# will overlay the previously-existing ODDFN.		
+1-07-2-011     00003 	         HOP  HODDFNA          
+
+                      	         DATA 1-07-0-000
+1-07-0-000           	VAR5A    (ALLOCATION)          
+1-07-0-001           	VAR6A    (ALLOCATION)          
+1-07-0-002 000000027 	CONST12A DEC  23               
+1-07-0-003 000007011 	HODDFNA  HOPC ODDFNA           
+                      	         CODE 1-07-0-010
+1-07-0-010     00421 	BACKWARA HOP  LOOP             	# Just HOP back to LOOP.
+1-07-0-011     06406 	ODDFNA   CLA  CONST3           	# Divide 129 decimal by 53 octal
+1-07-0-012     01404 	         DIV  K53              	# and wait a while.
+1-07-0-013     11014 	         NOP                   
+1-07-0-014     11015 	         NOP                   
+1-07-0-015     11016 	         NOP                   
+1-07-0-016     11017 	         NOP                   
+1-07-0-017     15000 	         SPQ  VAR5A            	# Save the result.
+1-07-0-020     06000 	         CLA  VAR5A            
+1-07-0-021     10415 	         MPY  CONST10          	# Multiply by decimal 52
+1-07-0-022     11023 	         NOP                   	# and wait a while.
+1-07-0-023     11024 	         NOP                   
+1-07-0-024     15001 	         SPQ  VAR6A            	# Save the result.
+1-07-0-025     06001 	         CLA  VAR6A            
+1-07-0-026     12030 	         SHF  30               	# Shift left by 1 position.
+1-07-0-027     12021 	         SHF  21               	# Shift it back.
+1-07-0-030     12040 	         SHF  40               	# Shift left by 2 positions.
+1-07-0-031     12020 	         SHF  20               	# Shift it back.
+1-07-0-032     12030 	         SHL  1                	# Same thing as above but
+1-07-0-033     12021 	         SHR  1                	# using the SHL and SHR 
+1-07-0-034     12040 	         SHL  2                	# synonyms for the SHF
+1-07-0-035     12020 	         SHR  2                	# insruction instead!
+1-07-0-036     05405 	         SUB  K1               	# Subtract 1.
+1-07-0-037     04405 	         ADD  K1               	# Add it back.
+1-07-0-040     03403 	         RSU  KZERO            	# Negate it ... i.e., 0-ACC.
+1-07-0-041     13043 	         TMI  MINUSA           	# Test sign.
+1-07-0-042     11043 	         NOP                   	# Shouldn't ever be able to get here!
+1-07-0-043     03403 	MINUSA   RSU  KZERO            	# Negate it back.  Should be 156 decimal.
+1-07-0-044     13060 	         TMI  MINUS2A          	# Shouldn't ever take this branch.
+1-07-0-045     07416 	HOMEA    AND  CONST13          	# Should be decimal 140 now.
+1-07-0-046     14401 	         STO  VAR2             	# Save it.
+1-07-0-047     16001 	         CLD  01               	# Check if MDIU has a keystroke ready.
+1-07-0-050     13053 	         TMI  FETCHKEA         	# Branch if it does.
+1-07-0-051     11052 	         NOP                   	# If we got here, there was no key pressed.
+1-07-0-052     11010 	ENDFETCA TRA  BACKWARA         	# All done!
+
+1-07-0-053     02043 	FETCHKEA PRO  43               	# Fetch keystroke from MDIU
+1-07-0-054     14402 	         STO  MDIUKEY          	# Save it for later.
+1-07-0-055     06403 	         CLA  KZERO            	# Reset MDIU buffer.
+1-07-0-056     02040 	         PRO  40               
+1-07-0-057     11052 	         TRA  ENDFETCA         
+
+1-07-0-060     11061 	MINUS2A  NOP                   	# Shouldn't ever be able to get here!
+1-07-0-061     11045 	         TRA  HOMEA            
+
+
+ALPHABETIZED SYMBOL TABLE
+-------------------------
+(EVEN)   at address 0-17-0-020: Constant (000105123), created indirectly via LHS operand in HOP/CLS/STO
+(LOOP)   at address 0-17-0-021: Constant (000117402), created indirectly via LHS operand in HOP/CLS/STO
+(ODD)    at address 0-17-0-017: Constant (000107011), created indirectly via LHS operand in HOP/CLS/STO
+BACKWARA at address 1-07-0-010: Left-hand symbol
+BACKWARD at address 0-07-2-010: Left-hand symbol
+CONST10  at address 0-17-0-015: Constant (000000064)
+CONST11  at address 0-05-0-002: Constant (000001234)
+CONST12  at address 0-07-0-002: Constant (000000026)
+CONST12A at address 1-07-0-002: Constant (000000027)
+CONST13  at address 0-17-0-016: Constant (000000757)
+CONST3   at address 0-17-0-006: Constant (000000201)
+CONST4   at address 0-17-0-007: Constant (377777577)
+CONST5   at address 0-17-0-010: Constant (144417637)
+CONST6   at address 0-17-0-011: Constant (101000000)
+CONST7   at address 0-17-0-012: Constant (263146315)
+CONST8   at address 0-17-0-013: Constant (172702437)
+CONST9   at address 0-17-0-014: Constant (175650405)
+ECONST12 at address 0-07-0-003: Constant (000000026), created via "EQU CONST12"
+ECONST3  at address 0-07-0-004: Constant (000000201), created via "EQU CONST3"
+ENDFETCA at address 1-07-0-052: Left-hand symbol
+ENDFETCH at address 0-07-2-052: Left-hand symbol
+EQU5     at address 0-07-0-006: Constant (000000201), created via "EQU ECONST3"
+EVEN     at address 0-05-2-123: Left-hand symbol
+FETCHKEA at address 1-07-0-053: Left-hand symbol
+FETCHKEY at address 0-07-2-053: Left-hand symbol
+HODDFNA  at address 1-07-0-003: Constant (000007011), created via "HOPC ODDFNA"
+HOME     at address 0-07-2-045: Left-hand symbol
+HOMEA    at address 1-07-0-045: Left-hand symbol
+HSTART   at address 0-00-0-000: Constant (000117400), created via "HOPC START"
+K1       at address 0-17-0-005: Constant (000000001)
+K53      at address 0-17-0-004: Constant (000000053)
+KZERO    at address 0-17-0-003: Constant (000000000)
+LOOP     at address 0-17-2-002: Left-hand symbol
+LOOPCNT  at address 0-17-0-000: Uninitialized variable
+MDIUKEY  at address 0-17-0-002: Uninitialized variable
+MINUS    at address 0-07-2-043: Left-hand symbol
+MINUS2   at address 0-07-2-060: Left-hand symbol
+MINUS2A  at address 1-07-0-060: Left-hand symbol
+MINUSA   at address 1-07-0-043: Left-hand symbol
+ODD      at address 0-07-2-011: Left-hand symbol
+ODDFNA   at address 1-07-0-011: Left-hand symbol
+SCONST12 at address 0-07-0-002: Constant (000000026), created via "SYN CONST12"
+SCONST3  at address 0-17-0-006: Constant (000000201), created via "SYN CONST3"
+SHLOOP   at address 0-17-0-015: Constant (000000064), created via "SYN CONST10"
+SLOOP    at address 0-17-2-002: Left-hand symbol, created via "SYN LOOP"
+START    at address 0-17-2-000: Left-hand symbol
+SVAR2    at address 0-17-0-001: Uninitialized variable, created via "SYN VAR2"
+SVAR3    at address 0-05-0-000: Uninitialized variable, created via "SYN VAR3"
+SYN1     at address 0-07-0-005: Constant (000000201), created via "SYN SYN2"
+SYN2     at address 0-07-0-005: Constant (000000201), created via "SYN SYN3"
+SYN3     at address 0-07-0-005: Constant (000000201), created via "SYN SYN4"
+SYN4     at address 0-07-0-005: Constant (000000201), created via "EQU EQU5"
+VAR2     at address 0-17-0-001: Uninitialized variable
+VAR3     at address 0-05-0-000: Uninitialized variable
+VAR4     at address 0-05-0-001: Uninitialized variable
+VAR5     at address 0-07-0-000: Uninitialized variable
+VAR5A    at address 1-07-0-000: Uninitialized variable
+VAR6     at address 0-07-0-001: Uninitialized variable
+VAR6A    at address 1-07-0-001: Uninitialized variable
+
+SYMBOL TABLE, BY ADDRESS
+------------------------
+0-00-0-000, HSTART  : Constant (000117400), created via "HOPC START"
+0-05-0-000, VAR3    : Uninitialized variable
+0-05-0-000, SVAR3   : Uninitialized variable, created via "SYN VAR3"
+0-05-0-001, VAR4    : Uninitialized variable
+0-05-0-002, CONST11 : Constant (000001234)
+0-05-2-123, EVEN    : Left-hand symbol
+0-07-0-000, VAR5    : Uninitialized variable
+0-07-0-001, VAR6    : Uninitialized variable
+0-07-0-002, CONST12 : Constant (000000026)
+0-07-0-002, SCONST12: Constant (000000026), created via "SYN CONST12"
+0-07-0-003, ECONST12: Constant (000000026), created via "EQU CONST12"
+0-07-0-004, ECONST3 : Constant (000000201), created via "EQU CONST3"
+0-07-0-005, SYN4    : Constant (000000201), created via "EQU EQU5"
+0-07-0-005, SYN1    : Constant (000000201), created via "SYN SYN2"
+0-07-0-005, SYN2    : Constant (000000201), created via "SYN SYN3"
+0-07-0-005, SYN3    : Constant (000000201), created via "SYN SYN4"
+0-07-0-006, EQU5    : Constant (000000201), created via "EQU ECONST3"
+0-07-2-010, BACKWARD: Left-hand symbol
+0-07-2-011, ODD     : Left-hand symbol
+0-07-2-043, MINUS   : Left-hand symbol
+0-07-2-045, HOME    : Left-hand symbol
+0-07-2-052, ENDFETCH: Left-hand symbol
+0-07-2-053, FETCHKEY: Left-hand symbol
+0-07-2-060, MINUS2  : Left-hand symbol
+0-17-0-000, LOOPCNT : Uninitialized variable
+0-17-0-001, VAR2    : Uninitialized variable
+0-17-0-001, SVAR2   : Uninitialized variable, created via "SYN VAR2"
+0-17-0-002, MDIUKEY : Uninitialized variable
+0-17-0-003, KZERO   : Constant (000000000)
+0-17-0-004, K53     : Constant (000000053)
+0-17-0-005, K1      : Constant (000000001)
+0-17-0-006, CONST3  : Constant (000000201)
+0-17-0-006, SCONST3 : Constant (000000201), created via "SYN CONST3"
+0-17-0-007, CONST4  : Constant (377777577)
+0-17-0-010, CONST5  : Constant (144417637)
+0-17-0-011, CONST6  : Constant (101000000)
+0-17-0-012, CONST7  : Constant (263146315)
+0-17-0-013, CONST8  : Constant (172702437)
+0-17-0-014, CONST9  : Constant (175650405)
+0-17-0-015, CONST10 : Constant (000000064)
+0-17-0-015, SHLOOP  : Constant (000000064), created via "SYN CONST10"
+0-17-0-016, CONST13 : Constant (000000757)
+0-17-0-017, (ODD)   : Constant (000107011), created indirectly via LHS operand in HOP/CLS/STO
+0-17-0-020, (EVEN)  : Constant (000105123), created indirectly via LHS operand in HOP/CLS/STO
+0-17-0-021, (LOOP)  : Constant (000117402), created indirectly via LHS operand in HOP/CLS/STO
+0-17-2-000, START   : Left-hand symbol
+0-17-2-002, LOOP    : Left-hand symbol
+0-17-2-002, SLOOP   : Left-hand symbol, created via "SYN LOOP"
+1-07-0-000, VAR5A   : Uninitialized variable
+1-07-0-001, VAR6A   : Uninitialized variable
+1-07-0-002, CONST12A: Constant (000000027)
+1-07-0-003, HODDFNA : Constant (000007011), created via "HOPC ODDFNA"
+1-07-0-010, BACKWARA: Left-hand symbol
+1-07-0-011, ODDFNA  : Left-hand symbol
+1-07-0-043, MINUSA  : Left-hand symbol
+1-07-0-045, HOMEA   : Left-hand symbol
+1-07-0-052, ENDFETCA: Left-hand symbol
+1-07-0-053, FETCHKEA: Left-hand symbol
+1-07-0-060, MINUS2A : Left-hand symbol
+
+OCTAL LISTING (SYL2-SYL1-SYL0)
+------------------------------
+0-00-N-000:  00000-00004-17400  XXXXX-XXXXX-XXXXX  XXXXX-XXXXX-XXXXX  XXXXX-XXXXX-XXXXX
+0-00-N-004:  ----------------------------- (uninitialized) ----------------------------
+0-05-N-000:  XXXXX-XXXXX-XXXXX  XXXXX-XXXXX-XXXXX  XXXXX-00000-01234  XXXXX-XXXXX-XXXXX
+0-05-N-004:  ----------------------------- (uninitialized) ----------------------------
+0-05-N-120:  XXXXX-XXXXX-XXXXX  XXXXX-XXXXX-XXXXX  XXXXX-XXXXX-XXXXX  00421-XXXXX-XXXXX
+0-05-N-124:  ----------------------------- (uninitialized) ----------------------------
+0-07-N-000:  XXXXX-XXXXX-XXXXX  XXXXX-XXXXX-XXXXX  XXXXX-00000-00026  XXXXX-00000-00026
+0-07-N-004:  XXXXX-00000-00201  XXXXX-00000-00201  XXXXX-00000-00201  XXXXX-XXXXX-XXXXX
+0-07-N-010:  00421-XXXXX-XXXXX  06406-XXXXX-XXXXX  01404-XXXXX-XXXXX  11014-XXXXX-XXXXX
+0-07-N-014:  11015-XXXXX-XXXXX  11016-XXXXX-XXXXX  11017-XXXXX-XXXXX  15000-XXXXX-XXXXX
+0-07-N-020:  06000-XXXXX-XXXXX  10415-XXXXX-XXXXX  11023-XXXXX-XXXXX  11024-XXXXX-XXXXX
+0-07-N-024:  15001-XXXXX-XXXXX  06001-XXXXX-XXXXX  12030-XXXXX-XXXXX  12021-XXXXX-XXXXX
+0-07-N-030:  12040-XXXXX-XXXXX  12020-XXXXX-XXXXX  12030-XXXXX-XXXXX  12021-XXXXX-XXXXX
+0-07-N-034:  12040-XXXXX-XXXXX  12020-XXXXX-XXXXX  05405-XXXXX-XXXXX  04405-XXXXX-XXXXX
+0-07-N-040:  03403-XXXXX-XXXXX  13043-XXXXX-XXXXX  11043-XXXXX-XXXXX  03403-XXXXX-XXXXX
+0-07-N-044:  13060-XXXXX-XXXXX  07416-XXXXX-XXXXX  14401-XXXXX-XXXXX  16001-XXXXX-XXXXX
+0-07-N-050:  13053-XXXXX-XXXXX  11052-XXXXX-XXXXX  11010-XXXXX-XXXXX  02043-XXXXX-XXXXX
+0-07-N-054:  14402-XXXXX-XXXXX  06403-XXXXX-XXXXX  02040-XXXXX-XXXXX  11052-XXXXX-XXXXX
+0-07-N-060:  11061-XXXXX-XXXXX  11045-XXXXX-XXXXX  XXXXX-XXXXX-XXXXX  XXXXX-XXXXX-XXXXX
+0-07-N-064:  ----------------------------- (uninitialized) ----------------------------
+0-17-N-000:  06403-XXXXX-XXXXX  14400-XXXXX-XXXXX  06400-XXXXX-XXXXX  04405-00000-00000
+0-17-N-004:  14400-00000-00053  07405-00000-00001  17010-00000-00201  00417-17777-17577
+0-17-N-010:  00420-06220-17637  XXXXX-04040-00000  XXXXX-13146-06315  XXXXX-07534-02437
+0-17-N-014:  XXXXX-07672-10405  XXXXX-00000-00064  XXXXX-00000-00757  XXXXX-00004-07011
+0-17-N-020:  XXXXX-00004-05123  XXXXX-00004-17402  XXXXX-XXXXX-XXXXX  XXXXX-XXXXX-XXXXX
+0-17-N-024:  ----------------------------- (uninitialized) ----------------------------
+1-07-N-000:  XXXXX-XXXXX-XXXXX  XXXXX-XXXXX-XXXXX  XXXXX-00000-00027  XXXXX-00000-07011
+1-07-N-004:  ----------------------------- (uninitialized) ----------------------------
+1-07-N-010:  XXXXX-XXXXX-00421  00003-XXXXX-06406  XXXXX-XXXXX-01404  XXXXX-XXXXX-11014
+1-07-N-014:  XXXXX-XXXXX-11015  XXXXX-XXXXX-11016  XXXXX-XXXXX-11017  XXXXX-XXXXX-15000
+1-07-N-020:  XXXXX-XXXXX-06000  XXXXX-XXXXX-10415  XXXXX-XXXXX-11023  XXXXX-XXXXX-11024
+1-07-N-024:  XXXXX-XXXXX-15001  XXXXX-XXXXX-06001  XXXXX-XXXXX-12030  XXXXX-XXXXX-12021
+1-07-N-030:  XXXXX-XXXXX-12040  XXXXX-XXXXX-12020  XXXXX-XXXXX-12030  XXXXX-XXXXX-12021
+1-07-N-034:  XXXXX-XXXXX-12040  XXXXX-XXXXX-12020  XXXXX-XXXXX-05405  XXXXX-XXXXX-04405
+1-07-N-040:  XXXXX-XXXXX-03403  XXXXX-XXXXX-13043  XXXXX-XXXXX-11043  XXXXX-XXXXX-03403
+1-07-N-044:  XXXXX-XXXXX-13060  XXXXX-XXXXX-07416  XXXXX-XXXXX-14401  XXXXX-XXXXX-16001
+1-07-N-050:  XXXXX-XXXXX-13053  XXXXX-XXXXX-11052  XXXXX-XXXXX-11010  XXXXX-XXXXX-02043
+1-07-N-054:  XXXXX-XXXXX-14402  XXXXX-XXXXX-06403  XXXXX-XXXXX-02040  XXXXX-XXXXX-11052
+1-07-N-060:  XXXXX-XXXXX-11061  XXXXX-XXXXX-11045  XXXXX-XXXXX-XXXXX  XXXXX-XXXXX-XXXXX
+1-07-N-064:  ----------------------------- (uninitialized) ----------------------------
+
+0 error(s) detected.

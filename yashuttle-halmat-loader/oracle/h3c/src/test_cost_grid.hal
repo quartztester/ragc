@@ -1,0 +1,104 @@
+ TEST_COST_GRID:
+ PROGRAM;
+    DECLARE INTEGER, N INITIAL(0);
+    B:
+    TASK;
+       DO FOR TEMPORARY K = 1 TO 300;
+          N = N + 1;
+       END;
+       WRITE(6) 'M';
+       WAIT(10.0);
+    CLOSE B;
+    A1:
+    TASK;
+       WRITE(6) 'a1';
+    CLOSE A1;
+    A2:
+    TASK;
+       WRITE(6) 'a2';
+    CLOSE A2;
+    A3:
+    TASK;
+       WRITE(6) 'a3';
+    CLOSE A3;
+    A4:
+    TASK;
+       WRITE(6) 'a4';
+    CLOSE A4;
+    A5:
+    TASK;
+       WRITE(6) 'a5';
+    CLOSE A5;
+    A6:
+    TASK;
+       WRITE(6) 'a6';
+    CLOSE A6;
+    A7:
+    TASK;
+       WRITE(6) 'a7';
+    CLOSE A7;
+    A8:
+    TASK;
+       WRITE(6) 'a8';
+    CLOSE A8;
+    A9:
+    TASK;
+       WRITE(6) 'a9';
+    CLOSE A9;
+    A10:
+    TASK;
+       WRITE(6) 'a10';
+    CLOSE A10;
+    A11:
+    TASK;
+       WRITE(6) 'a11';
+    CLOSE A11;
+    A12:
+    TASK;
+       WRITE(6) 'a12';
+    CLOSE A12;
+    A13:
+    TASK;
+       WRITE(6) 'a13';
+    CLOSE A13;
+    A14:
+    TASK;
+       WRITE(6) 'a14';
+    CLOSE A14;
+    A15:
+    TASK;
+       WRITE(6) 'a15';
+    CLOSE A15;
+    A16:
+    TASK;
+       WRITE(6) 'a16';
+    CLOSE A16;
+    W1:
+    TASK;
+       WRITE(6) 'W1';
+    CLOSE W1;
+    W2:
+    TASK;
+       WRITE(6) 'W2';
+    CLOSE W2;
+    SCHEDULE A1 PRIORITY(40);
+    SCHEDULE A2 PRIORITY(40);
+    SCHEDULE A3 PRIORITY(40);
+    SCHEDULE A4 PRIORITY(40);
+    SCHEDULE A5 PRIORITY(40);
+    SCHEDULE A6 PRIORITY(40);
+    SCHEDULE A7 PRIORITY(40);
+    SCHEDULE A8 PRIORITY(40);
+    SCHEDULE A9 PRIORITY(40);
+    SCHEDULE A10 PRIORITY(40);
+    SCHEDULE A11 PRIORITY(40);
+    SCHEDULE A12 PRIORITY(40);
+    SCHEDULE A13 PRIORITY(40);
+    SCHEDULE A14 PRIORITY(40);
+    SCHEDULE A15 PRIORITY(40);
+    SCHEDULE A16 PRIORITY(40);
+    SCHEDULE W1 AT 0.0241000 PRIORITY(50);
+    SCHEDULE W2 AT 0.0240040 PRIORITY(50);
+    SCHEDULE B PRIORITY(60);
+    WAIT(10.0);
+ CLOSE TEST_COST_GRID;

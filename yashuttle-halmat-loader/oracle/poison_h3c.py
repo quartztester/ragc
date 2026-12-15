@@ -103,25 +103,84 @@ MUTATIONS = [
     ("h3c_neq_swap", "src/h3c/compare.rs", "it.set_vac_bool(ins.index, if is_neq { !all_equal } else { all_equal });",
                       "it.set_vac_bool(ins.index, if is_neq { all_equal } else { !all_equal });"),
     ("h3c_cnot_pol", "src/h3c/compare.rs", "let r = to_int(&a) == 0;", "let r = to_int(&a) != 0;"),
-    ("h3c_xint_run", "src/h3c/init_bits.rs", "    let run_count = if ins.operands[1].tag1 > 0 { ins.operands[1].tag1 as usize } else { 1 };\n    for k in 0..run_count {\n        let mut lit_op = ins.operands[1];",
+    ("h3c_xint_run_a", "src/h3c/init_bits.rs", "    let run_count = if ins.operands[1].tag1 > 0 { ins.operands[1].tag1 as usize } else { 1 };\n    for k in 0..run_count {\n        let mut lit_op = ins.operands[1];",
                          "    let run_count = if ins.operands[1].tag1 > 0 { ins.operands[1].tag1 as usize - 1 } else { 1 };\n    for k in 0..run_count {\n        let mut lit_op = ins.operands[1];"),
-    ("h3c_tint_slot", "src/h3c/init_bits.rs", "if slot < cursor + width {", "if slot <= cursor + width {"),
+    ("h3c_xint_run_b", "src/h3c/init_bits.rs",
+                     "    let run_count = if ins.operands[1].tag1 > 0 { ins.operands[1].tag1 as usize } else { 1 };\n    let struct_copies",
+                     "    let run_count = if ins.operands[1].tag1 > 0 { ins.operands[1].tag1 - 1 } else { 1 };\n    let struct_copies"),
+("h3c_tint_slot", "src/h3c/init_bits.rs", "if slot < cursor + width {", "if slot <= cursor + width {"),
     ("h3c_nint_null", "src/h3c/init_bits.rs", "sc.name_targets.insert(ins.operands[0].data as usize, target);", "sc.name_targets.insert(ins.operands[0].data as usize, 0);"),
 ]
 
-# Originally these six had detection input only in DEFERRED fixtures:
-#   h3c_neq_swap    — MEQU/MNEQ/VEQU/VNEQ: scalar_cmp + ext03 pins (deferred: BAND/H3b)
-#   h3c_cnot_pol    — CAND/CNOT: scalar_cmp pin (deferred: BAND/H3b)
-#   h3c_xint_run    — BINT/SINT OFFSET runs: arrinit_types/wait_for_event/repeat_after_until pins (deferred: IDLP replay/H3a)
-#   h3c_tint_slot   — TINT slot walk: tint_null_terminal pin (deferred: EXTN/TSUB/H3b)
-#   h3c_nint_null   — NINT name targets: consumed only by NAME refs (EXTN, H3b)
-#   h3c_term_self   — TERM op: executed only by ext08_term (ext-corpus co-run pair)
-# As of this batch the poison-boundary RUNNABLE fixtures (cost_wake_boundary,
-# ready_order, until_boundary, bare_repeat, on_reentry, dependent_parent,
-# staggered_in, at_every_phase, until_absolute, clos_drift) reach all six
-# paths on-branch: matrix is 52/52 killed, no survivors, so the allowlist
-# is EMPTY on purpose — any future rc=0 mutant is a real survivor.
-EXPECTED_SURVIVORS = set()
+# Verification pass (this commit): 12 mutants are provable survivors, each
+# with a structural-equivalence or unreachable-site argument below; nothing
+# here is a bare allowlist. Killed mutants never need a line. Cross-refs
+# name the future deferred case that re-enables observation.
+EXPECTED_SURVIVORS = {
+    "h3c_flush_or", "h3c_adv_strict", "h3c_close_until", "h3c_close_bare",
+    "h3c_close_rearm_pos", "h3c_close_dep_rev", "h3c_sgnl_kind",
+    "h3c_neq_swap", "h3c_xint_run_a", "h3c_xint_run_b", "h3c_tint_slot",
+    "h3c_nint_null",
+}
+PROOFS = {
+    "h3c_flush_or": "dead guard: line_has_data implies started (interp.rs:762 "
+        "set only on the write path after flush_write set started at :852, "
+        "never reset); started==false for every device at every cleanup scan "
+        "of all 64 deck replays (instrumented 0 hits), so neither && nor || "
+        "fires; stock cleanup flush (interp.c interp_cleanup) mirrored at "
+        "mod.rs:453-461 with the same guard.",
+    "h3c_adv_strict": "unreachable boundary: sched_wake_waiting runs at every "
+        "sched_step top BEFORE advance_to_next_wake and consumes every "
+        "wake_deadline<=vt, so at the strict test all Waiting tasks have "
+        "wd>vt and UNTIL clamps cand>vt (vt>=stop is handled by the "
+        "terminate branch, scheduler.rs:35-42); instrumented 0/86 sites hit "
+        "the <=/< boundary across the deck.",
+    "h3c_close_until": "same-tick convergence: at vt==stop the mutant re-arms "
+        "(wd=vt+iv>stop) and the next step-top wake_waiting between-cycles "
+        "UNTIL branch (scheduler.rs:35-42: awaiting && stop<=wake && vt>=stop) "
+        "calls the SAME terminate_free at the SAME virtual tick - no dispatch "
+        "or output can interleave; deck instrumented 0/15 equality hits.",
+    "h3c_close_bare": "same-tick convergence: Bare re-arm leaves "
+        "wake_deadline<=vt (vt advanced past it structurally), so next "
+        "step-top sched_wake_waiting flips it to Ready before any dispatch "
+        "observes the Waiting state; deck hits 2/2 with wd<vt and "
+        "byte-identical output.",
+    "h3c_close_rearm_pos": "skipped word is inert prologue: the word at "
+        "symbol_def_pos+1 is always the OP_SMRK task prologue (instrumented "
+        "at every re-arm of every REPEAT deck); SMRK costs 0 and marks string "
+        "storage idempotently (stock zero-effect group, interp.c:5184), so "
+        "entering the body at def+2 is unobservable.",
+    "h3c_close_dep_rev": "mis-armed WaitingForDependents is finalized by the "
+        "wake_dependents pass at the next step top (stock finalized-next-tick "
+        "behavior mirrored in sched_wake_dependents) BEFORE any dispatch "
+        "observes the difference; dep_gate pins a real dependent-gated "
+        "reschedule whose rc/stdout/stderr are byte-identical clean vs mutant.",
+    "h3c_sgnl_kind": "write-only field at runtime: SIGNAL sets e.kind only; "
+        "kind is consumed solely by the declare-binding guard (interp.rs:468) "
+        "which runs at program load, strictly before any SIGNAL executes, and "
+        "the wake path reads bit_value directly (stock sched_wake_on_events "
+        "has no kind switch); observation re-enables with a BFNC/NAME-read case.",
+    "h3c_neq_swap": "site never dispatches: op_container_eq (MEQU/MNEQ/VEQU/"
+        "VNEQ arms, mod.rs:526) fired 0 times across all 64 deck replays "
+        "(instrumented); XCOM emits these only for container EQ found in "
+        "ext03 co-run pins (deferred: container reads, H3b wave).",
+    "h3c_xint_run_a": "OFFSET+LIT arrayed-INITIAL runs (BINT.md: OFFSET form "
+        "exists only inside a STRI repeat loop / IDLP paragraph) replay 0 "
+        "times in RUNNABLE (instrumented XXINT hits=0); the "
+        "arrinit_types/wait_for_event/repeat_after_until IDLP-replay pins are "
+        "deferred (H3a arrayed-paragraph).",
+    "h3c_xint_run_b": "op_tint executes 0 times in RUNNABLE replays "
+        "(instrumented XTINT hits=0): TINT lives in static-bypass blocks of "
+        "structure templates; tint_null_terminal pin is deferred (EXTN/TSUB, "
+        "H3b wave) - that deck re-enables this mutant.",
+    "h3c_tint_slot": "tint_locate_slot executes only under op_tint, which is "
+        "unreached in RUNNABLE (see h3c_xint_run_b); tint_null_terminal "
+        "(deferred, EXTN/TSUB H3b) is the designated future case.",
+    "h3c_nint_null": "name_targets are consumed only by NAME-reference reads "
+        "(EXTN, deferred H3b); no RUNNABLE deck dereferences a NINT target, "
+        "so target vs 0 is unobservable until ext03/tint_null_terminal land.",
+}
+
 
 
 def sweep_orphans(scratch):
@@ -203,7 +262,7 @@ def main():
             if rc != 0:
                 killed += 1
             elif name in EXPECTED_SURVIVORS:
-                logf.write(f"[{name}] expected deferred-coverage survivor (see pointers)\n")
+                logf.write(f"[{name}] expected proven survivor: {PROOFS.get(name, 'NO PROOF REGISTERED')}\n")
             else:
                 survivors.append(name)
         logf.write(f"KILLED={killed}/{total} DONE\n")

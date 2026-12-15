@@ -1,0 +1,19 @@
+ TEST_DEP_GATE:
+ PROGRAM;
+    P:
+    TASK;
+       SCHEDULE C PRIORITY(70) DEPENDENT;
+       WRITE(6) 'P1';
+    CLOSE P;
+    C:
+    TASK;
+       WAIT(0.5);
+       WRITE(6) 'C';
+    CLOSE C;
+    SCHEDULE P PRIORITY(60);
+    WAIT(0.3);
+    CANCEL P;
+    SCHEDULE P PRIORITY(50);
+    WAIT(2.0);
+    WRITE(6) 'M';
+ CLOSE TEST_DEP_GATE;

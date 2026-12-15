@@ -53,6 +53,10 @@ fn golden_ccarith() {
 fn golden_cclogical() {
     check_deck("cclogical");
 }
+#[test]
+fn golden_cpu_instr_exec() {
+    check_deck("cpu-instr-exec");
+}
 
 /// The harness's own stdout is a committed golden too: report format and
 /// deck order are part of the acceptance contract.
@@ -82,10 +86,13 @@ fn comparator_detects_tampering() {
     assert!(d.iter().any(|x| x.got.starts_with("<len ")), "no length diff for short deck");
 }
 
-/// The exec seam gap is reported, never silently skipped.
+/// The exec deck went from STUB to replayable when the cpucore seam landed
+/// (#48 row 13): it must be a live deck, never silently skipped.
 #[test]
-fn exec_deck_is_a_documented_stub() {
-    let e = yashuttle_cputest::replay("cpu-instr-exec", &fixtures()).unwrap_err();
-    assert!(e.contains("STUB"), "{e}");
-    assert!(e.contains("cpucore"), "{e}");
+fn exec_deck_is_registered() {
+    let deck = yashuttle_cputest::DECKS.iter()
+        .find(|d| d.name == "cpu-instr-exec").unwrap();
+    assert!(deck.stub.is_none(), "cpu-instr-exec reverted to stub");
+    assert!(!deck.input.is_empty() && !deck.golden.is_empty());
+    yashuttle_cputest::replay("cpu-instr-exec", &fixtures()).expect("exec replay");
 }

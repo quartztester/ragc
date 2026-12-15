@@ -10,12 +10,11 @@
 //!
 //! Deck statuses:
 //!   replay  — driven through a held seam and byte-diffed against the
-//!             stock oracle golden (7 decks).
+//!             stock oracle golden (9 decks — no stubs since the cpucore
+//!             seam landed: cpu-instr-exec registers
+//!             `yashuttle_cpucore::trace::run_fixture` here, #48 row 13).
 //!   stub    — stock corpus exists but no held crate exposes the seam
-//!             yet; replay returns Err with the seam name.  The exec
-//!             dispatch (stock test_cpu_instr_exec.c, 135 instructions x
-//!             EXEC_FIXTURES) is the cpucore port's integration point:
-//!             when it lands, add the deck + golden here and it lights up.
+//!             yet; replay returns Err with the seam name.  None today.
 #![forbid(unsafe_code)]
 
 pub use yashuttle_cpuea::trace;
@@ -42,10 +41,9 @@ pub const DECKS: &[Deck] = &[
     Deck { name: "cclogical", input: "cclogical.in", golden: "cclogical.golden", stub: None },
     Deck {
         name: "cpu-instr-exec",
-        input: "",
-        golden: "",
-        stub: Some("no exec-dispatch seam in held crates (yashuttle-decode is decode-only, \
-               yashuttle-cpuea is EA/EDS-only); awaits the cpucore port of cpu_instr.c"),
+        input: "instr_stream.txt",
+        golden: "instr_stream.golden",
+        stub: None,
     },
 ];
 
@@ -90,6 +88,12 @@ pub fn replay(name: &str, fixtures_dir: &std::path::Path) -> Result<Vec<String>,
         "shift" => split(trace::trace_shift(&baseline(fixtures_dir), &lines)),
         "ccarith" => split(trace::trace_ccarith(&baseline(fixtures_dir), &lines)),
         "cclogical" => split(trace::trace_cclogical(&baseline(fixtures_dir), &lines)),
+        // cpucore seam, registered verbatim per DECK-PLAN: transcript in,
+        // golden T-state-lines out (golden committed pre-filtered).
+        "cpu-instr-exec" => yashuttle_cpucore::trace::run_fixture(&lines)
+            .into_iter()
+            .filter(|l| l.starts_with("T "))
+            .collect(),
         other => return Err(format!("deck {other} has no replay arm")),
     };
     Ok(out)

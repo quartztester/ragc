@@ -33,6 +33,12 @@ STOCK = os.environ.get(
 SHUTTLE = os.path.join(
     os.path.dirname(STOCK), "yaShuttle", "Source Code"
 )
+# Fail fast: a missing/wrong tree would make stock_literals() return [] and
+# silently wipe every literal golden (fresh() has already run by then).
+for _d, _why in ((STOCK, "STOCK_ASM"), (SHUTTLE, "yaShuttle literals tree")):
+    if not os.path.isdir(_d):
+        sys.exit(f"gen_goldens: {_why} not found at {_d} "
+                 f"(STOCK_ASM=$SCRATCH_ROOT/virtualagc/ASM101S)")
 G = os.path.join(CRATE, "tests", "golden")
 
 A2E_INPUTS = [

@@ -8,3 +8,4 @@ ragc-ropes/res/*.ROM
 __pycache__/
 dskyb1-rs/oracle/bin/
 dsky-rs/oracle/bin/
+logs/

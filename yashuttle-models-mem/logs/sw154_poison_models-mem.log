@@ -1,0 +1,1373 @@
+mtu-word-us rc=101
+warning: unused import: `std::io::BufRead`
+  --> src/driver.rs:25:9
+   |
+25 |     use std::io::BufRead;
+   |         ^^^^^^^^^^^^^^^^
+   |
+   = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default
+
+warning: unused variable: `stdout`
+  --> src/driver.rs:12:9
+   |
+12 |     let stdout = std::io::stdout();
+   |         ^^^^^^ help: if this is intentional, prefix it with an underscore: `_stdout`
+   |
+   = note: `#[warn(unused_variables)]` (part of `#[warn(unused)]`) on by default
+
+warning: constant `FF_NSP1_PWR` is never used
+  --> src/mtu.rs:28:7
+   |
+28 | const FF_NSP1_PWR: u32 = 0x132;
+   |       ^^^^^^^^^^^
+   |
+   = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+
+running 13 tests
+.......... 10/13
+mtu_pacing --- FAILED
+..
+failures:
+
+---- mtu_pacing stdout ----
+
+thread 'mtu_pacing' (2936360) panicked at tests/golden.rs:49:17:
+mtu_pacing: golden mismatch at line 8:
+ got: DRAIN n=0 syncs=0 first=ffffffff
+want: W 00000050
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    mtu_pacing
+
+test result: FAILED. 12 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.05s
+
+error: test failed, to rerun pass `--test golden`
+
+mtu-bite-reply rc=101
+warning: unused import: `std::io::BufRead`
+  --> src/driver.rs:25:9
+   |
+25 |     use std::io::BufRead;
+   |         ^^^^^^^^^^^^^^^^
+   |
+   = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default
+
+warning: unused variable: `stdout`
+  --> src/driver.rs:12:9
+   |
+12 |     let stdout = std::io::stdout();
+   |         ^^^^^^ help: if this is intentional, prefix it with an underscore: `_stdout`
+   |
+   = note: `#[warn(unused_variables)]` (part of `#[warn(unused)]`) on by default
+
+warning: constant `FF_NSP1_PWR` is never used
+  --> src/mtu.rs:28:7
+   |
+28 | const FF_NSP1_PWR: u32 = 0x132;
+   |       ^^^^^^^^^^^
+   |
+   = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+
+running 13 tests
+........... 11/13
+mtu_time_read --- FAILED
+.
+failures:
+
+---- mtu_time_read stdout ----
+
+thread 'mtu_time_read' (2936741) panicked at tests/golden.rs:49:17:
+mtu_time_read: golden mismatch at line 14:
+ got: W 00003201
+want: W 00003200
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    mtu_time_read
+
+test result: FAILED. 12 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.05s
+
+error: test failed, to rerun pass `--test golden`
+
+mtu-listening-us rc=101
+warning: unused import: `std::io::BufRead`
+  --> src/driver.rs:25:9
+   |
+25 |     use std::io::BufRead;
+   |         ^^^^^^^^^^^^^^^^
+   |
+   = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default
+
+warning: unused variable: `stdout`
+  --> src/driver.rs:12:9
+   |
+12 |     let stdout = std::io::stdout();
+   |         ^^^^^^ help: if this is intentional, prefix it with an underscore: `_stdout`
+   |
+   = note: `#[warn(unused_variables)]` (part of `#[warn(unused)]`) on by default
+
+warning: constant `FF_NSP1_PWR` is never used
+  --> src/mtu.rs:28:7
+   |
+28 | const FF_NSP1_PWR: u32 = 0x132;
+   |       ^^^^^^^^^^^
+   |
+   = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+
+running 13 tests
+........ 8/13
+mtu_echo_stale --- FAILED
+....
+failures:
+
+---- mtu_echo_stale stdout ----
+
+thread 'mtu_echo_stale' (2937135) panicked at tests/golden.rs:49:17:
+mtu_echo_stale: golden mismatch at line 14:
+ got: W 00000000
+want: DRAIN n=7 syncs=1 first=00000000
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    mtu_echo_stale
+
+test result: FAILED. 12 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.05s
+
+error: test failed, to rerun pass `--test golden`
+
+mtu-echo-margin rc=101
+warning: unused import: `std::io::BufRead`
+  --> src/driver.rs:25:9
+   |
+25 |     use std::io::BufRead;
+   |         ^^^^^^^^^^^^^^^^
+   |
+   = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default
+
+warning: unused variable: `stdout`
+  --> src/driver.rs:12:9
+   |
+12 |     let stdout = std::io::stdout();
+   |         ^^^^^^ help: if this is intentional, prefix it with an underscore: `_stdout`
+   |
+   = note: `#[warn(unused_variables)]` (part of `#[warn(unused)]`) on by default
+
+warning: constant `FF_NSP1_PWR` is never used
+  --> src/mtu.rs:28:7
+   |
+28 | const FF_NSP1_PWR: u32 = 0x132;
+   |       ^^^^^^^^^^^
+   |
+   = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+
+running 13 tests
+....... 7/13
+mtu_echo_short --- FAILED
+.....
+failures:
+
+---- mtu_echo_short stdout ----
+
+thread 'mtu_echo_short' (2937700) panicked at tests/golden.rs:49:17:
+mtu_echo_short: golden mismatch at line 3:
+ got: RECV 0 00000000
+want: RECV 1 80524c26
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    mtu_echo_short
+
+test result: FAILED. 12 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.05s
+
+error: test failed, to rerun pass `--test golden`
+
+mtu-echo-syncbit-recv rc=101
+warning: unused import: `std::io::BufRead`
+  --> src/driver.rs:25:9
+   |
+25 |     use std::io::BufRead;
+   |         ^^^^^^^^^^^^^^^^
+   |
+   = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default
+
+warning: unused variable: `stdout`
+  --> src/driver.rs:12:9
+   |
+12 |     let stdout = std::io::stdout();
+   |         ^^^^^^ help: if this is intentional, prefix it with an underscore: `_stdout`
+   |
+   = note: `#[warn(unused_variables)]` (part of `#[warn(unused)]`) on by default
+
+warning: constant `FF_NSP1_PWR` is never used
+  --> src/mtu.rs:28:7
+   |
+28 | const FF_NSP1_PWR: u32 = 0x132;
+   |       ^^^^^^^^^^^
+   |
+   = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+
+running 13 tests
+...... 6/13
+mtu_echo_carry --- FAILED
+mtu_echo_short --- FAILED
+mtu_echo_stale --- FAILED
+....
+failures:
+
+---- mtu_echo_carry stdout ----
+
+thread 'mtu_echo_carry' (2938162) panicked at tests/golden.rs:49:17:
+mtu_echo_carry: golden mismatch at line 6:
+ got: W 00524c26
+want: W 80524c26
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- mtu_echo_short stdout ----
+
+thread 'mtu_echo_short' (2938173) panicked at tests/golden.rs:49:17:
+mtu_echo_short: golden mismatch at line 3:
+ got: RECV 1 00524c26
+want: RECV 1 80524c26
+
+---- mtu_echo_stale stdout ----
+
+thread 'mtu_echo_stale' (2938180) panicked at tests/golden.rs:49:17:
+mtu_echo_stale: golden mismatch at line 3:
+ got: RECV 1 00524c26
+want: RECV 1 80524c26
+
+
+failures:
+    mtu_echo_carry
+    mtu_echo_short
+    mtu_echo_stale
+
+test result: FAILED. 10 passed; 3 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.08s
+
+error: test failed, to rerun pass `--test golden`
+
+mtu-echo-syncbit-carry rc=101
+warning: unused import: `std::io::BufRead`
+  --> src/driver.rs:25:9
+   |
+25 |     use std::io::BufRead;
+   |         ^^^^^^^^^^^^^^^^
+   |
+   = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default
+
+warning: unused variable: `stdout`
+  --> src/driver.rs:12:9
+   |
+12 |     let stdout = std::io::stdout();
+   |         ^^^^^^ help: if this is intentional, prefix it with an underscore: `_stdout`
+   |
+   = note: `#[warn(unused_variables)]` (part of `#[warn(unused)]`) on by default
+
+warning: constant `FF_NSP1_PWR` is never used
+  --> src/mtu.rs:28:7
+   |
+28 | const FF_NSP1_PWR: u32 = 0x132;
+   |       ^^^^^^^^^^^
+   |
+   = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+
+running 13 tests
+...... 6/13
+mtu_echo_carry --- FAILED
+......
+failures:
+
+---- mtu_echo_carry stdout ----
+
+thread 'mtu_echo_carry' (2938586) panicked at tests/golden.rs:49:17:
+mtu_echo_carry: golden mismatch at line 20:
+ got: W 00524c26
+want: W 80524c26
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    mtu_echo_carry
+
+test result: FAILED. 12 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.05s
+
+error: test failed, to rerun pass `--test golden`
+
+mtu-report-counters-swap rc=101
+warning: unused import: `std::io::BufRead`
+  --> src/driver.rs:25:9
+   |
+25 |     use std::io::BufRead;
+   |         ^^^^^^^^^^^^^^^^
+   |
+   = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default
+
+warning: unused variable: `stdout`
+  --> src/driver.rs:12:9
+   |
+12 |     let stdout = std::io::stdout();
+   |         ^^^^^^ help: if this is intentional, prefix it with an underscore: `_stdout`
+   |
+   = note: `#[warn(unused_variables)]` (part of `#[warn(unused)]`) on by default
+
+warning: constant `FF_NSP1_PWR` is never used
+  --> src/mtu.rs:28:7
+   |
+28 | const FF_NSP1_PWR: u32 = 0x132;
+   |       ^^^^^^^^^^^
+   |
+   = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+
+running 13 tests
+..... 5/13
+mtu_carry_fill --- FAILED
+mtu_echo_carry --- FAILED
+mtu_echo_short --- FAILED
+mtu_echo_stale --- FAILED
+mtu_envswitch --- FAILED
+mtu_pacing --- FAILED
+mtu_time_read --- FAILED
+mtu_wirelog --- FAILED
+
+failures:
+
+---- mtu_carry_fill stdout ----
+
+thread 'mtu_carry_fill' (2939036) panicked at tests/golden.rs:49:17:
+mtu_carry_fill: golden mismatch at line 10:
+ got: mtu: {"timeReads":5,"commands":0,"wordsOut":0,"lastTime":"0000 0000 0000"}
+want: mtu: {"commands":5,"timeReads":0,"wordsOut":0,"lastTime":"0000 0000 0000"}
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- mtu_echo_carry stdout ----
+
+thread 'mtu_echo_carry' (2939037) panicked at tests/golden.rs:49:17:
+mtu_echo_carry: golden mismatch at line 48:
+ got: mtu: {"timeReads":18,"commands":4,"wordsOut":0,"lastTime":"0000 0000 0008"}
+want: mtu: {"commands":18,"timeReads":4,"wordsOut":0,"lastTime":"0000 0000 0008"}
+
+---- mtu_echo_short stdout ----
+
+thread 'mtu_echo_short' (2939038) panicked at tests/golden.rs:49:17:
+mtu_echo_short: golden mismatch at line 6:
+ got: mtu: {"timeReads":1,"commands":1,"wordsOut":0,"lastTime":"0000 0000 0050"}
+want: mtu: {"commands":1,"timeReads":1,"wordsOut":0,"lastTime":"0000 0000 0050"}
+
+---- mtu_echo_stale stdout ----
+
+thread 'mtu_echo_stale' (2939039) panicked at tests/golden.rs:49:17:
+mtu_echo_stale: golden mismatch at line 16:
+ got: mtu: {"timeReads":3,"commands":3,"wordsOut":0,"lastTime":"0000 0000 00c0"}
+want: mtu: {"commands":3,"timeReads":3,"wordsOut":0,"lastTime":"0000 0000 00c0"}
+
+---- mtu_envswitch stdout ----
+
+thread 'mtu_envswitch' (2939040) panicked at tests/golden.rs:49:17:
+mtu_envswitch: golden mismatch at line 35:
+ got: mtu: {"timeReads":6,"commands":4,"wordsOut":21,"lastTime":"0000 0000 0000"}
+want: mtu: {"commands":6,"timeReads":4,"wordsOut":21,"lastTime":"0000 0000 0000"}
+
+---- mtu_pacing stdout ----
+
+thread 'mtu_pacing' (2939041) panicked at tests/golden.rs:49:17:
+mtu_pacing: golden mismatch at line 16:
+ got: mtu: {"timeReads":1,"commands":1,"wordsOut":7,"lastTime":"0000 0000 0050"}
+want: mtu: {"commands":1,"timeReads":1,"wordsOut":7,"lastTime":"0000 0000 0050"}
+
+---- mtu_time_read stdout ----
+
+thread 'mtu_time_read' (2939043) panicked at tests/golden.rs:49:17:
+mtu_time_read: golden mismatch at line 53:
+ got: mtu: {"timeReads":6,"commands":1,"wordsOut":7,"lastTime":"0083 8d00 1778"}
+want: mtu: {"commands":6,"timeReads":1,"wordsOut":7,"lastTime":"0083 8d00 1778"}
+
+---- mtu_wirelog stdout ----
+
+thread 'mtu_wirelog' (2939045) panicked at tests/golden.rs:49:17:
+mtu_wirelog: golden mismatch at line 39:
+ got: mtu: {"timeReads":2,"commands":2,"wordsOut":7,"lastTime":"0000 0000 002b"}
+want: mtu: {"commands":2,"timeReads":2,"wordsOut":7,"lastTime":"0000 0000 002b"}
+
+
+failures:
+    mtu_carry_fill
+    mtu_echo_carry
+    mtu_echo_short
+    mtu_echo_stale
+    mtu_envswitch
+    mtu_pacing
+    mtu_time_read
+    mtu_wirelog
+
+test result: FAILED. 5 passed; 8 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.05s
+
+error: test failed, to rerun pass `--test golden`
+
+mtu-census-iua rc=101
+warning: unused import: `std::io::BufRead`
+  --> src/driver.rs:25:9
+   |
+25 |     use std::io::BufRead;
+   |         ^^^^^^^^^^^^^^^^
+   |
+   = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default
+
+warning: unused variable: `stdout`
+  --> src/driver.rs:12:9
+   |
+12 |     let stdout = std::io::stdout();
+   |         ^^^^^^ help: if this is intentional, prefix it with an underscore: `_stdout`
+   |
+   = note: `#[warn(unused_variables)]` (part of `#[warn(unused)]`) on by default
+
+warning: constant `FF_NSP1_PWR` is never used
+  --> src/mtu.rs:28:7
+   |
+28 | const FF_NSP1_PWR: u32 = 0x132;
+   |       ^^^^^^^^^^^
+   |
+   = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+
+running 13 tests
+......... 9/13
+mtu_envswitch --- FAILED
+...
+failures:
+
+---- mtu_envswitch stdout ----
+
+thread 'mtu_envswitch' (2939470) panicked at tests/golden.rs:49:17:
+mtu_envswitch: golden mismatch at line 38:
+ got: mtu: 3 distinct command code(s); IUA 10/12 ones: 524c26:FIOMTURD=4
+want: mtu: 3 distinct command code(s); IUA 10/12 ones: 524c26:FIOMTURD=4 624c26=1
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    mtu_envswitch
+
+test result: FAILED. 12 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s
+
+error: test failed, to rerun pass `--test golden`
+
+mtu-carry-max rc=101
+warning: unused import: `std::io::BufRead`
+  --> src/driver.rs:25:9
+   |
+25 |     use std::io::BufRead;
+   |         ^^^^^^^^^^^^^^^^
+   |
+   = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default
+
+warning: unused variable: `stdout`
+  --> src/driver.rs:12:9
+   |
+12 |     let stdout = std::io::stdout();
+   |         ^^^^^^ help: if this is intentional, prefix it with an underscore: `_stdout`
+   |
+   = note: `#[warn(unused_variables)]` (part of `#[warn(unused)]`) on by default
+
+warning: constant `FF_NSP1_PWR` is never used
+  --> src/mtu.rs:28:7
+   |
+28 | const FF_NSP1_PWR: u32 = 0x132;
+   |       ^^^^^^^^^^^
+   |
+   = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+
+running 13 tests
+...... 6/13
+mtu_echo_carry --- FAILED
+......
+failures:
+
+---- mtu_echo_carry stdout ----
+
+thread 'mtu_echo_carry' (2939886) panicked at tests/golden.rs:49:17:
+mtu_echo_carry: golden mismatch at line 45:
+ got: CLEAR 105
+want: CLEAR 70
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    mtu_echo_carry
+
+test result: FAILED. 12 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.05s
+
+error: test failed, to rerun pass `--test golden`
+
+mtu-sync-first-bus rc=101
+warning: unused import: `std::io::BufRead`
+  --> src/driver.rs:25:9
+   |
+25 |     use std::io::BufRead;
+   |         ^^^^^^^^^^^^^^^^
+   |
+   = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default
+
+warning: unused variable: `stdout`
+  --> src/driver.rs:12:9
+   |
+12 |     let stdout = std::io::stdout();
+   |         ^^^^^^ help: if this is intentional, prefix it with an underscore: `_stdout`
+   |
+   = note: `#[warn(unused_variables)]` (part of `#[warn(unused)]`) on by default
+
+warning: constant `FF_NSP1_PWR` is never used
+  --> src/mtu.rs:28:7
+   |
+28 | const FF_NSP1_PWR: u32 = 0x132;
+   |       ^^^^^^^^^^^
+   |
+   = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+
+running 13 tests
+............ 12/13
+mtu_wirelog --- FAILED
+
+failures:
+
+---- mtu_wirelog stdout ----
+
+thread 'mtu_wirelog' (2940320) panicked at tests/golden.rs:49:17:
+mtu_wirelog: golden mismatch at line 14:
+ got: MASK 00ffc000
+want: MASK 00fff000
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    mtu_wirelog
+
+test result: FAILED. 12 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.05s
+
+error: test failed, to rerun pass `--test golden`
+
+mmu-bof-bit rc=101
+warning: unused import: `std::io::BufRead`
+  --> src/driver.rs:25:9
+   |
+25 |     use std::io::BufRead;
+   |         ^^^^^^^^^^^^^^^^
+   |
+   = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default
+
+warning: unused variable: `stdout`
+  --> src/driver.rs:12:9
+   |
+12 |     let stdout = std::io::stdout();
+   |         ^^^^^^ help: if this is intentional, prefix it with an underscore: `_stdout`
+   |
+   = note: `#[warn(unused_variables)]` (part of `#[warn(unused)]`) on by default
+
+warning: constant `FF_NSP1_PWR` is never used
+  --> src/mtu.rs:28:7
+   |
+28 | const FF_NSP1_PWR: u32 = 0x132;
+   |       ^^^^^^^^^^^
+   |
+   = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+
+running 13 tests
+. 1/13
+mmu_overrun_wp --- FAILED
+mmu_position_read --- FAILED
+..........
+failures:
+
+---- mmu_overrun_wp stdout ----
+
+thread 'mmu_overrun_wp' (2940731) panicked at tests/golden.rs:49:17:
+mmu_overrun_wp: golden mismatch at line 13:
+ got: W 00003fe8
+want: W 00003ff8
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- mmu_position_read stdout ----
+
+thread 'mmu_position_read' (2940732) panicked at tests/golden.rs:49:17:
+mmu_position_read: golden mismatch at line 6:
+ got: W 00001d60
+want: W 00001d50
+
+
+failures:
+    mmu_overrun_wp
+    mmu_position_read
+
+test result: FAILED. 11 passed; 2 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.09s
+
+error: test failed, to rerun pass `--test golden`
+
+mmu-position-gap rc=101
+warning: unused import: `std::io::BufRead`
+  --> src/driver.rs:25:9
+   |
+25 |     use std::io::BufRead;
+   |         ^^^^^^^^^^^^^^^^
+   |
+   = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default
+
+warning: unused variable: `stdout`
+  --> src/driver.rs:12:9
+   |
+12 |     let stdout = std::io::stdout();
+   |         ^^^^^^ help: if this is intentional, prefix it with an underscore: `_stdout`
+   |
+   = note: `#[warn(unused_variables)]` (part of `#[warn(unused)]`) on by default
+
+warning: constant `FF_NSP1_PWR` is never used
+  --> src/mtu.rs:28:7
+   |
+28 | const FF_NSP1_PWR: u32 = 0x132;
+   |       ^^^^^^^^^^^
+   |
+   = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+
+running 13 tests
+.. 2/13
+mmu_position_read --- FAILED
+mmu_volume_dump_load --- FAILED
+.........
+failures:
+
+---- mmu_position_read stdout ----
+
+thread 'mmu_position_read' (2941174) panicked at tests/golden.rs:49:17:
+mmu_position_read: golden mismatch at line 240:
+ got: mmu1: {"commands":9,"blocksRead":3,"blocksWritten":0,"wordsOut":1543,"wordsTaken":199,"wordsLost":1344,"wordsIn":0,"position":"0/5/0"}
+want: mmu1: {"commands":9,"blocksRead":3,"blocksWritten":0,"wordsOut":1543,"wordsTaken":199,"wordsLost":1344,"wordsIn":0,"position":"0/5/1"}
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- mmu_volume_dump_load stdout ----
+
+thread 'mmu_volume_dump_load' (2941175) panicked at tests/golden.rs:49:17:
+mmu_volume_dump_load: golden mismatch at line 13:
+ got: 20202273756266696c65223a20302c0a202022626f66223a20302c0a20202265
+want: 20202273756266696c65223a20312c0a202022626f66223a20302c0a20202265
+
+
+failures:
+    mmu_position_read
+    mmu_volume_dump_load
+
+test result: FAILED. 11 passed; 2 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.05s
+
+error: test failed, to rerun pass `--test golden`
+
+mmu-inval-cmd-bit rc=101
+warning: unused import: `std::io::BufRead`
+  --> src/driver.rs:25:9
+   |
+25 |     use std::io::BufRead;
+   |         ^^^^^^^^^^^^^^^^
+   |
+   = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default
+
+warning: unused variable: `stdout`
+  --> src/driver.rs:12:9
+   |
+12 |     let stdout = std::io::stdout();
+   |         ^^^^^^ help: if this is intentional, prefix it with an underscore: `_stdout`
+   |
+   = note: `#[warn(unused_variables)]` (part of `#[warn(unused)]`) on by default
+
+warning: constant `FF_NSP1_PWR` is never used
+  --> src/mtu.rs:28:7
+   |
+28 | const FF_NSP1_PWR: u32 = 0x132;
+   |       ^^^^^^^^^^^
+   |
+   = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+
+running 13 tests
+.. 2/13
+mmu_position_read --- FAILED
+..........
+failures:
+
+---- mmu_position_read stdout ----
+
+thread 'mmu_position_read' (2941670) panicked at tests/golden.rs:49:17:
+mmu_position_read: golden mismatch at line 215:
+ got: W 00000400
+want: W 00000800
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    mmu_position_read
+
+test result: FAILED. 12 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.05s
+
+error: test failed, to rerun pass `--test golden`
+
+mmu-read-latency rc=101
+warning: unused import: `std::io::BufRead`
+  --> src/driver.rs:25:9
+   |
+25 |     use std::io::BufRead;
+   |         ^^^^^^^^^^^^^^^^
+   |
+   = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default
+
+warning: unused variable: `stdout`
+  --> src/driver.rs:12:9
+   |
+12 |     let stdout = std::io::stdout();
+   |         ^^^^^^ help: if this is intentional, prefix it with an underscore: `_stdout`
+   |
+   = note: `#[warn(unused_variables)]` (part of `#[warn(unused)]`) on by default
+
+warning: constant `FF_NSP1_PWR` is never used
+  --> src/mtu.rs:28:7
+   |
+28 | const FF_NSP1_PWR: u32 = 0x132;
+   |       ^^^^^^^^^^^
+   |
+   = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+
+running 13 tests
+.. 2/13
+mmu_position_read --- FAILED
+mmu_volume_dump_load --- FAILED
+.........
+failures:
+
+---- mmu_position_read stdout ----
+
+thread 'mmu_position_read' (2944107) panicked at tests/golden.rs:49:17:
+mmu_position_read: golden mismatch at line 203:
+ got: DRAIN n=191 syncs=0
+want: W 00000000
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- mmu_volume_dump_load stdout ----
+
+thread 'mmu_volume_dump_load' (2944111) panicked at tests/golden.rs:49:17:
+mmu_volume_dump_load: golden mismatch at line 82:
+ got: 205b33302c33312c33322c33332c33342c33352c33362c33372c33382c33392c
+want: 205b33312c33322c33332c33342c33352c33362c33372c33382c33392c34302c
+
+
+failures:
+    mmu_position_read
+    mmu_volume_dump_load
+
+test result: FAILED. 11 passed; 2 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.09s
+
+error: test failed, to rerun pass `--test golden`
+
+mmu-block-gap rc=101
+warning: unused import: `std::io::BufRead`
+  --> src/driver.rs:25:9
+   |
+25 |     use std::io::BufRead;
+   |         ^^^^^^^^^^^^^^^^
+   |
+   = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default
+
+warning: unused variable: `stdout`
+  --> src/driver.rs:12:9
+   |
+12 |     let stdout = std::io::stdout();
+   |         ^^^^^^ help: if this is intentional, prefix it with an underscore: `_stdout`
+   |
+   = note: `#[warn(unused_variables)]` (part of `#[warn(unused)]`) on by default
+
+warning: constant `FF_NSP1_PWR` is never used
+  --> src/mtu.rs:28:7
+   |
+28 | const FF_NSP1_PWR: u32 = 0x132;
+   |       ^^^^^^^^^^^
+   |
+   = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+
+running 13 tests
+.. 2/13
+mmu_position_read --- FAILED
+..........
+failures:
+
+---- mmu_position_read stdout ----
+
+thread 'mmu_position_read' (2944841) panicked at tests/golden.rs:49:17:
+mmu_position_read: golden mismatch at line 203:
+ got: DRAIN n=191 syncs=0
+want: W 00000000
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    mmu_position_read
+
+test result: FAILED. 12 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.09s
+
+error: test failed, to rerun pass `--test golden`
+
+mmu-volume-magic rc=101
+warning: unused import: `std::io::BufRead`
+  --> src/driver.rs:25:9
+   |
+25 |     use std::io::BufRead;
+   |         ^^^^^^^^^^^^^^^^
+   |
+   = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default
+
+warning: unused variable: `stdout`
+  --> src/driver.rs:12:9
+   |
+12 |     let stdout = std::io::stdout();
+   |         ^^^^^^ help: if this is intentional, prefix it with an underscore: `_stdout`
+   |
+   = note: `#[warn(unused_variables)]` (part of `#[warn(unused)]`) on by default
+
+warning: constant `FF_NSP1_PWR` is never used
+  --> src/mtu.rs:28:7
+   |
+28 | const FF_NSP1_PWR: u32 = 0x132;
+   |       ^^^^^^^^^^^
+   |
+   = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+
+running 13 tests
+. 1/13
+mmu_overrun_wp --- FAILED
+. 3/13
+mmu_volume_dump_load --- FAILED
+.........
+failures:
+
+---- mmu_overrun_wp stdout ----
+
+thread 'mmu_overrun_wp' (2945738) panicked at tests/golden.rs:49:17:
+mmu_overrun_wp: golden mismatch at line 2:
+ got: OPEN NULL
+want: OPEN OK
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- mmu_volume_dump_load stdout ----
+
+thread 'mmu_volume_dump_load' (2945741) panicked at tests/golden.rs:49:17:
+mmu_volume_dump_load: golden mismatch at line 2:
+ got: OPEN NULL
+want: OPEN OK
+
+
+failures:
+    mmu_overrun_wp
+    mmu_volume_dump_load
+
+test result: FAILED. 11 passed; 2 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.06s
+
+error: test failed, to rerun pass `--test golden`
+
+mmu-bite-latch-clear rc=101
+warning: unused import: `std::io::BufRead`
+  --> src/driver.rs:25:9
+   |
+25 |     use std::io::BufRead;
+   |         ^^^^^^^^^^^^^^^^
+   |
+   = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default
+
+warning: unused variable: `stdout`
+  --> src/driver.rs:12:9
+   |
+12 |     let stdout = std::io::stdout();
+   |         ^^^^^^ help: if this is intentional, prefix it with an underscore: `_stdout`
+   |
+   = note: `#[warn(unused_variables)]` (part of `#[warn(unused)]`) on by default
+
+warning: constant `FF_NSP1_PWR` is never used
+  --> src/mtu.rs:28:7
+   |
+28 | const FF_NSP1_PWR: u32 = 0x132;
+   |       ^^^^^^^^^^^
+   |
+   = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+
+running 13 tests
+.. 2/13
+mmu_position_read --- FAILED
+..........
+failures:
+
+---- mmu_position_read stdout ----
+
+thread 'mmu_position_read' (2946594) panicked at tests/golden.rs:49:17:
+mmu_position_read: golden mismatch at line 219:
+ got: W 00000800
+want: W 00000000
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    mmu_position_read
+
+test result: FAILED. 12 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.05s
+
+error: test failed, to rerun pass `--test golden`
+
+mmu-transfer-count-off rc=101
+warning: unnecessary parentheses around assigned value
+   --> src/mmu.rs:319:17
+    |
+319 |         let n = (if self.extended_count >= 0 {
+    |                 ^
+...
+323 |         });
+    |          ^
+    |
+    = note: `#[warn(unused_parens)]` (part of `#[warn(unused)]`) on by default
+help: remove these parentheses
+    |
+319 ~         let n = if self.extended_count >= 0 {
+320 |             self.extended_count
+321 |         } else {
+322 |             cmd_count
+323 ~         };
+    |
+
+warning: unused import: `std::io::BufRead`
+  --> src/driver.rs:25:9
+   |
+25 |     use std::io::BufRead;
+   |         ^^^^^^^^^^^^^^^^
+   |
+   = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default
+
+warning: unused variable: `stdout`
+  --> src/driver.rs:12:9
+   |
+12 |     let stdout = std::io::stdout();
+   |         ^^^^^^ help: if this is intentional, prefix it with an underscore: `_stdout`
+   |
+   = note: `#[warn(unused_variables)]` (part of `#[warn(unused)]`) on by default
+
+warning: constant `FF_NSP1_PWR` is never used
+  --> src/mtu.rs:28:7
+   |
+28 | const FF_NSP1_PWR: u32 = 0x132;
+   |       ^^^^^^^^^^^
+   |
+   = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+
+running 13 tests
+.. 2/13
+mmu_position_read --- FAILED
+mmu_volume_dump_load --- FAILED
+.........
+failures:
+
+---- mmu_position_read stdout ----
+
+thread 'mmu_position_read' (2947325) panicked at tests/golden.rs:49:17:
+mmu_position_read: golden mismatch at line 9:
+ got: XFER 0
+want: XFER 1
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- mmu_volume_dump_load stdout ----
+
+thread 'mmu_volume_dump_load' (2947326) panicked at tests/golden.rs:49:17:
+mmu_volume_dump_load: golden mismatch at line 17:
+ got: 6572223a20312c0a2020227175657565223a205b5d2c0a202022736c6f747322
+want: 6572223a20312c0a2020227175657565223a205b302c302c302c302c302c302c
+
+
+failures:
+    mmu_position_read
+    mmu_volume_dump_load
+
+test result: FAILED. 11 passed; 2 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s
+
+error: test failed, to rerun pass `--test golden`
+
+driver-sync-mask rc=101
+warning: unused import: `std::io::BufRead`
+  --> src/driver.rs:25:9
+   |
+25 |     use std::io::BufRead;
+   |         ^^^^^^^^^^^^^^^^
+   |
+   = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default
+
+warning: unused variable: `stdout`
+  --> src/driver.rs:12:9
+   |
+12 |     let stdout = std::io::stdout();
+   |         ^^^^^^ help: if this is intentional, prefix it with an underscore: `_stdout`
+   |
+   = note: `#[warn(unused_variables)]` (part of `#[warn(unused)]`) on by default
+
+warning: constant `FF_NSP1_PWR` is never used
+  --> src/mtu.rs:28:7
+   |
+28 | const FF_NSP1_PWR: u32 = 0x132;
+   |       ^^^^^^^^^^^
+   |
+   = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+
+running 13 tests
+mmu_gtg_taps --- FAILED
+..... 6/13
+mtu_echo_carry --- FAILED
+. 8/13
+mtu_echo_stale --- FAILED
+... 12/13
+mtu_wirelog --- FAILED
+
+failures:
+
+---- mmu_gtg_taps stdout ----
+
+thread 'mmu_gtg_taps' (2948101) panicked at tests/golden.rs:49:17:
+mmu_gtg_taps: golden mismatch at line 18:
+ got: DRAIN n=3 syncs=0
+want: DRAIN n=3 syncs=1
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- mtu_echo_carry stdout ----
+
+thread 'mtu_echo_carry' (2948110) panicked at tests/golden.rs:49:17:
+mtu_echo_carry: golden mismatch at line 7:
+ got: DRAIN n=1 syncs=0 first=80524c26
+want: DRAIN n=1 syncs=1 first=ffffffff
+
+---- mtu_echo_stale stdout ----
+
+thread 'mtu_echo_stale' (2948113) panicked at tests/golden.rs:49:17:
+mtu_echo_stale: golden mismatch at line 14:
+ got: DRAIN n=7 syncs=0 first=00000000
+want: DRAIN n=7 syncs=1 first=00000000
+
+---- mtu_wirelog stdout ----
+
+thread 'mtu_wirelog' (2948119) panicked at tests/golden.rs:49:17:
+mtu_wirelog: golden mismatch at line 5:
+ got: DRAIN n=1 syncs=0 first=80524c26
+want: DRAIN n=1 syncs=1 first=ffffffff
+
+
+failures:
+    mmu_gtg_taps
+    mtu_echo_carry
+    mtu_echo_stale
+    mtu_wirelog
+
+test result: FAILED. 9 passed; 4 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.05s
+
+error: test failed, to rerun pass `--test golden`
+
+driver-recv-width rc=101
+warning: unused import: `std::io::BufRead`
+  --> src/driver.rs:25:9
+   |
+25 |     use std::io::BufRead;
+   |         ^^^^^^^^^^^^^^^^
+   |
+   = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default
+
+warning: unused variable: `stdout`
+  --> src/driver.rs:12:9
+   |
+12 |     let stdout = std::io::stdout();
+   |         ^^^^^^ help: if this is intentional, prefix it with an underscore: `_stdout`
+   |
+   = note: `#[warn(unused_variables)]` (part of `#[warn(unused)]`) on by default
+
+warning: constant `FF_NSP1_PWR` is never used
+  --> src/mtu.rs:28:7
+   |
+28 | const FF_NSP1_PWR: u32 = 0x132;
+   |       ^^^^^^^^^^^
+   |
+   = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+
+running 13 tests
+mmu_gtg_taps --- FAILED
+..... 6/13
+mtu_echo_carry --- FAILED
+mtu_echo_short --- FAILED
+mtu_echo_stale --- FAILED
+. 10/13
+mtu_pacing --- FAILED
+..
+failures:
+
+---- mmu_gtg_taps stdout ----
+
+thread 'mmu_gtg_taps' (2949088) panicked at tests/golden.rs:49:17:
+mmu_gtg_taps: golden mismatch at line 9:
+ got: RECV 0 000000
+want: RECV 0 00000000
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- mtu_echo_carry stdout ----
+
+thread 'mtu_echo_carry' (2949105) panicked at tests/golden.rs:49:17:
+mtu_echo_carry: golden mismatch at line 8:
+ got: RECV 1 000000
+want: RECV 1 00000000
+
+---- mtu_echo_short stdout ----
+
+thread 'mtu_echo_short' (2949107) panicked at tests/golden.rs:49:17:
+mtu_echo_short: golden mismatch at line 4:
+ got: RECV 1 000000
+want: RECV 1 00000000
+
+---- mtu_echo_stale stdout ----
+
+thread 'mtu_echo_stale' (2949110) panicked at tests/golden.rs:49:17:
+mtu_echo_stale: golden mismatch at line 4:
+ got: RECV 1 000000
+want: RECV 1 00000000
+
+---- mtu_pacing stdout ----
+
+thread 'mtu_pacing' (2949114) panicked at tests/golden.rs:49:17:
+mtu_pacing: golden mismatch at line 4:
+ got: RECV 1 000000
+want: RECV 1 00000000
+
+
+failures:
+    mmu_gtg_taps
+    mtu_echo_carry
+    mtu_echo_short
+    mtu_echo_stale
+    mtu_pacing
+
+test result: FAILED. 8 passed; 5 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.05s
+
+error: test failed, to rerun pass `--test golden`
+
+kills 20/20 survivors=[] errors=[]

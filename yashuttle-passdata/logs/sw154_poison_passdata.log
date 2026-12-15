@@ -1,0 +1,24 @@
+KILLED   sha_k0
+KILLED   sha_h0
+KILLED   sha_pad_byte
+KILLED   sha_len_bits
+KILLED   sha_s1_rotrs
+KILLED   sha_ss0_rotr13
+KILLED   sha_sched_s0
+KILLED   sha_len_be
+KILLED   dup_key_check
+KILLED   empty_key_check
+KILLED   empty_array_check
+KILLED   trailing_data_check
+KILLED   control_char_check
+KILLED   esc_n
+KILLED   surrogate_base
+KILLED   surrogate_shift
+KILLED   code_fold
+KILLED   key_fold
+KILLED   key_trim
+KILLED   dump_separator
+KILLED   dump_header_sha
+KILLED   dump_header_count
+
+22/22 killed

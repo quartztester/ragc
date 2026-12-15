@@ -9,6 +9,7 @@ members = [
     "lemap-rs",
     "luminary099-rs",
     "luminary116-rs",
+    "lvdcasm-rs",
     "pultorak-rs",
     "ragc",
     "ragc-core",

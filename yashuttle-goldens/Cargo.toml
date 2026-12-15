@@ -6,3 +6,6 @@ description = "yaGPC2 stock co-run goldens corpus (59 fixtures): the byte-identi
 license = "Unlicense OR MIT"
 
 [dependencies]
+
+[dev-dependencies]
+yashuttle-passdata = { path = "../yashuttle-passdata" }

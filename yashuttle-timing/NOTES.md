@@ -151,3 +151,17 @@ isolated `CARGO_TARGET_DIR` (also immune to sibling-agent cargo locks).
 
 No survivors left standing as "real": each was fixed at the corpus, not excused.
 Final rerun: see log.
+
+## 2026-12-15 harness P0 rebuild (#48, fix/harness-p0)
+
+- poison.py mutates a scratch COPY of the crate (mkdtemp under SCRATCH_ROOT,
+  models-io2 template). The old `shutil.rmtree(SRC); copytree(backup, SRC)`
+  over the LIVE src/ left the other run's mutant or a half-restored tree
+  under concurrency / mid-window kill — gone, zero live-checkout writes.
+- New: baseline gate (red baseline -> exit 2), name filter + zero-selection
+  guard (exit 2), one warm per-run CARGO_TARGET_DIR, unique per-run log
+  `logs/sw155_poison_timing.<pid>.log` (was fixed shared
+  logs/sw149_poison_timing.log).
+- Proof: full sweep 24/24 killed rc=0
+  (logs/sw155_poison_timing.2921693.log); tracked-file dirty probe: zero
+  checkout changes during+after.

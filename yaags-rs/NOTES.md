@@ -153,3 +153,18 @@ to 0777777, masked no-op).
      increment-4 delta item 1 below rather than left implicit.
   4. yaDEDA-2 terminal pairing stays out of scope for yaags-rs
      (separate museum-tier program per #47 policy).
+
+## 2026-12-15 harness P0 rebuild (#48, fix/harness-p0)
+
+- scripts/sw133_poison_dbg_sock.py: hard-coded `~/.hermes/.../ragc-sw133`
+  checkout + fixed `path+".bak"` (concurrent runs cross-restored each
+  other's mutants; kill between poison and move-back left poisoned src)
+  replaced by scratch-copy isolation (mkdtemp under SCRATCH_ROOT, mutate
+  THERE, zero live-checkout writes).  Repo root now derived from __file__.
+- New: timeout 600 s + killpg (hang = KILLED; the old subprocess.run had no
+  timeout at all), baseline gate per test suite (red -> exit 2),
+  empty-selection / all-skipped guard (exit 2; all-SKIP exited 0 before),
+  per-run log `logs/sw155_poison_yaags.<pid>.log`.
+- Proof: full sweep 13/13 killed rc=0
+  (logs/sw155_poison_yaags.2977572.log); tracked-file dirty probe: zero
+  checkout changes during+after.

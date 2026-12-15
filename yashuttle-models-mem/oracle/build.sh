@@ -10,7 +10,7 @@
 # (volsource, discretes, compat).
 set -e
 HERE=$(cd "$(dirname "$0")" && pwd)
-STOCK=${STOCK:-$HOME/workspace/virtualagc/yaShuttle/yaGPC2/src}
+STOCK="${STOCK:?set STOCK to stock yaGPC2 src dir (e.g. \$SCRATCH_ROOT/virtualagc/yaShuttle/yaGPC2/src)}"
 INTEG=${INTEG:-$(dirname "$STOCK")/../yaGpcIntegration}
 OUT=${MODELS_MEM_ORACLE_BUILD:-$HERE}
 [ -f "$STOCK/mmumodel.c" ] || { echo "STOCK=$STOCK not a yaGPC2 src dir" >&2; exit 1; }

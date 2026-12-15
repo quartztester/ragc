@@ -8,7 +8,7 @@
 # NOT linked. envcache.c is stock and verbatim (the framer's one env lookup).
 set -e
 HERE=$(cd "$(dirname "$0")" && pwd)
-YAGPC=${YAGPC_SRC:-/home/coder/workspace/virtualagc/yaShuttle}
+YAGPC="${YAGPC_SRC:?set YAGPC_SRC to stock yaShuttle tree (e.g. \$SCRATCH_ROOT/virtualagc/yaShuttle)}"
 SRC="$YAGPC/yaGPC2/src"
 OUT=${BCENET_ORACLE_BUILD:-$HOME/.hermes/cache/scratch/bcenet-oracle-build}
 mkdir -p "$OUT"

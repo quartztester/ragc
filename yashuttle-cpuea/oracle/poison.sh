@@ -11,7 +11,7 @@ fail=0
 
 mut() { # name file old new
   local name=$1 file=$2 old=$3 new=$4
-  cp "$file" /tmp/poison_backup.$$
+  cp "$file" "${TMPDIR:-/tmp}/poison_backup.$$"
   python3 - "$file" "$old" "$new" <<'PY' || { echo "[$1] MISS" | tee -a "$LOG"; fail=1; exit; }
 import sys
 p,o,n=sys.argv[1:4]; s=open(p).read()
@@ -19,7 +19,7 @@ assert o in s, f"pattern not found: {o[:60]}"
 open(p,'w').write(s.replace(o,n,1))
 PY
   cargo test -q >/dev/null 2>&1; local rc=$?
-  cp /tmp/poison_backup.$$ "$file"; rm -f /tmp/poison_backup.$$
+  cp "${TMPDIR:-/tmp}/poison_backup.$$" "$file"; rm -f "${TMPDIR:-/tmp}/poison_backup.$$"
   if [ $rc -ne 0 ]; then echo "[$name] rc=$rc KILLED" | tee -a "$LOG"
   else echo "[$name] SURVIVED" | tee -a "$LOG"; fail=1; fi
 }

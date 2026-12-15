@@ -10,7 +10,7 @@
 #   STOCK=/path/to/yaGPC2 ./build.sh   ->  ./yagpc_probe
 set -e
 HERE=$(cd "$(dirname "$0")" && pwd)
-STOCK=${STOCK:-$HOME/workspace/virtualagc/yaShuttle/yaGPC2}
+STOCK="${STOCK:?set STOCK to stock yaGPC2 tree (e.g. \$SCRATCH_ROOT/virtualagc/yaShuttle/yaGPC2)}"
 OUT="$HERE/.build"
 rm -rf "$OUT"; mkdir -p "$OUT"
 

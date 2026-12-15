@@ -499,6 +499,55 @@ first run against the stock goldens; the subbit deck is double-pinned
 (oracle/h3b and tests/golden/interp_h3b_). New oracle/h3ops/: 3 decks,
 goldens 2-run stable via gen_h3ops_goldens.sh (nameeq LIVE green,
 shaping+tsub DEFERRED until sw-155-ops2's SFST/SFND/EXTN fold).
+
+## sw-155-ops1-q12 (queue-12 lane L1): restack + gate on b5a9641
+
+Merge seam (ONE conflict, interp.rs write_destination QUAL_VAC head): the
+h3lite owns_ref guard (master, h3lite-v2 fold) and the h3ops SubRef arm
+(ops1) are disjoint slot-variant guards — both kept, h3lite first per the
+H3LITE-NOTES seam convention (h3int inline dispatch owns every slot the
+tier below did not create). exec_h3ops stays in exec_h3b's fallback arm;
+the h3lite-v2 tier touched no arm there, so the plan's predicted
+single-arm conflict is exactly what happened.
+
+Golden regeneration vs the LIVE stock oracle (halmat2-oracle 694KB,
+sha256 950cf826... = h4-oracle-build copy): gen_h3ops_goldens.sh re-ran
+nameeq/shaping/tsub and gen_h3b_goldens.sh re-ran subbit/subbit_assign/
+subbit_scalar/ext06_subbit — all rc=0, 2-run stable, goldens byte-identical
+to committed. Only fixture COMMON0.out churned: the symtab's clock word
+(COMM 12) is compile-time, reverted (fixtures stay as committed).
+Arm -> deck map unchanged from the sw-155-ops1 table above.
+
+New kill-path pin: h3ops::tests::dispatch_table_covers_every_arm asserts
+exec_h3ops owns every arm (Some(_)), so per-arm routing mutants die even
+while the shaping/tsub decks are DEFERRED (their replay needs ops2's
+SFST/SFND/EXTN brackets). Poison table: oracle/h3ops/poison_h3ops.py,
+39 mutants = 16 dispatch (one per arm + SFAR) + 23 behavior (qcvt 7 incl.
+the interp.rs SubRef seam, shaping 4, structs 7, names 4). Register
+(logs/sw-155-ops1-q12-poison.log): KILLED=38/39 PROVEN=1 RETIRED=0
+UNEXPLAINED=0 EXIT=0, every mutant build-gated with tests>0. The one
+PROVEN survivor h_o1_q_bits_zero is a LIVE-site equivalence: value-print
+probe hits 2 (0x0000002A unit reread — no downstream assert; 0x41280000
+ext06_subbit BTOQ) and the observable store is BIT(16), where both b and
+0 truncate to 0x0000 exactly as the stock golden shows; a distinguishing
+pin needs a full-width (>=18-bit) BTOQ display, which no current-corpus
+deck emits (kill-owner: whoever ships one).
+
+h3liteadj adjudication (sw-155-h3liteadj @ d289559): SUPERSEDED by the
+merged h3lite-v2, NOT folded into q12. Its deliverables — dsub_flat
+fixture + proposed h3m_dsub_flatten/rowbase/fixed_swap retargets — were
+settled differently on master: 3d49748 killed survivor h3l_dsub_flatten
+with the arr2d_nonsq fixture (value-mismatch, live oracle golden, 2-run
+stable; h5 manifest/provenance rows added) and the h3lite poison matrix
+on master carries the restacked patterns. dsub_flat (an ARRAY(3,2)
+slice deck hitting the same DSUB flatten sites as arr2d_nonsq) is absent
+from master and redundant with the shipped killer fixture — nothing to
+merge.
+
+Deck parity at this fold base: all current-corpus cases MATCH (16/16 at
+b5a9641+ops1, deck_parity.sh rc=0). 16 is the current-corpus count, not a
+permanent total: sw-156-h3cdefer/sw-157-negwrap grow the corpus later in
+the queue-12 fold; the fold tree re-runs parity.
 ## sw-155-h3cdeferred: stale-DEFERRED replay vs committed goldens (#48, sw-155)
 
 Replayed all 19 DEFERRED h3c_engine cases at 0b5548e against the committed
@@ -583,3 +632,165 @@ read_semicolon_loop, read_vecmat, read_vecmat_edge, return_on_error.
 read_array stays DEFERRED (arrayed-paragraph replay, unrelated gap).
 h3c: eron_event, on_error_scope_task, runtime, tint_null_terminal flipped
 DEFERRED -> live byte-exact vs committed goldens.
+## sw-155-ops2-q12 (queue-12 lane L2): fold sw-155-ops2 on the L1 tip — OPEN=0
+
+Branch `sw-155-ops2-q12` = `origin/sw-155-ops1-q12` (e9d8cf9) + merge of
+`origin/sw-155-ops2` (1c952ea port + ca7584c un-defers). sw-156/sw-157/
+sw-158 branches NOT merged (other lanes own them).
+
+Merge conflicts (4 files) and their seams:
+
+1. `src/interp.rs` Interp field block — TWO parallel stores collided:
+   - SHADOW FIELDS: took ops2's `Interp::struct_fields:
+     HashMap<(base, field, copy), StructShadow{entry, elements, cols}>`
+     as the single store (ops2 had relocated stock's `state->struct_fields`
+     up from Sched3c so TINT/XPT share it; StructShadow carries the
+     VECTOR-terminal component data ops1's `Vec<StructFieldSlot>` lacked).
+     Multi-hop EXTN mid_path stays rejected upstream (loud fail), so every
+     GREEN deck's slots have an empty mid path and the 3-key is faithful
+     for them; demo_users_manual is the one corpus deck with a real
+     mid-path chain and stays red AT that fail (re-measured, see ledger). `h3ops`'s
+     `find_or_create_field` deleted; `field_slot()`/TASN/TEQU-TNEQ now read
+     and write the shared map. TASN additionally propagates
+     `elements`/`cols` (VECTOR-terminal shadows) — strictly stock-faithful.
+   - SHAPING: kept ops1's `h3ops.shape_active/shape_items[ShapeItem]` as
+     the single `shape_pending` store (it carries the eager has_resolved
+     side effects ops1's SFAR populates); ops2's `ShapeFrame` deleted and
+     its SFST/SFND arms now drive the h3ops store. Single SFAR owner stays
+     `h3ops/shaping.rs`; SFAR is NOT in ops2's dispatch union (falls to the
+     exec_h3ops fallback exactly as at L1, so h_o1_disp_sfar still kills).
+   - `VacSlot::SRef` died (ops1's pre-EXTN placeholder); `StructRef` is the
+     one EXTN shape.
+2. `src/h3ops2/mod.rs` (auto-merged text, hand-fixed semantics): op_extn
+   gained the QUAL_VAC/CopyRef branch (stock 5634-5642 — written pre-fold,
+   the branch had been a loud fail "no VAC slot can be a copy-ref here";
+   post-fold TSUB DOES produce CopyRef, so it is now the real thing and
+   carries the EXPLICIT copy index).
+3. `tests/h3b_engine.rs` / `tests/interp_hal.rs` ledgers — took ops2's
+   promotions (return_on_error live; read_* live; read_vecmat,
+   read_semicolon, h3b_readvec dropped from the interp_hal ledger); the
+   three subbit entries ops2 re-deferred (its base lacked ops1's
+   STOQ/ITOQ) STAY un-deferred here — ops1's Q-cvt arms are present on the
+   fold tree and all three replay green (double-pinned).
+4. `NOTES.md` — kept both waves' sections (this heading + ops1's).
+
+RTRN routing seam (the fold's real bug, found by the idef deck):
+h3lite's exec_one catch-all routes EVERY RTRN, so inline-FUNCTION (IDEF)
+and CALL-bracket returns died "with no active call frame" on this tree
+(ops2 predated h3lite-v2 and reached its exec_data_op RTRN arm). Per the
+H3LITE convention (a tier yields slots the tier below produced), RTRN now
+routes to h3lite only while an h3l frame is active
+(`!(op == OP_RTRN && !self.h3l.in_call())` in the H3LITE WIRING block);
+the inline-return body moved to `h3ops2::inline_rtrn` shared by both
+paths (fall-through semantics preserved: exec_data_op advances pc via
+its caller, catch-all arms by hand). h3lite's own file untouched, so
+poison_h3lite.py anchors stay valid.
+
+Two h3a-tier fidelity gaps the fold exposed and closed (found because
+SFST/SFND/EXTN finally let the DEFERRED decks REACH them):
+
+- xSPR/xSDV (MSPR/MSDV/VSPR/VSDV): the h3b-era arm required 3 operands;
+  stock (interp.c 8082) requires exactly 2 (container, scalar) and stores
+  into the operator word's own slot, with the error-25 fixup = original
+  container on divide-by-zero. No golden had ever exercised the arm (stock
+  would reject any 3-operand stream). Rewritten stock-exact; the shaping
+  deck's VSPR statement now computes all nine VASN values correctly.
+- Whole-STRUCTURE WRITE (`WRITE(6) R;`, stock XXAR is_structure capture
+  11570-11610 + write_structure_fields 4101-4238): IoItem::StructW with
+  the stock 0x3E template marker check, EAGER ambient-copy resolution, and
+  the faithful field-chain renderer (nested named/anonymous recursion,
+  VECTOR/MATRIX terminals with row-forcing incl. ARRAY-of-MATRIX,
+  INTEGER %11d, BIT, SCALAR, CHARACTER; unsupported → loud fail).
+  mid_path hops die upstream (multi-hop EXTN rejected), find_or_create
+  zero-create side effect kept. The tsub deck is byte-exact on first run.
+
+h3ops ledger: tsub UN-DEFERRED (live, byte-exact vs the committed stock
+golden). shaping gets MUCH further (all values right) but stays DEFERRED
+with the corrected blocker: stock's SASN/ISHP shaping-stream row-view +
+ADLP row-slice element read (row r = r x flat row — the L1-notes quirk);
+that is h3a-tier work no other live deck needs, NOT the ops2 family.
+Blocker text updated in tests/h3ops_engine.rs.
+
+Fixture plumbing fix: HALSFC's rc=240 (PASS2-abort) decks emit the literal
+pool as `litfile.bin` (older name), not `litfile0.bin` — the h3ops gen
+staging list missed it, so the shaping/tsub fixtures replayed with an
+empty pool (this, not the shaping quirk, was L1's actual fail point).
+gen_h3ops_goldens.sh now stages litfile.bin; h3ops_engine replays
+prefer litfile0.bin and fall back.
+
+OPEN-arm measurement (row-15 exit assertion) — method + receipts:
+
+    python3 yashuttle-halmat-loader/oracle/h3ops/open_arms.py \
+        <stock>/yaShuttle/yaHALMAT2/src/interp.c <loader-crate>
+
+  stock  = unique `case OP_X:` labels (179; 257 raw occurrences)
+  landed = OP_X appears in loader src/ at a MATCH-DISPATCH position
+           (`OP_X =>`, `OP_X |`, `| OP_X`), const defs/comments excluded
+           — stricter than the old recon regex, which counted bare tokens
+           and miscounted SFAR (and EDCL) as landed
+  open   = stock - landed; exit 0 iff empty
+
+  b5a9641 (fold base): landed 153  OPEN 26   (plan said 25 = 26 minus the
+                                            SFAR miscount it inherited)
+  e9d8cf9 (L1 tip):    landed 169  OPEN 10   BFNC ERON ERSE EXTN FILE
+                                            ICLS IDEF LFNC SFND SFST
+  this fold:           landed 179  OPEN  0   EXIT 0
+
+All 26 formerly-open arms now dispatch: ops1 landed 16 (incl. the SFAR
+recount fix); ops2 lands the remaining 10 (EXTN IDEF ICLS FILE ERON ERSE
+SFST SFND LFNC BFNC). The routing is not vacuous: every one of the 10 is
+killed by a per-arm dispatch mutant in the poison register below.
+
+Un-defer tally on this branch (live-vs-committed-goldens): 11 h3b decks +
+9 h3c deck cases (ca7584c, kept), 3 h3b subbit cases ops2 had re-deferred
+kept UN-DEFERRED (Q-cvt present on the fold), 2 interp_hal ledger entries
+dropped (read_vecmat, read_semicolon; h3b_readvec too), and h3ops tsub —
+the fold's own un-defer. shaping stays deferred (blocker corrected above);
+h3c ledger reasons for bit_array_dsub/demo_users_manual/examplen180
+re-measured post-fold and rewritten (row-view / mid-path EXTN /
+BEQU-BNEQ-BIT — all beyond the ops2 family).
+
+Gates (scratch logs under $SCRATCH_ROOT):
+- `cargo test -j2 -p yashuttle-halmat-loader -p yashuttle-goldens
+  --no-fail-fast` (RUST_TEST_THREADS=1): rc=0 at the pushed tip, 116 tests, 0 failures
+  (lib 13 incl. new h3ops2 pins; goldens 4 + deck goldens 13; h3b 35
+  decks; h3c 60; h3ops 3 live incl. tsub; interp_hal 8+8; misc 6) —
+  loader-suite-q12l2-tip.log / logs/sw-155-ops2-q12-cargo-test.log.
+- new unit pins in src/h3ops2/mod.rs tests: dispatch_owns_every_arm (every
+  family arm must be OWNED — a deleted arm falls into `_ => true` and each
+  observable-effect assert kills), extn_consumes_tsub_copyref (explicit
+  copy index), inline_rtrn_stores_into_idef_vac (IDEF result + fall-
+  through).
+- goldens live-oracle re-verify: gen_h3ops (all 3 decks) rc=0, 2-run
+  stable, goldens byte-identical to committed; gen_h3b FULL corpus rc=0,
+  gen_h3c FULL corpus rc=0 (gen-h3b-q12l2.log, gen-h3c-q12l2.log) — every
+  deck recompiled+rerun twice against the stock 694KB oracle, all "ok
+  rc=0"; only COMMON0 clock-word churn appeared (242 files) and was
+  reverted per the L1 convention — zero golden-byte churn.
+- deck parity: deck_parity.sh rc=0 — 16/16 MATCH (deckparity-q12-l2.log;
+  h5 corpus unchanged, ops2 added no fixtures).
+- OPEN re-measure: 0, rc=0 (above).
+- poison (clean worktree at the pushed tip): 68-mutant register (39 L1 +
+  27 ops2 + 2 fold-seam + 2 re-targeted L1
+  anchors that the struct_fields/store unification moved:
+  h_o1_tasn_copy_mis -> the shared-map filter line, h_o1_tasn_default ->
+  the TASN map closure) — KILLED=? PROVEN=1 (h_o1_q_bits_zero, unchanged
+  BIT(16)-truncation proof) RETIRED=? UNEXPLAINED=? EXIT=?.
+  First sweep on the merge commit returned UNEXPLAINED=7 — all coverage
+  holes, not equivalences: no live deck yet replays ERSE/SFST/SFND
+  byte-green (union-routing), FILE record positioning, find() task
+  scoping, the ERON-GOTO handler-body start, or an SFST re-entry. Closed
+  with five kill pins in src/h3ops2/mod.rs tests:
+  interp_union_routes_every_arm (all 10 arms routed through the INTERP
+  union — discriminates the "not ported" fallback), file_seek_is_record_
+  num_times_record_size (LIT-Bit record 2 @ recsize 4 lands at byte 8),
+  find_respects_task_scope (Sec 25.1), eron_goto_body_starts_at_next_
+  instruction, and an SFST re-entry clear assert in dispatch_owns_every_arm.
+  Second sweep killed 6/7 but h_o2_union_erse still survived: the pin's
+  one Interp was HALTED by the first loud-fail arm, masking every later
+  arm (a fresh Interp per arm fixes that), and BFNC's "selector 0 not
+  ported" message tripped the loose "not ported" match (discriminator
+  tightened to "H3b: opcode"). Both fixes carry a local mutant-kill proof
+  (delete the OP_ERSE union line -> pin fails). Final sweep on the pushed
+  tip: KILLED=67/68 PROVEN=1 (h_o1_q_bits_zero) RETIRED=0 UNEXPLAINED=0
+  EXIT=0 — poison-q12l2-sweep3.log / logs/sw-155-ops2-q12-poison.log.

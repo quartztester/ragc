@@ -23,6 +23,13 @@ fn replay(case: &str) -> (Vec<u8>, Vec<u8>, i32) {
     let bs = base.to_string_lossy().into_owned();
     let prog = loader::halmat_load(&format!("{bs}/halmat.bin")).unwrap_or_else(|e| panic!("{case}: {e}"));
     let litfile = format!("{bs}/litfile0.bin");
+    // HALSFC rc=240 (PASS2-abort) decks emit the PASS1 literal pool as
+    // litfile.bin instead of litfile0.bin — same pool, older stock name.
+    let litfile = if Path::new(&litfile).exists() {
+        litfile
+    } else {
+        format!("{bs}/litfile.bin")
+    };
     let memfile = format!("{bs}/COMMON0.out.bin.gz");
     let lits = if Path::new(&litfile).exists() {
         Some(
@@ -48,8 +55,15 @@ fn replay(case: &str) -> (Vec<u8>, Vec<u8>, i32) {
 
 /// Deferred ledger: (case, reason). Reasons name the unported mechanism.
 const DEFERRED: &[(&str, &str)] = &[
-    ("shaping", "SFST/SFND shaping brackets (sw-155-ops2)"),
-    ("tsub", "EXTN structure pointer ops (sw-155-ops2)"),
+    // tsub UN-DEFERRED at the q12-L2 fold (EXTN seam + whole-STRUCTURE
+    // WRITE landed; byte-exact vs committed stock golden).
+    // shaping gets MUCH further at the fold (SFST/SFND/SFAR, VSPR 2-op
+    // fix — all nine VASN values now correct) but still misses the
+    // WRITE layout: stock's SASN/ISHP stream-slot row-view + ADLP
+    // element row-slice quirk (row r = r x flat row) is an h3a-tier
+    // feature no other live deck exercises. Remaining blocker is NOT
+    // ops2 anymore.
+    ("shaping", "SASN/ISHP shaping-stream row-view + ADLP row-slice element read (h3a tier, post-ops2)"),
 ];
 
 fn manifest_cases() -> Vec<String> {
@@ -110,3 +124,4 @@ fn h3ops_deferred_ledger_all_exist() {
         assert!(cases.iter().any(|x| x == c), "DEFERRED names missing case {c}");
     }
 }
+

@@ -1,0 +1,54 @@
+crate	total_warnings	top5_lints	transcription_risk	clippy_exit	pass1_blocked
+agc-sw-support	471	unused_assignments:178; unused_variables:94; too_many_arguments:61; identity_op:53; doc_lazy_continuation:28	53	101	1
+asm101s-rs	10	manual_strip:5; needless_range_loop:2; int_plus_one:1; wrong_self_convention:1; needless_borrow:1	0	101	0
+comanche055-rs	0	-	0	101	1
+dsky-rs	5	manual_range_contains:2; manual_pattern_char_comparison:1; chunks_exact_to_as_chunks:1; print_with_newline:1	0	101	0
+dskyb1-rs	2	unnecessary_cast:1; unnecessary_lazy_evaluations:1	0	101	0
+enet-rs	13	manual_clamp:4; unused_assignments:2; unused_variables:2; unnecessary_unwrap:2; double_parens:1	0	101	0
+lemap-rs	10	manual_range_contains:4; unused_assignments:1; unused_mut:1; print_with_newline:1; unnecessary_map_or:1	0	101	0
+luminary099-rs	0	-	0	101	1
+luminary116-rs	0	-	0	101	1
+lvdcasm-rs	116	comparison_to_empty:21; manual_range_contains:17; unused_assignments:16; unused_mut:7; manual_strip:6	0	101	0
+pultorak-rs	20	needless_range_loop:7; write_with_newline:4; useless_format:2; unnecessary_cast:2; collapsible_match:2	0	101	0
+ragc	12	single_component_path_imports:4; single_match:2; while_let_loop:1; explicit_counter_loop:1; chunks_exact_to_as_chunks:1	0	101	1
+ragc-core	153	needless_borrow:36; unnecessary_cast:32; identity_op:22; bool_comparison:8; doc_overindented_list_items:7	25	101	0
+ragc-periph	29	doc_overindented_list_items:6; manual_range_contains:3; redundant_field_names:2; unused_mut:2; single_match:2	0	101	1
+ragc-ropes	13	redundant_static_lifetimes:7; missing_transmute_annotations:6	0	101	0
+ragc-tools	39	manual_range_contains:9; byte_char_slices:5; print_with_newline:4; unnecessary_unwrap:3; unnecessary_cast:3	0	101	0
+universe-rs	8	write_with_newline:2; needless_range_loop:2; unused_variables:1; new_without_default:1; result_unit_err:1	0	101	0
+xcom-rs	3	int_plus_one:1; partialeq_to_none:1; question_mark:1	0	101	0
+yaagc-protocol	4	get_first:2; identity_op:1; needless_late_init:1	1	101	0
+yaagcb1-rs	15	write_with_newline:7; identity_op:4; manual_range_contains:2; chunks_exact_to_as_chunks:1; manual_is_multiple_of:1	4	101	0
+yaags-rs	53	write_with_newline:12; needless_range_loop:8; print_with_newline:6; needless_late_init:5; manual_range_contains:5	4	101	0
+yaasm-rs	14	unused_assignments:4; needless_range_loop:4; manual_range_contains:2; unused_mut:1; dead_code:1	0	101	0
+yalvdc-rs	108	manual_range_contains:20; unused_assignments:12; unnecessary_cast:11; manual_strip:8; needless_range_loop:7	0	101	0
+yaobc-rs	16	needless_range_loop:10; collapsible_if:2; dead_code:1; unnecessary_cast:1; manual_swap:1	0	101	0
+yashuttle-adta	4	manual_clamp:3; unused_variables:1	0	101	0
+yashuttle-age	30	needless_range_loop:27; if_same_then_else:1; needless_late_init:1; field_reassign_with_default:1	0	101	0
+yashuttle-ap101	9	needless_range_loop:4; write_with_newline:3; type_complexity:1; explicit_counter_loop:1	0	101	0
+yashuttle-bcenet	13	manual_range_contains:7; unused_doc_comments:1; dead_code:1; rc_clone_in_vec_init:1; unnecessary_cast:1	0	101	0
+yashuttle-bus	3	doc_lazy_continuation:1; new_without_default:1; needless_late_init:1	0	101	0
+yashuttle-cpucore	9	doc_lazy_continuation:3; needless_return:1; collapsible_if:1; needless_range_loop:1; derivable_impls:1	1	101	0
+yashuttle-cpuea	13	needless_range_loop:5; new_without_default:4; unnecessary_cast:2; dead_code:1; derivable_impls:1	0	101	0
+yashuttle-cputest	0	-	0	101	1
+yashuttle-decode	1	unnecessary_cast:1	0	101	0
+yashuttle-entryaero	10	large_const_arrays:3; needless_range_loop:2; unused_mut:1; excessive_precision:1; too_many_arguments:1	5	101	0
+yashuttle-env	2	manual_range_contains:1; neg_cmp_op_on_partial_ord:1	0	101	0
+yashuttle-fp	2	identity_op:1; eq_op:1	1	101	0
+yashuttle-goldens	0	-	0	0	0
+yashuttle-halmat-cli	9	map_identity:2; manual_strip:1; large_enum_variant:1; needless_match:1; manual_map:1	0	101	1
+yashuttle-halmat-loader	8	manual_is_multiple_of:2; should_implement_trait:2; needless_range_loop:1; unnecessary_cast:1; derivable_impls:1	0	101	0
+yashuttle-halmat-math	33	needless_range_loop:15; redundant_locals:4; double_parens:3; doc_lazy_continuation:2; needless_late_init:2	0	101	0
+yashuttle-halucp	12	manual_range_contains:3; len_zero:2; needless_range_loop:2; unused_mut:1; manual_clamp:1	0	101	0
+yashuttle-iop	56	unusual_byte_groupings:44; needless_range_loop:3; manual_range_contains:2; unnecessary_sort_by:2; dead_code:1	45	101	0
+yashuttle-mdm	18	needless_range_loop:6; manual_range_contains:5; absurd_extreme_comparisons:3; manual_range_patterns:1; let_and_return:1	0	101	0
+yashuttle-models-io	25	needless_range_loop:8; manual_range_contains:3; manual_memcpy:3; map_identity:2; derivable_impls:1	1	101	0
+yashuttle-models-io2	4	needless_range_loop:2; manual_range_contains:1; unnecessary_unwrap:1	0	101	0
+yashuttle-models-mem	20	needless_range_loop:6; question_mark:2; manual_contains:2; empty_line_after_doc_comments:1; unused_imports:1	0	101	0
+yashuttle-passdata	0	-	0	0	0
+yashuttle-sensors	48	needless_range_loop:10; manual_range_contains:10; excessive_precision:8; approx_constant:8; manual_clamp:6	16	101	0
+yashuttle-support	8	write_with_newline:3; neg_cmp_op_on_partial_ord:1; large_enum_variant:1; manual_strip:1; field_reassign_with_default:1	0	101	0
+yashuttle-symtab	11	unused_assignments:3; manual_unwrap_or:2; too_many_arguments:2; unused_imports:1; assign_op_pattern:1	0	101	0
+yashuttle-timing	16	needless_range_loop:5; approx_constant:3; field_reassign_with_default:2; too_many_arguments:1; needless_late_init:1	3	101	0
+yashuttle-vehdyn	134	char_lit_as_u8:44; dead_code:35; needless_range_loop:19; manual_clamp:7; large_const_arrays:3	52	101	0
+yayul-rs	55	unused_assignments:11; clone_on_copy:6; unnecessary_cast:6; unnecessary_unwrap:5; upper_case_acronyms:4	0	101	0

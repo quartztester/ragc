@@ -151,3 +151,38 @@ line; recommended marked →.
   clippy CI gate needs §2 allow lists merged first, or it starts red.
 - Fleet scan counts are per-emit (lib compiled as dep + as self duplicates most warnings); true unique
   site counts are ~half. Policy should be judged against per-emit counts since that is what clippy prints.
+
+## 6. Inventory pass 1 — full-workspace clippy census (b6eab01, #48 item 4)
+
+Per-crate results in `scripts/lint-inventory.tsv` (crate, total_warnings, top-5 lints,
+transcription_risk, clippy_exit, pass1_blocked). No fixes applied; no src touched.
+Method: `cargo clippy -j2 --release -p <crate> -- -D warnings` sequentially per member (rustc
+1.100.1 / clippy 0.1.100), merged with a `--workspace -- -A clippy::correctness` pass and a
+`-A warnings -D clippy::correctness` probe: the `-D warnings` trailing args propagate to
+workspace *dependencies*, and deny-default `clippy::correctness` sites (§4) abort dependent
+compiles — 8 of 53 crates were never reached by the bare per-crate run (`pass1_blocked=1`).
+lib+bin targets only (no `--all-targets`), so test/bench emits (e.g. halmat-math golden-test
+approx_constant) are excluded here.
+
+Totals (53 members): **6 clean** (comanche055-rs, luminary099-rs, luminary116-rs,
+yashuttle-cputest, yashuttle-goldens, yashuttle-passdata), **47 dirty**, **1667 warnings**.
+**Transcription-risk findings (LINT-POLICY §1 damage classes): 211** — identity_op 83,
+unusual_byte_groupings 51, char_lit_as_u8 44, approx_constant 16, excessive_precision 11,
+large_const_arrays 6. Concentration: agc-sw-support 53, vehdyn 52, iop 45, ragc-core 25,
+sensors 16. These 211 gate any future `--fix` adoption: allow lists (§2) must merge first.
+Deny-level correctness sites fleet-wide: approx_constant 16, absurd_extreme_comparisons 6,
+eq_op 3, self_assignment 3, never_loop 1 — consistent with §4/§5; a clippy CI gate still
+starts red without the §2 allow lists.
+
+
+## 7. Addendum — post-q10 drift after lint-correctness fold (997e393, q11 restack)
+
+§6 is a frozen pass-1 census of base b6eab01. Master has since folded `fix/lint-correctness`
+(997e393, #48 item 4b): 28 per-site `#[allow(clippy::…)]` attributes across 19 files / 15 crates
+(deny-class: approx_constant 16, absurd_extreme_comparisons 6, eq_op 3, self_assignment 3,
+never_loop 1), each with a stock-transcription reason line. Post-fold per-crate clippy re-scan of
+the 10 affected crates: deny-class warnings 57 → 0 emit sites; transcription-risk class total
+290 → 256 (approx_constant fully allowed inline); total clippy warnings 1117 → 1082.
+`scripts/lint-inventory.tsv` totals are therefore stale wherever these crates overlap §6 — treat
+the tables as point-in-time, regenerate before acting on any row. The 28 inline allows are
+site-specific with reasons; §2 per-crate header lists must still be set before any `--fix` run.

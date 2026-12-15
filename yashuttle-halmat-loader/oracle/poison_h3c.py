@@ -104,8 +104,8 @@ MUTATIONS = [
     ("h3c_neq_swap", "src/h3c/compare.rs", "it.set_vac_bool(ins.index, if is_neq { !all_equal } else { all_equal });",
                       "it.set_vac_bool(ins.index, if is_neq { all_equal } else { !all_equal });"),
     ("h3c_cnot_pol", "src/h3c/compare.rs", "let r = to_int(&a) == 0;", "let r = to_int(&a) != 0;"),
-    ("h3c_xint_run_a", "src/h3c/init_bits.rs", "    let run_count = if ins.operands[1].tag1 > 0 { ins.operands[1].tag1 as usize } else { 1 };\n    for k in 0..run_count {\n        let mut lit_op = ins.operands[1];",
-                         "    let run_count = if ins.operands[1].tag1 > 0 { ins.operands[1].tag1 as usize - 1 } else { 1 };\n    for k in 0..run_count {\n        let mut lit_op = ins.operands[1];"),
+    ("h3c_xint_run_a", "src/interp.rs", "        let run_count = if o[1].tag1 > 0 { o[1].tag1 as i32 } else { 1 };",
+                         "        let run_count = if o[1].tag1 > 0 { o[1].tag1 as i32 - 1 } else { 1 };"),
 ("h3c_tint_slot", "src/h3c/init_bits.rs", "if slot < cursor + width {", "if slot <= cursor + width {"),
     ("h3c_nint_null", "src/h3c/init_bits.rs", "sc.name_targets.insert(ins.operands[0].data as usize, target);", "sc.name_targets.insert(ins.operands[0].data as usize, 0);"),
 ]

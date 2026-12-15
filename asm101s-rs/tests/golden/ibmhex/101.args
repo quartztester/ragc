@@ -1,5 +1,1 @@
- V1 ELE.                         00002200
-         ME    F0,2(R3)       MUL BY M(1,I)                             00002300
-         ME    F2,8(R3)       MUL BY M(2,I)                             00002400
-         AEDR  F0,F2          TEMP SUM                                  00002500
-         LE    F2,6(R2)       GET 3 RD
+ OR 

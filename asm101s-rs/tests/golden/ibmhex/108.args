@@ -1,3 +1,2 @@
-).SPACE                                   00000700
-&I       SETA  1                                                        00000800
-&LAST    SETA  N
+&R).NEXT                                              00001700
+&N       SETC  

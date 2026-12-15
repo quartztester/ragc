@@ -58,7 +58,7 @@ fn check(name: &str) {
 // fixture is NOT pinned: it prints DATE()/CLOCKTIME() wall-clock values
 // that differ every run (byte-stable goldens impossible; co-run-only per
 // H3-PLAN §4).
-const RUNNABLE: [&str; 36] = [
+const RUNNABLE: [&str; 45] = [
     "canc", "canc_control", "cancel_dormant", "cancel_named_list", "countup2",
     "nested_task_schedule", "prio", "sched_after", "sched_at", "sched_every",
     "sched_every_wait", "sched_high", "sched_in", "sched_low", "sched_on",
@@ -69,22 +69,19 @@ const RUNNABLE: [&str; 36] = [
     // boundaries and simultaneous-ready orderings the pre-captured rows
     // never put on a scheduler transition (they kill the cost/pick/prio/
     // close/schd/wait mutants that previously survived — see poison_h3c.py).
-    "cost_wake_boundary", "ready_order", "until_boundary", "bare_repeat",
+    "cost_wake_boundary", "cost_grid", "on_selfrearm", "rearm_entry", "dep_gate", "term_ghost", "wait_for_event", "realtime_wait", "repeat_after_until", "scalar_cmp", "ready_order", "until_boundary", "bare_repeat",
     "on_reentry", "dependent_parent", "staggered_in", "at_every_phase",
     "until_absolute", "clos_drift",
 ];
 
-const DEFERRED: [(&str, &str); 23] = [
+const DEFERRED: [(&str, &str); 19] = [
     ("sched_on_compound", "BAND/BOR arms (H3b)"),
     ("sched_on_compound_or", "BAND/BOR arms (H3b)"),
     ("sched_until_compound", "BAND/BOR arms (H3b)"),
     ("wait_for_compound", "BAND/BOR arms (H3b)"),
-    ("wait_for_event", "BINT OFFSET run inside IDLP replay (H3a arrayed-paragraph)"),
     ("eron_event", "ERON/ERSE arms (H3a)"),
     ("on_error_scope_task", "ERON/ERSE arms (H3a)"),
     ("runtime", "RUNTIME()/CLOCKTIME() BFNC/LFNC (H3a)"),
-    ("realtime_wait", "RUNTIME() BFNC/LFNC (H3a)"),
-    ("repeat_after_until", "BINT OFFSET run inside IDLP replay (H3a arrayed-paragraph)"),
     ("exclusive_cutoff", "PCAL/FCAL + EXCLUSIVE blocking (H3b)"),
     ("exclusive_serialized", "PCAL/FCAL + EXCLUSIVE blocking (H3b)"),
     ("reentrant_automatic", "PCAL/FCAL + AUTOMATIC swap (H3b)"),
@@ -92,7 +89,6 @@ const DEFERRED: [(&str, &str); 23] = [
     ("init8", "container element read MMTR-family (H3b)"),
     ("bit_array_dsub", "procedures + containers (H3b)"),
     ("char", "CCON/character assign CASN (H3b)"),
-    ("scalar_cmp", "BAND arm (H3b)"),
     ("matrix_identity_init", "container read + BFNC EYE (H3b/H3a)"),
     ("tint_null_terminal", "EXTN/TSUB structure reads (H3b)"),
     ("integer_wrap", "DSUB arm 0x019 (H3b class-1)"),
@@ -136,6 +132,26 @@ h3c_golden!(wait_until);
 h3c_golden!(eint);
 h3c_golden!(better222);
 h3c_golden!(cost_wake_boundary);
+h3c_golden!(cost_grid);
+h3c_golden!(on_selfrearm);
+h3c_golden!(rearm_entry);
+h3c_golden!(term_ghost);
+h3c_golden!(wait_for_event);
+h3c_golden!(realtime_wait);
+h3c_golden!(repeat_after_until);
+h3c_golden!(scalar_cmp);
+
+/// Error-path golden: P closes with an active DEPENDENT and stays gated,
+/// so main's re-SCHEDULE of P at 0.3 hits stock Sec. 13.4 "already
+/// active" (rc=1). The close_dep_rev mutant terminates P early, so the
+/// reschedule succeeds and this pin goes green->red.
+#[test]
+fn dep_gate() {
+    let (out, err, rc) = replay("test_dep_gate");
+    assert_eq!(rc, 1, "dep_gate: expected stock already-active failure, rc={rc} err={}", String::from_utf8_lossy(&err));
+    assert_eq!(String::from_utf8_lossy(&out), "P1\n", "dep_gate stdout");
+    assert!(String::from_utf8_lossy(&err).contains("already active"), "dep_gate stderr: {}", String::from_utf8_lossy(&err));
+}
 h3c_golden!(ready_order);
 h3c_golden!(until_boundary);
 h3c_golden!(bare_repeat);

@@ -1,0 +1,31 @@
+        # PAGE 001
+ABC     EQU     277           ; octal constant
+XYZ     EQU     (ABC+3)*2     ; parenthesized expression
+V1      DEC     12.5
+V2      OCT     177777
+        CLA     V1
+        ADD     V1
+LABEL   HOP     TGT
+        TRA     LABEL
+        TMI     OUT
+OUT     TMI     IN2
+        TNZ     L2
+        SHL     2
+        SHR     1
+L2      STO     VAR
+VAR     DEC     0
+        HOP     =H'LABEL
+        EXM     3,1,15
+        SUB     VAR
+        MPY     VAR
+        RSU     VAR
+        PIO     7
+        CIO     0
+        NOPE    VAR
+        ORG     4,02,1,040
+        USE     DAT
+V3      DEC     3.25
+        USE     INST
+L3      CDS     VAR
+        HOP     L3
+        END

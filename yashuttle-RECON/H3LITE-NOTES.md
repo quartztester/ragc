@@ -65,6 +65,16 @@ ORACLE=$SCRATCH_ROOT/halmat2-oracle; the /tmp/opencode/workspace default is
 dead). array/matrix are silent fixtures (empty golden; tests assert rc/err).
 
 ## Poison
+
+### v2 poison register (restack on master 0b5548e; serial sweep, own target
+dirs, build-gate = fresh build per mutant)
+
+| bucket | mutants |
+|---|---|
+| KILLED 19/20 | all active mutants incl. h3l_dsub_flatten (killed at VALUE level by tests/fixtures/test_arr2d_nonsq: row-major vs transposed flatten differ on A$(1,2)/A$(2,1)/row slices) |
+| PROVEN-equivalent 1 | h3l_handles_nodsub — corpus DSUB identical via h3int exec_dsub (shared SYT store; full-suite cargo test rc=0 with mutant live, live-site proof in poison_h3lite.py header + sweep log) |
+| RETIRED-superseded 6 | h3l_stri_off1, h3l_sint_run, h3l_sint_idx, h3l_hook_sint_off (exec_h3c OP_STRI / OP_SINT OFFSET+LIT arms own the run), h3l_adlp_fall (exec_one inline no-op arm), h3l_fdef_pc1 (exec_h3c TDEF/FDEF/PDEF arm) — mutated code unreachable post-restack, citations in poison_h3lite.py header |
+
 `oracle/h3lite/poison_h3lite.py` — v4 harness (fresh scratch copy + own
 target per mutant, 300 s budget, killpg + orphan sweep, sequential). 27
 mutants: new-semantics mutant(s) per op plus one per wiring seam. All

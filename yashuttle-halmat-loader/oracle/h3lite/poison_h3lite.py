@@ -120,7 +120,17 @@ MUTATIONS = [
      "if false && h3lite::xxst(self, ins) {"),
 ]
 
-EXPECTED_SURVIVORS: set[str] = set()
+EXPECTED_SURVIVORS: set[str] = {"h3l_handles_nodsub"}
+# h3l_handles_nodsub — PROVEN-equivalent (q10 bucket), NOT a coverage gap:
+# dropping OP_DSUB from h3lite::handles() routes every corpus DSUB through
+# h3int's inline exec_dsub (interp.rs `OP_DSUB => return self.exec_dsub(ins)`
+# — port of the stock yaHALMAT2 interp.c inline subscript engine: same
+# element-address arithmetic against the same SYT container store both
+# tiers now share). Live-site proof: full `cargo test` rc=0 with the
+# mutant live (sweep 2026-12-15 KILLED=19/20 + standalone re-run,
+# sw155v2-proven-handles_nodsub.log) — every deck golden, incl.
+# test_arr2d_nonsq (off-diagonal + row-slice + wrap), byte-identical on
+# both tiers ⇒ indistinguishable on the corpus.
 
 
 def sweep_orphans(scratch):

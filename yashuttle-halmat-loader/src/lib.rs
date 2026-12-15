@@ -19,6 +19,7 @@ pub mod opcode;
 pub mod scalar;
 pub mod srcmap;
 pub mod symtab;
+pub mod taskctx;
 pub mod zlib;
 
 pub use container::{halmat_container_read, halmat_container_sniff, halmat_container_write, Container, ContainerUnit, ContainerUnitView};

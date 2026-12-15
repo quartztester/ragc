@@ -1,0 +1,656 @@
+Listing created by OBC assembler yaASM rev 1.0
+Source file 6444540-B-reimplemented.obc processed <CTIME>
+
+                      	# The authors of this file declare that it has been placed into the
+                      	# Public Domain and may be used for any purpose whatever.
+                      	#
+                      	# Filename:	6444540-B-reimplemented.obc
+                      	# Purpose:	This file contains assembly-language source code for 
+                      	#		the Gemini On-Board Computer (OBC) implementing (in the 
+                      	#		absence of actual source code from the Project Gemini
+                      	#		era) a portion of the software design described by 
+                      	#		the surviving Detailed Math Flow known as MF-3,
+                      	#		program #6444540 rev. B.
+                      	# References:	General OBC: http://www.ibiblio.org/apollo/Gemini.html
+                      	#		MF-3: http://www.ibiblio.org/apollo/Documents/GeminiMinnickMathFlow.pdf
+                      	# Developers:	Developers who have touched this code are referenced by 
+                      	#		their initials, as in the following table:
+                      	#		CAL	Charlie Leist, one of the original OBC programmers.
+                      	#		AWM	Alden Minnick, one of the original OBC programmers.
+                      	#		RSB	Ron Burkey, editor for the Virtual AGC project.
+                      	# History:	2011-12-30 CAL	Initial code submitted, via docx format.
+                      	#				This contains only the Executor program,
+                      	#				and a small part of the Re-entry program.
+                      	#		2012-01-08 RSB	Adapted for assembly by the yaASM assembler,
+                      	#				mainly by adding unallocated variables and
+                      	#				constants, and minimal left-hand symbols for
+                      	#				code that is referenced but not implemented.
+                      	#		2012-01-13 AWM	Reviewed changes (mods submitted by CAL).
+                      	#		2012-01-14 RSB	Merged the review changes.  Also, moved
+                      	#				the Executor from sector 17 (where I had
+                      	#				mistakenly put it) to sector 00.  Also, 
+                      	#				moved all stubbed left-hand symbols for
+                      	#				Ascent, Catch-up, Rendezvous, and Standby
+                      	#				to their appropriate memory sector/syllable/word,
+                      	#				even though they do nothing as of yet. I've
+                      	#				marked the review changes (and all side-effects
+                      	#				of the review changes) with the notation
+                      	#				[AWM1 ...], though some of the changes probably
+                      	#				aren't directly due to Al.		
+
+                      	# [RSB: added this huge block ------------------------------------------]
+
+                      	# For now, at least, store all variables referenced by the Executor and
+                      	# all general-purpose subroutines in the residual sector.  They probably 
+                      	# shouldn't all go there in reality, but that will have to be figured out
+                      	# later. Right now, they have to go somewhere in order to make the
+                      	# the assembly go through without errors, and this is as good a place as any.
+                      	         CODE 0-17-2-000
+                      	         DATA 0-17-0-000
+
+                      	# Variables
+0-17-0-000           	RETADR   (ALLOCATION)          	# For storing return addresses.
+0-17-0-001           	LC4A     (ALLOCATION)          
+0-17-0-002           	LC4B     (ALLOCATION)          
+0-17-0-003           	LC4C     (ALLOCATION)          
+0-17-0-004           	LC4D     (ALLOCATION)          
+0-17-0-005           	LC4E     (ALLOCATION)          
+0-17-0-006           	LC10     (ALLOCATION)          
+0-17-0-007           	LC14     (ALLOCATION)          
+0-17-0-010           	LC30     (ALLOCATION)          
+0-17-0-011           	CP78     (ALLOCATION)          
+0-17-0-012           	CP80     (ALLOCATION)          
+0-17-0-013           	CP135    (ALLOCATION)          
+0-17-0-014           	CP136    (ALLOCATION)          
+0-17-0-015           	CP137    (ALLOCATION)          
+0-17-0-016           	DI10     (ALLOCATION)          
+0-17-0-017           	DI11     (ALLOCATION)          
+0-17-0-020           	DI13     (ALLOCATION)          
+0-17-0-021           	DO05     (ALLOCATION)          
+0-17-0-022           	DO14     (ALLOCATION)          
+0-17-0-023           	DO21     (ALLOCATION)          
+0-17-0-024           	DO61     (ALLOCATION)          
+0-17-0-025           	DO62     (ALLOCATION)          
+0-17-0-026           	DO64     (ALLOCATION)          
+0-17-0-027           	DO65     (ALLOCATION)          
+0-17-0-030           	BE       (ALLOCATION)          
+0-17-0-031           	DDT      (ALLOCATION)          
+0-17-0-032           	DPBO     (ALLOCATION)          
+0-17-0-033           	DTBO     (ALLOCATION)          
+0-17-0-034           	DYBO     (ALLOCATION)          
+0-17-0-035           	DXDE     (ALLOCATION)          
+0-17-0-036           	DYDE     (ALLOCATION)          
+0-17-0-037           	DZDE     (ALLOCATION)          
+0-17-0-040           	DXDG     (ALLOCATION)          	# [AWM1]
+0-17-0-041           	DYDG     (ALLOCATION)          	# [AWM1]
+0-17-0-042           	DZDG     (ALLOCATION)          	# [AWM1]
+0-17-0-043           	FX       (ALLOCATION)          
+0-17-0-044           	FY       (ALLOCATION)          
+0-17-0-045           	FZ       (ALLOCATION)          
+0-17-0-046           	T        (ALLOCATION)          
+0-17-0-047           	TEMP01   (ALLOCATION)          
+0-17-0-050           	TEMP02   (ALLOCATION)          
+0-17-0-051           	TEMP03   (ALLOCATION)          
+0-17-0-052           	TRBIMI   (ALLOCATION)          
+0-17-0-053           	TRE      (ALLOCATION)          
+0-17-0-054           	TW       (ALLOCATION)          
+0-17-0-055           	XDEI     (ALLOCATION)          
+0-17-0-056           	YDEI     (ALLOCATION)          
+0-17-0-057           	ZDEI     (ALLOCATION)          
+
+                      	# Constants	
+0-17-0-060 000000000 	KZERO    OCT  0                
+0-17-0-061 000000001 	KONE     OCT  1                
+0-17-0-062 377777777 	KMINUS   DEC  -1               
+0-17-0-063 000000040 	K32      DEC  32               
+0-17-0-064 000000041 	KP196    DEC  33               
+0-17-0-065 136355443 	KP369    DEC  0.369            
+0-17-0-066 020000000 	KP109    OCT  20000000         
+0-17-0-067 000005000 	KP110    OCT  5000             
+0-17-0-070 000000264 	KP111    DEC  180              
+
+                      	# Routines that were referenced but that haven't been implemented as of yet.
+0-17-2-000     14400 	I/O      STO  RETADR           
+0-17-2-001     00400 	         HOP  RETADR           
+0-17-2-002     14400 	AGE      STO  RETADR           
+0-17-2-003     00400 	         HOP  RETADR           
+0-17-2-004     14400 	GONGO    STO  RETADR           
+0-17-2-005     00400 	         HOP  RETADR           
+0-17-2-006     14400 	CLOCK    STO  RETADR           
+0-17-2-007     00400 	         HOP  RETADR           
+0-17-2-010     14400 	ACLMTR   STO  RETADR           
+0-17-2-011     00400 	         HOP  RETADR           
+0-17-2-012     14400 	TRS      STO  RETADR           
+0-17-2-013     00400 	         HOP  RETADR           
+
+                      	# Flip to sector 00 syllable 1 for Standby code.
+                      	         CODE 0-00-1-023
+0-00-1-023     00471 	S93P1    HOP  EXECTR           	# Entry point for Standby.
+
+                      	# Flip to sector 01 syllable 2 for Catch-up & Rendezvous code.
+                      	         CODE 0-01-2-007
+0-01-2-007     00471 	RE1P1    HOP  EXECTR           	# Entry point for Rendezvous.
+                      	         CODE 0-01-2-105
+0-01-2-105     00471 	C1P2     HOP  EXECTR           	# Entry point for Catch-up.
+
+                      	# Flip to sector 13 for Ascent code.
+                      	         CODE 0-13-2-002
+0-13-2-002     00471 	A591     HOP  EXECTR           	# [AWM1: Entry point for Ascent.]
+0-13-2-003     14400 	I/OA     STO  RETADR           	# Fast ascent loop, I think.
+0-13-2-004     00400 	         HOP  RETADR           
+
+                      	# Flip to sector 00 syllable 0 for the actual Executor code.
+                      	         CODE 0-00-0-000
+
+                      	# [RSB: end of added block. --------------------------------------------]
+
+                      	# GEMINI EXECUTOR CODE
+0-00-0-000     06461 	L000     CLA  KONE             	# [AWM1: Was KZERO. "Although zero is a positive number, I suggest
+                      	                               	#  that you use KONE because sometimes there are tests for zero,
+                      	                               	#  plus, and minus results."]
+0-00-0-001     14401 	         STO  LC4A             	# All operational modes =+ for first pass initialization –Standby mode
+0-00-0-002     14402 	         STO  LC4B             	# Ascent mode
+0-00-0-003     14403 	         STO  LC4C             	# Catch-up mode
+0-00-0-004     14404 	         STO  LC4D             	# Rendezvous mode
+0-00-0-005     14405 	         STO  LC4E             	# [AWM1]
+0-00-0-006     06460 	EXECIN   CLA  KZERO            	# Enter here from initialization in all modes
+0-00-0-007     14413 	         STO  CP135            
+0-00-0-010     14414 	         STO  CP136            
+0-00-0-011     14415 	         STO  CP137            
+0-00-0-012     06461 	         CLA  KONE             	# [AWM1: Was KZERO.] 
+0-00-0-013     14425 	         STO  DO62             	# Start computations off
+0-00-0-014     14421 	         STO  DO05             	# Computer off  [RSB: Changed from "D005"]
+0-00-0-015     14426 	         STO  DO64             	# SECO off
+0-00-0-016     14424 	         STO  DO61             	# Gain change off
+0-00-0-017     06402 	EXECTR   CLA  LC4B             	# [RSB: changed from "EXECR".]
+0-00-0-020     13051 	         TMI  E7831            	# Ascent fast loop (I/O A)
+0-00-0-021     06472 	E7832    CLA  E7832A           
+0-00-0-022     00473 	         HOP  I/O              	# All routines except Ascent
+0-00-0-023     06474 	E7832A   CLA  E7834            
+0-00-0-024     00475 	         HOP  GONGO            	# Basic check of arith + control logic
+0-00-0-025     06476 	E7834    CLA  E7835            
+0-00-0-026     00477 	         HOP  CLOCK            	# Clock subroutine
+0-00-0-027     06500 	E7835    CLA  E7836            
+0-00-0-030     00501 	         HOP  AGE              	# AGE subroutine
+0-00-0-031     13017 	         TMI  EXECTR           	# If AGE request
+0-00-0-032     06402 	E7836    CLA  LC4B             
+0-00-0-033     13053 	         TMI  E7837            
+0-00-0-034     06502 	E7838    CLA  E7839            
+0-00-0-035     00473 	         HOP  I/O              
+0-00-0-036     06417 	E7839    CLA  DI11             	# Mode control
+0-00-0-037     13046 	         TMI  E786             	# [RSB: removed left-hand symbol "E7834"]
+0-00-0-040     06416 	E785     CLA  DI10             
+0-00-0-041     13043 	         TMI  E787             
+0-00-0-042     00503 	E788     HOP  S93P1            	# Standby mode (93.1) [RSB: changed from "E788 TRA 789"]
+0-00-0-043     06420 	E787     CLA  DI13             	# Mode control
+0-00-0-044     13055 	         TMI  E7810            	# Catch-up mode (1.2)
+0-00-0-045     00504 	         HOP  A591             	# [AWM1: Ascent Mode (59.1).]
+0-00-0-046     06420 	E786     CLA  DI13             	# Mode control [RSB: changed left-hand symbol from "E7836"]
+0-00-0-047     13057 	         TMI  E7812            	# Re-entry mode (35.1)
+0-00-0-050     11056 	         TRA  E7811            	# Rendezvous mode (1.1)
+0-00-0-051     06472 	E7831    CLA  E7832A           
+0-00-0-052     00505 	         HOP  I/OA             	# Ascent fast loop
+0-00-0-053     06502 	E7837    CLA  E7839            
+0-00-0-054     00505 	         HOP  I/OA             	# Ascent fast loop [RSB: was "HOPA"]	
+
+                      	# [RSB: Added this block]
+
+0-00-0-055     00506 	E7810    HOP  C1P2             
+0-00-0-056     00507 	E7811    HOP  RE1P1            
+0-00-0-057     00510 	E7812    HOP  R35P1            
+
+                      	# Flip to sector 06 for the Re-entry code.
+                      	         CODE 0-06-2-000
+                      	         DATA 0-06-0-000
+
+                      	# [RSB: End of added block]
+
+                      	# RE-ENTRY CODE 
+0-06-2-000     06405 	R35P1    CLA  LC4E             
+0-06-2-001     13036 	         TMI  R35P2            
+0-06-2-002     06461 	         CLA  KONE             	# [RSB: Removed left-hand symbol "R35P2A"]
+                      	                               	# [AWM1: Was KZERO.]
+0-06-2-003     14401 	         STO  LC4A             
+0-06-2-004     14402 	         STO  LC4B             
+0-06-2-005     14403 	         STO  LC4C             
+0-06-2-006     14404 	         STO  LC4D             
+0-06-2-007     14406 	         STO  LC10             
+0-06-2-010     14407 	         STO  LC14             
+0-06-2-011     06462 	         CLA  KMINUS           
+0-06-2-012     14405 	         STO  LC4E             
+0-06-2-013     06460 	         CLA  KZERO            
+0-06-2-014     14452 	         STO  TRBIMI           
+0-06-2-015     14431 	         STO  DDT              
+0-06-2-016     14446 	         STO  T                
+0-06-2-017     14430 	         STO  BE               	# Bank angle error
+0-06-2-020     14434 	         STO  DYBO             	# Attitude command change
+0-06-2-021     14433 	         STO  DTBO             	# Attitude command change
+0-06-2-022     14432 	         STO  DPBO             	# Attitude command change
+0-06-2-023     14455 	         STO  XDEI             	# Velocity change due to gravity
+0-06-2-024     14456 	         STO  YDEI             	# Inertially fixed orthogonal axis
+0-06-2-025     14457 	         STO  ZDEI             	# Referenced to center of earth: ZE = north, XE through 
+                      	                               	# celestial reference frame in equatorial plane
+0-06-2-026     14440 	         STO  DXDG             	# [AWM1]
+0-06-2-027     14441 	         STO  DYDG             	# [AWM1]
+0-06-2-030     14442 	         STO  DZDG             	# [AWM1]
+0-06-2-031     14411 	         STO  CP78             
+0-06-2-032     14411 	         STO  CP78             
+0-06-2-033     14412 	         STO  CP80             
+0-06-2-034     06511 	         CLA  EXECIN           	# COL 78.2  [RSB: This has no effect since EXECIN doesn't
+                      	                               	# return, but I didn't change it.]
+0-06-2-035     00511 	         HOP  EXECIN           	# EXECIN 78.2 [RSB: was just "HOP"]
+0-06-2-036     06512 	R35P2    CLA  R35P3            	# [RSB: changed left-hand symbol from "R35P2A"]
+0-06-2-037     00513 	         HOP  ACLMTR           	# Accelerometer subroutine
+0-06-2-040     06406 	R35P3    CLA  LC10             
+0-06-2-041     13146 	         TMI  R39P1            	# [RSB: was "R35P5"]
+0-06-2-042     06443 	         CLA  FX               	# Update components of retro thrust
+0-06-2-043     10463 	         MPY  K32              	# 32 decimal = 2 to the 6 power
+0-06-2-044     11045 	         NOP                   
+0-06-2-045     15447 	         SPQ  TEMP01           
+0-06-2-046     04435 	         ADD  DXDE             
+0-06-2-047     14435 	         STO  DXDE             
+0-06-2-050     06444 	         CLA  FY               
+0-06-2-051     10463 	         MPY  K32              
+0-06-2-052     11053 	         NOP                   
+0-06-2-053     15450 	         SPQ  TEMP02           
+0-06-2-054     04436 	         ADD  DYDE             
+0-06-2-055     14436 	         STO  DYDE             
+0-06-2-056     06445 	         CLA  FZ               
+0-06-2-057     10463 	         MPY  K32              
+0-06-2-060     11061 	         NOP                   
+0-06-2-061     15451 	         SPQ  TEMP03           
+0-06-2-062     04437 	         ADD  DZDE             
+0-06-2-063     14437 	         STO  DZDE             
+0-06-2-064     06514 	         CLA  R94P4            
+0-06-2-065     00473 	         HOP  I/O              
+0-06-2-066     06460 	R94P4    CLA  KZERO            	# [RSB: Changed from "R9494"]
+0-06-2-067     14423 	         STO  DO21             	# TRS Enter
+0-06-2-070     06462 	         CLA  KMINUS           
+0-06-2-071     14427 	         STO  DO65             	# TR Gate
+0-06-2-072     06464 	R94P4B   CLA  KP196            	# KP196 = 33B25
+0-06-2-073     05461 	R94P4C   SUB  KONE             	# KONE = +1 [RSB: Added the left-hand symbol "R94P4C"]
+0-06-2-074     17073 	         TNZ  R94P4C           
+0-06-2-075     06460 	         CLA  KZERO            
+0-06-2-076     14422 	R94P1    STO  DO14             	# Reset transfer gate
+0-06-2-077     06515 	R94P1C   CLA  R35P2A           
+0-06-2-100     00516 	         HOP  TRS              	# TRSENT subroutine
+0-06-2-101     14453 	R35P2A   STO  TRE              	# Time to Retrograde in sec
+0-06-2-102     03465 	         RSU  KP369            	# Time to Retro less than 300 B22 sec
+0-06-2-103     13114 	         TMI  R35P2E           	# [RSB: was "K35P2E"]
+0-06-2-104     06462 	R35P2B   CLA  KMINUS           	# By Pass DCS
+0-06-2-105     14410 	         STO  LC30             
+0-06-2-106     11116 	         TRA  R35P2C           
+0-06-2-107     06460 	R35P2F   CLA  KZERO            
+0-06-2-110     14435 	         STO  DXDE             
+0-06-2-111     14436 	         STO  DYDE             
+0-06-2-112     14437 	         STO  DZDE             
+0-06-2-113     11040 	         TRA  R35P3            
+0-06-2-114     06460 	R35P2E   CLA  KZERO            
+0-06-2-115     14410 	         STO  LC30             
+                      	#	TRA	K35P2C	[RSB: Commented out this entire line]
+0-06-2-116     06453 	R35P2C   CLA  TRE              
+0-06-2-117     05466 	         SUB  KP109            	# 2B22 sec
+0-06-2-120     13126 	         TMI  R35P2BB          	# [RSB: changed from "R35P2B"]
+                      	# [RSB: added all the stuff between here and the next bracketed comment]
+0-06-2-121     06460 	         CLA  KZERO            
+0-06-2-122     14435 	         STO  DXDE             
+0-06-2-123     14436 	         STO  DYDE             
+0-06-2-124     14437 	         STO  DZDE             
+0-06-2-125     11135 	         TRA  R35P3A           
+                      	# [RSB: end of added block]	
+0-06-2-126     06435 	R35P2BB  CLA  DXDE             	# [RSB: changed left-hand symbol from "R35P2B", 
+                      	                               	# which was already used above.]
+0-06-2-127     05467 	         SUB  KP110            	# KP110 = 5B9 FT/SEC
+0-06-2-130     13137 	         TMI  R35P2G           
+0-06-2-131     06446 	R35P2H   CLA  T                	# Zero at start of Retro instructions - negative time
+0-06-2-132     04470 	         ADD  KP111            	# KP119 = 180 bit/sec
+0-06-2-133     14454 	         STO  TW               	# Time to begin initial calculations
+0-06-2-134     11145 	         TRA  R36P3            	# To Col 36.1 EXECUTOR
+0-06-2-135     06511 	R35P3A   CLA  EXECIN           	# Executor (COL 78.3)  [RSB: The CLA has no effect, 
+                      	                               	# didn't change. "R35P3" already used, changed to "R35P3A".]
+0-06-2-136     00471 	         HOP  EXECTR           	# GO TO EXECUTOR   [RSB: Was just "HOP".]
+0-06-2-137     06446 	R35P2G   CLA  T                
+0-06-2-140     05454 	         SUB  TW               
+0-06-2-141     13135 	         TMI  R35P3A           	# [RSB: changed from "R35P3"]
+0-06-2-142     11144 	         TRA  R36P1            	# RETRO THRUST SEQUENCE COMPLETE – (continue with Re-entry)
+
+                      	# [RSB: Added this block]
+
+                      	# Code referenced but not implemented yet.
+0-06-2-143     00471 	R35P5    HOP  EXECTR           
+0-06-2-144     00471 	R36P1    HOP  EXECTR           
+0-06-2-145     00471 	R36P3    HOP  EXECTR           
+0-06-2-146     00471 	R39P1    HOP  EXECTR           
+
+                      	# [RSB: End of added block]
+
+ALPHABETIZED SYMBOL TABLE
+-------------------------
+(A591)   at address 0-17-0-104: Constant (000113002), created indirectly via LHS operand in HOP/CLS/STO
+(ACLMTR) at address 0-17-0-113: Constant (000117410), created indirectly via LHS operand in HOP/CLS/STO
+(AGE)    at address 0-17-0-101: Constant (000117402), created indirectly via LHS operand in HOP/CLS/STO
+(C1P2)   at address 0-17-0-106: Constant (000101105), created indirectly via LHS operand in HOP/CLS/STO
+(CLOCK)  at address 0-17-0-077: Constant (000117406), created indirectly via LHS operand in HOP/CLS/STO
+(E7832A) at address 0-17-0-072: Constant (000000023), created indirectly via LHS operand in HOP/CLS/STO
+(E7834)  at address 0-17-0-074: Constant (000000025), created indirectly via LHS operand in HOP/CLS/STO
+(E7835)  at address 0-17-0-076: Constant (000000027), created indirectly via LHS operand in HOP/CLS/STO
+(E7836)  at address 0-17-0-100: Constant (000000032), created indirectly via LHS operand in HOP/CLS/STO
+(E7839)  at address 0-17-0-102: Constant (000000036), created indirectly via LHS operand in HOP/CLS/STO
+(EXECIN) at address 0-17-0-111: Constant (000000006), created indirectly via LHS operand in HOP/CLS/STO
+(EXECTR) at address 0-17-0-071: Constant (000000017), created indirectly via LHS operand in HOP/CLS/STO
+(GONGO)  at address 0-17-0-075: Constant (000117404), created indirectly via LHS operand in HOP/CLS/STO
+(I/O)    at address 0-17-0-073: Constant (000117400), created indirectly via LHS operand in HOP/CLS/STO
+(I/OA)   at address 0-17-0-105: Constant (000113003), created indirectly via LHS operand in HOP/CLS/STO
+(R35P1)  at address 0-17-0-110: Constant (000106000), created indirectly via LHS operand in HOP/CLS/STO
+(R35P2A) at address 0-17-0-115: Constant (000106101), created indirectly via LHS operand in HOP/CLS/STO
+(R35P3)  at address 0-17-0-112: Constant (000106040), created indirectly via LHS operand in HOP/CLS/STO
+(R94P4)  at address 0-17-0-114: Constant (000106066), created indirectly via LHS operand in HOP/CLS/STO
+(RE1P1)  at address 0-17-0-107: Constant (000101007), created indirectly via LHS operand in HOP/CLS/STO
+(S93P1)  at address 0-17-0-103: Constant (000040023), created indirectly via LHS operand in HOP/CLS/STO
+(TRS)    at address 0-17-0-116: Constant (000117412), created indirectly via LHS operand in HOP/CLS/STO
+A591     at address 0-13-2-002: Left-hand symbol
+ACLMTR   at address 0-17-2-010: Left-hand symbol
+AGE      at address 0-17-2-002: Left-hand symbol
+BE       at address 0-17-0-030: Uninitialized variable
+C1P2     at address 0-01-2-105: Left-hand symbol
+CLOCK    at address 0-17-2-006: Left-hand symbol
+CP135    at address 0-17-0-013: Uninitialized variable
+CP136    at address 0-17-0-014: Uninitialized variable
+CP137    at address 0-17-0-015: Uninitialized variable
+CP78     at address 0-17-0-011: Uninitialized variable
+CP80     at address 0-17-0-012: Uninitialized variable
+DDT      at address 0-17-0-031: Uninitialized variable
+DI10     at address 0-17-0-016: Uninitialized variable
+DI11     at address 0-17-0-017: Uninitialized variable
+DI13     at address 0-17-0-020: Uninitialized variable
+DO05     at address 0-17-0-021: Uninitialized variable
+DO14     at address 0-17-0-022: Uninitialized variable
+DO21     at address 0-17-0-023: Uninitialized variable
+DO61     at address 0-17-0-024: Uninitialized variable
+DO62     at address 0-17-0-025: Uninitialized variable
+DO64     at address 0-17-0-026: Uninitialized variable
+DO65     at address 0-17-0-027: Uninitialized variable
+DPBO     at address 0-17-0-032: Uninitialized variable
+DTBO     at address 0-17-0-033: Uninitialized variable
+DXDE     at address 0-17-0-035: Uninitialized variable
+DXDG     at address 0-17-0-040: Uninitialized variable
+DYBO     at address 0-17-0-034: Uninitialized variable
+DYDE     at address 0-17-0-036: Uninitialized variable
+DYDG     at address 0-17-0-041: Uninitialized variable
+DZDE     at address 0-17-0-037: Uninitialized variable
+DZDG     at address 0-17-0-042: Uninitialized variable
+E7810    at address 0-00-0-055: Left-hand symbol
+E7811    at address 0-00-0-056: Left-hand symbol
+E7812    at address 0-00-0-057: Left-hand symbol
+E7831    at address 0-00-0-051: Left-hand symbol
+E7832    at address 0-00-0-021: Left-hand symbol
+E7832A   at address 0-00-0-023: Left-hand symbol
+E7834    at address 0-00-0-025: Left-hand symbol
+E7835    at address 0-00-0-027: Left-hand symbol
+E7836    at address 0-00-0-032: Left-hand symbol
+E7837    at address 0-00-0-053: Left-hand symbol
+E7838    at address 0-00-0-034: Left-hand symbol
+E7839    at address 0-00-0-036: Left-hand symbol
+E785     at address 0-00-0-040: Left-hand symbol
+E786     at address 0-00-0-046: Left-hand symbol
+E787     at address 0-00-0-043: Left-hand symbol
+E788     at address 0-00-0-042: Left-hand symbol
+EXECIN   at address 0-00-0-006: Left-hand symbol
+EXECTR   at address 0-00-0-017: Left-hand symbol
+FX       at address 0-17-0-043: Uninitialized variable
+FY       at address 0-17-0-044: Uninitialized variable
+FZ       at address 0-17-0-045: Uninitialized variable
+GONGO    at address 0-17-2-004: Left-hand symbol
+I/O      at address 0-17-2-000: Left-hand symbol
+I/OA     at address 0-13-2-003: Left-hand symbol
+K32      at address 0-17-0-063: Constant (000000040)
+KMINUS   at address 0-17-0-062: Constant (377777777)
+KONE     at address 0-17-0-061: Constant (000000001)
+KP109    at address 0-17-0-066: Constant (020000000)
+KP110    at address 0-17-0-067: Constant (000005000)
+KP111    at address 0-17-0-070: Constant (000000264)
+KP196    at address 0-17-0-064: Constant (000000041)
+KP369    at address 0-17-0-065: Constant (136355443)
+KZERO    at address 0-17-0-060: Constant (000000000)
+L000     at address 0-00-0-000: Left-hand symbol
+LC10     at address 0-17-0-006: Uninitialized variable
+LC14     at address 0-17-0-007: Uninitialized variable
+LC30     at address 0-17-0-010: Uninitialized variable
+LC4A     at address 0-17-0-001: Uninitialized variable
+LC4B     at address 0-17-0-002: Uninitialized variable
+LC4C     at address 0-17-0-003: Uninitialized variable
+LC4D     at address 0-17-0-004: Uninitialized variable
+LC4E     at address 0-17-0-005: Uninitialized variable
+R35P1    at address 0-06-2-000: Left-hand symbol
+R35P2    at address 0-06-2-036: Left-hand symbol
+R35P2A   at address 0-06-2-101: Left-hand symbol
+R35P2B   at address 0-06-2-104: Left-hand symbol
+R35P2BB  at address 0-06-2-126: Left-hand symbol
+R35P2C   at address 0-06-2-116: Left-hand symbol
+R35P2E   at address 0-06-2-114: Left-hand symbol
+R35P2F   at address 0-06-2-107: Left-hand symbol
+R35P2G   at address 0-06-2-137: Left-hand symbol
+R35P2H   at address 0-06-2-131: Left-hand symbol
+R35P3    at address 0-06-2-040: Left-hand symbol
+R35P3A   at address 0-06-2-135: Left-hand symbol
+R35P5    at address 0-06-2-143: Left-hand symbol
+R36P1    at address 0-06-2-144: Left-hand symbol
+R36P3    at address 0-06-2-145: Left-hand symbol
+R39P1    at address 0-06-2-146: Left-hand symbol
+R94P1    at address 0-06-2-076: Left-hand symbol
+R94P1C   at address 0-06-2-077: Left-hand symbol
+R94P4    at address 0-06-2-066: Left-hand symbol
+R94P4B   at address 0-06-2-072: Left-hand symbol
+R94P4C   at address 0-06-2-073: Left-hand symbol
+RE1P1    at address 0-01-2-007: Left-hand symbol
+RETADR   at address 0-17-0-000: Uninitialized variable
+S93P1    at address 0-00-1-023: Left-hand symbol
+T        at address 0-17-0-046: Uninitialized variable
+TEMP01   at address 0-17-0-047: Uninitialized variable
+TEMP02   at address 0-17-0-050: Uninitialized variable
+TEMP03   at address 0-17-0-051: Uninitialized variable
+TRBIMI   at address 0-17-0-052: Uninitialized variable
+TRE      at address 0-17-0-053: Uninitialized variable
+TRS      at address 0-17-2-012: Left-hand symbol
+TW       at address 0-17-0-054: Uninitialized variable
+XDEI     at address 0-17-0-055: Uninitialized variable
+YDEI     at address 0-17-0-056: Uninitialized variable
+ZDEI     at address 0-17-0-057: Uninitialized variable
+
+SYMBOL TABLE, BY ADDRESS
+------------------------
+0-00-0-000, L000    : Left-hand symbol
+0-00-0-006, EXECIN  : Left-hand symbol
+0-00-0-017, EXECTR  : Left-hand symbol
+0-00-0-021, E7832   : Left-hand symbol
+0-00-0-023, E7832A  : Left-hand symbol
+0-00-0-025, E7834   : Left-hand symbol
+0-00-0-027, E7835   : Left-hand symbol
+0-00-0-032, E7836   : Left-hand symbol
+0-00-0-034, E7838   : Left-hand symbol
+0-00-0-036, E7839   : Left-hand symbol
+0-00-0-040, E785    : Left-hand symbol
+0-00-0-042, E788    : Left-hand symbol
+0-00-0-043, E787    : Left-hand symbol
+0-00-0-046, E786    : Left-hand symbol
+0-00-0-051, E7831   : Left-hand symbol
+0-00-0-053, E7837   : Left-hand symbol
+0-00-0-055, E7810   : Left-hand symbol
+0-00-0-056, E7811   : Left-hand symbol
+0-00-0-057, E7812   : Left-hand symbol
+0-00-1-023, S93P1   : Left-hand symbol
+0-01-2-007, RE1P1   : Left-hand symbol
+0-01-2-105, C1P2    : Left-hand symbol
+0-06-2-000, R35P1   : Left-hand symbol
+0-06-2-036, R35P2   : Left-hand symbol
+0-06-2-040, R35P3   : Left-hand symbol
+0-06-2-066, R94P4   : Left-hand symbol
+0-06-2-072, R94P4B  : Left-hand symbol
+0-06-2-073, R94P4C  : Left-hand symbol
+0-06-2-076, R94P1   : Left-hand symbol
+0-06-2-077, R94P1C  : Left-hand symbol
+0-06-2-101, R35P2A  : Left-hand symbol
+0-06-2-104, R35P2B  : Left-hand symbol
+0-06-2-107, R35P2F  : Left-hand symbol
+0-06-2-114, R35P2E  : Left-hand symbol
+0-06-2-116, R35P2C  : Left-hand symbol
+0-06-2-126, R35P2BB : Left-hand symbol
+0-06-2-131, R35P2H  : Left-hand symbol
+0-06-2-135, R35P3A  : Left-hand symbol
+0-06-2-137, R35P2G  : Left-hand symbol
+0-06-2-143, R35P5   : Left-hand symbol
+0-06-2-144, R36P1   : Left-hand symbol
+0-06-2-145, R36P3   : Left-hand symbol
+0-06-2-146, R39P1   : Left-hand symbol
+0-13-2-002, A591    : Left-hand symbol
+0-13-2-003, I/OA    : Left-hand symbol
+0-17-0-000, RETADR  : Uninitialized variable
+0-17-0-001, LC4A    : Uninitialized variable
+0-17-0-002, LC4B    : Uninitialized variable
+0-17-0-003, LC4C    : Uninitialized variable
+0-17-0-004, LC4D    : Uninitialized variable
+0-17-0-005, LC4E    : Uninitialized variable
+0-17-0-006, LC10    : Uninitialized variable
+0-17-0-007, LC14    : Uninitialized variable
+0-17-0-010, LC30    : Uninitialized variable
+0-17-0-011, CP78    : Uninitialized variable
+0-17-0-012, CP80    : Uninitialized variable
+0-17-0-013, CP135   : Uninitialized variable
+0-17-0-014, CP136   : Uninitialized variable
+0-17-0-015, CP137   : Uninitialized variable
+0-17-0-016, DI10    : Uninitialized variable
+0-17-0-017, DI11    : Uninitialized variable
+0-17-0-020, DI13    : Uninitialized variable
+0-17-0-021, DO05    : Uninitialized variable
+0-17-0-022, DO14    : Uninitialized variable
+0-17-0-023, DO21    : Uninitialized variable
+0-17-0-024, DO61    : Uninitialized variable
+0-17-0-025, DO62    : Uninitialized variable
+0-17-0-026, DO64    : Uninitialized variable
+0-17-0-027, DO65    : Uninitialized variable
+0-17-0-030, BE      : Uninitialized variable
+0-17-0-031, DDT     : Uninitialized variable
+0-17-0-032, DPBO    : Uninitialized variable
+0-17-0-033, DTBO    : Uninitialized variable
+0-17-0-034, DYBO    : Uninitialized variable
+0-17-0-035, DXDE    : Uninitialized variable
+0-17-0-036, DYDE    : Uninitialized variable
+0-17-0-037, DZDE    : Uninitialized variable
+0-17-0-040, DXDG    : Uninitialized variable
+0-17-0-041, DYDG    : Uninitialized variable
+0-17-0-042, DZDG    : Uninitialized variable
+0-17-0-043, FX      : Uninitialized variable
+0-17-0-044, FY      : Uninitialized variable
+0-17-0-045, FZ      : Uninitialized variable
+0-17-0-046, T       : Uninitialized variable
+0-17-0-047, TEMP01  : Uninitialized variable
+0-17-0-050, TEMP02  : Uninitialized variable
+0-17-0-051, TEMP03  : Uninitialized variable
+0-17-0-052, TRBIMI  : Uninitialized variable
+0-17-0-053, TRE     : Uninitialized variable
+0-17-0-054, TW      : Uninitialized variable
+0-17-0-055, XDEI    : Uninitialized variable
+0-17-0-056, YDEI    : Uninitialized variable
+0-17-0-057, ZDEI    : Uninitialized variable
+0-17-0-060, KZERO   : Constant (000000000)
+0-17-0-061, KONE    : Constant (000000001)
+0-17-0-062, KMINUS  : Constant (377777777)
+0-17-0-063, K32     : Constant (000000040)
+0-17-0-064, KP196   : Constant (000000041)
+0-17-0-065, KP369   : Constant (136355443)
+0-17-0-066, KP109   : Constant (020000000)
+0-17-0-067, KP110   : Constant (000005000)
+0-17-0-070, KP111   : Constant (000000264)
+0-17-0-071, (EXECTR): Constant (000000017), created indirectly via LHS operand in HOP/CLS/STO
+0-17-0-072, (E7832A): Constant (000000023), created indirectly via LHS operand in HOP/CLS/STO
+0-17-0-073, (I/O)   : Constant (000117400), created indirectly via LHS operand in HOP/CLS/STO
+0-17-0-074, (E7834) : Constant (000000025), created indirectly via LHS operand in HOP/CLS/STO
+0-17-0-075, (GONGO) : Constant (000117404), created indirectly via LHS operand in HOP/CLS/STO
+0-17-0-076, (E7835) : Constant (000000027), created indirectly via LHS operand in HOP/CLS/STO
+0-17-0-077, (CLOCK) : Constant (000117406), created indirectly via LHS operand in HOP/CLS/STO
+0-17-0-100, (E7836) : Constant (000000032), created indirectly via LHS operand in HOP/CLS/STO
+0-17-0-101, (AGE)   : Constant (000117402), created indirectly via LHS operand in HOP/CLS/STO
+0-17-0-102, (E7839) : Constant (000000036), created indirectly via LHS operand in HOP/CLS/STO
+0-17-0-103, (S93P1) : Constant (000040023), created indirectly via LHS operand in HOP/CLS/STO
+0-17-0-104, (A591)  : Constant (000113002), created indirectly via LHS operand in HOP/CLS/STO
+0-17-0-105, (I/OA)  : Constant (000113003), created indirectly via LHS operand in HOP/CLS/STO
+0-17-0-106, (C1P2)  : Constant (000101105), created indirectly via LHS operand in HOP/CLS/STO
+0-17-0-107, (RE1P1) : Constant (000101007), created indirectly via LHS operand in HOP/CLS/STO
+0-17-0-110, (R35P1) : Constant (000106000), created indirectly via LHS operand in HOP/CLS/STO
+0-17-0-111, (EXECIN): Constant (000000006), created indirectly via LHS operand in HOP/CLS/STO
+0-17-0-112, (R35P3) : Constant (000106040), created indirectly via LHS operand in HOP/CLS/STO
+0-17-0-113, (ACLMTR): Constant (000117410), created indirectly via LHS operand in HOP/CLS/STO
+0-17-0-114, (R94P4) : Constant (000106066), created indirectly via LHS operand in HOP/CLS/STO
+0-17-0-115, (R35P2A): Constant (000106101), created indirectly via LHS operand in HOP/CLS/STO
+0-17-0-116, (TRS)   : Constant (000117412), created indirectly via LHS operand in HOP/CLS/STO
+0-17-2-000, I/O     : Left-hand symbol
+0-17-2-002, AGE     : Left-hand symbol
+0-17-2-004, GONGO   : Left-hand symbol
+0-17-2-006, CLOCK   : Left-hand symbol
+0-17-2-010, ACLMTR  : Left-hand symbol
+0-17-2-012, TRS     : Left-hand symbol
+
+OCTAL LISTING (SYL2-SYL1-SYL0)
+------------------------------
+0-00-N-000:  XXXXX-XXXXX-06461  XXXXX-XXXXX-14401  XXXXX-XXXXX-14402  XXXXX-XXXXX-14403
+0-00-N-004:  XXXXX-XXXXX-14404  XXXXX-XXXXX-14405  XXXXX-XXXXX-06460  XXXXX-XXXXX-14413
+0-00-N-010:  XXXXX-XXXXX-14414  XXXXX-XXXXX-14415  XXXXX-XXXXX-06461  XXXXX-XXXXX-14425
+0-00-N-014:  XXXXX-XXXXX-14421  XXXXX-XXXXX-14426  XXXXX-XXXXX-14424  XXXXX-XXXXX-06402
+0-00-N-020:  XXXXX-XXXXX-13051  XXXXX-XXXXX-06472  XXXXX-XXXXX-00473  XXXXX-00471-06474
+0-00-N-024:  XXXXX-XXXXX-00475  XXXXX-XXXXX-06476  XXXXX-XXXXX-00477  XXXXX-XXXXX-06500
+0-00-N-030:  XXXXX-XXXXX-00501  XXXXX-XXXXX-13017  XXXXX-XXXXX-06402  XXXXX-XXXXX-13053
+0-00-N-034:  XXXXX-XXXXX-06502  XXXXX-XXXXX-00473  XXXXX-XXXXX-06417  XXXXX-XXXXX-13046
+0-00-N-040:  XXXXX-XXXXX-06416  XXXXX-XXXXX-13043  XXXXX-XXXXX-00503  XXXXX-XXXXX-06420
+0-00-N-044:  XXXXX-XXXXX-13055  XXXXX-XXXXX-00504  XXXXX-XXXXX-06420  XXXXX-XXXXX-13057
+0-00-N-050:  XXXXX-XXXXX-11056  XXXXX-XXXXX-06472  XXXXX-XXXXX-00505  XXXXX-XXXXX-06502
+0-00-N-054:  XXXXX-XXXXX-00505  XXXXX-XXXXX-00506  XXXXX-XXXXX-00507  XXXXX-XXXXX-00510
+0-00-N-060:  ----------------------------- (uninitialized) ----------------------------
+0-01-N-004:  XXXXX-XXXXX-XXXXX  XXXXX-XXXXX-XXXXX  XXXXX-XXXXX-XXXXX  00471-XXXXX-XXXXX
+0-01-N-010:  ----------------------------- (uninitialized) ----------------------------
+0-01-N-104:  XXXXX-XXXXX-XXXXX  00471-XXXXX-XXXXX  XXXXX-XXXXX-XXXXX  XXXXX-XXXXX-XXXXX
+0-01-N-110:  ----------------------------- (uninitialized) ----------------------------
+0-06-N-000:  06405-XXXXX-XXXXX  13036-XXXXX-XXXXX  06461-XXXXX-XXXXX  14401-XXXXX-XXXXX
+0-06-N-004:  14402-XXXXX-XXXXX  14403-XXXXX-XXXXX  14404-XXXXX-XXXXX  14406-XXXXX-XXXXX
+0-06-N-010:  14407-XXXXX-XXXXX  06462-XXXXX-XXXXX  14405-XXXXX-XXXXX  06460-XXXXX-XXXXX
+0-06-N-014:  14452-XXXXX-XXXXX  14431-XXXXX-XXXXX  14446-XXXXX-XXXXX  14430-XXXXX-XXXXX
+0-06-N-020:  14434-XXXXX-XXXXX  14433-XXXXX-XXXXX  14432-XXXXX-XXXXX  14455-XXXXX-XXXXX
+0-06-N-024:  14456-XXXXX-XXXXX  14457-XXXXX-XXXXX  14440-XXXXX-XXXXX  14441-XXXXX-XXXXX
+0-06-N-030:  14442-XXXXX-XXXXX  14411-XXXXX-XXXXX  14411-XXXXX-XXXXX  14412-XXXXX-XXXXX
+0-06-N-034:  06511-XXXXX-XXXXX  00511-XXXXX-XXXXX  06512-XXXXX-XXXXX  00513-XXXXX-XXXXX
+0-06-N-040:  06406-XXXXX-XXXXX  13146-XXXXX-XXXXX  06443-XXXXX-XXXXX  10463-XXXXX-XXXXX
+0-06-N-044:  11045-XXXXX-XXXXX  15447-XXXXX-XXXXX  04435-XXXXX-XXXXX  14435-XXXXX-XXXXX
+0-06-N-050:  06444-XXXXX-XXXXX  10463-XXXXX-XXXXX  11053-XXXXX-XXXXX  15450-XXXXX-XXXXX
+0-06-N-054:  04436-XXXXX-XXXXX  14436-XXXXX-XXXXX  06445-XXXXX-XXXXX  10463-XXXXX-XXXXX
+0-06-N-060:  11061-XXXXX-XXXXX  15451-XXXXX-XXXXX  04437-XXXXX-XXXXX  14437-XXXXX-XXXXX
+0-06-N-064:  06514-XXXXX-XXXXX  00473-XXXXX-XXXXX  06460-XXXXX-XXXXX  14423-XXXXX-XXXXX
+0-06-N-070:  06462-XXXXX-XXXXX  14427-XXXXX-XXXXX  06464-XXXXX-XXXXX  05461-XXXXX-XXXXX
+0-06-N-074:  17073-XXXXX-XXXXX  06460-XXXXX-XXXXX  14422-XXXXX-XXXXX  06515-XXXXX-XXXXX
+0-06-N-100:  00516-XXXXX-XXXXX  14453-XXXXX-XXXXX  03465-XXXXX-XXXXX  13114-XXXXX-XXXXX
+0-06-N-104:  06462-XXXXX-XXXXX  14410-XXXXX-XXXXX  11116-XXXXX-XXXXX  06460-XXXXX-XXXXX
+0-06-N-110:  14435-XXXXX-XXXXX  14436-XXXXX-XXXXX  14437-XXXXX-XXXXX  11040-XXXXX-XXXXX
+0-06-N-114:  06460-XXXXX-XXXXX  14410-XXXXX-XXXXX  06453-XXXXX-XXXXX  05466-XXXXX-XXXXX
+0-06-N-120:  13126-XXXXX-XXXXX  06460-XXXXX-XXXXX  14435-XXXXX-XXXXX  14436-XXXXX-XXXXX
+0-06-N-124:  14437-XXXXX-XXXXX  11135-XXXXX-XXXXX  06435-XXXXX-XXXXX  05467-XXXXX-XXXXX
+0-06-N-130:  13137-XXXXX-XXXXX  06446-XXXXX-XXXXX  04470-XXXXX-XXXXX  14454-XXXXX-XXXXX
+0-06-N-134:  11145-XXXXX-XXXXX  06511-XXXXX-XXXXX  00471-XXXXX-XXXXX  06446-XXXXX-XXXXX
+0-06-N-140:  05454-XXXXX-XXXXX  13135-XXXXX-XXXXX  11144-XXXXX-XXXXX  00471-XXXXX-XXXXX
+0-06-N-144:  00471-XXXXX-XXXXX  00471-XXXXX-XXXXX  00471-XXXXX-XXXXX  XXXXX-XXXXX-XXXXX
+0-06-N-150:  ----------------------------- (uninitialized) ----------------------------
+0-13-N-000:  XXXXX-XXXXX-XXXXX  XXXXX-XXXXX-XXXXX  00471-XXXXX-XXXXX  14400-XXXXX-XXXXX
+0-13-N-004:  00400-XXXXX-XXXXX  XXXXX-XXXXX-XXXXX  XXXXX-XXXXX-XXXXX  XXXXX-XXXXX-XXXXX
+0-13-N-010:  ----------------------------- (uninitialized) ----------------------------
+0-17-N-000:  14400-XXXXX-XXXXX  00400-XXXXX-XXXXX  14400-XXXXX-XXXXX  00400-XXXXX-XXXXX
+0-17-N-004:  14400-XXXXX-XXXXX  00400-XXXXX-XXXXX  14400-XXXXX-XXXXX  00400-XXXXX-XXXXX
+0-17-N-010:  14400-XXXXX-XXXXX  00400-XXXXX-XXXXX  14400-XXXXX-XXXXX  00400-XXXXX-XXXXX
+0-17-N-014:  ----------------------------- (uninitialized) ----------------------------
+0-17-N-060:  XXXXX-00000-00000  XXXXX-00000-00001  XXXXX-17777-17777  XXXXX-00000-00040
+0-17-N-064:  XXXXX-00000-00041  XXXXX-05716-15443  XXXXX-01000-00000  XXXXX-00000-05000
+0-17-N-070:  XXXXX-00000-00264  XXXXX-00000-00017  XXXXX-00000-00023  XXXXX-00004-17400
+0-17-N-074:  XXXXX-00000-00025  XXXXX-00004-17404  XXXXX-00000-00027  XXXXX-00004-17406
+0-17-N-100:  XXXXX-00000-00032  XXXXX-00004-17402  XXXXX-00000-00036  XXXXX-00002-00023
+0-17-N-104:  XXXXX-00004-13002  XXXXX-00004-13003  XXXXX-00004-01105  XXXXX-00004-01007
+0-17-N-110:  XXXXX-00004-06000  XXXXX-00000-00006  XXXXX-00004-06040  XXXXX-00004-17410
+0-17-N-114:  XXXXX-00004-06066  XXXXX-00004-06101  XXXXX-00004-17412  XXXXX-XXXXX-XXXXX
+0-17-N-120:  ----------------------------- (uninitialized) ----------------------------
+
+0 error(s) detected.

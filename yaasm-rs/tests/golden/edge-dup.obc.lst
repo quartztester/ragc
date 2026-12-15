@@ -1,0 +1,5 @@
+edge-dup.obc:1: error: Missing operand for ADD.
+edge-dup.obc:2: error: Missing operand for ADD.
+The symbol FOO had multiple definitions, at line 1 and line 2.
+
+3 error(s) detected.

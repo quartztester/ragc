@@ -1,0 +1,12 @@
+[package]
+name = "yaasm-rs"
+version = "0.1.0"
+edition = "2021"
+license = "GPL-2.0-or-later"
+description = "Rust port of the Gemini OBC assembler yaASM (CLI, listing, .bin tape), verified byte-exact against a stock-C oracle (ragc #48 row F, batch sw-152)"
+
+[dependencies]
+
+[[bin]]
+name = "yaasm"
+path = "src/bin/yaasm.rs"

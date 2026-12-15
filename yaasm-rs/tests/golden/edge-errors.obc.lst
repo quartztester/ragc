@@ -1,0 +1,94 @@
+edge-errors.obc:3: error: Unrecognized operator BAR.
+edge-errors.obc:4: error: Missing operand for ADD.
+edge-errors.obc:5: error: Missing operand for HOP.
+edge-errors.obc:11: error: Garbage after operand: BAZ QUX	.
+edge-errors.obc:18: error: Garbage after operand: JUNK	.
+edge-errors.obc:23: error: Operand for DATA/CODE needs 4 fields.
+edge-errors.obc:24: error: Operand for DATA/CODE needs 4 fields.
+edge-errors.obc:25: error: DATA or CODE require an operand.
+edge-errors.obc:26: error: DATA or CODE require an operand.
+edge-errors.obc:29: error: Line too long.
+Listing created by OBC assembler yaASM rev 1.0
+Source file edge-errors.obc processed <CTIME>
+
+                      	# edge deck (yaasm-rs): operator/operand/relative-addressing
+                      	# error paths, long line, garbage-after-operand. Public Domain (#48 F).
+edge-errors.obc:3: error: Unrecognized operator BAR.
+0-00-2-000     11001 	FOO      NOP                   	# unknown operator BAR
+edge-errors.obc:4: error: Missing operand for ADD.
+0-00-2-001     11002 	         NOP                   	# missing operand
+edge-errors.obc:5: error: Missing operand for HOP.
+0-00-2-002     11003 	         NOP                   	# missing operand -> NOP at code pointer
+edge-errors.obc:6: error: Not a legal operand.
+0-00-2-003     02000 	         PRO  9                	# too short
+edge-errors.obc:7: error: Not a legal operand.
+0-00-2-004     02000 	         PRO  1234             	# too long
+edge-errors.obc:8: error: Not a legal operand.
+0-00-2-005     02000 	         PRO  18               	# non-octal digit
+0-00-2-006     02240 	         PRO  240              	# legal 3-digit: third digit may be 0 or 4
+0-00-2-007     02214 	         PRO  214              	# third digit 4 arm for cyx mutants
+edge-errors.obc:11: error: Garbage after operand: BAZ QUX	.
+0-00-2-010     00000 	         HOP  VAR              	#BAZ QUX	
+edge-errors.obc:12: error: Not a legal YX operand.
+0-00-2-011     12000 	         SHF  00               	# YX needs 2 digits
+edge-errors.obc:13: error: SHR operand must be 1 or 2.
+0-00-2-012     12021 	         SHR  3                	# must be 1 or 2
+edge-errors.obc:14: error: SHL operand must be 1 or 2.
+0-00-2-013     12030 	         SHL  0                	# must be 1 or 2
+                      	         DATA 0-00-0-000
+0-00-0-000           	VAR      (ALLOCATION)          
+edge-errors.obc:17: error: Symbol used as operand not found.
+edge-errors.obc:17: error: Operand symbol is wrong type (code vs. data).
+0-00-2-014     00000 	         HOP  NOSUCH           	# symbol not found -> dummy
+edge-errors.obc:18: error: Garbage after operand: JUNK	.
+0-00-2-015     04000 	         ADD  VAR              	#JUNK	
+edge-errors.obc:19: error: Symbol used as operand not found.
+edge-errors.obc:19: error: Operand symbol is wrong type (code vs. data).
+0-00-2-016     00000 	         HOP  *+Z              	# illegal relative
+edge-errors.obc:20: error: Symbol used as operand not found.
+edge-errors.obc:20: error: Operand symbol is wrong type (code vs. data).
+0-00-2-017     00000 	         HOP  *+400            	# relative past end of page
+edge-errors.obc:21: error: Symbol used as operand not found.
+edge-errors.obc:21: error: Operand symbol is wrong type (code vs. data).
+0-00-2-020     00000 	         HOP  *                	# self
+0-00-2-021     04000 	         ADD  VAR              
+edge-errors.obc:23: error: Operand for DATA/CODE needs 4 fields.
+                      	         DATA 0-00-0-000
+edge-errors.obc:24: error: Operand for DATA/CODE needs 4 fields.
+                      	         DATA 0-00-0-000
+edge-errors.obc:25: error: DATA or CODE require an operand.
+                      	         DATA 0-00-0-000
+edge-errors.obc:26: error: DATA or CODE require an operand.
+                      	         CODE 0-00-0-000
+                      	         CODE 1-07-0-000
+edge-errors.obc:28: error: Symbol used as operand not found.
+edge-errors.obc:28: error: Operand symbol is wrong type (code vs. data).
+1-07-0-000     00000 	         HOP  *+10             
+edge-errors.obc:29: error: Line too long.
+                      	# 123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012
+0-00-0-000           	34567890 (ALLOCATION)          
+
+ALPHABETIZED SYMBOL TABLE
+-------------------------
+34567890 at address 0-00-0-000: Uninitialized variable
+FOO      at address 0-00-2-000: Left-hand symbol
+VAR      at address 0-00-0-000: Uninitialized variable
+
+SYMBOL TABLE, BY ADDRESS
+------------------------
+0-00-0-000, 34567890: Uninitialized variable
+0-00-0-000, VAR     : Uninitialized variable
+0-00-2-000, FOO     : Left-hand symbol
+
+OCTAL LISTING (SYL2-SYL1-SYL0)
+------------------------------
+0-00-N-000:  11001-XXXXX-XXXXX  11002-XXXXX-XXXXX  11003-XXXXX-XXXXX  02000-XXXXX-XXXXX
+0-00-N-004:  02000-XXXXX-XXXXX  02000-XXXXX-XXXXX  02240-XXXXX-XXXXX  02214-XXXXX-XXXXX
+0-00-N-010:  00000-XXXXX-XXXXX  12000-XXXXX-XXXXX  12021-XXXXX-XXXXX  12030-XXXXX-XXXXX
+0-00-N-014:  00000-XXXXX-XXXXX  04000-XXXXX-XXXXX  00000-XXXXX-XXXXX  00000-XXXXX-XXXXX
+0-00-N-020:  00000-XXXXX-XXXXX  04000-XXXXX-XXXXX  XXXXX-XXXXX-XXXXX  XXXXX-XXXXX-XXXXX
+0-00-N-024:  ----------------------------- (uninitialized) ----------------------------
+1-07-N-000:  XXXXX-XXXXX-00000  XXXXX-XXXXX-XXXXX  XXXXX-XXXXX-XXXXX  XXXXX-XXXXX-XXXXX
+1-07-N-004:  ----------------------------- (uninitialized) ----------------------------
+
+36 error(s) detected.

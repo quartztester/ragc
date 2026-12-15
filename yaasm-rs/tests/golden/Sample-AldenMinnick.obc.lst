@@ -1,0 +1,1170 @@
+Sample-AldenMinnick.obc:138: error: Unrecognized operator YDOT.
+Listing created by OBC assembler yaASM rev 1.0
+Source file Sample-AldenMinnick.obc processed <CTIME>
+
+                      	# The contents of this file have been placed into the Public Domain and may
+                      	# be reused in any way whatever.
+                      	#
+                      	# Filename:	Sample-AldenMinnick.obc
+                      	# Purpose:	This is sample Gemini OBC code, written by 
+                      	#		original OBC programmer Alden Minnick in 2011 "in
+                      	#		"the style of the original code", for the use of
+                      	#		the Gemini subset of the Virtual AGC project.  It 
+                      	#		is intendend to partially fill the gap created by
+                      	#		the situation that although we have documentation
+                      	#		of the OBC instruction set, architecture, 
+                      	#		peripherals, etc., that (at least in 2011) there
+                      	#		is no known surviving OBC source code contemporary
+                      	#		to the Gemini Project.  also, it serves as test
+                      	#		code for the Virtual AGC project's recreation of
+                      	#		the Gemini OBC assembler, yaASM.
+                      	# Website:	http://www.ibiblo.org/apollo/Gemini.html
+                      	# Mod history:	2011-09-28 AWM	Alden's code created, and edited
+                      	#				subsequently by Gene Mertz.
+                      	#		2011-12-13 RSB	Adapted for use with yaASM and
+                      	#				added to Virtual AGC code base.
+                      	#
+                      	# Below this point, all comments are Alden's except where explicitly
+                      	# noted with notations like [RSB: this is an editor's comment].
+
+                      	# Variables.  [RSB: These are declared simply by having a label (referred
+                      	# to by OBC programmers as "left-hand symbols", presumably because
+                      	# they go to the left of instruction opcodes, if any).]
+0-00-0-000           	ALPHA    (ALLOCATION)          
+0-00-0-001           	DTHETAP  (ALLOCATION)          
+0-00-0-002           	DTHETABP (ALLOCATION)          
+0-00-0-003           	E        (ALLOCATION)          
+0-00-0-004           	EPSILON  (ALLOCATION)          
+0-00-0-005           	G        (ALLOCATION)          
+0-00-0-006           	LC2W     (ALLOCATION)          
+0-00-0-007           	LC2X     (ALLOCATION)          
+0-00-0-010           	LCB1     (ALLOCATION)          
+0-00-0-011           	LCB2     (ALLOCATION)          
+0-00-0-012           	LCM1     (ALLOCATION)          
+0-00-0-013           	LCM1B    (ALLOCATION)          
+0-00-0-014           	LCM4     (ALLOCATION)          
+0-00-0-015           	LCN1B    (ALLOCATION)          
+0-00-0-016           	MA       (ALLOCATION)          
+0-00-0-017           	MP       (ALLOCATION)          
+0-00-0-020           	NU       (ALLOCATION)          
+0-00-0-021           	OMEGAP   (ALLOCATION)          
+0-00-0-022           	OMEGAP1  (ALLOCATION)          
+0-00-0-023           	P        (ALLOCATION)          
+0-00-0-024           	R        (ALLOCATION)          
+0-00-0-025           	RDOT     (ALLOCATION)          
+0-00-0-026           	S        (ALLOCATION)          
+0-00-0-027           	SINEOFE  (ALLOCATION)          
+0-00-0-030           	SINOFMA  (ALLOCATION)          
+0-00-0-031           	SINOFMP  (ALLOCATION)          
+0-00-0-032           	TAUC     (ALLOCATION)          
+0-00-0-033           	TC       (ALLOCATION)          
+0-00-0-034           	TDOTC    (ALLOCATION)          
+0-00-0-035           	TE       (ALLOCATION)          
+0-00-0-036           	TER      (ALLOCATION)          
+0-00-0-037           	TEMP1    (ALLOCATION)          
+0-00-0-040           	TEMP2    (ALLOCATION)          
+0-00-0-041           	TEMP3    (ALLOCATION)          
+0-00-0-042           	TEMP4    (ALLOCATION)          
+0-00-0-043           	THETA1   (ALLOCATION)          
+0-00-0-044           	THETABP  (ALLOCATION)          
+0-00-0-045           	THETAP   (ALLOCATION)          
+0-00-0-046           	THETAP1  (ALLOCATION)          
+0-00-0-047           	TI       (ALLOCATION)          
+0-00-0-050           	TO       (ALLOCATION)          
+0-00-0-051           	TRS      (ALLOCATION)          
+0-00-0-052           	V        (ALLOCATION)          
+0-00-0-053           	X        (ALLOCATION)          
+0-00-0-054           	XC       (ALLOCATION)          
+0-00-0-055           	XDOT     (ALLOCATION)          
+0-00-0-056           	XDOTC    (ALLOCATION)          
+0-00-0-057           	XDOTER   (ALLOCATION)          
+0-00-0-060           	XER      (ALLOCATION)          
+0-00-0-061           	Y        (ALLOCATION)          
+0-00-0-062           	YC       (ALLOCATION)          
+0-00-0-063           	YDOT     (ALLOCATION)          
+0-00-0-064           	YDOTC    (ALLOCATION)          
+0-00-0-065           	YDOTER   (ALLOCATION)          
+0-00-0-066           	YER      (ALLOCATION)          
+0-00-0-067           	Z        (ALLOCATION)          
+0-00-0-070           	ZC       (ALLOCATION)          
+0-00-0-071           	ZDOT     (ALLOCATION)          
+0-00-0-072           	ZDOTC    (ALLOCATION)          
+0-00-0-073           	ZDOTER   (ALLOCATION)          
+0-00-0-074           	ZER      (ALLOCATION)          
+
+                      	# CONSTANTS
+0-00-0-075 000000002 	K2       DEC  2                
+0-00-0-076 144523467 	K3X10M5  DEC  0.000003         
+0-00-0-077 000011610 	K5K      DEC  5000             
+0-00-0-100 100262132 	KG       DEC  32.174           
+0-00-0-101 377777777 	KM1      DEC  -1               
+0-00-0-102 000000001 	KP1      DEC  +1               
+0-00-0-103 144417665 	KPI      DEC  3.1415926536     
+0-00-0-104 200000000 	KSM      OCT  200000000        
+
+                      	# GEMINI CODE – THIS ENTERY POINT STARTS AT RZ124, FOR THIS EXAMPLE, TAKEN FROM SYSTEM
+                      	# MATHFLOW DIAGRAM MODULE III CATCH-UP AND RENDEZVOUS SHEET6
+                      	# This code was written by Alden Minnick, original OBC programmer, on 09/28/2011
+
+Sample-AldenMinnick.obc:105: error: Symbol used as operand not found.
+Sample-AldenMinnick.obc:105: error: Operand symbol is wrong type (code vs. data).
+0-00-2-000     00000 	         HOP  I/O              
+0-00-2-001     06012 	RZ601    CLA  LCM1             
+0-00-2-002     13020 	         TMI  RZ603            
+0-00-2-003     17010 	         TNZ  RZ604            
+0-00-2-004     06102 	RZ602    CLA  KP1              
+0-00-2-005     14010 	         STO  LCB1             
+0-00-2-006     14011 	         STO  LCB2             
+Sample-AldenMinnick.obc:112: error: Symbol used as operand not found.
+Sample-AldenMinnick.obc:112: error: Operand symbol is wrong type (code vs. data).
+Sample-AldenMinnick.obc:112: error: Cannot TRA, TMI, or TNZ to code in different syllable.
+0-00-2-007     11000 	         TRA  RZ126            	# GOTO RZ FLOW (SHEET 1 MODULE III)
+0-00-2-010     06011 	RZ604    CLA  LCB2             
+0-00-2-011     13403 	         TMI  RZ619            
+0-00-2-012     06102 	RZ647    CLA  KP1              
+0-00-2-013     14013 	         STO  LCM1B            	# = +1
+0-00-2-014     14010 	         STO  LCB1             	# = +1
+0-00-2-015     06101 	         CLA  KM1              
+0-00-2-016     14011 	         STO  LCB2             	# = -1
+0-00-2-017     11027 	         TRA  RZ605            
+0-00-2-020     06010 	RZ603    CLA  LCB1             
+0-00-2-021     13403 	         TMI  RZ619            
+0-00-2-022     06101 	RZ645    CLA  KM1              
+0-00-2-023     14013 	         STO  LCM1B            	# = -1
+0-00-2-024     14010 	         STO  LCB1             	# = -1
+0-00-2-025     06102 	         CLA  KP1              
+0-00-2-026     14011 	         STO  LCB2             	# = +1
+0-00-2-027     06014 	RZ605    CLA  LCM4             
+0-00-2-030     13050 	         TMI  RZ608            
+0-00-2-031     06053 	RZ607    CLA  X                	# SET UP FROM DCS TABLE (EO)
+0-00-2-032     14054 	         STO  XC               
+0-00-2-033     06061 	         CLA  Y                
+0-00-2-034     14062 	         STO  YC               
+0-00-2-035     06067 	         CLA  Z                
+0-00-2-036     14070 	         STO  ZC               
+0-00-2-037     06055 	         CLA  XDOT             
+0-00-2-040     14056 	         STO  XDOTC            
+Sample-AldenMinnick.obc:138: error: Unrecognized operator YDOT.
+0-00-2-041     11042 	CAL      NOP                   
+0-00-2-042     14064 	         STO  YDOTC            
+0-00-2-043     06071 	         CLA  ZDOT             
+0-00-2-044     14072 	         STO  ZDOTC            
+0-00-2-045     06035 	         CLA  TE               
+0-00-2-046     14033 	         STO  TC               	# ELAPSED TIME STATE VECTOR
+0-00-2-047     11066 	         TRA  RZ610            
+0-00-2-050     06060 	RZ608    CLA  XER              	# SET UP FROM MODULE OR MODE VI TABLE (EOS)
+0-00-2-051     14054 	         STO  XC               
+0-00-2-052     06066 	         CLA  YER              
+0-00-2-053     14062 	         STO  YC               
+0-00-2-054     06074 	         CLA  ZER              
+0-00-2-055     14070 	         STO  ZC               
+0-00-2-056     06057 	         CLA  XDOTER           
+0-00-2-057     14056 	         STO  XDOTC            
+0-00-2-060     06065 	         CLA  YDOTER           
+0-00-2-061     14064 	         STO  YDOTC            
+0-00-2-062     06073 	         CLA  ZDOTER           
+0-00-2-063     14072 	         STO  ZDOTC            
+Sample-AldenMinnick.obc:157: error: Symbol used as operand not found.
+Sample-AldenMinnick.obc:157: error: Operand symbol is wrong type (code vs. data).
+0-00-2-064     06000 	         CLA  TR               
+0-00-2-065     14033 	         STO  TC               	# ELAPSED TIME
+0-00-2-066     06056 	RZ610    CLA  XDOTC            
+0-00-2-067     14037 	         STO  TEMP1            
+0-00-2-070     10037 	         MPY  TEMP1            
+0-00-2-071     06064 	         CLA  YDOTC            
+0-00-2-072     15040 	         SPQ  TEMP2            	# XDOTC SQUARED IN TEMP2
+0-00-2-073     14037 	         STO  TEMP1            
+0-00-2-074     10037 	         MPY  TEMP1            
+0-00-2-075     06072 	         CLA  ZDOTC            
+0-00-2-076     15037 	         SPQ  TEMP1            	# YDOTC SQUARED IN TEMP1
+0-00-2-077     06037 	         CLA  TEMP1            
+0-00-2-100     04040 	         ADD  TEMP2            
+0-00-2-101     14037 	         STO  TEMP1            	# XDOTC SQUARED + YDOTC SQUARED IN TEMP1
+0-00-2-102     14040 	         STO  TEMP2            
+0-00-2-103     10072 	         MPY  ZDOTC            
+0-00-2-104     06040 	         CLA  TEMP2            
+0-00-2-105     15037 	         SPQ  TEMP1            	# YDOTC SQUARED IN TEMP1
+0-00-2-106     04040 	         ADD  TEMP2            	# ZDOTC SQUARED + YDOTC SQUARED + ZDOTC SQUARED IS IN THE ACCUMULATOR
+Sample-AldenMinnick.obc:176: error: In this usage, the LHS length must be 6 or less.
+Sample-AldenMinnick.obc:176: error: Symbol used as operand not found.
+Sample-AldenMinnick.obc:176: error: Operand symbol is wrong type (code vs. data).
+0-00-2-107     06000 	         CLA  RZ610P           
+Sample-AldenMinnick.obc:177: error: Symbol used as operand not found.
+Sample-AldenMinnick.obc:177: error: Operand symbol is wrong type (code vs. data).
+0-00-2-110     00000 	         HOP  SQROOT           
+0-00-2-111     14052 	RZ610P1  STO  V                
+0-00-2-112     06054 	         CLA  XC               
+0-00-2-113     10054 	         MPY  XC               
+0-00-2-114     06062 	         CLA  YC               
+0-00-2-115     15037 	         SPQ  TEMP1            
+0-00-2-116     10062 	         MPY  YC               
+0-00-2-117     06070 	         CLA  ZC               
+0-00-2-120     15040 	         SPQ  TEMP2            
+0-00-2-121     10070 	         MPY  ZC               
+0-00-2-122     06037 	         CLA  TEMP1            
+0-00-2-123     15037 	         SPQ  TEMP1            
+0-00-2-124     04040 	         ADD  TEMP2            
+0-00-2-125     04037 	         ADD  TEMP1            
+Sample-AldenMinnick.obc:191: error: Symbol used as operand not found.
+Sample-AldenMinnick.obc:191: error: Operand symbol is wrong type (code vs. data).
+0-00-2-126     06000 	         CLA  RZ610P2          
+Sample-AldenMinnick.obc:192: error: Symbol used as operand not found.
+Sample-AldenMinnick.obc:192: error: Operand symbol is wrong type (code vs. data).
+0-00-2-127     00000 	         HOP  SQROOT           
+0-00-2-130     14024 	RX610P2  STO  R                
+0-00-2-131     06054 	         CLA  XC               
+0-00-2-132     10064 	         MPY  YDOTC            
+0-00-2-133     06062 	         CLA  YC               
+0-00-2-134     15037 	         SPQ  TEMP1            
+0-00-2-135     10056 	         MPY  XDOTC            
+0-00-2-136     06037 	         CLA  TEMP1            
+0-00-2-137     15040 	         SPQ  TEMP2            
+0-00-2-140     03040 	         RSU  TEMP2            
+0-00-2-141     10040 	         MPY  TEMP2            
+0-00-2-142     06054 	         CLA  XC               	# START SECOND FACTOR
+0-00-2-143     15037 	         SPQ  TEMP1            	# FIRST FACTOR SQUARED
+0-00-2-144     10072 	         MPY  ZDOTC            
+0-00-2-145     06070 	         CLA  ZC               
+0-00-2-146     15040 	         SPQ  TEMP2            
+0-00-2-147     10056 	         MPY  XDOTC            
+0-00-2-150     06040 	         CLA  TEMP2            
+0-00-2-151     15040 	         SPQ  TEMP2            
+0-00-2-152     03040 	         RSU  TEMP2            
+0-00-2-153     06062 	         CLA  YC               	# START THIRD FACTOR
+0-00-2-154     15040 	         SPQ  TEMP2            	# SECOND FACTOR SQUARED
+0-00-2-155     10072 	         MPY  ZDOTC            
+0-00-2-156     06070 	         CLA  ZC               
+0-00-2-157     15041 	         SPQ  TEMP3            
+0-00-2-160     10064 	         MPY  YDOTC            
+0-00-2-161     06041 	         CLA  TEMP3            
+0-00-2-162     15041 	         SPQ  TEMP3            
+0-00-2-163     03041 	         RSU  TEMP3            
+0-00-2-164     10041 	         MPY  TEMP3            
+0-00-2-165     06037 	         CLA  TEMP1            
+0-00-2-166     15041 	         SPQ  TEMP3            
+0-00-2-167     04040 	         ADD  TEMP2            
+0-00-2-170     04041 	         ADD  TEMP3            
+0-00-2-171     14037 	         STO  TEMP1            
+0-00-2-172     06102 	         CLA  KP1              
+0-00-2-173     01005 	         DIV  G                
+0-00-2-174     06037 	         CLA  TEMP1            
+0-00-2-175     11176 	         NOP                   
+0-00-2-176     11177 	         NOP                   
+0-00-2-177     11200 	         NOP                   
+0-00-2-200     15040 	         SPQ  TEMP2            
+0-00-2-201     10037 	         MPY  TEMP1            
+0-00-2-202     06054 	         CLA  XC               	# START FOURTH EQUATION
+0-00-2-203     14023 	         STO  P                	# EQUATION THREE COMPLETE
+0-00-2-204     10056 	         MPY  XDOTC            
+0-00-2-205     06062 	         CLA  YC               
+0-00-2-206     15037 	         SPQ  TEMP1            
+0-00-2-207     10064 	         MPY  YDOTC            
+0-00-2-210     06070 	         CLA  ZC               
+0-00-2-211     15040 	         SPQ  TEMP2            
+0-00-2-212     10072 	         MPY  ZDOTC            
+0-00-2-213     06037 	         CLA  TEMP1            
+0-00-2-214     15037 	         SPQ  TEMP1            
+0-00-2-215     04040 	         ADD  TEMP2            
+0-00-2-216     04037 	         ADD  TEMP1            
+Sample-AldenMinnick.obc:248: error: In this usage, the LHS length must be 6 or less.
+Sample-AldenMinnick.obc:248: error: Symbol used as operand not found.
+Sample-AldenMinnick.obc:248: error: Operand symbol is wrong type (code vs. data).
+0-00-2-217     06000 	         CLA  RZ610P           
+Sample-AldenMinnick.obc:249: error: Symbol used as operand not found.
+Sample-AldenMinnick.obc:249: error: Operand symbol is wrong type (code vs. data).
+0-00-2-220     00000 	         HOP  SQROOT           
+0-00-2-221     14025 	RZ610P3  STO  RDOT             
+0-00-2-222     06052 	RZ611    CLA  V                
+0-00-2-223     01103 	         DIV  KPI              
+0-00-2-224     11225 	         NOP                   	# THESE NOP INSTRUCTIONS ARE NOT EFFICIENT, BUT
+0-00-2-225     11226 	         NOP                   	# THE EQUATIONS DO NOT ALLOW ANOTHER CHOICE
+0-00-2-226     11227 	         NOP                   
+0-00-2-227     15037 	         SPQ  TEMP1            
+0-00-2-230     06037 	         CLA  TEMP1            
+0-00-2-231     10037 	         MPY  TEMP1            
+0-00-2-232     06075 	         CLA  K2               
+0-00-2-233     15037 	         SPQ  TEMP1            
+0-00-2-234     01024 	         DIV  R                
+0-00-2-235     06037 	         CLA  TEMP1            
+0-00-2-236     11237 	         NOP                   
+0-00-2-237     11240 	         NOP                   
+0-00-2-240     15040 	         SPQ  TEMP2            
+0-00-2-241     03040 	         RSU  TEMP2            
+0-00-2-242     14037 	         STO  TEMP1            
+0-00-2-243     06101 	         CLA  KM1              
+0-00-2-244     01037 	         DIV  TEMP1            
+0-00-2-245     11246 	         NOP                   
+0-00-2-246     11247 	         NOP                   
+0-00-2-247     11250 	         NOP                   
+0-00-2-250     15000 	         SPQ  ALPHA            
+0-00-2-251     06100 	         CLA  KG               
+Sample-AldenMinnick.obc:275: error: In this usage, the LHS length must be 6 or less.
+Sample-AldenMinnick.obc:275: error: Symbol used as operand not found.
+Sample-AldenMinnick.obc:275: error: Operand symbol is wrong type (code vs. data).
+0-00-2-252     06000 	         CLA  RZ611P           
+Sample-AldenMinnick.obc:276: error: Symbol used as operand not found.
+Sample-AldenMinnick.obc:276: error: Operand symbol is wrong type (code vs. data).
+0-00-2-253     00000 	         HOP  SQROOT           
+0-00-2-254     14037 	RZ611P1  STO  TEMP1            	# SQUARE ROOT OF G
+Sample-AldenMinnick.obc:278: error: In this usage, the LHS length must be 6 or less.
+Sample-AldenMinnick.obc:278: error: Symbol used as operand not found.
+Sample-AldenMinnick.obc:278: error: Operand symbol is wrong type (code vs. data).
+0-00-2-255     06000 	         CLA  RZ611P           
+0-00-2-256     06000 	         CLA  ALPHA            
+Sample-AldenMinnick.obc:280: error: Symbol used as operand not found.
+Sample-AldenMinnick.obc:280: error: Operand symbol is wrong type (code vs. data).
+0-00-2-257     00000 	         HOP  SQROOT           
+0-00-2-260     01037 	RZ611P2  DIV  TEMP1            	# SQUARE ROOT OF ALPHA IS IN THE ACCUMULATOR
+0-00-2-261     11262 	         NOP                   
+0-00-2-262     11263 	         NOP                   
+0-00-2-263     11264 	         NOP                   
+0-00-2-264     15020 	         SPQ  NU               
+0-00-2-265     06000 	         CLA  ALPHA            
+0-00-2-266     01023 	         DIV  P                
+0-00-2-267     06102 	         CLA  KP1              
+0-00-2-270     11271 	         NOP                   
+0-00-2-271     11272 	         NOP                   
+0-00-2-272     15037 	         SPQ  TEMP1            
+0-00-2-273     04037 	         ADD  TEMP1            
+Sample-AldenMinnick.obc:293: error: In this usage, the LHS length must be 6 or less.
+Sample-AldenMinnick.obc:293: error: Symbol used as operand not found.
+Sample-AldenMinnick.obc:293: error: Operand symbol is wrong type (code vs. data).
+0-00-2-274     06000 	         CLA  RZ611P           
+Sample-AldenMinnick.obc:294: error: Symbol used as operand not found.
+Sample-AldenMinnick.obc:294: error: Operand symbol is wrong type (code vs. data).
+0-00-2-275     00000 	         HOP  SQROOT           
+0-00-2-276     14004 	RZ611P3  STO  EPSILON          
+0-00-2-277     06103 	         CLA  KPI              
+0-00-2-300     12030 	         SHL  1                
+0-00-2-301     14037 	         STO  TEMP1            
+0-00-2-302     01020 	         DIV  NU               
+0-00-2-303     11304 	         NOP                   
+0-00-2-304     11305 	         NOP                   
+0-00-2-305     11306 	         NOP                   
+0-00-2-306     15032 	         SPQ  TAUC             
+0-00-2-307     06004 	RZ612    CLA  EPSILON          
+0-00-2-310     05076 	         SUB  K3X10M5          
+0-00-2-311     13403 	         TMI  RZ619            
+0-00-2-312     06025 	RZ613    CLA  RDOT             
+0-00-2-313     13317 	         TMI  RZ614            
+0-00-2-314     06102 	RZ615    CLA  KP1              
+0-00-2-315     14026 	         STO  S                
+0-00-2-316     11321 	         TRA  RZ616            
+0-00-2-317     06101 	RZ614    CLA  KM1              
+0-00-2-320     14026 	         STO  S                
+0-00-2-321     06000 	RZ616    CLA  ALPHA            
+0-00-2-322     10004 	         MPY  EPSILON          
+0-00-2-323     06024 	         CLA  R                
+0-00-2-324     15037 	         SPQ  TEMP1            	# ALPHA * EPSILON
+0-00-2-325     03000 	         RSU  ALPHA            
+0-00-2-326     14040 	         STO  TEMP2            	#ALPHA – R
+0-00-2-327     06037 	         CLA  TEMP1            
+0-00-2-330     01040 	         DIV  TEMP2            
+0-00-2-331     11332 	         NOP                   
+0-00-2-332     11333 	         NOP                   
+0-00-2-333     11334 	         NOP                   
+0-00-2-334     15040 	         SPQ  TEMP2            	# ALPHA – R/ALPHA * EPSILON
+0-00-2-335     10041 	         MPY  TEMP3            	# ALPHA – R/ALPHA * EPSILON SQUARED
+0-00-2-336     06102 	         CLA  KP1              
+0-00-2-337     15037 	         SPQ  TEMP1            
+0-00-2-340     03041 	         RSU  TEMP3            
+0-00-2-341     06026 	         CLA  S                
+0-00-2-342     10041 	         MPY  TEMP3            
+Sample-AldenMinnick.obc:332: error: In this usage, the LHS length must be 6 or less.
+Sample-AldenMinnick.obc:332: error: Symbol used as operand not found.
+Sample-AldenMinnick.obc:332: error: Operand symbol is wrong type (code vs. data).
+0-00-2-343     06000 	         CLA  RZ616P           
+0-00-2-344     15042 	         SPQ  TEMP4            
+Sample-AldenMinnick.obc:334: error: Symbol used as operand not found.
+Sample-AldenMinnick.obc:334: error: Operand symbol is wrong type (code vs. data).
+0-00-2-345     00000 	         HOP  SQROOT           
+0-00-2-346     14042 	RZ616P1  STO  TEMP4            
+Sample-AldenMinnick.obc:336: error: Symbol used as operand not found.
+Sample-AldenMinnick.obc:336: error: Operand symbol is wrong type (code vs. data).
+0-00-2-347     06000 	         CLA  T3MP3            
+0-00-2-350     01040 	         DIV  TEMP2            
+Sample-AldenMinnick.obc:338: error: In this usage, the LHS length must be 6 or less.
+Sample-AldenMinnick.obc:338: error: Symbol used as operand not found.
+Sample-AldenMinnick.obc:338: error: Operand symbol is wrong type (code vs. data).
+0-00-2-351     06000 	         CLA  RZ616P           
+0-00-2-352     11353 	         NOP                   
+0-00-2-353     11354 	         NOP                   
+0-00-2-354     15037 	         SPQ  TEMP1            
+Sample-AldenMinnick.obc:342: error: Symbol used as operand not found.
+Sample-AldenMinnick.obc:342: error: Operand symbol is wrong type (code vs. data).
+0-00-2-355     00000 	         HOP  ARCTAN           
+0-00-2-356     14003 	RZ616P2  STO  E                
+0-00-2-357     06407 	         CLA  RZ617            
+Sample-AldenMinnick.obc:345: error: Symbol used as operand not found.
+Sample-AldenMinnick.obc:345: error: Operand symbol is wrong type (code vs. data).
+0-00-2-360     00000 	         HOP  SIN              
+0-00-2-361     14027 	RZ617    STO  SINEOFE          
+0-00-2-362     06020 	RZ618    CLA  NU               
+0-00-2-363     01003 	         DIV  E                
+0-00-2-364     11365 	         NOP                   
+0-00-2-365     11366 	         NOP                   
+0-00-2-366     11367 	         NOP                   
+0-00-2-367     15037 	         SPQ  TEMP1            
+0-00-2-370     01004 	         DIV  EPSILON          
+0-00-2-371     11372 	         NOP                   
+0-00-2-372     11373 	         NOP                   
+0-00-2-373     11374 	         NOP                   
+0-00-2-374     15040 	         SPQ  TEMP2            
+Sample-AldenMinnick.obc:358: error: Symbol used as operand not found.
+Sample-AldenMinnick.obc:358: error: Operand symbol is wrong type (code vs. data).
+0-00-2-375     10000 	         MPY  SIINOFE          
+0-00-2-376     06033 	         CLA  TC               
+0-00-2-377     15040 	         SPQ  TEMP2            
+Sample-AldenMinnick.obc:361: error: Code past end of page.
+Sample-AldenMinnick.obc:361: error: Write-binary error.
+0-00-2-377     04040 	         ADD  TEMP2            
+Sample-AldenMinnick.obc:362: error: Code past end of page.
+Sample-AldenMinnick.obc:362: error: Write-binary error.
+0-00-2-377     05037 	         SUB  TEMP1            
+Sample-AldenMinnick.obc:363: error: Code past end of page.
+Sample-AldenMinnick.obc:363: error: Write-binary error.
+0-00-2-377     14050 	         STO  TO               
+Sample-AldenMinnick.obc:364: error: Code past end of page.
+Sample-AldenMinnick.obc:364: error: Write-binary error.
+0-00-2-377     06032 	RZ619    CLA  TAUC             
+Sample-AldenMinnick.obc:365: error: Code past end of page.
+Sample-AldenMinnick.obc:365: error: Write-binary error.
+0-00-2-377     05077 	         SUB  K5K              
+Sample-AldenMinnick.obc:366: error: Code past end of page.
+Sample-AldenMinnick.obc:366: error: Symbol used as operand not found.
+Sample-AldenMinnick.obc:366: error: Operand symbol is wrong type (code vs. data).
+Sample-AldenMinnick.obc:366: error: Cannot TRA, TMI, or TNZ to code in different syllable.
+Sample-AldenMinnick.obc:366: error: Write-binary error.
+0-00-2-377     13000 	         TMI  RZ126            
+Sample-AldenMinnick.obc:367: error: Code past end of page.
+Sample-AldenMinnick.obc:367: error: Write-binary error.
+0-00-2-377     06104 	RZ620    CLA  KSM              	# SIGN BIT IS TO BE SET TO MINUS IN THE ACCUMULATOR
+Sample-AldenMinnick.obc:368: error: Code past end of page.
+Sample-AldenMinnick.obc:368: error: Write-binary error.
+0-00-2-377     14006 	         STO  LC2W             	# TRS DATA IS TO GO TO THE OBC FROM TRS HARDWARE
+                      	                               	# UNIT BECAUSE THE SIGN BIT HAS BEEN SET TO MINUS
+Sample-AldenMinnick.obc:370: error: Code past end of page.
+Sample-AldenMinnick.obc:370: error: Write-binary error.
+0-00-2-377     14007 	         STO  LC2X             	# TE (ELAPSED TIME) GOES TO THE OBC FROM THE TRS 					# HW UNIT BECAUSE THE SIGN BIT IS SET TO MINUS
+Sample-AldenMinnick.obc:371: error: Code past end of page.
+Sample-AldenMinnick.obc:371: error: Write-binary error.
+0-00-2-377     06410 	         CLA  RZ621            
+Sample-AldenMinnick.obc:372: error: Code past end of page.
+Sample-AldenMinnick.obc:372: error: Write-binary error.
+0-00-2-377     00051 	         HOP  TRS              	#GO TO TRS SUBROUTINE TO PROCESS TE DATA
+Sample-AldenMinnick.obc:373: error: Code past end of page.
+Sample-AldenMinnick.obc:373: error: Write-binary error.
+0-00-2-377     14035 	RZ621    STO  TE               
+Sample-AldenMinnick.obc:374: error: Code past end of page.
+Sample-AldenMinnick.obc:374: error: Write-binary error.
+0-00-2-377     06050 	         CLA  TO               
+Sample-AldenMinnick.obc:375: error: Code past end of page.
+Sample-AldenMinnick.obc:375: error: Write-binary error.
+0-00-2-377     05035 	         SUB  TE               
+Sample-AldenMinnick.obc:376: error: Code past end of page.
+Sample-AldenMinnick.obc:376: error: Write-binary error.
+0-00-2-377     13423 	         TMI  RZ623            
+Sample-AldenMinnick.obc:377: error: Code past end of page.
+Sample-AldenMinnick.obc:377: error: Write-binary error.
+0-00-2-377     06050 	RZ622    CLA  TO               
+Sample-AldenMinnick.obc:378: error: Code past end of page.
+Sample-AldenMinnick.obc:378: error: Write-binary error.
+0-00-2-377     05032 	         SUB  TAUC             
+Sample-AldenMinnick.obc:379: error: Code past end of page.
+Sample-AldenMinnick.obc:379: error: Write-binary error.
+0-00-2-377     14050 	         STO  TO               
+Sample-AldenMinnick.obc:380: error: Code past end of page.
+Sample-AldenMinnick.obc:380: error: Write-binary error.
+0-00-2-377     11413 	         TRA  RZ621            
+Sample-AldenMinnick.obc:381: error: Code past end of page.
+Sample-AldenMinnick.obc:381: error: Write-binary error.
+0-00-2-377     06050 	RZ623    CLA  TO               
+Sample-AldenMinnick.obc:382: error: Code past end of page.
+Sample-AldenMinnick.obc:382: error: Write-binary error.
+0-00-2-377     05032 	         SUB  TAUC             
+Sample-AldenMinnick.obc:383: error: Code past end of page.
+Sample-AldenMinnick.obc:383: error: Write-binary error.
+0-00-2-377     13432 	         TMI  RZ625            
+Sample-AldenMinnick.obc:384: error: Code past end of page.
+Sample-AldenMinnick.obc:384: error: Write-binary error.
+0-00-2-377     06050 	RZ624    CLA  TO               
+Sample-AldenMinnick.obc:385: error: Code past end of page.
+Sample-AldenMinnick.obc:385: error: Write-binary error.
+0-00-2-377     05032 	         SUB  TAUC             
+Sample-AldenMinnick.obc:386: error: Code past end of page.
+Sample-AldenMinnick.obc:386: error: Write-binary error.
+0-00-2-377     14050 	         STO  TO               
+Sample-AldenMinnick.obc:387: error: Code past end of page.
+Sample-AldenMinnick.obc:387: error: Write-binary error.
+0-00-2-377     11423 	         TRA  RZ623            
+Sample-AldenMinnick.obc:388: error: Code past end of page.
+Sample-AldenMinnick.obc:388: error: Write-binary error.
+0-00-2-377     13440 	RZ625    TMI  RZ628            
+Sample-AldenMinnick.obc:389: error: Code past end of page.
+Sample-AldenMinnick.obc:389: error: Write-binary error.
+0-00-2-377     06035 	RZ626    CLA  TE               
+Sample-AldenMinnick.obc:390: error: Code past end of page.
+Sample-AldenMinnick.obc:390: error: Write-binary error.
+0-00-2-377     14047 	         STO  TI               
+Sample-AldenMinnick.obc:391: error: Code past end of page.
+Sample-AldenMinnick.obc:391: error: Write-binary error.
+0-00-2-377     06101 	         CLA  KM1              
+Sample-AldenMinnick.obc:392: error: Code past end of page.
+Sample-AldenMinnick.obc:392: error: Write-binary error.
+0-00-2-377     14013 	         STO  LCM1B            
+Sample-AldenMinnick.obc:393: error: Code past end of page.
+Sample-AldenMinnick.obc:393: error: Symbol used as operand not found.
+Sample-AldenMinnick.obc:393: error: Operand symbol is wrong type (code vs. data).
+Sample-AldenMinnick.obc:393: error: Write-binary error.
+0-00-2-377     00000 	         HOP  I/O              
+Sample-AldenMinnick.obc:394: error: Code past end of page.
+Sample-AldenMinnick.obc:394: error: Write-binary error.
+0-00-2-377     06004 	RZ628    CLA  EPSILON          
+Sample-AldenMinnick.obc:395: error: Code past end of page.
+Sample-AldenMinnick.obc:395: error: Write-binary error.
+0-00-2-377     05076 	         SUB  K3X10M5          
+Sample-AldenMinnick.obc:396: error: Code past end of page.
+Sample-AldenMinnick.obc:396: error: Write-binary error.
+0-00-2-377     13512 	         TMI  RZ629            
+Sample-AldenMinnick.obc:397: error: Code past end of page.
+Sample-AldenMinnick.obc:397: error: Symbol used as operand not found.
+Sample-AldenMinnick.obc:397: error: Operand symbol is wrong type (code vs. data).
+Sample-AldenMinnick.obc:397: error: Write-binary error.
+0-00-2-377     06000 	RZ630    CLA  T1               
+Sample-AldenMinnick.obc:398: error: Code past end of page.
+Sample-AldenMinnick.obc:398: error: Write-binary error.
+0-00-2-377     05050 	         SUB  TO               
+Sample-AldenMinnick.obc:399: error: Code past end of page.
+Sample-AldenMinnick.obc:399: error: Write-binary error.
+0-00-2-377     10020 	         MPY  NU               
+Sample-AldenMinnick.obc:400: error: Code past end of page.
+Sample-AldenMinnick.obc:400: error: Write-binary error.
+0-00-2-377     11400 	         NOP                   
+Sample-AldenMinnick.obc:401: error: Code past end of page.
+Sample-AldenMinnick.obc:401: error: Write-binary error.
+0-00-2-377     15016 	         SPQ  MA               
+Sample-AldenMinnick.obc:402: error: Code past end of page.
+Sample-AldenMinnick.obc:402: error: Write-binary error.
+0-00-2-377     13451 	         TMI  RZ631            
+Sample-AldenMinnick.obc:403: error: Code past end of page.
+Sample-AldenMinnick.obc:403: error: Write-binary error.
+0-00-2-377     06103 	RZ631    CLA  KPI              
+Sample-AldenMinnick.obc:404: error: Code past end of page.
+Sample-AldenMinnick.obc:404: error: Write-binary error.
+0-00-2-377     10075 	         MPY  K2               
+Sample-AldenMinnick.obc:405: error: Code past end of page.
+Sample-AldenMinnick.obc:405: error: Write-binary error.
+0-00-2-377     06016 	         CLA  MA               
+Sample-AldenMinnick.obc:406: error: Code past end of page.
+Sample-AldenMinnick.obc:406: error: Symbol used as operand not found.
+Sample-AldenMinnick.obc:406: error: Operand symbol is wrong type (code vs. data).
+Sample-AldenMinnick.obc:406: error: Write-binary error.
+0-00-2-377     15000 	         SPQ  EMP1             
+Sample-AldenMinnick.obc:407: error: Code past end of page.
+Sample-AldenMinnick.obc:407: error: Write-binary error.
+0-00-2-377     04037 	         ADD  TEMP1            
+Sample-AldenMinnick.obc:408: error: Code past end of page.
+Sample-AldenMinnick.obc:408: error: Write-binary error.
+0-00-2-377     14016 	         STO  MA               
+Sample-AldenMinnick.obc:409: error: Code past end of page.
+Sample-AldenMinnick.obc:409: error: Symbol used as operand not found.
+Sample-AldenMinnick.obc:409: error: Operand symbol is wrong type (code vs. data).
+Sample-AldenMinnick.obc:409: error: Cannot TRA, TMI, or TNZ to code in different syllable.
+Sample-AldenMinnick.obc:409: error: Write-binary error.
+0-00-2-377     11000 	         TRA  RZ609            
+Sample-AldenMinnick.obc:410: error: Code past end of page.
+Sample-AldenMinnick.obc:410: error: Write-binary error.
+0-00-2-377     13451 	         TMI  RZ631            
+Sample-AldenMinnick.obc:411: error: Code past end of page.
+Sample-AldenMinnick.obc:411: error: In this usage, the LHS length must be 6 or less.
+Sample-AldenMinnick.obc:411: error: Symbol used as operand not found.
+Sample-AldenMinnick.obc:411: error: Operand symbol is wrong type (code vs. data).
+Sample-AldenMinnick.obc:411: error: Write-binary error.
+0-00-2-377     06000 	RZ632    CLA  RZ632P           
+Sample-AldenMinnick.obc:412: error: Code past end of page.
+Sample-AldenMinnick.obc:412: error: Symbol used as operand not found.
+Sample-AldenMinnick.obc:412: error: Operand symbol is wrong type (code vs. data).
+Sample-AldenMinnick.obc:412: error: Write-binary error.
+0-00-2-377     00000 	         HOP  SINE             
+Sample-AldenMinnick.obc:413: error: Code past end of page.
+Sample-AldenMinnick.obc:413: error: Write-binary error.
+0-00-2-377     14030 	RZ632P1  STO  SINOFMA          
+Sample-AldenMinnick.obc:414: error: Code past end of page.
+Sample-AldenMinnick.obc:414: error: Write-binary error.
+0-00-2-377     06004 	         CLA  EPSILON          
+Sample-AldenMinnick.obc:415: error: Code past end of page.
+Sample-AldenMinnick.obc:415: error: Write-binary error.
+0-00-2-377     12030 	         SHL  1                
+Sample-AldenMinnick.obc:416: error: Code past end of page.
+Sample-AldenMinnick.obc:416: error: Write-binary error.
+0-00-2-377     10030 	         MPY  SINOFMA          
+Sample-AldenMinnick.obc:417: error: Code past end of page.
+Sample-AldenMinnick.obc:417: error: Write-binary error.
+0-00-2-377     04016 	         ADD  MA               
+Sample-AldenMinnick.obc:418: error: Code past end of page.
+Sample-AldenMinnick.obc:418: error: Write-binary error.
+0-00-2-377     15043 	         SPQ  THETA1           
+Sample-AldenMinnick.obc:419: error: Code past end of page.
+Sample-AldenMinnick.obc:419: error: Write-binary error.
+0-00-2-377     06035 	         CLA  TE               
+Sample-AldenMinnick.obc:420: error: Code past end of page.
+Sample-AldenMinnick.obc:420: error: Write-binary error.
+0-00-2-377     05050 	         SUB  TO               
+Sample-AldenMinnick.obc:421: error: Code past end of page.
+Sample-AldenMinnick.obc:421: error: Write-binary error.
+0-00-2-377     10020 	         MPY  NU               
+Sample-AldenMinnick.obc:422: error: Code past end of page.
+Sample-AldenMinnick.obc:422: error: Write-binary error.
+0-00-2-377     11400 	         NOP                   
+Sample-AldenMinnick.obc:423: error: Code past end of page.
+Sample-AldenMinnick.obc:423: error: Write-binary error.
+0-00-2-377     15017 	         SPQ  MP               
+Sample-AldenMinnick.obc:424: error: Code past end of page.
+Sample-AldenMinnick.obc:424: error: Write-binary error.
+0-00-2-377     06017 	RZ633    CLA  MP               
+Sample-AldenMinnick.obc:425: error: Code past end of page.
+Sample-AldenMinnick.obc:425: error: Symbol used as operand not found.
+Sample-AldenMinnick.obc:425: error: Operand symbol is wrong type (code vs. data).
+Sample-AldenMinnick.obc:425: error: Write-binary error.
+0-00-2-377     06000 	         CLA  RZ633P1          
+Sample-AldenMinnick.obc:426: error: Code past end of page.
+Sample-AldenMinnick.obc:426: error: Symbol used as operand not found.
+Sample-AldenMinnick.obc:426: error: Operand symbol is wrong type (code vs. data).
+Sample-AldenMinnick.obc:426: error: Write-binary error.
+0-00-2-377     00000 	         HOP  SIN              
+Sample-AldenMinnick.obc:427: error: Code past end of page.
+Sample-AldenMinnick.obc:427: error: Write-binary error.
+0-00-2-377     14031 	RZ63P1   STO  SINOFMP          
+Sample-AldenMinnick.obc:428: error: Code past end of page.
+Sample-AldenMinnick.obc:428: error: Write-binary error.
+0-00-2-377     06017 	         CLA  MP               
+Sample-AldenMinnick.obc:429: error: Code past end of page.
+Sample-AldenMinnick.obc:429: error: Write-binary error.
+0-00-2-377     04075 	         ADD  K2               
+Sample-AldenMinnick.obc:430: error: Code past end of page.
+Sample-AldenMinnick.obc:430: error: Write-binary error.
+0-00-2-377     04031 	         ADD  SINOFMP          
+Sample-AldenMinnick.obc:431: error: Code past end of page.
+Sample-AldenMinnick.obc:431: error: Write-binary error.
+0-00-2-377     14045 	         STO  THETAP           
+Sample-AldenMinnick.obc:432: error: Code past end of page.
+Sample-AldenMinnick.obc:432: error: Write-binary error.
+0-00-2-377     06043 	RZ634    CLA  THETA1           
+Sample-AldenMinnick.obc:433: error: Code past end of page.
+Sample-AldenMinnick.obc:433: error: Write-binary error.
+0-00-2-377     04045 	         ADD  THETAP           
+Sample-AldenMinnick.obc:434: error: Code past end of page.
+Sample-AldenMinnick.obc:434: error: Write-binary error.
+0-00-2-377     14046 	         STO  THETAP1          
+Sample-AldenMinnick.obc:435: error: Code past end of page.
+Sample-AldenMinnick.obc:435: error: Write-binary error.
+0-00-2-377     11517 	         TRA  RZ635            
+Sample-AldenMinnick.obc:436: error: Code past end of page.
+Sample-AldenMinnick.obc:436: error: Write-binary error.
+0-00-2-377     06035 	RZ629    CLA  TE               
+Sample-AldenMinnick.obc:437: error: Code past end of page.
+Sample-AldenMinnick.obc:437: error: Symbol used as operand not found.
+Sample-AldenMinnick.obc:437: error: Operand symbol is wrong type (code vs. data).
+Sample-AldenMinnick.obc:437: error: Write-binary error.
+0-00-2-377     05000 	         SUB  T1               
+Sample-AldenMinnick.obc:438: error: Code past end of page.
+Sample-AldenMinnick.obc:438: error: Write-binary error.
+0-00-2-377     10020 	         MPY  NU               
+Sample-AldenMinnick.obc:439: error: Code past end of page.
+Sample-AldenMinnick.obc:439: error: Write-binary error.
+0-00-2-377     11400 	         NOP                   
+Sample-AldenMinnick.obc:440: error: Code past end of page.
+Sample-AldenMinnick.obc:440: error: Write-binary error.
+0-00-2-377     15046 	         SPQ  THETAP1          
+Sample-AldenMinnick.obc:441: error: Code past end of page.
+Sample-AldenMinnick.obc:441: error: Write-binary error.
+0-00-2-377     06035 	RZ635    CLA  TE               
+Sample-AldenMinnick.obc:442: error: Code past end of page.
+Sample-AldenMinnick.obc:442: error: Symbol used as operand not found.
+Sample-AldenMinnick.obc:442: error: Operand symbol is wrong type (code vs. data).
+Sample-AldenMinnick.obc:442: error: Write-binary error.
+0-00-2-377     05000 	         SUB  T1               
+Sample-AldenMinnick.obc:443: error: Code past end of page.
+Sample-AldenMinnick.obc:443: error: Write-binary error.
+0-00-2-377     10021 	         MPY  OMEGAP           
+Sample-AldenMinnick.obc:444: error: Code past end of page.
+Sample-AldenMinnick.obc:444: error: Write-binary error.
+0-00-2-377     06022 	         CLA  OMEGAP1          
+Sample-AldenMinnick.obc:445: error: Code past end of page.
+Sample-AldenMinnick.obc:445: error: Write-binary error.
+0-00-2-377     15037 	         SPQ  TEMP1            
+Sample-AldenMinnick.obc:446: error: Code past end of page.
+Sample-AldenMinnick.obc:446: error: Write-binary error.
+0-00-2-377     03037 	         RSU  TEMP1            
+Sample-AldenMinnick.obc:447: error: Code past end of page.
+Sample-AldenMinnick.obc:447: error: Write-binary error.
+0-00-2-377     14002 	         STO  DTHETABP         
+Sample-AldenMinnick.obc:448: error: Code past end of page.
+Sample-AldenMinnick.obc:448: error: Write-binary error.
+0-00-2-377     05103 	RZ636    SUB  KPI              
+Sample-AldenMinnick.obc:449: error: Code past end of page.
+Sample-AldenMinnick.obc:449: error: Write-binary error.
+0-00-2-377     13535 	         TMI  RZ638            
+Sample-AldenMinnick.obc:450: error: Code past end of page.
+Sample-AldenMinnick.obc:450: error: Write-binary error.
+0-00-2-377     06103 	RZ637    CLA  KPI              
+Sample-AldenMinnick.obc:451: error: Code past end of page.
+Sample-AldenMinnick.obc:451: error: Write-binary error.
+0-00-2-377     12030 	         SHL  1                
+Sample-AldenMinnick.obc:452: error: Code past end of page.
+Sample-AldenMinnick.obc:452: error: Write-binary error.
+0-00-2-377     03001 	         RSU  DTHETAP          
+Sample-AldenMinnick.obc:453: error: Code past end of page.
+Sample-AldenMinnick.obc:453: error: Write-binary error.
+0-00-2-377     14002 	         STO  DTHETABP         
+Sample-AldenMinnick.obc:454: error: Code past end of page.
+Sample-AldenMinnick.obc:454: error: Write-binary error.
+0-00-2-377     11526 	         TRA  RZ636            
+Sample-AldenMinnick.obc:455: error: Code past end of page.
+Sample-AldenMinnick.obc:455: error: Write-binary error.
+0-00-2-377     06002 	RZ638    CLA  DTHETABP         
+Sample-AldenMinnick.obc:456: error: Code past end of page.
+Sample-AldenMinnick.obc:456: error: Write-binary error.
+0-00-2-377     04103 	         ADD  KPI              
+Sample-AldenMinnick.obc:457: error: Code past end of page.
+Sample-AldenMinnick.obc:457: error: Write-binary error.
+0-00-2-377     13541 	         TMI  RZ639            
+Sample-AldenMinnick.obc:458: error: Code past end of page.
+Sample-AldenMinnick.obc:458: error: Write-binary error.
+0-00-2-377     11546 	         TRA  RZ640            
+Sample-AldenMinnick.obc:459: error: Code past end of page.
+Sample-AldenMinnick.obc:459: error: Write-binary error.
+0-00-2-377     06103 	RZ639    CLA  KPI              
+Sample-AldenMinnick.obc:460: error: Code past end of page.
+Sample-AldenMinnick.obc:460: error: Write-binary error.
+0-00-2-377     12030 	         SHL  1                
+Sample-AldenMinnick.obc:461: error: Code past end of page.
+Sample-AldenMinnick.obc:461: error: Write-binary error.
+0-00-2-377     04002 	         ADD  DTHETABP         
+Sample-AldenMinnick.obc:462: error: Code past end of page.
+Sample-AldenMinnick.obc:462: error: Write-binary error.
+0-00-2-377     14002 	         STO  DTHETABP         
+Sample-AldenMinnick.obc:463: error: Code past end of page.
+Sample-AldenMinnick.obc:463: error: Write-binary error.
+0-00-2-377     11535 	         TRA  RZ638            
+Sample-AldenMinnick.obc:464: error: Code past end of page.
+Sample-AldenMinnick.obc:464: error: Symbol used as operand not found.
+Sample-AldenMinnick.obc:464: error: Operand symbol is wrong type (code vs. data).
+Sample-AldenMinnick.obc:464: error: Write-binary error.
+0-00-2-377     06000 	RZ640    CLA  THETAB           
+Sample-AldenMinnick.obc:465: error: Code past end of page.
+Sample-AldenMinnick.obc:465: error: Write-binary error.
+0-00-2-377     05002 	         SUB  DTHETABP         
+Sample-AldenMinnick.obc:466: error: Code past end of page.
+Sample-AldenMinnick.obc:466: error: Symbol used as operand not found.
+Sample-AldenMinnick.obc:466: error: Operand symbol is wrong type (code vs. data).
+Sample-AldenMinnick.obc:466: error: Write-binary error.
+0-00-2-377     14000 	         STO  THETAB           
+Sample-AldenMinnick.obc:467: error: Code past end of page.
+Sample-AldenMinnick.obc:467: error: Write-binary error.
+0-00-2-377     13553 	RZ641    TMI  RZ642            
+Sample-AldenMinnick.obc:468: error: Code past end of page.
+Sample-AldenMinnick.obc:468: error: Write-binary error.
+0-00-2-377     11557 	         TRA  RZ643            
+Sample-AldenMinnick.obc:469: error: Code past end of page.
+Sample-AldenMinnick.obc:469: error: Write-binary error.
+0-00-2-377     06103 	RZ642    CLA  KPI              
+Sample-AldenMinnick.obc:470: error: Code past end of page.
+Sample-AldenMinnick.obc:470: error: Write-binary error.
+0-00-2-377     12030 	         SHL  1                
+Sample-AldenMinnick.obc:471: error: Code past end of page.
+Sample-AldenMinnick.obc:471: error: Symbol used as operand not found.
+Sample-AldenMinnick.obc:471: error: Operand symbol is wrong type (code vs. data).
+Sample-AldenMinnick.obc:471: error: Write-binary error.
+0-00-2-377     14000 	         STO  THETAB           
+Sample-AldenMinnick.obc:472: error: Code past end of page.
+Sample-AldenMinnick.obc:472: error: Write-binary error.
+0-00-2-377     11551 	         TRA  RZ641            
+Sample-AldenMinnick.obc:473: error: Code past end of page.
+Sample-AldenMinnick.obc:473: error: Write-binary error.
+0-00-2-377     06103 	RZ643    CLA  KPI              
+Sample-AldenMinnick.obc:474: error: Code past end of page.
+Sample-AldenMinnick.obc:474: error: Write-binary error.
+0-00-2-377     12030 	         SHL  1                
+Sample-AldenMinnick.obc:475: error: Code past end of page.
+Sample-AldenMinnick.obc:475: error: Symbol used as operand not found.
+Sample-AldenMinnick.obc:475: error: Operand symbol is wrong type (code vs. data).
+Sample-AldenMinnick.obc:475: error: Write-binary error.
+0-00-2-377     03000 	         RSU  THETAB           
+Sample-AldenMinnick.obc:476: error: Code past end of page.
+Sample-AldenMinnick.obc:476: error: Write-binary error.
+0-00-2-377     11564 	         TRA  RZ644            
+Sample-AldenMinnick.obc:477: error: Code past end of page.
+Sample-AldenMinnick.obc:477: error: Symbol used as operand not found.
+Sample-AldenMinnick.obc:477: error: Operand symbol is wrong type (code vs. data).
+Sample-AldenMinnick.obc:477: error: Cannot TRA, TMI, or TNZ to code in different syllable.
+Sample-AldenMinnick.obc:477: error: Write-binary error.
+0-00-2-377     13000 	         TMI  CURZ1            	# TO THE NEXT SHEET OF CODE (SHEET 7 OF MODULE # III)
+Sample-AldenMinnick.obc:478: error: Code past end of page.
+Sample-AldenMinnick.obc:478: error: Write-binary error.
+0-00-2-377     06103 	RZ644    CLA  KPI              
+Sample-AldenMinnick.obc:479: error: Code past end of page.
+Sample-AldenMinnick.obc:479: error: Write-binary error.
+0-00-2-377     12030 	         SHL  1                
+Sample-AldenMinnick.obc:480: error: Code past end of page.
+Sample-AldenMinnick.obc:480: error: Symbol used as operand not found.
+Sample-AldenMinnick.obc:480: error: Operand symbol is wrong type (code vs. data).
+Sample-AldenMinnick.obc:480: error: Write-binary error.
+0-00-2-377     14000 	         STO  THETAB           
+Sample-AldenMinnick.obc:481: error: Code past end of page.
+Sample-AldenMinnick.obc:481: error: Symbol used as operand not found.
+Sample-AldenMinnick.obc:481: error: Operand symbol is wrong type (code vs. data).
+Sample-AldenMinnick.obc:481: error: Write-binary error.
+0-00-2-377     03000 	         RSU  THETAB           
+Sample-AldenMinnick.obc:482: error: Code past end of page.
+Sample-AldenMinnick.obc:482: error: Symbol used as operand not found.
+Sample-AldenMinnick.obc:482: error: Operand symbol is wrong type (code vs. data).
+Sample-AldenMinnick.obc:482: error: Cannot TRA, TMI, or TNZ to code in different syllable.
+Sample-AldenMinnick.obc:482: error: Write-binary error.
+0-00-2-377     11000 	         TRA  RZ729            
+
+ALPHABETIZED SYMBOL TABLE
+-------------------------
+(RZ610P1) at address 0-17-0-000: Constant (000100111), created indirectly via LHS operand in HOP/CLS/STO
+(RZ610P3) at address 0-17-0-001: Constant (000100221), created indirectly via LHS operand in HOP/CLS/STO
+(RZ611P1) at address 0-17-0-002: Constant (000100254), created indirectly via LHS operand in HOP/CLS/STO
+(RZ611P2) at address 0-17-0-003: Constant (000100260), created indirectly via LHS operand in HOP/CLS/STO
+(RZ611P3) at address 0-17-0-004: Constant (000100276), created indirectly via LHS operand in HOP/CLS/STO
+(RZ616P1) at address 0-17-0-005: Constant (000100346), created indirectly via LHS operand in HOP/CLS/STO
+(RZ616P2) at address 0-17-0-006: Constant (000100356), created indirectly via LHS operand in HOP/CLS/STO
+(RZ617)  at address 0-17-0-007: Constant (000100361), created indirectly via LHS operand in HOP/CLS/STO
+(RZ621)  at address 0-17-0-010: Constant (000100013), created indirectly via LHS operand in HOP/CLS/STO
+(RZ632P1) at address 0-17-0-011: Constant (000100063), created indirectly via LHS operand in HOP/CLS/STO
+ALPHA    at address 0-00-0-000: Uninitialized variable
+CAL      at address 0-00-2-041: Left-hand symbol
+DTHETABP at address 0-00-0-002: Uninitialized variable
+DTHETAP  at address 0-00-0-001: Uninitialized variable
+E        at address 0-00-0-003: Uninitialized variable
+EPSILON  at address 0-00-0-004: Uninitialized variable
+G        at address 0-00-0-005: Uninitialized variable
+K2       at address 0-00-0-075: Constant (000000002)
+K3X10M5  at address 0-00-0-076: Constant (144523467)
+K5K      at address 0-00-0-077: Constant (000011610)
+KG       at address 0-00-0-100: Constant (100262132)
+KM1      at address 0-00-0-101: Constant (377777777)
+KP1      at address 0-00-0-102: Constant (000000001)
+KPI      at address 0-00-0-103: Constant (144417665)
+KSM      at address 0-00-0-104: Constant (200000000)
+LC2W     at address 0-00-0-006: Uninitialized variable
+LC2X     at address 0-00-0-007: Uninitialized variable
+LCB1     at address 0-00-0-010: Uninitialized variable
+LCB2     at address 0-00-0-011: Uninitialized variable
+LCM1     at address 0-00-0-012: Uninitialized variable
+LCM1B    at address 0-00-0-013: Uninitialized variable
+LCM4     at address 0-00-0-014: Uninitialized variable
+LCN1B    at address 0-00-0-015: Uninitialized variable
+MA       at address 0-00-0-016: Uninitialized variable
+MP       at address 0-00-0-017: Uninitialized variable
+NU       at address 0-00-0-020: Uninitialized variable
+OMEGAP   at address 0-00-0-021: Uninitialized variable
+OMEGAP1  at address 0-00-0-022: Uninitialized variable
+P        at address 0-00-0-023: Uninitialized variable
+R        at address 0-00-0-024: Uninitialized variable
+RDOT     at address 0-00-0-025: Uninitialized variable
+RX610P2  at address 0-00-2-130: Left-hand symbol
+RZ601    at address 0-00-2-001: Left-hand symbol
+RZ602    at address 0-00-2-004: Left-hand symbol
+RZ603    at address 0-00-2-020: Left-hand symbol
+RZ604    at address 0-00-2-010: Left-hand symbol
+RZ605    at address 0-00-2-027: Left-hand symbol
+RZ607    at address 0-00-2-031: Left-hand symbol
+RZ608    at address 0-00-2-050: Left-hand symbol
+RZ610    at address 0-00-2-066: Left-hand symbol
+RZ610P1  at address 0-00-2-111: Left-hand symbol
+RZ610P3  at address 0-00-2-221: Left-hand symbol
+RZ611    at address 0-00-2-222: Left-hand symbol
+RZ611P1  at address 0-00-2-254: Left-hand symbol
+RZ611P2  at address 0-00-2-260: Left-hand symbol
+RZ611P3  at address 0-00-2-276: Left-hand symbol
+RZ612    at address 0-00-2-307: Left-hand symbol
+RZ613    at address 0-00-2-312: Left-hand symbol
+RZ614    at address 0-00-2-317: Left-hand symbol
+RZ615    at address 0-00-2-314: Left-hand symbol
+RZ616    at address 0-00-2-321: Left-hand symbol
+RZ616P1  at address 0-00-2-346: Left-hand symbol
+RZ616P2  at address 0-00-2-356: Left-hand symbol
+RZ617    at address 0-00-2-361: Left-hand symbol
+RZ618    at address 0-00-2-362: Left-hand symbol
+RZ619    at address 0-00-2-403: Left-hand symbol
+RZ620    at address 0-00-2-406: Left-hand symbol
+RZ621    at address 0-00-2-413: Left-hand symbol
+RZ622    at address 0-00-2-417: Left-hand symbol
+RZ623    at address 0-00-2-423: Left-hand symbol
+RZ624    at address 0-00-2-426: Left-hand symbol
+RZ625    at address 0-00-2-432: Left-hand symbol
+RZ626    at address 0-00-2-433: Left-hand symbol
+RZ628    at address 0-00-2-440: Left-hand symbol
+RZ629    at address 0-00-2-512: Left-hand symbol
+RZ630    at address 0-00-2-443: Left-hand symbol
+RZ631    at address 0-00-2-451: Left-hand symbol
+RZ632    at address 0-00-2-461: Left-hand symbol
+RZ632P1  at address 0-00-2-463: Left-hand symbol
+RZ633    at address 0-00-2-476: Left-hand symbol
+RZ634    at address 0-00-2-506: Left-hand symbol
+RZ635    at address 0-00-2-517: Left-hand symbol
+RZ636    at address 0-00-2-526: Left-hand symbol
+RZ637    at address 0-00-2-530: Left-hand symbol
+RZ638    at address 0-00-2-535: Left-hand symbol
+RZ639    at address 0-00-2-541: Left-hand symbol
+RZ63P1   at address 0-00-2-501: Left-hand symbol
+RZ640    at address 0-00-2-546: Left-hand symbol
+RZ641    at address 0-00-2-551: Left-hand symbol
+RZ642    at address 0-00-2-553: Left-hand symbol
+RZ643    at address 0-00-2-557: Left-hand symbol
+RZ644    at address 0-00-2-564: Left-hand symbol
+RZ645    at address 0-00-2-022: Left-hand symbol
+RZ647    at address 0-00-2-012: Left-hand symbol
+S        at address 0-00-0-026: Uninitialized variable
+SINEOFE  at address 0-00-0-027: Uninitialized variable
+SINOFMA  at address 0-00-0-030: Uninitialized variable
+SINOFMP  at address 0-00-0-031: Uninitialized variable
+TAUC     at address 0-00-0-032: Uninitialized variable
+TC       at address 0-00-0-033: Uninitialized variable
+TDOTC    at address 0-00-0-034: Uninitialized variable
+TE       at address 0-00-0-035: Uninitialized variable
+TEMP1    at address 0-00-0-037: Uninitialized variable
+TEMP2    at address 0-00-0-040: Uninitialized variable
+TEMP3    at address 0-00-0-041: Uninitialized variable
+TEMP4    at address 0-00-0-042: Uninitialized variable
+TER      at address 0-00-0-036: Uninitialized variable
+THETA1   at address 0-00-0-043: Uninitialized variable
+THETABP  at address 0-00-0-044: Uninitialized variable
+THETAP   at address 0-00-0-045: Uninitialized variable
+THETAP1  at address 0-00-0-046: Uninitialized variable
+TI       at address 0-00-0-047: Uninitialized variable
+TO       at address 0-00-0-050: Uninitialized variable
+TRS      at address 0-00-0-051: Uninitialized variable
+V        at address 0-00-0-052: Uninitialized variable
+X        at address 0-00-0-053: Uninitialized variable
+XC       at address 0-00-0-054: Uninitialized variable
+XDOT     at address 0-00-0-055: Uninitialized variable
+XDOTC    at address 0-00-0-056: Uninitialized variable
+XDOTER   at address 0-00-0-057: Uninitialized variable
+XER      at address 0-00-0-060: Uninitialized variable
+Y        at address 0-00-0-061: Uninitialized variable
+YC       at address 0-00-0-062: Uninitialized variable
+YDOT     at address 0-00-0-063: Uninitialized variable
+YDOTC    at address 0-00-0-064: Uninitialized variable
+YDOTER   at address 0-00-0-065: Uninitialized variable
+YER      at address 0-00-0-066: Uninitialized variable
+Z        at address 0-00-0-067: Uninitialized variable
+ZC       at address 0-00-0-070: Uninitialized variable
+ZDOT     at address 0-00-0-071: Uninitialized variable
+ZDOTC    at address 0-00-0-072: Uninitialized variable
+ZDOTER   at address 0-00-0-073: Uninitialized variable
+ZER      at address 0-00-0-074: Uninitialized variable
+
+SYMBOL TABLE, BY ADDRESS
+------------------------
+0-00-0-000, ALPHA   : Uninitialized variable
+0-00-0-001, DTHETAP : Uninitialized variable
+0-00-0-002, DTHETABP: Uninitialized variable
+0-00-0-003, E       : Uninitialized variable
+0-00-0-004, EPSILON : Uninitialized variable
+0-00-0-005, G       : Uninitialized variable
+0-00-0-006, LC2W    : Uninitialized variable
+0-00-0-007, LC2X    : Uninitialized variable
+0-00-0-010, LCB1    : Uninitialized variable
+0-00-0-011, LCB2    : Uninitialized variable
+0-00-0-012, LCM1    : Uninitialized variable
+0-00-0-013, LCM1B   : Uninitialized variable
+0-00-0-014, LCM4    : Uninitialized variable
+0-00-0-015, LCN1B   : Uninitialized variable
+0-00-0-016, MA      : Uninitialized variable
+0-00-0-017, MP      : Uninitialized variable
+0-00-0-020, NU      : Uninitialized variable
+0-00-0-021, OMEGAP  : Uninitialized variable
+0-00-0-022, OMEGAP1 : Uninitialized variable
+0-00-0-023, P       : Uninitialized variable
+0-00-0-024, R       : Uninitialized variable
+0-00-0-025, RDOT    : Uninitialized variable
+0-00-0-026, S       : Uninitialized variable
+0-00-0-027, SINEOFE : Uninitialized variable
+0-00-0-030, SINOFMA : Uninitialized variable
+0-00-0-031, SINOFMP : Uninitialized variable
+0-00-0-032, TAUC    : Uninitialized variable
+0-00-0-033, TC      : Uninitialized variable
+0-00-0-034, TDOTC   : Uninitialized variable
+0-00-0-035, TE      : Uninitialized variable
+0-00-0-036, TER     : Uninitialized variable
+0-00-0-037, TEMP1   : Uninitialized variable
+0-00-0-040, TEMP2   : Uninitialized variable
+0-00-0-041, TEMP3   : Uninitialized variable
+0-00-0-042, TEMP4   : Uninitialized variable
+0-00-0-043, THETA1  : Uninitialized variable
+0-00-0-044, THETABP : Uninitialized variable
+0-00-0-045, THETAP  : Uninitialized variable
+0-00-0-046, THETAP1 : Uninitialized variable
+0-00-0-047, TI      : Uninitialized variable
+0-00-0-050, TO      : Uninitialized variable
+0-00-0-051, TRS     : Uninitialized variable
+0-00-0-052, V       : Uninitialized variable
+0-00-0-053, X       : Uninitialized variable
+0-00-0-054, XC      : Uninitialized variable
+0-00-0-055, XDOT    : Uninitialized variable
+0-00-0-056, XDOTC   : Uninitialized variable
+0-00-0-057, XDOTER  : Uninitialized variable
+0-00-0-060, XER     : Uninitialized variable
+0-00-0-061, Y       : Uninitialized variable
+0-00-0-062, YC      : Uninitialized variable
+0-00-0-063, YDOT    : Uninitialized variable
+0-00-0-064, YDOTC   : Uninitialized variable
+0-00-0-065, YDOTER  : Uninitialized variable
+0-00-0-066, YER     : Uninitialized variable
+0-00-0-067, Z       : Uninitialized variable
+0-00-0-070, ZC      : Uninitialized variable
+0-00-0-071, ZDOT    : Uninitialized variable
+0-00-0-072, ZDOTC   : Uninitialized variable
+0-00-0-073, ZDOTER  : Uninitialized variable
+0-00-0-074, ZER     : Uninitialized variable
+0-00-0-075, K2      : Constant (000000002)
+0-00-0-076, K3X10M5 : Constant (144523467)
+0-00-0-077, K5K     : Constant (000011610)
+0-00-0-100, KG      : Constant (100262132)
+0-00-0-101, KM1     : Constant (377777777)
+0-00-0-102, KP1     : Constant (000000001)
+0-00-0-103, KPI     : Constant (144417665)
+0-00-0-104, KSM     : Constant (200000000)
+0-00-2-001, RZ601   : Left-hand symbol
+0-00-2-004, RZ602   : Left-hand symbol
+0-00-2-010, RZ604   : Left-hand symbol
+0-00-2-012, RZ647   : Left-hand symbol
+0-00-2-020, RZ603   : Left-hand symbol
+0-00-2-022, RZ645   : Left-hand symbol
+0-00-2-027, RZ605   : Left-hand symbol
+0-00-2-031, RZ607   : Left-hand symbol
+0-00-2-041, CAL     : Left-hand symbol
+0-00-2-050, RZ608   : Left-hand symbol
+0-00-2-066, RZ610   : Left-hand symbol
+0-00-2-111, RZ610P1 : Left-hand symbol
+0-00-2-130, RX610P2 : Left-hand symbol
+0-00-2-221, RZ610P3 : Left-hand symbol
+0-00-2-222, RZ611   : Left-hand symbol
+0-00-2-254, RZ611P1 : Left-hand symbol
+0-00-2-260, RZ611P2 : Left-hand symbol
+0-00-2-276, RZ611P3 : Left-hand symbol
+0-00-2-307, RZ612   : Left-hand symbol
+0-00-2-312, RZ613   : Left-hand symbol
+0-00-2-314, RZ615   : Left-hand symbol
+0-00-2-317, RZ614   : Left-hand symbol
+0-00-2-321, RZ616   : Left-hand symbol
+0-00-2-346, RZ616P1 : Left-hand symbol
+0-00-2-356, RZ616P2 : Left-hand symbol
+0-00-2-361, RZ617   : Left-hand symbol
+0-00-2-362, RZ618   : Left-hand symbol
+0-00-2-403, RZ619   : Left-hand symbol
+0-00-2-406, RZ620   : Left-hand symbol
+0-00-2-413, RZ621   : Left-hand symbol
+0-00-2-417, RZ622   : Left-hand symbol
+0-00-2-423, RZ623   : Left-hand symbol
+0-00-2-426, RZ624   : Left-hand symbol
+0-00-2-432, RZ625   : Left-hand symbol
+0-00-2-433, RZ626   : Left-hand symbol
+0-00-2-440, RZ628   : Left-hand symbol
+0-00-2-443, RZ630   : Left-hand symbol
+0-00-2-451, RZ631   : Left-hand symbol
+0-00-2-461, RZ632   : Left-hand symbol
+0-00-2-463, RZ632P1 : Left-hand symbol
+0-00-2-476, RZ633   : Left-hand symbol
+0-00-2-501, RZ63P1  : Left-hand symbol
+0-00-2-506, RZ634   : Left-hand symbol
+0-00-2-512, RZ629   : Left-hand symbol
+0-00-2-517, RZ635   : Left-hand symbol
+0-00-2-526, RZ636   : Left-hand symbol
+0-00-2-530, RZ637   : Left-hand symbol
+0-00-2-535, RZ638   : Left-hand symbol
+0-00-2-541, RZ639   : Left-hand symbol
+0-00-2-546, RZ640   : Left-hand symbol
+0-00-2-551, RZ641   : Left-hand symbol
+0-00-2-553, RZ642   : Left-hand symbol
+0-00-2-557, RZ643   : Left-hand symbol
+0-00-2-564, RZ644   : Left-hand symbol
+0-17-0-000, (RZ610P1): Constant (000100111), created indirectly via LHS operand in HOP/CLS/STO
+0-17-0-001, (RZ610P3): Constant (000100221), created indirectly via LHS operand in HOP/CLS/STO
+0-17-0-002, (RZ611P1): Constant (000100254), created indirectly via LHS operand in HOP/CLS/STO
+0-17-0-003, (RZ611P2): Constant (000100260), created indirectly via LHS operand in HOP/CLS/STO
+0-17-0-004, (RZ611P3): Constant (000100276), created indirectly via LHS operand in HOP/CLS/STO
+0-17-0-005, (RZ616P1): Constant (000100346), created indirectly via LHS operand in HOP/CLS/STO
+0-17-0-006, (RZ616P2): Constant (000100356), created indirectly via LHS operand in HOP/CLS/STO
+0-17-0-007, (RZ617) : Constant (000100361), created indirectly via LHS operand in HOP/CLS/STO
+0-17-0-010, (RZ621) : Constant (000100013), created indirectly via LHS operand in HOP/CLS/STO
+0-17-0-011, (RZ632P1): Constant (000100063), created indirectly via LHS operand in HOP/CLS/STO
+
+OCTAL LISTING (SYL2-SYL1-SYL0)
+------------------------------
+0-00-N-000:  00000-XXXXX-XXXXX  06012-XXXXX-XXXXX  13020-XXXXX-XXXXX  17010-XXXXX-XXXXX
+0-00-N-004:  06102-XXXXX-XXXXX  14010-XXXXX-XXXXX  14011-XXXXX-XXXXX  11000-XXXXX-XXXXX
+0-00-N-010:  06011-XXXXX-XXXXX  13403-XXXXX-XXXXX  06102-XXXXX-XXXXX  14013-XXXXX-XXXXX
+0-00-N-014:  14010-XXXXX-XXXXX  06101-XXXXX-XXXXX  14011-XXXXX-XXXXX  11027-XXXXX-XXXXX
+0-00-N-020:  06010-XXXXX-XXXXX  13403-XXXXX-XXXXX  06101-XXXXX-XXXXX  14013-XXXXX-XXXXX
+0-00-N-024:  14010-XXXXX-XXXXX  06102-XXXXX-XXXXX  14011-XXXXX-XXXXX  06014-XXXXX-XXXXX
+0-00-N-030:  13050-XXXXX-XXXXX  06053-XXXXX-XXXXX  14054-XXXXX-XXXXX  06061-XXXXX-XXXXX
+0-00-N-034:  14062-XXXXX-XXXXX  06067-XXXXX-XXXXX  14070-XXXXX-XXXXX  06055-XXXXX-XXXXX
+0-00-N-040:  14056-XXXXX-XXXXX  11042-XXXXX-XXXXX  14064-XXXXX-XXXXX  06071-XXXXX-XXXXX
+0-00-N-044:  14072-XXXXX-XXXXX  06035-XXXXX-XXXXX  14033-XXXXX-XXXXX  11066-XXXXX-XXXXX
+0-00-N-050:  06060-XXXXX-XXXXX  14054-XXXXX-XXXXX  06066-XXXXX-XXXXX  14062-XXXXX-XXXXX
+0-00-N-054:  06074-XXXXX-XXXXX  14070-XXXXX-XXXXX  06057-XXXXX-XXXXX  14056-XXXXX-XXXXX
+0-00-N-060:  06065-XXXXX-XXXXX  14064-XXXXX-XXXXX  06073-XXXXX-XXXXX  14072-XXXXX-XXXXX
+0-00-N-064:  06000-XXXXX-XXXXX  14033-XXXXX-XXXXX  06056-XXXXX-XXXXX  14037-XXXXX-XXXXX
+0-00-N-070:  10037-XXXXX-XXXXX  06064-XXXXX-XXXXX  15040-XXXXX-XXXXX  14037-XXXXX-XXXXX
+0-00-N-074:  10037-XXXXX-XXXXX  06072-00000-00002  15037-06225-03467  06037-00000-11610
+0-00-N-100:  04040-04013-02132  14037-17777-17777  14040-00000-00001  10072-06220-17665
+0-00-N-104:  06040-10000-00000  15037-XXXXX-XXXXX  04040-XXXXX-XXXXX  06000-XXXXX-XXXXX
+0-00-N-110:  00000-XXXXX-XXXXX  14052-XXXXX-XXXXX  06054-XXXXX-XXXXX  10054-XXXXX-XXXXX
+0-00-N-114:  06062-XXXXX-XXXXX  15037-XXXXX-XXXXX  10062-XXXXX-XXXXX  06070-XXXXX-XXXXX
+0-00-N-120:  15040-XXXXX-XXXXX  10070-XXXXX-XXXXX  06037-XXXXX-XXXXX  15037-XXXXX-XXXXX
+0-00-N-124:  04040-XXXXX-XXXXX  04037-XXXXX-XXXXX  06000-XXXXX-XXXXX  00000-XXXXX-XXXXX
+0-00-N-130:  14024-XXXXX-XXXXX  06054-XXXXX-XXXXX  10064-XXXXX-XXXXX  06062-XXXXX-XXXXX
+0-00-N-134:  15037-XXXXX-XXXXX  10056-XXXXX-XXXXX  06037-XXXXX-XXXXX  15040-XXXXX-XXXXX
+0-00-N-140:  03040-XXXXX-XXXXX  10040-XXXXX-XXXXX  06054-XXXXX-XXXXX  15037-XXXXX-XXXXX
+0-00-N-144:  10072-XXXXX-XXXXX  06070-XXXXX-XXXXX  15040-XXXXX-XXXXX  10056-XXXXX-XXXXX
+0-00-N-150:  06040-XXXXX-XXXXX  15040-XXXXX-XXXXX  03040-XXXXX-XXXXX  06062-XXXXX-XXXXX
+0-00-N-154:  15040-XXXXX-XXXXX  10072-XXXXX-XXXXX  06070-XXXXX-XXXXX  15041-XXXXX-XXXXX
+0-00-N-160:  10064-XXXXX-XXXXX  06041-XXXXX-XXXXX  15041-XXXXX-XXXXX  03041-XXXXX-XXXXX
+0-00-N-164:  10041-XXXXX-XXXXX  06037-XXXXX-XXXXX  15041-XXXXX-XXXXX  04040-XXXXX-XXXXX
+0-00-N-170:  04041-XXXXX-XXXXX  14037-XXXXX-XXXXX  06102-XXXXX-XXXXX  01005-XXXXX-XXXXX
+0-00-N-174:  06037-XXXXX-XXXXX  11176-XXXXX-XXXXX  11177-XXXXX-XXXXX  11200-XXXXX-XXXXX
+0-00-N-200:  15040-XXXXX-XXXXX  10037-XXXXX-XXXXX  06054-XXXXX-XXXXX  14023-XXXXX-XXXXX
+0-00-N-204:  10056-XXXXX-XXXXX  06062-XXXXX-XXXXX  15037-XXXXX-XXXXX  10064-XXXXX-XXXXX
+0-00-N-210:  06070-XXXXX-XXXXX  15040-XXXXX-XXXXX  10072-XXXXX-XXXXX  06037-XXXXX-XXXXX
+0-00-N-214:  15037-XXXXX-XXXXX  04040-XXXXX-XXXXX  04037-XXXXX-XXXXX  06000-XXXXX-XXXXX
+0-00-N-220:  00000-XXXXX-XXXXX  14025-XXXXX-XXXXX  06052-XXXXX-XXXXX  01103-XXXXX-XXXXX
+0-00-N-224:  11225-XXXXX-XXXXX  11226-XXXXX-XXXXX  11227-XXXXX-XXXXX  15037-XXXXX-XXXXX
+0-00-N-230:  06037-XXXXX-XXXXX  10037-XXXXX-XXXXX  06075-XXXXX-XXXXX  15037-XXXXX-XXXXX
+0-00-N-234:  01024-XXXXX-XXXXX  06037-XXXXX-XXXXX  11237-XXXXX-XXXXX  11240-XXXXX-XXXXX
+0-00-N-240:  15040-XXXXX-XXXXX  03040-XXXXX-XXXXX  14037-XXXXX-XXXXX  06101-XXXXX-XXXXX
+0-00-N-244:  01037-XXXXX-XXXXX  11246-XXXXX-XXXXX  11247-XXXXX-XXXXX  11250-XXXXX-XXXXX
+0-00-N-250:  15000-XXXXX-XXXXX  06100-XXXXX-XXXXX  06000-XXXXX-XXXXX  00000-XXXXX-XXXXX
+0-00-N-254:  14037-XXXXX-XXXXX  06000-XXXXX-XXXXX  06000-XXXXX-XXXXX  00000-XXXXX-XXXXX
+0-00-N-260:  01037-XXXXX-XXXXX  11262-XXXXX-XXXXX  11263-XXXXX-XXXXX  11264-XXXXX-XXXXX
+0-00-N-264:  15020-XXXXX-XXXXX  06000-XXXXX-XXXXX  01023-XXXXX-XXXXX  06102-XXXXX-XXXXX
+0-00-N-270:  11271-XXXXX-XXXXX  11272-XXXXX-XXXXX  15037-XXXXX-XXXXX  04037-XXXXX-XXXXX
+0-00-N-274:  06000-XXXXX-XXXXX  00000-XXXXX-XXXXX  14004-XXXXX-XXXXX  06103-XXXXX-XXXXX
+0-00-N-300:  12030-XXXXX-XXXXX  14037-XXXXX-XXXXX  01020-XXXXX-XXXXX  11304-XXXXX-XXXXX
+0-00-N-304:  11305-XXXXX-XXXXX  11306-XXXXX-XXXXX  15032-XXXXX-XXXXX  06004-XXXXX-XXXXX
+0-00-N-310:  05076-XXXXX-XXXXX  13403-XXXXX-XXXXX  06025-XXXXX-XXXXX  13317-XXXXX-XXXXX
+0-00-N-314:  06102-XXXXX-XXXXX  14026-XXXXX-XXXXX  11321-XXXXX-XXXXX  06101-XXXXX-XXXXX
+0-00-N-320:  14026-XXXXX-XXXXX  06000-XXXXX-XXXXX  10004-XXXXX-XXXXX  06024-XXXXX-XXXXX
+0-00-N-324:  15037-XXXXX-XXXXX  03000-XXXXX-XXXXX  14040-XXXXX-XXXXX  06037-XXXXX-XXXXX
+0-00-N-330:  01040-XXXXX-XXXXX  11332-XXXXX-XXXXX  11333-XXXXX-XXXXX  11334-XXXXX-XXXXX
+0-00-N-334:  15040-XXXXX-XXXXX  10041-XXXXX-XXXXX  06102-XXXXX-XXXXX  15037-XXXXX-XXXXX
+0-00-N-340:  03041-XXXXX-XXXXX  06026-XXXXX-XXXXX  10041-XXXXX-XXXXX  06000-XXXXX-XXXXX
+0-00-N-344:  15042-XXXXX-XXXXX  00000-XXXXX-XXXXX  14042-XXXXX-XXXXX  06000-XXXXX-XXXXX
+0-00-N-350:  01040-XXXXX-XXXXX  06000-XXXXX-XXXXX  11353-XXXXX-XXXXX  11354-XXXXX-XXXXX
+0-00-N-354:  15037-XXXXX-XXXXX  00000-XXXXX-XXXXX  14003-XXXXX-XXXXX  06407-XXXXX-XXXXX
+0-00-N-360:  00000-XXXXX-XXXXX  14027-XXXXX-XXXXX  06020-XXXXX-XXXXX  01003-XXXXX-XXXXX
+0-00-N-364:  11365-XXXXX-XXXXX  11366-XXXXX-XXXXX  11367-XXXXX-XXXXX  15037-XXXXX-XXXXX
+0-00-N-370:  01004-XXXXX-XXXXX  11372-XXXXX-XXXXX  11373-XXXXX-XXXXX  11374-XXXXX-XXXXX
+0-00-N-374:  15040-XXXXX-XXXXX  10000-XXXXX-XXXXX  06033-XXXXX-XXXXX  15040-XXXXX-XXXXX
+0-01-N-000:  ----------------------------- (uninitialized) ----------------------------
+0-17-N-000:  XXXXX-00004-00111  XXXXX-00004-00221  XXXXX-00004-00254  XXXXX-00004-00260
+0-17-N-004:  XXXXX-00004-00276  XXXXX-00004-00346  XXXXX-00004-00356  XXXXX-00004-00361
+0-17-N-010:  XXXXX-00004-00013  XXXXX-00004-00063  XXXXX-XXXXX-XXXXX  XXXXX-XXXXX-XXXXX
+0-17-N-014:  ----------------------------- (uninitialized) ----------------------------
+
+339 error(s) detected.

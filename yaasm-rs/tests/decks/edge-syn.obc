@@ -1,0 +1,34 @@
+# edge deck (yaasm-rs): SYN chains, EQU, HOPC, HOP/CLA/STO
+# left-hand auto-constants, residual HOP bits, *+ relative addressing.
+# Public Domain (written for ragc #48 F).
+
+	DATA 0-00-0-000
+X
+Y
+C1	DEC 033
+W	EQU C1
+S1	SYN S2
+S2	SYN X
+
+CODE 0-00-0-000
+OBCENTRY
+	HOP START	# allocates (START) in residual sector
+	ADD X
+	STO X
+START	ADD Y
+	TRA LATER
+	CLA START	# reuses (START)
+LATER	NOP
+	HOP OBCENTRY	# allocates (OBCENTRY)
+	HOP *+4
+	HOP *-2
+	ADD W
+	HOPC H1	C1	# H1 = hop-constant of code label
+	H2	HOPC START
+	STO LATER	# STO(OP_STO=014) also allocates (LATER)
+	HALF	# code half-word mode: labels record addr half flag
+HLC	ADD X
+	NORM
+	HOP HLC	# (HLC) constant carries the 0400000 half bit
+	HOP H1
+	HOP H2

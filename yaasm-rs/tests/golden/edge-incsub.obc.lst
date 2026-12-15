@@ -1,0 +1,24 @@
+edge-incsub.obc:1: error: Not an octal number: 8.
+Listing created by OBC assembler yaASM rev 1.0
+Source file edge-incsub.obc processed <CTIME>
+
+edge-incsub.obc:1: error: Not an octal number: 8.
+0-00-0-000 000000000 	ONE      OCT  8                	# error line printed with alias-garbage file name
+0-00-0-001           	BADOP    (ALLOCATION)          	# unknown operator: another alias-garbage error line
+
+ALPHABETIZED SYMBOL TABLE
+-------------------------
+BADOP    at address 0-00-0-001: Uninitialized variable
+ONE      at address 0-00-0-000: Constant (000000000)
+
+SYMBOL TABLE, BY ADDRESS
+------------------------
+0-00-0-000, ONE     : Constant (000000000)
+0-00-0-001, BADOP   : Uninitialized variable
+
+OCTAL LISTING (SYL2-SYL1-SYL0)
+------------------------------
+0-00-N-000:  XXXXX-00000-00000  XXXXX-XXXXX-XXXXX  XXXXX-XXXXX-XXXXX  XXXXX-XXXXX-XXXXX
+0-00-N-004:  ----------------------------- (uninitialized) ----------------------------
+
+2 error(s) detected.

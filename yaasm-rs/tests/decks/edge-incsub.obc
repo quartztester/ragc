@@ -1,0 +1,2 @@
+ONE	OCT 8		# error line printed with alias-garbage file name
+BADOP	# unknown operator: another alias-garbage error line

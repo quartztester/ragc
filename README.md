@@ -43,9 +43,11 @@ traces.
 
 ## Does it work? The executable proof
 
-`cargo test --workspace --release` runs 1290 tests in 321 test
-binaries, all green (queue-8 gate log; ragc-periph takes ~90 s). The
-centerpiece runs the entire Validation ROM in-process:
+`cargo test -j2 --release --workspace --no-fail-fast` runs 1322 tests
+in 335 test binaries, all green, 1 ignored (queue-9 final gate log at
+master `f7fbce8`, tip-verified; ragc-periph takes ~90 s — the fleet
+convention is `RUST_TEST_THREADS=1` plus a scratch `CARGO_TARGET_DIR`).
+The centerpiece runs the entire Validation ROM in-process:
 
 ```bash
 cargo test --release validation_rom_boots_to_pronwait
@@ -146,16 +148,21 @@ test can't reach — an integration test on a real ROM.
 
 ## Workspace inventory
 
-`cargo metadata --no-deps` lists **52 workspace members** — the five
-emulator crates above plus 47 #48 port-batch crates and corpora.
-Descriptions are the crates' own `Cargo.toml` / NOTES first lines.
+`cargo metadata --no-deps` lists **53 workspace members** — the five
+emulator crates above plus 48 #48 port-batch crates and corpora
+(`lvdcasm-rs` joined at queue-9). Descriptions are the crates' own
+`Cargo.toml` / NOTES first lines.
 Verification column: `poison` = a committed mutation-poison matrix log
 under `logs/`; `goldens` = committed stock-oracle golden/fixture files;
 `rom-diff` = differential harness running the port under real ropes on
 this emulator; `corpus` = data corpus, nothing to mutate; `unit` = unit
-tests only. Six crates ship committed poison-matrix logs
-(`yaasm-rs`, `yashuttle-ap101`, `yashuttle-bus`, `yashuttle-cpucore`,
-`yashuttle-cpuea`, `yashuttle-cputest`).
+tests only. Thirty crates ship committed poison-matrix logs under
+`logs/` (measured from `git ls-tree`, batch sw-148→sw-155 backfill):
+asm101s-rs, enet-rs, pultorak-rs, universe-rs, yaags-rs, yaasm-rs, and
+yashuttle-{adta, age, ap101, bus, cpucore, cpuea, cputest, decode,
+entryaero, env, fp, halmat-math, halucp, iop, mdm, models-io,
+models-io2, models-mem, passdata, sensors, support, symtab, timing,
+vehdyn}, plus fleet harnesses `scripts/logs/` (sw122, sw142).
 
 | Crate | What it is | Verification committed |
 |---|---|---|
@@ -182,6 +189,7 @@ tests only. Six crates ship committed poison-matrix logs
 | `yaags-rs` | Rust port of the yaAGS AEA CPU engine (differential vs stock yaAGS) | goldens |
 | `yaasm-rs` | Rust port of the Gemini OBC assembler yaASM (CLI, listing, .bin tape), verified byte-exact against a stock-C oracle (ragc #48 row F, batch sw-152) | poison |
 | `yalvdc-rs` | Rust port of yaLVDC's LVDC/PTC CPU engine (tracker #47) | goldens |
+| `lvdcasm-rs` | Rust port of yaASM.py (LVDC/PTC assembler): lexer, preprocessor, expression evaluator, defineMacros, discovery+assembly passes, listing/tsv/sym/src emission, `--html` tier (waves 1–3a); live-python-oracle goldens | goldens |
 | `yaobc-rs` | Rust port of VirtualAGC yaOBC (Gemini OBC CPU emulator + enet HAL protocol) and yaPanel ENet decoder core, differential-verified against stock | goldens |
 | `yashuttle-adta` | Rust port of the yaGPC2 ADTA tier (adtaair.c + adtatables/startable data): air-data transducer encoder, generated tables, golden vs stock C | goldens |
 | `yashuttle-age` | Rust port of the yaGPC2 AGEHarness snapshot codec (--dump-state/--state, register snapshot/diff), verified against a stock-C oracle | goldens |
@@ -216,7 +224,38 @@ Top-level dirs `gemini-audit`, `gui-ported-verdict`,
 `halmat2-fixtures`, `halmat2-recon`, `ledger-sw150`, `pultorak2-recon`,
 `yashuttle-RECON`, `yashuttle-sysconfigs` are NOTES/recon memos, not
 members. `docs/PORTING_LEDGER.md` tracks the PAL rewrite at routine
-level: 774 labels `ported+ROM-diffed`.
+level: 774 labels `ported+ROM-diffed` (grep count of ledger rows,
+2026-12-15). Per-crate clippy census:
+`yashuttle-RECON/LINT-POLICY.md` (policy dossier); the full 53-row
+inventory TSV is on the pending `docs/lint-inventory` branch
+(`scripts/lint-inventory.tsv`, commit a0946a5).
+
+## Status after queue-9 (master f7fbce8)
+
+| Tier | State |
+|---|---|
+| Poison harness fleet | 34 committed harnesses audited (`yashuttle-RECON/harness-audit-report.md` + `.tsv`); P0 checkout-mutation fixes landed via `fix/harness-p0` + `fix/poison-harness-D` (queue-9) |
+| yaHALMAT2 H1 loader + H3a interp class-0 | MERGED (queue-7) — `yashuttle-halmat-loader` |
+| yaHALMAT2 H2 math | MERGED (queue-7) — `yashuttle-halmat-math` |
+| yaHALMAT2 H4 CLI | MERGED (queue-7) — `yashuttle-halmat-cli` (execution hand-off is a documented seam) |
+| yaHALMAT2 H5 fixture decks | MERGED (queue-9) — `halmat2-fixtures/h5` manifest = 15 fixtures (ORACLE guard restored) |
+| READ-stdin deck (H3b file-IO) | MERGED (queue-9) — `halmat2-fixtures/readstdin` manifest = 25 cases; opcode-extension corpus = 13 fixtures (179/179 documented opcodes) |
+| yaHALMAT2 H3b / H3c interp | IN FLIGHT — branches `sw-151-h3b` (classes 1–6, 57-deck goldens, poison 76/76) and `sw-151-h3c` (class-7/8 + scheduler) pushed, unmerged |
+| CLI deck parity (h5 15 decks) | OPEN — `yashuttle-halmat-cli/oracle/deck_parity.sh`: 0/15 MATCH, 15/15 DIFF, one signature (exec seam awaits `interp_run`); re-run is the H3-wiring acceptance gate |
+| lvdcasm-rs waves 1, 2, 3a | MERGED (queue-9) — assembler core, defineMacros + dev tools, `--html` emission tier |
+| lvdcasm-rs wave 3b | PENDING — macro half of H5/H8/H10 (`sw-153-lvdcasm3b`, unmerged; pointer in crate NOTES) |
+
+### Oracle env conventions
+
+- `ORACLE` — required by all `halmat2-fixtures/*/scripts/*`: stock
+  yaHALMAT2 oracle dir (fleet convention `$SCRATCH_ROOT/halmat2-oracle`).
+- `HALMAT2_ORACLE` — HALSFC root for `yashuttle-halmat-cli` oracle
+  scripts (with `PORTED_CLI` = release binary).
+- `YAGPC2_SRC` — stock yaGPC2 tree for the yashuttle oracle build
+  scripts (fleet: `export YAGPC2_SRC=$SCRATCH_ROOT/virtualagc/yaShuttle/yaGPC2`;
+  never the default home path).
+- Test convention fleet-wide: `cargo -j2`, `RUST_TEST_THREADS=1`,
+  per-task `CARGO_TARGET_DIR` under the scratch root.
 
 ## ROMs
 

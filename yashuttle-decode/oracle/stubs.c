@@ -4,7 +4,6 @@
 #include <stdlib.h>
 static void stub_hit(const char *n){ fprintf(stderr, "ORACLE STUB CALLED: %s\n", n); abort(); }
 void instr_timing_bind(void *d){ (void)d; } /* timing row: not read by decodef */
-void as_hex(void){ stub_hit("as_hex"); }
 void cpu_add_fixed(void){ stub_hit("cpu_add_fixed"); }
 void cpu_compute_cc_arith(void){ stub_hit("cpu_compute_cc_arith"); }
 void cpu_compute_cc_logical(void){ stub_hit("cpu_compute_cc_logical"); }
@@ -76,4 +75,3 @@ void registerfile_get_dse(void){ stub_hit("registerfile_get_dse"); }
 void registerfile_set_dse(void){ stub_hit("registerfile_set_dse"); }
 void register_get32(void){ stub_hit("register_get32"); }
 void register_set32(void){ stub_hit("register_set32"); }
-void str_rpad(void){ stub_hit("str_rpad"); }

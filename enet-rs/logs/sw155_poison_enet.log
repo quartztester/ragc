@@ -1,0 +1,16 @@
+[baseline] rc=0
+[CRC_INIT] rc=101 golden_crc KILLED
+[CRC_NOFINAL] rc=101 golden_crc KILLED
+[CRC_POLY] rc=101 golden_crc KILLED
+[CRC_SHIFT] rc=101 golden_crc KILLED
+[CODEC_DELTA] rc=101 golden_compress KILLED
+[CODEC_SUBDELTA] rc=101 golden_compress KILLED
+[WIRE_SIZE12] rc=101 golden_cmdsize KILLED
+[WIRE_FLAGCOMP] rc=101 golden_decode KILLED
+[PEER_WINDOWDROP] rc=101 golden_decode KILLED
+[PEER_ACKTOT] rc=101 golden_decode KILLED
+[PROTO_WRAP] rc=101 golden_decode KILLED
+[PROTO_HDRSZ] rc=101 golden_decode KILLED
+[PROTO_IDT] rc=101 golden_decode KILLED
+[PROTO_VERIFCMD] rc=101 golden_decode KILLED
+DONE fail=0

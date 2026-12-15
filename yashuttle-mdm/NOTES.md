@@ -117,7 +117,10 @@ its own `CARGO_TARGET_DIR` per invocation, mutants strictly sequential,
 `cargo test -q -j2`, `RUST_TEST_THREADS=1`, scratch removed only after
 the whole matrix. A mutant is killed iff `cargo test` goes red (rc=101).
 Run serially, never concurrently with another cargo test. Log:
-`~/.hermes/cache/scratch/logs/sw149_mdm_poison.log`.
+`~/.hermes/cache/scratch/logs/sw149_mdm_poison.log`. The three
+proof-backed survivors below are registered in the harness `proven` set
+(same gate as yashuttle-iop), so a clean matrix exits 0 with
+`kills 22/25; proven survivors [...]`.
 
 Result (this commit): **22/25 killed**; the three survivors are
 provably-unobservable arms with written proofs below — no unclassified

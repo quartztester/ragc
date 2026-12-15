@@ -1,0 +1,127 @@
+FLEET-SUMMARY sw-155 parent-verify sw-153-lvdcasm3b@2f84050 (#48 lvdcasm-rs wave-3b): ONE clean full poison matrix, attempt 1 rc=0: 49/49 semantic mutants KILLED (rc=101), 1 equiv-control SURVIVED (designed-equivalent), 50/50 anchors pre-flight OK, baseline green, ZERO survivors. VERDICT: GREEN.
+
+Verification context (parent lane sw-155, 2026-12-15):
+- Scope: git diff 1b082a7..2f84050 = 33 files, all under lvdcasm-rs/ (0 outside).
+- Tests: cargo test -j2 --release -p lvdcasm-rs (own [workspace] stanza; root
+  Cargo.toml untouched): 20 lib unit tests + golden suite + bins, 0 failed, rc=0.
+- Goldens: python3 oracle/gen_goldens.py (all 33 cases, 2-run stable gate incl.
+  s1967html/macroshtml/macformhtml --html) regenerated every golden
+  byte-identical to committed (git status clean after regen).
+- Poison: private journal wrapper, unique per-run TMPDIR + mkdtemp SCRATCH_ROOT,
+  poison.py pins per-sweep TMPDIR/target itself (commit 8c14fca); no concurrent
+  poison.py at start; sequential; setsid+killpg(600s) per test run.
+- Hardening in this commit: tests/golden.rs scratch dir now PID-unique
+  (lvdcasm-gold-<case>-<pid>) so concurrent workspace-wide runs cannot race on
+  the fixed dir name (q10 merged-tree macformhtml truncation race). Proven:
+  4 golden-suite processes concurrently, shared TMPDIR, all rc=0; full
+  cargo test -j2 --release green after the fix.
+- wave-3b mutant set (5, all KILLED): html-mac-anchor, html-mac-order,
+  html-ma-symbol, html-mac-lhs, html-mac-op. Wave-1..3a 44 all KILLED too.
+
+Full journal:
+=== attempt 1: 50 left
+anchors OK: 50 mutants
+baseline green
+oct-pack       edit src/state.rs: '(value << 2) & 0o77774' -> '(value << 1) & 0o77774'
+oct-pack       KILLED (rc=101)
+hop-loc        edit src/state.rs: '(h.loc as i128) << 7' -> '(h.loc as i128) << 6'
+hop-loc        KILLED (rc=101)
+nameless-key   edit src/state.rs: '"%o_%02o_%s"' -> '"%o_%02o_%o"'
+nameless-key   KILLED (rc=101)
+exm-limit      edit src/emit.rs: 'if a76 > 3 || a5 > 1 || a41 > 15' -> 'if a76 > 2 || a5 > 1 || a41 > 15'
+exm-limit      KILLED (rc=101)
+residual-bit   edit src/emit.rs: 'assembled |= (loc << 5) | (residual << 4);' -> 'assembled |= (loc << 5) | (residual << 3);'
+residual-bit   KILLED (rc=101)
+err-sep        edit src/emit.rs: 'pyfmt("%d: %s"' -> 'pyfmt("%d!%s"'
+err-sep        KILLED (rc=101)
+nomem-msg      edit src/state.rs: 'Error: No memory available at current location' -> 'Error: No memory available here'
+nomem-msg      KILLED (rc=101)
+star-pos       edit src/emit.rs: 'char_index(&r2, m + 3)' -> 'char_index(&r2, m + 2)'
+star-pos       KILLED (rc=101)
+bci-us         edit src/emit.rs: 'i_dollar].replace(\'_\', " ")' -> 'i_dollar].replace(\'-\', " ")'
+bci-us         KILLED (rc=101)
+col-width      edit src/tables.rs: 'let column_width = 38usize' -> 'let column_width = 40usize'
+col-width      KILLED (rc=101)
+summary-pad    edit src/tables.rs: 'Errors:                 %d' -> 'Errors:                %d'
+summary-pad    KILLED (rc=101)
+shl-one        edit src/emit.rs: 'loc = 1 << (loc - 1);' -> 'loc = 1 << loc;'
+shl-one        KILLED (rc=101)
+mac-zero-arg   edit src/discover.rs: 'map(|m| m.num_args == 0)' -> 'map(|m| m.num_args <= 2)'
+mac-zero-arg   KILLED (rc=101)
+mac-space      edit src/lex.rs: 'fields[1] == "SPACE" &&' -> 'fields[1] == "SPACE2" &&'
+mac-space      KILLED (rc=101)
+pp-argquotes   edit src/preprocess.rs: 'format!("\'{}\'", a)' -> 'format!("\\"{}\\"", a)'
+pp-argquotes   KILLED (rc=101)
+expr-str-repr  edit src/expr.rs: 'Tok::Sym(s) => s.clone(),' -> 'Tok::Sym(s) => format!("\'{}\'", s),'
+expr-str-repr  KILLED (rc=101)
+float-tiebreak edit src/pyfmt.rs: "wd.as_bytes()[l] == b'5'" -> "wd.as_bytes()[l] == b'6'"
+float-tiebreak KILLED (rc=101)
+ibm-round      edit src/ibm.rs: '0.5f64 + value * sys.max_fraction1()' -> '0.4f64 + value * sys.max_fraction1()'
+ibm-round      KILLED (rc=101)
+ibm-shift      edit src/ibm.rs: '(25 - sys.mant_bits) + 1' -> '(24 - sys.mant_bits) + 1'
+ibm-shift      KILLED (rc=101)
+ibm-sxor       edit src/ibm.rs: 'vi ^= 0o777777776;' -> 'vi ^= 0o777777777;'
+ibm-sxor       KILLED (rc=101)
+lvdcmul-const  edit src/bin/lvdcMultiply.rs: '&[FmtArg::I(0o777777776)]' -> '&[FmtArg::I(0o777777777)]'
+lvdcmul-const  KILLED (rc=101)
+unop-op16      edit src/bin/unOP.rs: 'if op == 0o16 {' -> 'if op == 0o15 {'
+unop-op16      KILLED (rc=101)
+unop-shf-mask  edit src/bin/unOP.rs: '& 0o63' -> '& 0o77'
+unop-shf-mask  KILLED (rc=101)
+unhop-im       edit src/bin/unHOP.rs: '(hop >> 25) | ((hop & 0o3) << 1)' -> '(hop >> 25) | ((hop & 0o3) << 2)'
+unhop-im       KILLED (rc=101)
+leftseq-cmp    edit src/bin/leftSequence.rs: 'if number < seq {' -> 'if number <= seq {'
+leftseq-cmp    KILLED (rc=101)
+checkdup-syll  edit src/bin/checkDuplex.rs: 'sector as usize][1 - j]' -> 'sector as usize][j]'
+checkdup-syll  KILLED (rc=101)
+checkdup-report edit src/bin/checkDuplex.rs: 'for m in [0i128, 2, 4, 6]' -> 'for m in [0i128, 1, 4, 6]'
+checkdup-report KILLED (rc=101)
+html-va-sm     edit src/html.rs: 'if ctx.sym_data.contains(op) { "va" } else { "sm" }' -> 'if ctx.sym_data.contains(op) { "sm" } else { "va" }'
+html-va-sm     KILLED (rc=101)
+html-span-tag  edit src/html.rs: '<span class=\\"%s\\">%s</span>' -> '<span class=%s>%s</span>'
+html-span-tag  KILLED (rc=101)
+html-anchor-id edit src/html.rs: '<a id=\\"%s\\"></a>' -> '<a id=\\"%s\\">'
+html-anchor-id KILLED (rc=101)
+html-anchor-href edit src/html.rs: '<a href=\\"#%s\\">' -> '<a href=\\"%s\\">'
+html-anchor-href KILLED (rc=101)
+html-opcode-cla edit src/html.rs: '"EXM", "CLA",' -> '"EXM", "CLA2",'
+html-opcode-cla KILLED (rc=101)
+html-form-lhs  edit src/html.rs: 'else if opcode_s == "FORM" {' -> 'else if opcode_s == "FORMZ" {'
+html-form-lhs  KILLED (rc=101)
+html-form-anchor edit src/html.rs: 'ctx.form_anchor.insert(k.clone(), pyfmt("a%d"' -> 'ctx.form_anchor.insert(k.clone(), pyfmt("f%d"'
+html-form-anchor KILLED (rc=101)
+html-alias-first edit src/html.rs: 'hop_anchor[idx] = Some(pyfmt("a%d", &[FmtArg::I(n as i128)]));' -> 'if hop_anchor[idx].is_none() { hop_anchor[idx] = Some(pyfmt("a%d", &[FmtArg::I(n as i128)])); }'
+html-alias-first KILLED (rc=101)
+html-equalsH   edit src/html.rs: 'if op.starts_with("=H\'") {' -> 'if op.starts_with("=Hx") {'
+html-equalsH   KILLED (rc=101)
+html-flow-j    edit src/emit.rs: 'tail == "J"' -> 'tail == "Q"'
+html-flow-j    KILLED (rc=101)
+html-mo-esc    edit src/emit.rs: 'let mo_line = msg.replace(\'<\', "&lt;");' -> 'let mo_line = msg.replace(\'<\', "&gt;");'
+html-mo-esc    KILLED (rc=101)
+html-err-fe    edit src/emit.rs: 'if pre.starts_with("Error")' -> 'if pre.starts_with("Errer")'
+html-err-fe    KILLED (rc=101)
+html-tra-wn    edit src/emit.rs: "if n == lf.tra && field.starts_with('W') {" -> "if n == lf.tra && field.starts_with('w') {"
+html-tra-wn    KILLED (rc=101)
+html-page-hr   edit src/emit.rs: 'if page_number > 0 {' -> 'if page_number < 0 {'
+html-page-hr   KILLED (rc=101)
+html-tbl-pad   edit src/tables.rs: 'self.html_line.push_str(&pad);' -> 'self.html_line.push_str(" ");'
+html-tbl-pad   KILLED (rc=101)
+html-firsthr   edit src/tables.rs: 'if !first_page {' -> 'if false && !first_page {'
+html-firsthr   KILLED (rc=101)
+html-tpl-footer edit src/main.rs: 'h.footer = footer; // replayed at exit (H24)' -> 'h.footer = String::new();'
+html-tpl-footer KILLED (rc=101)
+html-mac-anchor edit src/html.rs: 'ctx.mac_anchor.insert(k.clone(), pyfmt("a%d"' -> 'ctx.mac_anchor.insert(k.clone(), pyfmt("m%d"'
+html-mac-anchor KILLED (rc=101)
+html-mac-order edit src/html.rs: 'for k in st.macros.keys() {' -> 'for k in { let mut v = st.macros.keys().to_vec(); v.reverse(); v } {'
+html-mac-order KILLED (rc=101)
+html-ma-symbol edit src/html.rs: 'if let Some(a) = ctx.mac_anchor.get(op) {' -> 'if let Some(a) = ctx.form_anchor.get(op) {'
+html-ma-symbol KILLED (rc=101)
+html-mac-lhs   edit src/html.rs: 'else if opcode_s == "MACRO" {' -> 'else if opcode_s == "MACROZ" {'
+html-mac-lhs   KILLED (rc=101)
+html-mac-op    edit src/html.rs: '|| ctx.mac_anchor.contains_key(&opcode_s)' -> '|| false'
+html-mac-op    KILLED (rc=101)
+equiv-control  edit src/emit.rs: '//! Pass 4: assembly + listing' -> '//! Pass 4: assembly & listing'
+equiv-control  SURVIVED(expected-equivalent)
+survived: 0 []
+=== attempt 1 rc=0
+FINAL killed=48 survived_expected=1 survived=none

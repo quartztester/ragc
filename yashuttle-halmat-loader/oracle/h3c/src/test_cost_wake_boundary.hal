@@ -1,0 +1,35 @@
+ TEST_COST_WAKE_BOUNDARY:
+ PROGRAM;
+    DECLARE INTEGER, N;
+    
+
+    W1:
+    TASK;
+       WRITE(6) 'W1';
+    CLOSE W1;
+    W2:
+    TASK;
+       WRITE(6) 'W2';
+    CLOSE W2;
+    STEP:
+    TASK;
+       DO FOR TEMPORARY K = 1 TO 20000;
+          N = N + 1;
+       END;
+       WRITE(6) 'A';
+       WAIT(0.0001);
+       WRITE(6) 'B';
+       WAIT(1.0);
+    CLOSE STEP;
+
+    W3:
+    TASK;
+       WRITE(6) 'W3';
+    CLOSE W3;
+
+    SCHEDULE W1 AT 0.02 PRIORITY(60);
+    SCHEDULE W3 AT 2.5 PRIORITY(60);
+    SCHEDULE W2 AT 0.6 PRIORITY(60);
+    SCHEDULE STEP PRIORITY(40);
+    WAIT(5.0);
+ CLOSE TEST_COST_WAKE_BOUNDARY;

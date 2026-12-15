@@ -69,3 +69,49 @@ bounds the output, not the early-exit guard above it.
 Registered as a workspace member (one line in the root Cargo.toml, same
 as H1/H2 commits). Crate itself has no [workspace] stanza; deps: none
 beyond `yashuttle-halmat-loader` (H1).
+
+## Deck parity vs stock (h5 deck, #48 row 15, batch sw-153-cli-deck)
+Probe: `oracle/deck_parity.sh` compiles each of the 15 h5 fixtures with
+HALSFC (PATH recipe from `halmat2-fixtures/h5/scripts/run.sh`), runs
+`PORTED_CLI <wd>/halmat.bin </dev/null`, and byte-compares stdout,
+stderr and rc against the committed stock goldens. Required env:
+`HALMAT2_ORACLE` (HALSFC root), `PORTED_CLI` (release `yaHALMAT2`
+binary); optional `PARITY_OUT` (diff dump dir). Deck = master +
+`sw-153-h5ext` @ 932612d fast-forward (9 base + 6 extension fixtures).
+
+Result 2026-12-15: **0/15 MATCH — 15/15 DIFF, all one signature**:
+
+| fixture | rc (port/stock) | stdout | stderr | verdict |
+|---|---|---|---|---|
+| simple_do, ifelse, while, discrete_for, case, nested, proc, array, matrix, proc_valname, arr2d_ops, char_ops, goto_if, arith_edge, exit_label | 2 / 0 | golden program output absent (empty) | seam line added (stock empty) | DIFF |
+
+Exact diff (identical modulo fixture name and golden lines for all 15;
+`array`/`matrix` goldens are silent so only the stderr hunk appears):
+
+```
+--- goldens/simple_do.stdout
++++ actual.stdout
+@@ -1 +0,0 @@
+-X=               2      Y=               1
+--- goldens/simple_do.stderr
++++ actual.stderr
+@@ -0,0 +1 @@
++yaHALMAT2: execution of '<wd>/halmat.bin' awaits the H3 interpreter tier (#48 row 15)
+```
+
+Root cause — NOT an H4 misport: every run reaches `Outcome::Execute`,
+so argv parsing, companion auto-discovery and the H1 `.bin` load all
+succeed for all 15; the binary then stops at the documented executor
+seam in `src/main.rs` (`shortcut: ... upgrade when the H3 interp tier
+wires interp_run(&plan) here`). There is no interpreter tier in the
+workspace on master, `queue8`, or `queue9` (grep: `interp_run` appears
+only in loader code/comments). The "expect MATCH" premise cannot hold
+until H3 execution lands; re-run this probe as the H3-wiring acceptance
+gate.
+
+Control: same script with `PORTED_CLI` = stock
+`$HALMAT2_ORACLE/yaHALMAT2/src/yaHALMAT2` → **15/15 MATCH, exit 0**
+(harness and goldens sound; divergence is ported-binary-only).
+`cargo test -p yashuttle-halmat-cli` green (unchanged). No product code
+or golden was modified.
+

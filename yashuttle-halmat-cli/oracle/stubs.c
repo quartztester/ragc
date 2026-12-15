@@ -1,0 +1,52 @@
+/* Link-only stubs: the interpreter/container/disasm symbols main.c's and
+ * debug.c's never-executed code paths reference. probe.c never reaches
+ * any of them (only parse_start_time/unescape_c_string/debug_color_by_name
+ * run); reaching one aborts loudly — a probe bug, not a silent zero.
+ */
+#include <stdio.h>
+#include <stdlib.h>
+
+#define STUB(name) void name(void) { fprintf(stderr, "STUB HIT: %s\n", #name); abort(); }
+STUB(halmat_container_free)
+STUB(halmat_container_read)
+STUB(halmat_container_sniff)
+STUB(halmat_container_write)
+STUB(halmat_disasm_instr)
+STUB(halmat_disasm_program)
+STUB(halmat_literal_free)
+STUB(halmat_literal_load)
+STUB(halmat_literal_load_from_buffer)
+STUB(halmat_load)
+STUB(halmat_load_from_buffer)
+STUB(halmat_program_free)
+STUB(halmat_scalar_to_double)
+STUB(halmat_srcmap_find)
+STUB(halmat_srcmap_free)
+STUB(halmat_srcmap_load)
+STUB(halmat_symtab_find)
+STUB(halmat_symtab_find_by_index)
+STUB(halmat_symtab_free)
+STUB(halmat_symtab_load)
+STUB(halmat_symtab_load_from_buffer)
+STUB(interp_cleanup)
+STUB(interp_copy_external_call_result)
+STUB(interp_current_stmt_for_next)
+STUB(interp_finish_external_call)
+STUB(interp_init)
+STUB(interp_is_external_call)
+STUB(interp_peek_next)
+STUB(interp_peek_next_task)
+STUB(interp_prepare_external_call)
+STUB(interp_run)
+STUB(interp_set_device)
+STUB(interp_set_device_unpaged)
+STUB(interp_set_external_units)
+STUB(interp_set_line_length)
+STUB(interp_set_pacing_mode)
+STUB(interp_set_page_break_string)
+STUB(interp_set_page_length)
+STUB(interp_set_raf_device)
+STUB(interp_set_symtab)
+STUB(interp_set_time_scale)
+STUB(interp_set_wallclock_override)
+STUB(interp_step)

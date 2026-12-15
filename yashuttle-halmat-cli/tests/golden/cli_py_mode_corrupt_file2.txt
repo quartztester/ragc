@@ -1,0 +1,6 @@
+=== step 0 argv: --py pydir/FILE1.bin
+--- stdout ---
+--- stderr ---
+yaHALMAT2: 'pydir/FILE2.bin' is 100 bytes, not a multiple of the 1560-byte literal record size
+--- rc ---
+1

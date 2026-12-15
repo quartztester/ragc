@@ -1,0 +1,104 @@
+=== step 0 argv: --bogus
+--- stdout ---
+--- stderr ---
+./yaHALMAT2: unrecognized option '--bogus'
+usage: ./yaHALMAT2 [options] HALMAT_FILE
+       ./yaHALMAT2 [options] @list
+       ./yaHALMAT2 [options] LINKED_ARCHIVE
+       ./yaHALMAT2 --link-only FILENAME @list
+options:
+  --link-only FILENAME  build a self-contained, compressed linked-archive
+                   container from @list at FILENAME, instead of running it;
+                   the resulting file can later be run directly, positionally,
+                   in place of @list or HALMAT_FILE, with no directory tree
+                   needed (mutually exclusive with --disasm/--debug; requires
+                   an @list argument, not a plain HALMAT_FILE)
+  --disasm         disassemble only, do not execute
+  --litfile F      literal file (default: auto-discovered alongside HALMAT_FILE)
+  --memory F       memory-image file for string literals (default: auto-discovered)
+  --num-blanks N   blanks between WRITE items (default: 5, per USA003087 Sec. 12.2)
+  --line-length N  WRITE data-field wrap column, overriding the per-device
+                   default (132 for PAGED devices, 80 for UNPAGED -- see
+                   state.h's line_length comment for USA003090 Sec. 6.1.4's
+                   LRECL defaults this is derived from); a WRITE data field
+                   that wouldn't fit within N columns starts a new output
+                   line instead
+  --page-length N  lines per page for PAGE()/LINE() (USA003087 Sec. 12.4),
+                   PAGED devices only (default: 66, the IBM 1403 line printer's
+                   own documented lines-per-page)
+  --ff STRING      string printed between pages (default: a bare form-feed,
+                   '\f'); a literal "%p" is replaced with the page number
+                   being advanced to (auto-incrementing from 1); a trailing
+                   newline is implied unless STRING is empty, is a bare
+                   form-feed, or already ends in '\n' itself. Supports the
+                   usual C backslash escapes (\n \t \r \f \v \\); e.g.
+                   --ff '' prints nothing between pages, --ff '=== PAGE %p ===' 
+                   prints a heading
+  --time-scale FACTOR   wall-clock pacing divisor for SCHEDULE/WAIT real-time
+                   throttling (default: 1.0, genuine real time; FACTOR > 0).
+                   A larger FACTOR shrinks how long the interpreter actually
+                   sleeps for a given HAL/S-seconds interval (e.g. 100000 turns
+                   an hour of program time into about 36ms of sleeping) without
+                   changing any SCHEDULE/WAIT tick arithmetic or program output
+                   at all -- see state.h's scheduler comment.
+  --start-time T   mission-clock anchor for DATE()/CLOCKTIME(): the calendar/time
+                   of day at program start, then advanced by virtual time. T is a
+                   local wall-clock 'YYYY-MM-DD[ HH:MM:SS]' or epoch seconds
+                   (default: the real host clock at start). Fix it for reproducible runs.
+  --pacing=MODE    wall-clock pacing implementation: burst (default) is the
+                   original burst-execute-then-sleep polling design; signal is
+                   an alternative POSIX/Win32 timer-notification-driven design,
+                   added for side-by-side comparison -- both implement the same
+                   pacing contract and produce identical program output, only
+                   wall-clock jitter/precision differs. signal requires this
+                   build to have been compiled with POSIX real-time timer
+                   support (see Makefile's HAVE_POSIX_TIMERS probe on non-
+                   Windows targets); fails loudly at startup if not available.
+  --debug          interactive gdb-subset debugger (see debug.h). Works with a single
+                   HALMAT_FILE, or with @list/a linked-archive file naming any number
+                   of units -- `step` can descend into a cross-unit CALL made into a
+                   separately-compiled EXTERNAL FUNCTION/PROCEDURE unit, `next` keeps
+                   it atomic (see debug.c's print_help()).
+  --opt            load optmat.bin (+ its companions) instead of halmat.bin
+                   (single-file mode: only changes companion auto-discovery,
+                   since HALMAT_FILE is given explicitly either way)
+  --py             load FILE1.bin (+ FILE2.bin/LIT_CHAR.bin, HAL_S_FC.py's own
+                   naming convention) instead of halmat.bin -- mutually exclusive
+                   with --opt. HAL_S_FC.py produces no COMMON*.out symbol table,
+                   so --debug's `print` and @list's EXTERNAL-COMPOOL linking are
+                   unavailable for --py units (accepted transparently, not an error)
+  --entry DIR      for @list: which directory is the executing PROGRAM unit
+                   (auto-detected if exactly one directory holds a PROGRAM)
+  --ddi N:PATH     map READ(N)/READALL(N) to PATH (default: device 5=stdin)
+  --ddo N:PATH     map WRITE(N) to PATH (default: device 6=stdout)
+  --unpaged N      mark device N's WRITE output UNPAGED instead of the default
+                   PAGED (USA003090 Sec. 5.2 -- real HAL/S-FC picks this per
+                   channel via a compile-time DEVICE directive not visible in
+                   compiled HALMAT, or a WRITE-only-vs-READ/READALL-use default
+                   this interpreter can't detect either without re-scanning the
+                   whole program; this flag is the runtime substitute). Repeatable
+                   (once per device number); independent per device -- affects
+                   only CHARACTER (and BIT) field formatting (apostrophe-quoted
+                   when UNPAGED), not SCALAR/INTEGER
+  --raf=I,R,N,F    attach random-access file F to FILE(N,...) (class-0/FILE.md),
+                   record size R bytes; I is I/O/B (accepted, not enforced --
+                   matches the historical HAL/S-FC runtime option of the same
+                   name/shape). N is a separate device-number namespace from
+                   --ddi/--ddo/READ/WRITE -- reusing the same number is fine.
+  --color=WHEN     colorize --debug output: auto (default, TTY-detected),
+                   always, or never
+  --color-prompt=NAME    debugger prompt color (default: red)
+  --color-input=NAME     echoed debugger-input color (default: brown/yellow)
+  --color-stmt=NAME      HAL/S source-line color (default: green)
+  --color-default=NAME   everything else the debugger prints (default: black)
+                   NAME is one of black/red/green/yellow/blue/magenta/cyan/white
+                   (or brown, an alias for yellow)
+  --help           this message
+
+@list is a text file listing one HALSFC output directory per line, each
+holding a separately compiled HAL/S unit (see Plan.md's Phase 3 M6 notes).
+LINKED_ARCHIVE is a container file previously built with --link-only
+(see reengineered-documentation/MULTI-FILE-LINKING.md); it is auto-detected
+by its "YHLA" magic, so no special flag is needed to run one.
+--- rc ---
+1

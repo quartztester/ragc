@@ -1,0 +1,6 @@
+=== step 0 argv: --opt c.yhla
+--- stdout ---
+--- stderr ---
+./yaHALMAT2: --opt/--py/--entry/--litfile/--memory have no effect on a linked-archive file (these were fixed when it was built with --link-only)
+--- rc ---
+1

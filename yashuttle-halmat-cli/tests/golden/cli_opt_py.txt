@@ -1,0 +1,6 @@
+=== step 0 argv: --opt --py x
+--- stdout ---
+--- stderr ---
+./yaHALMAT2: --opt and --py are mutually exclusive
+--- rc ---
+1

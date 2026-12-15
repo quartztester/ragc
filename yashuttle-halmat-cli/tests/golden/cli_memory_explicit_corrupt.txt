@@ -1,0 +1,6 @@
+=== step 0 argv: --memory corrupt.gz test_repeat/halmat.bin
+--- stdout ---
+          6               5
+--- stderr ---
+--- rc ---
+0

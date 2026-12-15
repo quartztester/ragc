@@ -1,0 +1,6 @@
+=== step 0 argv: --ddi 5:/nonexistent/ddi.txt test_repeat/halmat.bin
+--- stdout ---
+--- stderr ---
+yaHALMAT2: cannot open '/nonexistent/ddi.txt' for device 5
+--- rc ---
+1

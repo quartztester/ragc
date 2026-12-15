@@ -1,0 +1,6 @@
+=== step 0 argv: --color=bogus f
+--- stdout ---
+--- stderr ---
+./yaHALMAT2: --color expects auto, always, or never
+--- rc ---
+1

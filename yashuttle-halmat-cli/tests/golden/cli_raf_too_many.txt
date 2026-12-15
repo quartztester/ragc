@@ -1,0 +1,6 @@
+=== step 0 argv: --disasm test_repeat/halmat.bin --raf=I,64,3,r.bin --raf=I,64,3,r.bin --raf=I,64,3,r.bin --raf=I,64,3,r.bin --raf=I,64,3,r.bin --raf=I,64,3,r.bin --raf=I,64,3,r.bin --raf=I,64,3,r.bin --raf=I,64,3,r.bin --raf=I,64,3,r.bin --raf=I,64,3,r.bin --raf=I,64,3,r.bin --raf=I,64,3,r.bin --raf=I,64,3,r.bin --raf=I,64,3,r.bin --raf=I,64,3,r.bin --raf=I,64,3,r.bin
+--- stdout ---
+--- stderr ---
+./yaHALMAT2: too many --raf mappings (max 16)
+--- rc ---
+1

@@ -499,3 +499,87 @@ first run against the stock goldens; the subbit deck is double-pinned
 (oracle/h3b and tests/golden/interp_h3b_). New oracle/h3ops/: 3 decks,
 goldens 2-run stable via gen_h3ops_goldens.sh (nameeq LIVE green,
 shaping+tsub DEFERRED until sw-155-ops2's SFST/SFND/EXTN fold).
+## sw-155-h3cdeferred: stale-DEFERRED replay vs committed goldens (#48, sw-155)
+
+Replayed all 19 DEFERRED h3c_engine cases at 0b5548e against the committed
+stock pins in oracle/h3c/goldens/ (engine replay via sched3c_run, byte-exact
+stdout + rc=0 + empty stderr — the same contract as `check()`). 9 now pass
+and are un-deferred (moved to RUNNABLE + `h3c_golden!`); 10 stay DEFERRED
+with concrete reasons in the test-file comment block:
+- sched_on_compound: golden test_sched_on_compound.out (60 B, SIGNAL/E sequencing) byte-identical on-branch.
+- sched_on_compound_or: golden test_sched_on_compound_or.out (42 B, OR-condition wake) byte-identical.
+- sched_until_compound: golden test_sched_until_compound.out (69 B, UNTIL compound cycle walk) byte-identical.
+- wait_for_compound: golden test_wait_for_compound.out (55 B, two-event WAIT FOR resume) byte-identical.
+- arrinit_types: golden test_arrinit_types.out (40 B, char/number array-init writes) byte-identical — whole-container WRITE landed via the h3int XXAR rework.
+- init8: golden test_init8.out (57 B, container-element init + FP prints) byte-identical — MMTR-family element read now live.
+- char: golden test_char.out (22 B, CCON/character assign + comparisons) byte-identical — CASN path now live.
+- matrix_identity_init: golden test_matrix_identity_init.out (159 B, identity-init matrix read-back) byte-identical.
+- integer_wrap: golden test_integer_wrap.out (48 B, wrap arithmetic + sign bits) byte-identical — DSUB/W family arm now live.
+Deck counts after promotion: RUNNABLE 54 + DEFERRED 10 = deck.txt 64.
+
+## sw-155-ops2: row-15 tail, control/file family (EXTN IDEF ICLS FILE ERON ERSE SFST SFND SFAR LFNC BFNC) (#48, sw-155)
+
+All arms live in NEW module src/h3ops2/mod.rs (wired from interp.rs via
+#[path]) plus one dispatch arm routing OP_EXTN|OP_IDEF|OP_ICLS|OP_FILE|
+OP_ERON|OP_ERSE|OP_SFST|OP_SFND|OP_SFAR|OP_LFNC|OP_BFNC — merged from
+sw-155-h3cdeferred (ca7584c). Sibling family (Q-cvt/SHP/TEQU…/VSHP 0x042/
+TSUB 0x01B) stays out: bit_array_dsub + demo_users_manual + examplen180
+remain DEFERRED with those reasons.
+
+Stock citations (interp.c) and quirks:
+- EXTN 5566: pure record — [0] base-struct SYT, [1] field/template SYT;
+  consumers reference it via QUAL_XPT whose data = the EXTN's own word
+  index (resolve_xpt_field 5630+). Modeled as VacSlot::StructRef + shadow
+  store Interp::struct_fields (StructShadow); field writes keep the plain
+  SYT scaling path (write_syt_entry), IO width comes from the field
+  symbol's bit_width (tint_null_terminal's BIT(16) STATUS field pin).
+  Subscripted qualified names: shortcut — needed by no flipped deck.
+- IDEF/ICLS 13029/13039: inline-FUNCTION frames. RTRN with empty call
+  stack consults h3ops2::inline_return_vac (4614): result stored into the
+  IDEF's VAC slot, pc falls through (no jump). h3b idef deck promoted.
+- FILE 12090: RAF channel open/mount (Interp::raf/set_raf). h3b file deck
+  promoted byte-exact (rafdata.bin argv wiring).
+- ERON 5869: tag0 user-GOTO (2 operands; operand[1] bookkeeping label via
+  label_pos, ERON itself skips the inline handler — the "line after ON
+  ERROR never runs" form), tag1 SYSTEM, tag2 IGNORE, tag3 OFF; operand[0]
+  .data group (255=all), .tag1 member (63=all). Sec-25.1 per-process
+  scoping via Ops2::unwind_task (error_handlers_unwind 716, wired into
+  h3c terminate_free/op_term) + unwind_scope on RTRN (task_return_unwind
+  1934) — on_error_scope_task proves task-local ON ERROR cannot catch the
+  primal's SQRT(-1) error.
+- ERSE 5811: find_error_handler (688) -> apply event_action to handler's
+  event SYT as bit (RESET=0 else 1); action GOTO branches pc. Feeds h3c
+  eron_event (IGNORE + SIGNAL/RESET/SET EV1..EV3).
+- SFST/SFND/SFAR 9953-10000: shape-pending protocol — SFST opens, SFAR
+  stores RAW operands (IMD resolve only inside arrayed_index), SFND
+  closes; consumed by VSHP/ISHP/MSHP/SSHP (sibling-owned) — pending list
+  + SFAR live here so those decks only wait on the shaper arms.
+- LFNC 10105 (cost 3, already in op_cost_h3c): inline call frame push.
+- BFNC 10247 (USA003087 App. B selector dispatch): scalar + niladic +
+  container selectors ported with stock guard arithmetic (EXP 174.673 ->
+  MAX_REPRESENTABLE 7.2370051459731155e75, TAN limits, SQRT); RUNTIME
+  reads the virtual clock (deterministic — runtime deck), DATE/CLOCKTIME
+  are real wall clock and deliberately unpinned (datetime not in deck).
+  Cost sub-arms per stock 5333-5481 incl. TRACE(34)=48 added this wave.
+- Tick arms: pre-exec charge — stock interp.c:5561 adds op_cost_ticks
+  INSIDE exec_one before the opcode switch; sched_step now mirrors that
+  (the runtime golden 5.0003185E+00 pins the ordering).
+
+Latent READ-family bugs surfaced by ERON/ERSE unlocking the read decks
+(root-cause fixes in shared interp.rs, not h3ops2):
+1. XXAR destination capture used kind==1|4; stock's discriminator is
+   "not a call and not WRITE kind 2" (11343) — READ(5)'s XXST carries
+   kind 0, so READ destinations were never captured and DO WHILE READ
+   loops spun silently on stale values.
+2. stdin_fscanf_lf/_ld/_s discarded the char that stdin_skip_ws CONSUMES,
+   eating the first digit of every field (single-digit field => instant
+   spurious EOF).
+3. EOF hooks: the six READ/READALL end-of-input sites now call
+   h3ops2::io_error_redirect_on_eof (interp.c 2035 + 7 call sites) before
+   failing — ON ERROR$(IO:5) GO TO semantics.
+Together these promoted 10 h3b deck cases: idef, file, read_eof_onerror,
+read_comma, read_write, read_leading_comma, read_semicolon,
+read_semicolon_loop, read_vecmat, read_vecmat_edge, return_on_error.
+read_array stays DEFERRED (arrayed-paragraph replay, unrelated gap).
+h3c: eron_event, on_error_scope_task, runtime, tint_null_terminal flipped
+DEFERRED -> live byte-exact vs committed goldens.

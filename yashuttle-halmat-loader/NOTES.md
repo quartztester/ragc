@@ -387,3 +387,115 @@ to KILLED — h3int's init_container_elem/XXAR rework and strict per-deck
 verdicts made their decks reach the mutated boundary, so the pre-h3int
 instrumented-0-hits proofs no longer hold.
 
+
+## sw-155-ops1: row-15 tail conversion/comparison families (src/h3ops/)
+
+Child-module seam like h3c (mounted via the BEGIN H3OPS WIRING block in
+interp.rs; entered from exec_h3b's fallback arm — the ONE dispatch arm
+touched, so the sw-155-ops2 sibling branch (EXTN/IDEF/ICLS/FILE/BFNC/
+LFNC/SFST/SFND/ERON/ERSE) merges with at most that conflict). State:
+`Interp::h3ops` (shape_pending + struct shadow-field table, stock
+state.h). VacSlot gains SubRef/SRef/CopyRef; SytEntry gains name_target.
+
+Ported (stock interp.c lines; all 15 measured open at 39acf6d via
+`grep -rn OP_<M> src/` = 0 hits before this wave):
+| op | code | stock lines | deck |
+|----|------|-------------|------|
+| BTOQ | 0x122 | 9727-9806 (+1375-1464 receiver) | ext06_subbit (h3b, promoted) |
+| CTOQ | 0x142 | same case block | ext06_subbit, subbit (promoted) |
+| STOQ | 0x1A2 | same case block | ext06_subbit, subbit_scalar (promoted) |
+| ITOQ | 0x1C2 | same case block | subbit_assign + all three + nameeq-family none (promoted) |
+| MSHP | 0x040 | 10044-10103 | shaping (DEFERRED: SFST/SFND = ops2) |
+| VSHP | 0x041 | 10002-10042 | shaping (DEFERRED) |
+| SSHP | 0x042 | same VSHP block | shaping (DEFERRED) |
+| ISHP | 0x043 | same VSHP block | shaping (DEFERRED) |
+| TSUB | 0x01B | 5654-5726 | tsub (DEFERRED: EXTN = ops2) |
+| TNEQ | 0x04D | 6139-6194 | tsub (DEFERRED) |
+| TEQU | 0x04E | 6139-6194 | tsub (DEFERRED) |
+| TASN | 0x04F | 5993-6137 | tsub (DEFERRED) |
+| NNEQ | 0x055 | 6216-6241 | nameeq (LIVE green at 39acf6d+this) |
+| NEQU | 0x056 | 6216-6241 | nameeq (LIVE) |
+| NASN | 0x057 | 6196-6214 | nameeq (LIVE) |
+| SFAR | 0x047 | 9961-9996 | shaping/tsub support |
+
+SFAR was miscounted "landed" by the recon regex (OP_SFAR token exists at
+interp.rs but no dispatch arm referenced it — no shaping path). It lands
+here because the SHP family is unrunnable without it and no sibling owns
+it; SFST/SFND (its bracket) are ops2's per the split.
+
+Quirks & decisions (faithful-C list, this family):
+- SUBBIT TAG=1 (assignment) requires plain QUAL_SYT (indexing form is an
+  ITOQ.md Unresolved Question, unimplemented like stock). TAG other than
+  0/1 fails loudly with the stock message (9753).
+- SUBBIT reference context is the RAW bit pattern, never rv_to_integer:
+  SCALAR-SINGLE reads msw verbatim (IBM wire pattern), BIT passthrough,
+  INTEGER its int32 bits, CHARACTER strtoul's decimal-prefix value
+  ('HELLO'->0; saturating at u32::MAX where stock wraps ULONG_MAX —
+  shortcut: no corpus literal nears 2^32). DOUBLE SCALAR fails loudly
+  (needs a 64-bit window the BIT representation doesn't have, 9780-88).
+- SUBBIT write-back (BASN into a SubRef slot, via write_destination
+  1381-1463) raw-bits into INTEGER/BIT/SCALAR-SINGLE storage bypassing
+  coercion; UNKNOWN runtime type consults symtab hal_class (6=INTEGER,
+  1=BIT, 5=SCALAR+DOUBLE flag); DOUBLE/CHARACTER/unknown fail. Golden
+  subbit_assign (-3856 for BIN'1111000011110000') reproduces through the
+  landed integer print path — no extra truncation in the store, stock
+  stores the raw bits and the WRITE path wraps.
+- TSUB: 2-operand single-copy-select only (range form fails loudly,
+  5678). Copy numbers are 1-based in HAL/S, 0-based in the copy_ref
+  (5719-23). QUAL_AST copy index outside an arrayed replay falls back to
+  copy 1 (5711 convention).
+- TASN/TEQU read the EXTN-produced SRef slots (ops2's EXTN must set
+  them; contract documented on the VacSlot::SRef variant). TASN deep-
+  copies via owned SytEntry clone — the stock 6077-6133 manual
+  deep-copy/double-free dance cannot exist in Rust (no divergence).
+  VAC-qualified XPT alias is the FCAL-returns-STRUCTURE shape (6009-24).
+- TEQU/TNEQ compare the UNION of tracked fields; a field present on one
+  side only compares against the other side's implicit-zero (same
+  vacuous-approximation tradeoff stock documents at 6141-49). STRING
+  kind-mismatch is unequal; scalars compare exact (diff zero) like
+  SEQU/MEQU.
+- NASN: receiver must be QUAL_SYT (the QUAL_XPT receiver "fix" stays
+  reverted per NASN.md). NULL source = non-SYT operand -> HALMAT_NAME_NULL
+  (0xFFFF). DIVERGENCE (harmless, documented): stock also flips
+  syt[].type=SYT_TYPE_NAME; this port's SytKind has no Name variant and
+  nothing ported reads a NAME type tag.
+- NEQU/NNEQ compare name_target (pointer identity, not target value);
+  stock zero-init means an unset NAME is target 0, not NULL — faithful,
+  no fixture exercises it (6221-26).
+- MSHP dimension descriptor decode (high byte rows / low byte cols) is
+  confirmed ONLY for 0x0303=771 (assumed 3x3) — HALSFC emits 0x0303 for
+  both `MATRIX(1..9)` and `MATRIX(X,Y,Z)` forms; no non-default shape
+  was reachable (explicit MATRIXm,n() spellings all rejected by the real
+  compiler, stock comment 10064-77 says the same).
+- SFAR stores the raw operand + the arrayed-replay VAC snapshot
+  (resolved side is for LFNC = ops2; carried, #[allow(dead_code)]).
+
+Deck/compile pitfalls found this wave (author-time, not runtime):
+- HALSFC combined-list `DECLARE A, B NAME SCALAR;` silently omits the
+  NAME attribute (ERROR #1 severity 2 at use) — one declaration per
+  NAME item (test_nameeq.hal header).
+- The `S` subscript-continuation card silently compiles copy-select
+  forms WITHOUT the TSUB (disasm-verified); `Q$(N)` is the spelling that
+  reaches TSUB. WRITE of structure refs must be whole-unqualified
+  (guarded), one argument per statement for terminals.
+- HALSFC aborts with rc=240 "after PASS1" for decks with STRUCTURE/
+  ARRAY declarations while still emitting a valid halmat.bin — the h3ops
+  gen gate checks PASS1 diagnostics + bin presence, not combined rc.
+- Stock shaping+WRITE quirk pinned verbatim by the shaping golden:
+  V1=VECTOR(3); WRITE(6) V1(1),V1(2),V1(3) prints THREE lines (row r =
+  r x the flat container) — stock's container view of the VASN'd flat
+  result, reproduced by the landed VASN/WRITE machinery given the same
+  container our VSHP stores.
+- Stock bug found (kept OUT of decks): X = VECTOR(...); M = MATRIX(X,...)
+  trips "MASN/VASN: shape mismatch (3 vs 64 elements)" at the X-assign's
+  VASN (word #21) — element_count pollution via whole-vector SFAR +
+  reassignment. A capture-only golden of it would pin a dead-end; if a
+  real deck ever needs it, capture stock's rc=1 like ext10_percent.
+
+h3b DEFERRED promotions this wave: ext06_subbit, subbit, subbit_assign,
+subbit_scalar (tests/h3b_engine.rs + tests/interp_hal.rs H3B_DEFERRED
+each lost their subbit entries). All four replay byte-exact on the
+first run against the stock goldens; the subbit deck is double-pinned
+(oracle/h3b and tests/golden/interp_h3b_). New oracle/h3ops/: 3 decks,
+goldens 2-run stable via gen_h3ops_goldens.sh (nameeq LIVE green,
+shaping+tsub DEFERRED until sw-155-ops2's SFST/SFND/EXTN fold).

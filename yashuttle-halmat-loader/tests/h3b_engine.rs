@@ -71,7 +71,6 @@ const DEFERRED: &[(&str, &str)] = &[
     ("ctoi_invalid_digit__b", "struct/subscript operand (qual 0) (boundary stdin)"),
     ("errfix_matrix", "ERON/fixup subsystem + ERSE"),
     ("ext04c_products", "matrix product precision fixups"),
-    ("ext06_subbit", "STOQ/ITOQ SUBBIT pseudo-conversions"),
     // stock baseline is a FAIL rc=1 (PMHD/PMAR/PMIN pre-compiled PROGRAM-MAP
     // pseudo-ops); pinned as a capture-only golden per H3-PLAN section 4.
     ("ext10_percent", "PMHD/PMAR/PMIN capture-only (stock baseline FAIL rc=1)"),
@@ -96,9 +95,6 @@ const DEFERRED: &[(&str, &str)] = &[
     ("read_write", "READ separator/fan-out semantics"),
     ("reformat_csz", "BFNC built-in selector dispatch"),
     ("return_on_error", "ERON/ERSE + RTRN error unwind"),
-    ("subbit", "STOQ/ITOQ SUBBIT pseudo-conversions"),
-    ("subbit_assign", "STOQ/ITOQ SUBBIT pseudo-conversions"),
-    ("subbit_scalar", "STOQ/ITOQ SUBBIT pseudo-conversions"),
     ("tasn_array_terminal", "EXTN/structure external ops"),
     ("unit_vcrs_fpu_leak", "VCRS single-precision FPU rounding path"),
     ("vec", "VCRS 2-op VAC result"),

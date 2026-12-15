@@ -210,3 +210,4 @@ stock C via `oracle/build.sh`, `co_run` byte-identical, 19/19):
   staleness boundary; goldens regenerated from stock C, co_run 19/19
   byte-identical. Matrix: 22/25 killed, 3 provable survivors (proofs in
   NOTES above); uplink/NSP payload tier now golden-covered.
+- tag close: tag `backup/fix-poison-logs-w1c-pre-recreate` (2f6b34a) holds `logs/sw149_mdm_poison.log` (old harness, ends bare `DONE`) whose unclassified `[sat16_noclamp] rc=0` survivor is superseded by this tree's `logs/sw155_poison_mdm.log` (harness-C, 6e442d9, in master): same rc=0 classified proven — `proven survivors ['gps_gate', 'gps_mode_bits', 'sat16_noclamp']; UNPROVEN SURVIVORS/ERRORS: none`, written proof above — tag run closed, tag safe to delete.

@@ -37,11 +37,13 @@ pub fn op_cost_ticks(
     matrix_cols: i32,
 ) -> i64 {
     match ins.opcode {
-        // Bookkeeping: free.
+        // Bookkeeping: free. 0x01B TSUB, 0x045/0x046 SFST/SFND, 0x047
+        // SFAR join the stock free-list (interp.c op_cost_ticks, the
+        // OP_TSUB/OP_EXTN and OP_SFST...OP_SFAR case lines).
         0x000 | 0x003 | 0x004 | 0x005 | 0x002 | 0x007 | 0x008 | 0x00D | 0x00E | 0x013 | 0x014
         | 0x01F | 0x020 | 0x021 | 0x026 | 0x019 | 0x031 | 0x051 | 0x052 | 0x059 | 0x05A
-        | 0x05B | 0x001 | 0x801 | 0x802 | 0x803 | 0x804 | 0x841 | 0x8A1 | 0x8C1 | 0x901
-        | 0x941 | 0x981 | 0x9C1 => 0,
+        | 0x05B | 0x001 | 0x01B | 0x045 | 0x046 | 0x047 | 0x801 | 0x802 | 0x803 | 0x804
+        | 0x841 | 0x8A1 | 0x8C1 | 0x901 | 0x941 | 0x981 | 0x9C1 => 0,
         0x011 => 1, // EFOR
         0x010 => 0, // DFOR
         0x030 => 4, // CLOS
@@ -151,5 +153,11 @@ mod tests {
         assert_eq!(op_cost_ticks(&ins(0x027, 2, 1, 0), 2, false, 0, 0), 115);
         // matrix WRITE arg scales with size
         assert_eq!(op_cost_ticks(&ins(0x027, 3, 1, 0), 2, false, 2, 2), 285 + 64 * 4);
+        // sw-155-ops1: stock free-list additions; Q-cvt/SHP/compare family
+        // has no stock arm and rides the 60 default (asserted above).
+        assert_eq!(op_cost_ticks(&ins(0x01B, 0, 0, 0), -1, false, 0, 0), 0); // TSUB
+        assert_eq!(op_cost_ticks(&ins(0x047, 0, 0, 0), -1, false, 0, 0), 0); // SFAR
+        assert_eq!(op_cost_ticks(&ins(0x1C2, 0, 0, 0), -1, false, 0, 0), 60); // ITOQ
+        assert_eq!(op_cost_ticks(&ins(0x057, 0, 0, 0), -1, false, 0, 0), 60); // NASN
     }
 }

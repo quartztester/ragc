@@ -1,0 +1,4 @@
+case	run_rc	run_note	stdin_file	argv
+nameeq	0	run_rc=0; stock binary verbatim	-	-
+shaping	0	run_rc=0; stock binary verbatim	-	-
+tsub	0	run_rc=0; stock binary verbatim	-	-

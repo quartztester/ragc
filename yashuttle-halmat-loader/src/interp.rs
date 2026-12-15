@@ -229,6 +229,9 @@ struct SytEntry {
     scalar: Scalar,
     char_value: Vec<u8>,
     bit_value: u32,
+    /// sw-155-ops1 (h3ops): stock syt[].name_target (state.h 301) —
+    /// SYT index a NAME pointer points at, or HALMAT_NAME_NULL (0xFFFF).
+    name_target: u16,
     els: Vec<Scalar>,
     bit_els: Vec<u32>,
     char_els: Vec<Vec<u8>>,
@@ -248,6 +251,7 @@ impl Default for SytEntry {
             scalar: Scalar::zero(false),
             char_value: Vec::new(),
             bit_value: 0,
+            name_target: 0,
             els: Vec::new(),
             bit_els: Vec::new(),
             char_els: Vec::new(),
@@ -287,6 +291,20 @@ enum VacSlot {
         is_int: bool,
         wref: (usize, usize, usize), // (syt, offset, stride)
     },
+    // sw-155-ops1 (h3ops): SUBBIT(x) = ... receiver slot (stock
+    // is_subbit_ref/subbit_target_syt, interp.c 9747-9756 + 1381-1463).
+    SubRef(usize),
+    // EXTN struct-result reference consumed by TASN/TEQU/TNEQ (stock
+    // is_struct_ref family). Set by the sw-155-ops2 EXTN arm.
+    SRef {
+        base: u16,
+        field: u16,
+        mid: Vec<u16>,
+        copy: i32, // -1 = ambient current_copy_index
+    },
+    // TSUB copy-select result (stock is_copy_ref), consumed by EXTN
+    // (sw-155-ops2). copy is 0-based (interp.c 5719-5723).
+    CopyRef { base: u16, copy: i32 },
 }
 
 #[derive(Clone, Debug)]
@@ -418,6 +436,9 @@ pub struct Interp<'a> {
     raf_pos: usize,
     // H3c contract stub (see crate::taskctx).
     pub task: TaskCtx,
+    // sw-155-ops1 (h3ops): Q-conversion/SHP/compare-family state
+    // (shape_pending + struct shadow-field table), see crate::interp::h3ops.
+    h3ops: h3ops::H3OpsState,
     // set by exec_data_op/exec_h3b arms that branch (exec_one then skips pc+1)
     branched: bool,
     // H3b: precompute_arrayed_paragraphs (ADLP/IDLP- and SLRI-led groups).
@@ -483,6 +504,7 @@ impl<'a> Interp<'a> {
             raf_open: false,
             raf_pos: 0,
             task: TaskCtx::default(),
+            h3ops: h3ops::H3OpsState::default(),
             branched: false,
             para_end: Vec::new(),
             para_count: Vec::new(),
@@ -817,6 +839,11 @@ impl<'a> Interp<'a> {
                         let (syt, pos, width, arr) = (*syt, *pos, *width, *arr);
                         Ok(Value::Bits(self.bitpart_read(syt, pos, width, arr)))
                     }
+                    // sw-155-ops1 reference-only slots: stock reads the
+                    // union's .integer field, i.e. plain 0, for these.
+                    Some(VacSlot::SubRef(_) | VacSlot::SRef { .. } | VacSlot::CopyRef { .. }) => {
+                        Ok(Value::Int(0))
+                    }
                     Some(VacSlot::Cont { els, .. } | VacSlot::CRef { els, .. }) => {
                         // container in a scalar context: stock reads the
                         // arrayed element (ADLP replay) or fails.
@@ -932,6 +959,11 @@ impl<'a> Interp<'a> {
                 return h3lite::write_vac(self, op, val, ins);
             }
             // END H3LITE WIRING
+            // sw-155-ops1 (h3ops): SUBBIT assignment receiver
+            // (stock is_subbit_ref, write_destination QUAL_VAC case, interp.c 1381-1464).
+            if let Some(&VacSlot::SubRef(target)) = self.vac.get(&slot) {
+                return h3ops::qcvt::write_subbit_target(self, target, val, ins);
+            }
             // bitpart ref: read-modify-write the enclosing BIT element
             if let Some(&VacSlot::BRef(syt, pos, width, arr)) = self.vac.get(&slot) {
                 let bits = match val {
@@ -4351,6 +4383,12 @@ impl<'a> Interp<'a> {
             }
 
             _ => {
+                // sw-155-ops1 (h3ops): Q-conversion / SHP / T&N compare
+                // families live in src/h3ops/; everything else keeps the
+                // verbatim not-ported fail below.
+                if let Some(r) = h3ops::exec_h3ops(self, ins) {
+                    return r;
+                }
                 self.fail(ins, format!("H3b: opcode 0x{op:03X} not ported"));
                 self.pc = pc0 + 1;
                 return false;
@@ -4889,3 +4927,14 @@ mod h3lite;
 #[path = "h3c/mod.rs"]
 pub mod h3c;
 // END H3C WIRING
+
+// BEGIN H3OPS WIRING (sw-155-ops1, #48 row 15) — additive module mount;
+// same child-module seam as h3c above. Owns the row-15 tail conversion/
+// comparison families (SUBBIT Q-cvt, VSHP/SSHP/ISHP/MSHP+SFAR, TSUB/TASN/
+// TEQU/TNEQ, NASN/NEQU/NNEQ); dispatched from exec_h3b's fallback arm.
+// The sibling sw-155-ops2 branch owns EXTN/IDEF/ICLS/FILE/BFNC/LFNC/
+// SFST/SFND/ERON/ERSE — merge seam is the one dispatch arm touched in
+// exec_h3b.
+#[path = "h3ops/mod.rs"]
+pub mod h3ops;
+// END H3OPS WIRING

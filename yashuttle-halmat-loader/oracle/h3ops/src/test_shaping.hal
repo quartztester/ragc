@@ -1,0 +1,23 @@
+C/ VSHP/SSHP/ISHP/MSHP list-form shaping functions (sw-155-ops1; stock
+C/ interp.c 10002-10103 + SFAR 9961-9996). The stock d1 line-pairing
+C/ print of one WRITE with 3 scalars is the pinned layout. NB: X =
+C/ VECTOR(...) then MATRIX(X,...) trips a stock element_count=64
+C/ pollution bug at the next VASN (word #21) - keep decks off it.
+  TSHAPE: PROGRAM;
+     DECLARE S1, S2 SCALAR;
+     DECLARE I1, I2 INTEGER;
+     DECLARE V1 VECTOR(3);
+     DECLARE SA1 ARRAY(2) SCALAR INITIAL(0.0, 0.0);
+     DECLARE IA1 ARRAY(2) INTEGER INITIAL(0, 0);
+     DECLARE M MATRIX(3,3);
+     S1 = 1.5;  S2 = 2.5;
+     I1 = 7;  I2 = 8;
+     V1 = VECTOR(S1, S2, S1);
+     WRITE(6) V1(1), V1(2), V1(3);
+     SA1 = SCALAR(S1, S2);
+     WRITE(6) SA1(1);
+     IA1 = INTEGER(I1, I2);
+     WRITE(6) IA1(2);
+     M = MATRIX(1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0, 8.0, 9.0);
+     WRITE(6) M(1,1), M(2,2), M(3,3);
+ CLOSE TSHAPE;

@@ -3,31 +3,126 @@
 //! xint_offset_run coalesced-literal run and tint_locate_slot.
 //! H3c-owned outright (H3-PLAN SS3). H3c tier, batch sw-151.
 use super::*;
-use crate::halmat::{HalmatInstr, HalmatOperand, QUAL_IMD, QUAL_LIT, QUAL_OFF, QUAL_SYT};
+use crate::halmat::{HalmatInstr, HalmatOperand, QUAL_IMD, QUAL_LIT, QUAL_OFF, QUAL_SYT, QUAL_XPT};
+use crate::symtab::HALMAT_SYM_FLAG_DOUBLE;
 
-/// resolve_container rerouted (merge-queue-10, H3-PLAN SS3) onto the
-/// shared H3a/H3b container engine — the Sched3c side store is deleted.
-/// Returns the element Scalar list + count for a container operand.
-pub(super) fn resolve_container_h3c(it: &mut Interp, _sc: &mut Sched3c, op: &HalmatOperand) -> Result<(Vec<Scalar>, usize), ()> {
-    if op.qual == QUAL_SYT && op.data as usize >= HALMAT_SYT_MAX {
-        fail_here(it, "MEQU/MNEQ/VEQU/VNEQ: SYT index out of range".into());
-        return Err(());
-    }
-    if op.qual != QUAL_SYT && op.qual != QUAL_VAC {
+/// resolve_container (H3b pending, INTEGRATION 7): returns the element
+/// Scalar list + count for a SYT container (H3c side store) or a plain
+/// numeric operand (count 1).
+pub(super) fn resolve_container_h3c(it: &mut Interp, sc: &mut Sched3c, op: &HalmatOperand) -> Result<(Vec<Scalar>, usize), ()> {
+    if op.qual == QUAL_SYT {
+        let syt = op.data as usize;
+        if syt >= HALMAT_SYT_MAX {
+            fail_here(it, "MEQU/MNEQ/VEQU/VNEQ: SYT index out of range".into());
+            return Err(());
+        }
+        if it.is_array_shaped(syt) {
+            ensure_container_h3c(it, sc, syt)?;
+            let scalars = it.container_scalars(syt);
+            let n = scalars.len();
+            Ok((scalars, n))
+        } else {
+            let v = Interp::read_syt(&it.syt[syt]);
+            Ok((vec![to_scalar(&v)], 1))
+        }
+    } else {
         let ins = dummy_ins(0);
         match it.resolve_operand(op, &ins) {
             Ok(v) => Ok((vec![to_scalar(&v)], 1)),
             Err(()) => Err(()),
         }
-    } else {
-        let ins = dummy_ins(0);
-        let (els, _rows, _cols, _is_int) = it.resolve_container(op, &ins)?;
-        let n = els.len();
-        Ok((els, n))
     }
 }
 
-pub(super) fn op_mint_vint(it: &mut Interp, _sc: &mut Sched3c, ins: &HalmatInstr) {
+/// xint_offset_run (interp.c 1629): coalesced literal-run INITIAL into
+/// consecutive QUAL_OFF target elements of the STRI-named array.
+pub fn xint_offset_run(it: &mut Interp, sc: &mut Sched3c, ins: &HalmatInstr) {
+    let mut want_double = false;
+    if sc.stri_target_syt >= 0 && (sc.stri_target_syt as usize) < HALMAT_SYT_MAX {
+        if let Some(dsym) = it.sym_of(sc.stri_target_syt as usize) {
+            if dsym.flags & HALMAT_SYM_FLAG_DOUBLE != 0 {
+                want_double = true;
+            }
+        }
+    }
+    let target = sc.stri_target_syt as usize;
+    if target >= HALMAT_SYT_MAX {
+        it.fail(ins, "xint OFFSET run without an in-range STRI target".into());
+        return;
+    }
+    if let Err(()) = ensure_container_h3c(it, sc, target) {
+        return;
+    }
+    let run_count = if ins.operands[1].tag1 > 0 { ins.operands[1].tag1 as usize } else { 1 };
+    for k in 0..run_count {
+        let mut lit_op = ins.operands[1];
+        lit_op.data = (lit_op.data as usize + k) as u16;
+        let mut rv = match it.resolve_operand(&lit_op, ins) {
+            Ok(v) => v,
+            Err(()) => return,
+        };
+        // id 68 literal widening: re-derive the full msw/lsw from the
+        // litfile when a single-precision literal lands in a DOUBLE array.
+        if want_double && matches!(rv, Value::Sc(_)) && !to_scalar(&rv).double_precision {
+            if let Some(lits) = it.lits {
+                if let Some(lit) = lits.entries.get(lit_op.data as usize) {
+                    rv = Value::Sc(Scalar::from_ibm_words(lit.msw, lit.lsw, true));
+                }
+            }
+        }
+        let elem = (ins.operands[0].data as usize + k) as usize;
+        it.init_container_elem(target, elem, &rv);
+    }
+}
+
+/// ensure_container sizing: merged tree — the real Interp SYT store is
+/// the single container store; this only validates the symbol exists.
+fn ensure_container_h3c(it: &mut Interp, _sc: &mut Sched3c, syt: usize) -> Result<(), ()> {
+    if syt >= HALMAT_SYT_MAX || it.sym_of(syt).is_none() {
+        fail_here(it, format!("container SYT {syt} has no symbol-table entry"));
+        return Err(());
+    }
+    it.ensure_container(syt);
+    Ok(())
+}
+
+pub(super) fn op_stri(it: &mut Interp, sc: &mut Sched3c, ins: &HalmatInstr) {
+    sc.stri_target_template_syt = -1;
+    if ins.operand_count == 1 && ins.operands[0].qual == QUAL_SYT {
+        sc.stri_target_syt = ins.operands[0].data as i32;
+    } else if ins.operand_count == 1 && ins.operands[0].qual == QUAL_XPT {
+        // whole-structure INITIAL: structures are H3b (EXTN shadow slots).
+        it.fail(ins, "H3c: whole-STRUCTURE STRI (XPT form) not ported (structures: H3b)".into());
+    }
+}
+
+pub(super) fn op_bint(it: &mut Interp, sc: &mut Sched3c, ins: &HalmatInstr) {
+    if ins.operand_count != 2 {
+        it.fail(ins, "BINT: expected 2 operands".into());
+        return;
+    }
+    if ins.operands[0].qual == QUAL_OFF && ins.operands[1].qual == QUAL_LIT {
+        xint_offset_run(it, sc, ins);
+        return;
+    }
+    let a = match rv_resolve(it, ins, 1) {
+        Some(v) => v,
+        None => return,
+    };
+    if ins.operands[0].qual != QUAL_SYT {
+        it.fail(ins, "BINT: unsupported destination qualifier".into());
+        return;
+    }
+    if !matches!(a, Value::Bits(_)) {
+        it.fail(ins, "BINT: initializer is not BIT".into());
+        return;
+    }
+    if !it.write_destination(&ins.operands[0], &a, ins) {
+        return;
+    }
+}
+
+pub(super) fn op_mint_vint(it: &mut Interp, sc: &mut Sched3c, ins: &HalmatInstr) {
     if ins.operand_count != 2 {
         it.fail(ins, "MINT/VINT: expected 2 operands".into());
         return;
@@ -45,13 +140,13 @@ pub(super) fn op_mint_vint(it: &mut Interp, _sc: &mut Sched3c, ins: &HalmatInstr
         it.fail(ins, "MINT/VINT: SYT index out of range".into());
         return;
     }
-    // H3b-reroute: shared ensure_container materializes the syt element
-    // store; the Sched3c side store is gone, so WRIT/BFNC read the fill.
-    it.ensure_container(dest);
+    if let Err(()) = ensure_container_h3c(it, sc, dest) {
+        return;
+    }
     let fill = to_scalar(&a);
-    let e = &mut it.syt[dest];
-    for x in e.els.iter_mut() {
-        *x = fill;
+    let n = it.container_scalars(dest).len();
+    for i in 0..n {
+        it.init_container_elem(dest, i, &Value::Sc(fill));
     }
 }
 

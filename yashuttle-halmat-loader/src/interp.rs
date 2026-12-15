@@ -2232,6 +2232,32 @@ impl<'a> Interp<'a> {
                     self.pc = pc0 + 1;
                     return false;
                 }
+                if o[0].qual == QUAL_VAC {
+                    // stock whole_vac_container (interp.c 11647+): a VAC
+                    // holding a DSUB container result (e.g. the row select
+                    // AA$(ROW,*)) is a whole-container WRITE argument;
+                    // ADLP replay passes 2+ must not append duplicates.
+                    let slotc = match self.vac.get(&(o[0].data as usize)) {
+                        Some(VacSlot::Cont { els, rows, cols, is_int })
+                        | Some(VacSlot::CRef { els, rows, cols, is_int, .. }) => {
+                            Some((els.clone(), *rows, *cols, *is_int))
+                        }
+                        _ => None,
+                    };
+                    if let Some((els, rows, cols, _)) = slotc {
+                        if self.arrayed_index <= 0 {
+                            self.io_pending.items.push(IoItem::Cont {
+                                els,
+                                rows,
+                                cols,
+                                is_int: o[0].tag1 == 6,
+                                vecmat: false,
+                            });
+                        }
+                        self.pc = pc0 + 1;
+                        return true;
+                    }
+                }
                 if o[0].qual == QUAL_SYT
                     && (1..=6).contains(&o[0].tag1)
                     && self.is_array_shaped(o[0].data as usize)
@@ -2563,12 +2589,61 @@ impl<'a> Interp<'a> {
                 }
             }
             _ => {
-                // class 5/6 arrays
+                // class 5/6 arrays. A genuinely 2-D ARRAY(r,c) is stored
+                // row-major with rows/cols set (stock ensure_container
+                // 1766-1793), which is what lets DSUB's rows>0 matrix
+                // logic address it as X(row,col) / X$(row,*). 3-D and
+                // beyond keep the flat product form.
+                if shape == SymShape::Array && dimc == 2 && dims[0] > 0 && dims[1] > 0 {
+                    e.rows = dims[0];
+                    e.cols = dims[1];
+                    e.el_count = (dims[0] * dims[1]) as usize;
+                    e.els = vec![Scalar::zero(false); e.el_count];
+                    return;
+                }
                 let n = Self::prod_count(dimc, &dims, cols.max(1) as usize);
                 e.els = vec![Scalar::zero(false); n];
                 e.el_count = n;
             }
         }
+    }
+
+    /// Real-store element write for the h3c INITIAL arms (STRI/xint run,
+    /// MINT/VINT). Pre-merge H3c kept a side store (sc.containers) that
+    /// nothing read once H3b's SYT container landed; writes go straight
+    /// to the SYT entry now.
+    pub(super) fn init_container_elem(&mut self, syt: usize, idx: usize, v: &Value) {
+        self.ensure_container(syt);
+        let e = &mut self.syt[syt];
+        match v {
+            Value::Bits(b) => {
+                if idx >= e.bit_els.len() {
+                    e.bit_els.resize(idx + 1, 0);
+                }
+                e.el_count = e.el_count.max(e.bit_els.len());
+                e.bit_els[idx] = *b;
+            }
+            Value::Str(s) => {
+                if idx >= e.char_els.len() {
+                    e.char_els.resize(idx + 1, Vec::new());
+                }
+                e.el_count = e.el_count.max(e.char_els.len());
+                e.char_els[idx] = s.clone();
+            }
+            _ => {
+                let s = to_scalar(v);
+                if idx >= e.els.len() {
+                    e.els.resize(idx + 1, Scalar::zero(false));
+                }
+                e.el_count = e.els.len();
+                e.els[idx] = s;
+            }
+        }
+    }
+
+    pub(super) fn container_scalars(&mut self, syt: usize) -> Vec<Scalar> {
+        self.ensure_container(syt);
+        self.syt[syt].els.clone()
     }
 
     fn prod_count(dimc: i32, dims: &[i32; 4], fallback: usize) -> usize {
@@ -4630,22 +4705,22 @@ impl<'a> Interp<'a> {
         }
 
         // scalar subscript paths
-        if class == 3 && rows > 0 && num == 2 {
+        // (stock gates this on rows>0 alone — a 2-D ARRAY(r,c) reaches it
+        // exactly like a MATRIX; see ensure_container's 2-D ARRAY branch)
+        if rows > 0 && num == 2 {
             let mut r = to_int(&rv!(1)) - 1;
             let mut c = to_int(&rv!(2)) - 1;
             if r < 0 {
                 r = 0;
             }
-            if r >= rows {
-                r = rows - 1;
-            }
             if c < 0 {
                 c = 0;
             }
-            if c >= cols {
-                c = cols - 1;
-            }
-            let off = (r * cols + c) as usize;
+            // stock (interp.c 7789-7802) clamps only the LOW end; an
+            // above-extent offset WRAPS via % element_count, it is not
+            // clamped to the last element.
+            let ec = self.syt[base_syt].el_count.max(1);
+            let off = (r * cols + c) as usize % ec;
             self.vac.insert(ins.index, VacSlot::Ref(base_syt, off));
             return true;
         }

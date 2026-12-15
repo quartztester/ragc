@@ -6,7 +6,7 @@
 # usage: gen_h3c_goldens.sh [name ...]   (default: full deck from manifest.tsv)
 set -uo pipefail
 HERE="$(cd "$(dirname "$0")" && pwd)"
-SR="${SCRATCH_ROOT:-/tmp/opencode/workspace/fleet}"   # FLEET-ENV v3: SCRATCH_ROOT holds halmat2-oracle + h4-oracle-build
+SR="${SCRATCH_ROOT:-/tmp/opencode/scratch/77f5f0edf799/fleet}"   # FLEET-ENV v3: SCRATCH_ROOT holds halmat2-oracle + h4-oracle-build
 BIN="${YAHALMAT2:-$SR/h4-oracle-build/yaHALMAT2/src/yaHALMAT2}"   # stock binary (halmat2-oracle copy is an H4 stub); YAHALMAT2= per H3b runner convention
 export PATH="$SR/halmat2-oracle/XCOM-I:$SR/halmat2-oracle/Source Code/PASS.REL32V0:$SR/halmat2-oracle/ported/PASS1.PROCS:$PATH"
 SRC="$HERE/../../tests/../src"   # unused; deck sources staged under oracle/h3c/src

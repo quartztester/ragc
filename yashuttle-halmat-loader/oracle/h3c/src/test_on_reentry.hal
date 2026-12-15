@@ -1,0 +1,17 @@
+ TEST_ON_REENTRY:
+ PROGRAM;
+    DECLARE EV1 EVENT;
+    DECLARE INTEGER, N INITIAL(0);
+    NEST:
+    TASK;
+       N = N + 1;
+       WRITE(6) 'CYCLE';
+       IF N >= 3 THEN
+          CANCEL NEST;
+    CLOSE NEST;
+
+    SCHEDULE NEST ON EV1 PRIORITY(80);
+    SIGNAL EV1;
+    WAIT(1.0);
+    WRITE(6) 'N=', N;
+ CLOSE TEST_ON_REENTRY;

@@ -202,3 +202,25 @@ run twice with different transcripts → `__b` suffixed).
   `test_inline_vector_return`) stay with the H3b 25-stock min-cover, not this
   deck; PMHD/PMAR/PMIN remain ext10 FAIL-trio landmines per H3-PLAN §4.
 
+## H5 enabled
+
+The 9 `run_fixture.sh` cases skipped as EVIDENCE-SKIP (external
+`/mnt/STORAGE/home/rburkey/git/Halmat/data`, per H5-EVIDENCE.md) are now
+enabled. Vendored the pinned subset — `data/test_*.hal` at
+`Zaneham/Halmat@e601cc9df86792c5f9e921abcf26f523846cda7b`, MIT, 1,958 B
+total — into `halmat2-fixtures/h5/` with per-file URL + recomputed sha256
+in `provenance.tsv` (recomputed here; matches the dossier's pinned values
+9/9). Goldens = byte-exact stdout+stderr of a stock-oracle run
+(`HALSFC` compile → `yaHALMAT2 halmat.bin`, the dossier §3 recipe),
+asserted identical across two fresh compile+run cycles: **9/9 byte-stable,
+9/9 rc=0, stderr empty in all**; `manifest.tsv` carries expected strings +
+hashes; `scripts/run.sh NAME` reruns one case and diffs vs golden;
+`scripts/check_all.sh` asserts golden == manifest expected.
+
+All 9 stdout goldens match the dossier's expected strings — zero
+divergences, including the two caveat cases: `simple_do`
+(`X=               2      Y=               1`) and `proc`
+(`Y=               6`) are hardcoded, flagged "reference-emulator-ABEND
+fallback" in `manifest.tsv` (their derive_expected source, the repo `emu/`
+binary, ABENDs S0C4 in every public build — H5-EVIDENCE.md §3).
+`array`/`matrix` are silent-by-design (empty stdout, pinned).

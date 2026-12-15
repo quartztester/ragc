@@ -1,0 +1,20 @@
+C/ TSUB copy-select + TASN whole-struct copy + TEQU/TNEQ union compare
+C/ (sw-155-ops1; stock interp.c 5654-5726, 5993-6194). $() is the only
+C/ copy-select spelling reaching TSUB (the S-card continuation silently
+C/ compiles WITHOUT the TSUB). WRITE must take the whole structure.
+  TTSUB: PROGRAM;
+     STRUCTURE TSREC:
+        1 A INTEGER,
+        2 B SCALAR;
+     DECLARE Q TSREC-STRUCTURE(3);
+     DECLARE R TSREC-STRUCTURE;
+     R.A = 11;
+     R.B = 4.5;
+     Q$(2) = R;
+     R.A = 0;
+     R.B = 0.0;
+     R = Q$(2);
+     WRITE(6) R;
+     IF Q$(2) = R THEN WRITE(6) 'TEQ';
+     IF Q$(1) ~= R THEN WRITE(6) 'TNE';
+ CLOSE TTSUB;

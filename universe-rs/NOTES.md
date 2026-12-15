@@ -81,3 +81,5 @@ the `--planets=15` golden, which killed it.
 
 Mutant runs exit `rc=101` with exact `test ... FAILED` lists logged to
 `~/.hermes/cache/scratch/logs/sw148_poison.log`.
+
+Harness note (fleet hygiene A, #48): poison.py now scratch-copies the crate with per-mutant CARGO_TARGET_DIR, killpg-on-timeout, whole-table anchor count==1 pre-flight, and exits nonzero on survivors outside `POISON_EXPECTED` (was exit(0) + `/home/erik` paths).

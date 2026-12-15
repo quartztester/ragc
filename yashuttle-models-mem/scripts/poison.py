@@ -15,6 +15,7 @@ import os, shutil, subprocess, sys, tempfile, time
 
 CRATE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 LOG = os.path.expanduser("~/.hermes/cache/scratch/logs/sw150_poison.log")
+SCRATCH = os.environ.get("SCRATCH_ROOT") or tempfile.gettempdir()
 
 # (name, relpath, old, new, count)  -- count = expected anchor occurrences
 MUTANTS = [
@@ -93,13 +94,20 @@ def main():
     want = set(sys.argv[1:])
     os.makedirs(os.path.dirname(LOG), exist_ok=True)
     log = open(LOG, "a", buffering=1)
-    scratch = tempfile.mkdtemp(prefix="sw150-poison.")
+    scratch = tempfile.mkdtemp(prefix="sw150-poison.", dir=SCRATCH)
+    try:
+        main_body(scratch, want, log)
+    finally:
+        shutil.rmtree(scratch, ignore_errors=True)  # even on baseline-fail exit(2)
+
+def main_body(scratch, want, log):
     dst = os.path.join(scratch, "crate")
     shutil.copytree(CRATE, dst, ignore=shutil.ignore_patterns("target"))
     # detach from the repo workspace (never committed to the real Cargo.toml)
     with open(os.path.join(dst, "Cargo.toml"), "a") as f:
         f.write("\n[workspace]\n")
     env = dict(os.environ, CARGO_TARGET_DIR=os.path.join(scratch, "target"),
+               # warm; shared by this run's strictly-sequential mutants only
                RUST_TEST_THREADS="1")
     kills, survivors, errors = 0, [], []
     sel = [m for m in MUTANTS if not want or m[0] in want]
@@ -130,7 +138,6 @@ def main():
             print("SURVIVED %s (rc=%s)" % (name, rc))
         log.write("%s rc=%s\n%s\n" % (name, rc, out.decode("utf-8", "replace")))
         open(path, "w").write(src)          # restore; target dir stays warm
-    shutil.rmtree(scratch, ignore_errors=True)
     total = len(sel)
     print("kills %d/%d; SURVIVORS: %s; ERRORS: %s"
           % (kills, total, survivors or "none", errors or "none"))

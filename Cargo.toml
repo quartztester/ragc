@@ -1,7 +1,5 @@
 [workspace]
 members = [
-    "yashuttle-halmat2",
-    "swatch-rs",
     "agc-sw-support",
     "asm101s-rs",
     "comanche055-rs",

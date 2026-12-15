@@ -3,9 +3,13 @@
 //! verbatim) over tests/fixtures (harvested from the stock
 //! test/*_fixtures.h coffee-JS corpora + hand-built quirk corpora).
 //! Rust re-formats each result with the same printf layout and compares.
-//! Run with RUST_TEST_THREADS=1 (envcache mutates the process env).
 
+use std::sync::Mutex;
 use yashuttle_support as sup;
+
+// golden_envcache mutates the process env; keep it serial and clean,
+// like one probe process per golden (same lock as models-mem/tests/golden.rs)
+static ENV_LOCK: Mutex<()> = Mutex::new(());
 
 fn manifest() -> std::path::PathBuf {
     std::path::Path::new(env!("CARGO_MANIFEST_DIR")).to_path_buf()
@@ -142,6 +146,7 @@ fn golden_strcasecmp() {
 
 #[test]
 fn golden_envcache() {
+    let _g = ENV_LOCK.lock().unwrap_or_else(|e| e.into_inner());
     // Same fixed environment as oracle/run_goldens.sh.
     std::env::set_var("YAGPC_EC_ONE", "one");
     std::env::set_var("YAGPC_BARRIER_US", "250");

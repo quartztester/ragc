@@ -1,0 +1,15 @@
+ TEST_GOTO_IF:
+ PROGRAM;
+    DECLARE INTEGER, I INITIAL(1), R INITIAL(0);
+ LOOP:
+    IF I > 5 THEN
+       GO TO FINI;
+    IF I = 3 THEN
+       R = R + 10;
+    ELSE
+       R = R + I;
+    I = I + 1;
+    GO TO LOOP;
+ FINI:
+    WRITE(6) 'R=', R;
+ CLOSE TEST_GOTO_IF;

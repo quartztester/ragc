@@ -387,3 +387,21 @@ to KILLED — h3int's init_container_elem/XXAR rework and strict per-deck
 verdicts made their decks reach the mutated boundary, so the pre-h3int
 instrumented-0-hits proofs no longer hold.
 
+
+## sw-155-h3cdeferred: stale-DEFERRED replay vs committed goldens (#48, sw-155)
+
+Replayed all 19 DEFERRED h3c_engine cases at 0b5548e against the committed
+stock pins in oracle/h3c/goldens/ (engine replay via sched3c_run, byte-exact
+stdout + rc=0 + empty stderr — the same contract as `check()`). 9 now pass
+and are un-deferred (moved to RUNNABLE + `h3c_golden!`); 10 stay DEFERRED
+with concrete reasons in the test-file comment block:
+- sched_on_compound: golden test_sched_on_compound.out (60 B, SIGNAL/E sequencing) byte-identical on-branch.
+- sched_on_compound_or: golden test_sched_on_compound_or.out (42 B, OR-condition wake) byte-identical.
+- sched_until_compound: golden test_sched_until_compound.out (69 B, UNTIL compound cycle walk) byte-identical.
+- wait_for_compound: golden test_wait_for_compound.out (55 B, two-event WAIT FOR resume) byte-identical.
+- arrinit_types: golden test_arrinit_types.out (40 B, char/number array-init writes) byte-identical — whole-container WRITE landed via the h3int XXAR rework.
+- init8: golden test_init8.out (57 B, container-element init + FP prints) byte-identical — MMTR-family element read now live.
+- char: golden test_char.out (22 B, CCON/character assign + comparisons) byte-identical — CASN path now live.
+- matrix_identity_init: golden test_matrix_identity_init.out (159 B, identity-init matrix read-back) byte-identical.
+- integer_wrap: golden test_integer_wrap.out (48 B, wrap arithmetic + sign bits) byte-identical — DSUB/W family arm now live.
+Deck counts after promotion: RUNNABLE 54 + DEFERRED 10 = deck.txt 64.

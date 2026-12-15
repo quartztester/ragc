@@ -65,6 +65,12 @@ MUTANTS = [
     ("html-tbl-pad", "src/tables.rs", "self.html_line.push_str(&pad);", "self.html_line.push_str(\" \");"),
     ("html-firsthr", "src/tables.rs", "if !first_page {", "if false && !first_page {"),
     ("html-tpl-footer", "src/main.rs", "h.footer = footer; // replayed at exit (H24)", "h.footer = String::new();"),
+    # ---- wave-3b: macro-html sites (H5 anchor loop, H8/H10 macro branches) ----
+    ("html-mac-anchor", "src/html.rs", "ctx.mac_anchor.insert(k.clone(), pyfmt(\"a%d\"", "ctx.mac_anchor.insert(k.clone(), pyfmt(\"m%d\""),
+    ("html-mac-order", "src/html.rs", "for k in st.macros.keys() {", "for k in { let mut v = st.macros.keys().to_vec(); v.reverse(); v } {"),
+    ("html-ma-symbol", "src/html.rs", "if let Some(a) = ctx.mac_anchor.get(op) {", "if let Some(a) = ctx.form_anchor.get(op) {"),
+    ("html-mac-lhs", "src/html.rs", "else if opcode_s == \"MACRO\" {", "else if opcode_s == \"MACROZ\" {"),
+    ("html-mac-op", "src/html.rs", "|| ctx.mac_anchor.contains_key(&opcode_s)", "|| false"),
     # known-equivalent control: a comment-only edit must SURVIVE (proves the
     # sweep reports survivors honestly)
     ("equiv-control", "src/emit.rs", "//! Pass 4: assembly + listing", "//! Pass 4: assembly & listing"),
@@ -75,6 +81,11 @@ def env_for(d):
     e["CARGO_HOME"] = os.environ.get("CARGO_HOME", os.path.expanduser("~/.cargo"))
     e["CARGO_TARGET_DIR"] = os.path.join(d, "target")
     e["RUST_TEST_THREADS"] = "1"
+    # golden.rs scratch is $TMPDIR/lvdcasm-gold-<case>, a FIXED name: concurrent
+    # sweeps sharing TMPDIR delete/rewrite each other's dirs mid-compare
+    # (golden.rs:106 NotFound panic -> rc=101). Pin a per-sweep TMPDIR so only
+    # the mutant under test can redden the suite.
+    e["TMPDIR"] = os.path.join(d, "tmp")
     return e
 
 def run_tests(root, env):
@@ -119,19 +130,26 @@ def main():
             continue
         p = os.path.join(root, rel)
         orig = open(p).read()
+        # audit trail: print the exact edit before it lands (diff capture was
+        # missing when the wave-3a control failure had to be root-caused)
+        print("%-14s edit %s: %r -> %r" % (mid, rel, old, new))
         open(p, "w").write(orig.replace(old, new, 1))
         try:
             rc = run_tests(root, env)
         finally:
             open(p, "w").write(orig)
         if mid == "equiv-control":
-            # deliberately near-equivalent: ptc corpus has no DS field 2-chars-wide line
+            # anchor is line 1 of src/emit.rs (pure //! doc comment), verified
+            # inert: ONLY=equiv-control on a fresh clone is rc=0. A red run
+            # here means harness/env trouble (shared-TMPDIR races, timeouts),
+            # not the edit — hence printing the raw rc instead of asserting
+            # "changed behavior" (the old label misfired on TMPDIR races).
             verdict = "SURVIVED(expected-equivalent)" if rc == 0 else "KILLED"
             if rc == 0:
                 print("%-14s %s" % (mid, verdict))
             else:
                 survived.append(mid + "(control-not-equivalent? killed)")
-                print("%-14s KILLED (control failed: it changed behavior)" % mid)
+                print("%-14s KILLED (control failed: rc=%r — check env contention before blaming the anchor)" % (mid, rc))
             continue
         if rc == 0:
             survived.append(mid)

@@ -1,0 +1,65 @@
+System type IBM 7090.  Exponent base bits 1, bias 128.  Mantissa bits 27.
+Numbers can include E-exponents but not B-scales.
+B-scales can optionally appear at the end of a line.
+Accepts line inputs in any of the following formats:
+	number [Bn]
+	number + number [Bn]
+	number - number [Bn]
+	number * number [Bn]
+The default B-scale, affecting only outputs, is B26.
+Notice the whitespaces delimiting operators and B-scales.
+Also, in place of a number you can use the literal
+string P.CSR, which is hard-coded as 4063.492.
+Any of these line formats prints out the result of
+the desired operation in 3 forms:  my representation
+of an IBM single-precision floating-point number,
+a normal fixed-point representation, and a 9-octal-digit
+LVDC literal. The example, from p. 190 of AS-512, of
+	31440.2 * P.CSR B27
+results in
+	{'negative': False, 'exponent': 7, 'fraction': 7984812}
+	127756992.0
+	363532540
+> {'negative': False, 'exponent': 1, 'fraction': 67108864}
+1.0
+000000002
+> {'negative': False, 'exponent': 0, 'fraction': 0}
+0.0
+000000000
+> {'negative': True, 'exponent': 0, 'fraction': 67108864}
+-0.5
+777777776
+> {'negative': False, 'exponent': 12, 'fraction': 133152506}
+4063.4920043945312
+000007740
+> {'negative': False, 'exponent': -11, 'fraction': 128367983}
+0.0004670000016631093
+000000000
+> {'negative': False, 'exponent': 4, 'fraction': 103557366}
+12.34500002861023
+000001426
+> {'negative': False, 'exponent': 12, 'fraction': 133152506}
+4063.4920043945312
+000007740
+> {'negative': False, 'exponent': 100, 'fraction': 105879118}
+9.999999961580003e+29
+1447626234000000000000000000000000
+> None
+None
+None
+> {'negative': False, 'exponent': 0, 'fraction': 0}
+0.0
+000000000
+> {'negative': False, 'exponent': 2, 'fraction': 100663296}
+3.0
+000000004
+> {'negative': True, 'exponent': 2, 'fraction': 100663296}
+-3.0
+777777772
+> {'negative': False, 'exponent': 1, 'fraction': 100663296}
+1.5
+000000002
+> {'negative': False, 'exponent': 27, 'fraction': 127757001}
+127757001.0
+363532544
+> 

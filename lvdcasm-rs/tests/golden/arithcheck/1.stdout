@@ -1,0 +1,7 @@
+System type IBM 7090.  Exponent base bits 1, bias 128.  Mantissa bits 27.
+Match:    777777736                                        777777736           CONST -32.36
+
+Mismatch: 000000014                                        123456777           CONST 12.345
+
+Match:    000002322                                        000002322           CONST 1234.5B27
+

@@ -184,9 +184,12 @@ pub fn discover(st: &mut State, lines: &[String], expanded_lines: &[Vec<String>]
                     }
                 }
                 input_line.mat_ = true;
-            } else if fields.len() >= 2 && st.macros.contains_key(&fields[1]) {
-                // macro invocation: wave-2 seam; preprocessor already expanded
-                // zero-arg macros (`pass` in stock); non-zero never reach here.
+            // Stock 1480: only a zero-arg macro call is a `pass` here; a
+            // wrong-arg-count call leaves its line unexpanded with the macro
+            // operator, which must fall through to the unknown-operator error.
+            } else if fields.len() >= 2
+                && st.macros.get(&fields[1]).map(|m| m.num_args == 0).unwrap_or(false)
+            {
             } else if fields.len() >= 2 && ["ENDIF", "END"].contains(&fields[1].as_str()) {
                 // pass
             } else if fields.len() >= 3 {

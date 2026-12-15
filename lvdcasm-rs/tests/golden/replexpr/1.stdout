@@ -1,0 +1,14 @@
+> > Tokens: [{'number': 12, 'scale': 5}, '/', {'number': 3, 'scale': 2}]
+Value: {'number': 4.0, 'scale': 3} 000000004
+> Tokens: ['A', 'B+', {'number': 1}]
+Value: {'number': 7, 'scale': 3} 000000006
+> Tokens: ['XYZQ']
+Errors: Error: Expression token = XYZQ, tokens = ['XYZQ']
+> Error: Expression token = nonsense, tokens = ['nonsense']
+> A = 6B3
+> Tokens: ['A']
+Value: {'number': 6, 'scale': 3} 000000006
+> Tokens: ['(', {'number': 2}, 'B+', {'number': 3}, ')', '*', {'number': 4}]
+Value: {'number': 20} 000000024
+> Error: Could not evaluate expression
+> 

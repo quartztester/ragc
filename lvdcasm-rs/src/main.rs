@@ -137,8 +137,9 @@ pub fn run(args: &[String], stdin_data: &str) -> i32 {
 
     st.errors.list = vec![Vec::new(); lines.len()];
 
-    // ---- pass 1: macros (WAVE-2 seam: defineMacros left a stub) ----------
-    // macros stays empty; the preprocessor's MACRO/ENDMAC skipping handles defs.
+    // ---- pass 1: macros -----------------------------------------------------
+    // stock yaASM.py:1294 defineMacros(lines, macros)
+    lex::define_macros(&lines, &mut st.macros, &mut st.errors, &mut st.counts);
 
     // ---- pass 2: preprocess ----------------------------------------------
     let mut expanded: Vec<Vec<String>> = lines.iter().map(|l| vec![l.clone()]).collect();

@@ -397,6 +397,9 @@ pub struct Interp<'a> {
     page_break: Vec<u8>,
     page_break_implies_newline: bool,
 
+    // BEGIN H3LITE WIRING (sw-155-h3lite, #48 row 15)
+    h3l: h3lite::Lite,
+    // END H3LITE WIRING
     // H3b: arrayed-paragraph replay + call machinery + subprogram map
     arrayed_index: i32,
     stri_target_syt: usize,
@@ -464,6 +467,9 @@ impl<'a> Interp<'a> {
             page_length: 66,
             page_break: vec![0x0C],
             page_break_implies_newline: false,
+            // BEGIN H3LITE WIRING (sw-155-h3lite): precompute_subprograms.
+            h3l: h3lite::Lite::new(prog),
+            // END H3LITE WIRING
             arrayed_index: -1,
             stri_target_syt: NO_TARGET,
             symbol_def_pos: vec![NO_TARGET; HALMAT_SYT_MAX],
@@ -793,6 +799,11 @@ impl<'a> Interp<'a> {
             QUAL_IMD => Ok(Value::Int((op.data as i16) as i32)),
             QUAL_VAC => {
                 let slot = op.data as usize;
+                // BEGIN H3LITE WIRING (sw-155-h3lite): DSUB element reads.
+                if let Some(v) = h3lite::read_ref(self, slot) {
+                    return Ok(v);
+                }
+                // END H3LITE WIRING
                 match self.vac.get(&slot) {
                     Some(VacSlot::Int(i)) => Ok(Value::Int(*i)),
                     Some(VacSlot::Sc(s)) => Ok(Value::Sc(*s)),
@@ -914,6 +925,13 @@ impl<'a> Interp<'a> {
         }
         if op.qual == QUAL_VAC {
             let slot = op.data as usize;
+            // BEGIN H3LITE WIRING (sw-155-h3lite): VAC destination = DSUB
+            // element ref. h3lite claims only slots it created (restacked on
+            // the sw-154 h3int inline dispatch, which owns every other slot).
+            if h3lite::owns_ref(self, slot) {
+                return h3lite::write_vac(self, op, val, ins);
+            }
+            // END H3LITE WIRING
             // bitpart ref: read-modify-write the enclosing BIT element
             if let Some(&VacSlot::BRef(syt, pos, width, arr)) = self.vac.get(&slot) {
                 let bits = match val {
@@ -1725,6 +1743,16 @@ impl<'a> Interp<'a> {
             }
 
             _ => {
+                // BEGIN H3LITE WIRING (sw-155-h3lite, #48 row 15): the
+                // branch-capable tier (procedures, DSUB) plus in-call CLOS
+                // return is routed here, not through exec_data_op, because
+                // these ops finalize their own pc (exec_one's tail would
+                // otherwise overwrite it; no `branched` field needed).
+                if h3lite::handles(op) || (op == OP_CLOS && self.h3l.in_call()) {
+                    h3lite::exec(self, ins);
+                    return;
+                }
+                // END H3LITE WIRING
                 if !self.exec_data_op(ins) {
                     return; // failed inside; pc already left for cleanup
                 }
@@ -2078,6 +2106,13 @@ impl<'a> Interp<'a> {
             // ---- I/O brackets ----
             OP_XXST => {
                 need_cnt!(1, "XXST");
+                // BEGIN H3LITE WIRING (sw-155-h3lite): CALL bracket open /
+                // WRITE bracket suspends an open CALL bracket.
+                if h3lite::xxst(self, ins) {
+                    self.pc = pc0 + 1;
+                    return true;
+                }
+                // END H3LITE WIRING
                 // CALL opener: QUAL_SYT callee. Exclusive-holder waits are
                 // H3c (single-task: the holder is always this task).
                 if o[0].qual == QUAL_SYT {
@@ -2113,6 +2148,13 @@ impl<'a> Interp<'a> {
                 };
             }
             OP_XXAR => {
+                // BEGIN H3LITE WIRING (sw-155-h3lite): CALL arg capture /
+                // container row-slice capture for an XXAR-led ADLP group.
+                if h3lite::xxar(self, ins) {
+                    self.pc = pc0 + 1;
+                    return true;
+                }
+                // END H3LITE WIRING
                 if !self.io_pending.active {
                     self.fail(ins, "XXAR outside of an XXST...XXND block".into());
                     self.pc = pc0 + 1;
@@ -2312,6 +2354,14 @@ impl<'a> Interp<'a> {
                 self.flush_write(device as usize, ins);
             }
             OP_XXND => {
+                // BEGIN H3LITE WIRING (sw-155-h3lite): CALL bracket close =
+                // ASSIGN writeback; plain WRITE close restores a suspended
+                // CALL bracket.
+                if h3lite::xxnd(self, ins) {
+                    self.pc = pc0 + 1;
+                    return true;
+                }
+                // END H3LITE WIRING
                 // Closes the most recently opened bracket. Call frames
                 // perform the stock ASSIGN-form writeback first (the body
                 // has already run: return pc == call pc + 1 == this pc).
@@ -4823,6 +4873,13 @@ impl<'a> Interp<'a> {
         false
     }
 }
+
+// BEGIN H3LITE WIRING (sw-155-h3lite, #48 row 15): module mount.
+// Child module of interp (the h3c pattern) for private-item access; all
+// state in Lite, all hooks in delimited H3LITE WIRING hunks above.
+#[path = "h3lite/mod.rs"]
+mod h3lite;
+// END H3LITE WIRING
 
 // BEGIN H3C WIRING (sw-151-h3c, #48 row 15) — additive module mount;
 // merge-queue-7 keeps this block as-is. All H3c code lives under

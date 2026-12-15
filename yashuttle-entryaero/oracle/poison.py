@@ -25,6 +25,15 @@ from pathlib import Path
 
 CRATE = Path(__file__).resolve().parent.parent
 
+# The harness's detection-proof control: the deliberately-equivalent mutant
+# (see smoke_equiv below).  Surviving is EXPECTED — like halmat-math's
+# EXPECTED_SURVIVORS, if it ever gets killed that means the harness is broken.
+EXPECTED_SURVIVORS = {
+    "smoke_equiv": "v == x[0] makes the walk-arm fraction exactly 0.0, so the "
+                   "lo-gate clamp return and the walk return coincide — "
+                   "`<=`->`<` is truly equivalent (NOTES)",
+}
+
 
 def mutate(src: str, old, new) -> str:
     """Return edited source; assert the anchor hits exactly once."""
@@ -159,9 +168,13 @@ def main():
             ok = run_suite(sc)
         finally:
             shutil.rmtree(sc, ignore_errors=True)
-        (survived if ok else killed).append(name)
-        print(f"{'SURVIVED' if ok else 'KILLED  '} {name}")
-    print(f"\n{len(killed)}/{len(killed) + len(survived)} killed")
+        if ok and name in EXPECTED_SURVIVORS:
+            print(f"EXPECTED  {name} (equivalence proof: {EXPECTED_SURVIVORS[name]})")
+        else:
+            (survived if ok else killed).append(name)
+            print(f"{'SURVIVED' if ok else 'KILLED  '} {name}")
+    print(f"\n{len(killed)}/{len(killed) + len(survived)} killed"
+          f" (+{len(EXPECTED_SURVIVORS)} proven-equivalent expected survivors)")
     if survived:
         print("survivors:", ", ".join(survived))
         sys.exit(1)

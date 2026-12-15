@@ -40,7 +40,8 @@ i=0
 while :; do
   i=$((i+1)); [ $i -gt 8 ] && { echo "stub loop did not converge"; exit 1; }
   if $GCC -O1 -std=gnu99 -w -I stock -I "$STOCK" \
-       -o decode_probe probe.c stock/cpu_instr.c stock/util.c stock/envcache.c stubs.c -lm 2>link.err; then
+       -o decode_probe probe.c stock/cpu_instr.c stock/util.c stock/envcache.c \
+       stock/strfmt.c stubs.c -lm 2>link.err; then
     break
   fi
   grep "undefined reference" link.err \
@@ -55,4 +56,10 @@ echo "built decode_probe ($(grep -c stub_hit stubs.c) seam stubs)"
 ./decode_probe dump-decode 0 > $G/decode_hw2_0000.txt
 ./decode_probe dump-decode 65535 > $G/decode_hw2_ffff.txt
 ./decode_probe decode-pairs < $F/decode_pairs.txt > $G/fixtures.out
-wc -l $G/*.txt $G/fixtures.out
+# toStr seam (sw-153, #48 row 13): stock instr_to_str stdout — 20k stock
+# fixture pairs + two exhaustive hw1 sweeps.
+python3 harvest_tostr_fixtures.py
+./decode_probe tostr-pairs  < $F/tostr_pairs.txt > $G/tostr_fixtures.out
+./decode_probe dump-tostr 0    > $G/tostr_hw2_0000.txt
+./decode_probe dump-tostr 65535 > $G/tostr_hw2_ffff.txt
+wc -l $G/*.txt $G/*.out

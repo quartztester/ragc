@@ -1,12 +1,12 @@
 
 ===== mutant 0: src/lib.rs: decode deck feeds the seam swapped halfwords
-KILLED (rc=101): ['test golden_decode ... FAILED', 'test golden_report ... FAILED', "thread 'golden_decode' (1969314) panicked at tests/golden_cputest.rs:20:5:"]
+KILLED (rc=101): ['test golden_decode ... FAILED', 'test golden_report ... FAILED', "thread 'golden_decode' (2736206) panicked at tests/golden_cputest.rs:20:5:"]
 
 ===== mutant 1: src/lib.rs: ea16 deck silently replayed through the ea seam
-KILLED (rc=101): ['test golden_ea16 ... FAILED', 'test golden_report ... FAILED', "thread 'golden_ea16' (1970282) panicked at tests/golden_cputest.rs:20:5:"]
+KILLED (rc=101): ['test golden_ea16 ... FAILED', 'test golden_report ... FAILED', "thread 'golden_ea16' (2736786) panicked at tests/golden_cputest.rs:20:5:"]
 
 ===== mutant 2: src/lib.rs: deck line parser assigns hw2 to hw1 (parse order swap)
-KILLED (rc=101): ['test golden_decode ... FAILED', 'test golden_report ... FAILED', "thread 'golden_decode' (1970945) panicked at tests/golden_cputest.rs:20:5:"]
+KILLED (rc=101): ['test golden_decode ... FAILED', 'test golden_report ... FAILED', 'test golden_tostr ... FAILED']
 
 ===== mutant 3: src/lib.rs: per-line golden diff condition inverted
 KILLED (rc=101): ['test comparator_detects_tampering ... FAILED', 'test golden_ccarith ... FAILED', 'test golden_cclogical ... FAILED']
@@ -15,24 +15,33 @@ KILLED (rc=101): ['test comparator_detects_tampering ... FAILED', 'test golden_c
 KILLED (rc=101): ['test comparator_detects_tampering ... FAILED', 'test golden_ccarith ... FAILED', 'test golden_cclogical ... FAILED']
 
 ===== mutant 5: src/lib.rs: diff line index off by one
-KILLED (rc=101): ['test comparator_detects_tampering ... FAILED', "thread 'comparator_detects_tampering' (1976322) panicked at tests/golden_cputest.rs:80:5:", 'test result: FAILED. 11 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.26s']
+KILLED (rc=101): ['test comparator_detects_tampering ... FAILED', "thread 'comparator_detects_tampering' (2741239) panicked at tests/golden_cputest.rs:85:5:", 'test result: FAILED. 12 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 4.71s']
 
 ===== mutant 6: src/lib.rs: golden filename mapping wrong (read panics)
 KILLED (rc=101): ['test comparator_detects_tampering ... FAILED', 'test golden_ccarith ... FAILED', 'test golden_cclogical ... FAILED']
 
 ===== mutant 7: src/lib.rs: deck pass count over-counts
-KILLED (rc=101): ['test golden_report ... FAILED', "thread 'golden_report' (1977573) panicked at src/lib.rs:170:9:", 'test result: FAILED. 11 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.24s']
+KILLED (rc=101): ['test golden_report ... FAILED', "thread 'golden_report' (2744652) panicked at src/lib.rs:183:9:", 'test result: FAILED. 12 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 4.10s']
 
 ===== mutant 8: src/lib.rs: stub deck goes uncounted in the summary (synthetic stub injected)
-KILLED (rc=101): ['test golden_report ... FAILED', "thread 'golden_report' (1978223) panicked at tests/golden_cputest.rs:67:5:", 'test result: FAILED. 11 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.23s']
+KILLED (rc=101): ['test golden_report ... FAILED', "thread 'golden_report' (2746144) panicked at tests/golden_cputest.rs:72:5:", 'test result: FAILED. 12 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 4.46s']
 
 ===== mutant 9: src/lib.rs: first deck skipped in run_all (sequencing)
-KILLED (rc=101): ['test golden_report ... FAILED', "thread 'golden_report' (1978802) panicked at tests/golden_cputest.rs:67:5:", 'test result: FAILED. 11 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.21s']
+KILLED (rc=101): ['test golden_report ... FAILED', "thread 'golden_report' (2747364) panicked at tests/golden_cputest.rs:72:5:", 'test result: FAILED. 12 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.61s']
 
 ===== mutant 10: src/lib.rs: deck input filename mapping wrong
-KILLED (rc=101): ['test golden_decode ... FAILED', 'test golden_report ... FAILED', "thread 'golden_decode' (1979392) panicked at /tmp/opencode/workspace/fleet/poison-tmp/cputest-poison-weyj41g4/yashuttle-cpuea/src/trace.rs:31:29:"]
+KILLED (rc=101): ['test golden_decode ... FAILED', 'test golden_report ... FAILED', "thread 'golden_decode' (2748050) panicked at /tmp/opencode/workspace/fleet/cputest-poison-q02u0o5a/yashuttle-cpuea/src/trace.rs:31:29:"]
 
 ===== mutant 11: src/lib.rs: cpu-instr-exec arm keeps non-T lines instead of the T state lines
-KILLED (rc=101): ['test golden_cpu_instr_exec ... FAILED', 'test golden_report ... FAILED', "thread 'golden_cpu_instr_exec' (1979905) panicked at tests/golden_cputest.rs:20:5:"]
+KILLED (rc=101): ['test golden_cpu_instr_exec ... FAILED', 'test golden_report ... FAILED', "thread 'golden_cpu_instr_exec' (2749980) panicked at tests/golden_cputest.rs:20:5:"]
 
-/tmp/opencode/workspace/fleet/deckreg-merge/yashuttle-cputest/logs/sw150_poison.log: 12 killed, 0 survivors: []
+===== mutant 12: src/lib.rs: tostr deck feeds the seam swapped halfwords
+KILLED (rc=101): ['test golden_report ... FAILED', 'test golden_tostr ... FAILED', "thread 'golden_report' (2751120) panicked at tests/golden_cputest.rs:72:5:"]
+
+===== mutant 13: src/lib.rs: tostr deck input filename mapping wrong
+KILLED (rc=101): ['test golden_report ... FAILED', 'test golden_tostr ... FAILED', "thread 'golden_report' (2752139) panicked at /tmp/opencode/workspace/fleet/cputest-poison-n38qkklf/yashuttle-cpuea/src/trace.rs:31:29:"]
+
+===== mutant 14: src/lib.rs: tostr arm silently replayed through the decode grammar instead of toStr
+KILLED (rc=101): ['test golden_report ... FAILED', 'test golden_tostr ... FAILED', "thread 'golden_report' (2753396) panicked at tests/golden_cputest.rs:72:5:"]
+
+/tmp/opencode/workspace/fleet/tostr/yashuttle-cputest/logs/sw150_poison.log: 15 killed, 0 survivors: []

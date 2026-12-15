@@ -1,0 +1,40 @@
+For syllable 1 (left-hand column in assembly listings), enter a 5-digit
+octal number.  For syllable 0 (right-hand column), enter a space
+character followed by a 5-digit octal number.  Only one value can be
+input per line!  Hit control-C to exit.
+Syllable 1 (left) detected.
+022 1 11   XOR 422
+Syllable 0 (right) detected.
+177 1 17   CLA 577
+Syllable 1 (left) detected.
+051 1 11   XOR 451
+Unrecognized input, try again.
+Unrecognized input, try again.
+Syllable 1 (left) detected.
+000 0 04   TNZ 000
+Syllable 1 (left) detected.
+022 1 13   STO 422
+Syllable 1 (left) detected.
+040 0 00   HOP 040
+Syllable 1 (left) detected.
+200 0 00   HOP 200
+Syllable 0 (right) detected.
+045 1 11   XOR 445
+Syllable 1 (left) detected.
+000 0 00   HOP 000
+Syllable 1 (left) detected.
+377 1 17   CLA 777
+Syllable 0 (right) detected.
+000 0 02   SUB 000
+Syllable 0 (right) detected.
+155 1 06   AND 555
+Syllable 1 (left) detected.
+CDS 3,05
+Syllable 1 (left) detected.
+SHF 021
+Syllable 1 (left) detected.
+SHL 1
+Syllable 1 (left) detected.
+SHR 1
+Syllable 1 (left) detected.
+EXM 3,1,11

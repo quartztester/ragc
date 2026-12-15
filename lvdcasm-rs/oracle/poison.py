@@ -31,6 +31,22 @@ MUTANTS = [
     ("col-width",  "src/tables.rs", "let column_width = 38usize", "let column_width = 40usize"),
     ("summary-pad", "src/tables.rs", "Errors:                 %d", "Errors:                %d"),
     ("shl-one",    "src/emit.rs", "loc = 1 << (loc - 1);", "loc = 1 << loc;"),
+    # ---- wave-2: defineMacros + standalone tools ----
+    ("mac-zero-arg", "src/discover.rs", "map(|m| m.num_args == 0)", "map(|m| m.num_args <= 2)"),
+    ("mac-space",  "src/lex.rs", "fields[1] == \"SPACE\" &&", "fields[1] == \"SPACE2\" &&"),
+    ("pp-argquotes", "src/preprocess.rs", "format!(\"'{}'\", a)", "format!(\"\\\"{}\\\"\", a)"),
+    ("expr-str-repr", "src/expr.rs", "Tok::Sym(s) => s.clone(),", "Tok::Sym(s) => format!(\"'{}'\", s),"),
+    ("float-tiebreak", "src/pyfmt.rs", "wd.as_bytes()[l] == b'5'", "wd.as_bytes()[l] == b'6'"),
+    ("ibm-round",  "src/ibm.rs", "0.5f64 + value * sys.max_fraction1()", "0.4f64 + value * sys.max_fraction1()"),
+    ("ibm-shift",  "src/ibm.rs", "(25 - sys.mant_bits) + 1", "(24 - sys.mant_bits) + 1"),
+    ("ibm-sxor",   "src/ibm.rs", "vi ^= 0o777777776;", "vi ^= 0o777777777;"),
+    ("lvdcmul-const", "src/bin/lvdcMultiply.rs", "&[FmtArg::I(0o777777776)]", "&[FmtArg::I(0o777777777)]"),
+    ("unop-op16",  "src/bin/unOP.rs", "if op == 0o16 {", "if op == 0o15 {"),
+    ("unop-shf-mask", "src/bin/unOP.rs", "& 0o63", "& 0o77"),
+    ("unhop-im",   "src/bin/unHOP.rs", "(hop >> 25) | ((hop & 0o3) << 1)", "(hop >> 25) | ((hop & 0o3) << 2)"),
+    ("leftseq-cmp", "src/bin/leftSequence.rs", "if number < seq {", "if number <= seq {"),
+    ("checkdup-syll", "src/bin/checkDuplex.rs", "sector as usize][1 - j]", "sector as usize][j]"),
+    ("checkdup-report", "src/bin/checkDuplex.rs", "for m in [0i128, 2, 4, 6]", "for m in [0i128, 1, 4, 6]"),
     # known-equivalent control: a comment-only edit must SURVIVE (proves the
     # sweep reports survivors honestly)
     ("equiv-control", "src/emit.rs", "//! Pass 4: assembly + listing", "//! Pass 4: assembly & listing"),

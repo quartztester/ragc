@@ -332,8 +332,15 @@ pub fn preprocessor(lines: &[String], expanded: &mut Vec<Vec<String>>, e: &mut P
                         e,
                         n,
                         &format!(
-                            "Error: Wrong number ({} != {}) of macro arguments: {:?}",
-                            num_args, macro_def.num_args, macro_def.formal_args
+                            "Error: Wrong number ({} != {}) of macro arguments: [{}]",
+                            num_args,
+                            macro_def.num_args,
+                            macro_def
+                                .formal_args
+                                .iter()
+                                .map(|a| format!("'{}'", a))
+                                .collect::<Vec<_>>()
+                                .join(", ")
                         ),
                         nn_e,
                         n_lines,

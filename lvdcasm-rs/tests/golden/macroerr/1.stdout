@@ -1,0 +1,93 @@
+0: Error: Unrecognized operator: #
+                                                           # PAGE 001
+                                                   *   Wave-2 macro ERROR corpus: illegal names, duplicate names, dangling
+                                                   *   MACRO without ENDMAC, calls of registered-but-odd macros.
+0: Error: Illegal macro name "1BAD"
+                                                   1BAD    MACRO
+                                                           CLA     V1
+                                                           ENDMAC
+0: Error: Illegal macro name "NAME TW"
+0: Error: Unrecognized operator: TW
+                                                   NAME TW MACRO
+0: Error: Symbol (V1) from operand not found
+     0 00 1 000  0 00    000  0  17                        CLA     V1
+0: Error: Wrong number of fields: ['', 'ENDMAC']
+                                                           ENDMAC
+                                                   DUP     MACRO
+                                                           CLA     V1
+                                                           ENDMAC
+0: Error: Macro (DUP) already exists
+                                                   DUP     MACRO
+                                                           STO     V1
+                                                           ENDMAC
+                                                           DUP
+     0 00 1 001  0 00    000  0  17              +         CLA     V1
+0: Error: Unrecognized operator: 1BAD
+                                                           1BAD    V1
+                                                   DANGLE  MACRO
+0: Error: MACRO (DANGLE) without ENDMAC
+                                                           CLA     V1
+
+
+Assembly-message summary:
+	Implementation errors:  0
+	Errors:                 10
+	Warnings:               0
+	Mismatches:             (not checked)
+	Rollovers:              0
+	Infos:                  0
+	Other:                  0
+
+
+Symbol Table:
+
+
+
+Literal Table:
+
+
+
+Constant Table:
+
+
+
+Octal Listing:
+
+
+                                                         MODULE 0      SECTOR 00
+
+
+            0               1               2               3               4               5               6               7         
+
+ 000   00074           00074                                                                                                        
+ 010                                                                                                                                
+ 020                                                                                                                                
+ 030                                                                                                                                
+ 040                                                                                                                                
+ 050                                                                                                                                
+ 060                                                                                                                                
+ 070                                                                                                                                
+ 100                                                                                                                                
+ 110                                                                                                                                
+ 120                                                                                                                                
+ 130                                                                                                                                
+ 140                                                                                                                                
+ 150                                                                                                                                
+ 160                                                                                                                                
+ 170                                                                                                                                
+ 200                                                                                                                                
+ 210                                                                                                                                
+ 220                                                                                                                                
+ 230                                                                                                                                
+ 240                                                                                                                                
+ 250                                                                                                                                
+ 260                                                                                                                                
+ 270                                                                                                                                
+ 300                                                                                                                                
+ 310                                                                                                                                
+ 320                                                                                                                                
+ 330                                                                                                                                
+ 340                                                                                                                                
+ 350                                                                                                                                
+ 360                                                                                                                                
+ 370                                                                                                                                

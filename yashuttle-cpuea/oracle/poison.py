@@ -34,14 +34,21 @@ MUTANTS = [
     ("P05_effdsr", "src/cpu.rs",
      "let eff_dsr = if c == 0 { ptr_dsr } else { self.psw.dsr() };",
      "let eff_dsr = self.psw.dsr();"),
+    # NB: bare `(self.r(idx) >> 16) << (v.index_width - 1);` occurs 8x (4 in
+    # g_ea, 4 in g_ea_16) and the old shell's replace-first hit g_ea; anchor
+    # pinned to the g_ea site (next line) so pre-flight can demand ==1.
     ("P06_regx_align", "src/cpu.rs",
-     "(self.r(idx) >> 16) << (v.index_width - 1);",
-     "(self.r(idx) >> 16) << (v.addr_width - 1);"),
-    # NB: (ea+modifier)&0xffff already exists in g_ea_16; pre-flight pins
-    # the anchor to exactly one occurrence (first = g_ea).
+     "let regx = (self.r(idx) >> 16) << (v.index_width - 1);\n"
+     "                        ea = self.ea_expand(pea + regx, v.op_type, has_dse, dse_val);",
+     "let regx = (self.r(idx) >> 16) << (v.addr_width - 1);\n"
+     "                        ea = self.ea_expand(pea + regx, v.op_type, has_dse, dse_val);"),
+    # NB: (ea+modifier)&0xffff already exists in g_ea_16 (2 sites total);
+    # pinned to the g_ea site (comment above it) so pre-flight can demand ==1.
     ("P07_writeback_ea", "src/cpu.rs",
-     "let modified_addr = ((self.r(idx) >> 16) + modifier) & 0xffff;",
-     "let modified_addr = (ea + modifier) & 0xffff;"),
+     "// field (raw MS-16 bits), not onto the EA.\n"
+     "                        let modified_addr = ((self.r(idx) >> 16) + modifier) & 0xffff;",
+     "// field (raw MS-16 bits), not onto the EA.\n"
+     "                        let modified_addr = (ea + modifier) & 0xffff;"),
     ("P08_cc_lt_flip", "src/cpu.rs",
      "} else if s1 < s2 {", "} else if s1 > s2 {"),
     # NOTE: `<` -> `<=` is an EQUIVALENT mutant (unreachable: s1==s2 is
@@ -94,12 +101,12 @@ def main():
         try:
             shutil.copytree(CRATE, dst,
                             ignore=shutil.ignore_patterns("target", ".git", "logs"))
-            # anchor pre-flight: present >=1; mutation replaces the FIRST
-            # occurrence — same semantics as the sw-149 shell it replaces
-            # (P06's anchor legitimately matches 8 sites; first = g_ea).
+            # whole-table anchor pre-flight: each anchor occurs EXACTLY once
+            # (==1, not >=1: a first-hit replace on a dup anchor silently
+            # picks the wrong site — P06/P07 carry pinned multi-line anchors)
             for name, f, old, _new in sel:
                 c = open(os.path.join(dst, f)).read().count(old)
-                assert c >= 1, f"{name}: anchor not found in {f}"
+                assert c == 1, f"{name}: anchor found {c}x in {f}"
             rc = run_tests(dst, tgt)
             line = f"[baseline] rc={rc}"
             print(line, flush=True); log.write(line + "\n"); log.flush()
@@ -119,8 +126,10 @@ def main():
                 else:
                     line = f"[{name}] rc={rc} KILLED"; killed += 1
                 print(line, flush=True); log.write(line + "\n"); log.flush()
-            rep = f"poison: {killed} killed, {survived} survived"
+            rep = (f"{killed}/{killed + survived} killed "
+                   f"(+0 proven-equivalent expected survivors)")
             print(rep); log.write(rep + "\n")
+            log.write("DONE\n")
             return 1 if survived else 0
         finally:
             shutil.rmtree(sc, ignore_errors=True)

@@ -59,3 +59,19 @@ chosen observable (element-index mutants of the two silent fixtures are
 semantic equivalents on this corpus and were deliberately not included).
 Result: see commit trailer / log
 ~/.hermes/cache/scratch/logs/sw155_poison_halmat_loader_h3lite.log.
+
+## Poison survivor triage (h3l_dsub_flatten) — RESOLVED KILLED-via-fixture
+First matrix run: KILLED=25/26, sole survivor `h3l_dsub_flatten`
+(`DsubRef::El(base, r*cols+c)` -> `c*cols+r`), rc=0 on a clean serial run
+(baseline suite non-empty: same tree runs 33 H3a + 7 H3-lite goldens green,
+so not vacuous; contention n/a). Root cause: every existing fixture's
+2-subscript DSUB is either diagonal (`S ROW,ROW`), a `*`-slice, or applied
+identically to source AND destination inside a full r×c loop sweep, where
+the transpose self-cancels — equivalent-BY-FIXTURE, not algebraically
+equivalent. Discriminating fixture `dsub_flat` (halmat2-fixtures/h5 +
+oracle/h3lite/hal, oracle-captured golden interp_dsub_flat.out, 2-run
+stable): 3×2 asymmetric array INITIAL(10..60), write `A(1,2)=7`, read
+`DG=A(3,1)`, print DG + row-1 slice. Stock replay: `V=50 / 10,7`;
+single-mutant targeted run (cargo build --tests first — build passed):
+`V=7 / 10,20`, interp_dsub_flat FAILED, rc=101, all other tests green.
+Suite now 8/8 h3lite goldens.

@@ -1,0 +1,1900 @@
+
+    # Copyright:    Public domain.
+    # Filename:     sample-1967.lvdc
+    # Purpose:      This is an abridged form of LVDC flight program
+    #               AS-206RAM (1967), from which all guidance-related
+    #               code has been removed, in order to insure that
+    #               there are no possible ITAR restrictions against
+    #               its export.  It includes only code for mathematical
+    #               utility functions and other generic computer
+    #               operations, and exists for the purpose of
+    #               demonstrating the syntax and the constructs in
+    #               LVDC assembly language.
+    # Assembler:    yaASM.py
+    # Contact:      Ron Burkey <info@sandroid.org>.
+    # Website:      www.ibiblio.org/apollo/LVDC.html
+    # Mod history:  2019-09-10 RSB  Abridged LVDC-AS206RAM.lvdc.
+    #
+    # The original program listing from which this code was transcribed
+    # (and abridged) was an unreleased engineering version.  It contained
+    # assembly-time errors that rendered it non-functional as-is, and some
+    # such errors have been corrected in this abridged version.  Additionally,
+    # some modern code has been added to facilitate demonstrating operation
+    # of those portions of the original code that have been retained.
+    #
+    # The nature of the "demonstration" is that there is now a "workshop"
+    # area of the code that is used to call various utility subroutines
+    # that were provided by the original code, such as trigonometric
+    # functions and matrix operations.  You can modify the workshop area
+    # and reassemble the code, if desired.  Look for the program label
+    # "WRKSHP".
+    #
+    # Beyond what was mentioned above, there are several purely-visual
+    # ways in which this abridged transcription differs from the original
+    # printout:
+    #
+    #    1. Possible transcription errors in program comments.
+    #    2. Slight differences in columnar alignment.
+    #    3. Insertion of addition program comments.  These are visually
+    #       distinguished from the original comments in that modern
+    #       comments all occupy a full line, and are marked by the
+    #       character "#" in column 1.
+    #    4. In the original code, almost all lines have SEQUENCE numbers
+    #       at the ends of lines.  Those sequence numbers are not
+    #       preserved here, but the range of sequence numbers for
+    #       individual pages are indicated in the comments.
+    # What follows are allocations of variables that were spread
+    # out across various pages of the original program listing.  The comments
+    # associated with these allocations have been retained as-is, and may
+    # refer to code that has been removed during abridgment.
+                                                           DOGD    2,14,100
+            100  2 14                              OPTMP1  BSS     1                       ORBITAL PROCESSOR TEMPORARY STO
+                                                           DOGD    2,17,0
+            000  2 17                  342457434   HCFDIV  HPC     UFDIV                   TO UTILITY DIVIDE ROUTINE
+            001  2 17                  342461434   HCPSQR  HPC     UPSQRT                  TO UTILITY PARTIAL SQUARE ROOT 
+            002  2 17                  400000000   KMINUS  OCT     400000000
+            003  2 17                  777777776   KONES   OCT     777777776
+            004  2 17                  200000000   KPLUS   OCT     200000000
+            005  2 17                  000000000   KZERO   DEC     0.B0                    ZERO
+                                                           DOGD    2,17,100
+                                                           MAT
+            100  2 17                              TEMP    BSS     1                       )
+            101  2 17                              TEMP1   BSS     1                       )
+            102  2 17                              TEMP2   BSS     1                       )
+                                                           VEC
+            104  2 17                              TEMP3   BSS     1                       )
+            105  2 17                              TEMP4   BSS     1                       ) TEMPORARY STORAGE LOCATIONS T
+            106  2 17                              TEMP5   BSS     1                       )     MAY BE USED BY ANY PROGRA
+                                                           VEC
+            110  2 17                              TEMP6   BSS     1                       )         IS NOT INITIATED BY A
+            111  2 17                              TEMP7   BSS     1                       )            INTERRUPT
+            112  2 17                              TEMP8   BSS     1                       )
+            113  2 17                              TEMP9   BSS     1                       )
+            114  2 17                              UTEMP1  BSS     1                          )
+            115  2 17                              UTEMP2  BSS     1                          )
+            116  2 17                              UTEMP3  BSS     1                          )
+                                                           VEC
+            120  2 17                              UTEMP4  BSS     1                          ) TEMPORARY STORAGE LOCATION
+            121  2 17                              UTEMP5  BSS     1                          )    USED BY UTILITY ROUTINE
+            122  2 17                              UTEMP6  BSS     1                          )
+            123  2 17                              UTEMP7  BSS     1                          )
+            124  2 17                              UTDIV1  BSS     1                       DENOMINATOR FOR THE FIXED POINT
+            125  2 17                              CMDATA  BSS     1             CMDATA
+                                                   *                                       WORD USED TO SAVE COMPRESSED DA
+                                                   *                                       PRIOR TO COMPRESSION
+                                                           DOGD    2,17,200
+            200  2 17                              UTEXM   BSS     1                       LOCATION USED BY EXM IN SUBROUT
+
+    # PAGE 1, SEQUENCE 000060-000100
+
+                                                                                                                PAGE 001
+
+    IM IS S LOC DM DS   A8-A1 A9 OP    CONSTANT    SOURCE STATEMENT
+
+                                                   ***************************************
+                                                   *                                     *
+                                                   *  AS - 206RAM  LVDC FLIGHT PROGRAM   *
+                                                   *                                     *
+                                                   ***************************************
+
+    # PAGE 2, SEQUENCE 000120-000370, TITLE "TABLE OF CONTENTS"
+
+                                                                                                                PAGE 002
+
+    IM IS S LOC DM DS   A8-A1 A9 OP    CONSTANT    SOURCE STATEMENT
+
+                                                   ***********************************************************************
+                                                   *                                                                     *
+                                                   *   1    INITIALIZATION                                               *
+                                                   *   2    ACCELEROMETER PROCESSING                                     *
+                                                   *   3    BOOST NAVIGATION                                             *
+                                                   *   4    GUIDANCE SELECT AND PRE-IGM                                  *
+                                                   *   5    IGM                                                          *
+                                                   *   6    BACKUP ROUTINES                                              *
+                                                   *   7    INTERRUPT ROUTINES                                           *
+                                                   *   8    ORBITAL INITIALIZATION                                       *
+                                                   *   9    ORBITAL PROCESSOR                                            *
+                                                   *  10    ORBITAL NAVIGATION                                           *
+                                                   *  11    C-BAND TRANSPONDER ROUTINE                                   *
+                                                   *  12    ACCELERATION ROUTINES                                        *
+                                                   *  13    ORBITAL GUIDANCE                                             *
+                                                   *  14    INTERRUPT PROCESSING                                         *
+                                                   *  15    TLC                                                          *
+                                                   *  16    MINOR LOOP SUPPORT                                           *
+                                                   *  17    MINOR LOOP                                                   *
+                                                   *  18    DISAGREEMENT BIT PROCESSING                                  *
+                                                   *  19    SWITCH SELECTOR CHECK                                        *
+                                                   *  20    SWITCH SELECTOR PROCESSING                                   *
+                                                   *  21    FLIGHT SIMULATION                                            *
+                                                   *  22    UTILITY ROUTINES                                             *
+                                                   *                                                                     *
+                                                   ***********************************************************************
+
+    # PAGE 3, SEQUENCE 000390-000920, TITLE "TELEMETRY DESCRIPTION"
+
+                                                                                                                PAGE 003
+
+    IM IS S LOC DM DS   A8-A1 A9 OP    CONSTANT    SOURCE STATEMENT
+
+                                                   **********************************************************************
+                                                   *
+                                                   ****************************
+                                                   *        1  3     REAL     *      TELEMETRY OUTPUT FROM THE LVDC AND TH
+                                                   *        2  2     TIME     * LVDA IS A CONFIGURATION OF FORTY BITS. OF
+                                                   *        3  1  A1 REGISTER * THESE, BITS 5 THROUGH 10 AND BITS 21
+                                                   *       -------------------* THROUGH 40 CONTAIN TELEMETRY DATA.  BITS 1
+                                                   * 10     4  P     PARITY   * 2, 3, 19, AND 20 CONTAIN THE CONTENTS OF
+                                                   * BIT   -------------------* THE REAL TIME REGISTER.  IF THE TELEMETRY
+                                                   * ARRAY  5  6              * IS FROM THE LVDA, THE REAL TIME REGISTER
+                                                   *        6  5              * CONTAINS THE 5 LOW ORDER BITS OF THE REAL
+                                                   *        7  4              * TIME CLOCK WHEN THE DATA WORD ENTERS THE
+                                                   *        8  3     DATA     * DOM.  HOWEVER, IF THE TELEMETRY IS FROM TH
+                                                   *        9  2              * LVDC, BIT 19 IS A VALIDITY BIT THAT IS
+                                                   *       10  1              * ADDED TO THE TELEMETRY WORD IF THE COMPUTE
+                                                   ********-------------------* INFORMATION IS VALID.  IT IS CONSIDERED NO
+                                                   *       11  8 NA2          * VALID IF THE TAG OR BUFFER REGISTERS ARE
+                                                   *       12  1  A8          * BEING LOADED WHILE THE PCM IS SAMPLING THE
+                                                   *       13  2  A9          * BUFFER REGISTER OR IF THE BUFFER REGISTER
+                                                   *       14  7  A7 TAG      * CONTAINS ORBITAL CHECK OUT ADDRESS INFOR-
+                                                   * 10    15  6  A6 REGISTER * MATION.  BITS 20, 1, AND 2 ARE THE 3 LOW
+                                                   * BIT   16  5  A5          * ORDER BITS OF THE MODE REGISTER.  BIT 3 IS
+                                                   * ARRAY 17  4  A4          * THE A1 BIT OF THE ASSOCIATED LVDC PIO
+                                                   *       18  3  A3          * TELEMETRY TAG.  THE TAG REGISTER CONTENTS,
+                                                   *       -------------------* STORED IN BITS 11 THROUGH 18, ARE USED TO
+                                                   *       19  5 VAL REAL TIME* IDENTIFY TELEMETRY DATA. THE PIO CODES AND
+                                                   *       20  4     REGISTER * THE DATA WHICH EACH TELEMETERS ARE LISTED
+                                                   ********-------------------* BELOW.  A REAL TIME REGISTER BIT IS ADDED
+                                                   *       21 16              * TO THESE 8 BITS IF THE DATA IS FROM THE
+                                                   *       22 15              * LVDC.  THESE 9 BITS CORRESPOND TO A UNIQUE
+                                                   *       23 14              * PIO CODE.  THE REMAINING BIT, BIT 4, IS
+                                                   *       24 13              * USED TO EFFECT ODD PARITY IN THE 40 BIT
+                                                   * 10    25 12              * WORD.
+                                                   * BIT   26 11     DATA     *
+                                                   * ARRAY 27 10              *      PCM (PULSE CODE MODULATION) IS THE
+                                                   *       28  9              * MAIN TELEMETRY SYSTEM USED WITH THE DATA
+                                                   *       29  8              * ADAPTER.  THE TELEMETRY OUTPUT IS IN THE
+                                                   *       30  7              * FORM OF A 10 BIT ARRAY.  THUS, FOUR 10 BIT
+                                                   **************************** TELEMETRY ARRAYS ARE REQUIRED TO TRANSMIT
+                                                   *       31 26              * ONE 40 BIT DATA ADAPTER WORD.  THE BIT
+                                                   *       32 25              * OUTPUT CONFIGURATION OF THE PCM, LVDC, AND
+                                                   *       33 24              * THE BUFFER REGISTER DIFFERS AS SHOWN IN
+                                                   *       34 23              * THE CHART BELOW.
+                                                   * 10    35 22              *
+                                                   * BIT   36 21     DATA     *          TELEMETRY TAG ARRAY
+                                                   * ARRAY 37 20              *
+                                                   *       38 19              * L *M3 *M2 *M1  A9  A8 A7 A6 A5 A4 A3 A2  A
+                                                   *       39 18              * B *M3 *M2 *M1 *A1 NA2 A7 A6 A5 A4 A3 A9  A
+                                                   *       40 17              * P *M2 *M1 *A1 NA2  A8 A9 A7 A6 A5 A4 A3 *M
+                                                   ****************************   L = LVDC, B = BUFFER, P = PCM
+                                                   *                              NA2 = NOT A2
+                                                   *                              *XY IS NOT USED IN IDENTIFICATION OF LVD
+                                                   *                                  TELEMETRY
+                                                   ***********************************************************************
+
+    # PAGE 4, SEQUENCE 000940-001480, TITLE "BOOST TELEMETRY"
+
+                                                                                                                PAGE 004
+
+    IM IS S LOC DM DS   A8-A1 A9 OP    CONSTANT    SOURCE STATEMENT
+
+                                                   ***********************************************************************
+                                                   *
+                                                   * TASEC    0000   0200   0400    15              SECONDS
+                                                   *                                      TIME ELAPSED FROM GRR IN SECONDS
+                                                   * CHIZ     0001   0600   1400    0               PIRADS
+                                                   *                                      YAW GUID. COMM. IN SPACE-FIX. SY
+                                                   * CHIX     0005   0604   1402    0               PIRADS
+                                                   *                                      PITCH GUID COMM. IN SPACE-FIX.SY
+                                                   * CHIY     0011   0610   1404    0               PIRADS
+                                                   *                                      ROLL GUID. COMM. IN SPACE-FIX.SY
+                                                   * ACCZ     0004   0204   0402                    .05 M/SEC
+                                                   * ACCX     0010   0210   0404                    .05 M/SEC
+                                                   * ACCY     0014   0214   0406                    .05 M/SEC
+                                                   *                                      ACCELEROMETER OPTISYN READINGS
+                                                   * THETZ    0015   0614   1406    0               PIRADS
+                                                   *                                      WHOLE YAW GIMBAL ANGLE
+                                                   * THETX    0021   0620   1410    0               PIRADS
+                                                   *                                      WHOLE ROLL GIMBAL ANGLE
+                                                   * THETY    0025   0624   1412    0               PIRADS
+                                                   *                                      WHOLE PITCH GIMBAL ANGLE
+                                                   * TB       0031   0630   1414    15              SECONDS
+                                                   *                                      TIME ELAPSED IN CURRENT TIME BAS
+                                                   * ZS       0034   0234   0416    23              METERS
+                                                   * XS       0044   0244   0422    23              METERS
+                                                   * YS       0050   0250   0424    23              METERS
+                                                   *                                      COMPONENTS OF SPACE-FIXED POS.
+                                                   * 1/R      0054   0254   0426    -22             1/METERS
+                                                   *                                      RECIP. OF TOTAL SPACE-FIXED RAD.
+                                                   * GZ       0060   0260   0430    4               M/SEC**2
+                                                   * GX       0064   0264   0432    4               M/SEC**2
+                                                   * GY       0070   0270   0434    4               M/SEC**2
+                                                   *                                      COMP. OF GRAVITATIONAL ACCEL.
+                                                   * SS       0075   0674   1436
+                                                   *                                      SWITCH SELECTOR INTERRUPT
+                                                   * ZDS      0110   0310   0444    14              M/SEC
+                                                   * XDS      0114   0314   0446    14              M/SEC
+                                                   * YDS      0120   0320   0450    14              M/SEC
+                                                   *                                      COMP. OF SPACE-FIXED VELOCITY
+                                                   * V        0124   0324   0452    14              M/SEC
+                                                   *                                      TOTAL SPACE-FIXED VELOCITY
+                                                   * ACCT     0174   0374   0476    25              QMS
+                                                   *                                      REAL TIME CLOCK READING IN QMS
+                                                   * T1I      0400   0202   0500    10              SECONDS
+                                                   *                                      FIRST IGM PHASE TIME-TO -GO
+                                                   * MC24     0415   0616   1506
+                                                   *                                      MODE CODE 24 STATUS CHANGES
+                                                   *
+                                                   *         1 Z ACC   0 NOMINAL   0 B FAILED   1 A FAILED   1 BOTH FAILED
+                                                   *         2 Z ACC   0 A USED    1 USED A     0 USED B     1 USED (F/M)C
+                                                   *
+                                                   *         3 X ACC   0 NOMINAL   0 B FAILED   1 A FAILED   1 BOTH FAILED
+                                                   *         4 X ACC   0 A USED    1 USED A     0 USED B     1 USED (F/M)C
+                                                   *
+                                                   *         5 Y ACC   0 NOMINAL   0 B FAILED   1 A FAILED   1 BOTH FAILED
+                                                   *         6 Y ACC   0 A USED    1 USED A     0 USED B     1 USED (F/M)C
+
+    # PAGE 5, SEQUENCE 001490-00230
+
+                                                                                                                PAGE 005
+
+    IM IS S LOC DM DS   A8-A1 A9 OP    CONSTANT    SOURCE STATEMENT
+
+                                                   *
+                                                   *         7  Z GIM   0 NOMINAL  0 3 FINE FAILURES  1 BACKUPS FAILING
+                                                   *         8  Z GIM   0 NOMINAL  1 BACKUP IN USE    1   15/SEC
+                                                   *
+                                                   *         9  X GIM   0 NOMINAL  0 3 FINE FAILURES  1 BACKUPS FAILING
+                                                   *         10 X GIM   0 NOMINAL  1 BACKUP IN USE    1   15/SEC
+                                                   *
+                                                   *         11 Y GIM   0 NOMINAL  0 3 FINE FAILURES  1 BACKUPS FAILING
+                                                   *         12 Y GIM   0 NOMINAL  1 BACKUP IN USE    1   15/SEC
+                                                   *
+                                                   *         13 DGCNT   0 DGCNT NEG  0 DGCNT ZERO   1 DGCNT POS
+                                                   *         14 DGCNT   0 NOMINAL    1 ONE COD BAD  1 BOTH CODS BAD
+                                                   *
+                                                   *         15 AFAL    A COD BAD
+                                                   *         16 BFAL    B COD BAD
+                                                   *
+                                                   *         17 LADAFL  0 NOMINAL  1 PROGRAM CONTINUOUSLY SELECTS
+                                                   *         18 SS FEEDBACK ERROR WITH 2 OR MORE BITS IN ERROR
+                                                   *
+                                                   *         21 DGMAF   0 NOMINAL  1 A COUNTER BAD
+                                                   *         22 DGMBF   0 NOMINAL  1 B COUNTER BAD
+                                                   *
+                                                   *         23 Z ACCELEROMETER ZERO FAILURE
+                                                   *         24 X ACCELEROMETER ZERO FAILURE
+                                                   *
+                                                   *
+                                                   * MC25     0421   0622   1510
+                                                   *                                      MODE CODE 25 STATUS CHANGES
+                                                   *
+                                                   *
+                                                   *         1  GUIDANCE REFERENCE RELEASE INTERRUPT TB0
+                                                   *         2  LIFTOFF TB1
+                                                   *         3  START PITCH AND ROLL
+                                                   *         4  STOP ROLL
+                                                   *         5  TIME BASE 2
+                                                   *         6  STOP PITCH
+                                                   *         7  INBOARD ENGINE CUTOFF COMMAND
+                                                   *         8  TIME BASE 3
+                                                   *         9  START 1ST PHASE IGM EQUATIONS
+                                                   *         10 ) ENGINE MIXTURE  0 NOMINAL  1 HIGH   1 LOW
+                                                   *         11 ) RATIO CHANGE    1 ACCEL   0 ACCEL  1 ACCEL
+                                                   *         12 STEERING MISALIGNMENT CORRECTION
+                                                   *         13 IGM CHI TILDA STEERING
+                                                   *         14 IGM FREEZE
+                                                   *         15 S-IVB CUTOFF COMMAND
+                                                   *         16 TIME BASE 4
+                                                   *         17-20 SPARES
+                                                   *         21 S-I INBOARD ENGINE OUT
+                                                   *         22 S-I OUTBOARD ENGINE OUT
+                                                   *         23-26 SPARES
+                                                   *
+                                                   * DORSW    0425   0626   1512
+                                                   *                                      DISCRETE OUTPUT REGISTER CONTENT
+                                                   *                                     DOR STATUS CHANGE=GUIDANCE FAILUR
+                                                   * ICR      0431   0632   1514
+
+    # PAGE 6, SEQUENCE 002040-002580
+
+                                                                                                                PAGE 006
+
+    IM IS S LOC DM DS   A8-A1 A9 OP    CONSTANT    SOURCE STATEMENT
+
+                                                   *                                      LVDA INTERNAL CONT. REG. CONTENT
+                                                   *                                      ICR STATUS CHANGE- TO Z BACKUP
+                                                   *                                      COD ORDER IN DISAGREEMENT BIT
+                                                   *                                      PROCESSING, FORCE LADDERS TO
+                                                   *                                      CHANNEL A IN ML, CHANGE CHANNEL 
+                                                   *                                      TO CHANNEL B OR B TO A IN SWITCH
+                                                   *                                      SELECTOR
+                                                   * Z4       0434   0236   0516    23              METERS
+                                                   * X4       0444   0246   0522    23              METERS
+                                                   * Y4       0450   0252   0524    23              METERS
+                                                   *                                      POSITIONS IN TARGET PLANE COORD.
+                                                   * EMRR     0435   0636   1516
+                                                   *                                      ERROR MONITOR REG. CONTENTS
+                                                   *                                     EMR STATUS CHANGE = LADDER ERROR
+                                                   *                                     USING CONVERTER B OR DISAGREEMENT
+                                                   *                                     IN SELECTOR VOTER CIRCUITS
+                                                   * INT      0441   0642   1520
+                                                   *                                      LLS,OBCO,TLC,S4BCO INTERRUPTS
+                                                   *                                       INT = INT + REALTIME
+                                                   *                                     INTERRUPT IDENTIFICATION CODES
+                                                   *                                       GRR  =  101010100
+                                                   *                                       LLS  =  202020202
+                                                   *                                       OBCO =  303030303
+                                                   *                                       S4BEO=  404040404
+                                                   *                                       TLC  =  357740000
+                                                   * T3I      0460   0262   0530    10              SECONDS
+                                                   *                                      TIME-TO-GO IN S4B SECOND BURN
+                                                   * TLCHPC   0461   0662   1530
+                                                   *                                      TLC HOP CONSTANT
+                                                   * DIS.IN   0465   0666   1532
+                                                   *                                      DISCRETE INPUTS - LO, ENG. OUT
+                                                   *                                     DI = DI + REALTIME
+                                                   *                                       LO = 101000000  ) REAL TIME IN
+                                                   *                                       EO = 000600000  ) LOWER HALF
+                                                   *                                       S4B= 404040404
+                                                   * SQ3      0471   0672   1534    1
+                                                   *                                      SQRT(1-ZSP**2)
+                                                   * TBBU     0475   0676   1536
+                                                   *                                      TIME BASE BACKUP
+                                                   *                                       LIFTOFF BACKUP = 101010100
+                                                   *                                       LLS BACKUP     = 202020202
+                                                   *                                       OBCO BACKUP    = 303030302
+                                                   *                                       S4BCO BACUP    = 404040404
+                                                   *
+                                                   * FDBK     0500   0302   0540
+                                                   *                                      SS FEEDBACK REG.,IN EVENT OF ERR
+                                                   * ML ERROR 0570   0372   0574
+                                                   *                                      MINOR LOOP ERROR CODE
+                                                   *
+                                                   *
+                                                   *         GROUP 1 TELEMETRY COMES FROM DISAGREEMENT PROCESSING
+                                                   *
+                                                   *
+                                                   *                      BIT ASSIGNMENTS FOR ERROR DATA WORD
+                                                   *         1   2 - 12    13 14 15   16 - 26
+
+    # PAGE 7, SEQUENCE 002590-003130
+
+                                                                                                                PAGE 007
+
+    IM IS S LOC DM DS   A8-A1 A9 OP    CONSTANT    SOURCE STATEMENT
+
+                                                   *         1 (A COUNTER)  0  0  1 (B COUNTER)  DG BIT ON IN ERROR
+                                                   *
+                                                   *         1 (A COUNTER)  0  0  0 (B COUNTER)  THIS DATA WORD WITH 000
+                                                   *                                             ERROR TAG WILL BE PAIRED
+                                                   *                                             WITH ONE OF THE SPECIAL
+                                                   *                                             COUNTER DATA WORDS
+                                                   *
+                                                   *         1 (A COUNTER)  0  1  0 (B COUNTER)  A COUNTER BAD ) A AND B
+                                                   *         1 (A COUNTER)  0  1  1 (B COUNTER)  B COUNTER BAD ) ARE THE
+                                                   *         1 (A COUNTER)  1  0  0 (B COUNTER)  BOTH BAD      ) SPECIAL
+                                                   *         1 (A COUNTER)  1  0  1 (B COUNTER)  NONE BAD      ) COUNTERS
+                                                   *
+                                                   *
+                                                   *         GROUP 2 TELEMETRY COMES FROM ML REASONABLENESS FAILURES
+                                                   *
+                                                   *
+                                                   *         1   2 - 12    13 14 15   16 - 26
+                                                   *                      BIT ASSIGNMENTS FOR ERROR DATA WORD
+                                                   *         0 (OLD GIMBAL) 0  0  0 (CURRENT GIMBAL)    PITCH ) GIMBAL
+                                                   *         0 (OLD GIMBAL) 0  0  1 (CURRENT GIMBAL)    ROLL  ) FAILED ZER
+                                                   *         0 (OLD GIMBAL) 0  1  0 (CURRENT GIMBAL)    YAW   ) TEST
+                                                   *         0 (OLD GIMBAL) 0  1  1 (CURRENT GIMBAL)    PITCH ) FAILED ON
+                                                   *         0 (OLD GIMBAL) 1  0  0 (CURRENT GIMBAL)    ROLL  ) INCREASING
+                                                   *         0 (OLD GIMBAL) 1  0  1 (CURRENT GIMBAL)    YAW   ) DECREASING
+                                                   *         0 (OLD GIMBAL) 1  1  0 (CURRENT GIMBAL)    ROLL  ) SWITCHED
+                                                   *         0 (OLD GIMBAL) 1  1  1 (CURRENT GIMBAL)    PITCH ) TO
+                                                   *         0 (OLD GIMBAL) 1  1  1 (CURRENT GIMBAL)    YAW   ) BACKUPS
+                                                   *
+                                                   *
+                                                   * MLCHIZ   0501   0702   1540    0               PIRADS
+                                                   * MLCHIX   0505   0706   1542    0               PIRADS
+                                                   * MLCHIY   0511   0712   1544    0               PIRADS
+                                                   *                                      MINOR LOOP CHI'S
+                                                   * TAUD     0544   0346   0562    10              SECONDS
+                                                   *                                      TIME-TO-GO
+                                                   * T(I)     0561   0762   1570    15              SECONDS
+                                                   *                                      TIME FROM GRR OF TIME BASE CHANG
+                                                   * ETC      0571   0772   1574
+                                                   *                                      END OF TELEMETRY CYCLE, 1 PER CC
+                                                   * BTC      0575   0776   1576
+                                                   *                                      BEGIN TELEMETRY CYCLE, 1 PER CC
+                                                   * ZDM      1020   1220   2410    14              M/SEC
+                                                   * XDM      1024   1224   2412    14              M/SEC
+                                                   * YDM      1030   1230   2414    14              M/SEC
+                                                   *                                      COMPONENTS OF MEASURED VELOCITY
+                                                   * IGZ      1074   1274   2436    14              M/SEC
+                                                   * IGX      1100   1300   2440    14              M/SEC
+                                                   * IGY      1104   1304   2442    14              M/SEC
+                                                   *                                      COMP. OF GRAVITATIONAL VELOCITY
+                                                   * ZDDM     1130   1330   2454    6               M/SEC**2
+                                                   * XDDM     1134   1334   2456    6               M/SEC**2
+                                                   * YDDM     1140   1340   2460    6               M/SEC**2
+                                                   *                                      COMP. OF MEASURED ACCELERATION
+                                                   * F/M      1144   1344   2462    6               M/SEC**2
+    # The following should obviously read TOTAL MEASURED ACCELERATION, but
+    # the original printout does incorrectly say VELOCITY instead. - RSB 2019
+                                                   *                                      TOTAL MEASURED VELOCITY
+
+    # PAGE 8, SEQUENCE 003140-003680
+
+                                                                                                                PAGE 008
+
+    IM IS S LOC DM DS   A8-A1 A9 OP    CONSTANT    SOURCE STATEMENT
+
+                                                   * DCHIZ    1445   1646   3522    0               PIRADS
+                                                   * DCHIX    1451   1652   3524    0               PIRADS
+                                                   * DCHIY    1455   1656   3526    0               PIRADS
+                                                   *                                      CHANGE IN CHI'S PER MINOR LOOP
+                                                   * ACZ1     1501   1702   3540
+                                                   * ACX1     1505   1706   3542
+                                                   * ACY1     1511   1712   3544
+                                                   *                                      FIRST ACCELEROMETER READ EXTRA
+                                                   * RLT1     1515   1716   3546    25
+                                                   *                                      FIRST -EXTRA- ACCEL. READ
+                                                   * ACZ2     1521   1722   3550
+                                                   * ACX2     1525   1726   3552
+                                                   * ACY2     1531   1732   3554
+                                                   *                                      SECOND ACCELEROMETER READ EXTRA
+                                                   * RLT2     1535   1736   3556    25
+                                                   *                                      SECOND -EXTRA- ACCEL. READ
+                                                   * (M/F)I   2150   2350   4454    -02             SEC**2/M
+                                                   *                                      RECIPROCAL OF F/M
+                                                   * (M/F)S   2154   2354   4456    -02             SEC**2/M
+                                                   *                                      SMOOTHED VALUE OF (M/F)I
+                                                   * TAU1     2404   2206   4502    10              SECONDS
+                                                   *                                      FIRST IGM PHASE TOTAL BURN TIME
+                                                   * TAU3     2410   2212   4504    10              SECONDS
+                                                   *                                      SECOND IGM PHASE TOTAL BURN TIME
+                                                   * PSI(T)   2414   2216   4506    0               PIRADS
+                                                   *                                      TOTAL RANGE ANGLE
+                                                   * XV       2424   2226   4512    23              METERS
+                                                   * YV       2430   2232   4514    23              METERS
+                                                   *                                      COMP. OF POSITION IN IGM COMP.SY
+                                                   * ZDV      2434   2236   4516    14              M/SEC
+                                                   * XDV      2444   2246   4522    14              M/SEC
+                                                   * YDV      2450   2252   4524    14              M/SEC
+                                                   *                                      COMP. OF VEL. IN IGM COMP. SYS.
+                                                   * DT3IP    2454   2256   4526    10              SECONDS
+                                                   *                                      CORRECTION TO TIME-TO-GO
+                                                   * DZDV     2464   2266   4532    14              M/SEC
+                                                   * DXDV     2470   2272   4534    14              M/SEC
+                                                   * DYDV     2474   2275   4536    14              M/SEC
+                                                   *                                      VELOCITIES TO BE GAINED
+                                                   * CHITZ    2500   2302   4540    0               PIRADS
+                                                   *                                      VEL. CORRECTION IN IGM YAW, GUID
+                                                   * CHITY    2504   2306   4542    0               PIRADS
+                                                   *                                      VEL. CORRECTION IN IGM PITCH,GUI
+                                                   * G0       2510   2312   4544    11
+                                                   *                                      TOTAL Y(V) DISTANCE TO BE GAINED
+                                                   * N1       2514   2316   4546    0               PIRADS
+                                                   *                                      ALT. CORRECTION IN IGM YAW, GUID
+                                                   * N2       2520   2322   4550    -08             PIRADS/SEC
+                                                   *                                      IDEAL IGM YAW RATE
+                                                   * N3       2530   2332   4554    0               PIRADS
+                                                   *                                      ALT. CORRECTION IN IGM PITCH
+                                                   * N4       2534   2336   4556    -07             PIRADS/SEC
+                                                   *                                      IDEAL IGM PITCH RATE
+                                                   * GOP      2524   2326   4552    11
+                                                   *                                      TOTAL X(V) DISTANCE TO BE GAINED
+
+    # PAGE 9, SEQUENCE 003690-004230
+
+                                                                                                                PAGE 009
+
+    IM IS S LOC DM DS   A8-A1 A9 OP    CONSTANT    SOURCE STATEMENT
+
+                                                   * CHIZP    2550   2352   0564    0               PIRADS
+                                                   *                                      YAW GUID. COMMAND IN IGM COMP SY
+                                                   * CHIYP    2554   2356   0566    0               PIRADS
+                                                   *                                      PITCH GUID. COMMAND, IGM COMP SY
+                                                   * SMCZ     2560   2362   0570    0               PIRADS
+                                                   *                                      YAW STEERING MISALIGNMENT
+                                                   * SMCY     2564   2366   0572    0               PIRADS
+                                                   *                                      PITCH STEERING MISALIGNMENT
+                                                   *
+                                                   *      CERTAIN QUANTITIES MAY BE TELEMETERED FROM THE DISCRETE OUTPUT
+                                                   * MULTIPLEXOR (DOM).  THE DOM HAS THE CAPACITY TO HOLD FOUR WORDS AT
+                                                   * ONE TIME.  WORDS ARE TELEMETERED FROM THE FIRST POSITION EACH 4.167
+                                                   * MILLISECONDS IF NO LVDC TELEMETRY IS GIVEN DURING THAT TIME.  OTHER
+                                                   * WORDS IN THE DOM ARE THEN SHIFTED FORWARD.  NEWLY PIO-ED WORDS ARE
+                                                   * PLACED IN THE FIRST AVAILABLE LOCATIONS IN THE DOM.  THE WORDS WHICH
+                                                   * MAY ENTER THE DOM, AND THE CONDITIONS WHICH MUST EXIST BEFORE THE
+                                                   * DOM IS USED, ARE GIVEN BELOW.
+                                                   *
+                                                   *      WHEN THE MINOR LOOP INTERRUPT BIT IS SET IN THE INTERRUPT
+                                                   * STORAGE REGISTER, ONLY GIMBAL ANGLE READINGS AND LADDER OUTPUTS
+                                                   * ARE STORED IN THE DOM.  THE GIMBAL ANGLE READINGS OCCUPY THE LEFT
+                                                   * (HIGH-ORDER) HALF OF THE WORD AND THE LADDER OUTPUT IS PUT IN THE
+                                                   * RIGHT HALF OF THE WORD.  DURING A MINOR LOOP, THE POSSIBLE DOM WORDS
+                                                   * ARE-     Z GIMBAL - YAW   LADDER COMMAND     (ASSUMED LOST)
+                                                   *          Y GIMBAL - PITCH LADDER COMMAND     (TIMING GUARANTEES THAT
+                                                   *          X GIMBAL - YAW   LADDER COMMAND       EACH OF THESE THREE
+                                                   *          Z GIMBAL - ROLL  LADDER COMMAND       WILL BE PUT INTO DOM)
+                                                   *
+                                                   *      NOTICE THAT THE PIO CODES DO NOT CONVERT TO TAGS AS ABOVE.
+                                                   *
+                                                   * ZGIMB      223 023 144              FINE GIMBAL NO.1
+                                                   * XGIMB      363 163 174              FINE GIMBAL NO.2
+                                                   * YGIMB      353 153 172              FINE GIMBAL NO.3
+                                                   * YAW LAD    156                      TURNS ON DATA BITS 16 AND 17
+                                                   * ROL LAD    152                      TURNS ON DATA BIT 16, BIT 17 OFF
+                                                   * PIT LAD    146                      TURNS ON DATA BIT 17, BIT 16 OFF
+                                                   *
+                                                   *   DURING EACH MINOR LOOP ONE EXTRA WORD IS PLACED ON THE DOM AFTER TH
+                                                   * MINOR LOOP INTERRUPT BIT HAS BEEN RESET.  THE ACCELEROMETERS ARE READ
+                                                   * THREE TIMES PER MAJOR LOOP.  TIMING GUARANTEES THAT AT LEAST ONE
+                                                   * READING WILL ENTER THE DOM SO THE ACCELEROMETERS ARE READ IN A
+                                                   * DIFFERENT ORDER DURING EACH OF THE THREE READINGS.  THE OTHER WORDS
+                                                   * THAT ARE PLACED ON THE DOM ARE THE INTERNAL CONTROL REGISTER, DISCRET
+                                                   * INPUT REGISTER, DISCRETE INPUT SPARES REGISTER, ERROR MONITOR REGISTE
+                                                   * AND THE COD AND POWER SUPPLY WORD.  THE BACKUP GIMBALS WILL ALSO BE
+                                                   * PLACED ON THE DOM ONCE PER MAJOR LOOP.
+                                                   *     203   BACKUP GIMBAL NO. 1  (Z)
+                                                   *     303   BACKUP GIMBAL NO. 2  (X)
+                                                   *     273   BACKUP GIMBAL NO. 3  (Y)
+                                                   *     107   Z ACCELEROMETER
+                                                   *     127   X ACCELEROMETER
+                                                   *     117   Y ACCELEROMETER
+                                                   *     057   DISCRETE INPUT REGISTER
+                                                   *     023   ERROR MONITOR REGISTER
+                                                   *     066   COD AND POWER SUPPLY WORD
+
+    # PAGE 10, SEQUENCE 004240-004260
+
+                                                                                                                PAGE 010
+
+    IM IS S LOC DM DS   A8-A1 A9 OP    CONSTANT    SOURCE STATEMENT
+
+                                                   *     053   DISCRETE INPUT SPARES
+                                                   *     022   INTERNAL CONTROL REGISTER
+                                                   ***********************************************************************
+
+    # PAGE 11, SEQUENCE 004280-004820, TITLE "ORBITAL TELEM."
+
+                                                                                                                PAGE 011
+
+    IM IS S LOC DM DS   A8-A1 A9 OP    CONSTANT    SOURCE STATEMENT
+
+                                                   ***********************************************************************
+                                                   *
+                                                   *
+                                                   *                 **********************************
+                                                   *                 *                                *
+                                                   *                 *  TELEMETERED ONCE PER SECOND   *
+                                                   *                 *                                *
+                                                   *                 **********************************
+                                                   *
+                                                   *
+                                                   *
+                                                   * CHIZ     0001   0600   1400    0               PIRADS
+                                                   *                                      YAW GUID. COMM. IN SPACE-FIX. SY
+                                                   * CHIX     0005   0604   1402    0               PIRADS
+                                                   *                                      PITCH GUID COMM. IN SPACE-FIX.SY
+                                                   * CHIY     0011   0610   1404    0               PIRADS
+                                                   *                                      ROLL GUID. COMM. IN SPACE-FIX.SY
+                                                   * THETZ    0015   0614   1406    0               PIRADS
+                                                   *                                      WHOLE YAW GIMBAL ANGLE
+                                                   * THETX    0021   0620   1410    0               PIRADS
+                                                   *                                      WHOLE ROLL GIMBAL ANGLE
+                                                   * THETY    0025   0624   1412    0               PIRADS
+                                                   *                                      WHOLE PITCH GIMBAL ANGLE
+                                                   * TLTBB    0030   0230   0414    15              SECONDS
+                                                   *                                      BIASED TIME ELAPSED IN TB
+                                                   * TB       0031   0630   1414    15              SECONDS
+                                                   *                                      TIME ELAPSED IN CURRENT TIME BAS
+                                                   * TBA      0074   0274   0436    15              SECONDS
+                                                   *                                      SET EQUAL TO TBB AT THE TIME OF
+                                                   *                                      A STATION GAIN OR OF A STATION
+                                                   *                                      LOSS
+                                                   * TASEC    0000   0300   0440    15              SECONDS
+                                                   *                                      TIME ELAPSED FROM GRR IN SECONDS
+                                                   * ZS       0134   0334   0456    23              METERS
+                                                   * XS       0144   0344   0462    23              METERS
+                                                   * YS       0150   0350   0464    23              METERS
+                                                   *                                      COMPONENTS OF SPACE-FIXED POS.
+                                                   * TLPAST   0174   0374   0476    25              QMS
+                                                   *                                      RTC READING ASSO'D WITH TB
+                                                   * MC27     0420   0222   0510
+                                                   *                                      MODE CODE 27 STATUS CHANGE
+                                                   *
+                                                   *
+                                                   * 1      LVDC IS CONFIGURED TO THE ORBITAL NAVIGATION MODE
+                                                   * 2      ORBITAL MANUEVER NO. 1 IN PROGRESS
+                                                   * 3      ORBITAL MANUEVER NO. 2 IN PROGRESS
+                                                   * 4      ORBITAL MANUEVER NO. 3 IN PROGRESS
+                                                   * 5      ORBITAL MANUEVER NO. 4 IN PROGRESS
+                                                   * 6      SPARE
+                                                   * 7      ORBITAL MANUEVER NO. 5 (RETROGRADE MANUEVER) IN PROGRESS
+                                                   * 8      SPARE
+                                                   * 9      SECTOR DUMP IN PROGRESS INDICATION
+                                                   * 10     NAVIGATION UPDATE HAS BEEN RECEIVED
+                                                   * 11     INERTIAL ATTITUDE HOLD, CONTROL MODE IS IN PROGRESS
+                                                   * 12     NORMAL ORBITAL PITCH RATE, CONTROL MODE IN PROGRESS
+                                                   * 13     SPARE
+
+    # PAGE 12, SEQUENCE 004830-005370
+
+                                                                                                                PAGE 012
+
+    IM IS S LOC DM DS   A8-A1 A9 OP    CONSTANT    SOURCE STATEMENT
+
+                                                   * 14     TIME SEQUENCE UPDATE HAS BEEN RECEIVED
+                                                   *        (THIS BIT WILL BE RESET TO ZERO AT RECEIPT OF THE COMMAND MODE
+                                                   *        (WORD INTERRUPT AND A ONE BIT WILL BE SET UPON THE VALIDATION)
+    # Yes, in the line below, the original printout did say NOMMAND. - RSB 2019
+                                                   *        (OF THE DATA NOMMAND WORD FOR EACH UPDATE.)
+                                                   * 15     S-IVB CUTOFF COMMAND
+                                                   * 16     TIME BASE 4
+                                                   *
+                                                   * MC28     0414   0216   0506
+                                                   *                                      MODE CODE 28 STATUS CHANGE
+                                                   *
+                                                   *
+                                                   * 1    Z ACC    0 NOMINAL   0 A BAD   1 BOTH BAD
+                                                   * 2    Z ACC    0 NOMINAL   0 B USED  1 F/MC USED
+                                                   *
+                                                   * 3    X ACC    0 NOMINAL   0 A BAD   1 BOTH BAD
+                                                   * 4    X ACC    0 NOMINAL   0 B USED  1 F/MC USED
+                                                   *
+                                                   * 5    Y ACC    0 NOMINAL   0 A BAD   1 BOTH BAD
+                                                   * 6    Y ACC    0 NOMINAL   0 B USED  1 F/MC USED
+                                                   *
+                                                   * 7    Z GIM    0 NOMINAL   0 3 FINE FAILURES  1  BACKUPS FAILING
+                                                   * 8    Z GIM    0 NOMINAL   1 BACKUP IN USE    1    15/SEC
+                                                   *
+                                                   * 9    X GIM    0 NOMINAL   0 3 FINE FAILURES  1  BACKUPS FAILING
+                                                   * 10   X GIM    0 NOMINAL   1 BACKUP IN USE    1    15/SEC
+                                                   *
+                                                   * 11   Y GIM    0 NOMINAL   0 3 FINE FAILURES  1  BACKUPS FAILING
+                                                   * 12   Y GIM    0 NOMINAL   1 BACKUP IN USE    1    15/SEC
+                                                   *
+                                                   * 13   DGCNT    0 DGBIT NEG   0 DGBIT ZERO      1  DGBIT POS
+                                                   * 14   DGCNT    0 NOMINAL     1 ONE COD BAD    1  BOTH CODS BAD
+                                                   *
+                                                   * 15   AFAL     A COD BAD
+                                                   * 16   BFAL     B COD BAD
+                                                   *
+                                                   * 17   LADAFL   0 NOMINAL   1 PROGRAM CONTINUOUSLY SELECTS CONVERTER B
+                                                   *
+                                                   * 18   SS FEEDBACK ERROR WITH 2 OR MORE BITS IN ERROR
+                                                   * 19   SELF TEST FAILURE
+                                                   *
+                                                   * 21   DGMAF    0 NOMINAL   1 A BAD
+                                                   * 22   DGMBF    0 NOMINAL   1 B BAD
+                                                   *
+                                                   * Z4       0434   0236   0516    23              METERS
+                                                   * X4       0444   0246   0522    23              METERS
+                                                   *                                      POSITIONS IN TARGET PLANE COORD.
+                                                   * TLEMR1   0435   0636   1516
+                                                   *                                      ERROR MONITOR REG. CONTENTS
+                                                   *                                     EMR STATUS CHANGE = LADDER ERROR
+                                                   *                                     USING CONVERTER B OR DISAGREEMENT
+                                                   *                                     IN SELECTOR VOTOR CIRCUITS
+                                                   * MLCHIZ   0501   0602   1500    0               PIRADS
+                                                   * MLCHIX   0505   0606   1502    0               PIRADS
+                                                   * MLCHIY   0511   0612   1504    0               PIRADS
+                                                   *                                      MINOR LOOP CHI'S
+
+    # PAGE 13, SEQUENCE 005380-005920
+
+                                                                                                                PAGE 013
+
+    IM IS S LOC DM DS   A8-A1 A9 OP    CONSTANT    SOURCE STATEMENT
+
+                                                   * T(I)     0561   0762   1570    15              SECONDS
+                                                   *                                      TIME FROM GRR OF TIME BASE CHANG
+                                                   * ETC      0571   0772   1574
+                                                   *                                      END OF TELEMETRY CYCLE, 1 PER CC
+                                                   * BTC      0575   0776   1576
+                                                   *                                      BEGIN TELEMETRY CYCLE, 1 PER CC
+                                                   *
+                                                   *
+                                                   *                 **********************************
+                                                   *                 *                                *
+                                                   *                 * TELEMETERED ONCE PER 8 SECONDS *
+                                                   *                 *                                *
+                                                   *                 **********************************
+                                                   *
+                                                   *
+                                                   *
+                                                   * ONTAS    0000   0200   0400    15              SECONDS
+                                                   *                                      TIME OF LAST ORBIT NAVIGATION
+                                                   * ACCZ     0004   0204   0402                    .05 M/SEC
+                                                   * ACCX     0010   0210   0404                    .05 M/SEC
+                                                   * ACCY     0014   0214   0406                    .05 M/SEC
+                                                   *                                      ACCELEROMETER OPTISYN READINGS
+                                                   * ONZN     0034   0234   0416    23              METERS
+                                                   * ONXN     0044   0244   0422    23              METERS
+                                                   * ONYN     0050   0250   0424    23              METERS
+                                                   *                                      COMPONENTS OF S INTERIAL POSITIO
+                                                   * 1/R      0054   0254   0426    -22             1/METERS
+                                                   *                                      RECIP. OF TOTAL SPACE-FIXED RAD.
+                                                   * GZ       0060   0260   0430    4               M/SEC**2
+                                                   * GX       0064   0264   0432    4               M/SEC**2
+                                                   * GY       0070   0270   0434    4               M/SEC**2
+                                                   *                                      COMP. OF GRAVITATIONAL ACCEL.
+                                                   * ZDS      0110   0310   0444    14              M/SEC
+                                                   * XDS      0114   0314   0446    14              M/SEC
+                                                   * YDS      0120   0320   0450    14              M/SEC
+                                                   *                                      COMP. OF SPACE-FIXED VELOCITY
+                                                   * V        0124   0324   0452    14              M/SEC
+                                                   *                                      TOTAL SPACE-FIXED VELOCITY
+                                                   * ZDDV     0504   0306   0542    4               M/SEC**2
+                                                   * XDDV     0510   0310   0544    4               M/SEC**2
+                                                   * YDDV     0514   0314   0546    4               M/SEC**2
+                                                   *                                      COMPONENTS OF VENT ACCELERATION
+                                                   * ZDDD     0520   0322   0550    4               M/SEC**2
+                                                   * XDDD     0524   0326   0552    4               M/SEC**2
+                                                   * YDDD     0530   0332   0552    4               M/SEC**2
+                                                   *                                      COMPONENTS OF DRAG ACCELERATION
+                                                   * ALT      0534   0336   0556    4               METERS
+                                                   *                                      ALTITUDE
+                                                   * TLEMR8   0535   0736   1556
+                                                   *                                      MINOR LOOP ERROR CODE
+                                                   *
+                                                   *
+                                                   *
+                                                   *                 *****************************
+
+    # PAGE 14, SEQUENCE 005930-006430
+
+                                                                                                                PAGE 014
+
+    IM IS S LOC DM DS   A8-A1 A9 OP    CONSTANT    SOURCE STATEMENT
+
+                                                   *                 *                           *
+                                                   *                 *   TELEMETERED ONLY WHEN   *
+                                                   *                 * IN VIEW OF GROUND STATION *
+                                                   *                 *                           *
+                                                   *                 *****************************
+                                                   *
+                                                   *
+                                                   * ML ERROR 0570   0372   0574
+                                                   *                                      MINOR LOOP ERROR CODE
+                                                   *
+                                                   * GROUP 1 TELEMETRY COMES FROM DISAGREEMENT PROCESSING
+                                                   *
+                                                   *   BIT ASSIGNMENTS FOR ERROR DATA WORD
+                                                   *  1   2 - 12    13 14 15   16 - 26
+                                                   *  1 (A COUNTER)  0  0  1 (B COUNTER)    DG BIT ON IN ERROR
+                                                   *
+                                                   *  1 (A COUNTER)  0  0  0 (B COUNTER)    THIS DATA WORD WITH 000 ERROR
+                                                   *                                         TAG WILL BE ASSOCIATED WITH
+                                                   *                                         ONE OF THE FOLLOWING WORDS
+                                                   *
+                                                   *  1 (A COUNTER)  0  1  0 (B COUNTER)    A COUNTER BAD,SPECIAL COUNTER
+                                                   *  1 (A COUNTER)  0  1  1 (B COUNTER)    B COUNTER BAD,SPECIAL COUNTER
+                                                   *  1 (A COUNTER)  1  0  0 (B COUNTER)    A AND B BOTH BAD, SPECIAL
+                                                   *                                           COUNTERS
+                                                   *  1 (A COUNTER)  1  0  1 (B COUNTER)    NO COUNTERS BAD, SPECIAL
+                                                   *                                           COUNTERS
+                                                   *
+                                                   *
+                                                   * GROUP 2 TELEMETRY COMES FROM MINOR LOOP REASONABLENESS FAILURES
+                                                   *
+                                                   *   BIT ASSIGNMENTS FOR ERROR DATA WORD
+                                                   *   1    2 - 12    13 14 15    16 - 26
+                                                   *   0 (OLD GIMBAL)  0  0  0 (CURRENT GIMBAL)  PITCH GIMBAL FAILED ZERO
+                                                   *                                               TEST
+                                                   *   0 (OLD GIMBAL)  0  0  1 (CURRENT GIMBAL)  ROLL GIMBAL FAILED ZERO
+                                                   *                                               TEST
+                                                   *   0 (OLD GIMBAL)  0  1  0 (CURRENT GIMBAL)  YAW GIMBAL FAILED ZERO
+                                                   *                                               TEST
+                                                   *   0 (OLD GIMBAL)  0  1  1 (CURRENT GIMBAL)  PITCH GIMBAL FAILED TEST
+                                                   *                                               INCREASING OR DECREASIN
+                                                   *   0 (OLD GIMBAL)  1  0  0 (CURRENT GIMBAL)  ROLL GIMBAL FAILED TEST
+                                                   *                                               INCREASING OR DECREASIN
+                                                   *   0 (OLD GIMBAL)  1  0  1 (CURRENT GIMBAL)  YAW GIMBAL FAILED TEST
+                                                   *                                               INCREASING OR DECREASIN
+                                                   *   0 (OLD GIMBAL)  1  1  0 (CURRENT GIMBAL)  ROLL GIMBAL SWITCHED TO
+                                                   *                                               BACKUPS
+                                                   *   0 (OLD GIMBAL)  1  1  1 (CURRENT GIMBAL)  PITCH GIMBAL SWITCHED TO
+                                                   *                                               BACKUPS
+                                                   *   0 (OLD GIMBAL)  1  1  1 (CURRENT GIMBAL)  YAW GIMBAL SWITCHED TO
+                                                   *                                               BACKUPS
+                                                   ***********************************************************************
+
+    # PAGE 21, SEQUENCE 009150-009670, TITLE "MACRO DEFINITIONS"
+
+                                                                                                                PAGE 021
+
+    IM IS S LOC DM DS   A8-A1 A9 OP    CONSTANT    SOURCE STATEMENT
+
+                                                   CBSTA   MACRO   ARG1,ARG2,ARG3
+                                                           DEC     ARG1
+                                                           DEC     ARG2
+                                                           DEC     ARG3
+                                                           ENDMAC
+                                                   INHIB   MACRO
+                                                           MPY     KPLUS
+                                                           CLA     =O35774
+                                                           PIO     072
+                                                           CLA     KZERO
+                                                           PIO     032
+                                                           ENDMAC
+                                                   MOVE1   MACRO   ARG1,ARG2
+                                                           CDS     ARG1
+                                                           CLA     ARG1
+                                                           CDS     ARG2
+                                                           STO     ARG2
+                                                           ENDMAC
+                                                   MOVE2   MACRO   ARG1,ARG2,ARG3
+                                                           CLA     ARG1
+                                                           STO     ARG2
+                                                           STO     ARG3
+                                                           ENDMAC
+                                                   ORS     MACRO   ARG1,ARG2
+                                                           CLA     ARG1
+                                                           AND     ARG2
+                                                           XOR     ARG2
+                                                           XOR     ARG1
+                                                           STO     ARG1
+                                                           ENDMAC
+                                                   TELEM   MACRO   ARG1,ARG2,ARG3
+                                                           HOP     ARG1
+                                                           CLA     ARG2
+                                                           PIO     ARG3
+                                                           ENDMAC
+    #-----------------------------------------------------------------------
+    # Workshop area.  Stuff in between these lines is totally customizable
+    # for the purpose of demo'ing the this abridged LVDC program, and does
+    # not come from the original AS-206RAM LVDC flight program.
+    # The idea of this demo is to exercise the mathematical functions supplied
+    # originally as "utility routines".  Since in this demo there is no
+    # ground-control system to either upload commands or to receive download
+    # data, we can use PIO instructions otherwise used for that purpose to
+    # receive inputs or to transmit outputs for the demo.
+                                                           ORGDD   4,1,0,0,2,14,
+     4 01 0 000  2 14    000  0  10                WRKSHP  TRA     WRKSHP
+    # End of workshop area.
+    #-----------------------------------------------------------------------
+    # From this point to the end of the program is a portion of the "utilities"
+    # section of the original program listing.
+                                                           ORGDD   4,3,0,0,2,14,
+
+    # PAGE 261, SEQUENCE 113100-113440, TITLE "22. UTILITY ROUTINES"
+
+                                                                                                                PAGE 261
+
+    IM IS S LOC DM DS   A8-A1 A9 OP    CONSTANT    SOURCE STATEMENT
+
+                                                   ***********************************************************************
+                                                   *                          UTILITY ROUTINES                            
+                                                   *                                                                      
+                                                   ***********************************************************************
+                                                   ***********************************************************************
+                                                   *                                                                      
+                                                   *  FUNCTION    PROVIDES FOR CALCULATIONS NEEDED BY VARIOUS ROUTINES.   
+                                                   *                                                                      
+                                                   *  ENTRIES     AUATAN - ARC-TANGENT                                    
+                                                   *              AUSC   - SIN-COS                                        
+                                                   *              UFDIV  - FIXED POINT DIVIDE                             
+                                                   *              UPSQRT - PARTIAL SQUARE ROOT                            
+                                                   *              MATMPY - MATRIX MULTIPLY                                
+                                                   *              MATTRA - MATRIX TRANSPOSE                               
+                                                   *              UVDOT  - VECTOR DOT PRODUCT                             
+                                                   *              UVCRS  - VECTOR CROSS PRODUCT                           
+                                                   *              AULN   - NATURAL LOGARITHM                              
+                                                   *              AUDIVD - AUTOMATIC DIVIDE                               
+                                                   *              WIPER  - BSS AREA ZEROING                               
+                                                   *              TERMIN - VARIABLE ZEROING FOR REPEATABLE MODE           
+                                                   *              UGCOMP - DATA COMPRESSION                               
+                                                   *              UACOMP - DATA COMPRESSION                               
+                                                   *              TABST  - TABLE STORE                                    
+                                                   *                                                                      
+                                                   ***********************************************************************
+
+    # PAGE 273, SEQUENCE 116450-116980
+
+                                                                                                                PAGE 273
+
+    IM IS S LOC DM DS   A8-A1 A9 OP    CONSTANT    SOURCE STATEMENT
+
+                                                   ***********************************************************************
+                                                   *                                                                      
+                                                   *                          ARCTANGENT ROUTINE                          
+                                                   *                                                                      
+                                                   ***********************************************************************
+                                                   ***********************************************************************
+                                                   *                                                                      
+                                                   *  INPUT       TWO ARGUMENTS, X IN ACC AND Z IN PQ, SCALED THE SAME    
+                                                   *                                                                      
+                                                   *  OUTPUT      ARCTAN (X/Z) IN ACCUMULATOR, IN PIRADS SCALED B0        
+                                                   *                                                                      
+                                                   *  NOTE        X CORRESPONDS TO A SIN AND Z CORRESPONDS TO A COS SINCE 
+                                                   *              TAN = SIN/COS                                           
+                                                   *                                                                      
+                                                   ***********************************************************************
+     4 03 0 000  2 14    377  1  13                AUATAN  STO     777
+     4 03 0 001          001  1  16                        SHR     1
+     4 03 0 002  2 14    114  1  13                        STO     UTEMP1                  BN+1  SIN Z
+     4 03 0 003  2 14    005  0  14                        TMI     *+2
+     4 03 0 004  2 14    006  0  10                        TRA     *+2
+     4 03 0 005  2 14    005  1  15                        RSU     KZERO
+     4 03 0 006  2 14    116  1  13                        STO     UTEMP3                  BN+1  ABS (SIN Z)
+     4 03 0 007  2 14    375  1  17                        CLA     775                     BN
+     4 03 0 010          001  1  16                        SHR     1
+     4 03 0 011  2 14    115  1  13                        STO     UTEMP2                  BN+1  COS Z
+     4 03 0 012  2 14    014  0  14                        TMI     *+2
+     4 03 0 013  2 14    015  0  10                        TRA     *+2
+     4 03 0 014  2 14    005  1  15                        RSU     KZERO
+     4 03 0 015  2 14    120  1  13                        STO     UTEMP4                  BN+1  ABS (COS Z)
+     4 03 0 016  2 14    116  1  02                        SUB     UTEMP3                  BN+1  ABS (SIN Z)
+     4 03 0 017          001  1  16                        SHR     1
+     4 03 0 020  2 14    121  1  13                        STO     UTEMP5                  BN+2  ABS (COS Z) - ABS (SIN Z)
+     4 03 0 021  2 14    116  1  17                        CLA     UTEMP3                  BN+1  ABS (SIN Z)
+     4 03 0 022  2 14    120  1  07                        ADD     UTEMP4                  BN+1  ABS (COS Z)
+     4 03 0 023  2 14    124  1  13                        STO     UTDIV1                  BN+1  ABS (COS Z) + ABS (SIN Z)
+     4 03 0 024  2 14    377  1  17                        CLA     777
+     4 03 0 025  2 14    116  1  13                        STO     UTEMP3
+     4 03 0 026  2 14    121  1  17                        CLA     UTEMP5
+     4 03 0 027  2 14    000  1  00                        HOP     HCFDIV
+                                                   *
+                                                   *   V = (1/2)*(ABS(COS Z) - ABS(SIN Z))/(ABS(COS Z) + ABS(SIN Z))
+                                                   *
+     4 03 0 030  2 14    120  1  13                        STO     UTEMP4                  B1    V
+     4 03 0 031  2 14    120  1  05                        MPH     UTEMP4                  B1
+     4 03 0 032          020  1  16                        SHL     1
+     4 03 0 033  2 14    121  1  13                        STO     UTEMP5                  B1    V**2
+                                                           MPH     =-.3730974E-2B-6        C11
+     4 03 0 034  2 14    000  0  05    702676244 +         MPH     =-0.003730974B-6        C11
+                                                           ADD     =.016760072B-5          C9
+     4 03 0 035  2 14    001  0  07    211230654 +         ADD     =0.016760072B-5          C9
+     4 03 0 036  2 14    121  1  05                        MPH     UTEMP5                  B1    V**2
+                                                           ADD     =-.037061733B-4         C7
+     4 03 0 037  2 14    002  0  07    550143724 +         ADD     =-0.037061733B-4         C7
+     4 03 0 040  2 14    121  1  05                        MPH     UTEMP5                  B1    V**2
+                                                           ADD     =.06160680B-3           C5
+     4 03 0 041  2 14    003  0  07    176127322 +         ADD     =0.0616068B-3           C5
+
+    # PAGE 274, SEQUENCE 116990-117220
+
+                                                                                                                PAGE 274
+
+    IM IS S LOC DM DS   A8-A1 A9 OP    CONSTANT    SOURCE STATEMENT
+
+     4 03 0 042  2 14    121  1  05                        MPH     UTEMP5                  B1    V**2
+                                                           ADD     =-.10587734B-2          C3
+     4 03 0 043  2 14    004  0  07    623451620 +         ADD     =-0.10587734B-2          C3
+     4 03 0 044  2 14    121  1  05                        MPH     UTEMP5                  B1    V**2
+                                                           ADD     =.31830264B-1           C1
+     4 03 0 045  2 14    005  0  07    242761102 +         ADD     =0.31830264B-1           C1
+     4 03 0 046  2 14    120  1  05                        MPH     UTEMP4                  B1    V
+     4 03 0 047  2 14    120  1  13                        STO     UTEMP4                  B0    X
+                                                   *
+                                                   *   X =  V*(C1 + V**2*(C3 + V**2*(C5 + V**2*(C7 + V**2*(C9+V**2*C11))))
+                                                   *
+     4 03 0 050  2 14    115  1  17                        CLA     UTEMP2                  BN+1  COS Z
+     4 03 0 051  2 14    055  0  14                        TMI     *+4
+     4 03 0 052  2 14    006  0  17    100000000           CLA     =O1                     B0    1/4
+     4 03 0 053  2 14    120  1  02                        SUB     UTEMP4                  B0    X
+     4 03 0 054  2 14    057  0  10                        TRA     *+3
+     4 03 0 055  2 14    007  0  17    300000000           CLA     =O3                     B0    3/4
+     4 03 0 056  2 14    120  1  07                        ADD     UTEMP4                  B0    X
+     4 03 0 057  2 14    120  1  13                        STO     UTEMP4                  B0
+     4 03 0 060  2 14    114  1  17                        CLA     UTEMP1                  BN+1  SIN Z
+     4 03 0 061  2 14    064  0  14                        TMI     *+3
+     4 03 0 062  2 14    120  1  17                        CLA     UTEMP4
+     4 03 0 063  2 14    116  1  00                        HOP     UTEMP3
+     4 03 0 064  2 14    005  1  17                        CLA     KZERO
+     4 03 0 065  2 14    120  1  02                        SUB     UTEMP4
+     4 03 0 066  2 14    116  1  00                        HOP     UTEMP3
+
+    # PAGE 275, SEQUENCE 117240-117730
+
+                                                                                                                PAGE 275
+
+    IM IS S LOC DM DS   A8-A1 A9 OP    CONSTANT    SOURCE STATEMENT
+
+                                                   ***********************************************************************
+                                                   *                                                                      
+                                                   *                      SINE AND COSINE ROUTINE                         
+                                                   *                                                                      
+                                                   ***********************************************************************
+                                                   ***********************************************************************
+                                                   *                                                                      
+                                                   *  INPUT       ARGUMENT IN ACCUMULATOR, IN PIRADS SCALED B0            
+                                                   *                                                                      
+                                                   *  OUTPUT      SINE IN ACCUMULATOR AND COSINE IN PQ, BOTH SCALED B0    
+                                                   *                                                                      
+                                                   ***********************************************************************
+     4 03 0 067  2 14    377  1  13                AUSC    STO     777
+     4 03 0 070  2 14    114  1  13                        STO     UTEMP1                  B0    Z
+     4 03 0 071  2 14    100  0  14                        TMI     AUSC1
+     4 03 0 072  2 14    004  1  15                        RSU     KPLUS                   B0    1/2
+     4 03 0 073  2 14    115  1  13                        STO     UTEMP2                  B0    1/2 - Z
+     4 03 0 074  2 14    076  0  14                        TMI     *+2
+     4 03 0 075  2 14    106  0  10                        TRA     AUSC3
+     4 03 0 076  2 14    004  1  07                        ADD     KPLUS                   B0    1/2
+     4 03 0 077  2 14    105  0  10                        TRA     AUSC2                         AC = 1 - Z, B0
+     4 03 0 100  2 14    004  1  07                AUSC1   ADD     KPLUS                   B0    1/2
+     4 03 0 101  2 14    115  1  13                        STO     UTEMP2                  B0    1/2 + Z
+     4 03 0 102  2 14    104  0  14                        TMI     *+2
+     4 03 0 103  2 14    106  0  10                        TRA     AUSC3
+     4 03 0 104  2 14    010  0  15    600000000           RSU     =O6                     B0    - 1/2
+     4 03 0 105  2 14    114  1  13                AUSC2   STO     UTEMP1                  B0    - (1 + Z)
+     4 03 0 106  2 14    377  1  17                AUSC3   CLA     777
+     4 03 0 107  2 14    116  1  13                        STO     UTEMP3
+                                                           CALL    SCPOLY,UTEMP1           COMPUTE SIN
+     4 03 0 110  2 14    114  1  17              +         CLA     UTEMP1
+     4 03 0 111  2 14    011  0  00              +         HOP*    SCPOLY
+     4 03 0 112  2 14    114  1  13                        STO     UTEMP1
+                                                           CALL    SCPOLY,UTEMP2           COMPUTE COS
+     4 03 0 113  2 14    115  1  17              +         CLA     UTEMP2
+     4 03 0 114  2 14    011  0  00              +         HOP*    SCPOLY
+     4 03 0 115  2 14    375  1  13                        STO     775
+     4 03 0 116  2 14    114  1  17                        CLA     UTEMP1
+     4 03 0 117  2 14    116  1  00                        HOP     UTEMP3
+     4 03 0 120  2 14    377  1  13                SCPOLY  STO     777
+     4 03 0 121  2 14    120  1  13                        STO     UTEMP4                  B0    ANGLE
+     4 03 0 122  2 14    120  1  05                        MPH     UTEMP4                  B0
+     4 03 0 123          020  1  16                        SHL     1
+     4 03 0 124  2 14    121  1  13                        STO     UTEMP5                  B-1   SQUARE OF ANGLE
+                                                           MPH     =-.558396947B3                  C7
+     4 03 0 125  2 14    012  0  05    756103162 +         MPH     =-0.558396947B3                  C7
+                                                           ADD     =2.54360520B2                   C5
+     4 03 0 126  2 14    013  0  07    242624666 +         ADD     =2.5436052B2                   C5
+     4 03 0 127  2 14    121  1  05                        MPH     UTEMP5                  B-1
+     4 03 0 130          002  1  16                        SHR     2
+     4 03 0 131  2 14    014  0  07    532511660           ADD     =-5.16736782B3                  C3
+     4 03 0 132  2 14    121  1  05                        MPH     UTEMP5                  B-1
+                                                           ADD     =3.14158970B2                   C1
+     4 03 0 133  2 14    015  0  07    311037470 +         ADD     =3.1415897B2                   C1
+
+    # PAGE 276, SEQUENCE 117740-117760
+
+                                                                                                                PAGE 276
+
+    IM IS S LOC DM DS   A8-A1 A9 OP    CONSTANT    SOURCE STATEMENT
+
+     4 03 0 134  2 14    120  1  05                        MPH     UTEMP4                  B0
+     4 03 0 135          040  1  16                        SHL     2                               RESCALE TO B0
+     4 03 0 136  2 14    377  1  00                        HOP     777
+
+    # PAGE 277, SEQUENCE 117780-117980
+
+                                                                                                                PAGE 277
+
+    IM IS S LOC DM DS   A8-A1 A9 OP    CONSTANT    SOURCE STATEMENT
+
+                                                   ***********************************************************************
+                                                   *                                                                      
+                                                   *                      FIXED POINT DIVIDE ROUTINE                      
+                                                   *                                                                      
+                                                   ***********************************************************************
+                                                   ***********************************************************************
+                                                   *                                                                      
+                                                   *  INPUT       NUMERATOR IN ACCUMULATOR, DENOMINATOR IN UTDIV1         
+                                                   *                                                                      
+                                                   *  OUTPUT      QUOTIENT IN THE AC AND IN THE PQ AT RETURN HOP          
+                                                   *                                                                      
+                                                   *  NOTE        BY TRANSFERRING TO PARTIAL SQUARE ROOT ROUTINE          
+                                                   *              A 7 INSTRUCTION DELAY IS PRODUCED.                      
+                                                   *                                                                      
+                                                   ***********************************************************************
+     4 03 0 137  2 14    377  1  13                UFDIV   STO     777                          LINKAGE
+     4 03 0 140  2 14    124  1  03                        DIV     UTDIV1                  ISSUE DIVIDE
+     4 03 0 141  2 14    005  1  17                        CLA     KZERO                   DELAY ONE CYCLE
+     4 03 0 142  2 14    150  0  10                        TRA     UD1                     DELAY 6 MORE CYCLES BEFORE AC #
+
+    # PAGE 278, SEQUENCE 118000-118250
+
+                                                                                                                PAGE 278
+
+    IM IS S LOC DM DS   A8-A1 A9 OP    CONSTANT    SOURCE STATEMENT
+
+                                                   ***********************************************************************
+                                                   *                                                                      
+                                                   *                     PARTIAL SQUARE ROOT ROUTINE                      
+                                                   *                                                                      
+                                                   ***********************************************************************
+                                                   ***********************************************************************
+                                                   *                                                                      
+                                                   *  INPUT       ARGUMENT IN ACCUMULATOR, ITS PREVIOUS SQUARE ROOT VALUE 
+                                                   *              IN UTDIV1.  ARGUMENT SCALED B%2N<, SQ RT SCALED B%N<.   
+                                                   *                                                                      
+                                                   *  OUTPUT      AC CONTAINS NEW VALUE FOR SQ RT OF ARGUMENT.            
+                                                   *              PQ CONTAINS HALF OF %ARGUENT<%PREVIOUS SQ RT<.          
+                                                   *                                                                      
+                                                   ***********************************************************************
+     4 03 0 143  2 14    377  1  13                UPSQRT  STO     777                           LINKAGE
+     4 03 0 144          001  1  16                        SHR     1                        DIVIDE BY 2
+     4 03 0 145  2 14    124  1  03                        DIV     UTDIV1                   ISSUE DIVIDE
+     4 03 0 146  2 14    124  1  17                        CLA     UTDIV1
+     4 03 0 147          001  1  16                        SHR     1                        DIVIDE BY 2
+     4 03 0 150  2 14    320  1  16                UD1     EXM     2,1,0                    DELAY 2 CYCLES
+     4 03 0 151  2 14    320  1  16                        EXM     2,1,0                    DELAY TWO CYCLES
+     4 03 0 152  2 14    005  1  07                        ADD     KZERO                    DELAY 1 CYCLE
+     4 03 0 153  2 14    375  1  07                        ADD     775                      RESULT OF DIVISION
+     4 03 0 154  2 14    377  1  00                        HOP     777                     RETURN
+
+    # PAGE 279, SEQUENCE 118270-118800
+
+                                                                                                                PAGE 279
+
+    IM IS S LOC DM DS   A8-A1 A9 OP    CONSTANT    SOURCE STATEMENT
+
+                                                   ***********************************************************************
+                                                   *                                                                      
+                                                   *                   MATRIX MULTIPLY ROUTINE                            
+                                                   *                                                                      
+                                                   ***********************************************************************
+                                                   ***********************************************************************
+                                                   *                                                                      
+                                                   *  INPUT       IN THE ACCUMULATOR, A DFW OF THE FORM CLA,A,MPY,B       
+                                                   *              WHERE A AND B ARE THE INITIAL LOCATIONS OF THE          
+                                                   *              MATRICES TO BE MULTIPLIED.                              
+                                                   *              IN THE PQ, A WORD CONTAINING A DFW IN SYLLABLE 1        
+                                                   *              OF THE FORM STO, C AND A COUNTER (SCALED 25) IN         
+                                                   *              SYLLABLE 0.  C IS THE INITIAL LOCATION OF THE PRODUCT   
+                                                   *              MATRIX.                                                 
+                                                   *                                                                      
+                                                   *  OUTPUT      A PRODUCT MATRIX C = AXB (NOT BXA).                     
+                                                   *              IF COUNTER = 1, C(3X1) = A(3X3) X B(3X1).               
+                                                   *              IF COUNTER = 3, C(3X3) = A(3X3) X B(3X3).               
+                                                   *                                                                      
+                                                   *  NOTES       ALL MATRICES WILL BE GROUPED IN VECTOR FORM.            
+                                                   *              EACH COLUMN OR ROW WILL BE STORED AS A VECTOR USING     
+                                                   *              THE VEC PSEUDO OPERATION.  IN ADDITION, THE 3           
+                                                   *              VECTORS REQUIRED TO REPRESENT A 3X3 MATRIX              
+                                                   *              MUST BE STORED CONSECUTIVELY.                           
+                                                   *              THE A MATRIX MUST BE STORED BY ROWS AND THE             
+                                                   *              B MATRIX BY COLUMNS.  THE OUTPUT MATRIX WILL            
+                                                   *              BE STORED BY COLUMNS.                                   
+                                                   *                                                                      
+                                                   ***********************************************************************
+     4 03 0 155  2 14    377  1  13                MATMPY  STO     777
+     4 03 0 156  2 14    016  0  02    010000000           SUB     =O01                    ADJUST DFW
+     4 03 0 157  2 14    120  1  13                        STO     UTEMP4                  SAVE DFW USED TO FORM PRODUCT
+     4 03 0 160  2 14    375  1  17                        CLA     775
+     4 03 0 161  2 14    123  1  13                        STO     UTEMP7                  SAVE DFW USED TO STORE PRODUCT
+     4 03 0 162  2 14    017  0  06    000000006           AND     =3
+     4 03 0 163  2 14    121  1  13                        STO     UTEMP5                  SAVE COUNTER
+     4 03 0 164  2 14    377  1  17                        CLA     777
+     4 03 0 165  2 14    122  1  13                        STO     UTEMP6                  SAVE RETURN HOP CONSTANT
+     4 03 0 166  2 14    020  0  00                MM1     HOP*    MMSET
+     4 03 0 167  2 14    220  1  16                        EXM     0,1,0                   STORE FIRST ELEMENT
+     4 03 0 170  2 14    020  0  00                        HOP*    MMSET
+     4 03 0 171  2 14    221  1  16                        EXM     0,1,1                   STORE SECOND ELEMENT
+     4 03 0 172  2 14    020  0  00                        HOP*    MMSET
+     4 03 0 173  2 14    222  1  16                        EXM     0,1,2                   STORE THIRD ELEMENT
+     4 03 0 174  2 14    121  1  17                        CLA     UTEMP5                  COUNTER = 1 OR 3 ORIGINALLY
+     4 03 0 175  2 14    021  0  02    000000002           SUB     =1                      DECREMENT COUNTER
+     4 03 0 176  2 14    200  0  04                        TNZ     *+2
+     4 03 0 177  2 14    122  1  00                        HOP     UTEMP6                  EXIT WHEN COUNTER = 0
+     4 03 0 200  2 14    121  1  13                        STO     UTEMP5                  SAVE COUNTER
+     4 03 0 201  2 14    120  1  17                        CLA     UTEMP4                  )
+     4 03 0 202  2 14    022  0  07    750000400           ADD     =O7500004               )RESET A ADDRESS, INCREMENT B A
+     4 03 0 203  2 14    120  1  13                        STO     UTEMP4                  )           IN PRODUCT DFW
+
+    # PAGE 280, SEQUENCE 118810-118890
+
+                                                                                                                PAGE 280
+
+    IM IS S LOC DM DS   A8-A1 A9 OP    CONSTANT    SOURCE STATEMENT
+
+     4 03 0 204  2 14    123  1  17                        CLA     UTEMP7                      )
+     4 03 0 205  2 14    016  0  07    010000000           ADD     =O01                        )INCREMENT A ADDRESS IN STO
+     4 03 0 206  2 14    123  1  13                        STO     UTEMP7                      )
+     4 03 0 207  2 14    166  0  10                        TRA     MM1
+     4 03 0 210  2 14    377  1  13                MMSET   STO     777
+     4 03 0 211  2 14    120  1  17                        CLA     UTEMP4                  )
+     4 03 0 212  2 14    016  0  07    010000000           ADD     =O01                    )INCREMENT A ADDRESS IN PRODUCT
+     4 03 0 213  2 14    120  1  13                        STO     UTEMP4                  )
+     4 03 0 214  2 14    251  0  10                        TRA     UVDOT1                  GO FORM DOT PRODUCT
+
+    # PAGE 281, SEQUENCE 118910-119370
+
+                                                                                                                PAGE 281
+
+    IM IS S LOC DM DS   A8-A1 A9 OP    CONSTANT    SOURCE STATEMENT
+
+                                                   ***********************************************************************
+                                                   *                                                                      
+                                                   *              MATRIX TRANSPOSE ROUTINE                                
+                                                   *                                                                      
+                                                   ***********************************************************************
+                                                   ***********************************************************************
+                                                   *                                                                      
+                                                   *  INPUT       IN THE ACCUMULATOR, A DFW OF THE FORM STO,B,CLA,A WHERE 
+                                                   *              A AND B ARE THE INITIAL LOCATIONS OF THE MATRIX TO BE   
+                                                   *              TRANSPOSED AND OF THE MATRIX WHERE THE TRANSPOSE IS TO  
+                                                   *              BE STORED.                                              
+                                                   *                                                                      
+                                                   *  OUTPUT      TRANSPOSE OF MATRIX A                                   
+                                                   *                                                                      
+                                                   *  NOTES       IF A = B, THEN THE MATRIX A WILL BE TRANSPOSED AND      
+                                                   *              STORED IN THE MATRIX LOCATION A.                        
+                                                   *                                                                      
+                                                   ***********************************************************************
+     4 03 0 215  2 14    377  1  13                MATTRA  STO     777
+     4 03 0 216  2 14    200  1  13                        STO     UTEXM                   SET UP DFW FOR USE BY EXM
+     4 03 0 217  2 14    200  1  16                        EXM     0,0,0                   )
+     4 03 0 220  2 14    220  1  16                        EXM     0,1,0                   )
+     4 03 0 221  2 14    205  1  16                        EXM     0,0,5                   )  MOVE DIAGONAL ELEMENTS
+     4 03 0 222  2 14    225  1  16                        EXM     0,1,5                   )
+     4 03 0 223  2 14    212  1  16                        EXM     0,0,12                  )
+     4 03 0 224  2 14    232  1  16                        EXM     0,1,12                  )
+     4 03 0 225  2 14    201  1  16                        EXM     0,0,1                    )
+     4 03 0 226  2 14    114  1  13                        STO     UTEMP1                   )
+     4 03 0 227  2 14    202  1  16                        EXM     0,0,2                    )  SAVE ONE SET OF OFF DIAGONA
+     4 03 0 230  2 14    115  1  13                        STO     UTEMP2                   )  ELEMENTS
+     4 03 0 231  2 14    206  1  16                        EXM     0,0,6                    )
+     4 03 0 232  2 14    116  1  13                        STO     UTEMP3                   )
+     4 03 0 233  2 14    204  1  16                        EXM     0,0,4                   )
+     4 03 0 234  2 14    221  1  16                        EXM     0,1,1                   )
+     4 03 0 235  2 14    210  1  16                        EXM     0,0,10                  )  MOVE OPPOSITE ELEMENTS ACROS
+     4 03 0 236  2 14    222  1  16                        EXM     0,1,2                   )
+     4 03 0 237  2 14    211  1  16                        EXM     0,0,11                  )
+     4 03 0 240  2 14    226  1  16                        EXM     0,1,6                   )
+     4 03 0 241  2 14    114  1  17                        CLA     UTEMP1                   )
+     4 03 0 242  2 14    224  1  16                        EXM     0,1,4                    )
+     4 03 0 243  2 14    115  1  17                        CLA     UTEMP2                   ) SET DIAGONAL ELEMENTS
+     4 03 0 244  2 14    230  1  16                        EXM     0,1,10                   )
+     4 03 0 245  2 14    116  1  17                        CLA     UTEMP3                   )
+     4 03 0 246  2 14    231  1  16                        EXM     0,1,11                   )
+     4 03 0 247  2 14    377  1  00                        HOP     777
+
+    # PAGE 282, SEQUENCE 119390-119790
+
+                                                                                                                PAGE 282
+
+    IM IS S LOC DM DS   A8-A1 A9 OP    CONSTANT    SOURCE STATEMENT
+
+                                                   ***********************************************************************
+                                                   *                                                                      
+                                                   *              MATRIX TRANSPOSE ROUTINE                                
+                                                   *                                                                      
+                                                   ***********************************************************************
+                                                   ***********************************************************************
+                                                   *                                                                      
+                                                   *  INPUT       IN THE ACCUMULATOR, A WORD DEFINED BY THE DFW MACRO     
+                                                   *              OPERATION.  SYLLABLE 1 OF THIS WORD MUST CONTAIN THE    
+                                                   *              INSTRUCTION- CLA P, WHERE P IS THE FIRST OF THREE       
+                                                   *              CONSECUTIVE LOCATIONS CONTAINING MULTIPLICANDS.         
+                                                   *              SYLLABLE 2 CONTAINS THE INSTRUCTION- MPY Q, WHERE Q IS  
+                                                   *              THE FIRST OF THREE CONSECUTIVELY LOCATED MULTIPLIERS.   
+                                                   *                                                                      
+                                                   *  OUTPUT      THE SUM OF PRODUCTS- P(1)*Q(1) + P(2)*Q(2) + P(3)*Q(3)  
+                                                   *                                                                      
+                                                   ***********************************************************************
+     4 03 0 250  2 14    377  1  13                UVDOT   STO     777                     LINKAGE
+     4 03 0 251  2 14    200  1  13                UVDOT1  STO     UTEXM                        EXM LOCATION USED BY UTILI
+     4 03 0 252  2 14    220  1  16                        EXM     0,1,0                   CLA A(1)
+     4 03 0 253  2 14    200  1  16                        EXM     0,0,0                   MPY B(1)
+     4 03 0 254  2 14    221  1  16                        EXM     0,1,1                   CLA A(2)
+     4 03 0 255  2 14    114  1  13                        STO     UTEMP1
+     4 03 0 256  2 14    375  1  17                        CLA     775                     FIRST PRODUCT
+     4 03 0 257  2 14    115  1  13                        STO     UTEMP2
+     4 03 0 260  2 14    114  1  17                        CLA     UTEMP1
+     4 03 0 261  2 14    201  1  16                        EXM     0,0,1                   MPY B(2)
+     4 03 0 262  2 14    222  1  16                        EXM     0,1,2                   CLA A(3)
+     4 03 0 263  2 14    114  1  13                        STO     UTEMP1
+     4 03 0 264  2 14    375  1  17                        CLA     775                     SECOND PRODUCT
+     4 03 0 265  2 14    116  1  13                        STO     UTEMP3
+     4 03 0 266  2 14    114  1  17                        CLA     UTEMP1
+     4 03 0 267  2 14    202  1  16                        EXM     0,0,2                   MPY B(3)
+     4 03 0 270  2 14    123  1  17                        CLA     UTEMP7
+     4 03 0 271  2 14    200  1  13                        STO     UTEXM                        SET UP DFW USED BY MATMPY 
+     4 03 0 272  2 14    115  1  17                        CLA     UTEMP2
+     4 03 0 273  2 14    116  1  07                        ADD     UTEMP3
+     4 03 0 274  2 14    375  1  07                        ADD     775                     THIRD PRODUCT
+     4 03 0 275  2 14    377  1  00                        HOP     777
+
+    # PAGE 283, SEQUENCE 119810-120340
+
+                                                                                                                PAGE 283
+
+    IM IS S LOC DM DS   A8-A1 A9 OP    CONSTANT    SOURCE STATEMENT
+
+                                                   ***********************************************************************
+                                                   *                                                                      
+                                                   *                     VECTOR CROSS PRODUCT ROUTINE                     
+                                                   *                                                                      
+                                                   ***********************************************************************
+                                                   ***********************************************************************
+                                                   *                                                                      
+                                                   *  INPUT       IN THE ACCUMULATOR, A WORD DEFINED BY THE DFW MACRO     
+                                                   *              OPERATION.  SYLLABLE 1 OF THIS WORD MUST CONTAIN THE    
+                                                   *              INSTRUCTION- CLA A, WHERE A IS THE FIRST OF THREE       
+                                                   *              CONSECUTIVE LOCATIONS CONTAINING THE FIRST VECTOR.      
+                                                   *              SYLLABLE 2 CONTAINS THE INSTRUCTION- MPY B, WHERE B IS  
+                                                   *              THE FIRST OF THREE CONSECUTIVE LOCATIONS CONTAINING     
+                                                   *              THE SECOND VECTOR.                                      
+                                                   *                                                                      
+                                                   *  OUTPUT      UTEMP1 CONTAINS AXB(1) = A(2)*B(3) - A(3)*B(2)          
+                                                   *              UTEMP2 CONTAINS AXB(2) = A(3)*B(1) - A(1)*B(2)          
+                                                   *              UTEMP3 CONTAINS AXB(3) = A(1)*B(2) - A(2)*B(1)          
+                                                   *                                                                      
+                                                   ***********************************************************************
+     4 03 0 276  2 14    377  1  13                UVCRS   STO     777
+     4 03 0 277  2 14    200  1  13                        STO     UTEXM                   STORE INTO LOCATION FOR EXM
+     4 03 0 300  2 14    221  1  16                        EXM     0,1,1                   CLA  A2
+     4 03 0 301  2 14    202  1  16                        EXM     0,0,2                   MPY  B3
+     4 03 0 302  2 14    222  1  16                        EXM     0,1,2                   CLA  A3
+     4 03 0 303  2 14    120  1  13                        STO     UTEMP4                  A3
+     4 03 0 304  2 14    375  1  17                        CLA     775
+     4 03 0 305  2 14    114  1  13                        STO     UTEMP1                  A2*B3
+     4 03 0 306  2 14    120  1  17                        CLA     UTEMP4                  A3
+     4 03 0 307  2 14    201  1  16                        EXM     0,0,1                   MPY  B2
+     4 03 0 310  2 14    220  1  16                        EXM     0,1,0                   CLA  A1     (DELAY)
+     4 03 0 311  2 14    114  1  17                        CLA     UTEMP1                  A2*B3
+     4 03 0 312  2 14    375  1  02                        SUB     775                     A3*B2
+     4 03 0 313  2 14    114  1  13                        STO     UTEMP1                  AXB(1) = A2*B3 - A3*B2
+     4 03 0 314  2 14    120  1  17                        CLA     UTEMP4                  A3
+     4 03 0 315  2 14    200  1  16                        EXM     0,0,0                   MPY  B1
+     4 03 0 316  2 14    220  1  16                        EXM     0,1,0                   CLA  A1
+     4 03 0 317  2 14    120  1  13                        STO     UTEMP4                  A1
+     4 03 0 320  2 14    375  1  17                        CLA     775
+     4 03 0 321  2 14    115  1  13                        STO     UTEMP2                  A3*B1
+     4 03 0 322  2 14    120  1  17                        CLA     UTEMP4                  A1
+     4 03 0 323  2 14    202  1  16                        EXM     0,0,2                   MPY  B3
+     4 03 0 324  2 14    220  1  16                        EXM     0,1,0                   CLA  A1     (DELAY)
+     4 03 0 325  2 14    115  1  17                        CLA     UTEMP2                  A3*B1
+     4 03 0 326  2 14    375  1  02                        SUB     775                     A1*B3
+     4 03 0 327  2 14    115  1  13                        STO     UTEMP2                  AXB(2) = A3*B1 - A1*B3
+     4 03 0 330  2 14    120  1  17                        CLA     UTEMP4                  A1
+     4 03 0 331  2 14    201  1  16                        EXM     0,0,1                   MPY  B2
+     4 03 0 332  2 14    221  1  16                        EXM     0,1,1                   CLA  A2
+     4 03 0 333  2 14    120  1  13                        STO     UTEMP4                  A2
+     4 03 0 334  2 14    375  1  17                        CLA     775
+     4 03 0 335  2 14    116  1  13                        STO     UTEMP3                  A1*B2
+
+    # PAGE 284, SEQUENCE 120250-120410
+
+                                                                                                                PAGE 284
+
+    IM IS S LOC DM DS   A8-A1 A9 OP    CONSTANT    SOURCE STATEMENT
+
+     4 03 0 336  2 14    120  1  17                        CLA     UTEMP4                  A2
+     4 03 0 337  2 14    200  1  16                        EXM     0,0,0                   MPY  B1
+     4 03 0 340  2 14    220  1  16                        EXM     0,1,0                   CLA  A1     (DELAY)
+     4 03 0 341  2 14    116  1  17                        CLA     UTEMP3                  A1*B2
+     4 03 0 342  2 14    375  1  02                        SUB     775                     A2*B1
+     4 03 0 343  2 14    116  1  13                        STO     UTEMP3                  AXB(3) = A1*B2 - A2*B1
+     4 03 0 344  2 14    377  1  00                        HOP     777
+
+    # PAGE 285, SEQUENCE 120430-120950
+
+                                                                                                                PAGE 285
+
+    IM IS S LOC DM DS   A8-A1 A9 OP    CONSTANT    SOURCE STATEMENT
+
+                                                   ***********************************************************************
+                                                   *                                                                      
+                                                   *                          NATURAL LOG                                 
+                                                   *                                                                      
+                                                   ***********************************************************************
+                                                   ***********************************************************************
+                                                   *                                                                      
+                                                   *  INPUT       TWO ARGUMENTS, X IN ACC AND Z IN PQ, SCALED THE SAME    
+                                                   *                                                                      
+                                                   *  OUTPUT      LN (X/Z) IN ACCUMULATOR, SCALED B2                      
+                                                   *                                                                      
+                                                   ***********************************************************************
+                                                           DOGD    2,6,
+     4 03 0 345  2 06    377  1  13                AULN    STO     777                     ENTER SCALED B0
+     4 03 0 346  2 06    114  1  13                        STO     UTEMP1
+     4 03 0 347  2 06    375  1  17                        CLA     775
+     4 03 0 350  2 06    116  1  13                        STO     UTEMP3
+     4 03 0 351  2 06    114  1  15                        RSU     UTEMP1
+     4 03 0 352  2 06    361  0  14                        TMI     AUL5
+     4 03 0 353  2 06    355  0  04                        TNZ     AUL4
+     4 03 0 354  2 06    377  1  00                        HOP     777
+     4 03 0 355  2 06    116  1  17                AUL4    CLA     UTEMP3
+     4 03 0 356  2 06    114  1  03                        DIV     UTEMP1
+                                                           CLA     =-.69314718B2
+     4 03 0 357  2 06    000  0  17    723506750 +         CLA     =-0.69314718B2
+     4 03 0 360  2 06    365  0  10                        TRA     *+5
+     4 03 0 361  2 06    114  1  17                AUL5    CLA     UTEMP1
+     4 03 0 362  2 06    116  1  03                        DIV     UTEMP3
+     4 03 0 363          000  1  16                        SHL     0
+     4 03 0 364  2 06    365  0  10                        TRA     *+1
+     4 03 0 365  2 06    120  1  13                        STO     UTEMP4
+     4 03 0 366  2 06    320  1  16                        EXM     2,1,0                   DELAY 2 INSTRUCTIONS
+     4 03 0 367  2 06    001  0  17    647215720           CLA     =-1.3862944B2           INITIALIZE L = -2LN2
+     4 03 0 370  2 06    115  1  13                        STO     UTEMP2
+     4 03 0 371  2 06    375  1  17                        CLA     775
+     4 03 0 372          001  1  16                        SHR     1                       SCALE B1
+     4 03 0 373  2 06    114  1  13                        STO     UTEMP1
+                                                           SUB     =.25B1
+     4 03 0 374  2 06    002  0  02    040000000 +         SUB     =0.25B1
+     4 03 0 375  2 06    007  1  14                        TMI     AUL1
+                                                           SUB     =.25B1                  IS IT LESS THAN 1/2
+     4 03 0 376  2 06    002  0  02    040000000 +         SUB     =0.25B1                  IS IT LESS THAN 1/2
+*    4 03 0 377  2 06    000  1  10                
+     4 03 1 000  2 06    015  1  14                        TMI     AUL2                    YES
+     4 03 1 001  2 06    115  1  17                        CLA     UTEMP2
+                                                           SUB     =-.69314718B2           LET L = -LN2
+     4 03 1 002  2 06    000  0  02    723506750 +         SUB     =-0.69314718B2           LET L = -LN2
+     4 03 1 003  2 06    115  1  13                        STO     UTEMP2
+     4 03 1 004  2 06    114  1  17                        CLA     UTEMP1
+     4 03 1 005          020  1  16                        SHL     1
+     4 03 1 006  2 06    017  1  10                        TRA     AUL3
+     4 03 1 007  2 06    115  1  17                AUL1    CLA     UTEMP2
+                                                           ADD     =-.69314718B2
+     4 03 1 010  2 06    000  0  07    723506750 +         ADD     =-0.69314718B2
+     4 03 1 011  2 06    115  1  13                        STO     UTEMP2
+     4 03 1 012  2 06    114  1  17                        CLA     UTEMP1
+     4 03 1 013          020  1  16                        SHL     1
+
+    # PAGE 286, SEQUENCE 120960-121210
+
+                                                                                                                PAGE 286
+
+    IM IS S LOC DM DS   A8-A1 A9 OP    CONSTANT    SOURCE STATEMENT
+
+     4 03 1 014  2 06    016  1  10                        TRA     *+2
+     4 03 1 015  2 06    114  1  17                AUL2    CLA     UTEMP1
+     4 03 1 016          040  1  16                        SHL     2
+     4 03 1 017  2 06    004  1  02                AUL3    SUB     KPLUS                   SUB 1 AND SCALE B0
+     4 03 1 020          020  1  16                        SHL     1
+     4 03 1 021  2 06    114  1  13                        STO     UTEMP1
+                                                           MPH     =-.01833831B2
+     4 03 1 022  2 06    003  0  05    776647056 +         MPH     =-0.01833831B2
+                                                           ADD     =.08556927B2
+     4 03 1 023  2 06    004  0  07    005363736 +         ADD     =0.08556927B2
+     4 03 1 024  2 06    114  1  05                        MPH     UTEMP1
+                                                           ADD     =-.19376149B2
+     4 03 1 025  2 06    005  0  07    763462646 +         ADD     =-0.19376149B2
+     4 03 1 026  2 06    114  1  05                        MPH     UTEMP1
+                                                           ADD     =.31765005B2
+     4 03 1 027  2 06    006  0  07    024250604 +         ADD     =0.31765005B2
+     4 03 1 030  2 06    114  1  05                        MPH     UTEMP1
+                                                           ADD     =-.49787544B2
+     4 03 1 031  2 06    007  0  07    740105474 +         ADD     =-0.49787544B2
+     4 03 1 032  2 06    114  1  05                        MPH     UTEMP1
+                                                           ADD     =.99990167B2
+     4 03 1 033  2 06    010  0  07    077774616 +         ADD     =0.99990167B2
+     4 03 1 034  2 06    114  1  05                        MPH     UTEMP1
+     4 03 1 035  2 06    115  1  07                        ADD     UTEMP2
+     4 03 1 036  2 06    114  1  13                        STO     UTEMP1
+     4 03 1 037  2 06    120  1  17                        CLA     UTEMP4
+     4 03 1 040  2 06    043  1  04                        TNZ     *+3
+     4 03 1 041  2 06    114  1  17                        CLA     UTEMP1
+     4 03 1 042  2 06    377  1  00                        HOP     777
+     4 03 1 043          000  1  16                        SHL     0
+     4 03 1 044  2 06    114  1  02                        SUB     UTEMP1
+     4 03 1 045  2 06    377  1  00                        HOP     777
+
+    # PAGE 287, SEQUENCE 121230-121760
+
+                                                                                                                PAGE 287
+
+    IM IS S LOC DM DS   A8-A1 A9 OP    CONSTANT    SOURCE STATEMENT
+
+                                                   ***********************************************************************
+                                                   *                                                                      
+                                                   *                        SCALED DIVIDE ROUTINE                         
+                                                   *                                                                      
+                                                   ***********************************************************************
+                                                   ***********************************************************************
+                                                   *                                                                      
+                                                   *  INPUT       NUMERATOR IN ACCUMULATOR, ITS SCALING IN TEMP           
+                                                   *              DENOMINATOR IN PQ, ITS SCALING IN TEMP1                 
+                                                   *              SCALING OF ANSWER IN TEMP2, ALL SCALINGS SCALED B25     
+                                                   *                                                                      
+                                                   *  OUTPUT      QUOTIENT IN ACCUMULATOR                                 
+                                                   *                                                                      
+                                                   ***********************************************************************
+     4 03 1 046  2 06    377  1  13                AUDIVD  STO     777                     SAVE HOP CONSTANT FOR RETURN.
+     4 03 1 047  2 06    114  1  13                        STO     UTEMP1                  SAVE NUMERATOR.
+     4 03 1 050  2 06    375  1  17                        CLA     775
+     4 03 1 051  2 06    115  1  13                        STO     UTEMP2                  SAVE
+     4 03 1 052  2 06    114  1  11                        XOR     UTEMP1
+     4 03 1 053  2 06    116  1  13                        STO     UTEMP3                  PLUS IF SIGNS SAME, MINUS IF DI
+     4 03 1 054  2 06    114  1  17                        CLA     UTEMP1
+     4 03 1 055  2 06    005  1  15                        RSU     KZERO
+     4 03 1 056  2 06    060  1  14                        TMI     AUDV10
+     4 03 1 057  2 06    114  1  13                        STO     UTEMP1                  IF NUMER WAS MINUS, SAVE COMPLE
+     4 03 1 060  2 06    115  1  17                AUDV10  CLA     UTEMP2
+     4 03 1 061  2 06    005  1  15                        RSU     KZERO
+     4 03 1 062  2 06    064  1  14                        TMI     AUDV20
+     4 03 1 063  2 06    115  1  13                        STO     UTEMP2                  IF DENOM WAS MINUS, SAVE COMPLE
+     4 03 1 064  2 06    115  1  17                AUDV20  CLA     UTEMP2
+     4 03 1 065  2 06    067  1  04                        TNZ     *+2                     ***
+     4 03 1 066  2 06    161  1  10                        TRA     AUDV85                  ZERO DENOM.
+     4 03 1 067          020  1  16                        SHL     1                       SHIFT DENOM LEFT 1.
+     4 03 1 070  2 06    076  1  14                        TMI     AUDV30                  TRANSFER IF SHIFTED TOO FAR.
+     4 03 1 071  2 06    115  1  13                        STO     UTEMP2                  IF NOT YET SHIFTED TOO FAR,
+     4 03 1 072  2 06    101  1  17                        CLA     TEMP1
+     4 03 1 073  2 06    011  0  02    000000002           SUB     =1B25                   UPDATE (DECREMENT) SCALING
+     4 03 1 074  2 06    101  1  13                        STO     TEMP1
+     4 03 1 075  2 06    064  1  10                        TRA     AUDV20                  AND GO SHIFT AGAIN.
+     4 03 1 076          001  1  16                AUDV30  SHR     1                       IF SHIFTED TOO FAR,
+     4 03 1 077  2 06    012  0  06    377777776           AND     =O377777776             REPAIR DAMAGE
+     4 03 1 100  2 06    115  1  13                        STO     UTEMP2                  AND SAVE DESIRED DENOM.
+     4 03 1 101  2 06    114  1  17                AUDV40  CLA     UTEMP1
+     4 03 1 102  2 06    104  1  04                        TNZ     *+2                     ***
+     4 03 1 103  2 06    377  1  00                        HOP     777                     ***
+     4 03 1 104          020  1  16                        SHL     1                       SHIFT NUMBER LEFT 1.
+     4 03 1 105  2 06    113  1  14                        TMI     AUDV50                  TRANSFER IF SHIFTED TOO FAR.
+     4 03 1 106  2 06    114  1  13                        STO     UTEMP1                  IF NOT YET SHIFTED TOO FAR,
+     4 03 1 107  2 06    100  1  17                        CLA     TEMP
+     4 03 1 110  2 06    011  0  02    000000002           SUB     =1B25                   UPDATE (DECREMENT) SCALING
+     4 03 1 111  2 06    100  1  13                        STO     TEMP
+     4 03 1 112  2 06    101  1  10                        TRA     AUDV40                  AND GO SHIFT AGAIN.
+     4 03 1 113          001  1  16                AUDV50  SHR     1                       IF SHIFTED TOO FAR,
+
+    # PAGE 288, SEQUENCE 121770-122240
+
+                                                                                                                PAGE 288
+
+    IM IS S LOC DM DS   A8-A1 A9 OP    CONSTANT    SOURCE STATEMENT
+
+     4 03 1 114  2 06    012  0  06    377777776           AND     =O377777776             REPAIR DAMAGE
+     4 03 1 115  2 06    114  1  13                        STO     UTEMP1                  AND SAVE DESIRED NUMER.
+     4 03 1 116  2 06    115  1  02                        SUB     UTEMP2
+     4 03 1 117  2 06    126  1  14                        TMI     AUDV60                  TRANSFER IF NUMER LT DENOM.
+     4 03 1 120  2 06    114  1  17                        CLA     UTEMP1                  IF NUMER GE DENOM,
+     4 03 1 121          001  1  16                        SHR     1                       SHIFT NUMER RIGHT 1,
+     4 03 1 122  2 06    114  1  13                        STO     UTEMP1                  SAVE,
+     4 03 1 123  2 06    100  1  17                        CLA     TEMP                    AND UPDATE (INCREMENT) SCALING.
+     4 03 1 124  2 06    011  0  07    000000002           ADD     =1B25
+     4 03 1 125  2 06    100  1  13                        STO     TEMP
+     4 03 1 126  2 06    114  1  17                AUDV60  CLA     UTEMP1                  BEGIN DIVISION N/D.
+     4 03 1 127  2 06    115  1  03                        DIV     UTEMP2
+     4 03 1 130  2 06    100  1  17                        CLA     TEMP                    FIND NUMER SCALING
+     4 03 1 131  2 06    101  1  02                        SUB     TEMP1                   - DENOM SCALING
+     4 03 1 132  2 06    102  1  02                        SUB     TEMP2                   - ANSWER SCALING.
+     4 03 1 133  2 06    120  1  13                        STO     UTEMP4
+     4 03 1 134  2 06    137  1  14                        TMI     AUDV70                  TRANSFER TO SHIFT RIGHT.
+     4 03 1 135  2 06    150  1  04                        TNZ     AUDV80                  TRANSFER TO SHIFT LEFT.
+     4 03 1 136  2 06    164  1  10                        TRA     AUDV90                  NO SHIFT NEEDED.
+     4 03 1 137  2 06    120  1  17                AUDV70  CLA     UTEMP4
+     4 03 1 140  2 06    011  0  07    000000002           ADD     =1B25                   UPDATE SCALING.
+     4 03 1 141  2 06    120  1  13                        STO     UTEMP4
+     4 03 1 142  2 06    144  1  14                        TMI     *+2
+     4 03 1 143  2 06    164  1  04                        TNZ     AUDV90                  TRANSFER IF SHIFTER IS GOING PL
+     4 03 1 144  2 06    375  1  17                        CLA     775
+     4 03 1 145          001  1  16                        SHR     1                       AS LONG AS SHIFTER IS MINUS OR 
+     4 03 1 146  2 06    375  1  13                        STO     775                     SHIFT.
+     4 03 1 147  2 06    137  1  10                        TRA     AUDV70                  GO TRY FOR ANOTHER RIGHT SHIFT.
+     4 03 1 150  2 06    120  1  17                AUDV80  CLA     UTEMP4
+     4 03 1 151  2 06    011  0  02    000000002           SUB     =1B25                   UPDATE SCALING.
+     4 03 1 152  2 06    120  1  13                        STO     UTEMP4
+     4 03 1 153  2 06    164  1  14                        TMI     AUDV90                  TRANSFER IF SHIFTER IS GOING PL
+     4 03 1 154  2 06    375  1  17                        CLA     775
+     4 03 1 155          020  1  16                        SHL     1                       SHIFT AS LONG AS SHIFTER IS ZER
+     4 03 1 156  2 06    161  1  14                        TMI     *+3                     TRANSFER IF OVERFLOW.
+     4 03 1 157  2 06    375  1  13                        STO     775
+     4 03 1 160  2 06    150  1  10                        TRA     AUDV80                  GO TRY FOR ANOTEHR LEFT SHIFT.
+     4 03 1 161  2 06    013  0  17    377777770   AUDV85  CLA     =O377777770             IF OVERFLOW, REPLACE WITH
+     4 03 1 162  2 06    375  1  13                        STO     775                     ALL BITS (LARGETS POSSIBLE NUMB
+     4 03 1 163  2 06    164  1  10                        TRA     *+1                     REPLACE THIS WITH TELE. PIO  **
+     4 03 1 164  2 06    116  1  17                AUDV90  CLA     UTEMP3
+     4 03 1 165  2 06    167  1  14                        TMI     *+2                     SIGN OF ANSWER MUST BE MADE MIN
+     4 03 1 166  2 06    172  1  10                        TRA     *+4                     SKIP COMPLEMENTING IF PLUS.
+     4 03 1 167  2 06    375  1  17                        CLA     775
+     4 03 1 170  2 06    005  1  15                        RSU     KZERO
+     4 03 1 171  2 06    375  1  13                        STO     775
+     4 03 1 172  2 06    375  1  17                        CLA     775                     ANSWER IN ACCUMULATOR.
+     4 03 1 173  2 06    377  1  00                        HOP     777
+
+    # PAGE 294, SEQUENCE 124180-124490
+
+                                                                                                                PAGE 294
+
+    IM IS S LOC DM DS   A8-A1 A9 OP    CONSTANT    SOURCE STATEMENT
+
+                                                   ***********************************************************************
+                                                   *                                                                      
+                                                   *                     DATA COMPRESSION POSITION SUBROUTINE             
+                                                   *                                                                      
+                                                   ***********************************************************************
+                                                   ***********************************************************************
+                                                   *                                                                      
+                                                   *  INPUT       ARGUMENT IN ACCUMULATOR                                 
+                                                   *                                                                      
+                                                   *  OUTPUT      ACCUMULATOR WILL CONTAIN ARGUMENT PROPERLY MASKED AND   
+                                                   *              POSITIONED FOR DATA COMPRESSION                         
+                                                   *                                                                      
+                                                   ***********************************************************************
+                                                           DOGD    2,14,
+     4 03 1 174  2 14    376  1  13                UGCOMP  STO     776                     SAVE RETURN HOP
+     4 03 1 175  2 14    023  0  06    777707776           AND     =O777707776             MASK OUT BITS 12,13,14
+     4 03 1 176  2 14    100  0  13                        STO     OPTMP1
+                                                           SHR     3
+     4 03 1 177          002  1  16              +         SHR     2
+     4 03 1 200          001  1  16              +         SHR     1
+     4 03 1 201  2 14    024  0  06    077770000           AND     =O07777
+     4 03 1 202  2 14    210  1  10                        TRA     *+6
+     4 03 1 203  2 14    376  1  13                UACOMP  STO     776                     SAVE RETURN HOP
+     4 03 1 204  2 14    025  0  06    777717776           AND     =O777717776             MASK OUT BITS 12,13
+     4 03 1 205  2 14    100  0  13                        STO     OPTMP1
+     4 03 1 206          002  1  16                        SHR     2
+     4 03 1 207  2 14    026  0  06    177760000           AND     =O17776                 POSITION AND MASK OFF 1ST TWO B
+     4 03 1 210  2 14    375  1  13                        STO     775
+     4 03 1 211  2 14    100  0  17                        CLA     OPTMP1
+     4 03 1 212  2 14    027  0  06    000017776           AND     =O000017776
+     4 03 1 213  2 14    375  1  07                        ADD     775
+     4 03 1 214  2 14    376  1  00                        HOP     776
+                                                           END
+
+
+Assembly-message summary:
+	Implementation errors:  0
+	Errors:                 0
+	Warnings:               0
+	Mismatches:             (not checked)
+	Rollovers:              1
+	Infos:                  0
+	Other:                  0
+
+
+Symbol Table:
+
+
+ 4 03 0 000  AUATAN                   4 03 1 046  AUDIVD                    4 03 1 060  AUDV10                    4 03 1 064  AUDV20
+ 4 03 1 076  AUDV30                   4 03 1 101  AUDV40                    4 03 1 113  AUDV50                    4 03 1 126  AUDV60
+ 4 03 1 137  AUDV70                   4 03 1 150  AUDV80                    4 03 1 161  AUDV85                    4 03 1 164  AUDV90
+ 4 03 1 007  AUL1                     4 03 1 015  AUL2                      4 03 1 017  AUL3                      4 03 0 355  AUL4
+ 4 03 0 361  AUL5                     4 03 0 345  AULN                      4 03 0 067  AUSC                      4 03 0 100  AUSC1
+ 4 03 0 105  AUSC2                    4 03 0 106  AUSC3
+
+ 2 17   125  CMDATA
+
+ 2 17   000  HCFDIV                   2 17   001  HCPSQR
+
+ 2 17   002  KMINUS                   2 17   003  KONES                     2 17   004  KPLUS                     2 17   005  KZERO
+
+ 4 03 0 155  MATMPY                   4 03 0 215  MATTRA                    4 03 0 166  MM1                       4 03 0 210  MMSET
+
+ 2 14   100  OPTMP1
+
+ 4 03 0 120  SCPOLY
+
+ 2 17   100  TEMP                     2 17   101  TEMP1                     2 17   102  TEMP2                     2 17   104  TEMP3
+ 2 17   105  TEMP4                    2 17   106  TEMP5                     2 17   110  TEMP6                     2 17   111  TEMP7
+ 2 17   112  TEMP8                    2 17   113  TEMP9
+
+ 4 03 1 203  UACOMP                   4 03 0 150  UD1                       4 03 0 137  UFDIV                     4 03 1 174  UGCOMP
+ 4 03 0 143  UPSQRT                   2 17   124  UTDIV1                    2 17   114  UTEMP1                    2 17   115  UTEMP2
+ 2 17   116  UTEMP3                   2 17   120  UTEMP4                    2 17   121  UTEMP5                    2 17   122  UTEMP6
+ 2 17   123  UTEMP7                   2 17   200  UTEXM                     4 03 0 276  UVCRS                     4 03 0 250  UVDOT
+ 4 03 0 251  UVDOT1
+
+ 4 01 0 000  WRKSHP
+
+
+Literal Table:
+
+
+ 2 06   011  000000002                2 06   004  005363736                 2 06   006  024250604                 2 06   002  040000000
+ 2 06   010  077774616                2 06   013  377777770                 2 06   012  377777776                 2 06   001  647215720
+ 2 06   000  723506750                2 06   007  740105474                 2 06   005  763462646                 2 06   003  776647056
+
+ 2 14   021  000000002                2 14   017  000000006                 2 14   027  000017776                 2 14   016  010000000
+ 2 14   024  077770000                2 14   006  100000000                 2 14   003  176127322                 2 14   026  177760000
+ 2 14   001  211230654                2 14   013  242624666                 2 14   005  242761102                 2 14   007  300000000
+ 2 14   015  311037470                2 14   011  342450034                 2 14   020  342504034                 2 14   014  532511660
+ 2 14   002  550143724                2 14   010  600000000                 2 14   004  623451620                 2 14   000  702676244
+ 2 14   022  750000400                2 14   012  756103162                 2 14   023  777707776                 2 14   025  777717776
+
+
+Constant Table:
+
+
+
+Octal Listing:
+
+
+                                                         MODULE 2      SECTOR 06
+
+
+            0               1               2               3               4               5               6               7         
+
+ 000    723506750  D    647215720  D    040000000  D    776647056  D    005363736  D    763462646  D    024250604  D    740105474  D
+ 010    077774616  D    000000002  D    377777776  D    377777770  D                                                                
+ 020                                                                                                                                
+ 030                                                                                                                                
+ 040                                                                                                                                
+ 050                                                                                                                                
+ 060                                                                                                                                
+ 070                                                                                                                                
+ 100                                                                                                                                
+ 110                                                                                                                                
+ 120                                                                                                                                
+ 130                                                                                                                                
+ 140                                                                                                                                
+ 150                                                                                                                                
+ 160                                                                                                                                
+ 170                                                                                                                                
+ 200                                                                                                                                
+ 210                                                                                                                                
+ 220                                                                                                                                
+ 230                                                                                                                                
+ 240                                                                                                                                
+ 250                                                                                                                                
+ 260                                                                                                                                
+ 270                                                                                                                                
+ 300                                                                                                                                
+ 310                                                                                                                                
+ 320                                                                                                                                
+ 330                                                                                                                                
+ 340                                                                                                                                
+ 350                                                                                                                                
+ 360                                                                                                                                
+ 370                                                                                                                                
+
+
+                                                         MODULE 2      SECTOR 14
+
+
+            0               1               2               3               4               5               6               7         
+
+ 000    702676244  D    211230654  D    550143724  D    176127322  D    623451620  D    242761102  D    100000000  D    300000000  D
+ 010    600000000  D    342450034  D    756103162  D    242624666  D    532511660  D    311037470  D    010000000  D    000000006  D
+ 020    342504034  D    000000002  D    750000400  D    777707776  D    077770000  D    777717776  D    177760000  D    000017776  D
+ 030                                                                                                                                
+ 040                                                                                                                                
+ 050                                                                                                                                
+ 060                                                                                                                                
+ 070                                                                                                                                
+ 100    000000000  D                                                                                                                
+ 110                                                                                                                                
+ 120                                                                                                                                
+ 130                                                                                                                                
+ 140                                                                                                                                
+ 150                                                                                                                                
+ 160                                                                                                                                
+ 170                                                                                                                                
+ 200                                                                                                                                
+ 210                                                                                                                                
+ 220                                                                                                                                
+ 230                                                                                                                                
+ 240                                                                                                                                
+ 250                                                                                                                                
+ 260                                                                                                                                
+ 270                                                                                                                                
+ 300                                                                                                                                
+ 310                                                                                                                                
+ 320                                                                                                                                
+ 330                                                                                                                                
+ 340                                                                                                                                
+ 350                                                                                                                                
+ 360                                                                                                                                
+ 370                                                                                                                                
+
+
+                                                         MODULE 2      SECTOR 17
+
+
+            0               1               2               3               4               5               6               7         
+
+ 000    342457434  D    342461434  D    400000000  D    777777776  D    200000000  D    000000000  D                                
+ 010                                                                                                                                
+ 020                                                                                                                                
+ 030                                                                                                                                
+ 040                                                                                                                                
+ 050                                                                                                                                
+ 060                                                                                                                                
+ 070                                                                                                                                
+ 100    000000000  D    000000000  D    000000000  D                    000000000  D    000000000  D    000000000  D                
+ 110    000000000  D    000000000  D    000000000  D    000000000  D    000000000  D    000000000  D    000000000  D                
+ 120    000000000  D    000000000  D    000000000  D    000000000  D    000000000  D    000000000  D                                
+ 130                                                                                                                                
+ 140                                                                                                                                
+ 150                                                                                                                                
+ 160                                                                                                                                
+ 170                                                                                                                                
+ 200    000000000  D                                                                                                                
+ 210                                                                                                                                
+ 220                                                                                                                                
+ 230                                                                                                                                
+ 240                                                                                                                                
+ 250                                                                                                                                
+ 260                                                                                                                                
+ 270                                                                                                                                
+ 300                                                                                                                                
+ 310                                                                                                                                
+ 320                                                                                                                                
+ 330                                                                                                                                
+ 340                                                                                                                                
+ 350                                                                                                                                
+ 360                                                                                                                                
+ 370                                                                                                                                
+
+
+                                                         MODULE 4      SECTOR 01
+
+
+            0               1               2               3               4               5               6               7         
+
+ 000         00020 D                                                                                                                
+ 010                                                                                                                                
+ 020                                                                                                                                
+ 030                                                                                                                                
+ 040                                                                                                                                
+ 050                                                                                                                                
+ 060                                                                                                                                
+ 070                                                                                                                                
+ 100                                                                                                                                
+ 110                                                                                                                                
+ 120                                                                                                                                
+ 130                                                                                                                                
+ 140                                                                                                                                
+ 150                                                                                                                                
+ 160                                                                                                                                
+ 170                                                                                                                                
+ 200                                                                                                                                
+ 210                                                                                                                                
+ 220                                                                                                                                
+ 230                                                                                                                                
+ 240                                                                                                                                
+ 250                                                                                                                                
+ 260                                                                                                                                
+ 270                                                                                                                                
+ 300                                                                                                                                
+ 310                                                                                                                                
+ 320                                                                                                                                
+ 330                                                                                                                                
+ 340                                                                                                                                
+ 350                                                                                                                                
+ 360                                                                                                                                
+ 370                                                                                                                                
+
+
+                                                         MODULE 4      SECTOR 03
+
+
+            0               1               2               3               4               5               6               7         
+
+ 000   03360 37766 D   23374 00174 D   00010 11466 D   23354 00530 D   23174 00620 D   04170 00572 D   03740 11666 D   23374 37576 D
+ 010   00034 00174 D   23354 11566 D   23174 01430 D   04170 01520 D   03540 00572 D   23174 12066 D   10170 11644 D   01110 00174 D
+ 020   04170 12166 D   23154 11676 D   00624 12056 D   01034 12466 D   23124 37776 D   01234 11666 D   23124 12176 D   01434 00040 D
+ 030   23124 12066 D   01634 12052 D   23124 02074 D   02034 12166 D   23124 00012 D   23334 00116 D   23154 12152 D   24174 00216 D
+ 040   10720 12152 D   23174 00316 D   77700 12152 D   00170 00416 D   23110 12152 D   77700 00516 D   77754 12052 D   23154 12066 D
+ 050   77374 11576 D   23354 05530 D   23144 00636 D   23554 12044 D   23174 05720 D   01364 00736 D   14160 12056 D   23154 12066 D
+ 060   23374 11476 D   01364 06430 D   15160 12076 D   23354 11640 D   23374 00576 D   15720 12044 D   34340 11640 D   04170 37766 D
+ 070   17560 11466 D   23354 10030 D   20374 00472 D   02210 11566 D   20354 07630 D   15140 10620 D   00370 00456 D   02430 10520 D
+ 100   23354 00456 D   23174 11566 D   21120 10430 D   77700 10620 D   04170 01032 D   22760 11466 D   23154 37776 D   20174 11666 D
+ 110   02210 11476 D   20154 01100 D   20340 11466 D   00370 11576 D   02430 01100 D   23154 37566 D   23310 11476 D   25560 11640 D
+ 120   23174 37766 D   00370 12066 D   23154 12052 D   20174 02074 D   02234 12166 D   20154 01212 D   23174 01316 D   23314 12152 D
+ 130   20174 00274 D   20310 01416 D   20510 12152 D   24154 01516 D   27760 12052 D   32120 04074 D   35140 37740 D   24174 37766 D
+ 140   02234 12446 D   24154 00576 D   31160 15020 D   35120 37766 D   77374 00174 D   00370 12446 D   77354 12476 D   27740 00174 D
+ 150   24174 32074 D   02210 32074 D   24154 00556 D   35160 37556 D   77374 37740 D   04170 37766 D   34360 01604 D   77354 12066 D
+ 160   32140 37576 D   02674 12366 D   77354 01714 D   35140 12166 D   23574 37776 D   35760 12266 D   36540 02000 D   77374 22074 D
+ 170   01364 02000 D   77354 22174 D   77374 02000 D   77700 22274 D   77554 12176 D   04630 02104 D   20054 20010 D   00570 12240 D
+ 200   00370 12166 D   05030 12076 D   42140 02216 D   77554 12066 D   05230 12376 D   20054 01616 D   00570 12366 D   05430 16620 D
+ 210   77354 37766 D   20074 12076 D   05630 01616 D   77334 12066 D   77500 25120 D         37766 D         20066 D         20074 D
+ 220         22074 D         20574 D         22574 D         21274 D         23274 D         20174 D         11466 D         20274 D
+ 230         11566 D         20674 D         11666 D         20474 D         22174 D         21074 D         22274 D         21174 D
+ 240         22674 D         11476 D         22474 D         11576 D         23074 D         11676 D         23174 D         37740 D
+ 250         37766 D         20066 D         22074 D         20074 D         22174 D         11466 D         37576 D         11566 D
+ 260         11476 D         20174 D         22274 D         11466 D         37576 D         11666 D         11476 D         20274 D
+ 270         12376 D         20066 D         11576 D         11656 D         37556 D         37740 D         37766 D         20066 D
+ 300         22174 D         20274 D         22274 D         12066 D         37576 D         11466 D         12076 D         20174 D
+ 310         22074 D         11476 D         37544 D         11466 D         12076 D         20074 D         22074 D         12066 D
+ 320         37576 D         11566 D         12076 D         20274 D         22074 D         11576 D         37544 D         11566 D
+ 330         12076 D         20174 D         22174 D         12066 D         37576 D         11666 D         12076 D         20074 D
+ 340         22074 D         11676 D         37544 D         11666 D         37740 D         37766 D         11466 D         37576 D
+ 350         11666 D         11472 D         36130 D         35510 D         37740 D         11676 D         11446 D         00036 D
+ 360         36520 D         11476 D         11646 D         00074 D         36520 D         12066 D         32074 D         00136 D
+ 370         11566 D         37576 D         00174 D         11466 D         00204 D         00770 D         00204 D         00060 D

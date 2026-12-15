@@ -1,0 +1,17 @@
+        IF      (1+1)=2
+        CLA     X
+        ELSE
+        CLA     Y
+        ENDIF
+X       EQU     5
+Y       EQU     6
+        TELD    DL1,0,7
+        TELM    DL1
+        CALL    RTN,AC
+        BCI     ^HELLO WORLD$
+        CLA     (X+Y)
+        SHL     3
+RTN     HOP     RTN
+        HPC     X,Y
+        TABLE   3
+        END

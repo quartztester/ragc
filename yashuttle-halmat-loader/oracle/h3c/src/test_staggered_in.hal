@@ -1,0 +1,17 @@
+ TEST_STAGGERED_IN:
+ PROGRAM;
+    A:
+    TASK;
+       WAIT(3.0);
+       WRITE(6) 'A';
+    CLOSE A;
+    B:
+    TASK;
+       WRITE(6) 'B';
+    CLOSE B;
+
+    SCHEDULE A IN 2.0 PRIORITY(50);
+    SCHEDULE B IN 6.0 PRIORITY(50);
+    WAIT(20.0);
+    WRITE(6) 'END';
+ CLOSE TEST_STAGGERED_IN;

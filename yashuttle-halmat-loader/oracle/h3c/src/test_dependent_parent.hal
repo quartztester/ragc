@@ -1,0 +1,19 @@
+ TEST_DEPENDENT_PARENT:
+ PROGRAM;
+    P1:
+    TASK;
+       SCHEDULE B PRIORITY(70) DEPENDENT;
+       WRITE(6) 'A1';
+    CLOSE P1;
+    B:
+    TASK;
+       WAIT(0.2);
+       WRITE(6) 'B';
+    CLOSE B;
+
+    SCHEDULE P1 PRIORITY(50);
+    WAIT(0.1);
+    CANCEL P1;
+    WAIT(1.0);
+    WRITE(6) 'END';
+ CLOSE TEST_DEPENDENT_PARENT;

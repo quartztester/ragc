@@ -1,0 +1,114 @@
+#!/usr/bin/env python3
+# Mutation poison for lvdcasm-rs: flip one semantic constant/format at a time
+# and require the golden suite to go red. KILLED = goldens caught it.
+# Runs the whole sweep in a private mkdtemp copy with its own target dir,
+# sequentially, killing the whole process group on timeout.
+#
+#   python3 oracle/poison.py            full sweep
+#   ONLY=<id[,id]> python3 oracle/poison.py   subset (appends nothing; use for smoke)
+#   SURVIVOR_CHECK=1 python3 oracle/poison.py  run only the known-equivalent mutant (must SURVIVE)
+import os, shutil, signal, subprocess, sys, tempfile
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+CRATE = os.path.dirname(HERE)
+SCRATCH = os.environ.get("SCRATCH_ROOT", "/tmp/opencode/workspace/fleet")
+TIMEOUT = int(os.environ.get("POISON_TIMEOUT", "600"))
+
+# id, file, old (unique), new
+MUTANTS = [
+    ("oct-pack",   "src/state.rs", "(value << 2) & 0o77774", "(value << 1) & 0o77774"),
+    # (was: equivalent-mutant replacement — see NOTES)
+    ("hop-loc",    "src/state.rs", "(h.loc as i128) << 7", "(h.loc as i128) << 6"),
+    ("nameless-key", "src/state.rs", "\"%o_%02o_%s\"", "\"%o_%02o_%o\""),
+    ("exm-limit",  "src/emit.rs", "if a76 > 3 || a5 > 1 || a41 > 15", "if a76 > 2 || a5 > 1 || a41 > 15"),
+    # (was: equivalent-mutant replacement — see NOTES)
+    ("residual-bit", "src/emit.rs", "assembled |= (loc << 5) | (residual << 4);", "assembled |= (loc << 5) | (residual << 3);"),
+    ("err-sep",    "src/emit.rs", "pyfmt(\"%d: %s\"", "pyfmt(\"%d!%s\""),
+    # (was: equivalent-mutant replacement — see NOTES)
+    ("nomem-msg",  "src/state.rs", "Error: No memory available at current location", "Error: No memory available here"),
+    ("star-pos",   "src/emit.rs", "char_index(&r2, m + 3)", "char_index(&r2, m + 2)"),
+    ("bci-us",     "src/emit.rs", "i_dollar].replace('_', \" \")", "i_dollar].replace('-', \" \")"),
+    ("col-width",  "src/tables.rs", "let column_width = 38usize", "let column_width = 40usize"),
+    ("summary-pad", "src/tables.rs", "Errors:                 %d", "Errors:                %d"),
+    ("shl-one",    "src/emit.rs", "loc = 1 << (loc - 1);", "loc = 1 << loc;"),
+    # known-equivalent control: a comment-only edit must SURVIVE (proves the
+    # sweep reports survivors honestly)
+    ("equiv-control", "src/emit.rs", "//! Pass 4: assembly + listing", "//! Pass 4: assembly & listing"),
+]
+
+def env_for(d):
+    e = dict(os.environ)
+    e["CARGO_HOME"] = os.environ.get("CARGO_HOME", os.path.expanduser("~/.cargo"))
+    e["CARGO_TARGET_DIR"] = os.path.join(d, "target")
+    e["RUST_TEST_THREADS"] = "1"
+    return e
+
+def run_tests(root, env):
+    p = subprocess.Popen(
+        ["cargo", "test", "-j2", "--release", "--test", "golden"],
+        cwd=root, env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+        preexec_fn=os.setsid)
+    try:
+        return p.wait(timeout=TIMEOUT)
+    except subprocess.TimeoutExpired:
+        os.killpg(os.getpgid(p.pid), signal.SIGKILL)
+        p.wait()
+        return "TIMEOUT"
+
+def main():
+    names = [m[0] for m in MUTANTS]
+    # pre-flight: every anchor must be present exactly once
+    for mid, rel, old, new in MUTANTS:
+        txt = open(os.path.join(CRATE, rel)).read()
+        n = txt.count(old)
+        if n != 1:
+            sys.exit("ANCHOR PRE-FLIGHT FAIL: %s appears %d times in %s" % (mid, n, rel))
+    print("anchors OK: %d mutants" % len(MUTANTS))
+
+    only = os.environ.get("ONLY", "")
+    survivor_check = os.environ.get("SURVIVOR_CHECK") == "1"
+    d = tempfile.mkdtemp(prefix="lvdcasm-poison-", dir=SCRATCH)
+    root = os.path.join(d, "lvdcasm-rs")
+    shutil.copytree(CRATE, root, ignore=shutil.ignore_patterns("target"))
+    env = env_for(d)
+    rc = run_tests(root, env)  # build once; green baseline
+    if rc != 0:
+        shutil.rmtree(d, ignore_errors=True)
+        sys.exit("BASELINE NOT GREEN (rc=%r)" % rc)
+    print("baseline green")
+
+    survived, applied_fail = [], []
+    for mid, rel, old, new in MUTANTS:
+        if survivor_check and mid != "equiv-control":
+            continue
+        if only and mid not in only.split(","):
+            continue
+        p = os.path.join(root, rel)
+        orig = open(p).read()
+        open(p, "w").write(orig.replace(old, new, 1))
+        try:
+            rc = run_tests(root, env)
+        finally:
+            open(p, "w").write(orig)
+        if mid == "equiv-control":
+            # deliberately near-equivalent: ptc corpus has no DS field 2-chars-wide line
+            verdict = "SURVIVED(expected-equivalent)" if rc == 0 else "KILLED"
+            if rc == 0:
+                print("%-14s %s" % (mid, verdict))
+            else:
+                survived.append(mid + "(control-not-equivalent? killed)")
+                print("%-14s KILLED (control failed: it changed behavior)" % mid)
+            continue
+        if rc == 0:
+            survived.append(mid)
+            print("%-14s SURVIVED" % mid)
+        elif rc == 101 or isinstance(rc, int) and rc != 0:
+            print("%-14s KILLED (rc=%s)" % (mid, rc))
+        else:
+            print("%-14s KILLED? rc=%r" % (mid, rc))
+    shutil.rmtree(d, ignore_errors=True)
+    print("survived: %d %s" % (len(survived), survived))
+    sys.exit(0 if not survived and not applied_fail else 1)
+
+if __name__ == "__main__":
+    main()

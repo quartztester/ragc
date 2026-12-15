@@ -1,0 +1,19 @@
+Usage:
+	yaASM.py [OPTIONS] [OCTALS.tsv] <INPUT.lvdc >OUTPUT.listing
+The OPTIONS are
+	--help -- to print this message.
+	--html -- create syntax-highlighted listing.
+	--flowcharts=D -- flowchart folder for html.
+	--newer -- assemble for AS-512/513 rather than AS-206RAM.
+	--ceiling=n -- (leave at default 1000) octal limit forward TNZ/TMI distance.
+	--no-unlist -- (debugging) option to ignore UNLIST directives.
+	--fuzzy -- (debugging) in octal-mismatch check, ignore rounding error.
+	--no-syn-fix -- (debugging) do not fix SYN *DAT and SYN *INS.
+	--debug-roof=n -- debug automatic sector changes to level n>0.
+	--ptc -- to use PTC source/octal input rather than the default LVDC.
+	--past-bugs -- only with --ptc, reproduces some original assembler bugs.
+	--ignore-residuals -- (debug) for --ptc octal checks, ignore residual flag.
+Files produced by the assembly are:
+	yaASM.tsv	An octal-listing file.
+	yaASM.sym	A symbol file.
+	yaASM.src	A source file.

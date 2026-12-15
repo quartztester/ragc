@@ -152,3 +152,25 @@ diff" mutants cannot exist unchallenged even outside the sweep.
   fixture[0] then fixture[idx] — the fixture lands at base+2, fetch at
   `NIA base+2`. One wasted plant slot per fixture buys arbitrary-index
   sampling without touching cpucore.
+
+## Phase-2 deck audit (sw-153-deck2, #48 row 13 DEEPEN)
+
+Parent brief asked for the "next DECK-PLAN phase-2 deck" (candidates
+suggested: agc-branch, scheduler). DECK-PLAN.md is authoritative and
+names no phase-2 list: its §1 table holds exactly the 9 CPU-tier decks,
+all 9 registered since the deckreg batch (§4 checklist items 1–5 done).
+Every unregistered candidate audited against the harness contract (deck
+input + held seam + stock-oracle golden) and the batch scope rule (this
+crate's dir only — a deck with no held seam stays a stub; the spine
+never re-implements a seam). Verdict: **no registerable deck; all
+candidates evidence-skipped.** No fixture, golden, poison, or harness
+code touched (zero diff on `src/lib.rs` ⇒ committed 12/12 poison log
+stands; `cargo test -j2 --release -p yashuttle-cputest` re-run green).
+
+| candidate | receipt | verdict |
+|---|---|---|
+| "agc-branch" deck | string occurs in zero docs repo-wide, fleet workspaces, or the stock tree (grep 2026-12-15); the branch-mnemonic territory is ALREADY deck-covered: registered `instr_stream.txt` HARVESTs all 14 branch sets (BAL BALR BC BCB BCF BCR BCRE BCT BCTB BCTR BIX BVC BVCF BVCR) | EVIDENCE-SKIP — candidate not grounded in DECK-PLAN or stock; coverage already owned by deck 9 |
+| scheduler deck (`test_schedule.c` / `test_scheduler.sh`) | stock Makefile l.296 + file header l.29-30: "no fixture files needed; every program is built directly into MCM by this file" — there is no input deck, and passing stdout is a summary line = vacuous golden per DECK-PLAN §1.2; links schedule.c+ageharness (HAL/S SVC tier), no held-crate seam exists; `test_scheduler.sh` drives countup.hal via yaHALMAT2 (row 15, not row 13) | EVIDENCE-SKIP — no stock deck input, no seam, cross-row |
+| instr-tostr (only unregistered CPU-tier corpus: `instr_tostr_fixtures.h`, 20,000 `{hw1,hw2,str}`) | stock oracle verified this batch, rebuilt verbatim from `$YAGPC2_SRC` + yaGpcIntegration include per Makefile CPU_INSTR_DEPS: `20000/20000 toStr fixtures passed`, stdout 2-run sha256-identical (`1e7e2a2c…`) — corpus is deck-shaped and deterministic. BLOCKER: no held seam — `instr_to_str` absent from yashuttle-decode/cpuea/cpucore public surface on master (grep); the decode seam's canonical line is a descriptor dump (`nm len= ext= …`), a different grammar from toStr's `LH   1,X'0038'(1)`. Adding the seam = sibling-crate edit, out of this row's scope | EVIDENCE-SKIP — seam-blocked; parent action: put `to_str(hw1,hw2)` on yashuttle-decode, then registration is mechanical (probe gains a `tostr-pairs` mode beside `decode-pairs`; golden = stock stdout) |
+| DECK-PLAN §4's 10 directed cases (8 MVS orderings + 2 multiply-overflow) | named in the plan's deck-content spec but deferred at registration; this NOTES (l.85-88) records the ruling "cpucore's own decks own hand-built scenarios"; harvesting them needs hand-transcribing C-encoded state setups from `test_cpu_instr_exec.c` (the forbidden regex-on-source path) or extending cpucore's probe (sibling crate) | EVIDENCE-SKIP — owned elsewhere by recorded ruling; wrong harvest path otherwise |
+| SAMPLE_N=0 full exec re-sample (36,700 fixtures) | measured option on record (l.76-81): 62.5 MB transcript/checkout rejected; same deck name — re-sampling registers nothing new | not a deck; ruling unchanged |

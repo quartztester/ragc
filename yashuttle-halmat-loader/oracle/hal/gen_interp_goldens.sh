@@ -14,7 +14,7 @@
 # Env: ORACLE=${ORACLE:-<fleet root>/halmat2-oracle}
 set -euo pipefail
 HERE="$(cd "$(dirname "$0")" && pwd)"
-ORACLE="${ORACLE:-/tmp/opencode/workspace/fleet/halmat2-oracle}"
+ORACLE="${ORACLE:-${SCRATCH_ROOT:-/tmp/opencode/scratch/77f5f0edf799/fleet}/halmat2-oracle}"
 [ -x "$ORACLE/yaHALMAT2/src/yaHALMAT2" ] || ORACLE=/tmp/halmat2-oracle   # old original, read-only fallback
 FIX="$HERE/../../tests/fixtures"
 OUTDIR="$HERE/../../tests/golden"

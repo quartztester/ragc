@@ -15,7 +15,7 @@ python3 gen_corpora.py
 # interp.h/state.h come from the sibling yaGpcIntegration tree; link it in
 # (override with GPCINC=/path when the fleet layout differs)
 if [ ! -e gpcinc ]; then
-  ln -s "${GPCINC:-/tmp/opencode/workspace/fleet/virtualagc/yaShuttle/yaGpcIntegration}" gpcinc
+  ln -s "${GPCINC:-${SCRATCH_ROOT:-/tmp/opencode/scratch/77f5f0edf799/fleet}/virtualagc/yaShuttle/yaGpcIntegration}" gpcinc
 fi
 gcc -O1 -std=c99 -D_POSIX_C_SOURCE=200809L -w -Istock -Igpcinc \
     -o probe probe.c stubs.c stock/debug.c -lm

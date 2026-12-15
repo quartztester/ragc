@@ -23,6 +23,7 @@ import pathlib
 import shutil
 import subprocess
 import sys
+import tempfile
 
 HERE = pathlib.Path(__file__).resolve().parent
 CRATE = HERE.parent
@@ -248,7 +249,7 @@ def main():
     args = ap.parse_args()
     GOLD.mkdir(parents=True, exist_ok=True)
     (HERE / "scenarios.json").write_text(json.dumps(SCENARIOS, indent=1) + "\n")
-    tmp = pathlib.Path("/tmp/opencode/workspace/fleet/h4-gencli")
+    tmp = pathlib.Path(os.environ.get("SCRATCH_ROOT") or tempfile.gettempdir()) / "h4-gencli"
     only = set(args.only.split(",")) if args.only else None
     n = 0
     for sc in SCENARIOS:

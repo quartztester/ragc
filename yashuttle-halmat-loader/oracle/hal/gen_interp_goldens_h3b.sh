@@ -13,7 +13,7 @@
 # Env: ORACLE=${ORACLE:-<fleet root>/halmat2-oracle}
 set -euo pipefail
 HERE="$(cd "$(dirname "$0")" && pwd)"
-ORACLE="${ORACLE:-/tmp/opencode/workspace/fleet/halmat2-oracle}"
+ORACLE="${ORACLE:-${SCRATCH_ROOT:-/tmp/opencode/scratch/77f5f0edf799/fleet}/halmat2-oracle}"
 [ -x "$ORACLE/yaHALMAT2/src/yaHALMAT2" ] || ORACLE=/tmp/halmat2-oracle   # old original, read-only fallback
 FIX="$HERE/../../tests/fixtures"
 OUTDIR="$HERE/../../tests/golden"
@@ -45,6 +45,12 @@ vtov stock
 stos stock
 int_arith2 stock
 array2d stock
+mismatch_array stock
+arr2d_ops h5
+proc_valname h5
+arr2d_wrap local
+char_ops h5
+arrinit_types stock
 array_of_matrix_write stock
 bit_array_dsub stock
 assign_array stock
@@ -76,6 +82,10 @@ while read -r name src; do
     work="$(mktemp -d)"
     if [ "$src" = h3b ]; then
         cp "$HERE/h3b/test_$name.hal" "$work/"
+    elif [ "$src" = h5 ]; then
+        cp "$HERE/../../../halmat2-fixtures/h5/test_$name.hal" "$work/"
+    elif [ "$src" = local ]; then
+        cp "$HERE/decks/test_$name.hal" "$work/"
     else
         cp "$TESTS/test_$name.hal" "$work/"
     fi
@@ -89,6 +99,10 @@ while read -r name src; do
     for f in halmat.bin litfile0.bin COMMON0.out COMMON0.out.bin.gz; do
         [ -f "$work/$f" ] && cp "$work/$f" "$FIX/test_$name/"
     done
+    # single-literal-pool compiles emit litfile.bin; the harness reads litfile0.bin
+    if [ ! -f "$FIX/test_$name/litfile0.bin" ] && [ -f "$work/litfile.bin" ]; then
+        cp "$work/litfile.bin" "$FIX/test_$name/litfile0.bin"
+    fi
     stdin_for "$name" > "$FIX/test_$name/stdin.dat"
     run1="$work/r1.out"; run2="$work/r2.out"
     ( cd "$FIX/test_$name" && "$BIN" halmat.bin < stdin.dat > "$run1" 2> "$work/r1.err" )

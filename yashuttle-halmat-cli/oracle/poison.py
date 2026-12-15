@@ -22,7 +22,8 @@ import tempfile
 HERE = pathlib.Path(__file__).resolve().parent
 CRATE = HERE.parent
 LOADER = CRATE.parent / "yashuttle-halmat-loader"
-SCRATCH = pathlib.Path("/tmp/opencode/workspace/fleet")
+SCRATCH = pathlib.Path(os.environ.get("SCRATCH_ROOT") or tempfile.gettempdir())
+SCRATCH.mkdir(parents=True, exist_ok=True)
 
 M = []
 
@@ -72,6 +73,12 @@ m("chunk1023", "src/listfile.rs", ".min(pos + 1023);", ".min(pos + 128);")
 m("lit_swap", "src/companion.rs", '&["litfile0.bin", "litfile.bin"]', '&["litfile.bin", "litfile0.bin"]')
 m("errbuf512", "src/cli.rs", "let mut n = 511;", "let mut n = 512;")
 m("linkonly_req", "src/cli.rs", "        if !a.path.starts_with('@') {", "        if false {")
+# ---- sw-154 executor wiring (main.rs Interp hand-off; killed by the
+# exec:true golden scenarios that byte-compare stock stdout) ----
+m("h4_exec_run", "src/main.rs", "let rc = it.run();", "let rc = it.run() + 1;")
+m("h4_exec_out", "src/main.rs", "let _ = out.write_all(&it.out);", "let _ = &it.out;")
+# dispatch routing: exec-bearing plans must take the executor arm, not the seam
+m("h4_exec_route", "src/main.rs", "(Some(prog), false) => {", "(Some(prog), true) => {")
 
 EXPECTED_SURVIVORS = set()
 
@@ -116,6 +123,21 @@ def run_suite(ws: pathlib.Path, target: pathlib.Path, timeout=600):
         return False, True
 
 
+def build_ok(ws: pathlib.Path, target: pathlib.Path, timeout=600):
+    """Build gate: a compile failure is NOT a kill (run_suite's nonzero
+    rc covers build errors too) -- confirm the mutated tree still
+    compiles before counting the nonzero rc as a test kill."""
+    env = {**os.environ,
+           "CARGO_HOME": os.environ.get("CARGO_HOME", "/home/coder/.cargo"),
+           "CARGO_TARGET_DIR": str(target),
+           "RUST_TEST_THREADS": "1", "TZ": "UTC", "PATH": os.environ["PATH"]}
+    p = subprocess.run(
+        ["cargo", "test", "-j2", "-p", "yashuttle-halmat-cli", "--test", "golden", "--no-run"],
+        cwd=ws, env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+        timeout=timeout)
+    return p.returncode == 0
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--smoke", action="store_true")
@@ -139,14 +161,19 @@ def main():
     ok, hung = run_suite(ws, target)
     if not ok:
         print("ANCHOR FAILED — suite not green before poisoning"); sys.exit(2)
-    killed, survivors = 0, []
+    killed, survivors, skips = 0, [], []
     for mu in muts:
         f = ws / "yashuttle-halmat-cli" / mu["file"]
         orig = f.read_text()
         assert orig.count(mu["old"]) == 1
         f.write_text(orig.replace(mu["old"], mu["new"]))
         ok, hung = run_suite(ws, target)
+        build_good = build_ok(ws, target) if not ok else True
         f.write_text(orig)
+        if not ok and not build_good:
+            skips.append(mu["id"])
+            print(f"{mu['id']:<14} SKIP (build-fail — not a kill)", flush=True)
+            continue
         status = "killed" if not ok else "SURVIVED"
         if not ok:
             killed += 1
@@ -154,9 +181,9 @@ def main():
             survivors.append(mu["id"])
         print(f"{mu['id']:<14} {status}{'  (timeout/killpg)' if hung else ''}", flush=True)
     unexp = [s for s in survivors if s not in EXPECTED_SURVIVORS]
-    print(f"\nkilled {killed}/{len(muts)}; survivors {survivors}; unexpected {unexp}")
+    print(f"\nkilled {killed}/{len(muts)}; survivors {survivors}; unexpected {unexp}; skips {skips}")
     shutil.rmtree(root, ignore_errors=True)
-    sys.exit(1 if unexp else 0)
+    sys.exit(1 if unexp or skips else 0)
 
 
 if __name__ == "__main__":

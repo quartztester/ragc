@@ -225,3 +225,69 @@ justifications: see this section's tail after the matrix run.
   killed per convention). --verify reassembles lane logs: 76/76, no dupes.
   Note: bit-format mutants need asymmetric-width fixtures (palindromic
   BIN literals made h_bit_order equivalent — fixture uses 1010/0101 tails).
+
+## sw-154: h3b+h3c merge integration — decks execute end-to-end (#48 row 15)
+
+Merge of sw-151-h3b and sw-151-h3c into the sw-154-h3int lane exposed
+four integration gaps, all fixed (stock refs in comments):
+
+- h3c `OP_CLOS` had no call-frame return (branch was authored before
+  H3b's PCAL landed): a CALL body's closing CLOS fell into
+  `close_current_process` and the primal halted. Now pops
+  `call_stack` -> `return_pc + 1` like the H3b CLOS arm. Killed by
+  h3c_engine PCAL fixtures (test_bit_array_dsub et al.).
+- `ensure_container`: genuinely 2-D `ARRAY(r,c)` (stock interp.c
+  ensure_container 1766) now materializes rows/cols, which is what
+  routes DSUB through the matrix-shape logic. DSUB's 2-index scalar
+  arm gate widened from `class == 3` to stock's `rows > 0`.
+- h3c's `Sched3c::containers` side store (INTEGRATION note: "H3b
+  pending") fed INITIAL/CONSTANT data nowhere after the merge —
+  decks ran with zero-filled arrays. Removed: STRI/xint and MINT/VINT
+  write through `Interp::init_container_elem` into the real SYT
+  container store (kind-dispatched: els/bit_els/char_els).
+- `WRITE X$(ROW,*)`: XXAR now captures a container held in a VAC
+  (stock whole_vac_container, interp.c ~11647) as one Cont I/O item,
+  with the ADLP-replay duplicate guard.
+
+Suite changes:
+- `oracle/h3b/manifest.tsv` regenerated (57 rows): the h3b branch
+  committed a 2-row manifest against 57 fixture dirs, so
+  `h3b_deck_all_count` could not pass on the branch tip as landed.
+- interp_hal: `array2d` promoted from H3B_DEFERRED (2-D ARRAY scalar
+  WRITE now correct); NEW stock deck `mismatch_array`
+  (test_mismatch_array.hal: 2-D INITIAL, M/S elementwise writes,
+  row-compare IF, `WRITE MISMATCH$(I,*)`) captured stock-side with
+  the gen-script determinism gates and registered in
+  gen_interp_goldens_h3b.sh.
+- Poison build-gate: all three harnesses (oracle/poison.py,
+  poison_h3c.py, cli oracle/poison.py) now run `cargo test --no-run` on
+  the mutated copy first; a compile failure is a SKIP (reported, rc!=0
+  exit), never counted as a kill (rc=101 covers build errors too).
+- arrinit_types (stock deck; orphaned fixture, not in any suite): now a
+  non-deferred interp_hal case. It is the only green deck whose output
+  observes Interp::init_container_elem's Value::Str (char_els) store, so
+  it is md_chr_zero's detector (verified: mutant shifts row 2 of the
+  capture; char_ops' CHARACTER scalars never reach char_els, h5_charsub
+  is red earlier at word #16).
+- Harness integrity: interp_h3b_all aggregated per-deck failures through
+  a swap/clear loop that wiped them — red decks (assign_array, upstream)
+  were masked and the deferred promote-assert could be satisfied by a
+  stale marker. Rewritten as strict per-deck verdicts; assign_array then
+  surfaced RED at pre-lane 59f2ec8 too (documented in H3B_DEFERRED; needs
+  H3a arrayed-paragraph replay).
+- Fidelity fix: DSUB rows>0 two-index VAC arm clamped high subscripts to
+  the last element; stock (interp.c 7789-7802) clamps only the low end
+  and WRAPS via % element_count. Now stock-exact; detection deck
+  tests/fixtures/test_arr2d_wrap (Q$(5,1) on ARRAY(4,4) wraps to (1,1)).
+- New detection decks: arr2d_wrap (stock-captured wrap golden), char_ops
+  (h5, CHAR INITIAL -> char_els store observable in loader suite).
+- New mutants (poison tables): md_2darr_sum, md_2darr_gate, md_dsub_gate,
+  md_dsub_mod, md_xxac_noitem, md_elem_nostore, md_chr_zero, md_bits_zero
+  (oracle/poison.py); h3c_xint_passthru, h3c_clos_pc, h3c_clos_skip
+  (oracle/poison_h3c.py); POISON_ONLY/H3C_ONLY filters added. Every
+  mutant anchors (count==1) in sw-154-new code with a non-deferred
+  detector: 2-D/wrap decks (arr2d_ops, arr2d_wrap), INITIAL stores
+  (write_bit_array, char_ops, arr2d_ops CC), VAC-cont write (arr2d_ops
+  WRITE AA$(ROW,*)), proc_valname (CLOS). Tally 2026-12-15 (build-gated, clean machine): loader 8/8 killed,
+  h3c 3/3 killed (h3c_clos_pc = 300 s budget hang-kill, gate-built
+  first); survivors/skips 0.

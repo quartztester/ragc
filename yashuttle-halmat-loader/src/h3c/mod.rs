@@ -15,9 +15,9 @@
 //! switch to the shared H3b versions at merge-queue-7, per H3-PLAN SS3):
 //!  - close_current_process (4968, cyclic-rearm/dependents branches here;
 //!    call-frame fallthrough-return is H3b's)
-//!  - resolve_container/ensure_container side store (`Sched3c::containers`)
-//!    -> H3b's resolve_container/ensure_container/write_destination
-//!    QUAL_OFF element path (stock 1694+)
+//!  - resolve_container/ensure_container side store (Sched3c::containers)
+//!    RESOLVED at sw-154 merge: h3c INITIAL arms now write Interp's real
+//!    SYT container store (Interp::init_container_elem/container_scalars)
 //!  - whole-STRUCTURE STRI XPT form + find_or_create_struct_field shadow
 //!    slots: structures are H3b (EXTN/TSUB)
 //!  - exclusive-procedure CALL blocking (PCAL/FCAL XXST check) and
@@ -232,7 +232,6 @@ pub struct Sched3c {
     stri_target_syt: i32,
     stri_target_template_syt: i32,
     exclusive_holder: Vec<i32>,
-    containers: HashMap<usize, Vec<Value>>,
     name_targets: HashMap<usize, u16>,
     struct_fields: HashMap<(usize, usize, i32), StructField3c>,
     saved_io: Vec<(IoFrame, Vec<IoFrame>)>,
@@ -254,7 +253,6 @@ impl Sched3c {
             stri_target_syt: -1,
             stri_target_template_syt: -1,
             exclusive_holder: vec![-1; HALMAT_SYT_MAX],
-            containers: HashMap::new(),
             name_targets: HashMap::new(),
             struct_fields: HashMap::new(),
             saved_io: (0..MAX_TASKS).map(|_| (IoFrame::default(), Vec::new())).collect(),
@@ -569,6 +567,14 @@ pub fn exec_h3c(it: &mut Interp, sc: &mut Sched3c, ins: &HalmatInstr) -> bool {
                         return true;
                     }
                 }
+            }
+            if !it.call_stack.is_empty() {
+                // Call body ends at this CLOS (stock task_return_unwind):
+                // return to the caller's XXND, exactly as H3b's CLOS arm —
+                // the h3c task-close below must not swallow the return.
+                let f = it.call_stack.pop().unwrap();
+                it.pc = f.return_pc + 1;
+                return true; // pc final; caller must not re-advance
             }
             let mut out_pc = pc0 + 1;
             let branched = close_current_process(it, sc, &mut out_pc);

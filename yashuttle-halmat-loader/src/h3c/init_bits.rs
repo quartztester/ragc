@@ -4,7 +4,7 @@
 //! H3c-owned outright (H3-PLAN SS3). H3c tier, batch sw-151.
 use super::*;
 use crate::halmat::{HalmatInstr, HalmatOperand, QUAL_IMD, QUAL_LIT, QUAL_OFF, QUAL_SYT, QUAL_XPT};
-use crate::symtab::{SymShape, HALMAT_SYM_FLAG_DOUBLE};
+use crate::symtab::HALMAT_SYM_FLAG_DOUBLE;
 
 /// resolve_container (H3b pending, INTEGRATION 7): returns the element
 /// Scalar list + count for a SYT container (H3c side store) or a plain
@@ -18,9 +18,8 @@ pub(super) fn resolve_container_h3c(it: &mut Interp, sc: &mut Sched3c, op: &Halm
         }
         if it.is_array_shaped(syt) {
             ensure_container_h3c(it, sc, syt)?;
-            let elems = sc.containers.get(&syt).cloned().unwrap_or_default();
-            let scalars = elems.iter().map(to_scalar).collect();
-            let n = elems.len();
+            let scalars = it.container_scalars(syt);
+            let n = scalars.len();
             Ok((scalars, n))
         } else {
             let v = Interp::read_syt(&it.syt[syt]);
@@ -72,42 +71,18 @@ pub fn xint_offset_run(it: &mut Interp, sc: &mut Sched3c, ins: &HalmatInstr) {
             }
         }
         let elem = (ins.operands[0].data as usize + k) as usize;
-        let elems = sc.containers.get_mut(&target).unwrap();
-        if elem >= elems.len() {
-            elems.resize(elem + 1, Value::Int(0));
-        }
-        elems[elem] = rv;
+        it.init_container_elem(target, elem, &rv);
     }
 }
 
-/// ensure_container sizing (stock ensure_container 1694+, side-store form):
-/// element count from the symtab's declared dimensions.
-fn ensure_container_h3c(it: &mut Interp, sc: &mut Sched3c, syt: usize) -> Result<(), ()> {
-    if sc.containers.contains_key(&syt) {
-        return Ok(());
-    }
-    let Some(sym) = it.sym_of(syt) else {
-        fail_here(it, format!("container SYT {} has no symbol-table entry", syt));
+/// ensure_container sizing: merged tree — the real Interp SYT store is
+/// the single container store; this only validates the symbol exists.
+fn ensure_container_h3c(it: &mut Interp, _sc: &mut Sched3c, syt: usize) -> Result<(), ()> {
+    if syt >= HALMAT_SYT_MAX || it.sym_of(syt).is_none() {
+        fail_here(it, format!("container SYT {syt} has no symbol-table entry"));
         return Err(());
-    };
-    let count: usize = match sym.shape {
-        SymShape::Matrix if sym.rows > 0 && sym.cols > 0 => (sym.rows * sym.cols).max(0) as usize,
-        SymShape::Vector if sym.cols > 0 => sym.cols.max(0) as usize,
-        SymShape::Array
-            if sym.array_dim_count == 1
-                && sym.hal_class == 4
-                && sym.cols > 0
-                && sym.array_dims[0] > 0 =>
-        {
-            (sym.array_dims[0] * sym.cols).max(0) as usize
-        }
-        SymShape::Array if sym.array_dim_count >= 1 && sym.array_dims[0] > 0 => sym.array_dims[0].max(0) as usize,
-        _ => {
-            fail_here(it, format!("SYT {} has no declared container shape", syt));
-            return Err(());
-        }
-    };
-    sc.containers.insert(syt, vec![Value::Sc(Scalar::zero(false)); count]);
+    }
+    it.ensure_container(syt);
     Ok(())
 }
 
@@ -169,10 +144,9 @@ pub(super) fn op_mint_vint(it: &mut Interp, sc: &mut Sched3c, ins: &HalmatInstr)
         return;
     }
     let fill = to_scalar(&a);
-    if let Some(elems) = sc.containers.get_mut(&dest) {
-        for e in elems.iter_mut() {
-            *e = Value::Sc(fill);
-        }
+    let n = it.container_scalars(dest).len();
+    for i in 0..n {
+        it.init_container_elem(dest, i, &Value::Sc(fill));
     }
 }
 

@@ -107,6 +107,12 @@ MUTATIONS = [
                          "    let run_count = if ins.operands[1].tag1 > 0 { ins.operands[1].tag1 as usize - 1 } else { 1 };\n    for k in 0..run_count {\n        let mut lit_op = ins.operands[1];"),
     ("h3c_tint_slot", "src/h3c/init_bits.rs", "if slot < cursor + width {", "if slot <= cursor + width {"),
     ("h3c_nint_null", "src/h3c/init_bits.rs", "sc.name_targets.insert(ins.operands[0].data as usize, target);", "sc.name_targets.insert(ins.operands[0].data as usize, 0);"),
+    # ---- sw-154 merge integration: INITIAL write-through to the real
+    # Interp SYT store + h3c CLOS call-frame return ----
+    ("h3c_xint_passthru", "src/h3c/init_bits.rs", "it.init_container_elem(target, elem, &rv);",
+                            "let _ = (&rv, elem, target);"),
+    ("h3c_clos_pc", "src/h3c/mod.rs", "it.pc = f.return_pc + 1;", "it.pc = f.return_pc;"),
+    ("h3c_clos_skip", "src/h3c/mod.rs", "if !it.call_stack.is_empty() {", "if false {"),
 ]
 
 # Originally these six had detection input only in DEFERRED fixtures:
@@ -157,6 +163,17 @@ def run_mutant(name, rel, old, new, logf):
     env = dict(os.environ, CARGO_TARGET_DIR=os.path.join(scratch, "target"),
                RUST_TEST_THREADS="1")
     sweep_orphans(scratch)
+    # build gate: a compile failure is NOT a kill (rc 101 covers build
+    # errors too) -- build the test targets first; failure means SKIP.
+    bgate = subprocess.run(
+        ["cargo", "test", "-j2", "--no-run"], cwd=crate, env=env,
+        stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=BUDGET_S)
+    if bgate.returncode != 0:
+        line = f"[{name}] SKIP (build-fail rc={bgate.returncode})"
+        print(line); logf.write(line + "\n"); logf.flush()
+        sweep_orphans(scratch)
+        shutil.rmtree(scratch, ignore_errors=True)
+        return "SKIP"
     proc = subprocess.Popen(
         ["cargo", "test", "-j2", "--", "--test-threads=1"],
         cwd=crate, env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
@@ -192,11 +209,16 @@ def main():
         sys.exit(1 if bad else 0)
     with open(LOG, "w") as logf:
         survivors = []
+        skips = []
         for name, rel, old, new in MUTATIONS:
             if name in SKIP or (ONLY and name not in ONLY):
                 continue
             total += 1
             rc = run_mutant(name, rel, old, new, logf)
+            if rc == "SKIP":
+                skips.append(name)
+                total -= 1
+                continue
             if rc is None:
                 total -= 1
                 continue
@@ -210,8 +232,11 @@ def main():
         if survivors:
             logf.write(f"SURVIVORS: {' '.join(survivors)}\n")
     print(f"KILLED={killed}/{total}")
-    if survivors:
-        print("SURVIVORS:", " ".join(survivors))
+    if skips:
+        print("SKIPS(build-fail):", " ".join(skips))
+    if survivors or skips:
+        if survivors:
+            print("SURVIVORS:", " ".join(survivors))
         sys.exit(1)
 
 

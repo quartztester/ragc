@@ -21,7 +21,8 @@ import sys
 import tempfile
 
 CRATE = os.path.abspath(sys.argv[1])
-SKIP = set(sys.argv[2:])
+SKIP = set(a for a in sys.argv[2:] if not a.startswith("--"))
+ONLY = set(os.environ["POISON_ONLY"].split(",")) if os.environ.get("POISON_ONLY") else None
 BUDGET_S = 300
 LOG = os.path.expanduser("~/.hermes/cache/scratch/logs/sw151_poison_halmat_loader.log")
 os.makedirs(os.path.dirname(LOG), exist_ok=True)
@@ -131,6 +132,24 @@ MUTATIONS = [
     ("sc_frac_digits", "src/scalar.rs", "let frac_digits = if s.double_precision { 16 } else { 7 };",
                       "let frac_digits = if s.double_precision { 16 } else { 8 };"),
     ("sc_exp_width", "src/scalar.rs", "{exp_sign}{exp_abs:02}", "{exp_sign}{exp_abs:03}"),
+    # --- sw-154 deck wiring: 2-D ARRAY materialization + rows>0 DSUB +
+    #     whole-VAC-container WRITE + kind-dispatched INITIAL store
+    #     (killed by interp_hal array2d/mismatch_array, h3b_engine
+    #     write_bit_array/h3b_bitarr12, h3c_engine fixtures) ---
+    ("md_2darr_sum", "src/interp.rs",
+     "e.el_count = (dims[0] * dims[1]) as usize;", "e.el_count = (dims[0] * dims[1] + 1) as usize;"),
+    ("md_2darr_gate", "src/interp.rs",
+     "if shape == SymShape::Array && dimc == 2 && dims[0] > 0 && dims[1] > 0 {",
+     "if shape == SymShape::Array && dimc == 3 && dims[0] > 0 && dims[1] > 0 {"),
+    ("md_dsub_gate", "src/interp.rs", "if rows > 0 && num == 2 {", "if rows > 0 && num == 3 {"),
+    ("md_dsub_mod", "src/interp.rs",
+     "let off = (r * cols + c) as usize % ec;", "let off = (r * cols + c) as usize;"),
+    ("md_xxac_noitem", "src/interp.rs",
+     "if self.arrayed_index <= 0 {\n                            self.io_pending.items.push(IoItem::Cont {",
+     "if false {\n                            self.io_pending.items.push(IoItem::Cont {"),
+    ("md_elem_nostore", "src/interp.rs", "e.els[idx] = s;", "let _ = s;"),
+    ("md_chr_zero", "src/interp.rs", "e.char_els[idx] = s.clone();", "e.char_els[idx] = Vec::new();"),
+    ("md_bits_zero", "src/interp.rs", "e.bit_els[idx] = *b;", "e.bit_els[idx] = 0;"),
 ]
 
 # Mutants proven SEMANTICALLY EQUIVALENT (documented in NOTES.md quirks):
@@ -172,6 +191,17 @@ def run_mutant(name, rel, old, new, logf):
     env = dict(os.environ, CARGO_TARGET_DIR=os.path.join(scratch, "target"),
                RUST_TEST_THREADS="1")
     sweep_orphans(scratch)
+    # build gate: a compile failure is NOT a kill (rc 101 covers build
+    # errors too) -- build the test targets first; failure means SKIP.
+    bgate = subprocess.run(
+        ["cargo", "test", "-j2", "--no-run"], cwd=crate, env=env,
+        stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=BUDGET_S)
+    if bgate.returncode != 0:
+        line = f"[{name}] SKIP (build-fail rc={bgate.returncode})"
+        print(line); logf.write(line + "\n"); logf.flush()
+        sweep_orphans(scratch)
+        shutil.rmtree(scratch, ignore_errors=True)
+        return "SKIP"
     proc = subprocess.Popen(
         ["cargo", "test", "-j2", "--", "--test-threads=1"],
         cwd=crate, env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
@@ -198,11 +228,18 @@ def main():
     killed = total = 0
     with open(LOG, "w") as logf:
         survivors = []
+        skips = []
         for name, rel, old, new in MUTATIONS:
             if name in SKIP:
                 continue
+            if ONLY is not None and name not in ONLY:
+                continue
             total += 1
             rc = run_mutant(name, rel, old, new, logf)
+            if rc == "SKIP":
+                skips.append(name)
+                total -= 1
+                continue
             if rc is None:
                 total -= 1
                 continue
@@ -216,8 +253,11 @@ def main():
         if survivors:
             logf.write(f"SURVIVORS: {' '.join(survivors)}\n")
     print(f"KILLED={killed}/{total}")
-    if survivors:
-        print("SURVIVORS:", " ".join(survivors))
+    if skips:
+        print("SKIPS(build-fail):", " ".join(skips))
+    if survivors or skips:
+        if survivors:
+            print("SURVIVORS:", " ".join(survivors))
         sys.exit(1)
 
 

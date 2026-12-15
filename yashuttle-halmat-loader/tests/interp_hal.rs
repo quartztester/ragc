@@ -92,6 +92,7 @@ const H3B_DECKS: &[&str] = &[
     "vec", "array_of_vector", "errfix_matrix", "matvec", "vsum", "matrix_col_assign",
     "scalar_exp", "mtom", "unit_vcrs_fpu_leak", "subbit", "vtov", "stos", "int_arith2",
     "array2d", "array_of_matrix_write", "bit_array_dsub", "assign_array",
+    "mismatch_array", "arr2d_ops", "proc_valname", "arr2d_wrap", "char_ops", "arrinit_types",
     "fcal_scalar_return", "read_skip_column", "readall_fixed_width", "read_vecmat",
     "read_semicolon", "h3b_matops", "h3b_readvec", "h3b_charsub", "h3b_arith", "h3b_bitops",
 ];
@@ -100,7 +101,15 @@ const H3B_DECKS: &[&str] = &[
 // tests/h3b_engine.rs DEFERRED: each must STILL fail; delete a line to
 // promote once the mechanism lands). Reasons in oracle/h3b NOTES ledger.
 const H3B_DEFERRED: &[&str] = &[
-    "array2d", "array_of_matrix_write", "array_of_vector",
+    // assign_array: found RED by the sw-154 per-deck loop fix (the old
+    // aggregating loop masked it upstream too — verified red at 59f2ec8).
+    // Needs H3a arrayed-paragraph (whole-ARRAY SYT arg) replay: #48 H3a row.
+    "assign_array",
+    // mismatch_array (sw-154 stock fixture): port fails at word #56
+    // "container operand in scalar context" (row-compare/double-dest M-S
+    // forms); golden kept for future promotion.
+    "mismatch_array",
+    "array_of_matrix_write", "array_of_vector",
     "bit_array_dsub", "bitconcat257", "demo_users_manual", "errfix_matrix",
     "h3b_charsub", "h3b_matops", "h3b_readvec", "matrix_col_assign", "matvec",
     "read_semicolon", "read_skip_column", "read_vecmat", "reformat_csz",
@@ -110,20 +119,21 @@ const H3B_DEFERRED: &[&str] = &[
 #[test]
 fn interp_h3b_all() {
     let mut failed: Vec<String> = Vec::new();
-    let mut deferred_ok = 0usize;
     for name in H3B_DECKS {
         let deferred = H3B_DEFERRED.contains(name);
-        let mut one: Vec<String> = Vec::new();
-        std::mem::swap(&mut failed, &mut one);
+        // per-deck verdicts only: mixing earlier decks' failures into this
+        // deck's is_red let mutants kill green decks unnoticed and blunted
+        // the deferred promote-assert (found by the sw-154 poison matrix)
+        let mut issues: Vec<String> = Vec::new();
         let (out, err, rc) = replay_h3b(&format!("test_{name}"));
         let want = match std::fs::read(format!("tests/golden/interp_h3b_{name}.out")) {
             Ok(w) => w,
             Err(e) => panic!("golden interp_h3b_{name}.out: {e} (run oracle/hal/gen_interp_goldens_h3b.sh)"),
         };
         if !err.is_empty() {
-            one.push(format!("{name}: interpreter error: {}", String::from_utf8_lossy(&err)));
+            issues.push(format!("{name}: interpreter error: {}", String::from_utf8_lossy(&err)));
         } else if rc != 0 {
-            one.push(format!("{name}: nonzero exit {rc}"));
+            issues.push(format!("{name}: nonzero exit {rc}"));
         } else if want != out {
             let w = String::from_utf8_lossy(&want).to_string();
             let g = String::from_utf8_lossy(&out).to_string();
@@ -140,20 +150,14 @@ fn interp_h3b_all() {
                     }
                 }
             }
-            one.push(format!("{name}: golden mismatch\n{diff}"));
+            issues.push(format!("{name}: golden mismatch\n{diff}"));
         }
-        std::mem::swap(&mut one, &mut failed);
-        let is_red = !failed.is_empty();
-        failed.clear();
+        let is_red = !issues.is_empty();
         if deferred {
             assert!(is_red, "deferred deck {name} now passes — promote: delete from H3B_DEFERRED");
-            deferred_ok += 1;
             continue;
         }
-        if is_red {
-            failed.push(format!("{name} (from deferred-check fallthrough)"));
-        }
-        let _ = deferred_ok;
+        failed.extend(issues);
     }
     assert!(failed.is_empty(), "h3b goldens failed:\n{}", failed.join("\n"));
 }

@@ -115,3 +115,33 @@ Control: same script with `PORTED_CLI` = stock
 `cargo test -p yashuttle-halmat-cli` green (unchanged). No product code
 or golden was modified.
 
+
+## sw-154: H3 execution wiring — deck parity 0/15 -> 15/15 (#48 row 15)
+
+`src/main.rs` now executes the single-program hand-off: `Outcome::Execute`
+with a loaded program builds `Interp::new(prog, literals, symtab)`, feeds
+stdin (stock READ device 5), applies `--raf` maps and runs the H3 tier
+(`Interp::run` -> `h3c::run` scheduler). stdout/stderr flush and the
+interpreter's rc are the process result. Kept as seam (rc 2, honest
+message): linked-archive / `@list` container runs and `--debug` (the
+debug_run REPL is unported).
+
+`tests/golden.rs`: the two `exec:true` scenarios now byte-compare stock
+output like every other scenario (the seam expectation they pinned is
+gone; 61 scenarios unchanged otherwise).
+
+Deck parity (`oracle/deck_parity.sh`, fresh HALSFC builds):
+**15/15 MATCH, exit 0** (was 0/15; intermediate after wiring: 13/15).
+
+| fixture | verdict | note |
+|---|---|---|
+| simple_do ifelse while discrete_for case nested proc array matrix char_ops goto_if arith_edge exit_label | MATCH | direct through scheduler + H3a/H3b tiers |
+| proc_valname | MATCH | needed h3c `OP_CLOS` call-frame return (see loader NOTES) |
+| arr2d_ops | MATCH | needed 2-D ARRAY rows/cols + DSUB gate + VAC-container XXAR + h3c INITIAL write-through |
+
+Poison: 14 new mutants (8 loader `src/interp.rs`, 3 loader-harness
+`src/h3c/*` (poison_h3c.py), 3 cli `src/main.rs` incl. dispatch routing
+`h4_exec_route`; see oracle/poison*.py tables). Tally:
+loader 8/8 + h3c 3/3 + cli 3/3 killed, survivors/skips 0, all
+legs build-gated (cargo test --no-run on the mutated copy first;
+build failure = SKIP, never a kill).

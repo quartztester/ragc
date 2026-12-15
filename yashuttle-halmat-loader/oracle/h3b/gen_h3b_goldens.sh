@@ -8,7 +8,7 @@
 # usage: gen_h3b_goldens.sh [name ...]   (default: full deck from cases.tsv)
 set -uo pipefail
 HERE="$(cd "$(dirname "$0")" && pwd)"
-SR=/tmp/opencode/workspace/fleet
+SR=${SCRATCH_ROOT:-/tmp/opencode/scratch/77f5f0edf799/fleet}
 BIN="${YAHALMAT2:-$SR/h4-oracle-build/yaHALMAT2/src/yaHALMAT2}"   # working stock binary (halmat2-oracle copy is an H4 stub)
 export PATH="$SR/halmat2-oracle/XCOM-I:$SR/halmat2-oracle/Source Code/PASS.REL32V0:$SR/halmat2-oracle/ported/PASS1.PROCS:$PATH"
 FIX="$HERE/fixtures"

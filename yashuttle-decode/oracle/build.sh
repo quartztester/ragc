@@ -22,7 +22,7 @@
 #                      linked except the two above.
 set -e
 cd "$(dirname "$0")"
-STOCK=${STOCK:-$HOME/workspace/virtualagc/yaShuttle/yaGPC2/src}
+STOCK="${STOCK:?set STOCK to stock yaGPC2 src dir (e.g. \$SCRATCH_ROOT/virtualagc/yaShuttle/yaGPC2/src)}"
 GCC=${CC:-gcc}
 G=../tests/golden
 F=../tests/fixtures

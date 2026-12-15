@@ -15,7 +15,7 @@
 set -e
 here=$(cd "$(dirname "$0")" && pwd)
 out=${1:-$here/build}
-STOCK=${YAGPC2_SRC:-$HOME/workspace/virtualagc/yaShuttle/yaGPC2/src}
+STOCK="${YAGPC2_SRC:?set YAGPC2_SRC to stock yaGPC2 src dir (e.g. \$SCRATCH_ROOT/virtualagc/yaShuttle/yaGPC2/src)}"
 INTEG=$(CDPATH= cd -- "$STOCK/../.." && pwd)/yaGpcIntegration
 mkdir -p "$out"
 CC=${CC:-cc}

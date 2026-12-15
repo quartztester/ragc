@@ -229,3 +229,51 @@ exactly a table entry), and two checkDuplex report fields. The arith
 fixture pins `0.000467` specifically because its fraction lands at the
 rounding boundary where stock's +0.5 is observable (the first candidate
 found by brute-force scan against the live stock toIBM).
+
+## Wave-3a record (this batch) — the `--html` emission tier
+
+WAVE3-SCOPE.md sites H1-H25 (no-macro subset) transcribed into new
+`src/html.rs` (template asset via `include_str!("../oracle/template.html")`,
+3-pass header/footer split, applyClass/colorizeSymbol/colorizeOperand/
+colorize, anchor ctx) plus the `file=htmlFile` echoes threaded through
+emit.rs (listing re-render + flowchart link + page-break hr + error/mo/PAGE
+echoes), tables.rs (summary hr, wn/fe echoes, 4-column table machinery with
+html mirror + plain-length pad quirk, symbol/literal/constant/octal html
+sections) and main.rs (template header, H24 footer replay, yaASM.html write).
+
+Ground truths worth keeping:
+- **Anchor aliasing** (found via pasthtml): `symbols[u] = symbols[original]`
+  aliases hop dicts, so the anchor loop's write lands in the SHARED dict —
+  last aliased key wins for every sharer (PAST: `VAR1` at dict position 41
+  is anchored `a1914`). Replayed by writing anchors into the hop arena,
+  then reading back per name. Mutant `html-alias-first` pins it.
+- **symbol_order**: python dict insertion order replayed via
+  `State::sym_insert` (all six former `symbols.insert` sites).
+- Stock opens `yaASM.html` at argv-parse time; we buffer and write at exit —
+  only observable if the process dies mid-run (shortcut, no pinned case does).
+- Stock's `# PAGE` echo gate is `pageNumber > 0`; `%1s % ""` = one space, so
+  `field[0] == "W"` sees `"W"` only from real traField content.
+- Operand `#nnn`-strip (2196-2202) ported but UNPINNABLE per
+  lvdc-synth MANIFEST (listings print originalLine; mangled names never
+  reach the listing operand text) — deliberately no mutant (would SURVIVE).
+
+### Wave-3b pointer (macro half of H5/H8/H10, ~9 stock LoC)
+Stock 2081-2083 anchors `macros` between constants and forms — `build_ctx`
+skips that stream (comment at call site), so form anchors shift once macro
+populated decks get html goldens. Stock 2186-87 (`ma` in colorizeSymbol),
+2284-86 (MACRO lhs) and 2294 (`opcode in macros`) are the remaining class-B
+branches; `macros` is already populated by wave-2 defineMacros — needs
+macro decks run with `--html` to re-pin (s1967 class per dossier).
+
+### Wave-3a verification
+Goldens: 30 cases (24 existing byte-unchanged + 6 `--html` cases: kitchen,
+probe, ptcsmall, PTC, PAST, htmlquirk; html rides 1.tree/ byte pins, 2-run
+stable vs live stock oracle). New fixture htmlquirk.lvdc(+.tsv) covers
+mo-escape, col-71 flow flag + flowchart link, FORM fo, `=H'`,
+paren-constants, REQ `#nnn`, UNLIST gate, WORK ROOF wn, PAGE hr, tsv
+mismatch flood + Missing-octal fe, >38-col table pad quirk; cross-checked
+against lvdc-synth MANIFEST fx-html-* fingerprints (fo/=H'/paren/REQ/fl all
+fire). Cargo: lvdcasm-rs/Cargo.toml gains an empty `[workspace]` (root
+Cargo.toml frozen; crate was not a workspace member, cargo refused to build
+in place). Poison: 44 mutants + control — full sweep rc=0, all KILLED,
+comment-only control SURVIVED (log: $SCRATCH_ROOT/lvdcasm3-poison-full.log).

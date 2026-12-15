@@ -1,0 +1,106 @@
+0: Error: Illegal comparison
+                                                          IF      (1+1)=2
+     0 00 1 000    17  0 00   014                         CLA     X
+0: Error: Wrong number of fields: ['', 'ELSE']
+                                                          ELSE
+     0 00 1 001    17  0 00   015                         CLA     Y
+                                                  X       EQU     5
+                                                  Y       EQU     6
+                                                          TELD    DL1,0,7
+                                                          TELM    DL1
+                                                +         BLOCK   3
+0: Error: Target location of HOP not found
+     0 00 1 002    00  0 00   000               +         HOP     D.HTR0
+     0 00 1 003    17  0 00   016               +         CLA     DL1
+     0 00 1 004    12  0 00   007               +         PIO     7
+                                                          CALL    RTN,AC
+     0 00 1 005    17  0 00   017               +         CLA     AC
+     0 00 1 006    00  0 00   020               +         HOP*    RTN
+W                                                         BCI     ^HELLO WORLD$
+                       0 00   007    HELL         
+                       0 00   010    O WO         
+                       0 00   011    RLD          
+                       0 00   012                 
+                                                          CLA     (X+Y)
+0: Error: No memory available at current location
+     0 00 1 007    17  0 00   021               +         CLA     (X#000+Y#000)
+     0 00 1 010    16  0 00   004                         SHL     3
+     0 00 1 011    00  0 00   020                 RTN     HOP*    RTN
+0: Error: Symbol(s) not found
+0: Error: Invalid operand
+                       0 00   013                         HPC     X,Y
+                                                          TABLE   3
+                                                          END
+
+
+Assembly-message summary:
+	Implementation errors:  0
+	Errors:                 8
+	Warnings:               1
+	Mismatches:             (not checked)
+	Rollovers:              0
+	Infos:                  1
+	Other:                  0
+
+
+Symbol Table:
+
+
+ 0 00 1 011  RTN
+
+
+Literal Table:
+
+
+ 0 00   021  (X#000+Y#000)            0 00   020  000004600                 0 00   017  AC                        0 00   016  DL1
+ 0 00   014  X                        0 00   015  Y
+
+
+Constant Table:
+
+
+ X          5
+
+ Y          6
+
+
+Octal Listing:
+
+
+                                                         MODULE 0      SECTOR 00
+
+
+            0               1               2               3               4               5               6               7         
+
+ 000   03074           03274           00000           03474           01650           03674           04000            706543430   
+ 010    460026460       514364000       000000000       000000000       000000000       000000000       000000000       000000000   
+ 020    000004600       000000000                                                                                                   
+ 030                                                                                                                                
+ 040                                                                                                                                
+ 050                                                                                                                                
+ 060                                                                                                                                
+ 070                                                                                                                                
+ 100                                                                                                                                
+ 110                                                                                                                                
+ 120                                                                                                                                
+ 130                                                                                                                                
+ 140                                                                                                                                
+ 150                                                                                                                                
+ 160                                                                                                                                
+ 170                                                                                                                                
+ 200                                                                                                                                
+ 210                                                                                                                                
+ 220                                                                                                                                
+ 230                                                                                                                                
+ 240                                                                                                                                
+ 250                                                                                                                                
+ 260                                                                                                                                
+ 270                                                                                                                                
+ 300                                                                                                                                
+ 310                                                                                                                                
+ 320                                                                                                                                
+ 330                                                                                                                                
+ 340                                                                                                                                
+ 350                                                                                                                                
+ 360                                                                                                                                
+ 370                                                                                                                                

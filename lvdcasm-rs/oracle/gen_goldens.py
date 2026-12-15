@@ -22,6 +22,15 @@ CASES = [
     ("macros",    [], "macros.lvdc", []),
     ("macroerr",  [], "macroerr.lvdc", []),
     ("ptcmac",    ["--ptc"], "ptcmac.lvdc", []),
+    # wave-3a: --html goldens (yaASM.html rides the 1.tree/ byte-compare;
+    # stock reads oracle/template.html from sys.path[0]).  Only macro-free
+    # decks — macro-anchor numbering (H5) is wave-3b and re-pins these.
+    ("kitchenhtml", ["--html"], "kitchen.lvdc", []),
+    ("probehtml", ["--html"], "probe.lvdc", []),
+    ("ptcsmallhtml", ["--ptc", "--html"], "ptcsmall.lvdc", []),
+    ("ptchtml",   ["--ptc", "--html", "PTC.tsv"], "PTC.lvdc8", ["PTC.tsv"]),
+    ("pasthtml",  ["--ptc", "--past-bugs", "--html"], "PAST.lvdc", []),
+    ("htmlquirk", ["--html", "--flowcharts=fc", "htmlquirk.tsv"], "htmlquirk.lvdc", ["htmlquirk.tsv"]),
     ("help",      ["--help"], None, []),
     ("bogus",     ["--nope"], None, []),
     # wave-2 standalone dev tools (see NOTES.md); "shim" cases run the stock

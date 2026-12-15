@@ -7,5 +7,6 @@ pub mod preprocess;
 pub mod state;
 pub mod discover;
 pub mod emit;
+pub mod html;
 pub mod tables;
 pub mod ibm;

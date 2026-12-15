@@ -1,30 +1,4 @@
-Too many commas in            00000100
-*
-* WHEN DATA_REMOTE IS IN EFFECT, THE LDM INSTRUCTIONS ARE NOT NEEDED
-* AROUND THE CALL TO THIS RTL ROUTINE BECAUSE R1/R3 IS NOT USED AS
-* A BASE REGISTER. (CR12620)
-*
-* DSINH: HYPERBOLIC SINE-COSINE(SINGLE)                                 00000200
-*                                                                       00000300
-*        1. INPUT AND OUTPUT VIA F0-F1.                                 00000400
-*        2.                                                             00000500
-*                                                                       00000600
-         MACRO                                                          00000700
-         WORKAREA                                                       00000800
-FOUR     DS    D                                                        00000900
-         MEND                                                           00001000
-*                                                                       00001100
-DSINH    AMAIN ACALL=YES,QDED=YES                                       00001200
-* COMPUTES HYPERBOLIC SIN IN DOUBLE PRECISION                           00001300
-         INPUT F0             SCALAR DP                                 00001400
-         OUTPUT F0            SCALAR DP                                 00001500
-         WORK  R5,F1,F2,F3,F4,F5                                        00001600
-         XR    R5,R5          R5=0 FOR SINH                             00001700
-         B     BEGIN                                                    00001800
-*                                                                       00001900
-DCOSH    AENTRY                                                         00002000
-* COMPUTES HYPERBOLIC COSINE IN DOUBLE PRECISION                        00002100
-         INPUT F0             SCALAR DP                                 00002200
-         OUTPUT F0            SCALAR DP                                 00002300
-         WORK  R5,F1,F2,F3,F4                                           00002400
-         LHI   R5,X.
+Not hexadecimal:                00002500
+         AGO   .NEXT                                                    00002600
+.INVREG2 MNOTE 4
+Not hexadecimal: 

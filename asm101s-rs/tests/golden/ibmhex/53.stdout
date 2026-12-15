@@ -1,8 +1,0 @@
-Too many commas in                                                00009700
-* PUT IN LENGTH                                                         00009800
-PLUS2    LA    R3,CHARSTR+8                                             00009900
-         SR    R3,R5                                                    00010000
-         SLL   R3,1                                                     00010100
-         LA    R3,1(R3)       LENGTH IN BYTES                           00010200
-         LH    R6,0(R2)                                                 00010300
-         NHI   R6,X.

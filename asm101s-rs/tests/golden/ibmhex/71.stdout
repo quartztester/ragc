@@ -1,14 +1,3 @@
-Too many commas in          00000100
-*
-* WHEN DATA_REMOTE IS IN EFFECT, THE LDM INSTRUCTIONS ARE NOT NEEDED
-* AROUND THE CALL TO THIS RTL ROUTINE BECAUSE R1/R3 IS NOT USED AS
-* A BASE REGISTER. (CR12620)
-*
-         MACRO                                                          00000200
-         WORKAREA                                                       00000300
-HOLD1    DS    H                                                        00000400
-HOLD7    DS    H                                                        00000500
-         MEND                                                           00000600
-MMWDNP   AMAIN ACALL=YES                                                00000700
-* OUTPUT AN M*N DOUBLE PRECISION VECTOR/MATRIX                          00000800
-         INPUT R2,            POINTER TO 0.
+Not hexadecimal:              00005500
+.ZB      ZB    1(0)
+Not hexadecimal: X

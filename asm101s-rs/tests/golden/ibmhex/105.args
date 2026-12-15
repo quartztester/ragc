@@ -1,2 +1,4 @@
-&R).NEXT                                              00001700
-&N       SETC  
+&QCON).SKIP                                           00000610
+         EXTRN #Q&P                                                     00000620
+.SKIP    ANOP                                                           00000630
+&NAME    DC  X

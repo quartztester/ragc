@@ -17,7 +17,8 @@ REPO = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)
 CRATE = os.path.join(REPO, "yashuttle-timing")
 SRC = os.path.join(CRATE, "src")
 SCRATCH = os.environ.get("SCRATCH_ROOT") or tempfile.gettempdir()
-LOG = os.path.join(CRATE, "logs", "sw149_poison_timing.log")
+LOG = os.path.join(CRATE, "logs",
+                   f"sw155_poison_timing.{os.getpid()}.log")  # unique default (#48 P2)
 TIMEOUT_S = 600
 
 SCHED = "schedule.rs"
@@ -101,10 +102,10 @@ MUTATIONS = [
      "x"),
 ]
 
-def run_tests(target_dir):
+def run_tests(target_dir, cwd):
     env = dict(os.environ, CARGO_TARGET_DIR=target_dir, RUST_TEST_THREADS="1")
     p = subprocess.Popen(["cargo", "test", "-j2", "-p", "yashuttle-timing", "--offline"],
-                         cwd=REPO, env=env, stdout=subprocess.DEVNULL,
+                         cwd=cwd, env=env, stdout=subprocess.DEVNULL,
                          stderr=subprocess.DEVNULL, start_new_session=True)
     try:
         return p.wait(timeout=TIMEOUT_S)
@@ -115,28 +116,41 @@ def run_tests(target_dir):
 
 def main():
     os.makedirs(os.path.dirname(LOG), exist_ok=True)
-    # whole-table anchor pre-flight: each pattern exactly once before anything runs
-    for name, f, old, new in MUTATIONS:
-        c = open(os.path.join(SRC, f)).read().count(old)
-        assert c == 1, f"{name}: anchor found {c}x in {f}"
-    backup = LOG + ".srcbak"
-    shutil.rmtree(backup, ignore_errors=True)
-    shutil.copytree(SRC, backup)
+    # RAGC #48 P0: mutate a scratch COPY of the crate (the old
+    # rmtree(SRC)+copytree(backup) over the live src/ corrupted the
+    # checkout under concurrency or a mid-window kill).
+    filt = sys.argv[1] if len(sys.argv) > 1 else ""
+    sel = [m for m in MUTATIONS if not filt or filt in m[0]]
+    if not sel:
+        print(f"filter '{filt}' selected 0 mutants"); return 2
+    sc = tempfile.mkdtemp(prefix="timing-poison.", dir=SCRATCH)
+    dst = os.path.join(sc, "yashuttle-timing")
+    tgt = os.path.join(sc, "target")  # one warm target dir, rebuilt per mutant
     results = []
     try:
-        for name, f, old, new in MUTATIONS:
-            path = os.path.join(SRC, f)
+        shutil.copytree(CRATE, dst,
+                        ignore=shutil.ignore_patterns("target", ".git", "logs"))
+        ssrc = os.path.join(dst, "src")
+        # whole-table anchor pre-flight on the scratch bytes actually built
+        for name, f, old, new in sel:
+            c = open(os.path.join(ssrc, f)).read().count(old)
+            assert c == 1, f"{name}: anchor found {c}x in {f}"
+        # baseline gate: unmutated scratch copy must be green or kills are meaningless
+        rc = run_tests(tgt, dst)
+        print(f"[baseline] rc={rc}", flush=True)
+        if rc != 0:
+            print("baseline red; sweep aborted"); return 2
+        for name, f, old, new in sel:
+            path = os.path.join(ssrc, f)
             s = open(path).read()
-            open(path, "w").write(s.replace(old, new, 1))
-            sc = tempfile.mkdtemp(prefix=f"timing-poison.{name}.", dir=SCRATCH)
             try:
-                rc = run_tests(os.path.join(sc, "target"))
+                open(path, "w").write(s.replace(old, new, 1))
+                rc = run_tests(tgt, dst)
             finally:
-                shutil.rmtree(sc, ignore_errors=True)
-                shutil.rmtree(SRC); shutil.copytree(backup, SRC)
+                open(path, "w").write(s)  # belt-and-braces (scratch-local)
             results.append((name, rc))
     finally:
-        shutil.rmtree(backup, ignore_errors=True)
+        shutil.rmtree(sc, ignore_errors=True)
     with open(LOG, "w") as fh:
         bad = 0
         for name, rc in results:

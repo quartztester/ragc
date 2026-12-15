@@ -52,13 +52,13 @@ fn check(name: &str) {
     }
 }
 
-// Deck: 59 pinned fixtures; 36 replay on-branch. The rest are blocked by
+// Deck: 64 pinned fixtures; 49 replay on-branch. The rest are blocked by
 // arms the sibling waves own (each names its blocker) — their stock goldens
 // stay pinned in-repo for the merge-queue-7 regression. The `datetime`
 // fixture is NOT pinned: it prints DATE()/CLOCKTIME() wall-clock values
 // that differ every run (byte-stable goldens impossible; co-run-only per
 // H3-PLAN §4).
-const RUNNABLE: [&str; 45] = [
+const RUNNABLE: [&str; 49] = [
     "canc", "canc_control", "cancel_dormant", "cancel_named_list", "countup2",
     "nested_task_schedule", "prio", "sched_after", "sched_at", "sched_every",
     "sched_every_wait", "sched_high", "sched_in", "sched_low", "sched_on",
@@ -72,9 +72,12 @@ const RUNNABLE: [&str; 45] = [
     "cost_wake_boundary", "cost_grid", "on_selfrearm", "rearm_entry", "dep_gate", "term_ghost", "wait_for_event", "realtime_wait", "repeat_after_until", "scalar_cmp", "ready_order", "until_boundary", "bare_repeat",
     "on_reentry", "dependent_parent", "staggered_in", "at_every_phase",
     "until_absolute", "clos_drift",
+    // sw-156: deferred cases closed on the live stock oracle (sync-only
+    // fixtures; h5-registered goldens, 2-run-stable re-capture).
+    "char", "init8", "integer_wrap", "matrix_identity_init",
 ];
 
-const DEFERRED: [(&str, &str); 19] = [
+const DEFERRED: [(&str, &str); 15] = [
     ("sched_on_compound", "BAND/BOR arms (H3b)"),
     ("sched_on_compound_or", "BAND/BOR arms (H3b)"),
     ("sched_until_compound", "BAND/BOR arms (H3b)"),
@@ -86,12 +89,8 @@ const DEFERRED: [(&str, &str); 19] = [
     ("exclusive_serialized", "PCAL/FCAL + EXCLUSIVE blocking (H3b)"),
     ("reentrant_automatic", "PCAL/FCAL + AUTOMATIC swap (H3b)"),
     ("arrinit_types", "whole-container WRITE (H3b) + IDLP replay (H3a)"),
-    ("init8", "container element read MMTR-family (H3b)"),
     ("bit_array_dsub", "procedures + containers (H3b)"),
-    ("char", "CCON/character assign CASN (H3b)"),
-    ("matrix_identity_init", "container read + BFNC EYE (H3b/H3a)"),
     ("tint_null_terminal", "EXTN/TSUB structure reads (H3b)"),
-    ("integer_wrap", "DSUB arm 0x019 (H3b class-1)"),
     ("demo_users_manual", "procedure CALL brackets (H3b)"),
     ("examplen180", "procedure CALL brackets (H3b)"),
 ];
@@ -161,6 +160,10 @@ h3c_golden!(staggered_in);
 h3c_golden!(at_every_phase);
 h3c_golden!(until_absolute);
 h3c_golden!(clos_drift);
+h3c_golden!(char);
+h3c_golden!(init8);
+h3c_golden!(integer_wrap);
+h3c_golden!(matrix_identity_init);
 
 /// Every pinned golden (deferred fixtures included: the pins gate the
 /// parent merge regression even while the on-branch engine cannot execute

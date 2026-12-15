@@ -1,0 +1,71 @@
+     0 00 1 000  0 00    002  0  00                           HOP*  BAR
+0: Error: Target location of HOP not found
+     0 00 1 001  0 00    000  0  00                BAR       HOP   FOO
+
+
+Assembly-message summary:
+	Implementation errors:  0
+	Errors:                 1
+	Warnings:               0
+	Mismatches:             (not checked)
+	Rollovers:              0
+	Infos:                  0
+	Other:                  0
+
+
+Symbol Table:
+
+
+ 0 00 1 001  BAR
+
+
+Literal Table:
+
+
+ 0 00   002  000000600
+
+
+Constant Table:
+
+
+
+Octal Listing:
+
+
+                                                         MODULE 0      SECTOR 00
+
+
+            0               1               2               3               4               5               6               7         
+
+ 000   00400           00000            000000600                                                                                   
+ 010                                                                                                                                
+ 020                                                                                                                                
+ 030                                                                                                                                
+ 040                                                                                                                                
+ 050                                                                                                                                
+ 060                                                                                                                                
+ 070                                                                                                                                
+ 100                                                                                                                                
+ 110                                                                                                                                
+ 120                                                                                                                                
+ 130                                                                                                                                
+ 140                                                                                                                                
+ 150                                                                                                                                
+ 160                                                                                                                                
+ 170                                                                                                                                
+ 200                                                                                                                                
+ 210                                                                                                                                
+ 220                                                                                                                                
+ 230                                                                                                                                
+ 240                                                                                                                                
+ 250                                                                                                                                
+ 260                                                                                                                                
+ 270                                                                                                                                
+ 300                                                                                                                                
+ 310                                                                                                                                
+ 320                                                                                                                                
+ 330                                                                                                                                
+ 340                                                                                                                                
+ 350                                                                                                                                
+ 360                                                                                                                                
+ 370                                                                                                                                

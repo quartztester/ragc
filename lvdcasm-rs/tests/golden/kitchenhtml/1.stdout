@@ -1,0 +1,114 @@
+0: Error: Unrecognized operator: #
+                                                           # PAGE 001
+                                                   ABC     EQU     277           ; octal constant
+                                                   XYZ     EQU     (ABC+3)*2     ; parenthesized expression
+                                                 + XYZ     EQU     (ABC#000+3)*2     ; parenthesized expression
+            000  0 00                  000000014   V1      DEC     12.5
+            001  0 00                  177777000   V2      OCT     177777
+0: Error: No memory available at current location
+     0 00 1 000  0 00    000  0  17                        CLA     V1
+     0 00 1 001  0 00    000  0  07                        ADD     V1
+0: Error: Target location of HOP not found
+     0 00 1 002  0 00    000  0  00                LABEL   HOP     TGT
+     0 00 1 003  0 00    002  1  10                        TRA     LABEL
+     0 00 1 004  0 00    005  1  14                        TMI     OUT
+0: Error: Target location of TRA not found
+     0 00 1 005  0 00    000  0  14                OUT     TMI     IN2
+     0 00 1 006  0 00    011  1  04                        TNZ     L2
+     0 00 1 007          040  1  16                        SHL     2
+     0 00 1 010          001  1  16                        SHR     1
+     0 00 1 011  0 00    012  0  13                L2      STO     VAR
+            012  0 00                  000000000   VAR     DEC     0
+W    0 00 1 012  0 00    022  0  00                        HOP*    =H'LABEL
+     0 00 1 013  0 00    375  1  16                        EXM     3,1,15
+     0 00 1 014  0 00    012  0  02                        SUB     VAR
+     0 00 1 015  0 00    012  0  01                        MPY     VAR
+     0 00 1 016  0 00    012  0  15                        RSU     VAR
+     0 00 1 017  0 00    007  0  12                        PIO     7
+0: Error: Unrecognized operator: CIO
+                                                           CIO     0
+0: Error: Unrecognized operator: NOPE
+                                                           NOPE    VAR
+0: Error: Wrong number of ORG arguments
+                                                           ORG     4,02,1,040
+                                                           USE     DAT
+          0 020  0 00                  000000004   V3      DEC     3.25
+W                                                          USE     INST
+     0 00 1 020          000  0  16                L3      CDS     VAR
+     0 00 1 021  0 00    023  0  00                        HOP*    L3
+                                                           END
+
+
+Assembly-message summary:
+	Implementation errors:  0
+	Errors:                 9
+	Warnings:               2
+	Mismatches:             (not checked)
+	Rollovers:              0
+	Infos:                  0
+	Other:                  0
+
+
+Symbol Table:
+
+
+ 0 00 1 011  L2                       0 00 1 020  L3                        0 00 1 002  LABEL
+
+ 0 00 1 005  OUT
+
+ 0 00   000  V1                       0 00   001  V2                        0 00   020  V3                        0 00   012  VAR
+
+
+Literal Table:
+
+
+ 0 00   022  000001200                0 00   023  000010200
+
+
+Constant Table:
+
+
+ ABC        277
+
+
+
+Octal Listing:
+
+
+                                                         MODULE 0      SECTOR 00
+
+
+            0               1               2               3               4               5               6               7         
+
+ 000    000000014       177777000      00000           00540           01360           00060           02320           10170        
+ 010   00370           02454            000000000      77370           02410           02404           02464           01650        
+ 020    000000004      04600            000001200       000010200                                                                   
+ 030                                                                                                                                
+ 040                                                                                                                                
+ 050                                                                                                                                
+ 060                                                                                                                                
+ 070                                                                                                                                
+ 100                                                                                                                                
+ 110                                                                                                                                
+ 120                                                                                                                                
+ 130                                                                                                                                
+ 140                                                                                                                                
+ 150                                                                                                                                
+ 160                                                                                                                                
+ 170                                                                                                                                
+ 200                                                                                                                                
+ 210                                                                                                                                
+ 220                                                                                                                                
+ 230                                                                                                                                
+ 240                                                                                                                                
+ 250                                                                                                                                
+ 260                                                                                                                                
+ 270                                                                                                                                
+ 300                                                                                                                                
+ 310                                                                                                                                
+ 320                                                                                                                                
+ 330                                                                                                                                
+ 340                                                                                                                                
+ 350                                                                                                                                
+ 360                                                                                                                                
+ 370                                                                                                                                

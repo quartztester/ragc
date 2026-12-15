@@ -30,6 +30,9 @@ CRATE = os.path.abspath(sys.argv[1])
 LIB = os.path.join(CRATE, "src", "lib.rs")
 SKIP = set(sys.argv[2:])
 BUDGET_S = 240
+# shortcut: cargo uses the repo default target dir (warm, shared with dev
+# builds); sweep_orphans() clears stale lock holders.  Upgrade to a per-run
+# CARGO_TARGET_DIR under SCRATCH_ROOT if lock contention persists.
 LOG = os.path.expanduser("~/.hermes/cache/scratch/logs/sw149_poison_fp.log")
 os.makedirs(os.path.dirname(LOG), exist_ok=True)
 
@@ -119,38 +122,40 @@ MUTATIONS = [
 def main():
     orig = open(LIB).read()
     killed = survived = broken = skipped = 0
-    with open(LOG, "a") as log:
-        for name, old, new in MUTATIONS:
-            if name in SKIP:
-                line = f"[{name}] rc=SKIP (killed earlier sweep)"
-                skipped += 1
-            else:
-                n = orig.count(old)
-                if n == 0:
-                    line = f"[{name}] MUTATION-NOT-FOUND"
-                    broken += 1
+    try:
+        with open(LOG, "a") as log:
+            for name, old, new in MUTATIONS:
+                if name in SKIP:
+                    line = f"[{name}] rc=SKIP (killed earlier sweep)"
+                    skipped += 1
                 else:
-                    sweep_orphans()
-                    open(LIB, "w").write(orig.replace(old, new, 1))
-                    rc = run_tests()
-                    line = f"[{name}] rc={rc} (test)"
-                    if rc == 101:
-                        killed += 1
-                    elif rc == "timeout":
-                        line = f"[{name}] rc=TIMEOUT (test hang)"
-                        killed += 1
-                    elif rc == 0:
-                        line += " SURVIVED"
-                        survived += 1
-                    else:
-                        line += " BUILD-OR-OTHER"
+                    n = orig.count(old)
+                    if n != 1:  # dup anchor would silently mutate the wrong site
+                        line = f"[{name}] MUTATION-ANCHOR-COUNT={n} (need exactly 1)"
                         broken += 1
-            print(line, flush=True)
-            log.write(line + "\n")
-            log.flush()
-        sweep_orphans()
-        log.write(f"KILLED={killed} SURVIVED={survived} BROKEN={broken} SKIPPED={skipped}\nDONE\n")
-    open(LIB, "w").write(orig)
+                    else:
+                        sweep_orphans()
+                        open(LIB, "w").write(orig.replace(old, new, 1))
+                        rc = run_tests()
+                        line = f"[{name}] rc={rc} (test)"
+                        if rc == 101:
+                            killed += 1
+                        elif rc == "timeout":
+                            line = f"[{name}] rc=TIMEOUT (test hang)"
+                            killed += 1
+                        elif rc == 0:
+                            line += " SURVIVED"
+                            survived += 1
+                        else:
+                            line += " BUILD-OR-OTHER"
+                            broken += 1
+                print(line, flush=True)
+                log.write(line + "\n")
+                log.flush()
+            sweep_orphans()
+            log.write(f"KILLED={killed} SURVIVED={survived} BROKEN={broken} SKIPPED={skipped}\nDONE\n")
+    finally:
+        open(LIB, "w").write(orig)  # never leave a poisoned tree, even on crash/ctrl-C
     return 1 if (survived or broken) else 0
 
 

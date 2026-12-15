@@ -1,0 +1,6 @@
+=== step 0 argv: --unpaged 10 f
+--- stdout ---
+--- stderr ---
+./yaHALMAT2: --unpaged device number 10 out of range (0-9)
+--- rc ---
+1

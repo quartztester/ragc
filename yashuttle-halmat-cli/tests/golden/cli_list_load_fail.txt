@@ -1,0 +1,6 @@
+=== step 0 argv: @l
+--- stdout ---
+--- stderr ---
+yaHALMAT2: nosuchdir: cannot open 'nosuchdir/halmat.bin': No such file or directory
+--- rc ---
+1

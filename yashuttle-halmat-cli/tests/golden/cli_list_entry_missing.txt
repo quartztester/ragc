@@ -1,0 +1,6 @@
+=== step 0 argv: --entry nope --disasm @l
+--- stdout ---
+--- stderr ---
+yaHALMAT2: no PROGRAM unit found (or --entry didn't match any @list directory)
+--- rc ---
+1

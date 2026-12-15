@@ -2,9 +2,16 @@
 //! and compare the masked stderr transcript with the committed golden,
 //! byte for byte, line by line.  The models are per-process statics in
 //! C, so each scenario is its own #[test] with a cleared environment
-//! (the suite runs with RUST_TEST_THREADS=1; env is process-global).
+//! (env is process-global; every test holds the ENV_LOCK below, like
+//! the C probe's one-scenario-per-process; same fix as io1 99af63b).
 
 use std::path::PathBuf;
+use std::sync::Mutex;
+
+// scenarios mutate the process env (set_var/remove_var); keep them serial,
+// like one probe process per scenario — identical to the io1 ENV_LOCK fix (99af63b)
+static ENV_LOCK: Mutex<()> = Mutex::new(());
+
 use yashuttle_models_io2::deu::Deu;
 use yashuttle_models_io2::hostlog;
 use yashuttle_models_io2::icc::IccModel;
@@ -105,6 +112,7 @@ fn ssip_icc(m: &mut IccModel, bus: i32, from: i32, msg_len: u16, msg: &[u16]) {
 
 #[test]
 fn icc1() {
+    let _g = ENV_LOCK.lock().unwrap_or_else(|e| e.into_inner());
     clear_env();
     std::env::set_var("YAGPC_ICCTRACE", "1");
     std::env::set_var("YAGPC_ICCTRACE_MAX", "5");
@@ -222,6 +230,7 @@ fn icc1() {
 
 #[test]
 fn icc2() {
+    let _g = ENV_LOCK.lock().unwrap_or_else(|e| e.into_inner());
     clear_env();
     std::env::set_var("YAGPC_ICCMSG", "4142,ffff");
     std::env::set_var("YAGPC_ICC_EXPIRE_US", "0");
@@ -258,6 +267,7 @@ fn icc2() {
 
 #[test]
 fn icc3() {
+    let _g = ENV_LOCK.lock().unwrap_or_else(|e| e.into_inner());
     clear_env();
     std::env::set_var("YAGPC_ICCMSG", "");
     hostlog::capture(true);
@@ -283,6 +293,7 @@ fn icc3() {
 
 #[test]
 fn icc4() {
+    let _g = ENV_LOCK.lock().unwrap_or_else(|e| e.into_inner());
     clear_env();
     std::env::set_var("YAGPC_ICC_TIMEGATE", "0");
     std::env::set_var("YAGPC_ICCLAG", "1");
@@ -355,6 +366,7 @@ fn fnv1a64(b: &[u8]) -> u64 {
 
 #[test]
 fn deu1() {
+    let _g = ENV_LOCK.lock().unwrap_or_else(|e| e.into_inner());
     clear_env();
     std::env::set_var("YAGPC_DEUMF", "2");
     std::env::set_var("YAGPC_DEUTRACE", "1");
@@ -460,6 +472,7 @@ fn deu1() {
 
 #[test]
 fn deu2() {
+    let _g = ENV_LOCK.lock().unwrap_or_else(|e| e.into_inner());
     clear_env();
     std::env::set_var("YAGPC_DEUPRELOADED", "1");
     std::env::set_var("YAGPC_DEU_EXTRA_PRELOADED", "1");
@@ -478,6 +491,7 @@ fn deu2() {
 
 #[test]
 fn knobs_do_not_leak() {
+    let _g = ENV_LOCK.lock().unwrap_or_else(|e| e.into_inner());
     // guards the harness itself: clear_env must remove everything set
     clear_env();
     assert!(getenv("YAGPC_ICCMSG").is_none());

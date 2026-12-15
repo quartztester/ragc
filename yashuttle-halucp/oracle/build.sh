@@ -8,7 +8,7 @@
 # verbatim as a build check but not linked (static-only entry points).
 set -e
 HERE=$(cd "$(dirname "$0")" && pwd)
-STOCK=${STOCK:-$HOME/workspace/virtualagc/yaShuttle/yaGPC2/src}
+STOCK="${STOCK:?set STOCK to stock yaGPC2 src dir (e.g. \$SCRATCH_ROOT/virtualagc/yaShuttle/yaGPC2/src)}"
 INTEG=${INTEG:-$(dirname "$STOCK")/../yaGpcIntegration}
 OUT=${HALUCP_ORACLE_BUILD:-$HERE}
 [ -f "$STOCK/halucp.c" ] || { echo "STOCK=$STOCK not a yaGPC2 src dir" >&2; exit 1; }

@@ -15,7 +15,7 @@
 set -e
 here=$(cd "$(dirname "$0")" && pwd)
 out=${1:-$here/build}
-ROOT=${YAGPC2_ROOT:-$HOME/workspace/virtualagc/yaShuttle/yaGPC2}
+ROOT="${YAGPC2_ROOT:?set YAGPC2_ROOT to stock yaGPC2 tree (e.g. \$SCRATCH_ROOT/virtualagc/yaShuttle/yaGPC2)}"
 INTEG=$(CDPATH= cd -- "$ROOT/.." && pwd)/yaGpcIntegration
 mkdir -p "$out"
 if [ ! -f "$out/libyaGPC2.a" ]; then

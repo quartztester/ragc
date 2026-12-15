@@ -29,6 +29,7 @@ members = [
     "yashuttle-bus",
     "yashuttle-cpucore",
     "yashuttle-cpuea",
+    "yashuttle-cputest",
     "yashuttle-decode",
     "yashuttle-entryaero",
     "yashuttle-env",

@@ -1,0 +1,6 @@
+=== step 0 argv: a b
+--- stdout ---
+--- stderr ---
+./yaHALMAT2: only one HALMAT_FILE or @list argument is supported
+--- rc ---
+1

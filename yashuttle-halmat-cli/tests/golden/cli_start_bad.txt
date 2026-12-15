@@ -1,0 +1,6 @@
+=== step 0 argv: --start-time garbage
+--- stdout ---
+--- stderr ---
+./yaHALMAT2: --start-time expects YYYY-MM-DD[ HH:MM:SS] (local) or epoch seconds
+--- rc ---
+1

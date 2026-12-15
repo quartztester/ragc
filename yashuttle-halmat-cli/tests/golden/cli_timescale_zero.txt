@@ -1,0 +1,6 @@
+=== step 0 argv: --time-scale 0 f
+--- stdout ---
+--- stderr ---
+./yaHALMAT2: --time-scale expects a positive number
+--- rc ---
+1

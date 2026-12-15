@@ -1,0 +1,6 @@
+=== step 0 argv: --opt optdir/optmat.bin
+--- stdout ---
+--- stderr ---
+yaHALMAT2: 'optdir/litfile2.bin' is 100 bytes, not a multiple of the 1560-byte literal record size
+--- rc ---
+1

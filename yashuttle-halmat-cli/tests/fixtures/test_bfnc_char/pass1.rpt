@@ -1,0 +1,189 @@
+  HAL/S REL32V0                T I T A N  S Y S T E M S  C O R P .                 DECEMBER 14, 2026    21:41:33.40     PAGE 1
+
+
+   HAL/S COMPILER PHASE 1 -- VERSION OF DECEMBER 14, 2026.  CLOCK TIME = 21:32:59.00.
+
+
+TODAY IS DECEMBER 14, 2026.  CLOCK TIME = 21:41:33.40.
+ 
+ PARM FIELD: CARDTYPE=UDVMWCXCYCZM
+
+
+ COMPLETE LIST OF COMPILE-TIME OPTIONS IN EFFECT
+
+
+       *** TYPE 1 OPTIONS ***
+ 
+        NOADDRS
+        NODECK
+        NODUMP
+        NOHALMAT
+        NOHIGHOPT
+          LFXI
+        NOLIST
+        NOLISTING2
+          MICROCODE
+        NOREGOPT
+        NOSDL
+        NOSREF
+        NOSRN
+        NOTABDMP
+          TABLES
+        NOTABLST
+        NOTEMPLATE
+        NOVARSYM
+          ZCON
+
+
+       *** TYPE 2 OPTIONS ***
+ 
+       BLOCKSUM = 400
+       CARDTYPE = UDVMWCXCYCZM
+       COMPUNIT = 0
+            DSR = 1
+      LABELSIZE = 1200
+         LINECT = 59
+     LITSTRINGS = 2000
+      MACROSIZE = 500
+           MFID = 
+          PAGES = 2500
+        SYMBOLS = 200
+          TITLE = 
+       XREFSIZE = 2000
+ 
+
+ *** NO LANGUAGE SUBSET IN EFFECT ***
+------------------------------------------------------------------------------------------------------------------------------------------------------
+  HAL/S REL32V0                T I T A N  S Y S T E M S  C O R P .                 DECEMBER 14, 2026    21:41:33.40     PAGE 2
+STMT                                                                  SOURCE                                                                  REVISION
+
+
+
+   1 M| TEST_BFNC_CHAR:                                                                                     |TEST_BFNC_CHAR
+   1 M| PROGRAM;                                                                                            |TEST_BFNC_CHAR
+   2 M|   DECLARE CHARACTER(10),                                                                            |TEST_BFNC_CHAR
+   2 M|             C1, C2;                                                                                 |TEST_BFNC_CHAR
+   3 M|   DECLARE INTEGER, I1;                                                                              |TEST_BFNC_CHAR
+
+     E|   ,                                                                                                 | 
+   4 M|   C1 = 'HELLOWORLD';                                                                                |TEST_BFNC_CHAR
+
+     E|   ,                                                                                                 | 
+   5 M|   C2 = 'WORLD';                                                                                     |TEST_BFNC_CHAR
+
+     E|              ,   ,                                                                                  | 
+   6 M|   I1 = INDEX(C1, C2);                                                                               |TEST_BFNC_CHAR
+   7 M|   WRITE(6) I1;                                                                                      |TEST_BFNC_CHAR
+
+     E|   ,                                                                                                 | 
+   8 M|   C2 = 'ZZZ';                                                                                       |TEST_BFNC_CHAR
+
+     E|              ,   ,                                                                                  | 
+   9 M|   I1 = INDEX(C1, C2);                                                                               |TEST_BFNC_CHAR
+  10 M|   WRITE(6) I1;                                                                                      |TEST_BFNC_CHAR
+
+     E|   ,                                                                                                 | 
+  11 M|   C1 = 'AB';                                                                                        |TEST_BFNC_CHAR
+
+     E|   ,          ,                                                                                      | 
+  12 M|   C2 = LJUST(C1, 5);                                                                                |TEST_BFNC_CHAR
+
+     E|            ,                                                                                        | 
+  13 M|   WRITE(6) C2;                                                                                      |TEST_BFNC_CHAR
+
+     E|   ,          ,                                                                                      | 
+  14 M|   C2 = RJUST(C1, 5);                                                                                |TEST_BFNC_CHAR
+
+     E|            ,                                                                                        | 
+  15 M|   WRITE(6) C2;                                                                                      |TEST_BFNC_CHAR
+  16 M| CLOSE TEST_BFNC_CHAR;                                                                               |TEST_BFNC_CHAR
+------------------------------------------------------------------------------------------------------------------------------------------------------
+  HAL/S REL32V0                T I T A N  S Y S T E M S  C O R P .                 DECEMBER 14, 2026    21:41:33.40     PAGE 3
+
+
+
+**** C O M P I L A T I O N   L A Y O U T ****
+
+ TEST_BFNC_CHAR: PROGRAM;  
+------------------------------------------------------------------------------------------------------------------------------------------------------
+  HAL/S REL32V0                T I T A N  S Y S T E M S  C O R P .                 DECEMBER 14, 2026    21:41:33.40     PAGE 4
+
+
+
+S Y M B O L  &  C R O S S   R E F E R E N C E   T A B L E   L I S T I N G :
+
+         (CROSS REFERENCE FLAG KEY:  4 = ASSIGNMENT, 2 = REFERENCE, 1 = SUBSCRIPT USE, 0 = DEFINITION)
+
+ DCL  NAME                   TYPE                          ATTRIBUTES & CROSS REFERENCE
+ 
+   2  C1               CHARACTER(10)                      ALIGNED, STATIC   XREF: 0 0002  4 0004  2 0006  2 0009  4 0011  2 0012  
+                                                          2 0014  
+   2  C2               CHARACTER(10)                      ALIGNED, STATIC   XREF: 0 0002  4 0005  2 0006  4 0008  2 0009  4 0012  
+                                                          2 0013  4 0014  2 0015  
+   3  I1               INTEGER                            SINGLE, ALIGNED, STATIC   XREF: 0 0003  4 0006  2 0007  4 0009  2 0010  
+   1  TEST_BFNC_CHAR   PROGRAM                              XREF: 0 0001  
+
+
+------------------------------------------------------------------------------------------------------------------------------------------------------
+  HAL/S REL32V0                T I T A N  S Y S T E M S  C O R P .                 DECEMBER 14, 2026    21:41:33.40     PAGE 5
+
+
+
+B U I L T - I N   F U N C T I O N   C R O S S   R E F E R E N C E
+
+   (CROSS REFERENCE FLAG KEY:  4 = ASSIGNMENT, 2 = REFERENCE, 1 = SUBSCRIPT USE)
+
+  NAME      CROSS REFERENCE
+INDEX     XREF: 2 0006  2 0009  
+LJUST     XREF: 2 0012  
+RJUST     XREF: 2 0014  
+
+
+------------------------------------------------------------------------------------------------------------------------------------------------------
+  HAL/S REL32V0                T I T A N  S Y S T E M S  C O R P .                 DECEMBER 14, 2026    21:41:33.40     PAGE 6
+
+
+       OPTIONAL TABLE SIZES
+
+NAME       REQUESTED    USED
+^^^^       ^^^^^^^^^    ^^^^
+ 
+LITSTRINGS      2000      24
+SYMBOLS          200       4
+MACROSIZE        500       0
+XREFSIZE        2000      26
+BLOCKSUM         400       0
+
+
+CALLS TO SCAN        = 99
+CALLS TO IDENTIFY    = 27
+NUMBER OF REDUCTIONS = 295
+MAX STACK SIZE       = 10
+MAX IND. STACK SIZE  = 6
+END IND. STACK SIZE  = 1
+END ARRAY STACK SIZE = 0
+MAX EXT_ARRAY INDEX  = 1
+STATEMENT COUNT      = 16
+MINOR COMPACTIFIES   = 0
+MAJOR COMPACTIFIES   = 0
+REALLOCATIONS        = 0
+MAX NESTING DEPTH    = 1
+FREE STRING AREA     = 16620304
+
+
+END OF HAL/S PHASE 1, DECEMBER 14, 2026.  CLOCK TIME = 21:41:33.41.
+
+17 CARDS WERE PROCESSED.
+NO ERRORS WERE DETECTED DURING PHASE 1 .
+
+
+NUMBER OF FILE 6 LOCATES          = 1
+NUMBER OF FILE 6 READS            = 0
+NUMBER OF FILE 6 WRITES           = 0
+
+
+TOTAL CPU TIME FOR PHASE 1      0:0:0.01.
+CPU TIME FOR PHASE 1 SET UP     0:0:0.01.
+CPU TIME FOR PHASE 1 PROCESSING 0:0:0.00.
+CPU TIME FOR PHASE 1 CLEAN UP   0:0:0.00.
+

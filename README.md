@@ -241,7 +241,7 @@ inventory TSV is on the pending `docs/lint-inventory` branch
 | yaHALMAT2 H5 fixture decks | MERGED (queue-9) — `halmat2-fixtures/h5` manifest = 15 fixtures (ORACLE guard restored) |
 | READ-stdin deck (H3b file-IO) | MERGED (queue-9) — `halmat2-fixtures/readstdin` manifest = 25 cases; opcode-extension corpus = 13 fixtures (179/179 documented opcodes) |
 | yaHALMAT2 H3b / H3c interp | MERGED (queue-10) — H3b classes 1–6 (`oracle/h3b`, 57-case deck) + H3c class-7/8 and the scheduler loop, whose run() loop mounts on H3b's engine; H3c private copies re-routed onto the shared H3b helpers |
-| CLI deck parity (h5 15 decks) | RE-RUN PENDING (queue-10) — `yashuttle-halmat-cli/oracle/deck_parity.sh` is the H3-wiring acceptance gate; H3b/H3c landed in queue-10, so the 0/15 MATCH figure below predates the fold and is superseded by this queue's deck tier |
+| CLI deck parity (h5 15 decks) | 15/15 MATCH (rc=0) — sw-154-h3int wired CLI Execute→Interp; `yashuttle-halmat-cli/oracle/deck_parity.sh` re-verified on the queue-10 merge |
 | lvdcasm-rs waves 1, 2, 3a | MERGED (queue-9) — assembler core, defineMacros + dev tools, `--html` emission tier |
 | lvdcasm-rs wave 3b | MERGED (queue-10) — macro half of H5/H8/H10, verified 49/49 + control |
 

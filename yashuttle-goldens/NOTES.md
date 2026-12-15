@@ -124,3 +124,8 @@ fixture golden) in `tests/corpus.rs`.
 ## Run
 
     RUST_TEST_THREADS=1 cargo test -j2 -p yashuttle-goldens   # ~90 s incl. stock build
+
+Fleet runs must `export YAGPC2_SRC=$SCRATCH_ROOT/virtualagc/yaShuttle/yaGPC2`
+explicitly (the `~/workspace/...` default is stale per FLEET-ENV). Without a
+stock tree the harness prints SKIP and keeps only the in-repo goldens/manifest
+asserts — the CI mode; committed goldens are the authoritative artifact.

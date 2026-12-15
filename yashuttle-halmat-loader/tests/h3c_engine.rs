@@ -52,13 +52,13 @@ fn check(name: &str) {
     }
 }
 
-// Deck: 59 pinned fixtures; 36 replay on-branch. The rest are blocked by
+// Deck: 64 pinned fixtures; 54 replay on-branch. The rest are blocked by
 // arms the sibling waves own (each names its blocker) — their stock goldens
 // stay pinned in-repo for the merge-queue-7 regression. The `datetime`
 // fixture is NOT pinned: it prints DATE()/CLOCKTIME() wall-clock values
 // that differ every run (byte-stable goldens impossible; co-run-only per
 // H3-PLAN §4).
-const RUNNABLE: [&str; 45] = [
+const RUNNABLE: [&str; 54] = [
     "canc", "canc_control", "cancel_dormant", "cancel_named_list", "countup2",
     "nested_task_schedule", "prio", "sched_after", "sched_at", "sched_every",
     "sched_every_wait", "sched_high", "sched_in", "sched_low", "sched_on",
@@ -72,28 +72,41 @@ const RUNNABLE: [&str; 45] = [
     "cost_wake_boundary", "cost_grid", "on_selfrearm", "rearm_entry", "dep_gate", "term_ghost", "wait_for_event", "realtime_wait", "repeat_after_until", "scalar_cmp", "ready_order", "until_boundary", "bare_repeat",
     "on_reentry", "dependent_parent", "staggered_in", "at_every_phase",
     "until_absolute", "clos_drift",
+    // Stale-DEFERRED replay (sw-155): these now replay byte-exact against
+    // the committed goldens on 0b5548e — un-deferred, each proof in NOTES.md.
+    "sched_on_compound", "sched_on_compound_or", "sched_until_compound",
+    "wait_for_compound", "arrinit_types", "init8", "char",
+    "matrix_identity_init", "integer_wrap",
 ];
 
-const DEFERRED: [(&str, &str); 19] = [
-    ("sched_on_compound", "BAND/BOR arms (H3b)"),
-    ("sched_on_compound_or", "BAND/BOR arms (H3b)"),
-    ("sched_until_compound", "BAND/BOR arms (H3b)"),
-    ("wait_for_compound", "BAND/BOR arms (H3b)"),
-    ("eron_event", "ERON/ERSE arms (H3a)"),
-    ("on_error_scope_task", "ERON/ERSE arms (H3a)"),
-    ("runtime", "RUNTIME()/CLOCKTIME() BFNC/LFNC (H3a)"),
-    ("exclusive_cutoff", "PCAL/FCAL + EXCLUSIVE blocking (H3b)"),
-    ("exclusive_serialized", "PCAL/FCAL + EXCLUSIVE blocking (H3b)"),
-    ("reentrant_automatic", "PCAL/FCAL + AUTOMATIC swap (H3b)"),
-    ("arrinit_types", "whole-container WRITE (H3b) + IDLP replay (H3a)"),
-    ("init8", "container element read MMTR-family (H3b)"),
-    ("bit_array_dsub", "procedures + containers (H3b)"),
-    ("char", "CCON/character assign CASN (H3b)"),
-    ("matrix_identity_init", "container read + BFNC EYE (H3b/H3a)"),
-    ("tint_null_terminal", "EXTN/TSUB structure reads (H3b)"),
-    ("integer_wrap", "DSUB arm 0x019 (H3b class-1)"),
-    ("demo_users_manual", "procedure CALL brackets (H3b)"),
-    ("examplen180", "procedure CALL brackets (H3b)"),
+// Stale-DEFERRED replay vs committed goldens at 0b5548e (sw-155): the 10
+// below are still red — per-case reason (probe: full-file replay, one test
+// per case, 9 passed / 10 failed):
+//   eron_event: rc=1 — opcode 0x03C (ERON) not ported (HALMAT word #24).
+//   on_error_scope_task: rc=1 — opcode 0x03C (ERON) not ported (word #21).
+//   runtime: rc=1 — opcode 0x04A (BFNC) not ported (word #9).
+//   exclusive_cutoff: rc=0 but stdout diff — port re-enters P while stock
+//     blocks the second call ("IN P" printed twice vs golden once).
+//   exclusive_serialized: rc=0 but stdout diff — port interleaves B's
+//     ENTER/LEAVE P where stock serializes (missing B TRY/LEAVE ordering).
+//   reentrant_automatic: rc=0 but stdout diff — RA=1.0E+01/RB=2.0E+01 vs
+//     golden RA=2.0E+01/RB=0.0 (AUTOMATIC frame swap not applied).
+//   bit_array_dsub: rc=1 — opcode 0x045 (SFST) not ported (word #210).
+//   tint_null_terminal: rc=1 — opcode 0x001 (EXTN) not ported (word #8).
+//   demo_users_manual: rc=1 — opcode 0x01B (TSUB) not ported
+//     (word #109).
+//   examplen180: rc=1 — opcode 0x01B (TSUB) not ported (word #26).
+const DEFERRED: [(&str, &str); 10] = [
+    ("eron_event", "ERON/ERSE arms (H3a); still red: opcode 0x03C (ERON) not ported (word #24)"),
+    ("on_error_scope_task", "ERON/ERSE arms (H3a); still red: opcode 0x03C (ERON) not ported (word #21)"),
+    ("runtime", "RUNTIME()/CLOCKTIME() BFNC/LFNC (H3a); still red: opcode 0x04A (BFNC) not ported (word #9)"),
+    ("exclusive_cutoff", "PCAL/FCAL + EXCLUSIVE blocking (H3b); still red: stdout diff — port re-enters P instead of blocking second call"),
+    ("exclusive_serialized", "PCAL/FCAL + EXCLUSIVE blocking (H3b); still red: stdout diff — port interleaves B's ENTER/LEAVE P instead of serializing"),
+    ("reentrant_automatic", "PCAL/FCAL + AUTOMATIC swap (H3b); still red: stdout diff — RA=1.0E+01/RB=2.0E+01 vs golden RA=2.0E+01/RB=0.0 (frame swap missing)"),
+    ("bit_array_dsub", "procedures + containers (H3b); still red: opcode 0x045 (SFST) not ported (word #210)"),
+    ("tint_null_terminal", "EXTN/TSUB structure reads (H3b); still red: opcode 0x001 (EXTN) not ported (word #8)"),
+    ("demo_users_manual", "procedure CALL brackets (H3b); still red: opcode 0x01B (TSUB) not ported (word #109)"),
+    ("examplen180", "procedure CALL brackets (H3b); still red: opcode 0x01B (TSUB) not ported (word #26)"),
 ];
 
 macro_rules! h3c_golden {
@@ -161,6 +174,15 @@ h3c_golden!(staggered_in);
 h3c_golden!(at_every_phase);
 h3c_golden!(until_absolute);
 h3c_golden!(clos_drift);
+h3c_golden!(sched_on_compound);
+h3c_golden!(sched_on_compound_or);
+h3c_golden!(sched_until_compound);
+h3c_golden!(wait_for_compound);
+h3c_golden!(arrinit_types);
+h3c_golden!(init8);
+h3c_golden!(char);
+h3c_golden!(matrix_identity_init);
+h3c_golden!(integer_wrap);
 
 /// Every pinned golden (deferred fixtures included: the pins gate the
 /// parent merge regression even while the on-branch engine cannot execute

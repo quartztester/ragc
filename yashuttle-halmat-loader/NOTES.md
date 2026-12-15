@@ -499,3 +499,45 @@ first run against the stock goldens; the subbit deck is double-pinned
 (oracle/h3b and tests/golden/interp_h3b_). New oracle/h3ops/: 3 decks,
 goldens 2-run stable via gen_h3ops_goldens.sh (nameeq LIVE green,
 shaping+tsub DEFERRED until sw-155-ops2's SFST/SFND/EXTN fold).
+
+## sw-155-ops1-q12 (queue-12 lane L1): restack + gate on b5a9641
+
+Merge seam (ONE conflict, interp.rs write_destination QUAL_VAC head): the
+h3lite owns_ref guard (master, h3lite-v2 fold) and the h3ops SubRef arm
+(ops1) are disjoint slot-variant guards — both kept, h3lite first per the
+H3LITE-NOTES seam convention (h3int inline dispatch owns every slot the
+tier below did not create). exec_h3ops stays in exec_h3b's fallback arm;
+the h3lite-v2 tier touched no arm there, so the plan's predicted
+single-arm conflict is exactly what happened.
+
+Golden regeneration vs the LIVE stock oracle (halmat2-oracle 694KB,
+sha256 950cf826... = h4-oracle-build copy): gen_h3ops_goldens.sh re-ran
+nameeq/shaping/tsub and gen_h3b_goldens.sh re-ran subbit/subbit_assign/
+subbit_scalar/ext06_subbit — all rc=0, 2-run stable, goldens byte-identical
+to committed. Only fixture COMMON0.out churned: the symtab's clock word
+(COMM 12) is compile-time, reverted (fixtures stay as committed).
+Arm -> deck map unchanged from the sw-155-ops1 table above.
+
+New kill-path pin: h3ops::tests::dispatch_table_covers_every_arm asserts
+exec_h3ops owns every arm (Some(_)), so per-arm routing mutants die even
+while the shaping/tsub decks are DEFERRED (their replay needs ops2's
+SFST/SFND/EXTN brackets). Poison table: oracle/h3ops/poison_h3ops.py,
+39 mutants = 16 dispatch (one per arm + SFAR) + 23 behavior (qcvt 7 incl.
+the interp.rs SubRef seam, shaping 4, structs 7, names 4), all expected
+KILLED via green decks/unit pins. Register: logs/sw-155-ops1-q12-poison.log.
+
+h3liteadj adjudication (sw-155-h3liteadj @ d289559): SUPERSEDED by the
+merged h3lite-v2, NOT folded into q12. Its deliverables — dsub_flat
+fixture + proposed h3m_dsub_flatten/rowbase/fixed_swap retargets — were
+settled differently on master: 3d49748 killed survivor h3l_dsub_flatten
+with the arr2d_nonsq fixture (value-mismatch, live oracle golden, 2-run
+stable; h5 manifest/provenance rows added) and the h3lite poison matrix
+on master carries the restacked patterns. dsub_flat (an ARRAY(3,2)
+slice deck hitting the same DSUB flatten sites as arr2d_nonsq) is absent
+from master and redundant with the shipped killer fixture — nothing to
+merge.
+
+Deck parity at this fold base: all current-corpus cases MATCH (16/16 at
+b5a9641+ops1, deck_parity.sh rc=0). 16 is the current-corpus count, not a
+permanent total: sw-156-h3cdefer/sw-157-negwrap grow the corpus later in
+the queue-12 fold; the fold tree re-runs parity.

@@ -32,3 +32,28 @@ useful for future fixture authors):
 Goldens are byte-stable across 2 consecutive runs (rc, stdout, stderr); no
 golden was hand-edited. check_all.py + check_provenance.py green over all
 15 rows; corruption of a scratch copy flips check_provenance red (proven).
+
+---
+
+## sw-157-negwrap: 2-D below-extent subscript behavior (negwrap)
+
+`test_negwrap.hal` (added by sw-157-negwrap) probes out-of-extent subscripts
+on a 2-D `ARRAY(2,3)` via the `$` subscript syntax, using INTEGER variables
+whose runtime values fall below-extent (0 and -1) and above-extent (3, 4).
+
+Stock-oracle observed behavior (golden `goldens/negwrap.stdout`):
+
+* Below-extent (row or col <= 0): CLAMPED to 1 on that dimension (interp.c
+  7788-7789: `if (r < 0) r = 0;`), so `A$(I,ONE)` and `A$(ONE,I)` with I=0
+  both land on element (1,1)=11; a write to a below-extent subscript writes
+  element (1,1) too (A11 observes 99).
+* Above-extent (row 4 or col 4 on a 2x3): the flat offset wraps modulo
+  element_count (6) — row 4 -> element 1, col 4 -> element 4 — matching the
+  1-D `offset %= base->element_count` at interp.c 7802.
+
+This pins the "wrap via MOD element-count" claim (interp.c 7789-7802) for
+the above-extent direction only; the below-extent direction in stock is
+CLAMP, not wrap, and is now golden-locked. Zero/out-of-extent LITERAL subscripts are unreachable
+in-language (PASS1 aborts: SR4 "INDEX VALUE ... LESS THAN 1" for literal 0,
+SR3 for above-extent literals — verified), so the clamp branch is only
+reachable via INTEGER-variable subscripts computed at run time.

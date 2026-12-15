@@ -22,7 +22,7 @@ export PATH="$ORACLE/XCOM-I:$ORACLE/Source Code/PASS.REL32V0:$ORACLE/ported/PASS
 BIN="$ORACLE/yaHALMAT2/src/yaHALMAT2"
 mkdir -p "$OUTDIR"
 
-for name in array matrix arith_edge char_ops proc proc_valname arr2d_ops arr2d_nonsq; do
+for name in array matrix arith_edge char_ops proc proc_valname arr2d_ops arr2d_nonsq negwrap negwrap1d; do
     src="$HERE/hal/test_$name.hal"
     [ -f "$src" ] || src="$ROOT/halmat2-fixtures/h5/test_$name.hal"
     work="$(mktemp -d)"

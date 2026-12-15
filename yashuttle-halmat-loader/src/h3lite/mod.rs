@@ -374,14 +374,20 @@ fn dsub(it: &mut Interp, ins: &HalmatInstr) {
             it.fail(ins, "H3lite: DSUB '*' subscript form not ported".into());
         }
     } else if num == 1 && subs[0].is_some() {
-        let lin = (subs[0].unwrap() - 1) as i64;
+        // stock (interp.c 7796-7797, 7802) clamps a below-extent subscript
+        // to 0 BEFORE the flat offset; only the flat offset wraps (MOD
+        // element-count. rem_euclid on the raw value wrapped below-extent.
+        // Golden-pinned by test_negwrap1d (variable subscript 0/-1/5).
+        let lin = (subs[0].unwrap() - 1).max(0) as i64;
         let idx = if count > 0 { lin.rem_euclid(count as i64) as usize } else { 0 };
         it.h3l.refs.insert(ins.index, DsubRef::El(base_syt, idx));
     } else if num == 2 && rc.0 > 0 && rc.1 > 0 && subs[0].is_some() && subs[1].is_some() {
-        // stock wraps out-of-extent subscripts via MOD element-count
-        // (test_arr2d_wrap), row-major r*cols+c flatten.
-        let r = subs[0].unwrap() - 1;
-        let c = subs[1].unwrap() - 1;
+        // stock (interp.c 7787-7790) clamps EACH dim below-extent to 0 before
+        // the row-major r*cols+c flatten; the flat offset then alone wraps via
+        // MOD element-count (7802: test_arr2d_wrap above-extent, test_negwrap
+        // below-extent clamp).
+        let r = (subs[0].unwrap() - 1).max(0);
+        let c = (subs[1].unwrap() - 1).max(0);
         let lin = r as i64 * rc.1 as i64 + c as i64;
         let idx = if count > 0 { lin.rem_euclid(count as i64) as usize } else { 0 };
         it.h3l.refs.insert(ins.index, DsubRef::El(base_syt, idx));

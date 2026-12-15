@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Run one H5 vendored fixture through the stock oracle and diff against the
 # golden. Usage: run.sh NAME  (NAME in: simple_do ifelse while discrete_for
-# case nested proc array matrix). Prints PASS/FAIL like run_fixture.sh.
+# case nested proc array matrix proc_valname arr2d_ops char_ops goto_if
+# arith_edge exit_label). Prints PASS/FAIL like run_fixture.sh.
 set -u
 ORACLE="${HALMAT2_ORACLE:-/tmp/opencode/workspace/fleet/halmat2-oracle}"
 # shortcut: ORACLE defaults to the fleet-root copy; override HALMAT2_ORACLE when the copy moves.

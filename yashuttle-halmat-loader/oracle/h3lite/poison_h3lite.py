@@ -24,6 +24,11 @@ unreachable, so a run would only measure dead code):
 decks (h3l_dsub_flatten killed by tests/fixtures/test_arr2d_nonsq: 2x3
 array, distinct per-cell values, off-diagonal + row-slice reads).
 
+sw-158 adds 3 clamp-direction mutants (23 total): each drops the per-dim
+below-extent clamp introduced by the stock-faithful clamp fix at one
+changed site in dsub(), restoring the pre-fix rem_euclid wrap. All three
+are KILLED by the negwrap (2-D) and negwrap1d (1-D) goldens.
+
 Killability scope: the array/matrix h5 deck fixtures are silent (no
 stdout), so pure element-INDEX mutants of their write paths would be
 equivalent; only rc-affecting mutants were kept. Silent-fixture equivalence
@@ -55,6 +60,18 @@ MUTATIONS = [
     ("h3l_dsub_flatten", H3L,
      "let lin = r as i64 * rc.1 as i64 + c as i64;",
      "let lin = c as i64 * rc.1 as i64 + r as i64;"),
+    # sw-158 clamp-direction mutants: drop the per-dim below-extent clamp at
+    # each site changed by the clamp fix (restores the pre-fix rem_euclid
+    # wrap). Killed by tests/fixtures/test_negwrap golden unless noted.
+    ("h3l_dsub_clamp_r", H3L,
+     "let r = (subs[0].unwrap() - 1).max(0);",
+     "let r = (subs[0].unwrap() - 1);"),
+    ("h3l_dsub_clamp_c", H3L,
+     "let c = (subs[1].unwrap() - 1).max(0);",
+     "let c = (subs[1].unwrap() - 1);"),
+    ("h3l_dsub_clamp1d", H3L,
+     "let lin = (subs[0].unwrap() - 1).max(0) as i64;",
+     "let lin = (subs[0].unwrap() - 1) as i64;"),
     ("h3l_dsub_rowbase", H3L,
      "base: r * rc.1 as usize, count: rc.1 as usize }",
      "base: (r + 1) * rc.1 as usize, count: rc.1 as usize }"),
@@ -121,6 +138,14 @@ MUTATIONS = [
 ]
 
 EXPECTED_SURVIVORS: set[str] = {"h3l_handles_nodsub"}
+# h3l_dsub_clamp_r / h3l_dsub_clamp_c / h3l_dsub_clamp1d (sw-158) — KILLED.
+# clamp_r/clamp_c by the negwrap golden (2-D below-extent reads land wrong);
+# clamp1d by the negwrap1d golden (1-D ARRAY(3) INITIAL(101,102,103), variable
+# subscript 0/-1 -> stock clamp lands element 1 (interp.c 7796-7797); 5 ->
+# flat 4 %3 wraps to element 2 (7802); write-back proves the ref is clamped).
+# The 1-D fallback IS language-reachable (variable subscripts are not
+# PASS1-checked; only LITERAL out-of-extent subscripts abort SR4/P8), so the
+# mutant is pinned by golden, not by written proof.
 # h3l_handles_nodsub — PROVEN-equivalent (q10 bucket), NOT a coverage gap:
 # dropping OP_DSUB from h3lite::handles() routes every corpus DSUB through
 # h3int's inline exec_dsub (interp.rs `OP_DSUB => return self.exec_dsub(ins)`

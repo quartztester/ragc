@@ -1,0 +1,13 @@
+ TEST_NEGWRAP1D:
+ PROGRAM;
+    DECLARE B ARRAY(3) SCALAR INITIAL(101,102,103);
+    DECLARE INTEGER,
+            J INITIAL(0), ONE INITIAL(1),
+            FIVE INITIAL(5);
+    WRITE(6) 'B0=', B$(J);
+    WRITE(6) 'BNE=', B$(J-ONE);
+    WRITE(6) 'OV5=', B$(FIVE);
+    B$(J) = 77;
+    WRITE(6) 'B1=', B$(1);
+    WRITE(6) 'B3=', B$(3);
+   CLOSE TEST_NEGWRAP1D;

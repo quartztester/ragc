@@ -5,9 +5,4 @@ edition = "2021"
 description = "Rust port of the yaGPC2 AP-101S CPU main execution loop + interrupt/trap machinery (stock C oracle co-run goldens)"
 license = "Unlicense OR MIT"
 
-[workspace]
-# standalone until the parent adds "yashuttle-cpucore" to root members
-# (#48 rule: this crate never edits root Cargo.toml) — DELETE this stanza
-# at merge time, it exists only so cargo test runs pre-merge.
-
 [dependencies]

@@ -225,3 +225,19 @@ justifications: see this section's tail after the matrix run.
   killed per convention). --verify reassembles lane logs: 76/76, no dupes.
   Note: bit-format mutants need asymmetric-width fixtures (palindromic
   BIN literals made h_bit_order equivalent — fixture uses 1010/0101 tails).
+
+### H3b queue10 addenda (merge-queue-10)
+- `manifest.tsv` shipped truncated at the h3b tip (1 row vs 57 fixtures —
+  the gen-script `mv` raced the per-case appends). Restored from committed
+  `cases.tsv` + goldens rc pins; `h3b_deck_all` is the first honest run.
+- Deck runner env-gate note: stock capture fed per-case stdin from
+  `fixtures/test_<case>/stdin.txt` (gen stages it there regardless of the
+  manifest stdin path); a runner that feeds /dev/null shows 24 spurious
+  GOLDEN-DIFFs on the stdin-fed cases. With correct staging: STABLE 57/57
+  (+ h3c 59/59) vs committed goldens, stock binary double-run.
+- Poison: honest matrix exposes 4 coverage-hole survivors (h_cap_tag3,
+  h_mmwsnp_all, h_rows_nonvec, h_intwidth) — detection pins all live in
+  DEFERRED fixtures; branch-tip 76/76 was a trivially-red-deck artifact
+  (broken manifest assert failed every run). Allowlisted in
+  `poison_h3b.py` with kill-owner notes; promote when the DEFERRED pins
+  land (READ vecmat capture, wide-INTEGER WRITE).

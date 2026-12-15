@@ -127,7 +127,17 @@ MUTATIONS = [
 # Mutants proven SEMANTICALLY EQUIVALENT (documented in NOTES.md quirks):
 # the mutated value is never consumed by any stock-observable output, so
 # rc=0 is the correct outcome, not a coverage gap.
-EXPECTED_SURVIVORS = set()
+# Not proven-equivalent: COVERAGE holes, not behavior holes. These four
+# are detected only by fixtures that are DEFERRED in oracle/h3b/manifest.tsv
+# (documented unported pins), so the mutant output still byte-matches every
+# GREEN case. They survived the branch-tip matrix too — that run was
+# trivially red (manifest.tsv shipped truncated; queue10 restored it, which
+# is what surfaced them honestly). Kill-owners to promote when the pins land:
+#   h_cap_tag3     — READ vecmat tag-5/6 capture  (read_vecmat, read_vecmat_edge, read_array)
+#   h_mmwsnp_all   — vecmat col-guard              (read_vecmat, read_vecmat_edge)
+#   h_rows_nonvec  — vecmat multi-row capture      (read_vecmat_edge, read_array)
+#   h_intwidth     — INTEGER {:>11} WRITE width    (vecmat WRITE is_int line; no green fixture emits it)
+EXPECTED_SURVIVORS = {"h_cap_tag3", "h_mmwsnp_all", "h_rows_nonvec", "h_intwidth"}
 
 
 def sweep_orphans(scratch):

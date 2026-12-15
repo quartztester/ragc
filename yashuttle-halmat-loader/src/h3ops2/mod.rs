@@ -1119,8 +1119,10 @@ mod tests {
         // dropped union line sends the opcode to the exec_h3ops fallback
         // and the verbatim "H3b: opcode ... not ported" fail (no live
         // deck replays SFST/SFND/ERSE byte-green yet, so decks cannot
-        // catch that routing hole — this pin does).
-        let mut it = fresh();
+        // catch that routing hole — this pin does). FRESH Interp per arm:
+        // a loud-fail arm halts, and a halted interp would mask every
+        // later arm (that masking is exactly how union_erse first
+        // survived the sweep).
         for (op, ops) in [
             (OP_SFST, vec![]),
             (OP_SFND, vec![]),
@@ -1133,14 +1135,13 @@ mod tests {
             (OP_LFNC, vec![(QUAL_IMD, 23)]),
             (OP_BFNC, vec![(QUAL_IMD, 0)]),
         ] {
-            it.pc = 0;
+            let mut it = fresh();
             it.stderr_bytes.clear();
             it.exec_h3b(&ins(op, 0, &ops));
             let err = String::from_utf8_lossy(&it.stderr_bytes).into_owned();
-            assert!(!err.contains("not ported"), "op {op:#05X} fell through the INTERP union: {err}");
+            assert!(!err.contains("H3b: opcode"), "op {op:#05X} fell through the INTERP union: {err}");
         }
     }
-
     #[test]
     fn find_respects_task_scope() {
         // Sec. 25.1: another process's error environment must not answer.

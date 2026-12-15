@@ -7,6 +7,9 @@
  *   dump-decode <hw2-dec>   65536 lines, full canonical decode line
  *   decode-pairs            reads "hw1 hw2" decimal pairs on stdin,
  *                           one canonical decode line each
+ *   tostr-pairs             same stdin grammar, one stock instr_to_str
+ *                           line each (toStr disassembly grammar)
+ *   dump-tostr <hw2-dec>    65536 lines, instr_to_str over every hw1
  *
  * Canonical decode line (matched):
  *   "%04x %04x %s len=%d ext=%d ia=%d ii=%d addr=%d idx=%d op=%d type=%d"
@@ -58,6 +61,28 @@ int main(int argc, char **argv) {
     if (!strcmp(argv[1], "decode-pairs")) {
         unsigned long h1, h2;
         while (scanf("%lu %lu", &h1, &h2) == 2) dump_decode((uint32_t)h1, (uint32_t)h2);
+        return 0;
+    }
+    if (!strcmp(argv[1], "tostr-pairs") || !strcmp(argv[1], "dump-tostr")) {
+        uint32_t fixed = 0;
+        if (!strcmp(argv[1], "dump-tostr")) {
+            if (argc < 3) return 2;
+            fixed = (uint32_t)strtoul(argv[2], NULL, 10);
+        }
+        char out[256];
+        unsigned long h1 = 0, h2 = 0;
+        int sweep = !strcmp(argv[1], "dump-tostr");
+        if (sweep) {
+            for (uint32_t hw = 0; hw < 65536u; hw++) {
+                instr_to_str(hw, fixed, out, sizeof out);
+                printf("%s\n", out);
+            }
+            return 0;
+        }
+        while (scanf("%lu %lu", &h1, &h2) == 2) {
+            instr_to_str((uint32_t)h1, (uint32_t)h2, out, sizeof out);
+            printf("%s\n", out);
+        }
         return 0;
     }
     return 2;

@@ -103,13 +103,34 @@ Run with the crate temporarily listed in the root workspace members (the
 membership error also exits 101 and would fake the kills otherwise).
 Log: `~/.hermes/cache/scratch/logs/sw149_poison.log`.
 
+### sw-153 extension: to_str grammar mutants (#48 row 13)
+
+8 additional mutants cover every `to_str` grammar branch, each anchored
+on its branch decision and killed by the tostr goldens/fixtures
+(`tostr_rpad_width`, `tostr_prefix_ii_swap`, `tostr_at_prefix_swap`,
+`tostr_suffix_drop`, `tostr_base3_suppress_drop`, `tostr_hexpad_drop`,
+`tostr_ri_si_arm_swap`, `tostr_yi_comma_drop`). Branch-coverage proof for
+the corpus (counted over the three committed tostr goldens, 151,072
+lines): `*+` 1712, `*-` 12, `@@` 1813, `@` 138, suffix `+` 132, ext b=3
+suppression 1688, y+I comma 128, UNDEFINED 14891. Total matrix now 21:
+**19 KILL, 2 SURVIVE-EXPECTED** (same two proven survivors, untouched);
+log `logs/sw149_poison.log`.
+
 ## Tests
 
-`cargo test`: 9 tests (5 golden + 4 traps), all green.
-Goldens: 4 committed stock-oracle dumps (`table.txt`,
-`decode_hw2_0000.txt`, `decode_hw2_ffff.txt`, `fixtures.out` — 201k lines
-total) + the harvested JS-reference fixture set
+`cargo test`: 14 tests (5 golden + 5 tostr + 4 traps), all green.
+Goldens: 7 committed stock-oracle dumps (`table.txt`,
+`decode_hw2_0000.txt`, `decode_hw2_ffff.txt`, `fixtures.out`, plus the
+sw-153 `tostr_fixtures.out` / `tostr_hw2_0000.txt` / `tostr_hw2_ffff.txt`)
++ the harvested JS-reference fixture set
 (`cpu_instr_decode_fixtures.h` verbatim → `decode_pairs.txt` /
-`decode_fixtures.tsv` via `oracle/harvest_fixtures.py`), which pins
+`decode_fixtures.tsv` via `oracle/harvest_fixtures.py`) + the sw-153
+stock toStr corpus (`instr_tostr_fixtures.h` verbatim →
+`tostr_pairs.txt` / `tostr_fixtures.tsv` via
+`oracle/harvest_tostr_fixtures.py`; stock `test_instr_tostr` passes
+20000/20000 against this header — 2-run stable stdout sha `1e7e2a2c…`,
+re-verified on sw-153-deck2), which pins
 Rust+oracle against the *JS reference* expectations too, not just against
-each other.
+each other. `to_str` sweeps use oracle/probe.c modes `tostr-pairs` /
+`dump-tostr` (link now includes verbatim `stock/strfmt.c`, so the real
+`str_rpad`/`as_hex` run — no abort-stub path can fake a toStr golden).

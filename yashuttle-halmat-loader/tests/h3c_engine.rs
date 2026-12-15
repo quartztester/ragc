@@ -52,13 +52,13 @@ fn check(name: &str) {
     }
 }
 
-// Deck: 64 pinned fixtures; 49 replay on-branch. The rest are blocked by
+// Deck: 64 pinned fixtures; 54 replay on-branch. The rest are blocked by
 // arms the sibling waves own (each names its blocker) — their stock goldens
 // stay pinned in-repo for the merge-queue-7 regression. The `datetime`
 // fixture is NOT pinned: it prints DATE()/CLOCKTIME() wall-clock values
 // that differ every run (byte-stable goldens impossible; co-run-only per
 // H3-PLAN §4).
-const RUNNABLE: [&str; 49] = [
+const RUNNABLE: [&str; 54] = [
     "canc", "canc_control", "cancel_dormant", "cancel_named_list", "countup2",
     "nested_task_schedule", "prio", "sched_after", "sched_at", "sched_every",
     "sched_every_wait", "sched_high", "sched_in", "sched_low", "sched_on",
@@ -75,20 +75,21 @@ const RUNNABLE: [&str; 49] = [
     // sw-156: deferred cases closed on the live stock oracle (sync-only
     // fixtures; h5-registered goldens, 2-run-stable re-capture).
     "char", "init8", "integer_wrap", "matrix_identity_init",
+    // sw-159: async (SCHEDULE/ON/WAIT) deferred cases closed on the live
+    // stock oracle: 2-run-stable at DEFAULT time-scale AND at
+    // --time-scale 100000, byte-identical across both conventions and vs
+    // the pinned goldens (no time-scale sensitivity); h5-registered.
+    "arrinit_types", "sched_on_compound", "sched_on_compound_or",
+    "sched_until_compound", "wait_for_compound",
 ];
 
-const DEFERRED: [(&str, &str); 15] = [
-    ("sched_on_compound", "BAND/BOR arms (H3b)"),
-    ("sched_on_compound_or", "BAND/BOR arms (H3b)"),
-    ("sched_until_compound", "BAND/BOR arms (H3b)"),
-    ("wait_for_compound", "BAND/BOR arms (H3b)"),
+const DEFERRED: [(&str, &str); 10] = [
     ("eron_event", "ERON/ERSE arms (H3a)"),
     ("on_error_scope_task", "ERON/ERSE arms (H3a)"),
     ("runtime", "RUNTIME()/CLOCKTIME() BFNC/LFNC (H3a)"),
     ("exclusive_cutoff", "PCAL/FCAL + EXCLUSIVE blocking (H3b)"),
     ("exclusive_serialized", "PCAL/FCAL + EXCLUSIVE blocking (H3b)"),
     ("reentrant_automatic", "PCAL/FCAL + AUTOMATIC swap (H3b)"),
-    ("arrinit_types", "whole-container WRITE (H3b) + IDLP replay (H3a)"),
     ("bit_array_dsub", "procedures + containers (H3b)"),
     ("tint_null_terminal", "EXTN/TSUB structure reads (H3b)"),
     ("demo_users_manual", "procedure CALL brackets (H3b)"),
@@ -164,6 +165,11 @@ h3c_golden!(char);
 h3c_golden!(init8);
 h3c_golden!(integer_wrap);
 h3c_golden!(matrix_identity_init);
+h3c_golden!(arrinit_types);
+h3c_golden!(sched_on_compound);
+h3c_golden!(sched_on_compound_or);
+h3c_golden!(sched_until_compound);
+h3c_golden!(wait_for_compound);
 
 /// Every pinned golden (deferred fixtures included: the pins gate the
 /// parent merge regression even while the on-branch engine cannot execute

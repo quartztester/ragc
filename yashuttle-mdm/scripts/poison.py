@@ -3,17 +3,25 @@
 Each mutation must turn `cargo test` red (rc=101).
 
 Concurrency-safe by construction: one UNIQUE scratch dir per invocation
-(tempfile.mkdtemp), one CARGO_TARGET_DIR shared only across that run's
-mutants, mutants run strictly sequentially with -j2, scratch removed
-only after the whole matrix finished. Run AFTER any cargo test has
-finished — never concurrently.
+(tempfile.mkdtemp under SCRATCH_ROOT), one warm CARGO_TARGET_DIR shared
+only across that run's mutants, mutants run strictly sequentially with
+-j2, scratch removed only after the whole matrix finished. Each cargo
+run gets its own process group (start_new_session) and is killpg'd on
+timeout so an orphan cargo can never hold the build lock; timeout
+counts as a kill. Run AFTER any cargo test has finished — never
+concurrently.
+
+usage: python3 poison.py [name ...]   # optional: run a named subset
 
 Anchors follow NOTES.md's recipe; stale names remapped to the live port:
 hyd_counts -> RCS_HE_P (=HYD_PRESS_COUNTS 24000), sat16 -> the lround
 clamp guard, pc_pulse_edge -> the PC_OFF_LAG_US constant. nws_per_deg is
 dropped: push_nws is vehdyn-tier, not ported (no anchor exists).
 """
-import os, shutil, subprocess, sys, tempfile
+import os, shutil, signal, subprocess, sys, tempfile
+
+SCRATCH = os.environ.get("SCRATCH_ROOT") or tempfile.gettempdir()
+BUDGET_S = 900
 
 MUTS = [
     ("cmd_chan_mask",  "src/mdm.rs", "pub fn cmd_chan(c: u32) -> u32 { (c >> 5) & 0x1f }", "pub fn cmd_chan(c: u32) -> u32 { (c >> 5) & 0x0f }"),
@@ -43,14 +51,28 @@ MUTS = [
     ("attentive_zero", "src/discretes.rs", "attentive: 1.0,", "attentive: 0.0,"),
 ]
 
+def cargo_test(dst, env):
+    """cargo rc, or 'TIMEOUT' after BUDGET_S (whole group SIGKILLed —
+    an orphan cargo must never survive holding the build lock)."""
+    p = subprocess.Popen(["cargo", "test", "-q", "-j2"], cwd=dst,
+                         stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                         env=env, start_new_session=True)
+    try:
+        return p.wait(BUDGET_S)
+    except subprocess.TimeoutExpired:
+        os.killpg(os.getpgid(p.pid), signal.SIGKILL)
+        p.wait()
+        return "TIMEOUT"
+
 def main():
+    only = set(sys.argv[1:])  # optional: run a named subset (resume support)
     src = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-    scratch = tempfile.mkdtemp(prefix="mdm-poison-")
+    scratch = tempfile.mkdtemp(prefix="mdm-poison-", dir=SCRATCH)
     dst = os.path.join(scratch, "crate")
     shutil.copytree(src, dst, ignore=shutil.ignore_patterns("target"))
     with open(os.path.join(dst, "Cargo.toml"), "a") as f:
         f.write("\n[workspace]\n")
-    target = os.path.join(scratch, "target")  # shared by this run's mutants only
+    target = os.path.join(scratch, "target")  # warm; shared by this run's sequential mutants only
     env = {**os.environ,
            "PATH": os.path.expanduser("~/.cargo/bin:") + os.environ["PATH"],
            "CARGO_TARGET_DIR": target,
@@ -61,14 +83,15 @@ def main():
     try:
         with open(os.path.join(log, "sw149_mdm_poison.log"), "w") as lg:
             for name, rel, old, new in MUTS:
+                if only and name not in only:
+                    continue
                 p = os.path.join(dst, rel)
                 s = open(p).read()
-                if old not in s:
-                    line = f"[{name}] ANCHOR-MISS"
+                if s.count(old) != 1:  # blind first-hit replace could pick the wrong site
+                    line = f"[{name}] ANCHOR-NOT-UNIQUE ({s.count(old)} hits)"
                 else:
                     open(p, "w").write(s.replace(old, new, 1))
-                    rc = subprocess.run(["cargo", "test", "-q", "-j2"], cwd=dst,
-                                        capture_output=True, text=True, env=env).returncode
+                    rc = cargo_test(dst, env)
                     line = f"[{name}] rc={rc} (test)"
                     open(p, "w").write(s)  # restore source; target dir stays warm
                 results.append(line)
@@ -76,7 +99,7 @@ def main():
             lg.write("DONE\n")
     finally:
         shutil.rmtree(scratch, ignore_errors=True)
-    bad = [r for r in results if "rc=101" not in r]
+    bad = [r for r in results if "rc=101" not in r and "rc=TIMEOUT" not in r]  # timeout = hang detected = kill
     print(f"kills {len(results)-len(bad)}/{len(results)}; SURVIVORS/ERRORS:", bad if bad else "none")
     return 1 if bad else 0
 

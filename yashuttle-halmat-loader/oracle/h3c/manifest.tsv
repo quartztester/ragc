@@ -62,3 +62,8 @@ test_ext02_init	EXT	pin-reuse only (ext corpus manifest for op list)		pin-reuse	
 test_ext03_cmp	EXT	pin-reuse only (ext corpus manifest for op list)		pin-reuse	golden already on master; H3c reuses byte pins, no re-generation (PLAN §4)	extension/goldens/test_ext03_cmp.stdout
 test_ext03b_cmpv	EXT	pin-reuse only (ext corpus manifest for op list)		pin-reuse	golden already on master; H3c reuses byte pins, no re-generation (PLAN §4)	extension/goldens/test_ext03b_cmpv.stdout
 test_ext08_term	EXT	pin-reuse only (ext corpus manifest for op list)		pin-reuse	golden already on master; H3c reuses byte pins, no re-generation (PLAN §4)	extension/goldens/test_ext08_term.stdout
+test_cost_grid	SCHD	DFOR SCHD WRIT	DFOR SCHD WRIT TDEF MDEF CLOS SMRK	full-run	poison-boundary (cost_clos/cost_dfor kills); captured via stock binary --time-scale 100000	src/test_cost_grid.hal
+test_on_selfrearm	SCHD	SCHD SGNL CLOS WRIT	SCHD SGNL CLOS WRIT TDEF MDEF SMRK LBL IFHD	full-run	poison-boundary (close_on kill); SCHEDULE self ON event re-arm	src/test_on_selfrearm.hal
+test_rearm_entry	SCHD	SCHD WRIT	SCHD WRIT TDEF MDEF CLOS SMRK	full-run	poison-boundary (re-arm entry prologue coverage)	src/test_rearm_entry.hal
+test_dep_gate	SCHD	SCHD CANC WRIT	SCHD CANC WRIT TDEF MDEF CLOS	full-run	run_rc=1; pins stock Sec.13.4 already-active error path (rc+err golden)	src/test_dep_gate.hal
+test_term_ghost	SCHD	TERM WRIT SCHD	TERM WRIT SCHD TDEF MDEF CLOS	full-run	poison-boundary (term_self kill)	src/test_term_ghost.hal

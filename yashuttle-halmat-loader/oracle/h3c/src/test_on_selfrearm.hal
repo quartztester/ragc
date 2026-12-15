@@ -1,0 +1,23 @@
+ TEST_ON_SELFREARM:
+ PROGRAM;
+    DECLARE EV1 EVENT LATCHED;
+    DECLARE INTEGER, N INITIAL(0);
+    SELF:
+    TASK;
+       N = N + 1;
+       WRITE(6) 'CYCLE', N;
+       WAIT(0.04);
+       IF N >= 2 THEN
+          CANCEL SELF;
+       ELSE
+          SCHEDULE SELF ON EV1 PRIORITY(80);
+    CLOSE SELF;
+    SCHEDULE SELF PRIORITY(80);
+    WAIT(0.5);
+    WRITE(6) 'MID';
+    SIGNAL EV1;
+    WAIT(0.1);
+    RESET EV1;
+    WAIT(1.0);
+    WRITE(6) 'N=', N;
+ CLOSE TEST_ON_SELFREARM;

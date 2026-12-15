@@ -1101,7 +1101,11 @@ impl Session {
         if failed {
             self.pf(format_args!("   VAL = {:<5}", "n/a"));
             self.value = 0;
-            self.hs = self.hs; // unchanged (stale in C as well)
+            // NOTES: stock failure path leaves *hs untouched (gdbInterface.c:77-80).
+            #[allow(clippy::self_assignment)]
+            {
+                self.hs = self.hs; // unchanged (stale in C as well)
+            }
         } else {
             let hs = parse_hop(hop, self.ptc).unwrap_or(ZERO_HS);
             self.hs = hs;

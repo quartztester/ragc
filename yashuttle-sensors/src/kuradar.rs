@@ -18,6 +18,8 @@ pub const KU_SEL_SLEW: u16 = 0x000C;
 pub const KU_OUT_HIGH: u16 = 0x0010;
 pub const KU_SELF_TEST: u16 = 0x0020;
 
+// NOTES: kuradar.c:87 `#define PI` — stock literal, not consts::PI (transcription risk).
+#[allow(clippy::approx_constant)]
 const PI: f64 = 3.14159265358979323846;
 const D2R: f64 = PI / 180.0;
 const R2D: f64 = 180.0 / PI;

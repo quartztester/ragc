@@ -180,7 +180,11 @@ in `provenance.tsv` (recomputed here; matches the dossier's pinned values
 asserted identical across two fresh compile+run cycles: **9/9 byte-stable,
 9/9 rc=0, stderr empty in all**; `manifest.tsv` carries expected strings +
 hashes; `scripts/run.sh NAME` reruns one case and diffs vs golden;
-`scripts/check_all.py` asserts golden == manifest expected.
+`scripts/check_all.py` asserts golden == manifest expected;
+`scripts/check_provenance.py` recomputes each corpus `.hal` sha256+size vs
+`provenance.tsv` (exit 1 on mismatch; corruption-red proven on a scratch
+byte-flip, never on the checkout). HALSFC skip-with-receipts manifest:
+`../yashuttle-RECON/HALSFC-RECEIPTS.tsv`.
 
 All 9 stdout goldens match the dossier's expected strings — zero
 divergences, including the two caveat cases: `simple_do`

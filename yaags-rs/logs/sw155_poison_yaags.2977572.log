@@ -1,0 +1,16 @@
+[baseline debugger_diff] rc=0
+[baseline socket_diff] rc=0
+sock-parse-mask          KILLED (rc=101)
+sock-data-shift          KILLED (rc=101)
+sock-integ-scale         KILLED (rc=101)
+sock-entr-test           KILLED (rc=101)
+sock-wanted9             KILLED (rc=101)
+sock-deda-mask           KILLED (rc=101)
+sock-counter-scale       KILLED (rc=101)
+sock-tlm-stopbit         KILLED (rc=101)
+sock-mask-shift          KILLED (rc=101)
+dbg-pc-stop              KILLED (rc=101)
+dbg-dump-width           KILLED (rc=101)
+dbg-regress-count        KILLED (rc=101)
+dbg-watch-msg            KILLED (rc=101)
+13/13 killed

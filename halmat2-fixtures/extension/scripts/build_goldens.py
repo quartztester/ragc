@@ -4,7 +4,8 @@ Per fixture: two fresh compile+run cycles; compare stdout/stderr/rc bytes.
 MISMATCH -> third cycle to classify stable-vs-flake. Emits summary JSON.
 """
 import subprocess, os, glob, json, hashlib, shutil
-W="/tmp/extcorpus-work"; G="/tmp/extcorpus-goldens"
+_scratch = os.environ.get("SCRATCH_ROOT", "/tmp")
+W=os.environ.get("WORK_DIR", _scratch+"/extcorpus-work"); G=os.environ.get("GOLDEN_OUT", _scratch+"/extcorpus-goldens")
 shutil.rmtree(G, ignore_errors=True); os.makedirs(G)
 SINGLES=["test_ext01_scale","test_ext02_init","test_ext03_cmp","test_ext03b_cmpv",
  "test_ext04_neg","test_ext04c_products","test_ext05_exp","test_ext06_subbit",
@@ -13,8 +14,8 @@ PAIR=("test_ext11a_pool.hal","test_ext11b_prog.hal","ext11_pair")
 def h(p): return hashlib.sha256(open(p,'rb').read()).hexdigest()[:16] if os.path.exists(p) else "absent"
 def cycle(name, r, is_pair=False):
     d=f"{G}/{name}_r{r}"; os.makedirs(d, exist_ok=True)
-    if is_pair: cmd=["/tmp/extcorpus-work/run_pair.sh", f"{W}/src/{PAIR[0]}", f"{W}/src/{PAIR[1]}", d, "g"]
-    else: cmd=["/tmp/extcorpus-work/run_one.sh", f"{W}/src/{name}.hal", d, "g"]
+    if is_pair: cmd=[W+"/run_pair.sh", f"{W}/src/{PAIR[0]}", f"{W}/src/{PAIR[1]}", d, "g"]
+    else: cmd=[W+"/run_one.sh", f"{W}/src/{name}.hal", d, "g"]
     out=subprocess.run(cmd,capture_output=True,text=True).stdout
     rc=[l for l in out.splitlines() if l.startswith("rc=") or "HALSFC-FAIL" in l]
     open(f"{d}/runlog.txt","w").write(out)

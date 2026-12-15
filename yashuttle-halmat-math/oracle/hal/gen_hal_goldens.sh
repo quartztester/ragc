@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
-# HAL-tier goldens: drive the STOCK yaHALMAT2 binary (the /tmp/halmat2-
-# oracle recon build: HALSFC compiler passes + interpreter, zlib rpath
-# /tmp/zlibroot) with the stock coverage-dense tests/hal fixtures that
+# HAL-tier goldens: drive the STOCK yaHALMAT2 binary (the halmat2-oracle
+# recon build: HALSFC compiler passes + interpreter, zlib rpath) with the
+# stock coverage-dense tests/hal fixtures that
 # exercise the H2 tier, and commit the raw stdout as byte goldens.
 #
 # The sw-151-halfixtures branch does not exist on the remote as of this
@@ -11,10 +11,11 @@
 # fixups, ATAN2 corners, rounding family, 2x2 matrix INVERSE, DET,
 # RANDOM/RANDOMG (incl. the 28-draw deterministic lock-in), DSQRT.
 #
-# Env: ORACLE=${ORACLE:-/tmp/halmat2-oracle}
+# Env: ORACLE=<stock halmat oracle dir> (required; see fleet FLEET-ENV.md —
+#      e.g. export ORACLE=$SCRATCH_ROOT/halmat2-oracle; no /tmp default)
 set -euo pipefail
 HERE="$(cd "$(dirname "$0")" && pwd)"
-ORACLE="${ORACLE:-/tmp/halmat2-oracle}"
+ORACLE="${ORACLE:?set ORACLE to stock halmat oracle dir}"
 TESTS="$ORACLE/yaHALMAT2/src/tests"
 OUTDIR="$(cd "$HERE/../.." && pwd)/tests/golden"
 export PATH="$ORACLE/XCOM-I:$ORACLE/Source Code/PASS.REL32V0:$ORACLE/ported/PASS1.PROCS:$PATH"

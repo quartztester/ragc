@@ -25,6 +25,15 @@ from pathlib import Path
 
 CRATE = Path(__file__).resolve().parent.parent
 
+# Proven-equivalent mutants whose survival is EXPECTED (harness survivor-
+# detection proof), wired per the halmat-math/iop house idiom: surviving is
+# reported + proof cited, not a gate failure; if ever killed that is fine too.
+EXPECTED_SURVIVORS = {
+    "smoke_equiv": "only v == x[0] separates <= from <; there the walk arm "
+                   "gives (0, (x[0]-x[0])/(x[1]-x[0])) == (0, 0.0), identical "
+                   "to the clamp return (NOTES harness-smoke proof)",
+}
+
 
 def mutate(src: str, old, new) -> str:
     """Return edited source; assert the anchor hits exactly once."""
@@ -159,9 +168,13 @@ def main():
             ok = run_suite(sc)
         finally:
             shutil.rmtree(sc, ignore_errors=True)
-        (survived if ok else killed).append(name)
-        print(f"{'SURVIVED' if ok else 'KILLED  '} {name}")
-    print(f"\n{len(killed)}/{len(killed) + len(survived)} killed")
+        if ok and name in EXPECTED_SURVIVORS:
+            print(f"EXPECTED  {name} (equivalence proof: {EXPECTED_SURVIVORS[name]})")
+        else:
+            (survived if ok else killed).append(name)
+            print(f"{'SURVIVED' if ok else 'KILLED  '} {name}")
+    print(f"\n{len(killed)}/{len(killed) + len(survived)} killed"
+          f" (+{len(EXPECTED_SURVIVORS)} proven-equivalent expected survivors)")
     if survived:
         print("survivors:", ", ".join(survived))
         sys.exit(1)

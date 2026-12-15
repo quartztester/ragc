@@ -96,6 +96,11 @@ Harness smoke per preamble: one real mutant (`ge_span`) KILLED and one
 deliberately-equivalent mutant (`smoke_equiv`, `<=`→`<` at `ea_brk`'s lo gate,
 truly equivalent since the walk arm yields fraction exactly 0.0) SURVIVED —
 proof the harness detects survivors, run before committing the harness.
+Exhaustive form: `<=` and `<` separate only at `v == x[0]`, where the walk
+returns `(0, (x[0]-x[0])/(x[1]-x[0])) == (0, 0.0)` (knots strictly increasing,
+`n >= 2` for every axis) — byte-identical to the clamp return, so
+`smoke_equiv` is wired into `poison.py`'s `EXPECTED_SURVIVORS` (survival is
+reported with this proof, not a gate failure).
 
 Mutant classes: mach clamp (axis side, see equivalence notes), three of four
 `ea_brk` arms (walk stop LENGTH, fraction numerator, lo gate via smoke), the

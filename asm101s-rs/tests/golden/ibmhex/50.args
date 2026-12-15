@@ -1,3 +1,1 @@
-                                                  00000600
-&ENTCNT  SETA  &ENTCNT+1                                                00000700
-&NAMES(&ENTCNT) SETC 
+9e75

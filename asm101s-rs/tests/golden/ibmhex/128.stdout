@@ -1,15 +1,1 @@
-Too many commas in R1).BCRE                                          00003600
-         IHL   R1,5(0)        LOAD R1, PRESERVING CC                    00003700
-         SLL   R1,16          POSITION IN UPPER HALFWORD                00003800
-.BCRE    ANOP                                                           00003900
-         AIF   (&SECT0 OR &INTERN).BCR                                  00004000
-$RET&RET BCRE  7,4            RETURN TO CALLER                          00004100
-*********************************************************************** 00004200
-         SPACE                                                          00004300
-         MEXIT                                                          00004400
-.BCR     ANOP                                                           00004500
-$RET&RET BCR   7,4            RETURN TO CALLER                          00004600
-*********************************************************************** 00004700
-               SPACE                                                    00004800
-         MEXIT                                                          00004900
-.LIB     AIF   (.
+-> 54152D02,C7E14AF7 -> 1.0000000000000001e+23

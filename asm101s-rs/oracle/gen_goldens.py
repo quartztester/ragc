@@ -33,6 +33,12 @@ STOCK = os.environ.get(
 SHUTTLE = os.path.join(
     os.path.dirname(STOCK), "yaShuttle", "Source Code"
 )
+# Fail fast: a missing/wrong tree would make stock_literals() return [] and
+# silently wipe every literal golden (fresh() has already run by then).
+for _d, _why in ((STOCK, "STOCK_ASM"), (SHUTTLE, "yaShuttle literals tree")):
+    if not os.path.isdir(_d):
+        sys.exit(f"gen_goldens: {_why} not found at {_d} "
+                 f"(STOCK_ASM=$SCRATCH_ROOT/virtualagc/ASM101S)")
 G = os.path.join(CRATE, "tests", "golden")
 
 A2E_INPUTS = [
@@ -183,9 +189,17 @@ def main():
         ["0.015,2"],
         ["12345678901234"],                     # 14 chars: {:>15} pads once
         ["123456789012345"],                    # 15 chars: no pad
-        ["18446744073709551616"],           # 2^64: normalized e == 128 -> marker
-        ["9223372036854775808"],            # 2^63: e == 127, last legal
-        ["79228162514264337593543950336"],  # 2^96: far over, marker
+        # Characteristic is e = 64 + k with x = f*16^k, f in [1/16,1):
+        # 2^64 -> e = 81, 2^63 -> e = 80, 2^96 -> e = 89 (all normal, no marker;
+        # the old "e == 128 marker" comments here were wrong).  e == 128 (the
+        # 0xff000000 sentinel, `e > 127` in to_f32) is ONLY reached for
+        # x in [2^252, 2^256) — the three cases below straddle that boundary.
+        ["18446744073709551616"],           # 2^64: e = 81, normal conversion
+        ["9223372036854775808"],            # 2^63: e = 80, normal conversion
+        ["79228162514264337593543950336"],  # 2^96: e = 89, normal conversion
+        ["9e75"],                            # ~2^252.3: e = 128 -> sentinel
+        ["1e76"],                            # ~2^252.5: e = 128 -> sentinel
+        ["1e75"],                            # ~2^249.1: e = 127, last legal
     ]
     cases = [c for c in crafted]
     cases += [[l] for l in lit]

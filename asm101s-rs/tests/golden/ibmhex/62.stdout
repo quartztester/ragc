@@ -1,34 +1,27 @@
-Too many commas in                           00000100
+Too many commas in                                      00000100
 *
-* WHEN DATA_REMOTE IS IN EFFECT, THE LDM INSTRUCTIONS ARE NOT NEEDED
-* AROUND THE CALL TO THIS RTL ROUTINE BECAUSE R1/R3 IS NOT USED AS
+* WHEN DATA_REMOTE IS IN EFFECT, THE LDM INSTRUCTIONS ARE NEEDED
+* AROUND THE CALL TO THIS RTL ROUTINE BECAUSE R1/R3 IS USED AS
 * A BASE REGISTER. (CR12620)
 *
-DSST     AMAIN                                                          00000200
-*                                                                       00000300
-*                                                                       00000400
-*  STORES A BIT STRING INTO                                             00000500
-*   SELECTED BITS OF DOUBLE SCALAR                                      00000600
-*                                                                       00000700
-*                                                                       00000800
-         INPUT R5,            INTEGER  SP                              X00000900
-               R6,            INTEGER  SP                              X00001000
-               R7             BIT STRING                                00001100
-         OUTPUT R2            SCALAR  DP                                00001200
-         WORK  R1,R3,R4                                                 00001300
-*                                                                       00001400
-*                                                                       00001500
-         LR    R5,R5                                                    00001600
-         BP    CONT                                                     00001700
-         AERROR 30           ERROR:FIRST BIT<0                          00001800
-         LA    R5,1                                                     00001900
-*                                                                       00002000
-CONT     LR    R1,R6                                                    00002100
-         SR    R6,R5                                                    00002200
-         AHI   R6,1                                                     00002300
-         XR    R4,R4                                                    00002400
-         LR    R3,R5                                                    00002500
-         L     R5,ONE                                                   00002600
-         SLL   R5,0(R6)                                                 00002700
-         S     R5,ONE                                                   00002800
-         AHI   R1,X.
+*********************                                                   00000200
+**** CONCATENATE ****                                                   00000300
+*********************                                                   00000400
+*                                                                       00000500
+*                                                                       00000600
+*ARGUMENTS:                                                             00000700
+*        R1    ADDRESS OF DESTINATION STRING                            00000800
+*        R2    ADDRESS OF 1ST SOURCE STRING                             00000900
+*        R3    ADDRESS OF 2ND SOURCE STRING                             00001000
+*                                                                       00001100
+*CONCATENATION IS ESSENTIALLY TWO CONSECUTIVE CHARACTER                 00001200
+*ASSIGNMENTS.THE SECOND ONE PICKING UP WHERE THE FIRST ONE              00001300
+*LEFT OFF.HOWEVER THERE IS ONE IMPORTANT CONSIDERATION                  00001400
+*NOT TO BE OVERLOOKED                                                   00001500
+*IF THE FIRST CHAR STRING HAS AN ODD CURRLEN THEN THE                   00001600
+*SECOND ASSINGMENT MUST BEGIN AT THE LOWER BYTE OF THE LAST HALFWORD    00001700
+*OF THE FIRST STRING,AND FURTHERMORE MUST TAKE *EVERY* HALFWORD FROM    00001800
+*THE SECOND STRING AND PUT THE UPPER BYTE IN THE LOWER BYTE OF A        00001900
+*HALFWORD IN THE DESTINATION,AND EVERY LOWER BYTE GOES INTO THE UPPER   00002000
+*BYTE OF THE NEXT CORRESPONDING HALFWORD IN THE DESTINATION,AND IF      00002100
+*YOU HAVEN.

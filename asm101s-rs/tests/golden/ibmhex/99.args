@@ -1,5 +1,15 @@
- STORED                               00016000
-         LA    R1,1(R1)                                                 00016100
-*                                                                       00016200
-* NOW LOOP 3 TIMES FOR SINGLE, 7 TIMES FOR DOUBLE,                      00016300
-*  STORING 
+ EACH TIME.                                              00016400
+*                                                                       00016500
+         LA    R5,3           LOOP COUNTER                              00016600
+         LR    R2,R6          GET UPDATED FRACTION IN                   00016700
+         LR    R3,R7          REGISTER PAIR R2-R3.                      00016800
+*                                                                       00016900
+DLOOP    SLDL  R6,1           2*FRACTION                                00017000
+         SLDL  R2,3           8*FRACTION                                00017100
+         AR    R6,R2                                                    00017200
+         AR    R7,R3                                                    00017300
+         BNC   OK1                                                      00017400
+         A     R6,FONE                                                  00017500
+OK1      LR    R2,R6          10*FRACTION IN R6-R7                      00017600
+         LR    R3,R7          AND IN R2-R3.                             00017700
+         NHI   R6,X

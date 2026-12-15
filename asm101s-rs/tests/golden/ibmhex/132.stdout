@@ -1,0 +1,4 @@
+Not hexadecimal: R3).SKIP3                                         00002200
+         LH    3
+Not hexadecimal: 9(0)         RESTORE LOCAL DATA BASE                   00002300
+.SKIP3   AIF   (NOT D

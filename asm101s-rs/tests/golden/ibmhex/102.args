@@ -1,4 +1,5 @@
-&QCON).SKIP                                           00000610
-         EXTRN #Q&P                                                     00000620
-.SKIP    ANOP                                                           00000630
-&NAME    DC  X
+ STORED                               00016000
+         LA    R1,1(R1)                                                 00016100
+*                                                                       00016200
+* NOW LOOP 3 TIMES FOR SINGLE, 7 TIMES FOR DOUBLE,                      00016300
+*  STORING 

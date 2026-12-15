@@ -1,0 +1,23 @@
+KILLED   eiu_tailoff_tau
+KILLED   eiu_start_ramp_phase
+KILLED   eiu_throttle_floor
+KILLED   eiu_status_lag_edge
+KILLED   eiu_cpress_swap
+KILLED   mec_etsep_fire3
+KILLED   mec_mrst_partial_clear
+KILLED   icc_queue_size
+KILLED   icc_cmd_sync_bit
+KILLED   icc_timegate_edge
+KILLED   icc_dump_sentat_zero
+KILLED   deu_ipl_required_bit
+KILLED   deu_last_fill_words
+KILLED   deu_key_shift
+KILLED   deu_listener_echo_sync
+KILLED   lps_queue_bound
+KILLED   lps_gmtlo_hi_shift
+KILLED   valve_stroke
+KILLED   valve_ground_held
+KILLED   valve_spring_open
+KILLED   valve_closed_edge
+
+21/21 killed

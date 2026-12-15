@@ -1,0 +1,40 @@
+KILLED   tie_away
+KILLED   cvfx_clamp
+KILLED   wide_clamp
+KILLED   cvfx_lo_clamp
+KILLED   to_double_mask
+KILLED   fmt_dbl_digits
+KILLED   fmt_zero_field
+KILLED   fmt_pow10
+KILLED   add_shift_offby1
+KILLED   hrfp_shift_offby1
+KILLED   cvfl_shift
+KILLED   scale_exp
+KILLED   seed_init
+KILLED   multiplier
+KILLED   randg_six
+KILLED   randg_draws
+KILLED   f1_leak_off
+EXPECTED  lecra_off (equivalence proof: 20,000 zero-heavy det sweeps ULP-exact + structural proof: only strict-zero operands distinguish, and the sign bit on zero is invisible to every mx_* consumer (mantissa-zero bypass), det operand never zero (NOTES))
+KILLED   det_start
+KILLED   n2_det_swap
+KILLED   n2_f1_leak_off
+KILLED   d2_swap
+EXPECTED  exp_log2e (equivalence proof: 402,400 sweep inputs ULP-exact equal (NOTES))
+KILLED   exp_bias_swap
+EXPECTED  log_limit (equivalence proof: 580,027 sweep inputs ULP-exact equal (NOTES))
+KILLED   loge2_fudge
+KILLED   atanh_small
+KILLED   sinh_lnv
+KILLED   tanh_mlim
+KILLED   sqrt_a0
+KILLED   dsqrt_mask
+KILLED   dsqrt_thresh
+KILLED   qdedr_comp
+EXPECTED  fovpi_lsw (equivalence proof: 206,144 sweep inputs ULP-exact equal (NOTES))
+KILLED   tan_red_ge1
+KILLED   tan_cot_oct
+KILLED   atan2_pio2
+EXPECTED  atan2_scale13 (equivalence proof: 7,680 DATAN2 SCALE-band pairs ULP-exact + structural proof: the scale adds to BOTH quotient operands (ratio invariant) and the delta window [-51,15) forecloses the exponent-byte clamp for either +13 or +12 (NOTES))
+
+33/33 killed (+5 proven-equivalent expected survivors)

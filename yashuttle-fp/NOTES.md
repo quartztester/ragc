@@ -111,3 +111,20 @@ equivalence-class gaps in the stock corpus, now pinned in `tests/golden.rs`:
   prealigned fraction difference, so shifting the anomaly constant is
   corpus-invisible; pinned with a hand-built pair (diff exactly
   0x08000000 -> EQUAL, diff 0x10 -> ordered).
+
+## 2026-12-15 harness P0 rebuild (#48, fix/harness-p0)
+
+- poison.py mutates a scratch COPY of the crate (mkdtemp under SCRATCH_ROOT,
+  models-io2 template): zero live-checkout writes (old exact-bytes
+  finally-restore raced a concurrent sweep).  `sweep_orphans()` DELETED —
+  it SIGKILLed any process whose cmdline contained the crate path, i.e. it
+  murdered a peer sweep's cargo; orphans are now impossible (per-run
+  private CARGO_TARGET_DIR + own pgroup + killpg on the 240 s budget).
+- New: baseline gate (red baseline -> exit 2), all-skipped/zero-run guard
+  (exit 2), unique per-run log
+  `<crate>/logs/sw155_poison_fp.<pid>.log` (was append to fixed shared
+  ~/.hermes/.../sw149_poison_fp.log).
+- Proof: full sweep KILLED=20 SURVIVED=0 BROKEN=0 rc=0
+  (logs/sw155_poison_fp.2921688.log; top_hex_lowbit dies by timeout-killpg,
+  the normalize loop it breaks never returns); tracked-file dirty probe:
+  zero checkout changes during+after.

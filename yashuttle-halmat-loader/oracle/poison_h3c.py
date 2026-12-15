@@ -103,8 +103,11 @@ MUTATIONS = [
     ("h3c_neq_swap", "src/h3c/compare.rs", "it.set_vac_bool(ins.index, if is_neq { !all_equal } else { all_equal });",
                       "it.set_vac_bool(ins.index, if is_neq { all_equal } else { !all_equal });"),
     ("h3c_cnot_pol", "src/h3c/compare.rs", "let r = to_int(&a) == 0;", "let r = to_int(&a) != 0;"),
-    ("h3c_xint_run", "src/h3c/init_bits.rs", "    let run_count = if ins.operands[1].tag1 > 0 { ins.operands[1].tag1 as usize } else { 1 };\n    for k in 0..run_count {\n        let mut lit_op = ins.operands[1];",
-                         "    let run_count = if ins.operands[1].tag1 > 0 { ins.operands[1].tag1 as usize - 1 } else { 1 };\n    for k in 0..run_count {\n        let mut lit_op = ins.operands[1];"),
+    # merge-queue-10 reroute: the OFFSET+LIT run now executes on H3b's
+    # shared xint_offset_run (src/interp.rs) — mutant retargeted there,
+    # still killed by the arrinit/wait_for_event/repeat_after_until pins.
+    ("h3c_xint_run", "src/interp.rs", "        let run_count = if o[1].tag1 > 0 { o[1].tag1 as i32 } else { 1 };",
+                      "        let run_count = if o[1].tag1 > 1 { o[1].tag1 as i32 - 1 } else { 1 };"),
     ("h3c_tint_slot", "src/h3c/init_bits.rs", "if slot < cursor + width {", "if slot <= cursor + width {"),
     ("h3c_nint_null", "src/h3c/init_bits.rs", "sc.name_targets.insert(ins.operands[0].data as usize, target);", "sc.name_targets.insert(ins.operands[0].data as usize, 0);"),
 ]
@@ -112,7 +115,10 @@ MUTATIONS = [
 # Originally these six had detection input only in DEFERRED fixtures:
 #   h3c_neq_swap    — MEQU/MNEQ/VEQU/VNEQ: scalar_cmp + ext03 pins (deferred: BAND/H3b)
 #   h3c_cnot_pol    — CAND/CNOT: scalar_cmp pin (deferred: BAND/H3b)
-#   h3c_xint_run    — BINT/SINT OFFSET runs: arrinit_types/wait_for_event/repeat_after_until pins (deferred: IDLP replay/H3a)
+#   h3c_mint_fill   — MINT/VINITIAL fill (merge-queue-10 reroute replaced
+#                     h3c_xint_run: BINT/SINT OFFSET runs now run on H3b's
+#                     shared xint, poisoned in poison_h3b.py; the fill lands
+#                     on ext04_neg + matrix_identity_init pins)
 #   h3c_tint_slot   — TINT slot walk: tint_null_terminal pin (deferred: EXTN/TSUB/H3b)
 #   h3c_nint_null   — NINT name targets: consumed only by NAME refs (EXTN, H3b)
 #   h3c_term_self   — TERM op: executed only by ext08_term (ext-corpus co-run pair)

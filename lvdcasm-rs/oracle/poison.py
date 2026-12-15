@@ -65,6 +65,12 @@ MUTANTS = [
     ("html-tbl-pad", "src/tables.rs", "self.html_line.push_str(&pad);", "self.html_line.push_str(\" \");"),
     ("html-firsthr", "src/tables.rs", "if !first_page {", "if false && !first_page {"),
     ("html-tpl-footer", "src/main.rs", "h.footer = footer; // replayed at exit (H24)", "h.footer = String::new();"),
+    # ---- wave-3b: macro-html sites (H5 anchor loop, H8/H10 macro branches) ----
+    ("html-mac-anchor", "src/html.rs", "ctx.mac_anchor.insert(k.clone(), pyfmt(\"a%d\"", "ctx.mac_anchor.insert(k.clone(), pyfmt(\"m%d\""),
+    ("html-mac-order", "src/html.rs", "for k in st.macros.keys() {", "for k in { let mut v = st.macros.keys().to_vec(); v.reverse(); v } {"),
+    ("html-ma-symbol", "src/html.rs", "if let Some(a) = ctx.mac_anchor.get(op) {", "if let Some(a) = ctx.form_anchor.get(op) {"),
+    ("html-mac-lhs", "src/html.rs", "else if opcode_s == \"MACRO\" {", "else if opcode_s == \"MACROZ\" {"),
+    ("html-mac-op", "src/html.rs", "|| ctx.mac_anchor.contains_key(&opcode_s)", "|| false"),
     # known-equivalent control: a comment-only edit must SURVIVE (proves the
     # sweep reports survivors honestly)
     ("equiv-control", "src/emit.rs", "//! Pass 4: assembly + listing", "//! Pass 4: assembly & listing"),

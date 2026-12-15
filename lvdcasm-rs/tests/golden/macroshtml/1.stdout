@@ -1,0 +1,151 @@
+0: Error: Unrecognized operator: #
+                                                           # PAGE 001
+                                                   *   Wave-2 macro corpus: MACRO/ENDMAC definitions whose bodies are CALL
+                                                   *   Exercises: multi-arg substitution, zero-arg calls, nested calls,
+                                                   *   SPACE n bodies, &C1 ampersand counters, '='/'==' argument fixup,
+                                                   *   wrong-arg-count, empty macro, LHS label propagation.
+                                                   CBSTA   MACRO   ARG1,ARG2,ARG3
+                                                           DEC     ARG1
+                                                           DEC     ARG2
+                                                           DEC     ARG3
+                                                           ENDMAC
+                                                   INHIB   MACRO
+                                                           PIO     072
+                                                           ENDMAC
+                                                   MOVE1   MACRO   ARG1,ARG2
+                                                           CDS     ARG1
+                                                           CLA     ARG1
+                                                           CDS     ARG2
+                                                           STO     ARG2
+                                                           ENDMAC
+                                                   NEST    MACRO   A,B
+                                                           MOVE1   A,B
+                                                           ADD     B
+                                                           ENDMAC
+                                                   SPACER  MACRO
+                                                           SPACE   2
+                                                           CLA     V9
+                                                           ENDMAC
+                                                   AMP     MACRO
+                                                           DEC     =1&C1
+                                                           ENDMAC
+                                                   EQFIX   MACRO   ARG1
+                                                           CLA     =ARG1
+                                                           ENDMAC
+                                                   EMPTY   MACRO
+                                                           ENDMAC
+                                                   *   Calls
+                                                   START   MOVE1   V1,V2
+0: Error: Symbol not found, V1
+0: Error: Symbol not found, V2
+     0 00 1 000          000  0  16              + START   CDS     V1
+0: Error: Symbol (V1) from operand not found
+     0 00 1 001  0 00    000  0  17              +         CLA     V1
+     0 00 1 002          000  0  16              +         CDS     V2
+0: Error: Symbol (V2) from operand not found
+     0 00 1 003  0 00    000  0  13              +         STO     V2
+                                                           INHIB
+     0 00 1 004  0 00    072  0  12              +         PIO     072
+                                                   T2      NEST    V2,V3
+0: Error: Symbol not found, V3
+     0 00 1 005          000  0  16              + T2      CDS     V2
+     0 00 1 006  0 00    000  0  17              +         CLA     V2
+     0 00 1 007          000  0  16              +         CDS     V3
+0: Error: Symbol (V3) from operand not found
+     0 00 1 010  0 00    000  0  13              +         STO     V3
+     0 00 1 011  0 00    000  0  07              +         ADD     V3
+                                                           SPACER
+0: Error: Symbol (V9) from operand not found
+     0 00 1 012  0 00    000  0  17              +         CLA     V9
+                                                           AMP
+0: Error: Cannot compute constant expression =1000
+0: Error: Invalid operand
+            013  0 00                            +         DEC     =1000
+W                                                          AMP
+0: Error: Cannot compute constant expression =1001
+            014  0 00                            +         DEC     =1001
+                                                           EQFIX   =O5
+0: Error: No memory available at current location
+     0 00 1 013  0 00    020  0  17    500000000 +         CLA     =O5
+                                                   T3      CBSTA   V4,V5,V6
+0: Error: Cannot compute constant expression V4
+            015  0 00                            + T3      DEC     V4
+0: Error: Cannot compute constant expression V5
+            016  0 00                            +         DEC     V5
+0: Error: Cannot compute constant expression V6
+            017  0 00                            +         DEC     V6
+0: Error: Wrong number (1 != 2) of macro arguments: ['ARG1', 'ARG2']
+0: Error: Unrecognized operator: MOVE1
+                                                           MOVE1   V1
+     0 00 1 014  0 00    000  0  17                        CLA     V9
+                                                           END
+
+
+Assembly-message summary:
+	Implementation errors:  0
+	Errors:                 30
+	Warnings:               1
+	Mismatches:             (not checked)
+	Rollovers:              0
+	Infos:                  0
+	Other:                  0
+
+
+Symbol Table:
+
+
+ 0 00 1 000  START
+
+ 0 00 1 005  T2                       0 00   015  T3
+
+
+Literal Table:
+
+
+ 0 00   020  500000000
+
+
+Constant Table:
+
+
+
+Octal Listing:
+
+
+                                                         MODULE 0      SECTOR 00
+
+
+            0               1               2               3               4               5               6               7         
+
+ 000   00070           00074           00070           00054           16450           00070           00074           00070        
+ 010   00054           00034           00074            000000000       000000000       000000000       000000000       000000000   
+ 020    500000000                                                                                                                   
+ 030                                                                                                                                
+ 040                                                                                                                                
+ 050                                                                                                                                
+ 060                                                                                                                                
+ 070                                                                                                                                
+ 100                                                                                                                                
+ 110                                                                                                                                
+ 120                                                                                                                                
+ 130                                                                                                                                
+ 140                                                                                                                                
+ 150                                                                                                                                
+ 160                                                                                                                                
+ 170                                                                                                                                
+ 200                                                                                                                                
+ 210                                                                                                                                
+ 220                                                                                                                                
+ 230                                                                                                                                
+ 240                                                                                                                                
+ 250                                                                                                                                
+ 260                                                                                                                                
+ 270                                                                                                                                
+ 300                                                                                                                                
+ 310                                                                                                                                
+ 320                                                                                                                                
+ 330                                                                                                                                
+ 340                                                                                                                                
+ 350                                                                                                                                
+ 360                                                                                                                                
+ 370                                                                                                                                

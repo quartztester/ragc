@@ -1,10 +1,8 @@
-//! wave-3a: the `--html` emission tier (yaASM.py H1-H25 sites: 407-408,
-//! 549-562, 2073-2087, 2163-2343, plus the table/summary html echoes).
-//! Class-B macro sites are deferred to wave-3b — see NOTES.md "Wave-3b
-//! pointer": the H5 macro-anchor loop (stock 2081-2083), the colorizeSymbol
-//! `ma` branch (2186-2187) and the colorize MACRO-lhs / `opcode in macros`
-//! branches (2284-2286, 2294). Form-anchor numbering therefore assumes
-//! `macros` contributes zero anchors.
+//! The `--html` emission tier (yaASM.py H1-H25 sites: 407-408, 549-562,
+//! 2073-2087, 2163-2343, plus the table/summary html echoes). Wave-3a landed
+//! H1-H4/H6-H25; wave-3b adds the macro sites: H5 anchor loop (2081-2083),
+//! colorizeSymbol `ma` (2186-2187), MACRO lhs (2284-2286), `opcode in
+//! macros` (2294).
 
 use crate::pyfmt::*;
 use crate::state::State;
@@ -28,6 +26,7 @@ pub struct ColorCtx {
     pub sym_anchor: HashMap<String, String>,
     pub sym_data: HashSet<String>,
     pub const_anchor: HashMap<String, String>,
+    pub mac_anchor: HashMap<String, String>,
     pub form_anchor: HashMap<String, String>,
 }
 
@@ -36,6 +35,7 @@ pub fn build_ctx(st: &State) -> ColorCtx {
         sym_anchor: HashMap::new(),
         sym_data: HashSet::new(),
         const_anchor: HashMap::new(),
+        mac_anchor: HashMap::new(),
         form_anchor: HashMap::new(),
     };
     let mut n = 0usize;
@@ -58,8 +58,13 @@ pub fn build_ctx(st: &State) -> ColorCtx {
         ctx.const_anchor.insert(k.clone(), pyfmt("a%d", &[FmtArg::I(n as i128)]));
         n += 1;
     }
-    // wave-3b pointer: stock 2081-2083 anchors `macros` here, shifting form
-    // anchors once defineMacros-populated decks get html goldens.
+    // stock 2081-2083: macros anchor between constants and forms; Python
+    // dict order = defineMacros registration order (no aliasing — each MACRO
+    // header builds a fresh dict at yaASMdefineMacros.py:113).
+    for k in st.macros.keys() {
+        ctx.mac_anchor.insert(k.clone(), pyfmt("a%d", &[FmtArg::I(n as i128)]));
+        n += 1;
+    }
     for k in st.forms.keys() {
         ctx.form_anchor.insert(k.clone(), pyfmt("a%d", &[FmtArg::I(n as i128)]));
         n += 1;
@@ -235,7 +240,10 @@ pub fn colorize_symbol(op: &str, lhs: bool, ctx: &ColorCtx) -> String {
     if let Some(a) = ctx.const_anchor.get(op) {
         return apply_class("cn", op, Some(a), lhs);
     }
-    // wave-3b pointer: stock 2186-2187 applies class "ma" for macros here.
+    if let Some(a) = ctx.mac_anchor.get(op) {
+        // stock 2186-2187
+        return apply_class("ma", op, Some(a), lhs);
+    }
     if let Some(a) = ctx.form_anchor.get(op) {
         return apply_class("fo", op, Some(a), lhs);
     }
@@ -338,15 +346,18 @@ pub fn colorize(raw_in: &str, ctx: &ColorCtx) -> String {
         lhs_class = if ctx.sym_data.contains(&lhs_s) { "va" } else { "sm" }.to_string();
         lhs_anchor = ctx.sym_anchor.get(&lhs_s).cloned();
     }
-    // wave-3b pointer: stock 2284-2286 lhs class "ma" for MACRO definitions.
-    else if opcode_s == "FORM" {
+    // stock 2284-2286: MACRO definitions anchor their name as `ma`.
+    else if opcode_s == "MACRO" {
+        lhs_class = "ma".to_string();
+        lhs_anchor = ctx.mac_anchor.get(&lhs_s).cloned();
+    } else if opcode_s == "FORM" {
         lhs_class = "fo".to_string();
         lhs_anchor = ctx.form_anchor.get(&lhs_s).cloned();
     }
     let opcode_class = if OPCODES.contains(&opcode_s.as_str()) {
         "op"
-    } else if opcode_s == "CALL" || opcode_s == "TELM" {
-        // wave-3b pointer: stock 2294 also matches `opcode in macros` here.
+    } else if opcode_s == "CALL" || opcode_s == "TELM" || ctx.mac_anchor.contains_key(&opcode_s) {
+        // stock 2294: `opcode in macros` covers listed calls and macro bodies.
         "ma"
     } else if ctx.form_anchor.contains_key(&opcode_s) {
         "fo"

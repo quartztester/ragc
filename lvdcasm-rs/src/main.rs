@@ -1,5 +1,5 @@
 //! lvdcasm CLI: port of yaASM.py's main-line flow (waves 1-3a).
-//! WAVE-2 seam: --flowcharts graphics (EVIDENCE-SKIP); wave-3b: html macros.
+//! Remaining seam: --flowcharts graphics (EVIDENCE-SKIP).
 
 use lvdcasm_rs::pyfmt::py_int;
 use lvdcasm_rs::preprocess::*;

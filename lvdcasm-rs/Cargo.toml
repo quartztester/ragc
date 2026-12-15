@@ -6,8 +6,3 @@ description = "Rust port of yaASM.py (LVDC assembler): lexer, preprocessor, expr
 license = "Unlicense OR MIT"
 
 [dependencies]
-
-# The ragc root workspace deliberately does not list lvdcasm-rs (root
-# Cargo.toml is frozen for #48); this keeps `cargo test` working in place
-# without touching it.
-[workspace]

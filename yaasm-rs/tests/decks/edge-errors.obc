@@ -1,0 +1,29 @@
+# edge deck (yaasm-rs): operator/operand/relative-addressing
+# error paths, long line, garbage-after-operand. Public Domain (#48 F).
+FOO BAR	# unknown operator BAR
+	ADD	# missing operand
+	HOP	# missing operand -> NOP at code pointer
+	PRO 9	# too short
+	PRO 1234	# too long
+	PRO 18	# non-octal digit
+	PRO 240	# legal 3-digit: third digit may be 0 or 4
+	PRO 214	# third digit 4 arm for cyx mutants
+	HOP VAR BAZ QUX	# four fields: garbage after operand
+	SHF 7	# YX needs 2 digits
+	SHR 3	# must be 1 or 2
+	SHL 0	# must be 1 or 2
+	DATA 0-00-0-000
+VAR
+	HOP NOSUCH	# symbol not found -> dummy
+	ADD VAR JUNK	# garbage after operand
+	HOP *+Z	# illegal relative
+	HOP *+400	# relative past end of page
+	HOP *		# self
+ADD VAR
+	DATA 8-0-0-0	# out of range
+	DATA 0-0-0-999	# word out of range
+	DATA		# needs operand
+	CODE		# needs operand
+	CODE 1-07-0-000	# module 1 placement
+	HOP *+10
+# 12345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890

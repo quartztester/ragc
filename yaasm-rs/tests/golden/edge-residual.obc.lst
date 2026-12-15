@@ -1,0 +1,51 @@
+Listing created by OBC assembler yaASM rev 1.0
+Source file edge-residual.obc processed <CTIME>
+
+                      	# edge deck (yaasm-rs): code placed IN residual sector 017,
+                      	# auto HOP-constants colliding territory, residual operand bit.
+                      	# Public Domain (written for ragc #48 F).
+
+                      	         DATA 0-00-0-000
+0-00-0-000           	D0       (ALLOCATION)          
+0-00-0-001 000000012 	D1       DEC  010              
+
+                      	         CODE 0-17-0-000
+0-17-0-000     11402 	RS       TRA  NEXT2            
+0-17-0-001     11002 	         NOP                   
+0-17-0-002     04001 	NEXT2    ADD  D1               
+edge-residual.obc:13: error: Write-binary error.
+0-17-0-003     00403 	         HOP  RS               	# (RS) lands at residual max-word+1
+
+                      	         CODE 0-00-0-000
+0-00-0-000     00404 	         HOP  NEXT2            	# residual operand -> bit 0400
+edge-residual.obc:17: error: Write-binary error.
+0-00-0-001     11400 	         TRA  RS               	# residual code, different page -> inaccessible-page error
+0-00-0-002     06000 	         CLA  D0               	# data operand fine
+
+ALPHABETIZED SYMBOL TABLE
+-------------------------
+(NEXT2)  at address 0-17-0-004: Constant (000017402), created indirectly via LHS operand in HOP/CLS/STO
+(RS)     at address 0-17-0-003: Constant (000017400), created indirectly via LHS operand in HOP/CLS/STO
+D0       at address 0-00-0-000: Uninitialized variable
+D1       at address 0-00-0-001: Constant (000000012)
+NEXT2    at address 0-17-0-002: Left-hand symbol
+RS       at address 0-17-0-000: Left-hand symbol
+
+SYMBOL TABLE, BY ADDRESS
+------------------------
+0-00-0-000, D0      : Uninitialized variable
+0-00-0-001, D1      : Constant (000000012)
+0-17-0-000, RS      : Left-hand symbol
+0-17-0-002, NEXT2   : Left-hand symbol
+0-17-0-003, (RS)    : Constant (000017400), created indirectly via LHS operand in HOP/CLS/STO
+0-17-0-004, (NEXT2) : Constant (000017402), created indirectly via LHS operand in HOP/CLS/STO
+
+OCTAL LISTING (SYL2-SYL1-SYL0)
+------------------------------
+0-00-N-000:  XXXXX-XXXXX-00404  XXXXX-00000-00012  XXXXX-XXXXX-06000  XXXXX-XXXXX-XXXXX
+0-00-N-004:  ----------------------------- (uninitialized) ----------------------------
+0-17-N-000:  XXXXX-XXXXX-11402  XXXXX-XXXXX-11002  XXXXX-XXXXX-04001  XXXXX-00000-17400
+0-17-N-004:  XXXXX-00000-17402  XXXXX-XXXXX-XXXXX  XXXXX-XXXXX-XXXXX  XXXXX-XXXXX-XXXXX
+0-17-N-010:  ----------------------------- (uninitialized) ----------------------------
+
+2 error(s) detected.

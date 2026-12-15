@@ -1,0 +1,7 @@
+# edge deck (yaasm-rs): $include + stock alias bug (error messages
+# inside an included file print the LIVE first field minus its first
+# char, not a file name). Public Domain (ragc #48 F).
+$edge-incsub.obc
+	DATA 0-00-0-000
+END	ADD ONE
+FOOBAR BAZ	# unknown operator: now back to Snap name here

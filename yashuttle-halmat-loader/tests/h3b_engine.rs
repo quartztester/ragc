@@ -64,6 +64,7 @@ const DEFERRED: &[(&str, &str)] = &[
     ("add154", "ADLP whole-array SYT element capture"),
     ("array_of_vector", "arrayed element write into AOV container"),
     ("bit_index", "READ BIT subscript + BITINDEX"),
+    ("read_array", "ADLP whole-array READ element capture (arrayed-paragraph replay)"),
     ("bit_index__b", "READ BIT subscript + BITINDEX (boundary stdin)"),
     ("bitconcat257", "BIT CONCAT > 36-bit path"),
     ("char_subscript", "CHAR subscript operand (qual 0)"),
@@ -74,27 +75,15 @@ const DEFERRED: &[(&str, &str)] = &[
     // stock baseline is a FAIL rc=1 (PMHD/PMAR/PMIN pre-compiled PROGRAM-MAP
     // pseudo-ops); pinned as a capture-only golden per H3-PLAN section 4.
     ("ext10_percent", "PMHD/PMAR/PMIN capture-only (stock baseline FAIL rc=1)"),
-    ("file", "FILE RAF channel semantics"),
-    ("idef", "IDEF/ICLS inline-function frames"),
     ("matrix_col_assign", "MASN column-destination qualifier 0"),
     ("matvec", "xADD VAC result + matrix/vector mixed shapes"),
     ("outer164", "BFNC built-in selector dispatch"),
     ("outer170_vecinit", "EXTN/structure external ops"),
     ("outer_struct", "EXTN/structure external ops"),
-    ("read_array", "ADLP whole-array READ element capture"),
-    ("read_comma", "READ separator/fan-out semantics"),
-    ("read_eof_onerror", "ERON io_error redirect on EOF"),
-    ("read_leading_comma", "READ separator/fan-out semantics"),
-    ("read_semicolon", "READ separator/fan-out semantics"),
-    ("read_semicolon_loop", "READ separator/fan-out semantics"),
     ("read_skip_column", "BFNC built-in selector dispatch"),
     ("read_structure", "EXTN/structure external ops"),
     ("read_tab", "BFNC built-in selector dispatch"),
-    ("read_vecmat", "READ vecmat fan-out + ADLP replay"),
-    ("read_vecmat_edge", "READ vecmat fan-out + ADLP replay"),
-    ("read_write", "READ separator/fan-out semantics"),
     ("reformat_csz", "BFNC built-in selector dispatch"),
-    ("return_on_error", "ERON/ERSE + RTRN error unwind"),
     ("tasn_array_terminal", "EXTN/structure external ops"),
     ("unit_vcrs_fpu_leak", "VCRS single-precision FPU rounding path"),
     ("vec", "VCRS 2-op VAC result"),
@@ -179,3 +168,5 @@ fn h3b_deck_all() {
     assert!(checked >= 15, "green deck too small: {checked}");
     eprintln!("h3b deck: {checked} green byte-exact, {deferred_red} deferred (known-red)");
 }
+
+

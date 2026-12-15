@@ -187,6 +187,8 @@ fn golden_fanout() {
     h.svc(&f1, ServiceNumber::XmitCmd, 6, 2, 0x00ABCDEF); // clears observer
     h.svc(&f2, ServiceNumber::RecvWord, 6, 0, 0);
     h.svc(&f2, ServiceNumber::RecvWord, 6, 0, 0);
+    h.svc(&f1, ServiceNumber::XmitCmd, 6, 2, 0xFFABCDEF); // >24-bit cmd: mask pinned by mark
+    h.svc(&f2, ServiceNumber::RecvWord, 6, 0, 0); // 0x80abcdef, not 0xffabcdef
     h.svc(&f1, ServiceNumber::RecvWord, 6, 0, 0);
     assert_eq!(h.take(), golden("fanout.txt"));
 }

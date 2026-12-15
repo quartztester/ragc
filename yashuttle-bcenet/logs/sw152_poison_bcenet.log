@@ -1,0 +1,26 @@
+[cmd_lo_half_shift] rc=101
+[cmd_hi_off_by_one] rc=101
+[cmd24_no_mask] rc=0  SURVIVED-VISIBLE
+[cmd_no_clear] rc=101
+[cmd_iua_not_latched] rc=101
+[cmd_pending_not_set] rc=101
+[word_sends_empty] rc=101
+[word_no_ok] rc=101
+[iua_no_fallback] rc=101
+[fan_noclear] rc=101
+[fan_nomark] rc=101
+[fan_quiet_flip] rc=101
+[fan_bus_range_low] rc=101
+[fan_never] rc=101
+[quiet_no_clear] rc=101
+[recv_queue_half] rc=101
+[clear_input_zero] rc=101
+[shuttle_flag_true] rc=101
+[busid_max_25] rc=101
+[pw_hold_default_zero] rc=101
+[pw_got_blind] rc=101
+[pw_nocmd_ok] rc=101
+[pw_no_spend] rc=0  PROVEN-unobservable (see NOTES.md poison section)
+[datagram_be_swap] rc=101
+[iua_header_zero] rc=101
+DONE

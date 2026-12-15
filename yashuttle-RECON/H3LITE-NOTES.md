@@ -26,11 +26,24 @@ routed at exec_one (not exec_data_op) because exec_one's tail clobbers pc
 without a `branched` flag — the route returns instead.
 
 sw-154-h3int lands these same ops inline (h3b/h3c merged into interp.rs).
-Merge resolution when both lanes land: keep h3b/h3c's inline dispatch and
-delete the h3lite hunks + module mount (h3lite becomes redundant, dead);
-or keep both — h3lite only receives opcodes the other tiers don't match,
-so coexistence is behavior-preserving. Nothing outside
-`yashuttle-halmat-loader` was touched; the deck/CLI wiring stays sw-154's.
+RESOLVED (sw-155-h3lite-v2 onto master 0b5548e): h3int dispatch wins.
+exec_h3c intercepts TDEF/FDEF/PDEF, STRI, SLRI/ELRI/ETRI, BINT/MINT/VINT,
+SINT OFFSET+LIT runs and CLOS before exec_one; exec_one no-ops ADLP/IDLP/
+DLPE/SLRI/ELRI/ETRI. h3lite keeps what still routes: DSUB, CASN/CCAT/ITOC,
+SSPR/SSDV, FCAL/PCAL/RTRN via the exec_one catch-all, in-call CLOS
+(exec_h3c's CLOS arm yields to h3l.frames like it yields to call_stack),
+and the XXST/XXAR/XXND bracket hooks — the XXND hook must sit in
+exec_data_op's OP_XXND arm (exec_data_op matches before exec_h3b; a hook
+placed in exec_h3b is dead, found the hard way). h3lite's STRI/SINT-OFF/
+FDEF-PDEF arms and the SINT hook are deleted (unreachable); the matching
+poison mutants are retired (poison_h3lite.py header). Container elements
+share ONE store: h3lite refs read/write through ensure_container/
+read_container_elem/write_container_element, so h3b-written containers
+stay readable (mtom/vtov). Out-of-extent subscripts wrap via MOD element-
+count (test_arr2d_wrap), not clamp. h3l_dsub_flatten coverage gap closed
+by tests/fixtures/test_arr2d_nonsq (2x3 ARRAY, distinct per-cell values,
+off-diagonal El + row-slice reads; oracle golden 2-run stable). Nothing
+outside `yashuttle-halmat-loader` was touched; the deck/CLI wiring stays sw-154's.
 
 ## Deck scope limits (loud-fail, per H3a convention)
 - '*' partitions: whole-array and one-fixed-index row/column of a declared

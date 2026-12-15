@@ -27,6 +27,7 @@ const NO_TARGET: usize = usize::MAX;
 const HALMAT_SYT_MAX: usize = 4096;
 const HALMAT_LABEL_MAX: usize = 4096;
 const HALMAT_MAX_CASES: usize = 64;
+const HALMAT_CONTAINER_CAPACITY: usize = 64; // state.h:188
 const HALMAT_DEVICE_MAX: usize = 10;
 
 // Combined class:opcode codes (interp.c's OP_* defines).
@@ -265,6 +266,15 @@ impl Default for SytEntry {
     }
 }
 
+/// One structure-field shadow slot (stock halmat_syt_entry_t + optional
+/// VECTOR-terminal elements[]); shared by TINT (h3c) and EXTN/XPT (h3ops2).
+#[derive(Clone, Debug, Default)]
+pub struct StructShadow {
+    pub entry: SytEntry,
+    pub elements: Vec<Scalar>,
+    pub cols: i32,
+}
+
 /// halmat_vac_slot_t: plain values plus the DSUB reference family.
 /// Cont carries a container copy; CRef adds the writable (syt, offset,
 /// stride) writeback ref (stock is_container_ref); Ref is a scalar-element
@@ -278,6 +288,9 @@ enum VacSlot {
     Bi(u32, i32), // bits, declared width
     Ref(usize, usize),
     BRef(usize, i32, i32, i32),
+    /// EXTN result (stock vac slot is_struct_ref trio): qualified-name
+    /// reference consumed by QUAL_XPT operands (copy <0 = ambient).
+    StructRef { base: usize, field: usize, copy: i32 },
     Cont {
         els: Vec<Scalar>,
         rows: i32,
@@ -294,14 +307,6 @@ enum VacSlot {
     // sw-155-ops1 (h3ops): SUBBIT(x) = ... receiver slot (stock
     // is_subbit_ref/subbit_target_syt, interp.c 9747-9756 + 1381-1463).
     SubRef(usize),
-    // EXTN struct-result reference consumed by TASN/TEQU/TNEQ (stock
-    // is_struct_ref family). Set by the sw-155-ops2 EXTN arm.
-    SRef {
-        base: u16,
-        field: u16,
-        mid: Vec<u16>,
-        copy: i32, // -1 = ambient current_copy_index
-    },
     // TSUB copy-select result (stock is_copy_ref), consumed by EXTN
     // (sw-155-ops2). copy is 0-based (interp.c 5719-5723).
     CopyRef { base: u16, copy: i32 },
@@ -328,6 +333,13 @@ enum IoItem {
     },
     ChrArr {
         els: Vec<Vec<u8>>,
+    },
+    // Whole STRUCTURE WRITE argument (stock XXAR is_structure item,
+    // sw-155-ops2 fold). Copy resolved eagerly at capture (stock 11584+).
+    StructW {
+        base: usize,
+        template: usize,
+        copy: i32,
     },
     RdDest {
         op: HalmatOperand,
@@ -436,9 +448,17 @@ pub struct Interp<'a> {
     raf_pos: usize,
     // H3c contract stub (see crate::taskctx).
     pub task: TaskCtx,
-    // sw-155-ops1 (h3ops): Q-conversion/SHP/compare-family state
-    // (shape_pending + struct shadow-field table), see crate::interp::h3ops.
+    // sw-155-ops1 (h3ops): shaping bracket state (stock shape_pending),
+    // see crate::interp::h3ops. The struct shadow-field table is the
+    // Interp-level struct_fields map below (single stock state->struct_fields
+    // store, shared with TASN/TEQU since the ops1/ops2 fold).
     h3ops: h3ops::H3OpsState,
+    // sw-155-ops2 (src/h3ops2/): error-handler table + inline-FUNCTION
+    // frames + scheduler mirrors. Structure field shadow slots (stock
+    // state->struct_fields) moved up from Sched3c at sw-155-ops2 so
+    // EXTN/XPT, TINT and the h3ops T-family share one store.
+    pub ops2: h3ops2::Ops2,
+    struct_fields: std::collections::HashMap<(usize, usize, i32), StructShadow>,
     // set by exec_data_op/exec_h3b arms that branch (exec_one then skips pc+1)
     branched: bool,
     // H3b: precompute_arrayed_paragraphs (ADLP/IDLP- and SLRI-led groups).
@@ -493,6 +513,8 @@ impl<'a> Interp<'a> {
             // END H3LITE WIRING
             arrayed_index: -1,
             stri_target_syt: NO_TARGET,
+            ops2: h3ops2::Ops2::default(),
+            struct_fields: std::collections::HashMap::new(),
             symbol_def_pos: vec![NO_TARGET; HALMAT_SYT_MAX],
             def_clos_target: vec![NO_TARGET; n],
             call_stack: Vec::new(),
@@ -819,6 +841,25 @@ impl<'a> Interp<'a> {
                 }
             }
             QUAL_IMD => Ok(Value::Int((op.data as i16) as i32)),
+            QUAL_XPT => {
+                // EXTN qualified reference (stock resolve_xpt_field 5630):
+                // the value lives in the field's shadow slot. shortcut:
+                // subscripted qualified reads are needed by no flipped deck;
+                // upgrade with a fixture that subscripts a qualified name.
+                let (base, field, copy) = match h3ops2::xpt_slot(self, op) {
+                    Some(t) => t,
+                    None => {
+                        self.fail(ins, "H3a: XPT/structure operand resolution not ported".into());
+                        return Err(());
+                    }
+                };
+                let entry = self
+                    .struct_fields
+                    .get(&(base, field, copy))
+                    .map(|f| f.entry.clone())
+                    .unwrap_or_default();
+                Ok(Self::read_syt(&entry))
+            }
             QUAL_VAC => {
                 let slot = op.data as usize;
                 // BEGIN H3LITE WIRING (sw-155-h3lite): DSUB element reads.
@@ -827,6 +868,12 @@ impl<'a> Interp<'a> {
                 }
                 // END H3LITE WIRING
                 match self.vac.get(&slot) {
+                    Some(VacSlot::StructRef { .. }) => {
+                        // EXTN reference read through a plain VAC operand:
+                        // stock consumers always use QUAL_XPT for these.
+                        self.fail(ins, "qualified-name reference in a plain VAC operand".into());
+                        Err(())
+                    }
                     Some(VacSlot::Int(i)) => Ok(Value::Int(*i)),
                     Some(VacSlot::Sc(s)) => Ok(Value::Sc(*s)),
                     Some(VacSlot::St(s)) => Ok(Value::Str(s.clone())),
@@ -841,7 +888,7 @@ impl<'a> Interp<'a> {
                     }
                     // sw-155-ops1 reference-only slots: stock reads the
                     // union's .integer field, i.e. plain 0, for these.
-                    Some(VacSlot::SubRef(_) | VacSlot::SRef { .. } | VacSlot::CopyRef { .. }) => {
+                    Some(VacSlot::SubRef(_) | VacSlot::CopyRef { .. }) => {
                         Ok(Value::Int(0))
                     }
                     Some(VacSlot::Cont { els, .. } | VacSlot::CRef { els, .. }) => {
@@ -867,10 +914,6 @@ impl<'a> Interp<'a> {
                     }
                     None => Ok(Value::Int(0)),
                 }
-            }
-            QUAL_XPT => {
-                self.fail(ins, "H3a: XPT/structure operand resolution not ported".into());
-                Err(())
             }
             q => {
                 self.fail(ins, format!("operand qualifier {q} not yet implemented in this context"));
@@ -996,6 +1039,27 @@ impl<'a> Interp<'a> {
             }
             // plain vac slot
             self.set_vac(slot, val.clone());
+            return true;
+        }
+        if op.qual == QUAL_XPT {
+            // Qualified-name assignment: store through the field's shadow
+            // slot (same scaling/width path as a plain SYT destination).
+            let (base, field, copy) = match h3ops2::xpt_slot(self, op) {
+                Some(t) => t,
+                None => {
+                    self.fail(ins, "assignment to a qualified name with no EXTN slot".into());
+                    return false;
+                }
+            };
+            let key = (base, field, copy);
+            self.struct_fields.entry(key).or_default();
+            let mut e = self.struct_fields[&key].entry.clone();
+            let ok = self.write_syt_entry(field, &mut e, val);
+            self.struct_fields.get_mut(&key).unwrap().entry = e;
+            if !ok {
+                self.fail(ins, "cannot assign value of the wrong kind to this destination".into());
+                return false;
+            }
             return true;
         }
         self.fail(ins, "H3a: assignment destination qualifier not ported".into());
@@ -1274,6 +1338,9 @@ impl<'a> Interp<'a> {
                         self.emit_field(device, s, &mut need_sep);
                     }
                 }
+                IoItem::StructW { base, template, copy } => {
+                    self.write_structure_fields(device, *base, *template, *copy, ins, &mut need_sep);
+                }
                 IoItem::RdDest { .. } => {
                     self.fail(ins, "H3b: WRITE reached a READ destination item".into());
                     self.io_pending.items = items;
@@ -1282,6 +1349,114 @@ impl<'a> Interp<'a> {
             }
         }
         self.io_pending.items = Vec::new();
+    }
+
+    /// write_structure_fields (interp.c 4101-4238). The mid_path hop is
+    /// unrepresentable on this folded tree (EXTN rejects multi-hop
+    /// qualified references upstream, so every reachable shadow slot has
+    /// an empty mid path): fields are the same (base, field, copy)
+    /// shadow keys TASN/EXTN use, and stock's find_or_create
+    /// zero-creates on first read (side effect preserved — a WRITE can
+    /// seed union scans that follow it). unpaged quoting is out of
+    /// scope: this engine only ever renders paged device output (see
+    /// do_ioctl's own note).
+    fn write_structure_fields(
+        &mut self,
+        device: usize,
+        base: usize,
+        template: usize,
+        copy: i32,
+        ins: &HalmatInstr,
+        need_sep: &mut bool,
+    ) {
+        let mut field = self.sym_of(template).map(|t| t.struct_first_field).unwrap_or(-1);
+        while field >= 0 {
+            let f = field as usize;
+            let Some(fsym) = self.sym_of(f).cloned() else { break };
+            if fsym.hal_class == 0x0A {
+                // Named sub-STRUCTURE instance vs anonymous nested
+                // grouping (stock 4114-4147): the anonymous label is a
+                // zero-cost compile-time hop the real chain walks past
+                // via its own field list; the named instance recurses
+                // into ITS template. (The mid_path key hop that a named
+                // instance carries on stock dies upstream here — see
+                // the fn comment.)
+                let tmpl = if fsym.struct_template_syt >= 0 {
+                    fsym.struct_template_syt as usize
+                } else {
+                    f
+                };
+                self.write_structure_fields(device, base, tmpl, copy, ins, need_sep);
+                field = fsym.struct_next_field;
+                continue;
+            }
+            let sh = self.struct_fields.entry((base, f, copy)).or_default().clone();
+            if fsym.hal_class == 4 && fsym.cols > 0 {
+                for k in 0..fsym.cols {
+                    let v = sh.elements.get(k as usize).copied().unwrap_or(Scalar::zero(false));
+                    let buf = Scalar::format(v);
+                    self.emit_field(device, buf.as_bytes(), need_sep);
+                }
+            } else if fsym.hal_class == 3 && fsym.rows > 0 {
+                // MATRIX terminal row-forcing (incl. ARRAY-of-MATRIX:
+                // total_rows = rows * array_dims[0], stock 4165-4207).
+                let mut total_rows = fsym.rows;
+                if matches!(fsym.shape, crate::symtab::SymShape::Array)
+                    && fsym.array_dim_count == 1
+                    && fsym.array_dims[0] > 0
+                {
+                    total_rows = fsym.rows * fsym.array_dims[0];
+                }
+                if self.mech[device].col != 1 {
+                    self.advance_lines(device, 1);
+                    self.mech[device].col = 1;
+                    *need_sep = false;
+                }
+                let mut align_col = 1;
+                for r in 0..total_rows {
+                    if r > 0 {
+                        self.advance_lines(device, 1);
+                        self.mech[device].col = align_col;
+                        *need_sep = false;
+                    }
+                    for c in 0..fsym.cols {
+                        let v = sh
+                            .elements
+                            .get((r * fsym.cols + c) as usize)
+                            .copied()
+                            .unwrap_or(Scalar::zero(false));
+                        let buf = Scalar::format(v);
+                        let blen = buf.len() as i32;
+                        self.emit_field(device, buf.as_bytes(), need_sep);
+                        if r == 0 && c == 0 {
+                            align_col = self.mech[device].col - blen;
+                        }
+                    }
+                }
+            } else if fsym.hal_class == 6 {
+                let s = format!("{:>11}", sh.entry.value);
+                self.emit_field(device, s.as_bytes(), need_sep);
+            } else if fsym.hal_class == 1 {
+                let width = if fsym.bit_width > 0 { fsym.bit_width } else { 32 };
+                let buf = Self::format_bit_field(sh.entry.bit_value, width);
+                self.emit_field(device, &buf, need_sep);
+            } else if fsym.hal_class == 5 {
+                let buf = Scalar::format(sh.entry.scalar);
+                self.emit_field(device, buf.as_bytes(), need_sep);
+            } else if fsym.hal_class == 2 {
+                self.emit_field(device, &sh.entry.char_value, need_sep);
+            } else {
+                self.fail(
+                    ins,
+                    format!(
+                        "WRITE: structure terminal '{}' has an unsupported type for whole-structure WRITE",
+                        String::from_utf8_lossy(&fsym.name)
+                    ),
+                );
+                break;
+            }
+            field = fsym.struct_next_field;
+        }
     }
 
     // ---- dispatch loop (interp_step/exec_one, single primal task) ----
@@ -1780,7 +1955,13 @@ impl<'a> Interp<'a> {
                 // return is routed here, not through exec_data_op, because
                 // these ops finalize their own pc (exec_one's tail would
                 // otherwise overwrite it; no `branched` field needed).
-                if h3lite::handles(op) || (op == OP_CLOS && self.h3l.in_call()) {
+                // sw-155-ops2 seam: RTRN routes here only while an h3l
+                // frame is active; otherwise the call was made by a tier
+                // below (CALL-bracket call_stack, or an IDEF inline body),
+                // so the RTRN belongs to exec_data_op's RTRN arm.
+                if (h3lite::handles(op) && !(op == OP_RTRN && !self.h3l.in_call()))
+                    || (op == OP_CLOS && self.h3l.in_call())
+                {
                     h3lite::exec(self, ins);
                     return;
                 }
@@ -2234,9 +2415,14 @@ impl<'a> Interp<'a> {
                     self.pc = pc0 + 1;
                     return true;
                 }
-                if self.io_pending.kind == 1 || self.io_pending.kind == 4 {
+                if !self.io_pending.is_call && self.io_pending.kind != 2 {
                     // READ/READALL destination capture (interp.c items[i]
-                    // dest_operand/dest_class/dest_is_container)
+                    // dest_operand/dest_class/dest_is_container). Stock's
+                    // discriminator is "not a call and not WRITE kind 2"
+                    // (11343): READ(5)'s XXST carries kind 0, which the
+                    // earlier kind==1|4 approximation never matched.
+                    // shortcut: upgrade if a fixture needs a distinct
+                    // READALL-family kind arm (stock treats all !=2 alike).
                     if o[0].tag2 != 0 {
                         let a = rv!(0);
                         let n = to_int(&a);
@@ -2302,9 +2488,38 @@ impl<'a> Interp<'a> {
                     return true;
                 }
                 if o[0].tag1 == 10 && o[0].qual == QUAL_XPT {
-                    self.fail(ins, "H3a: whole-STRUCTURE WRITE argument not ported".into());
+                    // Whole STRUCTURE WRITE argument (stock XXAR capture
+                    // 11570-11610): the XPT stream slot must hold an EXTN
+                    // result, and a bare/unqualified structure ref is
+                    // recognized by the field symbol being the TEMPLATE
+                    // itself (raw SYM_TYPE 0x3E — a qualified single-field
+                    // reference can never produce that). Stock resolves
+                    // the ambient copy EAGERLY here: the item is a
+                    // captured snapshot, and the ADLP replay that made
+                    // this XXAR is long over by flush time.
+                    let idx = o[0].data as usize;
+                    if idx >= crate::interp::h3ops::HALMAT_VAC_MAX {
+                        self.fail(ins, "WRITE/CALL: XPT stream position out of range".into());
+                        self.pc = pc0 + 1;
+                        return false;
+                    }
+                    let sr = match self.vac.get(&idx) {
+                        Some(VacSlot::StructRef { base, field, copy }) => (*base, *field, *copy),
+                        _ => {
+                            self.fail(ins, "WRITE/CALL: XPT operand does not reference an EXTN result".into());
+                            self.pc = pc0 + 1;
+                            return false;
+                        }
+                    };
+                    if !self.sym_of(sr.1).map(|s| s.hal_class == 0x3E).unwrap_or(false) {
+                        self.fail(ins, "WRITE/CALL: structure argument must be a whole (unqualified) structure reference".into());
+                        self.pc = pc0 + 1;
+                        return false;
+                    }
+                    let copy = if sr.2 >= 0 { sr.2 } else { h3ops::structs::current_copy_index(self) };
+                    self.io_pending.items.push(IoItem::StructW { base: sr.0, template: sr.1, copy });
                     self.pc = pc0 + 1;
-                    return false;
+                    return true;
                 }
                 if o[0].qual == QUAL_VAC {
                     // stock whole_vac_container (interp.c 11647+): a VAC
@@ -2483,6 +2698,16 @@ impl<'a> Interp<'a> {
                     if let Some(VacSlot::Bi(_, w)) = self.vac.get(&(op.data as usize)) {
                         if *w > 0 {
                             width = *w;
+                        }
+                    }
+                } else if op.qual == QUAL_XPT {
+                    // Qualified-name item: declared width of the FIELD symbol
+                    // (tint_null_terminal STATUS BIT(16) golden).
+                    if let Some((_, field, _)) = h3ops2::xpt_slot(self, op) {
+                        if let Some(sym) = self.sym_of(field) {
+                            if sym.bit_width > 0 {
+                                width = sym.bit_width;
+                            }
                         }
                     }
                 } else if op.qual == QUAL_LIT {
@@ -3199,7 +3424,11 @@ impl<'a> Interp<'a> {
     /// C `fscanf %lf` subset: [+-]digits[.digits][Ee[+-]digits].
     fn stdin_fscanf_lf(&mut self) -> Option<f64> {
         let start = self.stdin_pos;
-        self.stdin_skip_ws();
+        // stdin_skip_ws CONSUMES the first non-ws char; put it back so the
+        // peek-based scanner below sees it.
+        if self.stdin_skip_ws().is_some() {
+            self.stdin_unget();
+        }
         let mut s: Vec<u8> = Vec::new();
         let mut digits = false;
         if let Some(c) = self.stdin_peek() {
@@ -3266,7 +3495,9 @@ impl<'a> Interp<'a> {
     /// C `fscanf %ld`: [+-]digits.
     fn stdin_fscanf_ld(&mut self) -> Option<i64> {
         let start = self.stdin_pos;
-        self.stdin_skip_ws();
+        if self.stdin_skip_ws().is_some() {
+            self.stdin_unget();
+        }
         let mut s: Vec<u8> = Vec::new();
         if let Some(c) = self.stdin_peek() {
             if c == b'+' || c == b'-' {
@@ -3291,7 +3522,9 @@ impl<'a> Interp<'a> {
 
     /// C `fscanf %1023s`.
     fn stdin_fscanf_s(&mut self) -> Option<Vec<u8>> {
-        self.stdin_skip_ws();
+        if self.stdin_skip_ws().is_some() {
+            self.stdin_unget();
+        }
         let mut s = Vec::new();
         while let Some(c) = self.stdin_peek() {
             if (c as char).is_ascii_whitespace() {
@@ -3935,7 +4168,11 @@ impl<'a> Interp<'a> {
                 self.store_container_result(ins.index, els, ra, ca);
             }
             OP_MSPR | OP_MSDV | OP_VSPR | OP_VSDV => {
-                need_cnt!(3, "xSPR/xSDV");
+                // stock 8082-8114: 2 operands (container, scalar); the
+                // result lands in the operator word's own slot (index).
+                // The earlier 3-operand port never ran on a live deck —
+                // stock rejects operand_count != 2 outright.
+                need_cnt!(2, "xSPR/xSDV");
                 let (ea, ra, ca, _) = match self.resolve_container(&o[0], ins) {
                     Ok(v) => v,
                     Err(()) => {
@@ -3943,38 +4180,28 @@ impl<'a> Interp<'a> {
                         return false;
                     }
                 };
-                let sv = to_scalar(&rv!(1));
-                let div = op == OP_MSDV || op == OP_VSDV;
-                if div && (sv.double_precision
-                    || ea.iter().any(|e| e.double_precision))
-                {
-                    if Scalar::to_double(sv) == 0.0 {
-                        self.fail(ins, "division by zero (floating point divide exception)".into());
-                        self.pc = pc0 + 1;
-                        return false;
-                    }
-                }
-                let els: Vec<Scalar> = ea
-                    .iter()
-                    .map(|x| {
-                        if div {
-                            if x.double_precision || sv.double_precision {
-                                Scalar::from_double(
-                                    Scalar::to_double(*x) / Scalar::to_double(sv),
-                                    true,
-                                )
-                            } else {
-                                Scalar::divide(*x, sv).unwrap_or(Scalar::zero(false))
-                            }
-                        } else {
-                            Scalar::multiply(*x, sv)
-                        }
-                    })
-                    .collect();
-                if !self.store_container_dest(&o[2], els, ra, ca, ins) {
+                if ea.len() > HALMAT_CONTAINER_CAPACITY {
+                    self.fail(ins, "MSPR/MSDV/VSPR/VSDV: container too large".into());
                     self.pc = pc0 + 1;
                     return false;
                 }
+                let sv = to_scalar(&rv!(1));
+                let div = op == OP_MSDV || op == OP_VSDV;
+                let els: Vec<Scalar> = if div && Scalar::to_double(sv) == 0.0 {
+                    // USA003090 App. C error 25: standard fixup is the
+                    // original container, unchanged — not an abort.
+                    if !h3ops2::arithmetic_fixup(self, 25) {
+                        return false; // GOTO handler redirected
+                    }
+                    ea.clone()
+                } else if div {
+                    ea.iter()
+                        .map(|x| Scalar::divide(*x, sv).unwrap_or(Scalar::zero(false)))
+                        .collect()
+                } else {
+                    ea.iter().map(|x| Scalar::multiply(*x, sv)).collect()
+                };
+                self.store_container_result(ins.index, els, ra, ca);
             }
             OP_VVPR => {
                 need_cnt!(3, "VVPR");
@@ -4336,12 +4563,21 @@ impl<'a> Interp<'a> {
                     return false;
                 }
                 if self.call_stack.is_empty() {
+                    // Inline FUNCTION return (stock 4614), shared helper
+                    // with h3lite's catch-all RTRN arm: stores into the
+                    // IDEF's VAC slot, falls through (no pc jump).
+                    if let Some(r) = h3ops2::inline_rtrn(self, ins) {
+                        return r;
+                    }
                     // Primal process implicit end (close_current_process).
                     self.halted = true;
                     self.exit_code = 0;
                     return true;
                 }
                 let frame = self.call_stack.pop().unwrap();
+                // stock task_return_unwind: procedure-level ON ERROR
+                // handlers die with the procedure (interp.c 1934).
+                self.ops2.unwind_scope(self.call_stack.len() as i32);
                 let fcal = self.prog.instrs[frame.return_pc].clone();
                 let vac_index = fcal.index;
                 if cnt == 1 {
@@ -4374,6 +4610,21 @@ impl<'a> Interp<'a> {
             }
             // ---- READ / READALL ----
             OP_READ | OP_RDAL => return self.exec_read(ins),
+
+            // ---- sw-155-ops2 control/file/misc family (src/h3ops2/) ----
+            // SFAR is deliberately NOT here: it stays sibling-owned in
+            // src/h3ops/shaping.rs (exec_h3ops fallback below) so the
+            // SFST/SFND bracket and the SHP consumers share one store.
+            h3ops2::OP_EXTN
+            | h3ops2::OP_IDEF
+            | h3ops2::OP_ICLS
+            | h3ops2::OP_FILE
+            | h3ops2::OP_ERON
+            | h3ops2::OP_ERSE
+            | h3ops2::OP_SFST
+            | h3ops2::OP_SFND
+            | h3ops2::OP_LFNC
+            | h3ops2::OP_BFNC => return h3ops2::exec(self, ins),
 
             // ---- documented stock fail-loud / not-yet-ported family ----
             OP_PMHD | OP_PMAR | OP_PMIN => {
@@ -4485,6 +4736,9 @@ impl<'a> Interp<'a> {
                     self.read_line_start = self.stdin_pos;
                 }
                 if buf.is_empty() && got_eof {
+                    if h3ops2::io_error_redirect_on_eof(self) {
+                        return false; // ON ERROR$(IO:5) GO TO (interp.c io_error_redirect_on_eof)
+                    }
                     self.fail(ins, format!("READALL({device}): end of input for CHARACTER"));
                     ok = false;
                     break;
@@ -4526,6 +4780,9 @@ impl<'a> Interp<'a> {
                         match self.stdin_fscanf_lf() {
                             Some(v) => self.syt[syt].els[k] = Scalar::from_double(v, false),
                             None => {
+                                if h3ops2::io_error_redirect_on_eof(self) {
+                                    return false;
+                                }
                                 self.fail(ins, format!("READ({device}): end of input or malformed SCALAR"));
                                 stop = true;
                                 ok = false;
@@ -4573,6 +4830,9 @@ impl<'a> Interp<'a> {
                     match self.stdin_fscanf_ld() {
                         Some(v) => Value::Int(v as i32),
                         None => {
+                            if h3ops2::io_error_redirect_on_eof(self) {
+                                return false;
+                            }
                             self.fail(ins, format!("READ({device}): end of input or malformed INTEGER"));
                             ok = false;
                             break;
@@ -4582,6 +4842,9 @@ impl<'a> Interp<'a> {
                     match self.stdin_fscanf_ld() {
                         Some(v) => Value::Bits(v as u32),
                         None => {
+                            if h3ops2::io_error_redirect_on_eof(self) {
+                                return false;
+                            }
                             self.fail(ins, format!("READ({device}): end of input or malformed BIT"));
                             ok = false;
                             break;
@@ -4591,6 +4854,9 @@ impl<'a> Interp<'a> {
                     match self.stdin_fscanf_s() {
                         Some(v) => Value::Str(v),
                         None => {
+                            if h3ops2::io_error_redirect_on_eof(self) {
+                                return false;
+                            }
                             self.fail(ins, format!("READ({device}): end of input for CHARACTER"));
                             ok = false;
                             break;
@@ -4600,6 +4866,9 @@ impl<'a> Interp<'a> {
                     match self.stdin_fscanf_lf() {
                         Some(v) => Value::Sc(Scalar::from_double(v, false)),
                         None => {
+                            if h3ops2::io_error_redirect_on_eof(self) {
+                                return false;
+                            }
                             self.fail(ins, format!("READ({device}): end of input or malformed SCALAR"));
                             ok = false;
                             break;
@@ -4926,6 +5195,8 @@ mod h3lite;
 // touch Interp state like the stock interp.c file-scope statics do.
 #[path = "h3c/mod.rs"]
 pub mod h3c;
+#[path = "h3ops2/mod.rs"]
+pub(crate) mod h3ops2;
 // END H3C WIRING
 
 // BEGIN H3OPS WIRING (sw-155-ops1, #48 row 15) — additive module mount;

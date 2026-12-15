@@ -2,41 +2,23 @@
 //! interp.c 5654-5726 (TSUB single-copy-select), 5993-6137 (TASN
 //! shadow-slot whole-structure copy), 6139-6194 (TEQU/TNEQ union field
 //! compare), 554-597 (current_copy_index + find_or_create_struct_field*).
-//! The SRef slots these read are produced by the sibling-owned EXTN
-//! (sw-155-ops2); decks pinning them are DEFERRED until that merge.
+//! The StructRef slots these read are produced by the folded-in EXTN
+//! (src/h3ops2); the shadow slots are the shared Interp::struct_fields.
 
 use super::*;
 
 /// current_copy_index (interp.c 554-556).
-pub(super) fn current_copy_index(it: &Interp) -> i32 {
+pub(crate) fn current_copy_index(it: &Interp) -> i32 {
     if it.arrayed_index >= 0 { it.arrayed_index } else { 0 }
 }
 
-/// find_or_create_struct_field_path (interp.c 571-593), index form.
-pub(super) fn find_or_create_field(
-    it: &mut Interp,
-    base: u16,
-    mid: &[u16],
-    field: u16,
-    copy: i32,
-) -> usize {
-    for (i, e) in it.h3ops.struct_fields.iter().enumerate() {
-        if e.base != base || e.field != field || e.copy != copy || e.mid.len() != mid.len() {
-            continue;
-        }
-        if !mid.is_empty() && e.mid != mid {
-            continue;
-        }
-        return i;
-    }
-    it.h3ops.struct_fields.push(StructFieldSlot {
-        base,
-        field,
-        copy,
-        mid: mid.to_vec(),
-        e: SytEntry::default(),
-    });
-    it.h3ops.struct_fields.len() - 1
+/// find_or_create_struct_field (interp.c 559-597) on the shared
+/// Interp::struct_fields store (single stock state->struct_fields since
+/// the ops1/ops2 fold; key (base, field, copy) per the h3c scheme — the
+/// mid-path multi-hop form is rejected upstream in h3ops2::op_extn, so
+/// every reachable slot has an empty mid_path and the key is faithful).
+fn field_slot(it: &mut Interp, base: usize, field: usize, copy: i32) {
+    it.struct_fields.entry((base, field, copy)).or_default();
 }
 
 /// OP_TSUB (interp.c 5654-5726): single-copy-select form only; range
@@ -91,10 +73,10 @@ pub(super) fn op_tsub(it: &mut Interp, ins: &HalmatInstr) -> bool {
 /// OP_TASN (interp.c 5993-6137): whole-structure assign `DST = SRC;`.
 /// Both operands XPT-or-VAC slots holding EXTN struct refs (the VAC case
 /// is the FCAL-result-returning-a-STRUCTURE shape, 6009-6024 comment).
-/// Copies every tracked shadow field of the source (matching base/copy/
-/// mid_path) to the receiver; Rust's owned SytEntry makes the stock
-/// 6077-6133 manual deep-copy/double-free dance a plain clone — the
-/// elements/bit_els/char_els aliasing hazard it guards cannot exist here.
+/// Copies every tracked shadow field of the source (matching base/copy)
+/// to the receiver; Rust's owned SytEntry makes the stock 6077-6133
+/// manual deep-copy/double-free dance a plain clone — the elements/
+/// bit_els/char_els aliasing hazard it guards cannot exist here.
 pub(super) fn op_tasn(it: &mut Interp, ins: &HalmatInstr) -> bool {
     let pc0 = it.pc;
     let cnt = ins.operand_count as usize;
@@ -116,11 +98,11 @@ pub(super) fn op_tasn(it: &mut Interp, ins: &HalmatInstr) -> bool {
             return false;
         }
     }
-    let mut sref: [(u16, Vec<u16>, i32); 2] = [(0, Vec::new(), 0), (0, Vec::new(), 0)];
+    let mut sref: [(usize, i32); 2] = [(0, 0), (0, 0)];
     let mut bad = false;
     for k in 0..2 {
         match it.vac.get(&(o[k].data as usize)) {
-            Some(VacSlot::SRef { base, mid, copy, .. }) => sref[k] = (*base, mid.clone(), *copy),
+            Some(VacSlot::StructRef { base, copy, .. }) => sref[k] = (*base, *copy),
             _ => bad = true,
         }
     }
@@ -129,26 +111,25 @@ pub(super) fn op_tasn(it: &mut Interp, ins: &HalmatInstr) -> bool {
         it.pc = pc0 + 1;
         return false;
     }
-    let (src_base, src_mid, src_copy_ref) = (sref[0].0, sref[0].1.clone(), sref[0].2);
-    let (dst_base, dst_mid, dst_copy_ref) = (sref[1].0, sref[1].1.clone(), sref[1].2);
+    let (src_base, src_copy_ref) = sref[0];
+    let (dst_base, dst_copy_ref) = sref[1];
     let ambient = current_copy_index(it);
     let src_copy = if src_copy_ref >= 0 { src_copy_ref } else { ambient };
     let dst_copy = if dst_copy_ref >= 0 { dst_copy_ref } else { ambient };
-    // Snapshot the count first: find_or_create appends (a destination
-    // field touched for the first time) while we iterate (stock 6045-48).
-    let count = it.h3ops.struct_fields.len();
-    for i in 0..count {
-        let e = &it.h3ops.struct_fields[i];
-        if e.base != src_base || e.copy != src_copy {
-            continue;
-        }
-        if e.mid.len() != src_mid.len() || (!src_mid.is_empty() && e.mid != src_mid) {
-            continue;
-        }
-        let field = e.field;
-        let snapshot = e.e.clone();
-        let di = find_or_create_field(it, dst_base, &dst_mid, field, dst_copy);
-        it.h3ops.struct_fields[di].e = snapshot;
+    // Snapshot the matched src fields first: inserting new dest slots
+    // while we iterate would invalidate a live scan (stock 6045-48).
+    let src_fields: Vec<(usize, SytEntry, Vec<Scalar>, i32)> = it
+        .struct_fields
+        .iter()
+        .filter(|((b, _, c), _)| *b == src_base && *c == src_copy)
+        .map(|((_, f, _), v)| (*f, v.entry.clone(), v.elements.clone(), v.cols))
+        .collect();
+    for (field, entry, elements, cols) in src_fields {
+        field_slot(it, dst_base, field, dst_copy);
+        let d = it.struct_fields.get_mut(&(dst_base, field, dst_copy)).unwrap();
+        d.entry = entry;
+        d.elements = elements;
+        d.cols = cols;
     }
     true
 }
@@ -176,11 +157,11 @@ pub(super) fn op_tequality(it: &mut Interp, ins: &HalmatInstr) -> bool {
         it.pc = pc0 + 1;
         return false;
     }
-    let mut sref: [(u16, i32); 2] = [(0, 0), (0, 0)];
+    let mut sref: [(usize, i32); 2] = [(0, 0), (0, 0)];
     let mut bad = false;
     for k in 0..2 {
         match it.vac.get(&(o[k].data as usize)) {
-            Some(VacSlot::SRef { base, copy, .. }) => sref[k] = (*base, *copy),
+            Some(VacSlot::StructRef { base, copy, .. }) => sref[k] = (*base, *copy),
             _ => bad = true,
         }
     }
@@ -195,17 +176,14 @@ pub(super) fn op_tequality(it: &mut Interp, ins: &HalmatInstr) -> bool {
     let lhs_copy = if lhs_copy_ref >= 0 { lhs_copy_ref } else { ambient };
     let rhs_copy = if rhs_copy_ref >= 0 { rhs_copy_ref } else { ambient };
     let mut all_equal = true;
-    // count snapshotted: the find_or_create calls below can append
-    // (stock 6170, same reasoning as TASN).
-    let count = it.h3ops.struct_fields.len();
-    for i in 0..count {
+    // keys snapshotted: the field_slot calls below can insert (stock 6170,
+    // same reasoning as TASN); the AND over the field union is
+    // order-independent, so map order cannot change the verdict.
+    let keys: Vec<(usize, usize, i32)> = it.struct_fields.keys().copied().collect();
+    for (base, field, copy) in keys {
         if !all_equal {
             break;
         }
-        let (base, copy, field) = {
-            let e = &it.h3ops.struct_fields[i];
-            (e.base, e.copy, e.field)
-        };
         if base != lhs_base && base != rhs_base {
             continue;
         }
@@ -213,10 +191,10 @@ pub(super) fn op_tequality(it: &mut Interp, ins: &HalmatInstr) -> bool {
         if copy != want {
             continue;
         }
-        let li = find_or_create_field(it, lhs_base, &[], field, lhs_copy);
-        let ri = find_or_create_field(it, rhs_base, &[], field, rhs_copy);
-        let lv = Interp::read_syt(&it.h3ops.struct_fields[li].e);
-        let rv = Interp::read_syt(&it.h3ops.struct_fields[ri].e);
+        field_slot(it, lhs_base, field, lhs_copy);
+        field_slot(it, rhs_base, field, rhs_copy);
+        let lv = Interp::read_syt(&it.struct_fields[&(lhs_base, field, lhs_copy)].entry);
+        let rv = Interp::read_syt(&it.struct_fields[&(rhs_base, field, rhs_copy)].entry);
         all_equal = match (&lv, &rv) {
             (Value::Str(a), Value::Str(b)) => a == b,
             (Value::Str(_), _) | (_, Value::Str(_)) => false,

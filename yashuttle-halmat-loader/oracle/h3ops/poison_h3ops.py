@@ -1,6 +1,8 @@
 #!/usr/bin/env python3
-"""sw-155-ops1-q12 poison matrix (row-15 tail: 15 conversion/comparison
-arms + SFAR helper, src/h3ops/ + the interp.rs SubRef seam).
+"""sw-155 q12 poison matrix (row-15 tail: 15 conversion/comparison
+arms + SFAR helper, src/h3ops/ + the interp.rs SubRef seam; extended at
+L2 with the sw-155-ops2 control/file family: 10 exec-arm + 9 interp-union
+dispatch mutants + 8 behavior mutants, src/h3ops2/).
 
 One mutation per run into a FRESH scratch copy of the crate (repo checkout
 never mutated); each MUST turn `cargo test` red (rc=101) or HANG (killed at
@@ -127,11 +129,11 @@ MUTATIONS = [
      "            if it.arrayed_index >= 0 { it.arrayed_index + 1 } else { 1 }",
      "            if it.arrayed_index >= 0 { it.arrayed_index + 1 } else { 2 }"),
     ("h_o1_tasn_copy_mis", "src/h3ops/structs.rs",
-     "        if e.base != src_base || e.copy != src_copy {",
-     "        if e.base != src_base || e.copy != src_copy + 1 {"),
+     "        .filter(|((b, _, c), _)| *b == src_base && *c == src_copy)",
+     "        .filter(|((b, _, c), _)| *b == src_base && *c == src_copy + 1)"),
     ("h_o1_tasn_default", "src/h3ops/structs.rs",
-     "        let snapshot = e.e.clone();",
-     "        let snapshot = SytEntry::default();"),
+     "(*f, v.entry.clone(), v.elements.clone(), v.cols)",
+     "(*f, SytEntry::default(), v.elements.clone(), v.cols)"),
     ("h_o1_tequ_union", "src/h3ops/structs.rs",
      "        if base != lhs_base && base != rhs_base {",
      "        if base != lhs_base {"),
@@ -154,6 +156,97 @@ MUTATIONS = [
     ("h_o1_nequ_polarity", "src/h3ops/names.rs",
      "    let result = if ins.opcode == OP_NEQU { equal } else { !equal };",
      "    let result = if ins.opcode == OP_NEQU { !equal } else { equal };"),
+    # ---- sw-155-ops2 dispatch ownership, one per family arm ----
+    # (kill: h3ops2::tests::dispatch_owns_every_arm — a deleted arm falls
+    # into `_ => true`, silent, which every observable-effect pin catches)
+    ("h_o2_disp_extn", "src/h3ops2/mod.rs",
+     "        OP_EXTN => op_extn(it, ins),\n", ""),
+    ("h_o2_disp_idef", "src/h3ops2/mod.rs",
+     "        OP_IDEF => op_idef(it, ins),\n", ""),
+    ("h_o2_disp_icls", "src/h3ops2/mod.rs",
+     "        OP_ICLS => op_icls(it, ins),\n", ""),
+    ("h_o2_disp_file", "src/h3ops2/mod.rs",
+     "        OP_FILE => op_file(it, ins),\n", ""),
+    ("h_o2_disp_eron", "src/h3ops2/mod.rs",
+     "        OP_ERON => op_eron(it, ins),\n", ""),
+    ("h_o2_disp_erse", "src/h3ops2/mod.rs",
+     "        OP_ERSE => op_erse(it, ins),\n", ""),
+    ("h_o2_disp_sfst", "src/h3ops2/mod.rs",
+     "        OP_SFST => op_sfst(it, ins),\n", ""),
+    ("h_o2_disp_sfnd", "src/h3ops2/mod.rs",
+     "        OP_SFND => op_sfnd(it, ins),\n", ""),
+    ("h_o2_disp_lfnc", "src/h3ops2/mod.rs",
+     "        OP_LFNC => op_lfnc(it, ins),\n", ""),
+    ("h_o2_disp_bfnc", "src/h3ops2/mod.rs",
+     "        OP_BFNC => op_bfnc(it, ins),\n", ""),
+    # ---- sw-155-ops2 interp-level routing (kill: live promoted decks;
+    # SFAR is deliberately NOT in this union — h3ops owns it, see
+    # h_o1_disp_sfar) ----
+    ("h_o2_union_extn", "src/interp.rs",
+     "            h3ops2::OP_EXTN\n", ""),
+    ("h_o2_union_idef", "src/interp.rs",
+     "            | h3ops2::OP_IDEF\n", ""),
+    ("h_o2_union_icls", "src/interp.rs",
+     "            | h3ops2::OP_ICLS\n", ""),
+    ("h_o2_union_file", "src/interp.rs",
+     "            | h3ops2::OP_FILE\n", ""),
+    ("h_o2_union_eron", "src/interp.rs",
+     "            | h3ops2::OP_ERON\n", ""),
+    ("h_o2_union_erse", "src/interp.rs",
+     "            | h3ops2::OP_ERSE\n", ""),
+    ("h_o2_union_sfst", "src/interp.rs",
+     "            | h3ops2::OP_SFST\n", ""),
+    ("h_o2_union_sfnd", "src/interp.rs",
+     "            | h3ops2::OP_SFND\n", ""),
+    ("h_o2_union_bfnc", "src/interp.rs",
+     "            | h3ops2::OP_LFNC\n            | h3ops2::OP_BFNC => return h3ops2::exec(self, ins),",
+     "            | h3ops2::OP_LFNC => return h3ops2::exec(self, ins),"),
+    # ---- sw-155-ops2 behavior (kills: promoted h3b/h3c decks + unit pins) ----
+    # EXTN copy-ref loses the explicit TSUB copy index (kill:
+    # extn_consumes_tsub_copyref)
+    ("h_o2_extn_copy_zero", "src/h3ops2/mod.rs",
+     "                        copy: *copy,", "                        copy: -1,"),
+    # EOF hook redirects only SYSTEM handlers, never GOTO (kill:
+    # read_eof_onerror)
+    ("h_o2_eof_sys", "src/h3ops2/mod.rs",
+     "        Some(h) if h.action == ERRACT_GOTO => {",
+     "        Some(h) if h.action == ERRACT_SYSTEM => {"),
+    # inline FUNCTION RTRN drops the result (kill: inline_rtrn pin + idef deck)
+    ("h_o2_inline_zero", "src/h3ops2/mod.rs",
+     "        it.set_vac(vac_index, v);", "        it.set_vac(vac_index, Value::Int(0));"),
+    # SFST stops clearing the pending list (kill: shaping deck accumulates)
+    ("h_o2_sfst_noclear", "src/h3ops2/mod.rs",
+     "    it.h3ops.shape_active = true;\n    it.h3ops.shape_items.clear();",
+     "    it.h3ops.shape_active = true;"),
+    # BFNC RUNTIME reads a frozen clock (kill: h3c runtime deck ordering pin)
+    ("h_o2_rt_clock_zero", "src/h3ops2/mod.rs",
+     "            let seconds = it.ops2.rt_clock as f64 / TICKS_PER_SECOND;",
+     "            let seconds = (it.ops2.rt_clock - 2) as f64 / TICKS_PER_SECOND;"),
+    # FILE record addressing off by one (kill: file deck raf round-trip)
+    ("h_o2_file_rec_off", "src/h3ops2/mod.rs",
+     "    let position = (record_size as i64) * (record_num as i64);",
+     "    let position = (record_size as i64) * (record_num as i64 + 1);"),
+    # handler lookup ignores task scoping (kill: on_error_scope_task deck)
+    ("h_o2_find_task_all", "src/h3ops2/mod.rs",
+     "            if h.task != self.cur_task {",
+     "            if false && h.task != self.cur_task {"),
+    # GOTO-form handler body start off by one instruction (kill:
+    # return_on_error / read_eof_onerror handler bodies)
+    ("h_o2_eron_gooff", "src/h3ops2/mod.rs",
+     "            it.ops2.register(group, member, ERRACT_GOTO, it.pc + 1, false, 0, 0, depth);",
+     "            it.ops2.register(group, member, ERRACT_GOTO, it.pc + 2, false, 0, 0, depth);"),
+    # ---- sw-155-ops2-q12 (L2) fold-seam mutants ----
+    # whole-STRUCTURE WRITE template marker check (kill: tsub deck — a
+    # non-0x3E field symbol aborts the capture)
+    ("h_o3_sw_tmpl_off", "src/interp.rs",
+     "if !self.sym_of(sr.1).map(|s| s.hal_class == 0x3E).unwrap_or(false) {",
+     "if !self.sym_of(sr.1).map(|s| s.hal_class == 0x0A).unwrap_or(false) {"),
+    # RTRN routing seam (H3LITE WIRING): without the yield, an RTRN made
+    # below h3lite (inline IDEF body / CALL-bracket call_stack) dies in
+    # the h3lite arm (kill: idef + return_on_error decks)
+    ("h_o3_rtrn_route", "src/interp.rs",
+     "if (h3lite::handles(op) && !(op == OP_RTRN && !self.h3l.in_call()))\n                    || (op == OP_CLOS && self.h3l.in_call())",
+     "if h3lite::handles(op) || (op == OP_CLOS && self.h3l.in_call())"),
 ]
 
 # Mutants proven SEMANTICALLY EQUIVALENT (each names its live-site proof).

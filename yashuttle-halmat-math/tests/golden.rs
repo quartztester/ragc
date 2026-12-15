@@ -389,6 +389,9 @@ fn golden_trig1() {
     check("trig1", &o.0);
 }
 
+// NOTES: inputs mirror oracle/probe.c trig2 line-for-line (1.5707963/0.7853981/1.5707
+// are stock probe arguments near TAN singularities, not constants).
+#[allow(clippy::approx_constant)]
 #[test]
 fn golden_trig2() {
     let mut o = Out(String::new());

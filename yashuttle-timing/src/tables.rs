@@ -1,6 +1,9 @@
 //! Table data mechanically extracted from oracle/stock/timing.c (the
 //! POO/PASS2 timing tables); the selecting logic lives in `timing.rs`.
 
+// NOTES: POO §17 µs table, stock timing.c:57 verbatim — the 6.28 is an instruction
+// cycle time, not consts::TAU (transcription risk).
+#[allow(clippy::approx_constant)]
 pub static PLAIN_TIMES: [f64; 84] = [
     0.0, 0.25, 0.5, 0.75, 1.0, 1.2, 1.35, 1.5,
     1.7, 1.75, 2.0, 2.15, 2.25, 2.4, 2.5, 3.0,
@@ -146,6 +149,9 @@ pub struct PooRow {
 const fn row(nm: &'static str, t: [f64; 7], bt: [f64; 2]) -> PooRow { PooRow { nm, t, bt } }
 
 /// AP-101S POO section-17 table (the default model), keyed by mnemonic.
+// NOTES: per-opcode POO rows, stock timing.c:260-400 verbatim — row("M") carries the
+// 6.28 µs cycle time (timing.c:297), not consts::TAU (transcription risk).
+#[allow(clippy::approx_constant)]
 pub static POO_TIMING_TABLE: [PooRow; 134] = [
     row("A", [0.25, 4.5, 4.25, 4.25, 4.25, 5.5, 7.25], [-1.0, -1.0]),
     row("AE", [2.5, 6.75, 6.5, 6.5, 6.5, 7.5, 9.0], [-1.0, -1.0]),

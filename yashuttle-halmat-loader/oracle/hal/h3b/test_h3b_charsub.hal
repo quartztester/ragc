@@ -1,0 +1,13 @@
+C test_h3b_charsub.hal - H3b ext deck: CHARACTER (m TO n) substring DSUB
+ TEST_H3B_CHARSUB:
+ PROGRAM;
+    DECLARE S CHARACTER(8);
+    DECLARE T CHARACTER(3);
+    S = 'ABCDEFGH';
+M   T = S      ;
+S        2 TO 4
+    WRITE(6) T;
+M   T = S      ;
+S        6 TO 8
+    WRITE(6) T;
+ CLOSE TEST_H3B_CHARSUB;

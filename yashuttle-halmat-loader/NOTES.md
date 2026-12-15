@@ -147,3 +147,81 @@ Not checked for H3a: EFOR range-check arms the fixtures don't reach
 (observationally equivalent under these fixtures), `page_break` byte
 content beyond device-6 paging, IIPR/CINT/SINT/BTRU/BEQU opcode arms the
 class-0 closure never emits.
+
+---
+
+## H3b (classes 1-6 + I/O + procedures + paragraph replay)
+
+**Scope landed.** WRITE/READ/READALL containers (BIT/CHAR/SCALAR/INTEGER/
+VECTOR/MATRIX whole-container args through the XXST/XXAR/XXND frame:
+container capture, `%11d` INTEGER elements, matrix row layout with the
+row-0 column alignment, mmwsnp forced newline gated on VECTOR/MATRIX
+shape (issues.db id 44), bit-array `format_bit_field` 4-group spacing,
+char-array items); `precompute_arrayed_paragraphs` + nested
+`run_arrayed_paragraph` replay (ADLP/IDLP/SLRI groups, `arrayed_index`);
+BINT (SYT form routed via write_destination for replayed INITIAL()); the
+container-family shape fixes (MTOM/VTOV are 1-operand precision scalers
+storing to the instruction's own VAC slot; MADD/MSUB/VADD/VSUB are
+2-operand result ops consumed by the following MASN/VASN); RAF plumbing
+(`set_raf`, record-cursor) for the `--raf=B,8,1,file` `file` fixture;
+`taskctx` (TaskCtx + opcode-keyed `op_cost_ticks` — the plan's shared
+helper, virtual time never stdout-observable so no golden pins it yet).
+`src/taskctx.rs` is new; everything else additive in `src/interp.rs`
+(one contiguous H3b section + dispatch arms) — H3c edits interp.rs in
+the same regions, merge mechanically at the arm-list level.
+
+**Deck.** `oracle/h3b/` (gen_h3b_goldens.sh, cases.tsv, 55 fixtures:
+stock tests/hal class-1..6 decks + 6 ext decks + the 25-case
+readstdin corpus + the RAF `file` deck + `rdal`/`readall_fixed_width`/
+`read_eof_no_trailing_blank`), every capture 2-run byte-stable + empty
+stderr, gen exits nonzero on any FATAL/incomplete capture. `bit_index__b`
+and `ctoi_invalid_digit__b` share their base .hal sources (boundary
+stdin only) — both captured clean.
+`tests/h3b_engine.rs` asserts the GREEN subset byte-exact and keeps the
+40 not-yet-portable cases in an explicit `DEFERRED` ledger with machine
+checks (each must still be red; promoting = delete the line). Deferred
+mechanisms: BFNC selector dispatch, EXTN/structure ops, ERON/fixup/ERSE,
+STOQ/ITOQ, IDEF/ICLS, FILE channel semantics, READ value fan-out
+semantics (the readstdin *value* cases), ADLP whole-array capture,
+subbit >36-bit, VCRS single-precision FPU rounding. These are the
+H3b+ worklist for the merge-queue-7 integration.
+
+**ext10_percent (PMHD/PMAR/PMIN)**: stock baseline itself FAILs rc=1;
+pinned as a capture-only golden (stdout+stderr+rc all pinned) and kept
+in DEFERRED, per H3-PLAN section 4 — not blocked on, not fixed.
+
+**Poison (H3b additions).** `oracle/h3b/poison_h3b.py` — 76 mutants
+(`h_*`) over the H3b delta (bit-field format, container WRITE layout,
+paragraph precompute/replay, READALL, separators/fscanf, initializer
+guards, container-family arities, cost table). Results + survivor
+justifications: see this section's tail after the matrix run.
+
+### H3b addenda (post-first-green)
+- gen exit gates verified: `gen_h3b_goldens.sh` accumulates `rc_all` over
+  compile/UNSTABLE/not-found and exits nonzero BEFORE writing manifest
+  lines for failed cases (case output written only on ok);
+  `gen_interp_goldens_h3b.sh` exits 1 on HALSFC `ERROR #`, per-capture
+  instability, or stderr. Both re-run clean: deck 57/57 ok REAL_EXIT=0;
+  interp decks 33/33 GEN OK REAL_EXIT=0.
+- test_h3b_arith.hal grammar: `DECLARE SCALAR, A INITIAL(3.0)` + `R = A B;`
+  compile with ZERO errors under this exact HALSFC (pass1.rpt has no
+  `ERROR #`; halmat.bin emitted) and the stock run computes 6.0/1.5/-3/9/
+  27/1.732... — INITIAL() and juxtaposed products ARE valid here (stock
+  corpus decks use both, e.g. test_ext01_scale INITIAL(1.5)). The original
+  SEV-2 was `A . B` (dot product on scalars), fixed to `A B`. Syntax oracle
+  used = live HALSFC + compiling stock corpus, per plan.
+- New green fixtures test_write_bit_array (stock) + test_h3b_bitarr12
+  (authored; BIT(12) ARRAY(2), asymmetric BIN literals on purpose —
+  palindromic ones make bit-order mutants equivalent, found the hard way).
+- Engine fixes this round: ensure_container class-1/2 element count is
+  array-dims product ONLY (was multiplying by cols -> BOOLEAN ARRAY(4) got
+  16 bit slots); BitArr width now sym.bit_width (was cols); ADLP group
+  directly after XXAR is an I/O statement — not registered as paragraph
+  (whole-array XXAR capture flushes once; replaying printed it `count`x).
+- assign_array promoted in H3B_DEFERRED (fixed by the sizing change).
+- Poison matrix (oracle/h3b/poison_h3b.py, 76 mutants, 3 lanes run
+  sequentially, killpg on 300s budget): 76/76 KILLED, 0 survivors
+  (h_sep_semino killed as hang/timeout — infinite-loop mutant, counted
+  killed per convention). --verify reassembles lane logs: 76/76, no dupes.
+  Note: bit-format mutants need asymmetric-width fixtures (palindromic
+  BIN literals made h_bit_order equivalent — fixture uses 1010/0101 tails).

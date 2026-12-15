@@ -113,6 +113,26 @@ MUTATIONS = [
                             "let _ = (&rv, elem, target);"),
     ("h3c_clos_pc", "src/h3c/mod.rs", "it.pc = f.return_pc + 1;", "it.pc = f.return_pc;"),
     ("h3c_clos_skip", "src/h3c/mod.rs", "if !it.call_stack.is_empty() {", "if false {"),
+    # ---- sw-161 last-mile: per-task call-frame/AUTOMATIC swap +
+    # EXCLUSIVE reservation gate/acquire/release (src/h3c/scheduler.rs).
+    # KILLED by the exclusive_cutoff / exclusive_serialized /
+    # reentrant_automatic goldens ----
+    ("h3c_swap_call_off", "src/h3c/scheduler.rs",
+     "it.h3l.swap_call_state(old, new);",
+     "let _ = (old, new);"),
+    ("h3c_swap_autos_off", "src/h3c/scheduler.rs",
+     "it.swap_automatics(old, new);",
+     "let _ = (old, new);"),
+    ("h3c_excl_gate_off", "src/h3c/scheduler.rs",
+     "if ins.opcode != 0x025 || ins.operand_count != 1 || ins.operands[0].qual != QUAL_SYT {",
+     "if true {"),
+    ("h3c_excl_acquire_off", "src/h3c/scheduler.rs",
+     "if !matches!(ins.opcode, 0x01D | 0x01E) || it.halted || ins.operand_count != 1 {",
+     "if true {"),
+    ("h3c_excl_release_off", "src/h3c/scheduler.rs",
+     "let cut = sc.tasks[cur].excl_held.partition_point(|&(_, d)| d as usize <= depth);",
+     "let cut = sc.tasks[cur].excl_held.len();"),
+
 ]
 
 # Originally these six had detection input only in DEFERRED fixtures:

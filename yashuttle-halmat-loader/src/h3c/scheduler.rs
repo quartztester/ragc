@@ -170,8 +170,8 @@ pub(super) fn sched_wake_dependents(sc: &mut Sched3c, it: &mut Interp) {
 }
 
 pub(super) fn sched_wake_exclusive(sc: &mut Sched3c, holders: &[i32]) {
-    // blocked-at-CALL wake; PCAL/FCAL (the blockers) are H3b, so nothing
-    // can enter WaitingExclusive yet — kept for state-machine symmetry.
+    // blocked-at-CALL wake: xxst_exclusive_blocked parks tasks here and
+    // they become READY once exclusive_release_returned frees the holder.
     for i in 0..sc.task_count {
         let t = &sc.tasks[i];
         if t.in_use
@@ -242,14 +242,99 @@ pub(super) fn sched_advance_to_next_wake(sc: &mut Sched3c, it: &mut Interp) {
     }
 }
 
-/// swap_task_context (interp.c 14493), call-frame/AUTOMATIC seams elided
-/// (H3b): pending WRITE/IO frame moves with the task.
+/// EXCLUSIVE reservation gate at the CALL's own XXST (interp.c
+/// 11282-11299): if ANOTHER process holds the callee, park this task on
+/// the instruction (pc stays; sched_wake_exclusive re-READYs it when the
+/// reservation frees). Returns true when blocked (instruction NOT
+/// executed — no io_pending/call-return state is set up).
+pub(super) fn xxst_exclusive_blocked(
+    it: &Interp,
+    sc: &mut Sched3c,
+    ins: &HalmatInstr,
+    cur: usize,
+) -> bool {
+    if ins.opcode != 0x025 || ins.operand_count != 1 || ins.operands[0].qual != QUAL_SYT {
+        return false;
+    }
+    let callee = crate::interp::h3lite::resolve_call_target(it, ins.operands[0].data as usize);
+    if callee >= HALMAT_SYT_MAX
+        || it
+            .sym_of(callee)
+            .map_or(true, |e| e.flags & crate::symtab::HALMAT_SYM_FLAG_EXCLUSIVE == 0)
+    {
+        return false;
+    }
+    let holder = sc.exclusive_holder[callee];
+    if holder == -1 || holder == cur as i32 {
+        return false;
+    }
+    sc.tasks[cur].task_state = TaskState::WaitingExclusive;
+    sc.tasks[cur].exclusive_wait_sym = callee as u16;
+    true
+}
+
+/// EXCLUSIVE acquire right after PCAL/FCAL pushed its return frame
+/// (interp.c 12947-12952 / 13020-13024). Detected post-exec: the jump
+/// into def_pos+1 whose matching h3lite frame returns to this PCAL's own
+/// pc (lower-tier call_stack CALLs have no h3l frame; they never carried
+/// EXCLUSIVE state before this seam either — shortcut: upgrade if a deck
+/// mixes the stacks).
+pub(super) fn pcal_fcal_exclusive_acquire(
+    it: &Interp,
+    sc: &mut Sched3c,
+    ins: &HalmatInstr,
+    cur: usize,
+    pc0: usize,
+) {
+    if !matches!(ins.opcode, 0x01D | 0x01E) || it.halted || ins.operand_count != 1 {
+        return;
+    }
+    let callee = crate::interp::h3lite::resolve_call_target(it, ins.operands[0].data as usize);
+    if callee >= HALMAT_SYT_MAX
+        || it
+            .sym_of(callee)
+            .map_or(true, |e| e.flags & crate::symtab::HALMAT_SYM_FLAG_EXCLUSIVE == 0)
+    {
+        return;
+    }
+    let jumped = matches!(sc.symbol_def_pos.get(callee), Some(&d) if d != NO_TARGET && d + 1 == it.pc);
+    if !jumped || it.h3l.last_frame_return_pc() != Some(pc0) {
+        return;
+    }
+    sc.exclusive_holder[callee] = cur as i32;
+    let t = &mut sc.tasks[cur];
+    if t.excl_held.len() < 64 {
+        t.excl_held.push((callee as u16, it.h3l.frame_depth() as u16));
+    }
+}
+
+/// exclusive_release_returned (interp.c 5529-5541, run once per executed
+/// instruction at interp.c 14626): free reservations the current task
+/// has returned out of (recorded depth above the current call depth); a
+/// reservation is only freed when no shallower hold of the same callee
+/// remains (recursive re-entry).
+pub(super) fn exclusive_release_returned(sc: &mut Sched3c, cur: usize, depth: usize) {
+    let cut = sc.tasks[cur].excl_held.partition_point(|&(_, d)| d as usize <= depth);
+    let tail = sc.tasks[cur].excl_held.split_off(cut);
+    for (sym, _) in tail {
+        if !sc.tasks[cur].excl_held.iter().any(|&(s, _)| s == sym) {
+            sc.exclusive_holder[sym as usize] = -1;
+        }
+    }
+}
+
+/// swap_task_context (interp.c 14493): pending WRITE/IO frames, the
+/// h3lite CALL-bracket/call-return frames, and AUTOMATIC locals all move
+/// with the task (stock saved_io_pending[_stack], saved_call_return_stack,
+/// saved_auto — interp.c 14495-14528).
 pub(super) fn swap_task_context(it: &mut Interp, sc: &mut Sched3c, old: usize, new: usize) {
     sc.saved_io[old] = (it.io_pending.clone(), it.io_stack.clone());
     let (p, s) = std::mem::take(&mut sc.saved_io[new]);
     it.io_pending = p;
     it.io_stack = s;
     sc.saved_io[new] = (IoFrame::default(), Vec::new());
+    it.h3l.swap_call_state(old, new);
+    it.swap_automatics(old, new);
 }
 
 /// close_current_process (interp.c 4968), cyclic-rearm + dependents

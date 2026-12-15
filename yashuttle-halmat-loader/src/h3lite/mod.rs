@@ -57,6 +57,39 @@ struct CallArg {
     val: Value,
     is_assign: bool,
     dest: HalmatOperand,
+    /// Whole-STRUCTURE call argument (stock XXAR is_structure item,
+    /// interp.c 11549-11600): bare EXTN struct-ref (field = template
+    /// symbol, hal_class 0x3E). copy = TSUB-explicit index; expand =
+    /// ambient/bare reference replayed over every copy of the source
+    /// Q-STRUCTURE(n) (stock reaches the same result via ADLP/DLPE
+    /// paragraph replay, one item per copy).
+    sref: Option<StructArg>,
+    /// Whole-container call argument (stock XXAR whole_vac_container,
+    /// interp.c 11646: a VAC slot holding a shaped/container result —
+    /// an inline SCALAR(...)/row-select — captured whole, bound by
+    /// bulk element copy at PCAL; passes 2+ of an ADLP replay skip).
+    cont: Option<ContArg>,
+}
+
+#[derive(Clone, Debug)]
+struct ContArg {
+    els: Vec<Scalar>,
+    rows: i32,
+    cols: i32,
+    is_int: bool,
+    /// BIT/CHARACTER-array storage (stock is_bit_array/is_char_array
+    /// items); exactly one of bits/chars/els is non-empty.
+    bits: Option<Vec<u32>>,
+    chars: Option<Vec<Vec<u8>>>,
+}
+
+/// Captured whole-structure reference: (base SYT, template SYT, copy).
+#[derive(Clone, Copy, Debug)]
+struct StructArg {
+    base: usize,
+    template: usize,
+    copy: i32,
+    expand: bool,
 }
 
 /// halmat_io_pending_t CALL-frame subset (XXST..XXND span).
@@ -84,6 +117,10 @@ pub struct Lite {
     pending: Option<PendingCall>,
     suspended: Vec<Option<PendingCall>>,
     frames: Vec<CallFrame>,
+    // Per-task saved (pending, suspended, frames) — stock
+    // saved_io_pending[_stack]/saved_call_return_stack (interp.c 14495-14512),
+    // moved with the task by swap_task_context.
+    saved_call: Vec<(Option<PendingCall>, Vec<Option<PendingCall>>, Vec<CallFrame>)>,
 }
 
 impl Lite {
@@ -124,6 +161,7 @@ impl Lite {
             pending: None,
             suspended: Vec::new(),
             frames: Vec::new(),
+            saved_call: Vec::new(),
         }
     }
 }
@@ -206,8 +244,11 @@ pub(crate) fn write_vac(it: &mut Interp, op: &HalmatOperand, val: &Value, ins: &
 pub(crate) fn xxst(it: &mut Interp, ins: &HalmatInstr) -> bool {
     if ins.operand_count == 1 && ins.operands[0].qual == QUAL_SYT {
         if it.h3l.pending.is_some() {
-            it.fail(ins, "H3lite: nested CALL brackets not ported".into());
-            return true;
+            // stock OP_XXST (interp.c 11305-11310): a genuinely nested
+            // opener pushes the enclosing frame onto the pending stack
+            // and starts a fresh one (io_pending_stack push).
+            let prev = it.h3l.pending.take();
+            it.h3l.suspended.push(prev);
         }
         it.h3l.pending = Some(PendingCall {
             target: ins.operands[0].data as usize,
@@ -232,12 +273,79 @@ pub(crate) fn xxar(it: &mut Interp, ins: &HalmatInstr) -> bool {
     }
     let op = &ins.operands[0];
     if it.h3l.pending.is_some() {
-        let val = match it.resolve_operand(op, ins) {
-            Ok(v) => v,
-            Err(()) => return true, // fail already recorded
+        // stock OP_XXAR (interp.c 11549-11600): TAG1=10/MAJ_STRUC XPT
+        // operand whose EXTN field slot is the template symbol itself
+        // (hal_class 0x3E) is a whole-structure argument, not a scalar.
+        let mut sref = None;
+        if op.tag1 == 0x0A && op.qual == QUAL_XPT {
+            if let Some((base, field, copy)) = super::h3ops2::xpt_slot(it, op) {
+                if it.sym_of(field).map_or(false, |e| e.hal_class == 0x3E) {
+                    let expand = matches!(
+                        it.vac.get(&(op.data as usize)),
+                        Some(VacSlot::StructRef { copy: c, .. }) if *c < 0
+                    );
+                    sref = Some(StructArg { base, template: field, copy, expand });
+                }
+            }
+        }
+        // stock whole_vac_container (interp.c 11646-11727): a VAC slot
+        // holding a container is a whole-container argument; ADLP replay
+        // passes 2+ must not append a duplicate item.
+        if let Some((els, rows, cols, is_int)) = vac_container(it, op) {
+            if it.arrayed_index <= 0 {
+                if let Some(p) = it.h3l.pending.as_mut() {
+                    p.args.push(CallArg {
+                        val: Value::Int(0),
+                        is_assign: op.tag2 != 0,
+                        dest: *op,
+                        sref: None,
+                        cont: Some(ContArg { els, rows, cols, is_int, bits: None, chars: None }),
+                    });
+                }
+            }
+            return true;
+        }
+        if op.qual == QUAL_SYT && (1..=6).contains(&op.tag1) && it.is_array_shaped(op.data as usize) {
+            // stock call_array_replay capture (interp.c 11658-11701 +
+            // h3a's own is_call arm): whole ARRAY/VECTOR/MATRIX CALL
+            // argument, captured once; replay passes 2+ skip.
+            if it.arrayed_index > 0 {
+                return true;
+            }
+            let syt = op.data as usize;
+            it.ensure_container(syt);
+            let (b, c, els, rows, cols) = {
+                let e = &it.syt[syt];
+                (e.bit_els.clone(), e.char_els.clone(), e.els.clone(), e.rows, e.cols)
+            };
+            if let Some(p) = it.h3l.pending.as_mut() {
+                p.args.push(CallArg {
+                    val: Value::Int(0),
+                    is_assign: op.tag2 != 0,
+                    dest: *op,
+                    sref: None,
+                    cont: Some(ContArg {
+                        els,
+                        rows,
+                        cols,
+                        is_int: op.tag1 == 6,
+                        bits: (!b.is_empty()).then_some(b),
+                        chars: (!c.is_empty()).then_some(c),
+                    }),
+                });
+            }
+            return true;
+        }
+        let val = if sref.is_some() {
+            Value::Int(0) // structure args bind by field copy, no scalar
+        } else {
+            match it.resolve_operand(op, ins) {
+                Ok(v) => v,
+                Err(()) => return true, // fail already recorded
+            }
         };
         if let Some(p) = it.h3l.pending.as_mut() {
-            p.args.push(CallArg { val, is_assign: op.tag2 != 0, dest: *op });
+            p.args.push(CallArg { val, is_assign: op.tag2 != 0, dest: *op, sref, cont: None });
         }
         return true;
     }
@@ -275,19 +383,66 @@ pub(crate) fn xxar(it: &mut Interp, ins: &HalmatInstr) -> bool {
 pub(crate) fn xxnd(it: &mut Interp, ins: &HalmatInstr) -> bool {
     if it.h3l.pending.is_some() {
         let p = it.h3l.pending.take().unwrap();
+        // stock OP_XXND (interp.c 12707): params resolve against the
+        // IND-alias-resolved call target, not the raw XXST SYT operand.
+        let target = resolve_call_target(it, p.target);
         for (i, arg) in p.args.iter().enumerate() {
             if !arg.is_assign {
                 continue;
             }
-            let param = resolve_param_syt(it, p.target, i);
+            let param = resolve_param_syt(it, target, i);
             if param >= HALMAT_SYT_MAX {
                 it.fail(ins, "ASSIGN: parameter SYT out of range".into());
                 return true;
+            }
+            if let Some(sr) = arg.sref {
+                // stock OP_XXND whole-STRUCTURE ASSIGN branch (interp.c
+                // 12736-12787): callee's single-copy param shadow deep-
+                // copies into the caller's receiver copy (per-copy for a
+                // bare Q-STRUCTURE(n) receiver, ADLP-replay equivalent).
+                let n = if sr.expand {
+                    it.sym_of(sr.base).map_or(1, |e| e.struct_copies.max(1))
+                } else {
+                    1
+                };
+                for k in 0..n {
+                    let dst_copy = if sr.expand { k } else { sr.copy.max(0) };
+                    copy_struct_fields(it, sr.template, param, 0, sr.base, dst_copy);
+                }
+                continue;
+            }
+            if arg.dest.qual == QUAL_SYT
+                && it.is_array_shaped(arg.dest.data as usize)
+                && it.is_array_shaped(param)
+            {
+                // stock OP_XXND whole-ARRAY ASSIGN branch (interp.c
+                // 12791-12840): bulk element-storage copy, per storage
+                // kind (numeric / BIT / CHARACTER).
+                let dest_syt = arg.dest.data as usize;
+                it.ensure_container(dest_syt);
+                it.ensure_container(param);
+                let (b, c, e) = {
+                    let p = &it.syt[param];
+                    (p.bit_els.clone(), p.char_els.clone(), p.els.clone())
+                };
+                let pe = &mut it.syt[dest_syt];
+                if !b.is_empty() || !c.is_empty() {
+                    pe.bit_els = b;
+                    pe.char_els = c;
+                } else {
+                    pe.els = e;
+                }
+                continue;
             }
             let v = Interp::read_syt(&it.syt[param]).clone();
             if !it.write_destination(&arg.dest, &v, ins) {
                 return true;
             }
+        }
+        // stock OP_XXND (interp.c 12843-12847): closing a nested frame
+        // restores the enclosing one from the pending stack.
+        if let Some(prev) = it.h3l.suspended.pop() {
+            it.h3l.pending = prev;
         }
         return true;
     }
@@ -302,6 +457,37 @@ pub(crate) fn xxnd(it: &mut Interp, ins: &HalmatInstr) -> bool {
 impl Lite {
     pub(crate) fn in_call(&self) -> bool {
         !self.frames.is_empty()
+    }
+
+    /// stock frame depth (call_return_sp) for EXCLUSIVE held-depth records.
+    pub(crate) fn frame_depth(&self) -> usize {
+        self.frames.len()
+    }
+
+    /// return_pc of the top call frame (EXCLUSIVE acquire confirmation).
+    pub(crate) fn last_frame_return_pc(&self) -> Option<usize> {
+        self.frames.last().map(|f| f.return_pc)
+    }
+
+    /// swap_task_context (interp.c 14493-14508): the CALL-bracket frames
+    /// and call-return stack move with the task, so two tasks suspended
+    /// mid-CALL each keep their own call stack (REENTRANT concurrency,
+    /// USA003087 Sec. 27.3). A never-suspended task's saved slot is empty
+    /// — a fresh context, exactly like the stock zeroed save.
+    pub(crate) fn swap_call_state(&mut self, old: usize, new: usize) {
+        let n = old.max(new) + 1;
+        if self.saved_call.len() < n {
+            self.saved_call.resize(n, Default::default());
+        }
+        self.saved_call[old] = (
+            self.pending.take(),
+            std::mem::take(&mut self.suspended),
+            std::mem::take(&mut self.frames),
+        );
+        let (p, s, f) = std::mem::take(&mut self.saved_call[new]);
+        self.pending = p;
+        self.suspended = s;
+        self.frames = f;
     }
 }
 
@@ -370,6 +556,13 @@ fn dsub(it: &mut Interp, ins: &HalmatInstr) {
                 it.h3l.els.insert(key, col);
                 it.h3l.refs.insert(ins.index, DsubRef::Row { syt: key, base: 0, count: rc.0 as usize });
             }
+        } else if num == 2 && rc.1 <= 1 && fixed.is_some() {
+            // stock M$(i,*) on a 1-D ARRAY base treats it as (rows x 1)
+            // (interp.c 6890-6898: cols=1), i.e. the row IS element i
+            // (r = n % rows, n clamped at 0).
+            let n = fixed.unwrap().max(1) - 1;
+            let idx = (n as i64).rem_euclid(count.max(1) as i64) as usize;
+            it.h3l.refs.insert(ins.index, DsubRef::El(base_syt, idx));
         } else {
             it.fail(ins, "H3lite: DSUB '*' subscript form not ported".into());
         }
@@ -536,6 +729,57 @@ pub(crate) fn exec(it: &mut Interp, ins: &HalmatInstr) {
                     bad = true;
                     break;
                 }
+                if let Some(ca) = &arg.cont {
+                    // stock bind_call_argument's is_container branch
+                    // (interp.c 2440-2473): shape-conformance check (the
+                    // parameter's declared size), then a bulk copy into
+                    // the parameter's own container storage.
+                    ensure(it, param);
+                    let n = ca
+                        .bits
+                        .as_ref()
+                        .map_or_else(|| ca.chars.as_ref().map_or(ca.els.len(), |v| v.len()), |v| v.len());
+                    let pc = it.syt[param].el_count;
+                    if pc != n {
+                        it.fail(ins, format!(
+                            "procedure/function call: MATRIX/VECTOR/ARRAY argument shape does not match parameter {param}"));
+                        bad = true;
+                        break;
+                    }
+                    let pe = &mut it.syt[param];
+                    match (&ca.bits, &ca.chars) {
+                        (Some(b), _) => {
+                            pe.bit_els = b.clone();
+                            pe.kind = SytKind::Bit;
+                        }
+                        (_, Some(c)) => {
+                            pe.char_els = c.clone();
+                            pe.kind = SytKind::Chr;
+                        }
+                        _ => {
+                            pe.els = ca.els.clone();
+                            pe.kind = if ca.is_int { SytKind::Int } else { SytKind::Sc };
+                        }
+                    }
+                    pe.rows = ca.rows;
+                    pe.cols = ca.cols;
+                    continue;
+                }
+                if let Some(sr) = arg.sref {
+                    // stock bind_call_argument's is_structure case
+                    // (interp.c 2360-2428): per-copy, per-terminal deep
+                    // copy src copy k -> parameter copy k.
+                    let n = if sr.expand {
+                        it.sym_of(sr.base).map_or(1, |e| e.struct_copies.max(1))
+                    } else {
+                        1
+                    };
+                    for k in 0..n {
+                        let src_copy = if sr.expand { k } else { sr.copy.max(0) };
+                        copy_struct_fields(it, sr.template, sr.base, src_copy, param, src_copy);
+                    }
+                    continue;
+                }
                 let dest = HalmatOperand { data: param as u16, tag1: 0, qual: QUAL_SYT, tag2: 0 };
                 if !it.write_destination(&dest, &arg.val, ins) {
                     bad = true;
@@ -608,11 +852,80 @@ pub(crate) fn exec(it: &mut Interp, ins: &HalmatInstr) {
     it.pc = pc0 + 1;
 }
 
+/// stock whole_vac_container discriminator (interp.c 11646): QUAL_VAC
+/// operand whose slot holds a container result.
+fn vac_container(it: &Interp, op: &HalmatOperand) -> Option<(Vec<Scalar>, i32, i32, bool)> {
+    if op.qual != QUAL_VAC {
+        return None;
+    }
+    match it.vac.get(&(op.data as usize)) {
+        Some(VacSlot::Cont { els, rows, cols, is_int })
+        | Some(VacSlot::CRef { els, rows, cols, is_int, .. }) => {
+            Some((els.clone(), *rows, *cols, *is_int))
+        }
+        _ => None,
+    }
+}
+
+// ---- whole-structure call arguments ----
+
+/// Per-terminal whole-structure field copy shared by PCAL binding and
+/// XXND ASSIGN writeback (stock bind_call_argument / OP_XXND loops):
+/// destination kind is stamped from the field symbol's hal_class
+/// (4 VECTOR elements, 6 INTEGER, 1 BOOLEAN/BIT, 5 SCALAR); every other
+/// terminal is silently skipped, exactly as in stock.
+fn copy_struct_fields(
+    it: &mut Interp,
+    template: usize,
+    src_base: usize,
+    src_copy: i32,
+    dst_base: usize,
+    dst_copy: i32,
+) {
+    let mut field = it.sym_of(template).map(|t| t.struct_first_field).unwrap_or(-1);
+    while field >= 0 {
+        let f = field as usize;
+        let Some(fsym) = it.sym_of(f).cloned() else { break };
+        let src = it
+            .struct_fields
+            .get(&(src_base, f, src_copy))
+            .cloned()
+            .unwrap_or_default();
+        let dst = it.struct_fields.entry((dst_base, f, dst_copy)).or_default();
+        match fsym.hal_class {
+            4 if fsym.cols > 0 => {
+                let c = fsym.cols as usize;
+                if dst.elements.len() < c {
+                    dst.elements.resize(c, Scalar::zero(false));
+                    dst.cols = fsym.cols;
+                }
+                for (d, s) in dst.elements.iter_mut().zip(src.elements.iter()) {
+                    *d = *s;
+                }
+            }
+            6 => {
+                dst.entry.kind = SytKind::Int;
+                dst.entry.value = src.entry.value;
+            }
+            1 => {
+                dst.entry.kind = SytKind::Bit;
+                dst.entry.bit_value = src.entry.bit_value;
+            }
+            5 => {
+                dst.entry.kind = SytKind::Sc;
+                dst.entry.scalar = src.entry.scalar;
+            }
+            _ => {}
+        }
+        field = fsym.struct_next_field;
+    }
+}
+
 // ---- stock helpers ----
 
 /// Stock resolve_call_target: an IND CALL LABEL (hal_class 0x45) aliases
 /// through sym_ptr to the real procedure symbol.
-fn resolve_call_target(it: &Interp, sym: usize) -> usize {
+pub(crate) fn resolve_call_target(it: &Interp, sym: usize) -> usize {
     if let Some(e) = it.sym_of(sym) {
         if e.hal_class == 0x45 && e.sym_ptr > 0 && (e.sym_ptr as usize) < HALMAT_SYT_MAX {
             return e.sym_ptr as usize;

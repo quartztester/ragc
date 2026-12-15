@@ -135,6 +135,34 @@ MUTATIONS = [
     ("h3l_hook_xxst_off", INT,
      "if h3lite::xxst(self, ins) {",
      "if false && h3lite::xxst(self, ins) {"),
+    # --- sw-161 last-mile: nested brackets, whole-struct/container call
+    # args, 1-D `,*`. All KILLED by the newly un-deferred h3c goldens
+    # (exclusive_cutoff / exclusive_serialized / reentrant_automatic /
+    # examplen180 / bit_array_dsub). ---
+    ("h3l_nest_push_off", H3L,
+     "            let prev = it.h3l.pending.take();\n            it.h3l.suspended.push(prev);",
+     "            // mutant: enclosing frame dropped (nested CALL lost)"),
+    ("h3l_xxnd_ind_off", H3L,
+     "let target = resolve_call_target(it, p.target);",
+     "let target = p.target;"),
+    ("h3l_csfield_bit_off", H3L,
+     "                dst.entry.kind = SytKind::Bit;\n                dst.entry.bit_value = src.entry.bit_value;",
+     "                dst.entry.bit_value = src.entry.bit_value;"),
+    ("h3l_cont_bind_off", H3L,
+     "if let Some(ca) = &arg.cont {",
+     "if false {"),
+    ("h3l_cont_wb_off", H3L,
+     "if arg.dest.qual == QUAL_SYT\n                && it.is_array_shaped(arg.dest.data as usize)\n                && it.is_array_shaped(param)",
+     "if false && arg.dest.qual == QUAL_SYT\n                && it.is_array_shaped(arg.dest.data as usize)\n                && it.is_array_shaped(param)"),
+    ("h3l_dsub_star1d_off", H3L,
+     "} else if num == 2 && rc.1 <= 1 && fixed.is_some() {",
+     "} else if false {"),
+    ("h3l_cont_capt_off", H3L,
+     "if op.qual == QUAL_SYT && (1..=6).contains(&op.tag1) && it.is_array_shaped(op.data as usize) {",
+     "if false {"),
+    ("h3l_vaccont_capt_off", H3L,
+     "if let Some((els, rows, cols, is_int)) = vac_container(it, op) {",
+     "if false {"),
 ]
 
 EXPECTED_SURVIVORS: set[str] = {"h3l_handles_nodsub"}

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Generate the READ-stdin deck: 2 runs per case, byte-stability gate, then
-# pin goldens/ + manifest.tsv. usage: run_deck.sh   (env HALMAT2_ORACLE relocates oracle)
+# pin goldens/ + manifest.tsv. usage: run_deck.sh   (env ORACLE required, see run_one.sh)
 set -eu
 here="$(cd "$(dirname "$0")/.." && pwd)"
 tmp=$(mktemp -d /tmp/readstdin-deck.XXXXXX); trap 'rm -rf "$tmp"' EXIT

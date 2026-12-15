@@ -1844,7 +1844,13 @@ impl<'a> Interp<'a> {
                 // return is routed here, not through exec_data_op, because
                 // these ops finalize their own pc (exec_one's tail would
                 // otherwise overwrite it; no `branched` field needed).
-                if h3lite::handles(op) || (op == OP_CLOS && self.h3l.in_call()) {
+                // shortcut: mixed h3lite-call + ops2-inline nesting is
+                // ambiguous with two frame stacks; upgrade when a deck
+                // exercises it (no stock deck interleaves the stacks).
+                if h3lite::handles(op)
+                    && (op != OP_RTRN || self.h3l.in_call())
+                    || (op == OP_CLOS && self.h3l.in_call())
+                {
                     h3lite::exec(self, ins);
                     return;
                 }

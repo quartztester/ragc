@@ -1,2 +1,3 @@
-s own pointer
-* stepping uses (GTBYTE.asm: BYTEDISP DC X
+R3).SKIP3                                         00002200
+         LH    3,9(0)         RESTORE LOCAL DATA BASE                   00002300
+.SKIP3   AIF   (NOT D

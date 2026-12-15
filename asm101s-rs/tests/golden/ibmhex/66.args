@@ -1,3 +1,15 @@
-               00002500
-         AGO   .NEXT                                                    00002600
-.INVREG2 MNOTE 4,
+                          00000100
+*
+* WHEN DATA_REMOTE IS IN EFFECT, THE LDM INSTRUCTIONS ARE NOT NEEDED
+* AROUND THE CALL TO THIS RTL ROUTINE BECAUSE R1/R3 IS NOT USED AS
+* A BASE REGISTER. (CR12620)
+*
+MSTR     AMAIN                                                          00000200
+*        STRUCTURE MOVE, REMOTE                                         00000300
+         INPUT R4,            ZCON PTR TO SOURCE                       X00000500
+               R5             INTEGER SP NUMBER OF HALFWORDS TO MOVE    00000600
+         OUTPUT R2            ZCON PTR TO DESTINATION                   00000700
+         WORK  R3,R6,R7                                                 00000800
+         LR    R5,R5          CHECK IF BAD COUNT                        00000900
+         BNP   NOMOVE                                                   00001000
+         TB    ARG4+1,X

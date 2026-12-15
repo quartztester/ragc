@@ -1,8 +1,2 @@
-                                            00005300
-&NAME    DS    0H                                                       00005400
-         ENTRY &NAME                                                    00005500
-         AIF   (NOT &LIB).SPACE                                         00005600
-         AIF   (&NOEXTRA OR NOT &CALLOK).NIST                           00005700
-         IAL   0,STACKEND-STACK SET STACK SIZE                          00005800
-.*                                              /*********************/ 00005905
-.NIST    AIF   (
+                                              00006100
+A1       DC    X

@@ -1,0 +1,17 @@
+ TEST_READY_ORDER:
+ PROGRAM;
+    A:
+    TASK;
+       WRITE(6) 'A';
+    CLOSE A;
+    B:
+    TASK;
+       WRITE(6) 'B';
+    CLOSE B;
+
+    SCHEDULE B PRIORITY(50);
+    SCHEDULE A PRIORITY(50);
+    UPDATE PRIORITY A TO 90;
+    WAIT(1.0);
+    WRITE(6) 'END';
+ CLOSE TEST_READY_ORDER;

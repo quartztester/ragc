@@ -20720,6 +20720,9 @@ pub fn corschk2(a0: u16, l0: u16, q0: u16, itemp1_0: u16,
 /// (Z lands 0o3233). All pair cells live in the plain-era aliases
 /// (0o1741..0o1751) the code words address; state is threaded live.
 #[allow(clippy::too_many_arguments)]
+// NOTES: single-pass CCS arm dispatcher — each skip arm statically walks the stock
+// TCF 0o3226-0o3233 chain and breaks once; `loop` is only the break target.
+#[allow(clippy::never_loop)]
 fn quot_tail(_a: u16, l: u16, bit9: u16, mut c1741: u16, mut c1742: u16,
              ac: u16, mut c1745: u16, mut c1746: u16, mut c1750: u16,
              mut c1751: u16, bit1: u16, mut steps: u32)

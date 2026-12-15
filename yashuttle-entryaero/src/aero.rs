@@ -17,6 +17,8 @@ const EA_NE: usize = 10;
 const EA_NBF: usize = 5;
 const EA_NSB: usize = 7;
 const IN_M: f64 = 0.0254;
+// NOTES: vehdyn.c:126 `#define VD_PI` — stock literal, not consts::PI (transcription risk).
+#[allow(clippy::approx_constant)]
 const VD_PI: f64 = 3.14159265358979323846;
 const EA_CREF_M: f64 = 474.8 * IN_M;
 const EA_BREF_M: f64 = 936.68 * IN_M;
@@ -200,6 +202,9 @@ pub fn entry_aero(
     cn += bs * (dmp[3] * w[0] + dmp[4] * w[2]);
     let fk = [-c[1] * qs, cy * qs, -c[0] * qs]; // CA aft, CY right, CN up (-Z)
     // to_body(1076.7, 0, 375.0), DRY_CG_XO 1100.0 / DRY_CG_ZO 375.0
+    // NOTES: to_body(1076.7, 0, 375.0) inlined from vehdyn.c:1770 + to_body at 347-349;
+    // the z-term is zo - DRY_CG_ZO = 375.0 - 375.0 (DRY_CG_ZO, vehdyn.c:147).
+    #[allow(clippy::eq_op)]
     let pb = [-(1076.7 - 1100.0) * IN_M, 0.0 * IN_M, -(375.0 - 375.0) * IN_M];
     let mut f = [0.0; 3];
     let mut tau = [0.0; 3];

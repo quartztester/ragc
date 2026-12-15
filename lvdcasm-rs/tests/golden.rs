@@ -43,8 +43,9 @@ fn run_case(dir: &Path) {
         }
     }
 
-    // fresh scratch cwd under SCRATCH_ROOT-friendly TMPDIR
-    let scratch = std::env::temp_dir().join(format!("lvdcasm-gold-{}", dir.file_name().unwrap().to_string_lossy()));
+    // fresh scratch cwd under SCRATCH_ROOT-friendly TMPDIR; PID-unique so
+    // concurrent suites (workspace-wide runs) can't rewrite each other's dirs
+    let scratch = std::env::temp_dir().join(format!("lvdcasm-gold-{}-{}", dir.file_name().unwrap().to_string_lossy(), std::process::id()));
     let _ = std::fs::remove_dir_all(&scratch);
     std::fs::create_dir_all(&scratch).unwrap();
     // stage any extra input files the case declared via argv presence of *.tsv

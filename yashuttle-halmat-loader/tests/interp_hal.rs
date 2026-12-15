@@ -54,3 +54,110 @@ fn check(name: &str) {
 #[test] fn interp_dfor_until_posttest() { check("dfor_until_posttest"); }
 #[test] fn interp_for_list() { check("for_list"); }
 #[test] fn interp_if_wrap() { check("if_wrap"); }
+
+/// H3b: fixtures may carry stdin.dat (READ device 5 = stock stdin).
+fn replay_h3b(dir: &str) -> (Vec<u8>, Vec<u8>, i32) {
+    let base = format!("tests/fixtures/{dir}");
+    let prog = halmat_load(&format!("{base}/halmat.bin")).unwrap_or_else(|e| panic!("{dir}: {e}"));
+    let litfile = format!("{base}/litfile0.bin");
+    let lits = if Path::new(&litfile).exists() {
+        let mem = format!("{base}/COMMON0.out.bin.gz");
+        let lits = if Path::new(&mem).exists() {
+            halmat_literal_load(&litfile, Some(&mem))
+        } else {
+            halmat_literal_load(&litfile, None)
+        }
+        .unwrap_or_else(|e| panic!("{dir}: litfile: {e}"));
+        Some(lits)
+    } else {
+        None
+    };
+    let sympath = format!("{base}/COMMON0.out");
+    let symtab = if Path::new(&sympath).exists() {
+        Some(halmat_symtab_load(&sympath).unwrap_or_else(|e| panic!("{dir}: symtab: {e}")))
+    } else {
+        None
+    };
+    let mut it = Interp::new(&prog, lits.as_ref(), symtab.as_ref());
+    let stdin = format!("{base}/stdin.dat");
+    if Path::new(&stdin).exists() {
+        it.set_stdin(std::fs::read(&stdin).unwrap());
+    }
+    let rc = it.run();
+    (it.out.clone(), it.stderr_bytes.clone(), rc)
+}
+
+const H3B_DECKS: &[&str] = &[
+    "reformat_csz", "bit", "demo_users_manual", "char_conv", "bitconcat257", "bit_conv",
+    "vec", "array_of_vector", "errfix_matrix", "matvec", "vsum", "matrix_col_assign",
+    "scalar_exp", "mtom", "unit_vcrs_fpu_leak", "subbit", "vtov", "stos", "int_arith2",
+    "array2d", "array_of_matrix_write", "bit_array_dsub", "assign_array",
+    "mismatch_array", "arr2d_ops", "proc_valname", "arr2d_wrap", "char_ops", "arrinit_types",
+    "fcal_scalar_return", "read_skip_column", "readall_fixed_width", "read_vecmat",
+    "read_semicolon", "h3b_matops", "h3b_readvec", "h3b_charsub", "h3b_arith", "h3b_bitops",
+];
+
+// Decks whose mechanism is not yet ported (ledger mirrors
+// tests/h3b_engine.rs DEFERRED: each must STILL fail; delete a line to
+// promote once the mechanism lands). Reasons in oracle/h3b NOTES ledger.
+const H3B_DEFERRED: &[&str] = &[
+    // assign_array: found RED by the sw-154 per-deck loop fix (the old
+    // aggregating loop masked it upstream too — verified red at 59f2ec8).
+    // Needs H3a arrayed-paragraph (whole-ARRAY SYT arg) replay: #48 H3a row.
+    "assign_array",
+    // mismatch_array (sw-154 stock fixture): port fails at word #56
+    // "container operand in scalar context" (row-compare/double-dest M-S
+    // forms); golden kept for future promotion.
+    "mismatch_array",
+    "array_of_matrix_write", "array_of_vector",
+    "bit_array_dsub", "bitconcat257", "demo_users_manual", "errfix_matrix",
+    "h3b_charsub", "h3b_matops", "h3b_readvec", "matrix_col_assign", "matvec",
+    "read_semicolon", "read_skip_column", "read_vecmat", "reformat_csz",
+    "subbit", "unit_vcrs_fpu_leak", "vec", "vsum",
+];
+
+#[test]
+fn interp_h3b_all() {
+    let mut failed: Vec<String> = Vec::new();
+    for name in H3B_DECKS {
+        let deferred = H3B_DEFERRED.contains(name);
+        // per-deck verdicts only: mixing earlier decks' failures into this
+        // deck's is_red let mutants kill green decks unnoticed and blunted
+        // the deferred promote-assert (found by the sw-154 poison matrix)
+        let mut issues: Vec<String> = Vec::new();
+        let (out, err, rc) = replay_h3b(&format!("test_{name}"));
+        let want = match std::fs::read(format!("tests/golden/interp_h3b_{name}.out")) {
+            Ok(w) => w,
+            Err(e) => panic!("golden interp_h3b_{name}.out: {e} (run oracle/hal/gen_interp_goldens_h3b.sh)"),
+        };
+        if !err.is_empty() {
+            issues.push(format!("{name}: interpreter error: {}", String::from_utf8_lossy(&err)));
+        } else if rc != 0 {
+            issues.push(format!("{name}: nonzero exit {rc}"));
+        } else if want != out {
+            let w = String::from_utf8_lossy(&want).to_string();
+            let g = String::from_utf8_lossy(&out).to_string();
+            let wd: Vec<&str> = w.lines().collect();
+            let gd: Vec<&str> = g.lines().collect();
+            let mut diff = String::new();
+            for i in 0..wd.len().max(gd.len()) {
+                let wl = wd.get(i).copied().unwrap_or("<none>");
+                let gl = gd.get(i).copied().unwrap_or("<none>");
+                if wl != gl {
+                    diff.push_str(&format!("  line {i}: want [{wl}] got [{gl}]\n"));
+                    if diff.lines().count() > 6 {
+                        break;
+                    }
+                }
+            }
+            issues.push(format!("{name}: golden mismatch\n{diff}"));
+        }
+        let is_red = !issues.is_empty();
+        if deferred {
+            assert!(is_red, "deferred deck {name} now passes — promote: delete from H3B_DEFERRED");
+            continue;
+        }
+        failed.extend(issues);
+    }
+    assert!(failed.is_empty(), "h3b goldens failed:\n{}", failed.join("\n"));
+}

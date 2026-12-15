@@ -1,0 +1,12 @@
+ TEST_TERM_GHOST:
+ PROGRAM;
+    A:
+    TASK;
+       WRITE(6) 'A1';
+       TERMINATE;
+       WRITE(6) 'GHOST';
+    CLOSE A;
+    SCHEDULE A PRIORITY(60);
+    WAIT(1.0);
+    WRITE(6) 'M';
+ CLOSE TEST_TERM_GHOST;

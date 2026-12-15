@@ -257,13 +257,7 @@ Ground truths worth keeping:
   lvdc-synth MANIFEST (listings print originalLine; mangled names never
   reach the listing operand text) — deliberately no mutant (would SURVIVE).
 
-### Wave-3b pointer (macro half of H5/H8/H10, ~9 stock LoC)
-Stock 2081-2083 anchors `macros` between constants and forms — `build_ctx`
-skips that stream (comment at call site), so form anchors shift once macro
-populated decks get html goldens. Stock 2186-87 (`ma` in colorizeSymbol),
-2284-86 (MACRO lhs) and 2294 (`opcode in macros`) are the remaining class-B
-branches; `macros` is already populated by wave-2 defineMacros — needs
-macro decks run with `--html` to re-pin (s1967 class per dossier).
+### Wave-3b pointer — CLOSED by wave-3b (below)
 
 ### Wave-3a verification
 Goldens: 30 cases (24 existing byte-unchanged + 6 `--html` cases: kitchen,
@@ -277,3 +271,55 @@ fire). Cargo: lvdcasm-rs/Cargo.toml gains an empty `[workspace]` (root
 Cargo.toml frozen; crate was not a workspace member, cargo refused to build
 in place). Poison: 44 mutants + control — full sweep rc=0, all KILLED,
 comment-only control SURVIVED (log: $SCRATCH_ROOT/lvdcasm3-poison-full.log).
+
+### Wave-3a follow-up: control-anchor failure in parent repro was env contention, not the anchor
+Parent full-sweep repros of 1b082a7 (twice) died on `equiv-control KILLED (control
+failed: it changed behavior)`. Root cause, with evidence:
+- The control anchor is line 1 of `src/emit.rs`, a pure `//!` doc comment; the
+  applied diff touches comment bytes only. `ONLY=equiv-control python3
+  oracle/poison.py` on a fresh clone is rc=0 (baseline green + control SURVIVED),
+  and a hand-applied edit passes the full golden suite — the edit is provably
+  equivalent (no string/regex anchoring, no real code).
+- `tests/golden.rs` uses a FIXED scratch dir `$TMPDIR/lvdcasm-gold-<case>`.
+  With the fleet's shared `TMPDIR=$SCRATCH_ROOT/tmp`, concurrent poison sweeps
+  on this host delete/rewrite each other's scratch dirs mid-compare: two
+  hand-run golden binaries sharing TMPDIR panic at `golden.rs:106`
+  (read NotFound — a tree file vanished while being compared), impossible
+  single-process. The control is the sweep's only run that *requires* rc==0
+  (baseline aside), so it is the only place the race surfaces; host was
+  running ~27 parallel sweeps and one parent mutant even hit the 600s build
+  timeout (`KILLED? rc='TIMEOUT'`).
+- Fix (oracle/poison.py only; all 44 real mutant anchors byte-identical):
+  per-sweep private `TMPDIR` in `env_for`, every applied edit printed before
+  it lands, and the control-failure line now shows the raw rc instead of
+  asserting "changed behavior".
+
+## Wave-3b record (this batch) — macro-html sites, tier complete
+
+The four class-B sites (WAVE3-SCOPE §2): H5 macro-anchor loop (stock
+2081-2083) added to `build_ctx` between constants and forms — dict order =
+defineMacros registration order, no aliasing (each MACRO header builds a
+fresh dict, yaASMdefineMacros.py:113, so a flat `mac_anchor` map suffices,
+unlike the symbols hop-arena replay); `ma` branch in `colorize_symbol`
+(2186-87); MACRO-lhs `ma` + anchor in `colorize` (2284-86); `opcode in
+macros` folded into the CALL/TELM `ma` opcode branch (2294).
+
+Ground truths: macro operands only reach the `ma` href when the name is
+not also a symbol — pre-pass-4 `sym_anchor` lacks pass-4 references, so
+`T2 M1 M1` (macro arg = macro name) pins 2186-87. MACRO-def lhs anchors and
+nested-body macro-name opcodes fire on the def listing itself; s1967
+(6 defs, 0 calls) measures 9 `ma` spans, matching the dossier.
+
+Goldens: +3 = 33 (s1967html def-only; macroshtml calls incl. wrong-arg
+error path; NEW fixture macform.lvdc pins the symbols->constants->macros->
+forms anchor interleave (START/T2/C1 a0-a2, M1 a3, M2 a4, F1 a5) plus the
+macro-name operand href `#a3`). The 3a html goldens stay
+byte-unchanged (macro-free decks; verified by test suite, no golden dir
+modified). 2-run stable vs live stock oracle.
+
+Poison: +5 macro mutants (html-mac-anchor id, html-mac-order reversal,
+html-ma-symbol map-swap, html-mac-lhs, html-mac-op) = 49 + control; full
+sweep rc=0, all KILLED, control SURVIVED (log:
+$SCRATCH_ROOT/lvdcasm3b-poison-full.log). Html tier complete per scope
+checklist: all H1-H25 sites ported; only `--flowcharts` graphics stay
+excluded (EVIDENCE-SKIP, scope §"Not ported").

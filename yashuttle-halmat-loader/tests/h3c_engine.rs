@@ -1,0 +1,223 @@
+//! H3c goldens: class-7/8 + scheduler fixtures replayed byte-exact against
+//! the STOCK captures in oracle/h3c/goldens/ (gen_h3c_goldens.sh runs the
+//! stock yaHALMAT2 under `--time-scale 100000` twice and requires identical
+//! bytes). Driven through the real crate wiring (the BEGIN/END H3C WIRING
+//! mount in interp.rs) — no forked engine, no shadow includes.
+
+use std::path::Path;
+use yashuttle_halmat_loader::interp::h3c::{self, Sched3c};
+use yashuttle_halmat_loader::*;
+
+fn replay(dir: &str) -> (Vec<u8>, Vec<u8>, i32) {
+    let base = format!("oracle/h3c/fixtures/{dir}");
+    let prog = halmat_load(&format!("{base}/halmat.bin")).unwrap_or_else(|e| panic!("{dir}: {e}"));
+    let litfile = format!("{base}/litfile0.bin");
+    let lits = if Path::new(&litfile).exists() {
+        let mem = format!("{base}/COMMON0.out.bin.gz");
+        let lits = if Path::new(&mem).exists() {
+            halmat_literal_load(&litfile, Some(&mem))
+        } else {
+            halmat_literal_load(&litfile, None)
+        }
+        .unwrap_or_else(|e| panic!("{dir}: litfile: {e}"));
+        Some(lits)
+    } else {
+        None
+    };
+    let sympath = format!("{base}/COMMON0.out");
+    let symtab = if Path::new(&sympath).exists() {
+        Some(halmat_symtab_load(&sympath).unwrap_or_else(|e| panic!("{dir}: symtab: {e}")))
+    } else {
+        None
+    };
+    let mut it = Interp::new(&prog, lits.as_ref(), symtab.as_ref());
+    let mut sc = Sched3c::new(&prog);
+    let rc = h3c::sched3c_run(&mut it, &mut sc);
+    (it.out.clone(), it.stderr_bytes.clone(), rc)
+}
+
+/// Byte-exact replay against the stock goldens.
+fn check(name: &str) {
+    let (out, err, rc) = replay(&format!("test_{name}"));
+    let want = std::fs::read(format!("oracle/h3c/goldens/test_{name}.out"))
+        .unwrap_or_else(|e| panic!("golden test_{name}.out: {e} (run oracle/h3c/gen_h3c_goldens.sh)"));
+    assert_eq!(rc, 0, "{name}: nonzero exit {rc}: {}", String::from_utf8_lossy(&err));
+    assert!(err.is_empty(), "{name}: interpreter error: {}", String::from_utf8_lossy(&err));
+    if want != out {
+        panic!(
+            "{name}: golden mismatch\n  want: {:?}\n  got:  {:?}",
+            String::from_utf8_lossy(&want),
+            String::from_utf8_lossy(&out)
+        );
+    }
+}
+
+// Deck: 59 pinned fixtures; 36 replay on-branch. The rest are blocked by
+// arms the sibling waves own (each names its blocker) — their stock goldens
+// stay pinned in-repo for the merge-queue-7 regression. The `datetime`
+// fixture is NOT pinned: it prints DATE()/CLOCKTIME() wall-clock values
+// that differ every run (byte-stable goldens impossible; co-run-only per
+// H3-PLAN §4).
+const RUNNABLE: [&str; 45] = [
+    "canc", "canc_control", "cancel_dormant", "cancel_named_list", "countup2",
+    "nested_task_schedule", "prio", "sched_after", "sched_at", "sched_every",
+    "sched_every_wait", "sched_high", "sched_in", "sched_low", "sched_on",
+    "sched_self_on", "sched_stopping_only", "sched_until_event_between",
+    "sched_while", "sched_while_reset", "self_cancel", "sgnl", "wait_dependent",
+    "wait_until", "eint", "better222",
+    // Poison-boundary rows added after the first H3c matrix run: cost/tick
+    // boundaries and simultaneous-ready orderings the pre-captured rows
+    // never put on a scheduler transition (they kill the cost/pick/prio/
+    // close/schd/wait mutants that previously survived — see poison_h3c.py).
+    "cost_wake_boundary", "cost_grid", "on_selfrearm", "rearm_entry", "dep_gate", "term_ghost", "wait_for_event", "realtime_wait", "repeat_after_until", "scalar_cmp", "ready_order", "until_boundary", "bare_repeat",
+    "on_reentry", "dependent_parent", "staggered_in", "at_every_phase",
+    "until_absolute", "clos_drift",
+];
+
+const DEFERRED: [(&str, &str); 19] = [
+    ("sched_on_compound", "BAND/BOR arms (H3b)"),
+    ("sched_on_compound_or", "BAND/BOR arms (H3b)"),
+    ("sched_until_compound", "BAND/BOR arms (H3b)"),
+    ("wait_for_compound", "BAND/BOR arms (H3b)"),
+    ("eron_event", "ERON/ERSE arms (H3a)"),
+    ("on_error_scope_task", "ERON/ERSE arms (H3a)"),
+    ("runtime", "RUNTIME()/CLOCKTIME() BFNC/LFNC (H3a)"),
+    ("exclusive_cutoff", "PCAL/FCAL + EXCLUSIVE blocking (H3b)"),
+    ("exclusive_serialized", "PCAL/FCAL + EXCLUSIVE blocking (H3b)"),
+    ("reentrant_automatic", "PCAL/FCAL + AUTOMATIC swap (H3b)"),
+    ("arrinit_types", "whole-container WRITE (H3b) + IDLP replay (H3a)"),
+    ("init8", "container element read MMTR-family (H3b)"),
+    ("bit_array_dsub", "procedures + containers (H3b)"),
+    ("char", "CCON/character assign CASN (H3b)"),
+    ("matrix_identity_init", "container read + BFNC EYE (H3b/H3a)"),
+    ("tint_null_terminal", "EXTN/TSUB structure reads (H3b)"),
+    ("integer_wrap", "DSUB arm 0x019 (H3b class-1)"),
+    ("demo_users_manual", "procedure CALL brackets (H3b)"),
+    ("examplen180", "procedure CALL brackets (H3b)"),
+];
+
+macro_rules! h3c_golden {
+    ($name:ident) => {
+        #[test]
+        fn $name() {
+            check(stringify!($name));
+        }
+    };
+}
+
+h3c_golden!(canc);
+h3c_golden!(canc_control);
+h3c_golden!(cancel_dormant);
+h3c_golden!(cancel_named_list);
+h3c_golden!(countup2);
+h3c_golden!(nested_task_schedule);
+h3c_golden!(prio);
+h3c_golden!(sched_after);
+h3c_golden!(sched_at);
+h3c_golden!(sched_every);
+h3c_golden!(sched_every_wait);
+h3c_golden!(sched_high);
+h3c_golden!(sched_in);
+h3c_golden!(sched_low);
+h3c_golden!(sched_on);
+h3c_golden!(sched_self_on);
+h3c_golden!(sched_stopping_only);
+h3c_golden!(sched_until_event_between);
+h3c_golden!(sched_while);
+h3c_golden!(sched_while_reset);
+h3c_golden!(self_cancel);
+h3c_golden!(sgnl);
+h3c_golden!(wait_dependent);
+h3c_golden!(wait_until);
+h3c_golden!(eint);
+h3c_golden!(better222);
+h3c_golden!(cost_wake_boundary);
+h3c_golden!(cost_grid);
+h3c_golden!(on_selfrearm);
+h3c_golden!(rearm_entry);
+h3c_golden!(term_ghost);
+h3c_golden!(wait_for_event);
+h3c_golden!(realtime_wait);
+h3c_golden!(repeat_after_until);
+h3c_golden!(scalar_cmp);
+
+/// Error-path golden: P closes with an active DEPENDENT and stays gated,
+/// so main's re-SCHEDULE of P at 0.3 hits stock Sec. 13.4 "already
+/// active" (rc=1). The close_dep_rev mutant terminates P early, so the
+/// reschedule succeeds and this pin goes green->red.
+#[test]
+fn dep_gate() {
+    let (out, err, rc) = replay("test_dep_gate");
+    assert_eq!(rc, 1, "dep_gate: expected stock already-active failure, rc={rc} err={}", String::from_utf8_lossy(&err));
+    assert_eq!(String::from_utf8_lossy(&out), "P1\n", "dep_gate stdout");
+    assert!(String::from_utf8_lossy(&err).contains("already active"), "dep_gate stderr: {}", String::from_utf8_lossy(&err));
+}
+h3c_golden!(ready_order);
+h3c_golden!(until_boundary);
+h3c_golden!(bare_repeat);
+h3c_golden!(on_reentry);
+h3c_golden!(dependent_parent);
+h3c_golden!(staggered_in);
+h3c_golden!(at_every_phase);
+h3c_golden!(until_absolute);
+h3c_golden!(clos_drift);
+
+/// Every pinned golden (deferred fixtures included: the pins gate the
+/// parent merge regression even while the on-branch engine cannot execute
+/// their H3b/H3a-blocked ops yet) must exist on disk, and deck.txt must
+/// list exactly RUNNABLE + DEFERRED.
+#[test]
+fn goldens_complete() {
+    let deck: Vec<String> = std::fs::read_to_string("oracle/h3c/deck.txt")
+        .unwrap()
+        .lines()
+        .map(|l| l.trim().to_string())
+        .filter(|l| !l.is_empty())
+        .collect();
+    let listed: Vec<&str> = RUNNABLE.iter().copied().chain(DEFERRED.iter().map(|(n, _)| *n)).collect();
+    assert_eq!(deck.len(), listed.len(), "deck.txt vs RUNNABLE+DEFERRED size");
+    for n in &listed {
+        assert!(deck.iter().any(|d| d == n), "{n} missing from deck.txt");
+        for ext in ["out", "err"] {
+            let p = format!("oracle/h3c/goldens/test_{n}.{ext}");
+            assert!(Path::new(&p).exists(), "missing golden {p}");
+        }
+    }
+}
+
+/// Regression: the H3a class-0 golden set must replay bit-identically
+/// through sched3c_run (multi-task loop degenerated to single primal) —
+/// this is what makes the run() delegation in interp.rs safe.
+#[test]
+fn h3a_regression_under_scheduler() {
+    for name in ["repeat", "case_else", "cfor", "dfor_zero", "dfor_until_posttest", "for_list", "if_wrap"] {
+        let base = format!("tests/fixtures/test_{name}");
+        let prog = halmat_load(&format!("{base}/halmat.bin")).unwrap_or_else(|e| panic!("{name}: {e}"));
+        let litfile = format!("{base}/litfile0.bin");
+        let lits = if Path::new(&litfile).exists() {
+            let mem = format!("{base}/COMMON0.out.bin.gz");
+            let l = if Path::new(&mem).exists() {
+                halmat_literal_load(&litfile, Some(&mem))
+            } else {
+                halmat_literal_load(&litfile, None)
+            }
+            .unwrap_or_else(|e| panic!("{name}: litfile: {e}"));
+            Some(l)
+        } else {
+            None
+        };
+        let sympath = format!("{base}/COMMON0.out");
+        let symtab = if Path::new(&sympath).exists() {
+            Some(halmat_symtab_load(&sympath).unwrap())
+        } else {
+            None
+        };
+        let mut it = Interp::new(&prog, lits.as_ref(), symtab.as_ref());
+        let mut sc = Sched3c::new(&prog);
+        let rc = h3c::sched3c_run(&mut it, &mut sc);
+        let want = std::fs::read(format!("tests/golden/interp_{name}.out")).unwrap();
+        assert!(it.stderr_bytes.is_empty(), "{name}: {}", String::from_utf8_lossy(&it.stderr_bytes));
+        assert_eq!(rc, 0, "{name}: rc={rc}");
+        assert_eq!(want, it.out, "{name}: H3a golden changed under sched3c_run");
+    }
+}

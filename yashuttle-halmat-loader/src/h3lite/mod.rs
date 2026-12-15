@@ -139,87 +139,27 @@ pub(crate) fn handles(op: u16) -> bool {
 
 // ---- container storage (ensure_container / write_container_element, deck subset) ----
 
-/// Lazily size a container SYT's element store from the symtab.
+/// Size the shared SYT container store (h3b's ensure_container — the
+/// sw-154 merge restack: both tiers read/write ONE store) and remember
+/// the (rows, cols) flatten shape for 2-D symbols locally.
 fn ensure(it: &mut Interp, syt: usize) {
-    if it.h3l.els.contains_key(&syt) {
+    it.ensure_container(syt);
+    if it.h3l.shape.contains_key(&syt) {
         return;
     }
-    let (count, rows, cols, zero) = match it.sym_of(syt) {
-        None => (0, 0, 0, Value::Int(0)),
-        Some(sym) => {
-            let (count, rows, cols) = match sym.shape {
-                SymShape::Matrix => {
-                    let c = (sym.rows.max(0) * sym.cols.max(0)) as usize;
-                    (c, sym.rows.max(0), sym.cols.max(0))
-                }
-                SymShape::Vector => (sym.cols.max(0) as usize, 0, sym.cols.max(0)),
-                SymShape::Array => {
-                    let mut prod = 1usize;
-                    for dim in sym.array_dims.iter().take(sym.array_dim_count.max(0) as usize) {
-                        prod *= (*dim).max(0) as usize;
-                    }
-                    let rc = if sym.array_dim_count == 2 {
-                        (sym.array_dims[0].max(0), sym.array_dims[1].max(0))
-                    } else {
-                        (0, 0)
-                    };
-                    (prod, rc.0, rc.1)
-                }
-                SymShape::None => (0, 0, 0),
-            };
-            let zero = match sym.hal_class {
-                2 => Value::Str(Vec::new()),
-                1 | 9 => Value::Bits(0),
-                6 => Value::Int(0),
-                _ => Value::Sc(Scalar::zero(sym.flags & HALMAT_SYM_FLAG_DOUBLE != 0)),
-            };
-            (count, rows, cols, zero)
+    let Some(sym) = it.sym_of(syt) else { return };
+    let rc = match sym.shape {
+        SymShape::Matrix if sym.rows > 0 && sym.cols > 0 => (sym.rows, sym.cols),
+        SymShape::Array
+            if sym.array_dim_count == 2
+                && sym.array_dims[0] > 0
+                && sym.array_dims[1] > 0 =>
+        {
+            (sym.array_dims[0], sym.array_dims[1])
         }
+        _ => return,
     };
-    if rows > 0 && cols > 0 {
-        it.h3l.shape.insert(syt, (rows, cols));
-    }
-    it.h3l.els.insert(syt, vec![zero; count]);
-}
-
-/// write_container_element, class-dispatched deck subset.
-fn write_el(it: &mut Interp, syt: usize, idx: usize, val: &Value) -> bool {
-    let Some(sym) = it.sym_of(syt) else { return false };
-    let flags = sym.flags;
-    let class = sym.hal_class;
-    let store = match it.h3l.els.get_mut(&syt) {
-        Some(e) => e,
-        None => return false,
-    };
-    let Some(slot) = store.get_mut(idx) else { return false };
-    *slot = match class {
-        2 => match val {
-            Value::Str(s) => Value::Str(s.clone()),
-            _ => return false,
-        },
-        1 | 9 => match val {
-            Value::Bits(b) => Value::Bits(*b),
-            _ => return false,
-        },
-        6 => {
-            let v = to_int(val);
-            if flags & HALMAT_SYM_FLAG_DOUBLE == 0 {
-                Value::Int((v as i16) as i32)
-            } else {
-                Value::Int(v)
-            }
-        }
-        _ => {
-            let mut sv = to_scalar(val);
-            if flags & (HALMAT_SYM_FLAG_SINGLE | HALMAT_SYM_FLAG_DOUBLE) != 0
-                && sv.double_precision != (flags & HALMAT_SYM_FLAG_DOUBLE != 0)
-            {
-                sv = scale_precision(sv, flags & HALMAT_SYM_FLAG_DOUBLE != 0);
-            }
-            Value::Sc(sv)
-        }
-    };
-    true
+    it.h3l.shape.insert(syt, rc);
 }
 
 // ---- resolve / write hooks (interp.rs call sites) ----
@@ -227,9 +167,16 @@ fn write_el(it: &mut Interp, syt: usize, idx: usize, val: &Value) -> bool {
 /// resolve_operand QUAL_VAC hook: DSUB element refs only.
 pub(crate) fn read_ref(it: &Interp, slot: usize) -> Option<Value> {
     match it.h3l.refs.get(&slot)? {
-        DsubRef::El(syt, idx) => it.h3l.els.get(syt)?.get(*idx).cloned(),
+        DsubRef::El(syt, idx) => Some(it.read_container_elem(*syt, *idx)),
         DsubRef::Row { .. } => None, // consumed by the xxar row-capture hook
     }
+}
+
+/// true = slot is an h3lite-created DSUB ref (write_vac will take it).
+/// The sw-154 merge restack: every other QUAL_VAC slot belongs to the
+/// h3int inline dispatch in write_destination.
+pub(crate) fn owns_ref(it: &Interp, slot: usize) -> bool {
+    it.h3l.refs.contains_key(&slot)
 }
 
 /// write_destination QUAL_VAC hook: assignment into a DSUB element.
@@ -237,11 +184,8 @@ pub(crate) fn write_vac(it: &mut Interp, op: &HalmatOperand, val: &Value, ins: &
     match it.h3l.refs.get(&(op.data as usize)) {
         Some(DsubRef::El(syt, idx)) => {
             let (syt, idx) = (*syt, *idx);
-            if write_el(it, syt, idx, val) {
-                return true;
-            }
-            it.fail(ins, "H3lite: subscript destination out of range".into());
-            false
+            it.write_container_element(syt, idx, val, ins);
+            !it.halted
         }
         Some(DsubRef::Row { .. }) => {
             it.fail(ins, "H3lite: assignment to a whole '*' container slice not ported".into());
@@ -303,14 +247,21 @@ pub(crate) fn xxar(it: &mut Interp, ins: &HalmatInstr) -> bool {
             _ => return false,
         };
         let (syt, base, count) = row;
-        let Some(els) = it.h3l.els.get(&syt) else { return false };
         let mut items = Vec::with_capacity(count);
-        for el in &els[base..base + count] {
+        for i in 0..count {
+            let el = if syt < HALMAT_SYT_MAX {
+                it.read_container_elem(syt, base + i)
+            } else {
+                match it.h3l.els.get(&syt).and_then(|e| e.get(base + i)) {
+                    Some(v) => v.clone(),
+                    None => return false,
+                }
+            };
             items.push(match el {
-                Value::Sc(s) => IoItem::Sc(*s),
-                Value::Int(i) => IoItem::Int(*i),
-                Value::Str(s) => IoItem::St(s.clone()),
-                Value::Bits(b) => IoItem::Bi(*b, 32),
+                Value::Sc(s) => IoItem::Sc(s),
+                Value::Int(i) => IoItem::Int(i),
+                Value::Str(s) => IoItem::St(s),
+                Value::Bits(b) => IoItem::Bi(b, 32),
             });
         }
         it.io_pending.items.extend(items);
@@ -387,7 +338,7 @@ fn dsub(it: &mut Interp, ins: &HalmatInstr) {
     }
     let base_syt = ins.operands[0].data as usize;
     ensure(it, base_syt);
-    let count = it.h3l.els.get(&base_syt).map(|e| e.len()).unwrap_or(0);
+    let count = it.syt[base_syt].el_count;
     let rc = it.h3l.shape.get(&base_syt).copied().unwrap_or((0, 0));
     let num = cnt - 1;
 
@@ -410,12 +361,9 @@ fn dsub(it: &mut Interp, ins: &HalmatInstr) {
             } else {
                 // fixed column index: strided — materialize the column.
                 let c = (n - 1).clamp(0, rc.1 - 1);
-                let col: Vec<Value> = it
-                    .h3l
-                    .els
-                    .get(&base_syt)
-                    .map(|els| els.iter().skip(c as usize).step_by(rc.1 as usize).cloned().collect())
-                    .unwrap_or_default();
+                let col: Vec<Value> = (0..rc.0)
+                    .map(|i| it.read_container_elem(base_syt, c as usize + i as usize * rc.1 as usize))
+                    .collect();
                 // synthetic storage key: refs/els keys above HALMAT_SYT_MAX
                 // are only reachable through refs this module created.
                 let key = HALMAT_SYT_MAX + ins.index + 1;
@@ -426,12 +374,17 @@ fn dsub(it: &mut Interp, ins: &HalmatInstr) {
             it.fail(ins, "H3lite: DSUB '*' subscript form not ported".into());
         }
     } else if num == 1 && subs[0].is_some() {
-        let idx = ((subs[0].unwrap() - 1).clamp(0, count.saturating_sub(1) as i32)) as usize;
+        let lin = (subs[0].unwrap() - 1) as i64;
+        let idx = if count > 0 { lin.rem_euclid(count as i64) as usize } else { 0 };
         it.h3l.refs.insert(ins.index, DsubRef::El(base_syt, idx));
     } else if num == 2 && rc.0 > 0 && rc.1 > 0 && subs[0].is_some() && subs[1].is_some() {
-        let r = (subs[0].unwrap() - 1).clamp(0, rc.0 - 1) as usize;
-        let c = (subs[1].unwrap() - 1).clamp(0, rc.1 - 1) as usize;
-        it.h3l.refs.insert(ins.index, DsubRef::El(base_syt, r * rc.1 as usize + c));
+        // stock wraps out-of-extent subscripts via MOD element-count
+        // (test_arr2d_wrap), row-major r*cols+c flatten.
+        let r = subs[0].unwrap() - 1;
+        let c = subs[1].unwrap() - 1;
+        let lin = r as i64 * rc.1 as i64 + c as i64;
+        let idx = if count > 0 { lin.rem_euclid(count as i64) as usize } else { 0 };
+        it.h3l.refs.insert(ins.index, DsubRef::El(base_syt, idx));
     } else {
         it.fail(ins, format!("H3lite: DSUB {num}-subscript form not ported for SYT {base_syt}"));
     }
@@ -439,54 +392,6 @@ fn dsub(it: &mut Interp, ins: &HalmatInstr) {
 }
 
 // ---- STRI / SINT-OFF repeated-initialize group ----
-
-/// xint_offset_run: explicit-literal-list INITIAL(v1,..,vn) run, run
-/// length in the LIT operand's tag1, target = the STRI'd array. Returns
-/// exec_data_op success (pc handled by its tail).
-pub(crate) fn sint_off(it: &mut Interp, ins: &HalmatInstr) -> bool {
-    let pc0 = it.pc;
-    macro_rules! bail {
-        ($msg:expr) => {{
-            it.fail(ins, $msg);
-            it.pc = pc0 + 1;
-            return false;
-        }};
-    }
-    let Some(syt) = it.h3l.stri_target else {
-        bail!("SINT OFFSET destination used without a preceding STRI".into());
-    };
-    ensure(it, syt);
-    let count = it.h3l.els.get(&syt).map(|e| e.len()).unwrap_or(0).max(1);
-    let want_double =
-        it.sym_of(syt).map(|s| s.flags & HALMAT_SYM_FLAG_DOUBLE != 0).unwrap_or(false);
-    let run = ins.operands[1].tag1.max(1) as usize;
-    for k in 0..run {
-        let mut lit_op = ins.operands[1];
-        lit_op.data = lit_op.data.wrapping_add(k as u16);
-        let mut v = match it.resolve_operand(&lit_op, ins) {
-            Ok(v) => v,
-            Err(()) => {
-                it.pc = pc0 + 1;
-                return false;
-            }
-        };
-        // id 68: widening to DOUBLE re-derives the full fraction words.
-        if want_double {
-            if let Value::Sc(s) = &v {
-                if !s.double_precision {
-                    if let Some(lit) = it.lits.and_then(|l| l.entries.get(lit_op.data as usize)) {
-                        v = Value::Sc(Scalar::from_ibm_words(lit.msw, lit.lsw, true));
-                    }
-                }
-            }
-        }
-        let idx = (ins.operands[0].data as usize + k) % count;
-        if !write_el(it, syt, idx, &v) {
-            bail!("SINT OFFSET: element kind/storage mismatch".into());
-        }
-    }
-    true
-}
 
 // ---- control-family dispatch (exec_one catch-all hook) ----
 

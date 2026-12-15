@@ -23,14 +23,21 @@ CASES = [
     ("macroerr",  [], "macroerr.lvdc", []),
     ("ptcmac",    ["--ptc"], "ptcmac.lvdc", []),
     # wave-3a: --html goldens (yaASM.html rides the 1.tree/ byte-compare;
-    # stock reads oracle/template.html from sys.path[0]).  Only macro-free
-    # decks — macro-anchor numbering (H5) is wave-3b and re-pins these.
+    # stock reads oracle/template.html from sys.path[0]).  Macro-free decks;
+    # the wave-3b macro-anchor loop doesn't touch them (verified byte-stable).
     ("kitchenhtml", ["--html"], "kitchen.lvdc", []),
     ("probehtml", ["--html"], "probe.lvdc", []),
     ("ptcsmallhtml", ["--ptc", "--html"], "ptcsmall.lvdc", []),
     ("ptchtml",   ["--ptc", "--html", "PTC.tsv"], "PTC.lvdc8", ["PTC.tsv"]),
     ("pasthtml",  ["--ptc", "--past-bugs", "--html"], "PAST.lvdc", []),
     ("htmlquirk", ["--html", "--flowcharts=fc", "htmlquirk.tsv"], "htmlquirk.lvdc", ["htmlquirk.tsv"]),
+    # wave-3b: macro-html sites (H5 anchor loop, H8/H10 macro branches).
+    # s1967 is the dossier case: 6 MACRO defs, zero calls (9 `ma` spans);
+    # macroshtml calls macros through html; macformhtml pins the
+    # symbols->constants->macros->forms anchor interleave + operand `ma`.
+    ("s1967html",   ["--html"], "s1967.lvdc", []),
+    ("macroshtml",  ["--html"], "macros.lvdc", []),
+    ("macformhtml", ["--html"], "macform.lvdc", []),
     ("help",      ["--help"], None, []),
     ("bogus",     ["--nope"], None, []),
     # wave-2 standalone dev tools (see NOTES.md); "shim" cases run the stock

@@ -1,0 +1,20 @@
+[p01_reg_read_field_lsb_off] rc=101
+[p02_reg_write_field_lsb_off] rc=101
+[p03_writeshift_d0_forces_zero] rc=0  SURVIVED-EQUIVALENT (proof: NOTES.md)
+[p04_assert_skip_slot0] rc=101
+[p05_clear_keep_slot0] rc=101
+[p06_srlse_wait_swap] rc=101
+[p07_wait_exit_conj] rc=101
+[p08_tp1_fallthrough_removed] rc=101
+[p09_clinh1_quirk_fixed] rc=101
+[p13_wsq_shift11] rc=101
+[p14_r2000_const] rc=101
+[p15_wp_g15_gate_off] rc=101
+[p16_sbwg_parity_zero] rc=101
+[p17_keypress_dsrupt] rc=101
+[p18_f10_pcell_time2] rc=101
+[p10_eprom_poslogic] rc=101
+[p11_eprom_addr_stride2] rc=101
+[p12_hl_merge_swapped] rc=101
+18/18 killed
+DONE

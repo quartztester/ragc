@@ -12,14 +12,15 @@ binary already carries 59 byte-golden .txt outputs (test/fixtures/*_golden.txt) 
 a Rust port gets a two-level oracle chain for free: Rust-vs-stock-C byte goldens,
 and the .cjs fixtures pin stock-vs-JS.
 
-Batch state (post-merge refresh, master 471a213): every sw-149/sw-150 row-13
-crate branch is now MERGED into master and parent-verified there — root
-Cargo.toml carries 23 row-13 yashuttle-* members plus the 2 row-15 HALMAT crates
-(yashuttle-sysconfigs stays a NOTES-only SKIP-PHANTOM dir, no member). The only
-row-13 deliverable NOT merged is the cputest deck-replay spine (branch
-`sw-150-cputest` @ e234389, on origin, pending merge — §6/§7). Row 15 (yaHALMAT2)
-is open with H1+H2 landed (sw-151), H3a in flight. The final section is the
-consolidated outcome table.
+Batch state (refresh #4, master e255b62): every row-13 deliverable is now
+MERGED into master — root Cargo.toml carries 25 row-13 yashuttle-* members
+(incl. the newly merged yashuttle-cpucore and yashuttle-cputest deck-replay
+spine) plus the 2 row-15 HALMAT crates (yashuttle-sysconfigs stays a NOTES-only
+SKIP-PHANTOM dir, no member). CI green on master since 6211fc6. Row 15
+(yaHALMAT2): H1+H2 merged; H3a+H4 carry origin-branch evidence but are NOT
+merged as of e255b62; H3b/H3c split brief merged, no branch on origin. New
+sw-152 work (yaasm, rope corpus) is on origin branches, pending merge. The
+final section is the consolidated outcome table.
 
 ## 1. Module map — yaGPC2/src, ledger order
 
@@ -278,15 +279,25 @@ H1+H2 merged (see §6/§7), H3a in flight. Row 14 (yaAGC-Block1-Pultorak)
 duplicate-of-row-12 close recommendation stands, PENDING ledger-owner sign-off
 (see module-map row + pultorak2-recon/NOTES.md §4).
 
-## 7. Batch sw-149/sw-150 outcome table
+## 7. Batch sw-149/sw-150/sw-152 outcome table
 
-Master consolidated ledger, **post-merge refresh as of master 471a213**. Every
-crate row below is merged into master, a root-Cargo.toml workspace member, and
-carries its per-crate NOTES.md with full evidence — tallies here are re-cited
-from those NOTES.md files on master. Of the row-13 poison-matrix crates, 21 are
-parent-reproduced; bcenet was spot-checked; yashuttle-goldens is DATA (poison
-gate N/A). The only row-13 deliverable NOT merged is the yashuttle-cputest
-deck-replay spine (last row). The two HALMAT rows are row 15, not row 13.
+Master consolidated ledger, **refresh #4 as of master e255b62** (merge-queue-6
+tip — no queue7 merge or branch visible on origin as of this refresh). Root
+Cargo.toml now carries 25 row-13 yashuttle-* members plus the 2 row-15 HALMAT
+crates: yashuttle-cpucore (poison 18/18 KILLED, rerun log on master) and the
+yashuttle-cputest deck-replay spine (deckreg 1214ce6, member registered 6211fc6)
+are MERGED — row 13 has no open deliverable. Of the row-13 poison-matrix crates,
+23 are parent-reproduced; bcenet was spot-checked; yashuttle-goldens is DATA
+(poison gate N/A). CI green on master since 6211fc6 (runs 49441015141 +
+49442498406 success; prior master runs failed). Fleet infra merged in the same
+window: poison-harness hygiene A/B/C (24a6cbc, 7703b73, a3f7e77), io2 co_run
+ENV_LOCK (99af63b, 6211fc6), reloc-paths (3764566). halmat2-fixtures H5 is
+ENABLED (9ad1b58: 9/9 upstream-pinned, see row below). Row 15 (yaHALMAT2):
+H1+H2 merged; H3a/H4 have origin-branch evidence but are NOT merged as of
+e255b62; H3b/H3c split brief merged (c89411b), no branch on origin yet. Merged
+rows below are workspace members and carry their per-crate NOTES.md with full
+evidence — tallies are re-cited from those NOTES/log files on master (or on the
+cited branch for pending rows).
 
 Poison tallies are now **parent-reproduced**: the parent agent re-ran every
 crate's poison matrix independently; the "parent kills" column is that
@@ -319,11 +330,19 @@ rows (no poison matrix to reproduce).
 | rtpacer wait-state pacer | yashuttle-env | sw-150-env | PORTED | 25 byte-exact golden scenarios (vs stock-C transcripts); NOTES: "Result: **KILLED=36/36**" | 36/36 | parent-reproduced (exact match, a81e23a) |
 | entryaero.h DATA + aero lookup core | yashuttle-entryaero | sw-150-entryaero | PORTED (retarget of the phantom sysconfigs tier) | 24 goldens — `dump` golden bit-pins all 43,528 table values + c1..c14 coefficient scenarios; NOTES: "**46/46 real mutants killed, 0 survivors**" (`smoke_equiv` survives by design) | 46/46 | parent-reproduced (3/3 parent-side green) |
 | icc/deu REPORT tier (ICC stderr instrumentation + DEU dumps) | yashuttle-models-io2 | vio2/sw-150-io2 | PORTED | 6 co-run scenarios, 147 golden lines byte-identical; 25-mutant killed-or-proof menu (`oracle/poison.py`) | 25/25 | parent-reproduced (exact match, 2b4c4f8) |
-| CPU functional deck-replay spine | yashuttle-cputest | **sw-150-cputest — NOT merged as of 471a213** | IN FLIGHT | branch tip e234389: 8 stock-oracle decks byte-0-diff via held decode/cpuea seams, exec deck documented stub, harness poison 11/11 | 11/11 (branch-side) | pending merge |
+| CPU functional deck-replay spine | yashuttle-cputest | sw-150-cputest — **MERGED** (deckreg 1214ce6 + member registration 6211fc6, master e255b62) | PORTED | all 9 stock-Makefile decks replayed byte-0 vs stock C oracle (20,266 golden lines); cpu-instr-exec deck registered via cpucore seam — `instr_stream.txt` 16,023-line input / 4,001-line golden; poison 12 killed / 0 survivors (`logs/sw150_poison.log` on master) | 12/12 | parent-reproduced (log run from fleet deckreg-merge tree) |
+| CPU exec-opcode bodies (cpu.c + cpu_instr exec side) | yashuttle-cpucore | sw-150-cpucore — **MERGED** (via sw-150-deckreg 3777767) | PORTED | check-entry seam + mask-bit/IU-window/hw2 shadow decks, 17 goldens regenerated from stock probe; poison rerun 2026-12-15: anchor preflight 18/18 unique, control green, **18/18 KILLED 0 survivors** (`logs/sw150_cpucore_poison.log`: "ALL MUTANTS KILLED") | 18/18 | parent-reproduced |
 | yaHALMAT2 H1 loader/format (**row 15**) | yashuttle-halmat-loader | sw-151-h1 (merged via vh1, verify f456625) | PORTED | `RUST_TEST_THREADS=1 cargo test` 19/19 (13 golden tests / 14 golden files + 6 unit); poison 48/49 killed + 1 proven-equivalent (`st_tabs_6`) | 48/49 + 1 proof | merged-verified |
 | yaHALMAT2 H2 values + builtin math (**row 15**) | yashuttle-halmat-math | sw-151-h2 @ 5af7108 (merged 8dc88ba) | PORTED | 14-test suite (5 probe goldens 861 raw-bit lines + 8 HAL replays + 1 corpus pin, 17 HAL byte goldens); poison 33/38 killed + 5 PROVEN EQUIVALENT via stock-vs-stock sweeps | 33/38 + 5 proofs | merged-verified |
+| yaHALMAT2 H3a interp labels + class-0 ops (**row 15**) | yashuttle-halmat-loader (extension: `src/interp.rs`) | sw-151-h3a @ 1663e6f — **NOT merged as of e255b62** | IN FLIGHT (branch) | 7 class-0 stock-stdout goldens + BRA-polarity fix; poison 19/19 mutants killed (branch NOTES/log) | 19/19 (branch-side) | pending merge |
+| yaHALMAT2 H4 CLI (main.c + debug color) (**row 15**) | yashuttle-halmat-cli (new crate) | sw-151-h4 @ dd8edc6 — **NOT merged as of e255b62** | IN FLIGHT (branch) | stock-oracle byte goldens (color/unescape/start_time corpora); poison 33/33 (branch commit evidence) | 33/33 (branch-side) | pending merge |
+| yaHALMAT2 H3b/H3c executable split (**row 15**) | — | no branch on origin as of e255b62 | IN FLIGHT (local only) | split brief with per-class deps + fixture mapping MERGED (c89411b); nothing pushed — the "sw-151-h3b/-h3c in flight" claim is NOT verifiable on origin | N/A | unverified |
+| yaHALMAT2 H5 external-data fixtures (**row 15**) | halmat2-fixtures/h5 | sw-151-h5-enable — **MERGED** (9ad1b58 via queue-6) | ENABLED | the 9 previously EVIDENCE-SKIP'd `run_fixture.sh` cases vendored + stock goldens; `provenance.tsv` pins per-file URL+sha256 at `Zaneham/Halmat@e601cc9` (MIT, 1,958 B; 9/9 match); 9/9 byte-stable across two fresh compile+run cycles, 9/9 rc=0, stderr empty | N/A (fixture data) | merged-verified |
 | sysconfigs | — (none, deliberately; retarget landed as yashuttle-entryaero above) | sw-150-sysconfigs | SKIP-PHANTOM | named files src/sysconfigs.c/h do not exist in stock tree (cited receipts); NOTES-only dir, no workspace member; NOTES recommended retarget to entryaero.h — executed by yashuttle-entryaero | N/A | memo (no matrix) |
 | yaGpcIntegration | — (yashuttle-integration deliberately not created) | sw-150-integration | EVIDENCE-SKIP | 8 files / 825 LoC: header has 0 function bodies (grep receipt), Makefiles orchestration-only, samples need both engines' .a — no buildable oracle, nothing to pin | N/A | memo (no matrix) |
 | GUI trees + ported/ .py | — (memo) | sw-150-ledger (gui-ported-verdict/) | EVIDENCE-SKIP | fresh 2026-12-14 counts + grep receipts; tkinter not wx corrected record; ported/ = DATA/legacy-skip, zero runtime consumers | N/A | memo (no matrix) |
-| yaHALMAT2 (row 15) | — (recon) | sw-150-halmat2-recon | recon merged; row 15 OPENED | 26,911 LoC interpreter mapped, interp.c 56%; tiers H1–H4 verdicted; run_all.sh = 261 fixture invocations, tests/hal 243 .hal goldens; H1+H2 landed (rows above), H3a in flight | N/A | memo (no matrix) |
+| yaHALMAT2 (row 15) | — (recon) | sw-150-halmat2-recon | recon merged; row 15 OPENED | 26,911 LoC interpreter mapped, interp.c 56%; tiers H1–H4 verdicted; run_all.sh = 261 fixture invocations, tests/hal 243 .hal goldens; H1+H2 merged, H3a/H4 pending merge (rows above), H5 fixtures enabled (row above) | N/A | memo (no matrix) |
 | yaAGC-Block1-Pultorak (row 14) | — (memo) | sw-150-pultorak2 | EVIDENCE-SKIP as new module | fork of row-12 module; all 9 pultorak-rs fixture .hex SHA-match fork files; recommend CLOSE row 14 duplicate of row 12, caveat = 4 deliberate fork deviations (§4); **pending ledger-owner sign-off** | N/A | memo (no matrix) |
+| yaASM (Gemini OBC assembler, batch sw-152) | yaasm-rs | sw-152-yaasm @ 17d9ad9 — **NOT merged as of e255b62** | PORTED (branch) | stock-C oracle byte goldens vs `oracle/stock/yaASM.c`: 24 goldens = 15 deck + 9 invocation; poison log verdict "49 killed, 0 survived" (`yaasm-rs/logs/sw152_poison_yaasm.log`) | 49/49 (branch-side) | pending merge |
+| rope corpus pin (batch sw-152) | ragc-ropes corpus | sw-152-ropes-pin @ 50f8db6 (sibling variants sw-152-ropes @ ade2888, sw-152-rope-pin @ 684c498) — **NOT merged as of e255b62** | DATA-PIN (branch) | 57 `.bin` corpus files added under `ragc-ropes/` (+ pinned-corpus harness test) | N/A (data) | pending merge |
+| LVDC asm half-1 (batch sw-152) | — | no branch on origin as of e255b62 | IN FLIGHT (local only) | nothing on origin to cite — the "lvdcasm half-1 in flight" claim is NOT verifiable on origin | N/A | unverified |

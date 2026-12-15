@@ -25,13 +25,13 @@ from pathlib import Path
 
 CRATE = Path(__file__).resolve().parent.parent
 
-# The harness's detection-proof control: the deliberately-equivalent mutant
-# (see smoke_equiv below).  Surviving is EXPECTED — like halmat-math's
-# EXPECTED_SURVIVORS, if it ever gets killed that means the harness is broken.
+# Proven-equivalent mutants whose survival is EXPECTED (harness survivor-
+# detection proof), wired per the halmat-math/iop house idiom: surviving is
+# reported + proof cited, not a gate failure; if ever killed that is fine too.
 EXPECTED_SURVIVORS = {
-    "smoke_equiv": "v == x[0] makes the walk-arm fraction exactly 0.0, so the "
-                   "lo-gate clamp return and the walk return coincide — "
-                   "`<=`->`<` is truly equivalent (NOTES)",
+    "smoke_equiv": "only v == x[0] separates <= from <; there the walk arm "
+                   "gives (0, (x[0]-x[0])/(x[1]-x[0])) == (0, 0.0), identical "
+                   "to the clamp return (NOTES harness-smoke proof)",
 }
 
 

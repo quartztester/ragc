@@ -21,9 +21,8 @@ import sys
 import tempfile
 
 CRATE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-REPO = CRATE  # git checkout -- <relpath> works from anywhere in the repo
 SCRATCH = os.environ.get("SCRATCH_ROOT") or tempfile.gettempdir()
-LOG = os.path.join(CRATE, "logs", "sw149_poison.log")
+LOG = os.path.join(CRATE, "logs", f"sw155_poison_decode.{os.getpid()}.log")  # unique default (#48 P2)
 TIMEOUT_S = 600
 LIB = os.path.join(CRATE, "src", "lib.rs")
 BUILD = os.path.join(CRATE, "build.rs")
@@ -100,11 +99,11 @@ MUTATIONS = [
 ]
 
 
-def run_tests(target_dir):
+def run_tests(target_dir, cwd):
     """cargo rc; on wall-timeout SIGKILL the whole process group (killpg) —
     a hang counts as killed, and no orphan cargo is left holding a lock."""
     env = dict(os.environ, CARGO_TARGET_DIR=target_dir, RUST_TEST_THREADS="1")
-    p = subprocess.Popen(["cargo", "test", "-j2", "-q"], cwd=CRATE, env=env,
+    p = subprocess.Popen(["cargo", "test", "-j2", "-q"], cwd=cwd, env=env,
                          stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
                          start_new_session=True)
     try:
@@ -116,32 +115,55 @@ def run_tests(target_dir):
 
 
 def main():
-    os.makedirs(os.path.dirname(LOG), exist_ok=True)
+    filt = sys.argv[1] if len(sys.argv) > 1 else ""
+    sel = [m for m in MUTATIONS if not filt or filt in m[0]]
+    if not sel:
+        print(f"filter '{filt}' selected 0 mutants"); sys.exit(2)
     # whole-table anchor pre-flight: each anchor occurs exactly once (==1,
     # not >=1: a first-hit replace on a dup anchor silently picks the wrong site)
-    for name, path, old, new, _ in MUTATIONS:
+    for name, path, old, new, _ in sel:
         c = open(path).read().count(old)
         assert c == 1, f"{name}: anchor found {c}x in {path}"
-    log = open(LOG, "w")
-    bad = 0
-    for name, path, old, new, expect_survive in MUTATIONS:
-        src = open(path).read()
-        open(path, "w").write(src.replace(old, new, 1))
-        sc = tempfile.mkdtemp(prefix=f"decode-poison.{name}.", dir=SCRATCH)
-        try:
-            rc = run_tests(os.path.join(sc, "target"))
-            mutated = open(path).read() != src  # replace actually changed the file
-        finally:
-            subprocess.run(["git", "checkout", "--", path], cwd=REPO, check=True)
-            shutil.rmtree(sc, ignore_errors=True)
-        killed = rc in (101, "TIMEOUT") and mutated
-        status = "KILL" if killed else "SURVIVE-EXPECTED" if expect_survive else "SURVIVE"
-        if not killed and not expect_survive:
-            bad += 1
-        line = f"[{name}] rc={rc} (test) {status}"
-        print(line, file=log, flush=True)
-    print("DONE", file=log, flush=True)
-    log.close()
+    # RAGC #48 P0 (fix/harness-p0 template): mutate a scratch COPY under
+    # SCRATCH_ROOT, never the live checkout — the old in-place write +
+    # `git checkout --` restore was the concurrency gotcha; one warm
+    # per-run target dir; red baseline aborts (exit 2); empty filter exits 2.
+    sc = tempfile.mkdtemp(prefix="decode-poison.", dir=SCRATCH)
+    dst = os.path.join(sc, "yashuttle-decode")
+    tgt = os.path.join(sc, "target")  # one warm target dir, rebuilt per mutant
+    os.makedirs(os.path.dirname(LOG), exist_ok=True)
+    killed = bad = 0
+    try:
+        shutil.copytree(CRATE, dst,
+                        ignore=shutil.ignore_patterns("target", ".git", "logs"))
+        rc = run_tests(tgt, dst)  # baseline gate: a red baseline would fake every kill
+        if rc != 0:
+            print(f"[baseline] rc={rc}; sweep aborted")
+            sys.exit(2)
+        print("[baseline] rc=0", flush=True)
+        with open(LOG, "w") as log:
+            for name, path, old, new, expect_survive in sel:
+                spath = os.path.join(dst, os.path.relpath(path, CRATE))
+                src = open(spath).read()
+                try:
+                    open(spath, "w").write(src.replace(old, new, 1))
+                    rc = run_tests(tgt, dst)
+                    mutated = open(spath).read() != src  # replace changed the file
+                finally:
+                    open(spath, "w").write(src)  # belt-and-braces (scratch-local)
+                is_kill = rc in (101, "TIMEOUT") and mutated
+                killed += is_kill
+                if not is_kill and not expect_survive:
+                    bad += 1
+                status = "KILL" if is_kill else "SURVIVE-EXPECTED" if expect_survive else "SURVIVE"
+                line = f"[{name}] rc={rc} (test) {status}"
+                print(line, file=log, flush=True)
+            rep = (f"{killed}/{len(sel)} killed "
+                   f"(+{sum(1 for m in sel if m[4])} proven-equivalent expected survivors)")
+            print(rep, file=log, flush=True)
+            print("DONE", file=log, flush=True)
+    finally:
+        shutil.rmtree(sc, ignore_errors=True)
     sys.exit(1 if bad else 0)
 
 

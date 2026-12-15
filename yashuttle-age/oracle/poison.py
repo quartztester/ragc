@@ -18,6 +18,7 @@ import sys
 import tempfile
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))  # crate root
+SCRATCH = os.environ.get("SCRATCH_ROOT") or tempfile.gettempdir()
 LOG = sys.argv[1] if len(sys.argv) > 1 else os.path.join(ROOT, "logs", "sw150_poison.log")
 TIMEOUT_S = 420
 
@@ -87,7 +88,7 @@ MUTATIONS = [
 
 
 def run_mutant(name, rel, old, new, log):
-    work = tempfile.mkdtemp(prefix="yage-poison.")
+    work = tempfile.mkdtemp(prefix="yage-poison.", dir=SCRATCH)
     crate = os.path.join(work, "crate")
     try:
         # per-directory basename patterns: "build" prunes oracle/build
@@ -99,8 +100,8 @@ def run_mutant(name, rel, old, new, log):
         path = os.path.join(crate, rel)
         with open(path) as f:
             src = f.read()
-        if old not in src:
-            line = f"[{name}] MISS (pattern not found)"
+        if src.count(old) != 1:
+            line = f"[{name}] ANCHOR-FAIL (count={src.count(old)}, want 1)"
             log.write(line + "\n"); log.flush()
             print(line)
             return False
@@ -135,6 +136,11 @@ def run_mutant(name, rel, old, new, log):
 
 def main():
     os.makedirs(os.path.dirname(LOG), exist_ok=True)
+    # whole-table anchor pre-flight: exactly one occurrence per anchor before
+    # any mutant runs — a dup anchor is silent until it kills the wrong site.
+    for name, rel, old, new in MUTATIONS:
+        c = open(os.path.join(ROOT, rel)).read().count(old)
+        assert c == 1, f"{name}: anchor found {c}x in {rel}"
     failures = 0
     with open(LOG, "w") as log:
         for name, rel, old, new in MUTATIONS:

@@ -2,17 +2,23 @@
 """sw-149 poison matrix for yashuttle-timing (#48 row 13).
 
 One mutation per run into yashuttle-timing/src/*.rs; each MUST turn at
-least one cargo test red. Proves each replacement fired (count check),
-then restores from a byte backup. Log:
-~/.hermes/cache/scratch/logs/sw149_poison_timing.log, `[NAME] rc=N`,
-terminated by DONE. Not a fleet-wide tool — this crate only.
+least one cargo test red. Whole-table anchor pre-flight requires each
+pattern exactly once, then restores from a byte backup. Each mutant gets
+its own CARGO_TARGET_DIR in a fresh mkdtemp under SCRATCH_ROOT (was: one
+shared dir across mutants AND concurrent agents). cargo runs in its own
+session; a wall-timeout SIGKILLs the whole process group (killpg) — the
+old retry-on-lock loop was the symptom of orphan cargo holding the shared
+target's lock and is gone. Log: <crate>/logs/sw149_poison_timing.log,
+`[NAME] rc=N`, terminated by DONE. Not a fleet-wide tool — this crate only.
 """
-import os, shutil, subprocess, sys, time
+import os, shutil, signal, subprocess, sys, tempfile
 
 REPO = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 CRATE = os.path.join(REPO, "yashuttle-timing")
 SRC = os.path.join(CRATE, "src")
-LOG = os.path.expanduser("~/.hermes/cache/scratch/logs/sw149_poison_timing.log")
+SCRATCH = os.environ.get("SCRATCH_ROOT") or tempfile.gettempdir()
+LOG = os.path.join(CRATE, "logs", "sw149_poison_timing.log")
+TIMEOUT_S = 600
 
 SCHED = "schedule.rs"
 TIMING = "timing.rs"
@@ -95,8 +101,24 @@ MUTATIONS = [
      "x"),
 ]
 
+def run_tests(target_dir):
+    env = dict(os.environ, CARGO_TARGET_DIR=target_dir, RUST_TEST_THREADS="1")
+    p = subprocess.Popen(["cargo", "test", "-j2", "-p", "yashuttle-timing", "--offline"],
+                         cwd=REPO, env=env, stdout=subprocess.DEVNULL,
+                         stderr=subprocess.DEVNULL, start_new_session=True)
+    try:
+        return p.wait(timeout=TIMEOUT_S)
+    except subprocess.TimeoutExpired:
+        os.killpg(os.getpgid(p.pid), signal.SIGKILL)  # hang == killed; no orphan lock
+        p.wait()
+        return "TIMEOUT(hang)"
+
 def main():
     os.makedirs(os.path.dirname(LOG), exist_ok=True)
+    # whole-table anchor pre-flight: each pattern exactly once before anything runs
+    for name, f, old, new in MUTATIONS:
+        c = open(os.path.join(SRC, f)).read().count(old)
+        assert c == 1, f"{name}: anchor found {c}x in {f}"
     backup = LOG + ".srcbak"
     shutil.rmtree(backup, ignore_errors=True)
     shutil.copytree(SRC, backup)
@@ -105,36 +127,21 @@ def main():
         for name, f, old, new in MUTATIONS:
             path = os.path.join(SRC, f)
             s = open(path).read()
-            if s.count(old) == 0:
-                results.append((name, "PATTERN-MISS"))
-                continue
             open(path, "w").write(s.replace(old, new, 1))
-            rc = "ERROR"
-            env = dict(os.environ, CARGO_TARGET_DIR=os.path.expanduser(
-                "~/.hermes/cache/scratch/sw149_timing_poison_target"))
-            for _ in range(3):  # retry: sibling agents can hold the cargo lock
-                try:
-                    p = subprocess.run(["cargo", "test", "-p", "yashuttle-timing", "--offline"],
-                                       cwd=REPO, capture_output=True, text=True, timeout=240,
-                                       env=env)
-                    rc = p.returncode
-                    break
-                except subprocess.TimeoutExpired:
-                    rc = "TIMEOUT"
-            if rc == "TIMEOUT":  # never finished => no golden can pass; observable
-                rc = "TIMEOUT(hang)"
+            sc = tempfile.mkdtemp(prefix=f"timing-poison.{name}.", dir=SCRATCH)
+            try:
+                rc = run_tests(os.path.join(sc, "target"))
+            finally:
+                shutil.rmtree(sc, ignore_errors=True)
+                shutil.rmtree(SRC); shutil.copytree(backup, SRC)
             results.append((name, rc))
-            shutil.rmtree(SRC); shutil.copytree(backup, SRC)
-            now = time.time()  # fresh mtimes: cargo must rebuild, never reuse the mutant's rlib
-            for f in os.listdir(SRC):
-                os.utime(os.path.join(SRC, f), (now, now))
     finally:
         shutil.rmtree(backup, ignore_errors=True)
     with open(LOG, "w") as fh:
         bad = 0
         for name, rc in results:
             line = f"[{name}] rc={rc}"
-            if rc == 0 or rc == "PATTERN-MISS":
+            if rc == 0:
                 line += "  SURVIVED-VISIBLE"
                 bad += 1
             print(line); fh.write(line + "\n")

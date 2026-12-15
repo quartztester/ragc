@@ -7,7 +7,7 @@ here=$(cd "$(dirname "$0")" && pwd)
 root=$(cd "$here/.." && pwd)
 GOLD=$root/tests/golden
 FIX=$here/fixtures
-FCM=${YAGPC2_FCM:-$HOME/workspace/virtualagc/yaShuttle/yaGPC2/test/fixtures/countup.fcm}
+FCM="${YAGPC2_FCM:?set YAGPC2_FCM to stock countup.fcm (e.g. \$SCRATCH_ROOT/virtualagc/yaShuttle/yaGPC2/test/fixtures/countup.fcm)}"
 sh "$here/build.sh"
 PROBE=$here/build/probe
 rust="cargo run -q -j2 --manifest-path $root/Cargo.toml --bin probe --"

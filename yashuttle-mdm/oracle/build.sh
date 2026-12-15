@@ -5,7 +5,7 @@
 #   STOCK=/path/to/virtualagc/yaShuttle/yaGPC2 ./build.sh
 set -e
 HERE=$(cd "$(dirname "$0")" && pwd)
-STOCK=${STOCK:-$HOME/workspace/virtualagc/yaShuttle/yaGPC2}
+STOCK="${STOCK:?set STOCK to stock yaGPC2 tree (e.g. \$SCRATCH_ROOT/virtualagc/yaShuttle/yaGPC2)}"
 test -f "$STOCK/src/vehdyn.h" || { echo "STOCK=$STOCK has no src/vehdyn.h" >&2; exit 1; }
 # oracle/stock must stay verbatim:
 for f in mdmdev.c mdmdev.h discretes.c discretes.h; do

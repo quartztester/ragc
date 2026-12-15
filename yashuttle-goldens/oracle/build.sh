@@ -13,7 +13,7 @@
 set -e
 here=$(cd "$(dirname "$0")" && pwd)
 out=${1:-$here/build}
-STOCK=${YAGPC2_SRC:-$HOME/workspace/virtualagc/yaShuttle/yaGPC2}
+STOCK="${YAGPC2_SRC:?set YAGPC2_SRC to stock yaGPC2 tree (e.g. \$SCRATCH_ROOT/virtualagc/yaShuttle/yaGPC2)}"
 INTEG=$(CDPATH= cd -- "$STOCK/.." && pwd)/yaGpcIntegration
 [ -f "$STOCK/Makefile" ] || { echo "YAGPC2_SRC=$STOCK: no Makefile (point it at the yaGPC2 dir of the stock yaShuttle checkout)" >&2; exit 1; }
 [ -f "$INTEG/yaGpcIntegration.h" ] || { echo "missing $INTEG/yaGpcIntegration.h (sibling of yaGPC2 in the stock tree)" >&2; exit 1; }

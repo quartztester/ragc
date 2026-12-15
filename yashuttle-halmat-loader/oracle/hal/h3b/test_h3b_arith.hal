@@ -1,0 +1,18 @@
+C test_h3b_arith.hal - H3b ext deck: SSPR(A.B) SSDV SNEG IPEX SIEX SEXP chain
+ TEST_H3B_ARITH:
+ PROGRAM;
+    DECLARE SCALAR, A INITIAL(3.0), B INITIAL(2.0), R;
+    DECLARE INTEGER, N INITIAL(3), J;
+    R = A B;
+    WRITE(6) R;
+    R = A B;
+    WRITE(6) R;
+    R = -A;
+    WRITE(6) R;
+    J = N ** 2;
+    WRITE(6) J;
+    R = A ** N;
+    WRITE(6) R;
+    R = A ** 0.5;
+    WRITE(6) R;
+ CLOSE TEST_H3B_ARITH;

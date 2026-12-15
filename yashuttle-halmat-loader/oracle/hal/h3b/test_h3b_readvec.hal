@@ -1,0 +1,7 @@
+C test_h3b_readvec.hal - H3b ext deck: READ(5) whole VECTOR from stdin
+ TEST_H3B_READVEC:
+ PROGRAM;
+    DECLARE V VECTOR(3);
+    READ(5) V;
+    WRITE(6) V;
+ CLOSE TEST_H3B_READVEC;

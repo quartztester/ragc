@@ -1,0 +1,50 @@
+C test_h3b_matops.hal — H3b ext deck: MSUB MNEG MTRA VNEG ITOI
+ TEST_H3B_MATOPS:
+ PROGRAM;
+    DECLARE A MATRIX(2, 2);
+    DECLARE B MATRIX(2, 2);
+    DECLARE C MATRIX(2, 2);
+    DECLARE V VECTOR(2);
+    DECLARE U VECTOR(2);
+    DECLARE SCALAR, VAL;
+    DECLARE INTEGER, I;
+M   A    = 1.0;
+S    1,1
+M   A    = 2.0;
+S    1,2
+M   A    = 3.0;
+S    2,1
+M   A    = 4.0;
+S    2,2
+M   B    = 5.0;
+S    1,1
+M   B    = 6.0;
+S    1,2
+M   B    = 7.0;
+S    2,1
+M   B    = 8.0;
+S    2,2
+M   V    = 2.0;
+S    1
+M   V    = 3.0;
+S    2
+    I = 7;
+    C = A - B;
+M   VAL = C   ;
+S          1,1
+    WRITE(6) VAL;
+    C = -B;
+M   VAL = C   ;
+S          2,2
+    WRITE(6) VAL;
+    C = TRANSPOSE(A);
+M   VAL = C   ;
+S          1,2
+    WRITE(6) VAL;
+    U = -V;
+M   VAL = U   ;
+S          1
+    WRITE(6) VAL;
+    I = I;
+    WRITE(6) I;
+ CLOSE TEST_H3B_MATOPS;

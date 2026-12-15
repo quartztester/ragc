@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Assert golden stdout bytes == manifest expected_stdout (newline-tolerant
-like run_fixture.sh's $()). Usage: check_all.sh -> exit 1 on any divergence."""
+like run_fixture.sh's $()). Usage: python3 check_all.py -> exit 1 on any divergence."""
 import sys, os
 here = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 fail = 0

@@ -30,7 +30,8 @@ i=0
 while :; do
   i=$((i+1)); [ $i -gt 8 ] && { echo "stub loop did not converge"; exit 1; }
   if gcc -O1 -std=gnu99 -w -I stock -I "$STOCK" \
-       -o probe probe.c stock/cpu_instr.c stock/util.c stock/envcache.c stubs.c -lm 2>link.err; then
+       -o probe probe.c stock/cpu_instr.c stock/util.c stock/envcache.c \
+       stock/strfmt.c stubs.c -lm 2>link.err; then
     break
   fi
   grep "undefined reference" link.err \
@@ -53,4 +54,8 @@ python3 decode/harvest.py            # -> $F/decode_pairs.txt
 for sec in ea ea16 expand expanddse shift ccarith cclogical; do
   ./ea/probe trace $sec > $G/$sec.golden
 done
-wc -l $G/*.golden $F/*.in $F/baseline.txt $F/decode_pairs.txt
+# tostr deck (sw-153, #48 row 13): 20k stock toStr fixture pairs, golden
+# = stock instr_to_str stdout (real str_rpad/as_hex via linked strfmt.c).
+python3 decode/harvest_tostr.py      # -> $F/tostr_pairs.txt
+./decode/probe tostr-pairs < $F/tostr_pairs.txt > $G/tostr.golden
+wc -l $G/*.golden $F/*.in $F/baseline.txt $F/decode_pairs.txt $F/tostr_pairs.txt

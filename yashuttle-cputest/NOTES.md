@@ -4,15 +4,19 @@
 
 The stock CPU functional test corpus that runs headlessly today is the unit
 deck family the stock Makefile's `make test` stage runs (`test_cpu_instr_decode`
-+ the seven `test_cpu_ea` sections + `test_cpu_instr_exec`). This crate
-replays **all 9 of those decks** through the held Rust seams
++ the seven `test_cpu_ea` sections + `test_cpu_instr_exec` + `test_instr_tostr`).
+This crate replays **all 10 of those decks** through the held Rust seams
 (`yashuttle-decode`, `yashuttle-cpuea`, `yashuttle-cpucore`) and byte-diffs
 every deck against a committed golden produced by the stock C oracle —
-20,266 golden lines, zero diff. The ninth deck (`cpu-instr-exec`) lit up in
-this batch: the cpucore seam (`yashuttle_cpucore::trace::run_fixture`,
+40,266 golden lines, zero diff. The ninth deck (`cpu-instr-exec`) lit up in
+the sw-150 batch: the cpucore seam (`yashuttle_cpucore::trace::run_fixture`,
 branch `sw-150-cpucore`) registered per DECK-PLAN §4 — transcript in, `T `
 state lines out, golden committed pre-filtered so both sides of the diff
-carry the same projection. No stub remains in the deck table.
+carry the same projection. The tenth (`tostr`) registered in sw-153 once
+the parent landed the `yashuttle_decode::to_str` seam that the deck2 audit
+had evidence-skipped on (registration exactly as the audit predicted:
+probe `tostr-pairs` mode beside `decode-pairs`, golden = stock stdout).
+No stub remains in the deck table.
 
 ## Decks (deck input -> held seam -> golden)
 
@@ -27,6 +31,7 @@ carry the same projection. No stub remains in the deck table.
 | ccarith | 2140 | `trace_ccarith` | `ccarith.golden` |
 | cclogical | 5 | `trace_cclogical` | `cclogical.golden` |
 | cpu-instr-exec | 4001 (`instr_stream.txt`, 1000 sampled fixtures → T-state lines) | `yashuttle_cpucore::trace::run_fixture` | `instr_stream.golden` (4001) |
+| tostr | 20000 (`tostr_pairs.txt`, stock `instr_tostr_fixtures.h` pairs) | `yashuttle_decode::to_str` | `tostr.golden` (20000, stock `instr_to_str` stdout) |
 
 `tests/golden/report.golden` pins the harness's own stdout (deck order,
 PASS line format, summary arithmetic) — the acceptance spine's contract.
@@ -40,9 +45,12 @@ to the read-only stock tree, re-diffed this batch), plus the two argv probes
 already accepted with the sw-149 crates:
 
 * `oracle/decode/probe.c` modes used: `decode-pairs` (stdin "hw1 hw2"
-  decimal -> one canonical decode line each). Link seam `stubs.c` aborts
-  loudly if any exec/timing symbol is ever entered — goldens cannot run
-  through fake code.
+  decimal -> one canonical decode line each) and `tostr-pairs` (same
+  stdin grammar -> one stock `instr_to_str` line each; the sw-153 link
+  adds verbatim `stock/strfmt.c`, so the real `str_rpad`/`as_hex` run —
+  the two old abort stubs were dropped from `stubs.c` accordingly).
+  Link seam `stubs.c` aborts if any other exec/timing symbol is ever
+  entered — goldens cannot run through fake code.
 * `oracle/ea/probe.c` modes used: `emit <dir>` (fixture inputs -> .in
   decks + baseline.txt) and `trace <section>` (the golden IS what stock C
   prints; the gpc-derived expectations in the stock header are partly
@@ -113,11 +121,11 @@ batch.
 CARGO_TARGET_DIR, own process group, SIGKILL-pgroup on 600 s timeout
 (hang = KILLED per v2); TMPDIR must point under SCRATCH_ROOT (rules v3).
 Pre-flight asserts every anchor unique in the live tree before the first
-mutant runs (14 anchors). 12 mutants over `src/lib.rs`: seam-argument
-swaps, wrong-seam dispatch, parser order swap, comparator inversion,
-length-guard inversion, diff-index off-by-one, golden/deck filename
-corruption, pass/stub counter breaks, deck skipping, exec-arm T-filter
-inversion.
+mutant runs (17 anchors). 15 mutants over `src/lib.rs`: seam-argument
+swaps (decode, tostr), wrong-seam dispatch (ea16, tostr), parser order
+swap, comparator inversion, length-guard inversion, diff-index
+off-by-one, golden/deck filename corruption (decode, tostr), pass/stub
+counter breaks, deck skipping, exec-arm T-filter inversion.
 
 Stub-counter mutant re-anchored this batch (the old anchor died with the
 stub deck): the mutant injects a synthetic stub `Deck`, suppresses its
@@ -126,8 +134,9 @@ summary arithmetic (`9/10 … 1 failed` vs golden `9/9 … 0 failed`) — the
 sweep log shows exactly that: only `golden_report` fails, 11 other tests
 pass.
 
-Results (see logs/sw150_poison.log, rerun post-registration):
-**12 mutants, 12 KILLED, 0 survivors.**
+Results (see logs/sw150_poison.log, rerun after sw-153 tostr-deck
+registration): **15 mutants, 15 KILLED, 0 survivors** (the sw-150
+baseline was 12/12; the 3 added mutants wire the tostr deck).
 Anti-vacuity lives in-repo: `comparator_detects_tampering` proves the
 comparator reports a one-char tamper and a dropped line, so "always-empty
 diff" mutants cannot exist unchallenged even outside the sweep.
@@ -174,3 +183,13 @@ stands; `cargo test -j2 --release -p yashuttle-cputest` re-run green).
 | instr-tostr (only unregistered CPU-tier corpus: `instr_tostr_fixtures.h`, 20,000 `{hw1,hw2,str}`) | stock oracle verified this batch, rebuilt verbatim from `$YAGPC2_SRC` + yaGpcIntegration include per Makefile CPU_INSTR_DEPS: `20000/20000 toStr fixtures passed`, stdout 2-run sha256-identical (`1e7e2a2c…`) — corpus is deck-shaped and deterministic. BLOCKER: no held seam — `instr_to_str` absent from yashuttle-decode/cpuea/cpucore public surface on master (grep); the decode seam's canonical line is a descriptor dump (`nm len= ext= …`), a different grammar from toStr's `LH   1,X'0038'(1)`. Adding the seam = sibling-crate edit, out of this row's scope | EVIDENCE-SKIP — seam-blocked; parent action: put `to_str(hw1,hw2)` on yashuttle-decode, then registration is mechanical (probe gains a `tostr-pairs` mode beside `decode-pairs`; golden = stock stdout) |
 | DECK-PLAN §4's 10 directed cases (8 MVS orderings + 2 multiply-overflow) | named in the plan's deck-content spec but deferred at registration; this NOTES (l.85-88) records the ruling "cpucore's own decks own hand-built scenarios"; harvesting them needs hand-transcribing C-encoded state setups from `test_cpu_instr_exec.c` (the forbidden regex-on-source path) or extending cpucore's probe (sibling crate) | EVIDENCE-SKIP — owned elsewhere by recorded ruling; wrong harvest path otherwise |
 | SAMPLE_N=0 full exec re-sample (36,700 fixtures) | measured option on record (l.76-81): 62.5 MB transcript/checkout rejected; same deck name — re-sampling registers nothing new | not a deck; ruling unchanged |
+
+### sw-153 follow-up: the tostr seam landed — deck REGISTERED
+
+Parent put `to_str(hw1,hw2)` on yashuttle-decode (branch `sw-153-tostr`,
+stock `instr_to_str` verbatim port, 20k fixtures + 2×65536 sweeps + 8
+grammar poison mutants killed there). Registration proceeded exactly as
+predicted above: `tostr-pairs` probe mode beside `decode-pairs`,
+`tostr_pairs.txt` deck (20,000), `tostr.golden` = stock stdout (2-run
+stable, sha256 `108a20e9c363be6d…`), report golden 10/10, poison matrix
+12→15 (all KILLED). The blocker row of this audit is CLOSED.

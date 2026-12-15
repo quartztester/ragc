@@ -10,9 +10,10 @@
 //!
 //! Deck statuses:
 //!   replay  — driven through a held seam and byte-diffed against the
-//!             stock oracle golden (9 decks — no stubs since the cpucore
+//!             stock oracle golden (10 decks — no stubs since the cpucore
 //!             seam landed: cpu-instr-exec registers
-//!             `yashuttle_cpucore::trace::run_fixture` here, #48 row 13).
+//!             `yashuttle_cpucore::trace::run_fixture` here, #48 row 13;
+//!             tostr registers `yashuttle_decode::to_str`, sw-153).
 //!   stub    — stock corpus exists but no held crate exposes the seam
 //!             yet; replay returns Err with the seam name.  None today.
 #![forbid(unsafe_code)]
@@ -45,6 +46,9 @@ pub const DECKS: &[Deck] = &[
         golden: "instr_stream.golden",
         stub: None,
     },
+    // toStr corpus is Makefile-later than the exec test (test_instr_tostr),
+    // and stock `make test` runs it in that position; ledger keeps it last.
+    Deck { name: "tostr", input: "tostr_pairs.txt", golden: "tostr.golden", stub: None },
 ];
 
 /// One line-level golden mismatch.
@@ -93,6 +97,15 @@ pub fn replay(name: &str, fixtures_dir: &std::path::Path) -> Result<Vec<String>,
         "cpu-instr-exec" => yashuttle_cpucore::trace::run_fixture(&lines)
             .into_iter()
             .filter(|l| l.starts_with("T "))
+            .collect(),
+        // to_str seam (yashuttle-decode, sw-153): deck is the stock
+        // toStr fixture pairs, golden the stock instr_to_str stdout.
+        "tostr" => lines
+            .iter()
+            .map(|l| {
+                let (hw1, hw2) = parse_pair(l);
+                yashuttle_decode::to_str(hw1 as u16, hw2 as u16)
+            })
             .collect(),
         other => return Err(format!("deck {other} has no replay arm")),
     };

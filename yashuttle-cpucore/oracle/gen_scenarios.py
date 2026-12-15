@@ -344,6 +344,16 @@ write("monitor", hdr("instruction monitor arm") + psa_vecs() + [
     "STEP",                            # latch arms -> 0070/0074 dispatch, handler mask 0
     "PROT 4098 0",                     # handler ran at 0x0 (mask 0) — re-arm explicitly
     "PSW2F m 0xff", "NIA 4098", "STEP",
+    # arm gate both ways: mask 0x20 SET while fetch is protected => stock
+    # never arms (mutant that drops the protect test dispatches right here)
+    "REG 0 0 0x1020", "REG 0 1 0x1020", "REG 0 2 0x1020",  # branch-target
+    "REG 0 3 0x1020", "REG 0 4 0x1020", "REG 0 5 0x1020",  # regs: whichever
+    "REG 0 6 0x1020",                    # one BR reads => lands != 0
+                                         # (mutant dispatch => handler(0,0))
+    "PROT 4096 1 4097 1",                # old 0x102000 masked to 0 (both
+    "PSW2F m 0xff", "NIA 4096", "STEP",  # engines landed at 0 => invisible)
+
+    "PROT 4096 0 4097 0", "NIA 4096", "STEP",   # unmasked+unprotected: arms, 0070
 ])
 
 # 15) decode-failure early return
@@ -387,14 +397,19 @@ write("masks", _ml)
 # steps later must return the PRE-store halfword (E hw field + the golden
 # T pins). Kill class: window const 23->22 (P13). The IC-1 store below
 # exercises the d==0x7fff wrap clause (P14): re-fetch must see old value.
-_iw = hdr("IU window boundary") + psa_vecs() + psw_setup()
-_iw += ["SETDIUDET 0", "HARVEST AHI 0x1000 1 48", "NIA 4096"]
-_iw += ["STEP"] * 22                      # every instr = 2 hw: curIC = 4138
-_iw += ["STOREHW 4161 1834",              # IC+23 (odd hw2 of instr@4160): captured
-        "STOREHW 4162 999"]               # IC+24: outside window, not captured
-_iw += ["STEP"] * 10                      # walk to fetch@4160: shadowed hw2 (sh=2)
-_iw += ["STOREHW 4159 555",               # IC-1 of curIC=4160: d==0x7fff capture
-                                         # (keeps FIRST value 1834)...
-        "STOREHW 4161 999",               # ...so storage must differ from shadow
-        "NIA 4158", "STEP"]               # re-fetch instr@4158: hw2 shadowed (old)
+_iw = hdr("IU window boundary") + psa_vecs() + ["PSW 0x0 0xDF000000"]
+_iw += ["SETDIUDET 0", "SETSPROTOVR 1",    # override: STOREHW must WRITE (a
+        "HARVEST AHI 0x1000 1 48", "NIA 4096"]  # protect violation skips the
+_iw += ["STEP"] * 22                      # store and makes the whole deck
+                                        #   blind — verified E line '-> 1')
+_iw += ["STOREHW 4161 1834",              # every instr = 2 hw: curIC = 4138
+        "STOREHW 4162 999"]               # IC+23: captured; IC+24: not
+_iw += ["STEP"] * 11                      # walk ends fetch@4160 (E nia=4162,
+                                         # sh=2 on the d==23 capture) and leaves
+                                         # curIC=4160 for the IC-1 store below
+                                         # (sh=2; mutant w/o d<=23 fetches the
+                                         #  STORED 1834 instead of held operand)
+_iw += ["STOREHW 4159 555",               # curIC=4160: d == 0x7fff wrap capture
+        "NIA 4158", "STEP"]               # fetch@4158: hw2 shadowed (operand)
+                                         # vs stored 555 — kills the wrap clause
 write("iwin", _iw)

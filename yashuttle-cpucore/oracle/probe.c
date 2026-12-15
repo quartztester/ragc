@@ -240,12 +240,25 @@ static uint64_t f2bits(double d) {
 }
 
 static void tline(const char *tag) {
+    /* r0 rides the T line: operand-level differences (IU shadow hits,
+     * harvested-instruction operand skew) are otherwise invisible — the
+     * golden would not kill mutants that fetch the wrong operand word. */
     printf("T %s psw=%08x,%08x pend=%u ic=%04x mc=%04x e1=%04x "
+           "r0=%u r1=%u r2=%u r3=%u r4=%u r5=%u r6=%u r7=%u r8=%u "
            "c1=%u,%d,%d c2=%u,%d,%d tb=%llx lpf=%05x spovr=%d did=%d "
            "pd=%d spi=%d\n",
            tag,
            register_get32(&cpu.psw.psw1), register_get32(&cpu.psw.psw2),
            pend_pack(), cpu.intCode, cpu.mcCode, cpu.ext1Code,
+           register_get32(&cpu.regFiles[0].regs[0]),
+           register_get32(&cpu.regFiles[0].regs[1]),
+           register_get32(&cpu.regFiles[0].regs[2]),
+           register_get32(&cpu.regFiles[0].regs[3]),
+           register_get32(&cpu.regFiles[0].regs[4]),
+           register_get32(&cpu.regFiles[0].regs[5]),
+           register_get32(&cpu.regFiles[0].regs[6]),
+           register_get32(&cpu.regFiles[0].regs[7]),
+           register_get32(&cpu.regFiles[0].regs[8]),
            cpu.counter1, (int)cpu.counter1Enabled, (int)cpu.counter1Deferred,
            cpu.counter2, (int)cpu.counter2Enabled, (int)cpu.counter2Deferred,
            (unsigned long long)f2bits(cpu.elapsedTimeUs),

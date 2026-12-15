@@ -1,24 +1,24 @@
-T PSW psw=00000000,ff000000 pend=0 ic=0000 mc=0008 e1=0000 c1=65535,0,0 c2=65535,0,0 tb=0 lpf=00000 spovr=0 did=1 pd=0 spi=0
-T PSW2F psw=00000000,00000000 pend=0 ic=0000 mc=0008 e1=0000 c1=65535,0,0 c2=65535,0,0 tb=0 lpf=00000 spovr=0 did=1 pd=0 spi=0
+T PSW psw=00000000,ff000000 pend=0 ic=0000 mc=0008 e1=0000 r0=0 r1=0 r2=0 r3=0 r4=0 r5=0 r6=0 r7=0 r8=0 c1=65535,0,0 c2=65535,0,0 tb=0 lpf=00000 spovr=0 did=1 pd=0 spi=0
+T PSW2F psw=00000000,00000000 pend=0 ic=0000 mc=0008 e1=0000 r0=0 r1=0 r2=0 r3=0 r4=0 r5=0 r6=0 r7=0 r8=0 c1=65535,0,0 c2=65535,0,0 tb=0 lpf=00000 spovr=0 did=1 pd=0 spi=0
 T WAKE r=0
-T PSW2F psw=00000000,00020000 pend=0 ic=0000 mc=0008 e1=0000 c1=65535,0,0 c2=65535,0,0 tb=0 lpf=00000 spovr=0 did=1 pd=0 spi=0
+T PSW2F psw=00000000,00020000 pend=0 ic=0000 mc=0008 e1=0000 r0=0 r1=0 r2=0 r3=0 r4=0 r5=0 r6=0 r7=0 r8=0 c1=65535,0,0 c2=65535,0,0 tb=0 lpf=00000 spovr=0 did=1 pd=0 spi=0
 T WAKE r=0
-T PEND psw=00000000,00020000 pend=16 ic=0000 mc=0000 e1=0000 c1=65535,0,0 c2=65535,0,0 tb=0 lpf=00000 spovr=0 did=1 pd=0 spi=0
+T PEND psw=00000000,00020000 pend=16 ic=0000 mc=0000 e1=0000 r0=0 r1=0 r2=0 r3=0 r4=0 r5=0 r6=0 r7=0 r8=0 c1=65535,0,0 c2=65535,0,0 tb=0 lpf=00000 spovr=0 did=1 pd=0 spi=0
 T WAKE r=1
-T PEND psw=00000000,00020000 pend=0 ic=0000 mc=0000 e1=0000 c1=65535,0,0 c2=65535,0,0 tb=0 lpf=00000 spovr=0 did=1 pd=0 spi=0
-T PEND psw=00000000,00020000 pend=8 ic=0000 mc=0008 e1=0000 c1=65535,0,0 c2=65535,0,0 tb=0 lpf=00000 spovr=0 did=1 pd=0 spi=0
+T PEND psw=00000000,00020000 pend=0 ic=0000 mc=0000 e1=0000 r0=0 r1=0 r2=0 r3=0 r4=0 r5=0 r6=0 r7=0 r8=0 c1=65535,0,0 c2=65535,0,0 tb=0 lpf=00000 spovr=0 did=1 pd=0 spi=0
+T PEND psw=00000000,00020000 pend=8 ic=0000 mc=0008 e1=0000 r0=0 r1=0 r2=0 r3=0 r4=0 r5=0 r6=0 r7=0 r8=0 c1=65535,0,0 c2=65535,0,0 tb=0 lpf=00000 spovr=0 did=1 pd=0 spi=0
 T WAKE r=1
-T PEND psw=00000000,00020000 pend=0 ic=0000 mc=0000 e1=0000 c1=65535,0,0 c2=65535,0,0 tb=0 lpf=00000 spovr=0 did=1 pd=0 spi=0
-T PEND psw=00000000,00020000 pend=32 ic=0000 mc=0000 e1=0000 c1=65535,0,0 c2=65535,0,0 tb=0 lpf=00000 spovr=0 did=1 pd=0 spi=0
+T PEND psw=00000000,00020000 pend=0 ic=0000 mc=0000 e1=0000 r0=0 r1=0 r2=0 r3=0 r4=0 r5=0 r6=0 r7=0 r8=0 c1=65535,0,0 c2=65535,0,0 tb=0 lpf=00000 spovr=0 did=1 pd=0 spi=0
+T PEND psw=00000000,00020000 pend=32 ic=0000 mc=0000 e1=0000 r0=0 r1=0 r2=0 r3=0 r4=0 r5=0 r6=0 r7=0 r8=0 c1=65535,0,0 c2=65535,0,0 tb=0 lpf=00000 spovr=0 did=1 pd=0 spi=0
 T WAKE r=1
-T PSW2F psw=00000000,01020000 pend=32 ic=0000 mc=0000 e1=0000 c1=65535,0,0 c2=65535,0,0 tb=0 lpf=00000 spovr=0 did=1 pd=0 spi=0
+T PSW2F psw=00000000,01020000 pend=32 ic=0000 mc=0000 e1=0000 r0=0 r1=0 r2=0 r3=0 r4=0 r5=0 r6=0 r7=0 r8=0 c1=65535,0,0 c2=65535,0,0 tb=0 lpf=00000 spovr=0 did=1 pd=0 spi=0
 T WAKE r=1
-T PSW2F psw=00000000,00020000 pend=32 ic=0000 mc=0000 e1=0000 c1=65535,0,0 c2=65535,0,0 tb=0 lpf=00000 spovr=0 did=1 pd=0 spi=0
-T PSW2F psw=00000000,00000000 pend=32 ic=0000 mc=0000 e1=0000 c1=65535,0,0 c2=65535,0,0 tb=0 lpf=00000 spovr=0 did=1 pd=0 spi=0
+T PSW2F psw=00000000,00020000 pend=32 ic=0000 mc=0000 e1=0000 r0=0 r1=0 r2=0 r3=0 r4=0 r5=0 r6=0 r7=0 r8=0 c1=65535,0,0 c2=65535,0,0 tb=0 lpf=00000 spovr=0 did=1 pd=0 spi=0
+T PSW2F psw=00000000,00000000 pend=32 ic=0000 mc=0000 e1=0000 r0=0 r1=0 r2=0 r3=0 r4=0 r5=0 r6=0 r7=0 r8=0 c1=65535,0,0 c2=65535,0,0 tb=0 lpf=00000 spovr=0 did=1 pd=0 spi=0
 T NEXTTIMER nsb=0
 T NEXTTIMER nsb=409f400000000000
 T NEXTTIMER nsb=408f400000000000
-T TICK psw=00000000,ff000000 pend=192 ic=0000 mc=0000 e1=0000 c1=65037,1,0 c2=65036,1,0 tb=407f400000000000 lpf=00000 spovr=0 did=1 pd=0 spi=0
+T TICK psw=00000000,ff000000 pend=192 ic=0000 mc=0000 e1=0000 r0=0 r1=0 r2=0 r3=0 r4=0 r5=0 r6=0 r7=0 r8=0 c1=65037,1,0 c2=65036,1,0 tb=407f400000000000 lpf=00000 spovr=0 did=1 pd=0 spi=0
 T NEXTTIMER nsb=428f3fffc3164000
-T TICK psw=00000000,ff000000 pend=128 ic=0000 mc=0000 e1=0000 c1=64037,1,0 c2=64036,1,0 tb=4097700000000000 lpf=00000 spovr=0 did=1 pd=0 spi=0
+T TICK psw=00000000,ff000000 pend=128 ic=0000 mc=0000 e1=0000 r0=0 r1=0 r2=0 r3=0 r4=0 r5=0 r6=0 r7=0 r8=0 c1=64037,1,0 c2=64036,1,0 tb=4097700000000000 lpf=00000 spovr=0 did=1 pd=0 spi=0
 T WAKE r=1

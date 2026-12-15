@@ -601,16 +601,20 @@ impl Cpu {
             return;
         }
 
+        // Instruction monitor: mask bit 5 SET and the fetch location
+        // UNPROTECTED arms its own latch (stock cpu.c:1772; monitor.scn
+        // pins both directions). Held in `armed_imon` because the chk=
+        // pend replace below runs before the check and would clobber it.
+        let int_mask = self.psw.int_mask();
+        let armed_imon = int_mask & 0x20 != 0 && !self.mem.get_store_protect(nia);
+        if armed_imon {
+            self.int_pending.instr_monitor = true;
+        }
+
         self.psw.set_nia(self.psw.nia().wrapping_add(eff.nia_incr));
         let seq_nia = self.psw.nia(); // fall-through NIA
 
-        // Instruction monitor: mask bit 34 SET and the fetch location is
-        // UNPROTECTED arms its own latch (stock cpu.c:1772; pinned by
-        // monitor.scn: protected fetch => no arm, m=0x20 => dispatch).
-        let int_mask = self.psw.int_mask();
-        if int_mask & 0x20 != 0 && !self.mem.get_store_protect(nia) {
-            self.int_pending.instr_monitor = true;
-        }
+
 
         // Apply exec effects, then charge the duration (stock order:
         // desc->e() runs, cpu_advance_time_us follows — so an exec that
@@ -618,18 +622,10 @@ impl Cpu {
         // those writes VISIBLE to the tick; pinned by the ICR decks that
         // store into 0x00b0 and by LXA/DECK steps writing R0.8).
         for (bank, idx, v) in eff.regs.iter().copied() {
+            // bank0 idx7/idx8 are FPCR-class registers, NOT the PSW: the
+            // PSW is a separate struct; exec's opaque psw writes arrive
+            // through the chk= channel (check-entry state) instead.
             self.reg_files[bank as usize].regs[idx as usize] = v;
-            // PSW is ALIASED in the register file (bank0: reg7=PSW1,
-            // reg8=PSW2 — stock shares the regmem reg objects). An exec
-            // writing R0.8 (LXA/DECK decks) writes psw2 — mask and all —
-            // and must land in the Psw before the tick's mask gates and
-            // the check run. No R0.7/R0.8 diff means exec left the PSW
-            // alone, so nothing to mirror in the other cases.
-            if bank == 0 && idx == 7 {
-                self.psw.psw1 = v;
-            } else if bank == 0 && idx == 8 {
-                self.psw.psw2 = v;
-            }
         }
         for (bank, idx, v) in eff.dses.iter().copied() {
             self.reg_files[bank as usize].set_dse(idx, v);
@@ -645,28 +641,29 @@ impl Cpu {
             }
             self.mem.set16(addr, v, false);
         }
-        // exec-side signal latches land before the tick (stock: signals
-        // fire inside desc->e, timers run after it).
-        if eff.sig_set != 0 || eff.sig_clr != 0 {
-            let mut p = self.int_pending.pack();
-            p |= eff.sig_set;
-            p &= !eff.sig_clr;
-            self.int_pending.unpack(p);
-        }
-        // Check-entry truth (probe end-of-exec hook): pend, intCode,
-        // mcCode and PSW at the instant stock's exec1 handed control to
-        // cpu_check_interrupts. Exec bodies poke psw and intPending
-        // directly (LPSW-class psw writes, DIAG 0x9014 memset + six
-        // external latches, ICR counter writes clearing the clk latches),
-        // so only this channel carries them. It lands BEFORE the tick:
-        // the tick's mask gates must see exec's mask writes, and nothing
-        // between the tick and the hook edits psw or the latches the tick
-        // owns (its clk latches are idempotent re-sets).
+        // exec-side signal latches need no separate application: every
+        // cpu_signal_* delta the exec bodies made is already inside the
+        // entry chk= pend (and re-applying it would double the latch).
+        
+        // Check-entry truth (probe end-of-exec hook): pend, intCode, mcCode
+        // and PSW at the instant stock's exec1 handed control to
+        // cpu_check_interrupts. Exec bodies poke psw/intPending directly
+        // (LPSW writes, DIAG memset, ICR clk-latch clears), so only this
+        // channel carries them — and it subsumes the sig= deltas. The
+        // IMON arm runs AFTER this load: it is the PORT's own latch and a
+        // pend replace before it would erase the arm (P08-class mutants
+        // vanished exactly this way).
         if eff.chk_hit {
             self.int_pending.unpack(eff.chk_pend);
             self.int_code = eff.chk_ic;
             self.mc_code = eff.chk_mc;
             self.psw.load(eff.chk_psw1, eff.chk_psw2);
+            // The pend replace carries STOCK's fetch-time IMON arm but
+            // would erase the PORT's own — re-assert it (mutant P08 dies
+            // on the resulting dispatch vs the psw2/pend asserts).
+            if armed_imon {
+                self.int_pending.instr_monitor = true;
+            }
         }
         self.advance_time_us(eff.duration_us);
         let ein1 = self.psw.psw1;

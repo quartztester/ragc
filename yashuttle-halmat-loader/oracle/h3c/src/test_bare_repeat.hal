@@ -1,0 +1,15 @@
+ TEST_BARE_REPEAT:
+ PROGRAM;
+    DECLARE INTEGER, N INITIAL(0);
+    NEST:
+    TASK;
+       N = N + 1;
+       WRITE(6) 'CYCLE';
+       IF N >= 3 THEN
+          CANCEL NEST;
+    CLOSE NEST;
+
+    SCHEDULE NEST PRIORITY(80), REPEAT;
+    WAIT(1.0);
+    WRITE(6) 'N=', N;
+ CLOSE TEST_BARE_REPEAT;

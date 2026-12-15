@@ -10,6 +10,7 @@ from pathlib import Path
 
 CRATE = Path(__file__).resolve().parent.parent
 SCRATCH = os.environ.get("SCRATCH_ROOT") or tempfile.gettempdir()
+LOG = CRATE / "logs" / f"sw155_poison_vehdyn.{os.getpid()}.log"  # unique default (#48 P2)
 TIMEOUT_S = 600
 
 # (name, file, old, new)
@@ -62,13 +63,13 @@ MUTANTS = [
 ]
 
 
-def run_tests(target_dir) -> bool:
+def run_tests(target_dir, cwd) -> bool:
     """True = suite passed (survived). Wall-timeout SIGKILLs the whole
     process group (killpg) and counts as killed — no orphan cargo lock."""
     env = dict(os.environ, CARGO_TARGET_DIR=target_dir, RUST_TEST_THREADS="1")
     p = subprocess.Popen(
         ["cargo", "test", "-j2", "--release", "--test", "co_run"],
-        cwd=CRATE, env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+        cwd=cwd, env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
         start_new_session=True)
     try:
         return p.wait(timeout=TIMEOUT_S) == 0
@@ -80,30 +81,46 @@ def run_tests(target_dir) -> bool:
 
 def main():
     filt = sys.argv[1] if len(sys.argv) > 1 else ""
-    # whole-table anchor pre-flight: each anchor exactly once, checked on the
-    # untouched tree before any mutant runs
-    for name, rel, old, new in MUTANTS:
+    sel = [m for m in MUTANTS if not filt or filt in m[0]]
+    if not sel:
+        print(f"filter '{filt}' selected 0 mutants"); sys.exit(2)
+    # whole-table anchor pre-flight: each anchor exactly once
+    for name, rel, old, new in sel:
         n = (CRATE / rel).read_text().count(old)
         assert n == 1, f"{name}: anchor found {n} times in {rel}"
+    # RAGC #48 P0: mutate a scratch COPY, never the live checkout (the old
+    # in-place write + finally byte-restore was not concurrency-safe).
+    sc = tempfile.mkdtemp(prefix="vehdyn-poison.", dir=SCRATCH)
+    dst = Path(sc) / "yashuttle-vehdyn"
+    tgt = os.path.join(sc, "target")  # one warm target dir, rebuilt per mutant
     killed, survived = [], []
-    for name, rel, old, new in MUTANTS:
-        if filt and filt not in name:
-            continue
-        path = CRATE / rel
-        src = path.read_text()
-        sc = tempfile.mkdtemp(prefix=f"vehdyn-poison.{name}.", dir=SCRATCH)
-        try:
-            path.write_text(src.replace(old, new, 1))
-            ok = run_tests(os.path.join(sc, "target"))
-        finally:
-            path.write_text(src)
-            shutil.rmtree(sc, ignore_errors=True)
-        (killed if not ok else survived).append(name)
-        print(f"{'KILLED ' if not ok else 'SURVIVED'} {name}")
-    print(f"\n{len(killed)}/{len(killed) + len(survived)} killed")
-    if survived:
-        print("survivors:", ", ".join(survived))
-        sys.exit(1)
+    LOG.parent.mkdir(parents=True, exist_ok=True)
+    try:
+        shutil.copytree(CRATE, dst,
+                        ignore=shutil.ignore_patterns("target", ".git", "logs"))
+        if run_tests(tgt, dst):  # baseline gate: red baseline would fake all kills
+            print("[baseline] rc=0", flush=True)
+        else:
+            print("[baseline] red; sweep aborted"); sys.exit(2)
+        with open(LOG, "w") as log:
+            for name, rel, old, new in sel:
+                path = dst / rel
+                src = path.read_text()
+                try:
+                    path.write_text(src.replace(old, new, 1))
+                    ok = run_tests(tgt, dst)
+                finally:
+                    path.write_text(src)  # belt-and-braces (scratch-local)
+                (killed if not ok else survived).append(name)
+                line = f"{'KILLED ' if not ok else 'SURVIVED'} {name}"
+                print(line); log.write(line + "\n"); log.flush()
+            rep = f"{len(killed)}/{len(sel)} killed"
+            print(f"\n{rep}"); log.write(rep + "\n")
+            if survived:
+                print("survivors:", ", ".join(survived))
+                sys.exit(1)
+    finally:
+        shutil.rmtree(sc, ignore_errors=True)
 
 
 if __name__ == "__main__":

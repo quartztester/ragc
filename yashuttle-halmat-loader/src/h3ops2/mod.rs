@@ -1048,6 +1048,12 @@ mod tests {
         it.pc = 0;
         assert!(exec(&mut it, &ins(OP_SFST, 0, &[])), "SFST arm missing");
         assert!(it.h3ops.shape_active, "SFST arm inert");
+        // Stock re-entry clears a stale shape_pending (SFST inside SFST);
+        // killing this with a leftover item only shows on bracket re-entry.
+        it.h3ops.shape_items
+            .push(crate::interp::h3ops::ShapeItem { op: ins(OP_NOP, 0, &[(0, 0)]).operands[0], resolved: None });
+        assert!(exec(&mut it, &ins(OP_SFST, 0, &[])), "SFST re-entry");
+        assert!(it.h3ops.shape_items.is_empty(), "SFST re-entry must clear shape_items");
         assert!(exec(&mut it, &ins(OP_SFND, 0, &[])), "SFND arm missing");
         assert!(!it.h3ops.shape_active, "SFND arm inert");
         assert!(exec(&mut it, &ins(OP_IDEF, 0, &[])), "IDEF arm missing");
@@ -1105,5 +1111,91 @@ mod tests {
         // Outside an inline body it is not our RTRN (caller keeps its own).
         let mut it2 = fresh();
         assert_eq!(inline_rtrn(&mut it2, &ins(0x032, 0, &[(QUAL_SYT, 2)])), None);
+    }
+
+    #[test]
+    fn interp_union_routes_every_arm() {
+        // The INTERP-level union must route ALL 10 family arms here; a
+        // dropped union line sends the opcode to the exec_h3ops fallback
+        // and the verbatim "H3b: opcode ... not ported" fail (no live
+        // deck replays SFST/SFND/ERSE byte-green yet, so decks cannot
+        // catch that routing hole — this pin does).
+        let mut it = fresh();
+        for (op, ops) in [
+            (OP_SFST, vec![]),
+            (OP_SFND, vec![]),
+            (OP_IDEF, vec![]),
+            (OP_ICLS, vec![]),
+            (OP_EXTN, vec![]),
+            (OP_ERON, vec![]),
+            (OP_ERSE, vec![]),
+            (OP_FILE, vec![]),
+            (OP_LFNC, vec![(QUAL_IMD, 23)]),
+            (OP_BFNC, vec![(QUAL_IMD, 0)]),
+        ] {
+            it.pc = 0;
+            it.stderr_bytes.clear();
+            it.exec_h3b(&ins(op, 0, &ops));
+            let err = String::from_utf8_lossy(&it.stderr_bytes).into_owned();
+            assert!(!err.contains("not ported"), "op {op:#05X} fell through the INTERP union: {err}");
+        }
+    }
+
+    #[test]
+    fn find_respects_task_scope() {
+        // Sec. 25.1: another process's error environment must not answer.
+        let mut it = fresh();
+        it.ops2.cur_task = 1;
+        it.ops2.register(4, -1, 1, 0, false, 0, 0, 0);
+        it.ops2.cur_task = 0;
+        assert!(it.ops2.find(4, -1).is_none(), "find must filter by cur_task");
+        it.ops2.cur_task = 1;
+        assert!(it.ops2.find(4, -1).is_some(), "own-task handler must resolve");
+    }
+
+    #[test]
+    fn eron_goto_body_starts_at_next_instruction() {
+        // The GOTO form registers the handler body at pc+1 (stock 5946)
+        // and then skips it via the bookkeeping label.
+        let mut it = fresh();
+        it.pc = 0;
+        it.label_pos[3] = 60;
+        assert!(exec(
+            &mut it,
+            &ins(OP_ERON, 0, &[(QUAL_IMD, 4), (QUAL_IMD, 3)])
+        ));
+        assert_eq!(it.pc, 60, "ERON GOTO must branch via the label");
+        assert!(it.branched);
+        let h = it.ops2.error_handlers.last().expect("handler registered");
+        assert_eq!(h.goto_pc, 1, "GOTO body must start at pc+1");
+        assert_eq!(h.action, ERRACT_GOTO);
+    }
+
+    #[test]
+fn file_seek_is_record_num_times_record_size() {
+        // stock FILE: position = record_size * record_num (no off-by-one).
+        let dir = std::env::temp_dir().join(format!("h3ops2-file-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let path = dir.join("raf.bin");
+        let _ = std::fs::remove_file(&path);
+        let lits: &'static crate::literal::HalmatLiteralTable = Box::leak(Box::new(
+            crate::literal::HalmatLiteralTable {
+                entries: vec![crate::literal::HalmatLiteral {
+                    kind: crate::literal::LitType::Bit,
+                    bits: 2, // -> record 2
+                    ..Default::default()
+                }],
+            },
+        ));
+        let p: &'static HalmatProgram = Box::leak(Box::new(prog(4)));
+        let mut it = Interp::new(p, Some(lits), None);
+        it.pc = 0;
+        it.set_raf(4, &path);
+        let mut fi = ins(OP_FILE, 0, &[(QUAL_LIT, 0), (QUAL_SYT, 1)]);
+        fi.operands[1].tag2 = 1; // write form
+        assert!(exec(&mut it, &fi), "stderr={}", String::from_utf8_lossy(&it.stderr_bytes));
+        assert_eq!(std::fs::metadata(&path).unwrap().len(), 4 * 2 + 4, "record 2 @ recsize 4 must land at byte 8");
+        let _ = std::fs::remove_dir_all(&dir);
+        let _ = std::fs::remove_dir_all(&dir);
     }
 }

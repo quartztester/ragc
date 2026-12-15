@@ -1,0 +1,104 @@
+
+    # PAGE 001
+
+                                                                                                                PAGE 001
+
+    IM IS S LOC DM DS   A8-A1 A9 OP    CONSTANT    SOURCE STATEMENT
+
+                                                   *   Wave-3b corpus: MACRO + EQU + FORM in one deck.  Pins the H5 anchor
+                                                   *   interleave order (symbols -> constants -> macros -> forms), `ma` lh
+                                                   *   spans on MACRO defs (2284-86), macro-name opcodes (2294: nested bod
+                                                   *   line and the M2/START call), and a macro name used as an operand
+                                                   *   (2186-87 href span, via the M1-arg call at T2).
+                                                   C1      EQU     7
+                                                   M1      MACRO   A
+                                                           CLA     A
+                                                           ENDMAC
+                                                   M2      MACRO
+                                                           M1      V1
+                                                           ENDMAC
+                                                   F1      FORM    5B,9B
+                                                   START   M2
+0: Error: Symbol (V1) from operand not found
+     0 00 1 000  0 00    000  0  17              + START   CLA     V1
+0: Error: Illegal operand or form definition
+0: Error: Invalid operand
+            001  0 00                                      F1      3,4
+W                                                  T2      M1      M1
+0: Error: No memory available at current location
+0: Error: Symbol (M1) from operand not found
+     0 00 1 001  0 00    000  0  17              + T2      CLA     M1
+0: Error: Symbol (C1) from operand not found
+     0 00 1 002  0 00    000  0  17                        CLA     C1
+0: Error: Symbol (V9) from operand not found
+     0 00 1 003  0 00    000  0  17                        CLA     V9
+                                                           END
+
+
+Assembly-message summary:
+	Implementation errors:  0
+	Errors:                 7
+	Warnings:               1
+	Mismatches:             (not checked)
+	Rollovers:              0
+	Infos:                  0
+	Other:                  0
+
+
+Symbol Table:
+
+
+ 0 00 1 000  START
+
+ 0 00 1 001  T2
+
+
+Literal Table:
+
+
+
+Constant Table:
+
+
+
+
+Octal Listing:
+
+
+                                                         MODULE 0      SECTOR 00
+
+
+            0               1               2               3               4               5               6               7         
+
+ 000   00074            000000000      00074           00074                                                                        
+ 010                                                                                                                                
+ 020                                                                                                                                
+ 030                                                                                                                                
+ 040                                                                                                                                
+ 050                                                                                                                                
+ 060                                                                                                                                
+ 070                                                                                                                                
+ 100                                                                                                                                
+ 110                                                                                                                                
+ 120                                                                                                                                
+ 130                                                                                                                                
+ 140                                                                                                                                
+ 150                                                                                                                                
+ 160                                                                                                                                
+ 170                                                                                                                                
+ 200                                                                                                                                
+ 210                                                                                                                                
+ 220                                                                                                                                
+ 230                                                                                                                                
+ 240                                                                                                                                
+ 250                                                                                                                                
+ 260                                                                                                                                
+ 270                                                                                                                                
+ 300                                                                                                                                
+ 310                                                                                                                                
+ 320                                                                                                                                
+ 330                                                                                                                                
+ 340                                                                                                                                
+ 350                                                                                                                                
+ 360                                                                                                                                
+ 370                                                                                                                                

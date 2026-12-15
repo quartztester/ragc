@@ -167,7 +167,6 @@ subset's 140 (152 + 27 = 179; |subset| = 140; |extension| = 39; union = 179).
 - Everything ran under `/tmp` (overlay fs) per §3 — the dots NFS flip does
   not affect these fixtures.
 
-<<<<<<< HEAD
 ## H5 enabled
 
 The 9 `run_fixture.sh` cases skipped as EVIDENCE-SKIP (external
@@ -194,7 +193,6 @@ divergences, including the two caveat cases: `simple_do`
 fallback" in `manifest.tsv` (their derive_expected source, the repo `emu/`
 binary, ABENDs S0C4 in every public build — H5-EVIDENCE.md §3).
 `array`/`matrix` are silent-by-design (empty stdout, pinned).
-=======
 ## READ-stdin deck
 
 `readstdin/` — the H3b "READ-stdin deck" named in `halmat2-recon/H3-PLAN.md` §4
@@ -230,4 +228,3 @@ run twice with different transcripts → `__b` suffixed).
   `test_inline_vector_return`) stay with the H3b 25-stock min-cover, not this
   deck; PMHD/PMAR/PMIN remain ext10 FAIL-trio landmines per H3-PLAN §4.
 
->>>>>>> origin/sw-151-readdeck

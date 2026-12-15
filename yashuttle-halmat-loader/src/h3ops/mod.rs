@@ -326,4 +326,22 @@ mod tests {
         assert!(!shaping::op_sfar(&mut it, &op)); // stock 9970 "SFAR outside..."
         assert!(String::from_utf8_lossy(&it.stderr_bytes).contains("SFAR outside"));
     }
+
+    #[test]
+    fn dispatch_table_covers_every_arm() {
+        // exec_h3ops must OWN every ported arm: routing an arm out of the
+        // match kills this pin even when that arm's deck is DEFERRED
+        // (shaping/tsub brackets need ops2's SFST/SFND/EXTN to replay).
+        // Handlers may fail on these synthetic operands; Some(_) is the pin.
+        let mut it = fresh();
+        it.h3ops.shape_active = true;
+        for op in [
+            OP_BTOQ, OP_CTOQ, OP_STOQ, OP_ITOQ, OP_SFAR, OP_VSHP, OP_SSHP, OP_ISHP,
+            OP_MSHP, OP_TSUB, OP_TASN, OP_TEQU, OP_TNEQ, OP_NASN, OP_NEQU, OP_NNEQ,
+        ] {
+            it.pc = 0;
+            let i = ins(op, 0, &[(QUAL_SYT, 3), (QUAL_SYT, 4), (QUAL_IMD, 1)]);
+            assert!(exec_h3ops(&mut it, &i).is_some(), "opcode {op:#05X} fell through h3ops dispatch");
+        }
+    }
 }

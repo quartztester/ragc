@@ -15,6 +15,8 @@ Run AFTER any cargo test has finished — never concurrently.
 """
 import os, os.path as P, shutil, signal, subprocess, sys, tempfile
 
+SCRATCH = os.environ.get("SCRATCH_ROOT") or tempfile.gettempdir()
+
 MUTS = [
     ("P01_lbb_lbp_bucket", "src/msc.rs",
      "let at = e == 22 || e == 24; // @LBB@ / @LBP@",
@@ -71,7 +73,7 @@ def cargo_test(dst, env, timeout=900):
 def main():
     only = set(sys.argv[1:])  # optional: run a named subset (resume support)
     src = P.dirname(P.dirname(P.abspath(__file__)))
-    scratch = tempfile.mkdtemp(prefix="iop-poison-")
+    scratch = tempfile.mkdtemp(prefix="iop-poison-", dir=SCRATCH)
     dst = P.join(scratch, "crate")
     shutil.copytree(src, dst, ignore=shutil.ignore_patterns("target"))
     with open(P.join(dst, "Cargo.toml"), "a") as f:

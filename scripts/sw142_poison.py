@@ -1,21 +1,33 @@
 #!/usr/bin/env python3
 """sw-142 poison matrix for yaagcb1-rs.
 
-One mutation per run into yaagcb1-rs/src/lib.rs; each MUST turn at
-least one cargo test red (rc=101). Proves each sed changed an
-assignment (grep-count before/after), then restores via git checkout.
+Each mutant is a single-anchor edit applied to a scratch COPY of
+yaagcb1-rs (unique mkdtemp under SCRATCH_ROOT, own CARGO_TARGET_DIR
+shared only by this run's strictly-sequential mutants, detached from
+the repo workspace by an appended [workspace] stanza). The repo tree
+is never mutated, so a crash can never leave a poisoned source on disk.
+Each mutant MUST turn at least one cargo test red (rc=101); proof of
+change is the on-disk count of the new text after the write.
+
+Concurrency-safe by construction: mutants run strictly sequentially
+with -j2, RUST_TEST_THREADS=1. Each cargo run gets its own process
+group (start_new_session) and is killpg'd on the 900 s budget so an
+orphan cargo can never hold the build lock. Timeout counts as a kill
+(mutation-testing convention). Run AFTER any cargo test has finished —
+never concurrently.
+
+usage: python3 sw142_poison.py [name ...]   # optional: run a subset
 
 Log: ~/.hermes/cache/scratch/logs/sw142_poison.log, lines
 `[NAME] rc=N (test)`, terminated by `DONE`.
 """
-import os
-import subprocess
-import sys
+import os, shutil, signal, subprocess, sys, tempfile
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-LIB = os.path.join(REPO, "yaagcb1-rs", "src", "lib.rs")
+CRATE = os.path.join(REPO, "yaagcb1-rs")
 LOG = os.path.expanduser("~/.hermes/cache/scratch/logs/sw142_poison.log")
-TESTS = "yaagcb1-rs"
+SCRATCH = os.environ.get("SCRATCH_ROOT") or tempfile.gettempdir()
+BUDGET_S = 900
 
 # name, sed-old, sed-new  (python str.replace, first occurrence)
 MUTATIONS = [
@@ -127,42 +139,67 @@ MUTATIONS = [
 ]
 
 
+def run_cargo(dst, env):
+    """cargo rc, or 'TIMEOUT' after BUDGET_S (whole group SIGKILLed —
+    an orphan cargo must never survive holding the build lock)."""
+    p = subprocess.Popen(["cargo", "test", "--release", "-q", "-j2"],
+                         cwd=dst, env=env,
+                         stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                         start_new_session=True)
+    try:
+        return p.wait(BUDGET_S)
+    except subprocess.TimeoutExpired:
+        os.killpg(os.getpgid(p.pid), signal.SIGKILL)
+        p.wait()
+        return "TIMEOUT"
+
+
 def main():
     subset = set(sys.argv[1:])
-    orig = open(LIB).read()
+    orig = open(os.path.join(CRATE, "src", "lib.rs")).read()
+    # Anchor pre-flight: EVERY anchor must occur exactly once (first-hit
+    # replace on a dup anchor silently picks the wrong site).
+    for name, old, new in MUTATIONS:
+        n = orig.count(old)
+        assert n == 1, f"{name}: anchor occurs {n}x (need exactly 1)"
+    scratch = tempfile.mkdtemp(prefix="sw142-poison.", dir=SCRATCH)
+    dst = os.path.join(scratch, "yaagcb1-rs")
+    shutil.copytree(CRATE, dst, ignore=shutil.ignore_patterns("target"))
+    with open(os.path.join(dst, "Cargo.toml"), "a") as f:
+        f.write("\n[workspace]\n")  # detach from the ragc fleet workspace
+    target = os.path.join(scratch, "target")  # warm; shared by this run's sequential mutants only
+    env = {**os.environ,
+           "PATH": os.path.expanduser("~/.cargo/bin:") + os.environ["PATH"],
+           "CARGO_TARGET_DIR": target,
+           "RUST_TEST_THREADS": "1"}
+    lib = os.path.join(dst, "src", "lib.rs")
     os.makedirs(os.path.dirname(LOG), exist_ok=True)
     fails = []
-    with open(LOG, "w") as log:
-        for name, old, new in MUTATIONS:
-            if subset and name not in subset:
-                continue
-            n = orig.count(old)
-            if n == 0:
-                line = f"[{name}] PATTERN-MISS (test)"
-                fails.append(name)
-            else:
-                mutated = orig.replace(old, new, 1)  # first hit only
+    try:
+        with open(LOG, "w") as log:
+            for name, old, new in MUTATIONS:
+                if subset and name not in subset:
+                    continue
+                mutated = orig.replace(old, new, 1)  # first hit only (anchor is unique by pre-flight)
                 assert mutated != orig, name
-                open(LIB, "w").write(mutated)
-                # prove the mutation changed assignments on disk
-                on_disk = open(LIB).read()
+                open(lib, "w").write(mutated)
+                # prove the mutation landed on disk
+                on_disk = open(lib).read()
                 if on_disk.count(new) == 0:
                     line = f"[{name}] WRITE-UNVERIFIED (test)"
                     fails.append(name)
                 else:
-                    r = subprocess.run(
-                        ["cargo", "test", "-p", TESTS, "--release"],
-                        cwd=REPO, capture_output=True, text=True)
-                    line = f"[{name}] rc={r.returncode} (test)"
-                    if r.returncode != 101:
+                    rc = run_cargo(dst, env)
+                    line = f"[{name}] rc={rc} (test)"
+                    if rc not in (101, "TIMEOUT"):  # timeout = hang detected = kill
                         fails.append(name)
-                subprocess.run(["git", "checkout", "--", LIB], cwd=REPO,
-                               check=True)
-                assert open(LIB).read() == orig, f"restore failed {name}"
-            print(line, flush=True)
-            log.write(line + "\n")
-            log.flush()
-        log.write("DONE\n")
+                open(lib, "w").write(orig)  # restore source; target dir stays warm
+                print(line, flush=True)
+                log.write(line + "\n")
+                log.flush()
+            log.write("DONE\n")
+    finally:
+        shutil.rmtree(scratch, ignore_errors=True)
     print("SURVIVORS:", fails if fails else "none")
     sys.exit(1 if fails else 0)
 

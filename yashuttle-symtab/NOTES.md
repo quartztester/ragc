@@ -175,3 +175,5 @@ PackedBits copies.
 - Adopting `yashuttle-support::{pb,json,strfmt}` in place of the
   private copies: later batch, same as cpuea/iop.
 - root workspace member add: parent does it at merge (fleet rule).
+
+Harness note (fleet hygiene A, #48): poison.py adds whole-table anchor count==1 pre-flight, POISON_EXPECTED-aware survivor exit-gate, and scratch/target placement under $SCRATCH_ROOT.

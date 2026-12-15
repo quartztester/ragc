@@ -3,8 +3,8 @@
 # golden. Usage: run.sh NAME  (NAME in: simple_do ifelse while discrete_for
 # case nested proc array matrix). Prints PASS/FAIL like run_fixture.sh.
 set -u
-ORACLE="${HALMAT2_ORACLE:-/tmp/opencode/workspace/fleet/halmat2-oracle}"
-# shortcut: ORACLE defaults to the fleet-root copy; override HALMAT2_ORACLE when the copy moves.
+# ORACLE (required): stock yaHALMAT2 oracle dir; convention: $SCRATCH_ROOT/halmat2-oracle
+: "${ORACLE:?ORACLE must be set to the stock yaHALMAT2 oracle dir (convention: \$SCRATCH_ROOT/halmat2-oracle)}"
 HALSFC="$ORACLE/Source Code/PASS.REL32V0/HALSFC"
 export PATH="$(dirname "$HALSFC"):$PATH"
 YAHALMAT2="$ORACLE/yaHALMAT2/src/yaHALMAT2"

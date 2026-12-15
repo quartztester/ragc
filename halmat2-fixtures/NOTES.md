@@ -1,7 +1,9 @@
 # yaHALMAT2 — full stock corpus baseline + golden subset (#48 row 15, batch sw-151)
 
-Oracle: `/tmp/halmat2-oracle` (stock build per sw-150 recon §5 recipe, HAVE_ZLIB
-+ rpath `/tmp/zlibroot`). Stock tree READ-ONLY. Headless CLI runner throughout;
+Oracle: relocated fleet copy of the original `/tmp/halmat2-oracle` build, now at
+`$SCRATCH_ROOT/halmat2-oracle` (stock build per sw-150 recon §5 recipe, HAVE_ZLIB
++ rpath `/tmp/zlibroot`; see §Oracle relocation for the binary md5 receipt).
+Stock tree READ-ONLY. Headless CLI runner throughout;
 no debugger/REPL. baseline.tsv = one row per run (`block A` = the 258 run_all.sh
 invocations in call order; `block B` = direct compile+run of each of the 243
 tests/hal sources from pre-built `halmat.bin` images).
@@ -9,12 +11,15 @@ tests/hal sources from pre-built `halmat.bin` images).
 ## 1. Harness fixes applied inside the /tmp oracle copies (stock tree untouched)
 
 1. recon rewrote only `run_local_fixture.sh`; **13 other run_*.sh + run_all.sh
-   still hardcoded `/home/rburkey/git/virtualagc/yaShuttle`** → rewritten to
-   `/tmp/halmat2-oracle` in the /tmp copies (first suite attempt: 39× rc=127).
+   still hardcoded `/home/rburkey/git/virtualagc/yaShuttle`** → rewritten in
+   the oracle copies (originally to `/tmp/halmat2-oracle`, now relocated to
+   `$SCRATCH_ROOT/halmat2-oracle`; first suite attempt: 39× rc=127).
 2. `HALSFC` refuses to run unless the compiler dirs are on PATH ("Directory
    containing the compiler is not in the PATH", exit 242) → the timed
    run_all copy exports
-   `PATH=/tmp/halmat2-oracle/XCOM-I:/tmp/halmat2-oracle/Source Code/PASS.REL32V0:/tmp/halmat2-oracle/ported/PASS1.PROCS:$PATH`.
+   `PATH=$ORACLE/XCOM-I:$ORACLE/Source Code/PASS.REL32V0:$ORACLE/ported/PASS1.PROCS:$PATH`
+   with `ORACLE` = the stock oracle dir (convention: `$SCRATCH_ROOT/halmat2-oracle`;
+   originally the literal `/tmp/halmat2-oracle`).
    (recon's PROOF run must have had this in its shell; the runners do not set it.)
 3. Per-invocation `timeout -k 10 300` wrapper added in the /tmp run_all copy
    (no stock timeout; suite stayed far below it).
@@ -68,13 +73,14 @@ wants 1..10). Characterization:
   local fixtures are insensitive).
 * Pinned repro:
 
-      export PATH="/tmp/halmat2-oracle/XCOM-I:/tmp/halmat2-oracle/Source Code/PASS.REL32V0:/tmp/halmat2-oracle/ported/PASS1.PROCS:$PATH"
+      export ORACLE=$SCRATCH_ROOT/halmat2-oracle   # stock oracle dir (relocated fleet copy)
+      export PATH="$ORACLE/XCOM-I:$ORACLE/Source Code/PASS.REL32V0:$ORACLE/ported/PASS1.PROCS:$PATH"
       mkdir -p /tmp/sw151repro && cd /tmp/sw151repro
-      cp /tmp/halmat2-oracle/yaHALMAT2/src/tests/hal/test_dots.hal .
+      cp "$ORACLE/yaHALMAT2/src/tests/hal/test_dots.hal" .
       HALSFC test_dots.hal >/dev/null
-      /tmp/halmat2-oracle/yaHALMAT2/src/yaHALMAT2 halmat.bin        # correct: 1.0E+00 row
+      "$ORACLE/yaHALMAT2/src/yaHALMAT2" halmat.bin        # correct: 1.0E+00 row
       cp -a /tmp/sw151repro /home/coder/sw151repro_nfs
-      /tmp/halmat2-oracle/yaHALMAT2/src/yaHALMAT2 /home/coder/sw151repro_nfs/halmat.bin  # all zeros
+      "$ORACLE/yaHALMAT2/src/yaHALMAT2" /home/coder/sw151repro_nfs/halmat.bin  # all zeros
 
 * Compiler-side nondet noted in passing: fresh HALSFC compiles of the same
   source differ in ~23 bytes of COMMON*.out.bin.gz (monotonic clock-like field
@@ -187,10 +193,15 @@ run twice with different transcripts → `__b` suffixed).
   `Source Code/PASS.REL32V0` dir; run `timeout 60 yaHALMAT2 halmat.bin
   <stdin/<case>.txt`; two runs per case must be byte-identical before pinning).
   Per-case: `scripts/run_one.sh CASE OUTDIR`.
-- Oracle relocation: `halmat2-oracle/yaHALMAT2/src/yaHALMAT2` is now the H4-era
-  STUB (prints "awaits the H3 interpreter tier", rc=2 — do not use for pins).
-  Working relocated build of the same stock tree:
-  `h4-oracle-build/yaHALMAT2/src/yaHALMAT2` (default `YAHALMAT2=` in run_one.sh).
+- Oracle relocation (updated 2026-12-15 — the old "H4-era STUB" note is stale):
+  `halmat2-oracle/yaHALMAT2/src/yaHALMAT2` IS the working stock build again —
+  694,304 B, md5 `0a5c46e5c5bc2ca5dbd0594eca7b88ac`, byte-identical to
+  `h4-oracle-build/yaHALMAT2/src/yaHALMAT2` (md5sum verified). Runner scripts
+  (`readstdin/scripts/run_one.sh`, `h5/scripts/run.sh`, extension scripts) now
+  require env `ORACLE` (stock oracle dir, convention `$SCRATCH_ROOT/halmat2-oracle`)
+  per the merged `fix/reloc-paths` convention — no host-absolute defaults;
+  `YAHALMAT2` remains an optional override defaulting to
+  `$ORACLE/yaHALMAT2/src/yaHALMAT2`.
 - Pinned results: 24× rc=0, 1× rc=1 (`read_eof_no_trailing_blank` — the
   documented unhandled-READ-EOF `fail()` convention; stderr pin carries the
   `READALL(5): end of input for CHARACTER` line). All 25 stdout goldens match

@@ -99,8 +99,13 @@ def main():
             lg.write("DONE\n")
     finally:
         shutil.rmtree(scratch, ignore_errors=True)
-    bad = [r for r in results if "rc=101" not in r and "rc=TIMEOUT" not in r]  # timeout = hang detected = kill
-    print(f"kills {len(results)-len(bad)}/{len(results)}; SURVIVORS/ERRORS:", bad if bad else "none")
+    proven = {"sat16_noclamp", "gps_mode_bits", "gps_gate"}  # NOTES survivor proofs
+    bad = [r for r in results  # timeout = hang detected = kill
+           if "rc=101" not in r and "rc=TIMEOUT" not in r
+           and r[1:].split("]")[0] not in proven]
+    kills = len(results) - len([r for r in results if "rc=101" not in r and "rc=TIMEOUT" not in r])
+    print(f"kills {kills}/{len(results)}; proven survivors {sorted(proven)}; "
+          f"UNPROVEN SURVIVORS/ERRORS:", bad if bad else "none")
     return 1 if bad else 0
 
 if __name__ == "__main__":

@@ -1,0 +1,23 @@
+[popcount_order_flip] rc=101 (test) KILL
+[mask_tie_flip] rc=0 (test) SURVIVE-EXPECTED
+[match_eq_flip] rc=101 (test) KILL
+[lps_index_exempt_drop] rc=101 (test) KILL
+[field_shift_off] rc=101 (test) KILL
+[mask_break_to_continue] rc=0 (test) SURVIVE-EXPECTED
+[lfxi_bias_drop] rc=101 (test) KILL
+[rs_ia_shift] rc=101 (test) KILL
+[srs_ext_3c_flip] rc=101 (test) KILL
+[srs_ext_3d_flip] rc=101 (test) KILL
+[shft_exempt_drop] rc=101 (test) KILL
+[ri_i_field_drop] rc=101 (test) KILL
+[tostr_rpad_width] rc=101 (test) KILL
+[tostr_prefix_ii_swap] rc=101 (test) KILL
+[tostr_at_prefix_swap] rc=101 (test) KILL
+[tostr_suffix_drop] rc=101 (test) KILL
+[tostr_base3_suppress_drop] rc=101 (test) KILL
+[tostr_hexpad_drop] rc=101 (test) KILL
+[tostr_ri_si_arm_swap] rc=101 (test) KILL
+[tostr_yi_comma_drop] rc=101 (test) KILL
+[ops_addr_op_swap] rc=101 (test) KILL
+19/21 killed (+2 proven-equivalent expected survivors)
+DONE

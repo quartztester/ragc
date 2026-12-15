@@ -2,8 +2,8 @@
 """Assemble extension-corpus goldens + manifest.tsv from a build_goldens.py run."""
 import glob, hashlib, os, re, shutil
 
-G = "/tmp/extcorpus-goldens"
-REPO = "/home/coder/workspace/ragc-sw151-extcorpus/halmat2-fixtures/halmat2-fixtures/extension"
+G = os.environ.get("GOLDEN_OUT") or (os.environ.get("SCRATCH_ROOT", "/tmp") + "/extcorpus-goldens")
+REPO = os.environ.get("REPO") or os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 MAN = {
     "test_ext01_scale": (["test_ext01_scale.hal"], "STOS ITOI VTOV"),
     "test_ext02_init": (["test_ext02_init.hal"], "TINT MINT NINT"),

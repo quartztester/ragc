@@ -177,6 +177,19 @@ def run_mutant(name, rel, old, new, logf):
     env = dict(os.environ,
                CARGO_TARGET_DIR=shared or os.path.join(scratch, "target"),
                RUST_TEST_THREADS="1")
+    # Build-gate (adopted from poison_h3c.py @91f802d): a mutant that does
+    # not COMPILE was previously counted as a kill (cargo test rc=101 covers
+    # compile errors too). A non-compiling mutant tests nothing — SKIP it.
+    with open(os.path.join(scratch, "build.err"), "wb") as berr:
+        b = subprocess.run(["cargo", "build", "--tests", "-j2"], cwd=crate,
+                           env=env, stdout=subprocess.DEVNULL, stderr=berr,
+                           start_new_session=True, timeout=BUDGET_S)
+    if b.returncode != 0:
+        line = f"[{name}] SKIP (build-fail; mutant does not compile)"
+        print(line); logf.write(line + "\n"); logf.flush()
+        sweep_orphans(scratch)
+        shutil.rmtree(scratch, ignore_errors=True)
+        return None
     out_path = os.path.join(scratch, "cargo-test.out")
     sweep_orphans(scratch)
     with open(out_path, "wb") as outf:

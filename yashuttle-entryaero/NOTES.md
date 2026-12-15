@@ -133,7 +133,12 @@ logic mutants above are what prove lookup *behaviour*.
 
 Last full run (of record `/tmp/entryaero-poison3.log`): **46/46 real mutants
 killed, 0 survivors**; the matrix additionally carries `smoke_equiv`, which
-survives by design (harness proof, 47/1 in that log). Earlier rounds: first
+survives by design (harness proof, 47/1 in that log).  `smoke_equiv` is
+registered in the harness `EXPECTED_SURVIVORS` set (detection-proof, halmat-math
+pattern): it survives because `v == x[0]` makes the walk-arm fraction exactly
+0.0, so the lo-gate clamp return and the walk return coincide — a clean matrix
+therefore exits 0 with `46/46 killed (+1 proven-equivalent expected survivors)`.
+Earlier rounds: first
 pass 43/50 — six survivors triaged into four proofs of equivalence (above),
 one unobservable-rounding mutant retired, and one fixture gap (last alpha
 interval) closed with c13/c14 before the clean run.

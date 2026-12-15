@@ -1,0 +1,4 @@
+PHI     1.5
+ALPHA   2.5
+MODE    3
+END

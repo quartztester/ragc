@@ -1,0 +1,16 @@
+C test_h3b_bitops.hal - H3b ext deck: BIT literal + BCAT + BTOI chain
+ TEST_H3B_BITOPS:
+ PROGRAM;
+    DECLARE BIT(4), B1;
+    DECLARE BIT(4), B2;
+    DECLARE BIT(8), B3;
+    DECLARE INTEGER, I1;
+    B1 = BIT(12);
+    B2 = BIT(10);
+    B3 = B1 || B2;
+    I1 = INTEGER(B3);
+    WRITE(6) I1;
+    B1 = BIT(6);
+    I1 = INTEGER(B1);
+    WRITE(6) I1;
+ CLOSE TEST_H3B_BITOPS;

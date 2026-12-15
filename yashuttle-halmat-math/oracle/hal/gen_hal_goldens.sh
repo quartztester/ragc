@@ -11,10 +11,10 @@
 # fixups, ATAN2 corners, rounding family, 2x2 matrix INVERSE, DET,
 # RANDOM/RANDOMG (incl. the 28-draw deterministic lock-in), DSQRT.
 #
-# Env: ORACLE=${ORACLE:-/tmp/halmat2-oracle}
+# Env: ORACLE (required) — stock yaHALMAT2 oracle dir; no default, fails loudly.
 set -euo pipefail
 HERE="$(cd "$(dirname "$0")" && pwd)"
-ORACLE="${ORACLE:-/tmp/halmat2-oracle}"
+: "${ORACLE:?ORACLE must be set to the stock yaHALMAT2 oracle dir (convention: \$SCRATCH_ROOT/halmat2-oracle)}"
 TESTS="$ORACLE/yaHALMAT2/src/tests"
 OUTDIR="$(cd "$HERE/../.." && pwd)/tests/golden"
 export PATH="$ORACLE/XCOM-I:$ORACLE/Source Code/PASS.REL32V0:$ORACLE/ported/PASS1.PROCS:$PATH"

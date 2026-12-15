@@ -1,0 +1,397 @@
+4	01	0	000	782	00010	2	14	WRKSHP  TRA     WRKSHP
+4	03	0	000	830	17773	2	14	AUATAN  STO     777
+4	03	0	001	831	00076	2	14	        SHR     1
+4	03	0	002	832	04633	2	14	        STO     UTEMP1                  BN+1  SIN Z
+4	03	0	003	833	00254	2	14	        TMI     *+2
+4	03	0	004	834	00310	2	14	        TRA     *+2
+4	03	0	005	835	00275	2	14	        RSU     KZERO
+4	03	0	006	836	04733	2	14	        STO     UTEMP3                  BN+1  ABS (SIN Z)
+4	03	0	007	837	17677	2	14	        CLA     775                     BN
+4	03	0	010	838	00076	2	14	        SHR     1
+4	03	0	011	839	04673	2	14	        STO     UTEMP2                  BN+1  COS Z
+4	03	0	012	840	00614	2	14	        TMI     *+2
+4	03	0	013	841	00650	2	14	        TRA     *+2
+4	03	0	014	842	00275	2	14	        RSU     KZERO
+4	03	0	015	843	05033	2	14	        STO     UTEMP4                  BN+1  ABS (COS Z)
+4	03	0	016	844	04722	2	14	        SUB     UTEMP3                  BN+1  ABS (SIN Z)
+4	03	0	017	845	00076	2	14	        SHR     1
+4	03	0	020	846	05073	2	14	        STO     UTEMP5                  BN+2  ABS (COS Z) - ABS (SIN Z)
+4	03	0	021	847	04737	2	14	        CLA     UTEMP3                  BN+1  ABS (SIN Z)
+4	03	0	022	848	05027	2	14	        ADD     UTEMP4                  BN+1  ABS (COS Z)
+4	03	0	023	849	05233	2	14	        STO     UTDIV1                  BN+1  ABS (COS Z) + ABS (SIN Z)
+4	03	0	024	850	17777	2	14	        CLA     777
+4	03	0	025	851	04733	2	14	        STO     UTEMP3
+4	03	0	026	852	05077	2	14	        CLA     UTEMP5
+4	03	0	027	853	00020	2	14	        HOP     HCFDIV
+4	03	0	030	857	05033	2	14	        STO     UTEMP4                  B1    V
+4	03	0	031	858	05025	2	14	        MPH     UTEMP4                  B1
+4	03	0	032	859	01036	2	14	        SHL     1
+4	03	0	033	860	05073	2	14	        STO     UTEMP5                  B1    V**2
+4	03	0	034	861	00005	2	14	        MPH     =-0.003730974B-6        C11
+4	03	0	035	862	00047	2	14	        ADD     =0.016760072B-5          C9
+4	03	0	036	863	05065	2	14	        MPH     UTEMP5                  B1    V**2
+4	03	0	037	864	00107	2	14	        ADD     =-0.037061733B-4         C7
+4	03	0	040	865	05065	2	14	        MPH     UTEMP5                  B1    V**2
+4	03	0	041	866	00147	2	14	        ADD     =0.0616068B-3           C5
+4	03	0	042	868	05065	2	14	        MPH     UTEMP5                  B1    V**2
+4	03	0	043	869	00207	2	14	        ADD     =-0.10587734B-2          C3
+4	03	0	044	870	05065	2	14	        MPH     UTEMP5                  B1    V**2
+4	03	0	045	871	00247	2	14	        ADD     =0.31830264B-1           C1
+4	03	0	046	872	05025	2	14	        MPH     UTEMP4                  B1    V
+4	03	0	047	873	05033	2	14	        STO     UTEMP4                  B0    X
+4	03	0	050	877	04677	2	14	        CLA     UTEMP2                  BN+1  COS Z
+4	03	0	051	878	02654	2	14	        TMI     *+4
+4	03	0	052	879	00317	2	14	        CLA     =O1                     B0    1/4
+4	03	0	053	880	05022	2	14	        SUB     UTEMP4                  B0    X
+4	03	0	054	881	02750	2	14	        TRA     *+3
+4	03	0	055	882	00357	2	14	        CLA     =O3                     B0    3/4
+4	03	0	056	883	05027	2	14	        ADD     UTEMP4                  B0    X
+4	03	0	057	884	05033	2	14	        STO     UTEMP4                  B0
+4	03	0	060	885	04637	2	14	        CLA     UTEMP1                  BN+1  SIN Z
+4	03	0	061	886	03214	2	14	        TMI     *+3
+4	03	0	062	887	05037	2	14	        CLA     UTEMP4
+4	03	0	063	888	04720	2	14	        HOP     UTEMP3
+4	03	0	064	889	00277	2	14	        CLA     KZERO
+4	03	0	065	890	05022	2	14	        SUB     UTEMP4
+4	03	0	066	891	04720	2	14	        HOP     UTEMP3
+4	03	0	067	905	17773	2	14	AUSC    STO     777
+4	03	0	070	906	04633	2	14	        STO     UTEMP1                  B0    Z
+4	03	0	071	907	04014	2	14	        TMI     AUSC1
+4	03	0	072	908	00235	2	14	        RSU     KPLUS                   B0    1/2
+4	03	0	073	909	04673	2	14	        STO     UTEMP2                  B0    1/2 - Z
+4	03	0	074	910	03714	2	14	        TMI     *+2
+4	03	0	075	911	04310	2	14	        TRA     AUSC3
+4	03	0	076	912	00227	2	14	        ADD     KPLUS                   B0    1/2
+4	03	0	077	913	04250	2	14	        TRA     AUSC2                         AC = 1 - Z, B0
+4	03	0	100	914	00227	2	14	AUSC1   ADD     KPLUS                   B0    1/2
+4	03	0	101	915	04673	2	14	        STO     UTEMP2                  B0    1/2 + Z
+4	03	0	102	916	04214	2	14	        TMI     *+2
+4	03	0	103	917	04310	2	14	        TRA     AUSC3
+4	03	0	104	918	00415	2	14	        RSU     =O6                     B0    - 1/2
+4	03	0	105	919	04633	2	14	AUSC2   STO     UTEMP1                  B0    - (1 + Z)
+4	03	0	106	920	17777	2	14	AUSC3   CLA     777
+4	03	0	107	921	04733	2	14	        STO     UTEMP3
+4	03	0	110	922	04637	2	14	        CLA     UTEMP1
+4	03	0	111	922	00440	2	14	        HOP     SCPOLY
+4	03	0	112	923	04633	2	14	        STO     UTEMP1
+4	03	0	113	924	04677	2	14	        CLA     UTEMP2
+4	03	0	114	924	00440	2	14	        HOP     SCPOLY
+4	03	0	115	925	17673	2	14	        STO     775
+4	03	0	116	926	04637	2	14	        CLA     UTEMP1
+4	03	0	117	927	04720	2	14	        HOP     UTEMP3
+4	03	0	120	928	17773	2	14	SCPOLY  STO     777
+4	03	0	121	929	05033	2	14	        STO     UTEMP4                  B0    ANGLE
+4	03	0	122	930	05025	2	14	        MPH     UTEMP4                  B0
+4	03	0	123	931	01036	2	14	        SHL     1
+4	03	0	124	932	05073	2	14	        STO     UTEMP5                  B-1   SQUARE OF ANGLE
+4	03	0	125	933	00505	2	14	        MPH     =-0.558396947B3                  C7
+4	03	0	126	934	00547	2	14	        ADD     =2.5436052B2                   C5
+4	03	0	127	935	05065	2	14	        MPH     UTEMP5                  B-1
+4	03	0	130	936	00136	2	14	        SHR     2
+4	03	0	131	937	00607	2	14	        ADD     =-5.16736782B3                  C3
+4	03	0	132	938	05065	2	14	        MPH     UTEMP5                  B-1
+4	03	0	133	939	00647	2	14	        ADD     =3.1415897B2                   C1
+4	03	0	134	941	05025	2	14	        MPH     UTEMP4                  B0
+4	03	0	135	942	02036	2	14	        SHL     2                               RESCALE TO B0
+4	03	0	136	943	17760	2	14	        HOP     777
+4	03	0	137	960	17773	2	14	UFDIV   STO     777                          LINKAGE
+4	03	0	140	961	05223	2	14	        DIV     UTDIV1                  ISSUE DIVIDE
+4	03	0	141	962	00277	2	14	        CLA     KZERO                   DELAY ONE CYCLE
+4	03	0	142	963	06410	2	14	        TRA     UD1                     DELAY 6 MORE CYCLES BEFORE AC # QUOTIENT
+4	03	0	143	979	17773	2	14	UPSQRT  STO     777                           LINKAGE
+4	03	0	144	980	00076	2	14	        SHR     1                        DIVIDE BY 2
+4	03	0	145	981	05223	2	14	        DIV     UTDIV1                   ISSUE DIVIDE
+4	03	0	146	982	05237	2	14	        CLA     UTDIV1
+4	03	0	147	983	00076	2	14	        SHR     1                        DIVIDE BY 2
+4	03	0	150	984	15036	2	14	UD1     EXM     2,1,0                    DELAY 2 CYCLES
+4	03	0	151	985	15036	2	14	        EXM     2,1,0                    DELAY TWO CYCLES
+4	03	0	152	986	00267	2	14	        ADD     KZERO                    DELAY 1 CYCLE
+4	03	0	153	987	17667	2	14	        ADD     775                      RESULT OF DIVISION
+4	03	0	154	988	17760	2	14	        HOP     777                     RETURN
+4	03	0	155	1019	17773	2	14	MATMPY  STO     777
+4	03	0	156	1020	00702	2	14	        SUB     =O01                    ADJUST DFW
+4	03	0	157	1021	05033	2	14	        STO     UTEMP4                  SAVE DFW USED TO FORM PRODUCT
+4	03	0	160	1022	17677	2	14	        CLA     775
+4	03	0	161	1023	05173	2	14	        STO     UTEMP7                  SAVE DFW USED TO STORE PRODUCT
+4	03	0	162	1024	00746	2	14	        AND     =3
+4	03	0	163	1025	05073	2	14	        STO     UTEMP5                  SAVE COUNTER
+4	03	0	164	1026	17777	2	14	        CLA     777
+4	03	0	165	1027	05133	2	14	        STO     UTEMP6                  SAVE RETURN HOP CONSTANT
+4	03	0	166	1028	01000	2	14	MM1     HOP     MMSET
+4	03	0	167	1029	11036	2	14	        EXM     0,1,0                   STORE FIRST ELEMENT
+4	03	0	170	1030	01000	2	14	        HOP     MMSET
+4	03	0	171	1031	11076	2	14	        EXM     0,1,1                   STORE SECOND ELEMENT
+4	03	0	172	1032	01000	2	14	        HOP     MMSET
+4	03	0	173	1033	11136	2	14	        EXM     0,1,2                   STORE THIRD ELEMENT
+4	03	0	174	1034	05077	2	14	        CLA     UTEMP5                  COUNTER = 1 OR 3 ORIGINALLY
+4	03	0	175	1035	01042	2	14	        SUB     =1                      DECREMENT COUNTER
+4	03	0	176	1036	10004	2	14	        TNZ     *+2
+4	03	0	177	1037	05120	2	14	        HOP     UTEMP6                  EXIT WHEN COUNTER = 0
+4	03	0	200	1038	05073	2	14	        STO     UTEMP5                  SAVE COUNTER
+4	03	0	201	1039	05037	2	14	        CLA     UTEMP4                  )
+4	03	0	202	1040	01107	2	14	        ADD     =O7500004               )RESET A ADDRESS, INCREMENT B ADDRESS
+4	03	0	203	1041	05033	2	14	        STO     UTEMP4                  )           IN PRODUCT DFW
+4	03	0	204	1043	05177	2	14	        CLA     UTEMP7                      )
+4	03	0	205	1044	00707	2	14	        ADD     =O01                        )INCREMENT A ADDRESS IN STORE DFW
+4	03	0	206	1045	05173	2	14	        STO     UTEMP7                      )
+4	03	0	207	1046	07310	2	14	        TRA     MM1
+4	03	0	210	1047	17773	2	14	MMSET   STO     777
+4	03	0	211	1048	05037	2	14	        CLA     UTEMP4                  )
+4	03	0	212	1049	00707	2	14	        ADD     =O01                    )INCREMENT A ADDRESS IN PRODUCT DFW
+4	03	0	213	1050	05033	2	14	        STO     UTEMP4                  )
+4	03	0	214	1051	12450	2	14	        TRA     UVDOT1                  GO FORM DOT PRODUCT
+4	03	0	215	1071	17773	2	14	MATTRA  STO     777
+4	03	0	216	1072	10033	2	14	        STO     UTEXM                   SET UP DFW FOR USE BY EXM
+4	03	0	217	1073	10036	2	14	        EXM     0,0,0                   )
+4	03	0	220	1074	11036	2	14	        EXM     0,1,0                   )
+4	03	0	221	1075	10276	2	14	        EXM     0,0,5                   )  MOVE DIAGONAL ELEMENTS
+4	03	0	222	1076	11276	2	14	        EXM     0,1,5                   )
+4	03	0	223	1077	10536	2	14	        EXM     0,0,12                  )
+4	03	0	224	1078	11536	2	14	        EXM     0,1,12                  )
+4	03	0	225	1079	10076	2	14	        EXM     0,0,1                    )
+4	03	0	226	1080	04633	2	14	        STO     UTEMP1                   )
+4	03	0	227	1081	10136	2	14	        EXM     0,0,2                    )  SAVE ONE SET OF OFF DIAGONAL
+4	03	0	230	1082	04673	2	14	        STO     UTEMP2                   )  ELEMENTS
+4	03	0	231	1083	10336	2	14	        EXM     0,0,6                    )
+4	03	0	232	1084	04733	2	14	        STO     UTEMP3                   )
+4	03	0	233	1085	10236	2	14	        EXM     0,0,4                   )
+4	03	0	234	1086	11076	2	14	        EXM     0,1,1                   )
+4	03	0	235	1087	10436	2	14	        EXM     0,0,10                  )  MOVE OPPOSITE ELEMENTS ACROSS
+4	03	0	236	1088	11136	2	14	        EXM     0,1,2                   )
+4	03	0	237	1089	10476	2	14	        EXM     0,0,11                  )
+4	03	0	240	1090	11336	2	14	        EXM     0,1,6                   )
+4	03	0	241	1091	04637	2	14	        CLA     UTEMP1                   )
+4	03	0	242	1092	11236	2	14	        EXM     0,1,4                    )
+4	03	0	243	1093	04677	2	14	        CLA     UTEMP2                   ) SET DIAGONAL ELEMENTS
+4	03	0	244	1094	11436	2	14	        EXM     0,1,10                   )
+4	03	0	245	1095	04737	2	14	        CLA     UTEMP3                   )
+4	03	0	246	1096	11476	2	14	        EXM     0,1,11                   )
+4	03	0	247	1097	17760	2	14	        HOP     777
+4	03	0	250	1116	17773	2	14	UVDOT   STO     777                     LINKAGE
+4	03	0	251	1117	10033	2	14	UVDOT1  STO     UTEXM                        EXM LOCATION USED BY UTILITY ROUTINE
+4	03	0	252	1118	11036	2	14	        EXM     0,1,0                   CLA A(1)
+4	03	0	253	1119	10036	2	14	        EXM     0,0,0                   MPY B(1)
+4	03	0	254	1120	11076	2	14	        EXM     0,1,1                   CLA A(2)
+4	03	0	255	1121	04633	2	14	        STO     UTEMP1
+4	03	0	256	1122	17677	2	14	        CLA     775                     FIRST PRODUCT
+4	03	0	257	1123	04673	2	14	        STO     UTEMP2
+4	03	0	260	1124	04637	2	14	        CLA     UTEMP1
+4	03	0	261	1125	10076	2	14	        EXM     0,0,1                   MPY B(2)
+4	03	0	262	1126	11136	2	14	        EXM     0,1,2                   CLA A(3)
+4	03	0	263	1127	04633	2	14	        STO     UTEMP1
+4	03	0	264	1128	17677	2	14	        CLA     775                     SECOND PRODUCT
+4	03	0	265	1129	04733	2	14	        STO     UTEMP3
+4	03	0	266	1130	04637	2	14	        CLA     UTEMP1
+4	03	0	267	1131	10136	2	14	        EXM     0,0,2                   MPY B(3)
+4	03	0	270	1132	05177	2	14	        CLA     UTEMP7
+4	03	0	271	1133	10033	2	14	        STO     UTEXM                        SET UP DFW USED BY MATMPY TO STORE
+4	03	0	272	1134	04677	2	14	        CLA     UTEMP2
+4	03	0	273	1135	04727	2	14	        ADD     UTEMP3
+4	03	0	274	1136	17667	2	14	        ADD     775                     THIRD PRODUCT
+4	03	0	275	1137	17760	2	14	        HOP     777
+4	03	0	276	1159	17773	2	14	UVCRS   STO     777
+4	03	0	277	1160	10033	2	14	        STO     UTEXM                   STORE INTO LOCATION FOR EXM
+4	03	0	300	1161	11076	2	14	        EXM     0,1,1                   CLA  A2
+4	03	0	301	1162	10136	2	14	        EXM     0,0,2                   MPY  B3
+4	03	0	302	1163	11136	2	14	        EXM     0,1,2                   CLA  A3
+4	03	0	303	1164	05033	2	14	        STO     UTEMP4                  A3
+4	03	0	304	1165	17677	2	14	        CLA     775
+4	03	0	305	1166	04633	2	14	        STO     UTEMP1                  A2*B3
+4	03	0	306	1167	05037	2	14	        CLA     UTEMP4                  A3
+4	03	0	307	1168	10076	2	14	        EXM     0,0,1                   MPY  B2
+4	03	0	310	1169	11036	2	14	        EXM     0,1,0                   CLA  A1     (DELAY)
+4	03	0	311	1170	04637	2	14	        CLA     UTEMP1                  A2*B3
+4	03	0	312	1171	17662	2	14	        SUB     775                     A3*B2
+4	03	0	313	1172	04633	2	14	        STO     UTEMP1                  AXB(1) = A2*B3 - A3*B2
+4	03	0	314	1173	05037	2	14	        CLA     UTEMP4                  A3
+4	03	0	315	1174	10036	2	14	        EXM     0,0,0                   MPY  B1
+4	03	0	316	1175	11036	2	14	        EXM     0,1,0                   CLA  A1
+4	03	0	317	1176	05033	2	14	        STO     UTEMP4                  A1
+4	03	0	320	1177	17677	2	14	        CLA     775
+4	03	0	321	1178	04673	2	14	        STO     UTEMP2                  A3*B1
+4	03	0	322	1179	05037	2	14	        CLA     UTEMP4                  A1
+4	03	0	323	1180	10136	2	14	        EXM     0,0,2                   MPY  B3
+4	03	0	324	1181	11036	2	14	        EXM     0,1,0                   CLA  A1     (DELAY)
+4	03	0	325	1182	04677	2	14	        CLA     UTEMP2                  A3*B1
+4	03	0	326	1183	17662	2	14	        SUB     775                     A1*B3
+4	03	0	327	1184	04673	2	14	        STO     UTEMP2                  AXB(2) = A3*B1 - A1*B3
+4	03	0	330	1185	05037	2	14	        CLA     UTEMP4                  A1
+4	03	0	331	1186	10076	2	14	        EXM     0,0,1                   MPY  B2
+4	03	0	332	1187	11076	2	14	        EXM     0,1,1                   CLA  A2
+4	03	0	333	1188	05033	2	14	        STO     UTEMP4                  A2
+4	03	0	334	1189	17677	2	14	        CLA     775
+4	03	0	335	1190	04733	2	14	        STO     UTEMP3                  A1*B2
+4	03	0	336	1192	05037	2	14	        CLA     UTEMP4                  A2
+4	03	0	337	1193	10036	2	14	        EXM     0,0,0                   MPY  B1
+4	03	0	340	1194	11036	2	14	        EXM     0,1,0                   CLA  A1     (DELAY)
+4	03	0	341	1195	04737	2	14	        CLA     UTEMP3                  A1*B2
+4	03	0	342	1196	17662	2	14	        SUB     775                     A2*B1
+4	03	0	343	1197	04733	2	14	        STO     UTEMP3                  AXB(3) = A1*B2 - A2*B1
+4	03	0	344	1198	17760	2	14	        HOP     777
+4	03	0	345	1213	17773	2	06	AULN    STO     777                     ENTER SCALED B0
+4	03	0	346	1214	04633	2	06	        STO     UTEMP1
+4	03	0	347	1215	17677	2	06	        CLA     775
+4	03	0	350	1216	04733	2	06	        STO     UTEMP3
+4	03	0	351	1217	04635	2	06	        RSU     UTEMP1
+4	03	0	352	1218	17054	2	06	        TMI     AUL5
+4	03	0	353	1219	16644	2	06	        TNZ     AUL4
+4	03	0	354	1220	17760	2	06	        HOP     777
+4	03	0	355	1221	04737	2	06	AUL4    CLA     UTEMP3
+4	03	0	356	1222	04623	2	06	        DIV     UTEMP1
+4	03	0	357	1223	00017	2	06	        CLA     =-0.69314718B2
+4	03	0	360	1224	17250	2	06	        TRA     *+5
+4	03	0	361	1225	04637	2	06	AUL5    CLA     UTEMP1
+4	03	0	362	1226	04723	2	06	        DIV     UTEMP3
+4	03	0	363	1227	00036	2	06	        SHL     0
+4	03	0	364	1228	17250	2	06	        TRA     *+1
+4	03	0	365	1229	05033	2	06	        STO     UTEMP4
+4	03	0	366	1230	15036	2	06	        EXM     2,1,0                   DELAY 2 INSTRUCTIONS
+4	03	0	367	1231	00057	2	06	        CLA     =-1.3862944B2           INITIALIZE L = -2LN2
+4	03	0	370	1232	04673	2	06	        STO     UTEMP2
+4	03	0	371	1233	17677	2	06	        CLA     775
+4	03	0	372	1234	00076	2	06	        SHR     1                       SCALE B1
+4	03	0	373	1235	04633	2	06	        STO     UTEMP1
+4	03	0	374	1236	00102	2	06	        SUB     =0.25B1
+4	03	0	375	1237	00374	2	06	        TMI     AUL1
+4	03	0	376	1238	00102	2	06	        SUB     =0.25B1                  IS IT LESS THAN 1/2
+4	03	1	000	1239	00674	2	06	        TMI     AUL2                    YES
+4	03	1	001	1240	04677	2	06	        CLA     UTEMP2
+4	03	1	002	1241	00002	2	06	        SUB     =-0.69314718B2           LET L = -LN2
+4	03	1	003	1242	04673	2	06	        STO     UTEMP2
+4	03	1	004	1243	04637	2	06	        CLA     UTEMP1
+4	03	1	005	1244	01036	2	06	        SHL     1
+4	03	1	006	1245	00770	2	06	        TRA     AUL3
+4	03	1	007	1246	04677	2	06	AUL1    CLA     UTEMP2
+4	03	1	010	1247	00007	2	06	        ADD     =-0.69314718B2
+4	03	1	011	1248	04673	2	06	        STO     UTEMP2
+4	03	1	012	1249	04637	2	06	        CLA     UTEMP1
+4	03	1	013	1250	01036	2	06	        SHL     1
+4	03	1	014	1252	00730	2	06	        TRA     *+2
+4	03	1	015	1253	04637	2	06	AUL2    CLA     UTEMP1
+4	03	1	016	1254	02036	2	06	        SHL     2
+4	03	1	017	1255	00222	2	06	AUL3    SUB     KPLUS                   SUB 1 AND SCALE B0
+4	03	1	020	1256	01036	2	06	        SHL     1
+4	03	1	021	1257	04633	2	06	        STO     UTEMP1
+4	03	1	022	1258	00145	2	06	        MPH     =-0.01833831B2
+4	03	1	023	1259	00207	2	06	        ADD     =0.08556927B2
+4	03	1	024	1260	04625	2	06	        MPH     UTEMP1
+4	03	1	025	1261	00247	2	06	        ADD     =-0.19376149B2
+4	03	1	026	1262	04625	2	06	        MPH     UTEMP1
+4	03	1	027	1263	00307	2	06	        ADD     =0.31765005B2
+4	03	1	030	1264	04625	2	06	        MPH     UTEMP1
+4	03	1	031	1265	00347	2	06	        ADD     =-0.49787544B2
+4	03	1	032	1266	04625	2	06	        MPH     UTEMP1
+4	03	1	033	1267	00407	2	06	        ADD     =0.99990167B2
+4	03	1	034	1268	04625	2	06	        MPH     UTEMP1
+4	03	1	035	1269	04667	2	06	        ADD     UTEMP2
+4	03	1	036	1270	04633	2	06	        STO     UTEMP1
+4	03	1	037	1271	05037	2	06	        CLA     UTEMP4
+4	03	1	040	1272	02164	2	06	        TNZ     *+3
+4	03	1	041	1273	04637	2	06	        CLA     UTEMP1
+4	03	1	042	1274	17760	2	06	        HOP     777
+4	03	1	043	1275	00036	2	06	        SHL     0
+4	03	1	044	1276	04622	2	06	        SUB     UTEMP1
+4	03	1	045	1277	17760	2	06	        HOP     777
+4	03	1	046	1293	17773	2	06	AUDIVD  STO     777                     SAVE HOP CONSTANT FOR RETURN.
+4	03	1	047	1294	04633	2	06	        STO     UTEMP1                  SAVE NUMERATOR.
+4	03	1	050	1295	17677	2	06	        CLA     775
+4	03	1	051	1296	04673	2	06	        STO     UTEMP2                  SAVE
+4	03	1	052	1297	04631	2	06	        XOR     UTEMP1
+4	03	1	053	1298	04733	2	06	        STO     UTEMP3                  PLUS IF SIGNS SAME, MINUS IF DIFFERENT.
+4	03	1	054	1299	04637	2	06	        CLA     UTEMP1
+4	03	1	055	1300	00275	2	06	        RSU     KZERO
+4	03	1	056	1301	03034	2	06	        TMI     AUDV10
+4	03	1	057	1302	04633	2	06	        STO     UTEMP1                  IF NUMER WAS MINUS, SAVE COMPLEMENT.
+4	03	1	060	1303	04677	2	06	AUDV10  CLA     UTEMP2
+4	03	1	061	1304	00275	2	06	        RSU     KZERO
+4	03	1	062	1305	03234	2	06	        TMI     AUDV20
+4	03	1	063	1306	04673	2	06	        STO     UTEMP2                  IF DENOM WAS MINUS, SAVE COMPLEMENT.
+4	03	1	064	1307	04677	2	06	AUDV20  CLA     UTEMP2
+4	03	1	065	1308	03364	2	06	        TNZ     *+2                     ***
+4	03	1	066	1309	07070	2	06	        TRA     AUDV85                  ZERO DENOM.
+4	03	1	067	1310	01036	2	06	        SHL     1                       SHIFT DENOM LEFT 1.
+4	03	1	070	1311	03734	2	06	        TMI     AUDV30                  TRANSFER IF SHIFTED TOO FAR.
+4	03	1	071	1312	04673	2	06	        STO     UTEMP2                  IF NOT YET SHIFTED TOO FAR,
+4	03	1	072	1313	04077	2	06	        CLA     TEMP1
+4	03	1	073	1314	00442	2	06	        SUB     =1B25                   UPDATE (DECREMENT) SCALING
+4	03	1	074	1315	04073	2	06	        STO     TEMP1
+4	03	1	075	1316	03230	2	06	        TRA     AUDV20                  AND GO SHIFT AGAIN.
+4	03	1	076	1317	00076	2	06	AUDV30  SHR     1                       IF SHIFTED TOO FAR,
+4	03	1	077	1318	00506	2	06	        AND     =O377777776             REPAIR DAMAGE
+4	03	1	100	1319	04673	2	06	        STO     UTEMP2                  AND SAVE DESIRED DENOM.
+4	03	1	101	1320	04637	2	06	AUDV40  CLA     UTEMP1
+4	03	1	102	1321	04224	2	06	        TNZ     *+2                     ***
+4	03	1	103	1322	17760	2	06	        HOP     777                     ***
+4	03	1	104	1323	01036	2	06	        SHL     1                       SHIFT NUMBER LEFT 1.
+4	03	1	105	1324	04574	2	06	        TMI     AUDV50                  TRANSFER IF SHIFTED TOO FAR.
+4	03	1	106	1325	04633	2	06	        STO     UTEMP1                  IF NOT YET SHIFTED TOO FAR,
+4	03	1	107	1326	04037	2	06	        CLA     TEMP
+4	03	1	110	1327	00442	2	06	        SUB     =1B25                   UPDATE (DECREMENT) SCALING
+4	03	1	111	1328	04033	2	06	        STO     TEMP
+4	03	1	112	1329	04070	2	06	        TRA     AUDV40                  AND GO SHIFT AGAIN.
+4	03	1	113	1330	00076	2	06	AUDV50  SHR     1                       IF SHIFTED TOO FAR,
+4	03	1	114	1332	00506	2	06	        AND     =O377777776             REPAIR DAMAGE
+4	03	1	115	1333	04633	2	06	        STO     UTEMP1                  AND SAVE DESIRED NUMER.
+4	03	1	116	1334	04662	2	06	        SUB     UTEMP2
+4	03	1	117	1335	05334	2	06	        TMI     AUDV60                  TRANSFER IF NUMER LT DENOM.
+4	03	1	120	1336	04637	2	06	        CLA     UTEMP1                  IF NUMER GE DENOM,
+4	03	1	121	1337	00076	2	06	        SHR     1                       SHIFT NUMER RIGHT 1,
+4	03	1	122	1338	04633	2	06	        STO     UTEMP1                  SAVE,
+4	03	1	123	1339	04037	2	06	        CLA     TEMP                    AND UPDATE (INCREMENT) SCALING.
+4	03	1	124	1340	00447	2	06	        ADD     =1B25
+4	03	1	125	1341	04033	2	06	        STO     TEMP
+4	03	1	126	1342	04637	2	06	AUDV60  CLA     UTEMP1                  BEGIN DIVISION N/D.
+4	03	1	127	1343	04663	2	06	        DIV     UTEMP2
+4	03	1	130	1344	04037	2	06	        CLA     TEMP                    FIND NUMER SCALING
+4	03	1	131	1345	04062	2	06	        SUB     TEMP1                   - DENOM SCALING
+4	03	1	132	1346	04122	2	06	        SUB     TEMP2                   - ANSWER SCALING.
+4	03	1	133	1347	05033	2	06	        STO     UTEMP4
+4	03	1	134	1348	05774	2	06	        TMI     AUDV70                  TRANSFER TO SHIFT RIGHT.
+4	03	1	135	1349	06424	2	06	        TNZ     AUDV80                  TRANSFER TO SHIFT LEFT.
+4	03	1	136	1350	07230	2	06	        TRA     AUDV90                  NO SHIFT NEEDED.
+4	03	1	137	1351	05037	2	06	AUDV70  CLA     UTEMP4
+4	03	1	140	1352	00447	2	06	        ADD     =1B25                   UPDATE SCALING.
+4	03	1	141	1353	05033	2	06	        STO     UTEMP4
+4	03	1	142	1354	06234	2	06	        TMI     *+2
+4	03	1	143	1355	07224	2	06	        TNZ     AUDV90                  TRANSFER IF SHIFTER IS GOING PLUS.
+4	03	1	144	1356	17677	2	06	        CLA     775
+4	03	1	145	1357	00076	2	06	        SHR     1                       AS LONG AS SHIFTER IS MINUS OR ZERO,
+4	03	1	146	1358	17673	2	06	        STO     775                     SHIFT.
+4	03	1	147	1359	05770	2	06	        TRA     AUDV70                  GO TRY FOR ANOTHER RIGHT SHIFT.
+4	03	1	150	1360	05037	2	06	AUDV80  CLA     UTEMP4
+4	03	1	151	1361	00442	2	06	        SUB     =1B25                   UPDATE SCALING.
+4	03	1	152	1362	05033	2	06	        STO     UTEMP4
+4	03	1	153	1363	07234	2	06	        TMI     AUDV90                  TRANSFER IF SHIFTER IS GOING PLUS.
+4	03	1	154	1364	17677	2	06	        CLA     775
+4	03	1	155	1365	01036	2	06	        SHL     1                       SHIFT AS LONG AS SHIFTER IS ZERO OR MINUS.
+4	03	1	156	1366	07074	2	06	        TMI     *+3                     TRANSFER IF OVERFLOW.
+4	03	1	157	1367	17673	2	06	        STO     775
+4	03	1	160	1368	06430	2	06	        TRA     AUDV80                  GO TRY FOR ANOTEHR LEFT SHIFT.
+4	03	1	161	1369	00557	2	06	AUDV85  CLA     =O377777770             IF OVERFLOW, REPLACE WITH
+4	03	1	162	1370	17673	2	06	        STO     775                     ALL BITS (LARGETS POSSIBLE NUMBER).
+4	03	1	163	1371	07230	2	06	        TRA     *+1                     REPLACE THIS WITH TELE. PIO  **************
+4	03	1	164	1372	04737	2	06	AUDV90  CLA     UTEMP3
+4	03	1	165	1373	07374	2	06	        TMI     *+2                     SIGN OF ANSWER MUST BE MADE MINUS.
+4	03	1	166	1374	07530	2	06	        TRA     *+4                     SKIP COMPLEMENTING IF PLUS.
+4	03	1	167	1375	17677	2	06	        CLA     775
+4	03	1	170	1376	00275	2	06	        RSU     KZERO
+4	03	1	171	1377	17673	2	06	        STO     775
+4	03	1	172	1378	17677	2	06	        CLA     775                     ANSWER IN ACCUMULATOR.
+4	03	1	173	1379	17760	2	06	        HOP     777
+4	03	1	174	1395	17733	2	14	UGCOMP  STO     776                     SAVE RETURN HOP
+4	03	1	175	1396	01146	2	14	        AND     =O777707776             MASK OUT BITS 12,13,14
+4	03	1	176	1397	04013	2	14	        STO     OPTMP1
+4	03	1	177	1398	00136	2	14	        SHR     2
+4	03	1	200	1398	00076	2	14	        SHR     1
+4	03	1	201	1399	01206	2	14	        AND     =O07777
+4	03	1	202	1400	10430	2	14	        TRA     *+6
+4	03	1	203	1401	17733	2	14	UACOMP  STO     776                     SAVE RETURN HOP
+4	03	1	204	1402	01246	2	14	        AND     =O777717776             MASK OUT BITS 12,13
+4	03	1	205	1403	04013	2	14	        STO     OPTMP1
+4	03	1	206	1404	00136	2	14	        SHR     2
+4	03	1	207	1405	01306	2	14	        AND     =O17776                 POSITION AND MASK OFF 1ST TWO BITS
+4	03	1	210	1406	17673	2	14	        STO     775
+4	03	1	211	1407	04017	2	14	        CLA     OPTMP1
+4	03	1	212	1408	01346	2	14	        AND     =O000017776
+4	03	1	213	1409	17667	2	14	        ADD     775
+4	03	1	214	1410	17720	2	14	        HOP     776

@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
-"""sw-148 pultorak-rs poison matrix (#48 row 12) — replaces the broken
-oracle/poison.sh, which was dead-on-master: every line was prefixed with
-`cd ... || exit 9`, so all 13 mutants silently ran zero and exit 0'd.
+"""sw-155 pultorak-rs poison matrix (#48 row 12, harness hygiene) — extends
+sw-148 (which replaced the dead-on-master oracle/poison.sh: every line was
+prefixed `cd ... || exit 9`, so all 13 mutants silently ran zero) with the
+write_shift transpose and runner co-run glue (p19–p21).
 
 Rebuilt on the house python template (yashuttle-timing shape): one literal
 mutation per run into pultorak-rs/src/*.rs; each MUST turn at least one
@@ -11,7 +12,7 @@ CARGO_TARGET_DIR in a fresh mkdtemp under SCRATCH_ROOT; cargo runs in its
 own session and a wall-timeout SIGKILLs the whole process group (killpg).
 Silent-zero guards (none existed in poison.sh): empty mutant table, empty
 name-filter selection, and a failing baseline suite all exit nonzero.
-Log: <crate>/logs/sw148_poison_pultorak.log (unique name; the old
+Log: <crate>/logs/sw155_poison_pultorak.log (unique name; the old
 sw148_poison.log collided with universe-rs), `[NAME] rc=N ...` lines,
 terminated by DONE. Not a fleet-wide tool — this crate only.
 
@@ -23,12 +24,13 @@ REPO = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)
 CRATE = os.path.join(REPO, "pultorak-rs")
 SRC = os.path.join(CRATE, "src")
 SCRATCH = os.environ.get("SCRATCH_ROOT") or tempfile.gettempdir()
-LOG = os.path.join(CRATE, "logs", "sw148_poison_pultorak.log")
+LOG = os.path.join(CRATE, "logs", "sw155_poison_pultorak.log")
 TIMEOUT_S = 900
 
 REGS = "regs.rs"
 SUBS = "subsystems.rs"
 EPROM = "eprom.rs"
+RUNNER = "runner.rs"
 
 # (name, file, old, new) — every `old` must occur EXACTLY once (asserted).
 MUTATIONS = [
@@ -101,6 +103,18 @@ MUTATIONS = [
     ("p12_hl_merge_swapped", EPROM,
      "    load_eprom(h, &mut load_buf, true)?;\n    load_eprom(l, &mut load_buf, false)?;",
      "    load_eprom(h, &mut load_buf, false)?;\n    load_eprom(l, &mut load_buf, true)?;"),
+    # --- regs.rs: write_shift live transpose (p03's BX/D0 branches are
+    # corpus-dead; the bit-order reverse here IS live on CONV_WLP/WP writes) ---
+    ("p19_writeshift_reverse_transpose", REGS,
+     "        let mut out = self.master;\n        for i in 0..16usize {\n            if ib[i] == line::BX {\n                continue;\n            }\n            let ob = 16 - i as u32;",
+     "        let mut out = self.master;\n        for i in 0..16usize {\n            if ib[i] == line::BX {\n                continue;\n            }\n            let ob = 1 + i as u32;"),
+    # --- runner.rs: co-run glue (event injection + stock pre-loop state) ---
+    ("p20_runner_event_off_by_one", RUNNER,
+     "            if e.cyc != cyc {",
+     "            if e.cyc != cyc + 1 {"),
+    ("p21_runner_preloop_state_skip", RUNNER,
+     "    // stock main(): genAGCStates() once before the loop\n    gen_agc_states(&mut m);",
+     "    // stock main(): genAGCStates() once before the loop"),
 ]
 
 # Mutants proven behaviourally equivalent on the whole fixture corpus
@@ -109,7 +123,10 @@ MUTATIONS = [
 EXPECTED_EQUIV = {"p03_writeshift_d0_forces_zero"}
 
 def run_tests(target_dir):
-    env = dict(os.environ, CARGO_TARGET_DIR=target_dir, RUST_TEST_THREADS="1")
+    tmp = os.path.join(target_dir, "tmp")  # fresh TMPDIR: stale TMPDIR kills rustdoc
+    os.makedirs(tmp, exist_ok=True)
+    env = dict(os.environ, CARGO_TARGET_DIR=target_dir, TMPDIR=tmp,
+               RUST_TEST_THREADS="1")
     p = subprocess.Popen(["cargo", "test", "-j2", "-p", "pultorak-rs", "--offline"],
                          cwd=REPO, env=env, stdout=subprocess.DEVNULL,
                          stderr=subprocess.DEVNULL, start_new_session=True)
@@ -178,4 +195,5 @@ def main():
         print(f"{len(results) - bad}/{len(results)} killed")
         return 1 if bad else 0
 
-sys.exit(main())
+if __name__ == "__main__":
+    sys.exit(main())

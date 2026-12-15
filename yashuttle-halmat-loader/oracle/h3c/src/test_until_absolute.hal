@@ -1,0 +1,14 @@
+ TEST_UNTIL_ABSOLUTE:
+ PROGRAM;
+    B:
+    TASK;
+       WRITE(6) 'B';
+    CLOSE B;
+
+    WAIT(5.0);
+    SCHEDULE B IN 4.0 PRIORITY(50);
+    WAIT UNTIL 8.0;
+    WRITE(6) 'DONE';
+    WAIT(20.0);
+    WRITE(6) 'END';
+ CLOSE TEST_UNTIL_ABSOLUTE;

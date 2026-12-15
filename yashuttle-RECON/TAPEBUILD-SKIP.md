@@ -1,5 +1,13 @@
 # TAPEBUILD-SKIP — `yaShuttle/yaGPC2/tapebuild/` EVIDENCE-SKIP receipts (#48, sw-153)
 
+**STATUS 2026-12-15 (`fix/tapebuild-evidence`): skip narrowed, not silent.** The
+4 pipeline cases that CAN run on this host (toolchain tree pins, dfg pin+patch,
+OI-30 patch pair, derive.py RUN/C9FB rule) are converted to real 2-run-stable
+stock-oracle byte goldens — §6, receipts `TAPEBUILD-EVIDENCE.tsv`, rerunnable
+capture `oracle/tapebuild-evidence.sh`. The remaining cases stay skipped solely
+because the private `PFS` repo and Don's `DPS` checkout are absent on this host
+(both verified absent); per-case blockers in §7. No case is silently skipped.
+
 Classification: **EVIDENCE-SKIP**. Build-time tape/card *production* pipeline for
 the stock OI340700 build. It produces the mass-memory volume *data*; the row-13
 (yaShuttle/yaGPC2) parity scope ends at compiled behavior, the volume-consuming
@@ -140,3 +148,35 @@ Revisit **only** if the scope changes in one of these ways:
    `zcon-pool-unlinked.json` are ever adopted as csect-table/pool-word test
    data by yashuttle-* tests, they move to the DATA-row pattern (pin + sha256
    ledger) rather than staying skip.
+
+## 6. Converted cases — real stock-oracle goldens (`fix/tapebuild-evidence`, 2026-12-15)
+
+Captured by `yashuttle-RECON/oracle/tapebuild-evidence.sh` (read-only stock tree
+at `$SCRATCH_ROOT/virtualagc`, live git clones of the pinned toolchains, gcc-built
+ASM101Sa; every case run twice and asserted byte-equal across runs; full receipts
+in `TAPEBUILD-EVIDENCE.tsv`). The §3 relevance verdicts stand — nothing here is
+consumed by Rust — but these cases now carry byte evidence instead of prose:
+
+| id | case (pipeline location) | byte goldens (2-run stable) |
+|---|---|---|
+| E1 | build.sh stage 0 — toolchain repro: FORK@`db9d34b` + merge `lib-inserts-and-stacks`/`mmustamp-skip-phase`/`mmu2mmv-unstamped-guard`, then `lnk101-first-definition-and-zcon-pool.patch` | merged tree `a68da6e6…` and final tree `0dce2b7f…` — **both equal build.sh's own hard pins**, reproduced from 2 fresh clones |
+| E2 | build.sh stage 0b — dfg pin: UPSTREAM@`7d90b05` + `dfg-7d90b05-to-OI340700.patch` | pre-patch tree `0bee69d6…`, post-patch tree `2068da22…` (2 fresh clones equal); the stage's import gate `import dfg` passes under a local venv (typer/rich/lark) standing in for Don's DPS venv |
+| E3 | build-oi30.sh stage 0 — OI-30 patch pair on the E1 tree | `mmbstamp-gpt-size-env` + `lnk101-oi30-placement` both `git apply --check` clean on `0dce2b7f`, applied tree `2c995e1d…` (2 runs equal), reverse-apply clean (idempotence per the script's own guard) |
+| E4 | derive.py RUN rule — "every RUNASM/*.asm assembled with `--fill=C9FB`" | ASM101Sa built from stock `ASM101S/ASM101Sa-src` (host binary `12a90d72…`, 459136 B) assembles **all 205** stock `PASS.REL32V0/RUNASM` modules, 0 failures (matches derive.py's "205 modules"); per-object sha256 manifest `44233b66…` (205 entries, 83,280 B of objects) byte-identical across 2 runs, committed at `oracle/goldens/run-c9fb.sha256` |
+
+## 7. Still-blocked cases — per-case blocker (no tooling on this host, not a judgment)
+
+Verified absent on this host: `~/workspace/PFS` (private source-overlay git repo,
+`ls` → No such file) and `~/donschmidt/nsts-sdl-dps` (Don's checkout + venv, same).
+Every blocked case chains from those two inputs; the blocker column names the
+exact missing input, so each converts the day either tree is provisioned.
+
+| id | case | blocker (why it cannot run here) |
+|---|---|---|
+| B1 | build.sh stage 1 — assemble source tree | `git -C $PFS archive 24af1848` needs the **private PFS repo** (OI340600+OI340700 overlays + `mafgen`); not on GitHub (build.sh header says private overlay), absent here |
+| B2 | `source-patches/OI340700-APPLSRC-CSPCLB-qualification.patch` | its target files (`APPLSRC` sources) exist only inside the B1 tree; `patch -p1` has no input to hit |
+| B3 | build.sh stage 2 — `compilePASS --sdl --release=OI340700` | runs on the B1 tree only (needs PFS `APPLSRC/SSSRC/MLIB80/INCL80/CON80`); the compilePASS driver itself is in stock `PASS.REL32V0` but has no input |
+| B4 | derive.py remaining rules — SYSLIBL1 first-definer, ZCON copy, sdfpad, pchsrc, per-phase extsyms | each needs B3 output (`objects/`, `SDFLIB/`) or PFS content (`SSSRC/PCH*.asm`, `mafgen/csects-<CFG>.json`); only the RUN/C9FB rule (E4) is input-independent |
+| B5 | link-and-cut.sh stages 4–7 — con80build link, cross-phase resolve, mmustamp, `mmu2mmv` cut, dfg DEU decks | needs B3/B4 artifacts (`objects/`, `SYSLIBL1/`, `sdfpad/`, `extsyms/`) plus the DPS venv for the dfg runs; toolchain itself is proven present+exact (E1) |
+| B6 | `REF=` byte-identity + stages 8/9 abridge cuts | needs a built `OI340700-v44boot.mmv` (B5) and/or the reference volume `~/workspace/pass-run/*.mmv` (absent; volume tier already ruled skip, §3.2) |
+| B7 | build-oi30.sh end-to-end (OI-30.17 volume) | needs PFS `OI301700/` (B1's sibling, absent) and is stock-declared WORK IN PROGRESS; its toolchain-patch layer is nevertheless evidenced in E3 |

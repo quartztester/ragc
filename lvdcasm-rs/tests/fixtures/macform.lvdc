@@ -1,0 +1,20 @@
+# PAGE 001
+*   Wave-3b corpus: MACRO + EQU + FORM in one deck.  Pins the H5 anchor
+*   interleave order (symbols -> constants -> macros -> forms), `ma` lhs
+*   spans on MACRO defs (2284-86), macro-name opcodes (2294: nested body
+*   line and the M2/START call), and a macro name used as an operand
+*   (2186-87 href span, via the M1-arg call at T2).
+C1      EQU     7
+M1      MACRO   A
+        CLA     A
+        ENDMAC
+M2      MACRO
+        M1      V1
+        ENDMAC
+F1      FORM    5B,9B
+START   M2
+        F1      3,4
+T2      M1      M1
+        CLA     C1
+        CLA     V9
+        END

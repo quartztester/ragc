@@ -18,6 +18,8 @@ const RA_ANT_FT: f64 = 12.915;
 const RA_ANT_RAD: f64 = 2.005;
 const RW_MAX: usize = 90;
 const MLS_MAX: usize = 15;
+// NOTES: landaids.c:74 `#define LA_PI` — stock literal, not consts::PI (transcription risk).
+#[allow(clippy::approx_constant)]
 const LA_PI: f64 = 3.14159265358979323846;
 const TACAN_MAX: usize = 90;
 const TACAN_MAX_NMI: f64 = 400.0;

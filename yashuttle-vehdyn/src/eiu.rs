@@ -110,6 +110,8 @@ impl Eiu {
             if tau < 3.5 {
                 // START: nothing for half a second, then a smooth rise to the
                 // commanded level by 3.5 s.
+                // NOTES: eiumodel.c:159 rise curve verbatim; 3.14159265358979 is stock's own literal.
+                #[allow(clippy::approx_constant)]
                 let f = if tau < 0.5 {
                     0.0
                 } else {

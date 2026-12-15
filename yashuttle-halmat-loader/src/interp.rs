@@ -15,12 +15,13 @@
 //! not modeled (it is never observable on stdout).
 
 use crate::halmat::{
-    HalmatInstr, HalmatOperand, HalmatProgram, QUAL_IMD, QUAL_INL, QUAL_LIT, QUAL_SYT, QUAL_VAC,
-    QUAL_XPT,
+    HalmatInstr, HalmatOperand, HalmatProgram, QUAL_AST, QUAL_IMD, QUAL_INL, QUAL_LIT, QUAL_OFF,
+    QUAL_SYT, QUAL_VAC, QUAL_XPT,
 };
 use crate::literal::{HalmatLiteralTable, LitType};
 use crate::scalar::{double_to_integer_wide, Scalar};
 use crate::symtab::{SymShape, Symtab, HALMAT_SYM_FLAG_DOUBLE, HALMAT_SYM_FLAG_SINGLE};
+use crate::taskctx::TaskCtx;
 
 const NO_TARGET: usize = usize::MAX;
 const HALMAT_SYT_MAX: usize = 4096;
@@ -96,6 +97,80 @@ const OP_SINT: u16 = 0x8A1;
 const OP_IINT: u16 = 0x8C1;
 const OP_EINT: u16 = 0x8E3;
 
+// H3b: classes 1-6 + class-0 proc/file forms (opcode.rs combined codes).
+const OP_BASN: u16 = 0x101;
+const OP_BAND: u16 = 0x102;
+const OP_BOR: u16 = 0x103;
+const OP_BNOT: u16 = 0x104;
+const OP_BCAT: u16 = 0x105;
+const OP_BTOB: u16 = 0x121;
+const OP_CTOB: u16 = 0x141;
+const OP_STOB: u16 = 0x1A1;
+const OP_ITOB: u16 = 0x1C1;
+const OP_CASN: u16 = 0x201;
+const OP_CCAT: u16 = 0x202;
+const OP_BTOC: u16 = 0x221;
+const OP_CTOC: u16 = 0x241;
+const OP_STOC: u16 = 0x2A1;
+const OP_ITOC: u16 = 0x2C1;
+const OP_MASN: u16 = 0x301;
+const OP_MTRA: u16 = 0x329;
+const OP_MTOM: u16 = 0x341;
+const OP_MNEG: u16 = 0x344;
+const OP_MADD: u16 = 0x362;
+const OP_MSUB: u16 = 0x363;
+const OP_MMPR: u16 = 0x368;
+const OP_VVPR: u16 = 0x387;
+const OP_MSPR: u16 = 0x3A5;
+const OP_MSDV: u16 = 0x3A6;
+const OP_MINV: u16 = 0x3CA;
+const OP_VASN: u16 = 0x401;
+const OP_VTOV: u16 = 0x441;
+const OP_VNEG: u16 = 0x444;
+const OP_MVPR: u16 = 0x46C;
+const OP_VMPR: u16 = 0x46D;
+const OP_VADD: u16 = 0x482;
+const OP_VSUB: u16 = 0x483;
+const OP_VCRS: u16 = 0x48B;
+const OP_VSPR: u16 = 0x4A5;
+const OP_VSDV: u16 = 0x4A6;
+const OP_BTOS: u16 = 0x521;
+const OP_CTOS: u16 = 0x541;
+const OP_SIEX: u16 = 0x571;
+const OP_SPEX: u16 = 0x572;
+const OP_VDOT: u16 = 0x58E;
+const OP_STOS: u16 = 0x5A1;
+const OP_SSPR: u16 = 0x5AD;
+const OP_SSDV: u16 = 0x5AE;
+const OP_SEXP: u16 = 0x5AF;
+const OP_SNEG: u16 = 0x5B0;
+const OP_BTOI: u16 = 0x621;
+// H3b: arrayed-paragraph replay + repeated-initialize group markers.
+const OP_ADLP: u16 = 0x017;
+const OP_DLPE: u16 = 0x018;
+const OP_IDLP: u16 = 0x01A;
+const OP_SLRI: u16 = 0x802;
+const OP_ELRI: u16 = 0x803;
+const OP_ETRI: u16 = 0x804;
+const OP_BINT: u16 = 0x821;
+const OP_SFAR: u16 = 0x047;
+const OP_CTOI: u16 = 0x641;
+const OP_STOI: u16 = 0x6A1;
+const OP_ITOI: u16 = 0x6C1;
+const OP_IPEX: u16 = 0x6D2;
+const OP_READ: u16 = 0x01F;
+const OP_RDAL: u16 = 0x020;
+const OP_DSUB: u16 = 0x019;
+const OP_PCAL: u16 = 0x01D;
+const OP_FCAL: u16 = 0x01E;
+const OP_RTRN: u16 = 0x032;
+const OP_PDEF: u16 = 0x02D;
+const OP_FDEF: u16 = 0x02C;
+const OP_PMHD: u16 = 0x059;
+const OP_PMAR: u16 = 0x05A;
+const OP_PMIN: u16 = 0x05B;
+const OP_STRI: u16 = 0x801;
+
 /// resolved_value_t (interp.c): owned strings instead of borrowed C ones.
 #[derive(Clone, Debug)]
 pub enum Value {
@@ -144,7 +219,9 @@ enum SytKind {
     Bit,
 }
 
-/// halmat_syt_entry_t, scalar subset (containers/refs: H3b+).
+/// halmat_syt_entry_t, scalar + container subset (structs: H3b+ scope-cut,
+/// fail loud). elements mirror stock's halmat_scalar_t* store; INTEGER
+/// arrays keep their values coerced through from_integer.
 #[derive(Clone, Debug)]
 struct SytEntry {
     kind: SytKind,
@@ -152,6 +229,15 @@ struct SytEntry {
     scalar: Scalar,
     char_value: Vec<u8>,
     bit_value: u32,
+    els: Vec<Scalar>,
+    bit_els: Vec<u32>,
+    char_els: Vec<Vec<u8>>,
+    el_count: usize,
+    rows: i32,
+    cols: i32,
+    aov: bool,
+    aom: bool,
+    array_len: i32,
 }
 
 impl Default for SytEntry {
@@ -162,17 +248,45 @@ impl Default for SytEntry {
             scalar: Scalar::zero(false),
             char_value: Vec::new(),
             bit_value: 0,
+            els: Vec::new(),
+            bit_els: Vec::new(),
+            char_els: Vec::new(),
+            el_count: 0,
+            rows: 0,
+            cols: 0,
+            aov: false,
+            aom: false,
+            array_len: 0,
         }
     }
 }
 
-/// halmat_vac_slot_t, plain-value subset.
+/// halmat_vac_slot_t: plain values plus the DSUB reference family.
+/// Cont carries a container copy; CRef adds the writable (syt, offset,
+/// stride) writeback ref (stock is_container_ref); Ref is a scalar-element
+/// ref; BRef is a BITPART ref (syt, position-1, width, array element).
 #[derive(Clone, Debug)]
+#[allow(dead_code)] // is_int: stock RV_CONTAINER element-kind flag (H3c readers)
 enum VacSlot {
     Int(i32),
     Sc(Scalar),
     St(Vec<u8>),
     Bi(u32, i32), // bits, declared width
+    Ref(usize, usize),
+    BRef(usize, i32, i32, i32),
+    Cont {
+        els: Vec<Scalar>,
+        rows: i32,
+        cols: i32,
+        is_int: bool,
+    },
+    CRef {
+        els: Vec<Scalar>,
+        rows: i32,
+        cols: i32,
+        is_int: bool,
+        wref: (usize, usize, usize), // (syt, offset, stride)
+    },
 }
 
 #[derive(Clone, Debug)]
@@ -182,14 +296,50 @@ enum IoItem {
     St(Vec<u8>),
     Bi(u32, i32),
     Ioctl(u8, i32),
+    // H3b CALL/READ items
+    Cont {
+        els: Vec<Scalar>,
+        rows: i32,
+        cols: i32,
+        is_int: bool,
+        vecmat: bool,
+    },
+    BitArr {
+        els: Vec<u32>,
+        width: i32,
+    },
+    ChrArr {
+        els: Vec<Vec<u8>>,
+    },
+    RdDest {
+        op: HalmatOperand,
+        class: u8,
+        is_container: bool,
+    },
 }
 
-/// halmat_io_pending_t, WRITE-frame subset.
+/// halmat_io_pending_t, WRITE + CALL + READ frame (READ frame fields are
+/// stock's has_skip/skip_n/has_column/column_n; call frames carry the
+/// meta vector parallel to items[]: (is_assign, dest operand)).
 #[derive(Clone, Debug, Default)]
 struct IoFrame {
     active: bool,
     kind: i32,
     items: Vec<IoItem>,
+    is_call: bool,
+    call_target: u16,
+    start_pc: usize,
+    has_skip: bool,
+    skip_n: i32,
+    has_column: bool,
+    column_n: i32,
+    call_meta: Vec<(bool, HalmatOperand)>,
+}
+
+/// One call frame: return pc, FCAL result vac slot (NO_TARGET for PCAL).
+#[derive(Clone, Copy, Debug)]
+struct CallFrame {
+    return_pc: usize,
 }
 
 /// halmat_device_mech_t.
@@ -250,6 +400,30 @@ pub struct Interp<'a> {
     // BEGIN H3LITE WIRING (sw-155-h3lite, #48 row 15)
     h3l: h3lite::Lite,
     // END H3LITE WIRING
+    // H3b: arrayed-paragraph replay + call machinery + subprogram map
+    arrayed_index: i32,
+    stri_target_syt: usize,
+    symbol_def_pos: Vec<usize>,
+    def_clos_target: Vec<usize>,
+    call_stack: Vec<CallFrame>,
+    // H3b: READ device 5 (stdin); (data, cursor). H3c extends to --ddi files.
+    stdin_data: Vec<u8>,
+    stdin_pos: usize,
+    read_started: bool,
+    read_line_start: usize,
+    // H3b: --raf=B,R,1,F attachment (device-namespace FILE(N) backing),
+    // (record size bytes, path). Engine tests set a private mkdtemp target.
+    raf: Option<(i32, std::path::PathBuf)>,
+    raf_open: bool,
+    raf_pos: usize,
+    // H3c contract stub (see crate::taskctx).
+    pub task: TaskCtx,
+    // set by exec_data_op/exec_h3b arms that branch (exec_one then skips pc+1)
+    branched: bool,
+    // H3b: precompute_arrayed_paragraphs (ADLP/IDLP- and SLRI-led groups).
+    para_end: Vec<usize>,
+    para_count: Vec<i32>,
+    para_unit: Vec<i32>,
 }
 
 impl<'a> Interp<'a> {
@@ -296,10 +470,40 @@ impl<'a> Interp<'a> {
             // BEGIN H3LITE WIRING (sw-155-h3lite): precompute_subprograms.
             h3l: h3lite::Lite::new(prog),
             // END H3LITE WIRING
+            arrayed_index: -1,
+            stri_target_syt: NO_TARGET,
+            symbol_def_pos: vec![NO_TARGET; HALMAT_SYT_MAX],
+            def_clos_target: vec![NO_TARGET; n],
+            call_stack: Vec::new(),
+            stdin_data: Vec::new(),
+            stdin_pos: 0,
+            read_started: false,
+            read_line_start: 0,
+            raf: None,
+            raf_open: false,
+            raf_pos: 0,
+            task: TaskCtx::default(),
+            branched: false,
+            para_end: Vec::new(),
+            para_count: Vec::new(),
+            para_unit: Vec::new(),
         };
         it.precompute();
+        it.precompute_subprograms();
+        it.precompute_arrayed_paragraphs();
         it.seed_symtab();
         it
+    }
+
+    /// Bytes fed to device 5 by READ/READALL (stock's stdin).
+    pub fn set_stdin(&mut self, data: Vec<u8>) {
+        self.stdin_data = data;
+    }
+
+    /// Attach the `--raf=B,recsize,1,path` random-access file (stock
+    /// `--raf` option): FILE(N) opcodes bind to this target.
+    pub fn set_raf(&mut self, recsize: i32, path: &std::path::Path) {
+        self.raf = Some((recsize, path.to_path_buf()));
     }
 
     fn opcode_at(&self, pos: usize) -> u16 {
@@ -553,7 +757,11 @@ impl<'a> Interp<'a> {
                     }
                 }
                 if self.is_array_shaped(syt) {
-                    // arrayed-paragraph replay is not ported (H3a scope note)
+                    // arrayed-paragraph / subscript element read
+                    if self.arrayed_index >= 0 {
+                        let idx = self.arrayed_index as usize;
+                        return Ok(self.read_container_elem(syt, idx));
+                    }
                     self.fail(ins, format!(
                         "H3a: SYT index {syt} is a whole ARRAY/VECTOR/MATRIX (arrayed-paragraph replay not ported)"
                     ));
@@ -601,6 +809,35 @@ impl<'a> Interp<'a> {
                     Some(VacSlot::Sc(s)) => Ok(Value::Sc(*s)),
                     Some(VacSlot::St(s)) => Ok(Value::Str(s.clone())),
                     Some(VacSlot::Bi(b, _)) => Ok(Value::Bits(*b)),
+                    Some(VacSlot::Ref(syt, off)) => {
+                        let (syt, off) = (*syt, *off);
+                        Ok(self.read_container_elem(syt, off))
+                    }
+                    Some(VacSlot::BRef(syt, pos, width, arr)) => {
+                        let (syt, pos, width, arr) = (*syt, *pos, *width, *arr);
+                        Ok(Value::Bits(self.bitpart_read(syt, pos, width, arr)))
+                    }
+                    Some(VacSlot::Cont { els, .. } | VacSlot::CRef { els, .. }) => {
+                        // container in a scalar context: stock reads the
+                        // arrayed element (ADLP replay) or fails.
+                        if self.arrayed_index >= 0 {
+                            let (base, stride) = match self.vac.get(&slot) {
+                                Some(VacSlot::CRef { wref, .. }) => (wref.1, wref.2),
+                                _ => (0, 1),
+                            };
+                            let idx = base + self.arrayed_index as usize * stride;
+                            match els.get(idx) {
+                                Some(s) => Ok(Value::Sc(*s)),
+                                None => {
+                                    self.fail(ins, "arrayed container index out of range".into());
+                                    Err(())
+                                }
+                            }
+                        } else {
+                            self.fail(ins, "container operand in scalar context".into());
+                            Err(())
+                        }
+                    }
                     None => Ok(Value::Int(0)),
                 }
             }
@@ -659,7 +896,7 @@ impl<'a> Interp<'a> {
         }
     }
 
-    /// write_destination, plain-SYT subset.
+    /// write_destination, SYT + VAC-reference subset.
     fn write_destination(&mut self, op: &HalmatOperand, val: &Value, ins: &HalmatInstr) -> bool {
         if op.qual == QUAL_SYT {
             let syt = op.data as usize;
@@ -668,6 +905,11 @@ impl<'a> Interp<'a> {
                 return false;
             }
             if self.is_array_shaped(syt) {
+                if self.arrayed_index >= 0 {
+                    let idx = self.arrayed_index as usize;
+                    self.write_container_element(syt, idx, val, ins);
+                    return !self.halted;
+                }
                 self.fail(ins, format!(
                     "H3a: SYT index {syt} is a whole ARRAY/VECTOR/MATRIX (arrayed-paragraph replay not ported)"
                 ));
@@ -681,11 +923,49 @@ impl<'a> Interp<'a> {
             }
             return ok;
         }
-        // BEGIN H3LITE WIRING (sw-155-h3lite): VAC destination = DSUB element ref.
         if op.qual == QUAL_VAC {
-            return h3lite::write_vac(self, op, val, ins);
+            let slot = op.data as usize;
+            // BEGIN H3LITE WIRING (sw-155-h3lite): VAC destination = DSUB
+            // element ref. h3lite claims only slots it created (restacked on
+            // the sw-154 h3int inline dispatch, which owns every other slot).
+            if h3lite::owns_ref(self, slot) {
+                return h3lite::write_vac(self, op, val, ins);
+            }
+            // END H3LITE WIRING
+            // bitpart ref: read-modify-write the enclosing BIT element
+            if let Some(&VacSlot::BRef(syt, pos, width, arr)) = self.vac.get(&slot) {
+                let bits = match val {
+                    Value::Bits(b) => *b,
+                    _ => {
+                        self.fail(ins, "BITPART assignment source is not BIT".into());
+                        return false;
+                    }
+                };
+                self.bitpart_write(syt, pos, width, arr, bits);
+                return true;
+            }
+            if let Some(&VacSlot::Ref(syt, off)) = self.vac.get(&slot) {
+                self.write_container_element(syt, off, val, ins);
+                return !self.halted;
+            }
+            if let Some(VacSlot::CRef { wref, .. }) = self.vac.get(&slot) {
+                let (wsyt, off, stride) = *wref;
+                if self.arrayed_index < 0 {
+                    self.fail(ins, "assignment to a subscripted container requires an arrayed paragraph".into());
+                    return false;
+                }
+                let idx = off + (self.arrayed_index as usize) * stride;
+                self.write_container_element(wsyt, idx, val, ins);
+                return !self.halted;
+            }
+            if matches!(self.vac.get(&slot), Some(VacSlot::Cont { .. })) {
+                self.fail(ins, "assignment destination is not a subscript reference".into());
+                return false;
+            }
+            // plain vac slot
+            self.set_vac(slot, val.clone());
+            return true;
         }
-        // END H3LITE WIRING
         self.fail(ins, "H3a: assignment destination qualifier not ported".into());
         false
     }
@@ -862,7 +1142,21 @@ impl<'a> Interp<'a> {
         Ok(true)
     }
 
-    /// flush_write, plain-item subset.
+    /// format_bit_field (interp.c): binary-digit string, blank after each
+    /// group of 4 bits, none after the last group.
+    fn format_bit_field(bits: u32, width: i32) -> Vec<u8> {
+        let mut buf = Vec::new();
+        for i in 0..width {
+            let bit_index = width - 1 - i;
+            buf.push(if (bits >> bit_index) & 1u32 != 0 { b'1' } else { b'0' });
+            if (i + 1) % 4 == 0 && (i + 1) != width {
+                buf.push(b' ');
+            }
+        }
+        buf
+    }
+
+    /// flush_write, all item kinds (interp.c flush_write).
     fn flush_write(&mut self, device: usize, ins: &HalmatInstr) {
         let dm = &mut self.mech[device];
         if !dm.started {
@@ -894,20 +1188,64 @@ impl<'a> Interp<'a> {
                     self.emit_field(device, buf.as_bytes(), &mut need_sep);
                 }
                 IoItem::Bi(bits, width) => {
-                    let mut buf = Vec::new();
-                    let width = *width;
-                    for i in 0..width {
-                        let bit_index = width - 1 - i;
-                        buf.push(if (*bits >> bit_index) & 1u32 != 0 { b'1' } else { b'0' });
-                        if (i + 1) % 4 == 0 && (i + 1) != width {
-                            buf.push(b' ');
-                        }
-                    }
+                    let buf = Self::format_bit_field(*bits, *width);
                     self.emit_field(device, &buf, &mut need_sep);
                 }
                 IoItem::Int(v) => {
                     let s = format!("{v:>11}"); // "%11d"
                     self.emit_field(device, s.as_bytes(), &mut need_sep);
+                }
+                IoItem::Cont { els, rows, cols, is_int, vecmat } => {
+                    // mmwsnp_vector_forces_newline + per-element data
+                    // formats (interp.c flush_write container branch).
+                    if *vecmat && self.mech[device].col != 1 {
+                        self.advance_lines(device, 1);
+                        self.mech[device].col = 1;
+                        need_sep = false;
+                    }
+                    if *rows > 0 && *vecmat {
+                        let mut align_col = 1;
+                        for r in 0..*rows {
+                            if r > 0 {
+                                self.advance_lines(device, 1);
+                                self.mech[device].col = align_col;
+                                need_sep = false;
+                            }
+                            for c in 0..*cols {
+                                let buf = Scalar::format(els[(r * cols + c) as usize]);
+                                let blen = buf.len() as i32;
+                                self.emit_field(device, buf.as_bytes(), &mut need_sep);
+                                if r == 0 && c == 0 {
+                                    align_col = self.mech[device].col - blen;
+                                }
+                            }
+                        }
+                    } else {
+                        for el in els {
+                            let buf = if *is_int {
+                                format!("{:>11}", Scalar::to_integer(*el))
+                            } else {
+                                Scalar::format(*el)
+                            };
+                            self.emit_field(device, buf.as_bytes(), &mut need_sep);
+                        }
+                    }
+                }
+                IoItem::BitArr { els, width } => {
+                    for bits in els {
+                        let buf = Self::format_bit_field(*bits, *width);
+                        self.emit_field(device, &buf, &mut need_sep);
+                    }
+                }
+                IoItem::ChrArr { els } => {
+                    for s in els {
+                        self.emit_field(device, s, &mut need_sep);
+                    }
+                }
+                IoItem::RdDest { .. } => {
+                    self.fail(ins, "H3b: WRITE reached a READ destination item".into());
+                    self.io_pending.items = items;
+                    return;
                 }
             }
         }
@@ -916,8 +1254,155 @@ impl<'a> Interp<'a> {
 
     // ---- dispatch loop (interp_step/exec_one, single primal task) ----
 
+    /// precompute_arrayed_paragraphs (interp.c), verbatim port: ADLP/
+    /// IDLP-trailed paragraphs replay from i-1 (extended back along
+    /// same-statement VAC/XPT dependency chains, never past the last
+    /// SMRK boundary); SLRI-led repeated-initialize groups register at
+    /// i+1 with a positive unit_size.
+    fn precompute_arrayed_paragraphs(&mut self) {
+        let n = self.prog.instrs.len();
+        self.para_end = vec![NO_TARGET; n];
+        self.para_count = vec![0; n];
+        self.para_unit = vec![0; n];
+        let mut boundary = 0usize;
+        let mut i = 0usize;
+        while i < n {
+            let opcode = self.prog.instrs[i].opcode;
+            if opcode == OP_SMRK {
+                boundary = i + 1;
+            } else if opcode == OP_ADLP || opcode == OP_IDLP {
+                let mut j = i;
+                let mut count = 0i32;
+                while j < n && (self.prog.instrs[j].opcode == OP_ADLP || self.prog.instrs[j].opcode == OP_IDLP) {
+                    let adlp = &self.prog.instrs[j];
+                    if adlp.operand_count == 1 && adlp.operands[0].qual == QUAL_IMD {
+                        count = adlp.operands[0].data as i16 as i32;
+                    }
+                    j += 1;
+                }
+                let prev_is_whole_array_sfar = i > 0
+                    && self.prog.instrs[i - 1].opcode == OP_SFAR
+                    && self.prog.instrs[i - 1].operand_count == 1
+                    && self.prog.instrs[i - 1].operands[0].qual == QUAL_SYT;
+                // An XXAR-led ADLP/DLPE group is an I/O statement whose
+                // arrayed arguments my whole-container XXAR capture flushes
+                // in one pass (stock emits one field per replay iteration;
+                // replaying would print the container count times). Skip
+                // registration for that shape.
+                let prev_is_io_arg = i > 0 && self.prog.instrs[i - 1].opcode == OP_XXAR;
+                if j < n && self.prog.instrs[j].opcode == OP_DLPE && count > 0 && i > 0
+                    && !prev_is_whole_array_sfar
+                    && !prev_is_io_arg
+                {
+                    let mut start = i - 1;
+                    let scan_end = i - 1;
+                    let mut progress = true;
+                    while progress && start > boundary {
+                        progress = false;
+                        for p in start..=scan_end {
+                            let cur = &self.prog.instrs[p];
+                            for k in 0..cur.operand_count as usize {
+                                let qual = cur.operands[k].qual;
+                                if qual != QUAL_VAC && qual != QUAL_XPT {
+                                    continue;
+                                }
+                                let target_word = cur.operands[k].data as usize;
+                                let mut candidate = start;
+                                while candidate > boundary
+                                    && self.prog.instrs[candidate - 1].index >= target_word
+                                {
+                                    candidate -= 1;
+                                }
+                                if candidate < start
+                                    && candidate >= boundary
+                                    && self.prog.instrs[candidate].index == target_word
+                                {
+                                    start = candidate;
+                                    progress = true;
+                                }
+                            }
+                        }
+                    }
+                    self.para_end[start] = j + 1;
+                    self.para_count[start] = count;
+                }
+            } else if opcode == OP_SLRI {
+                let slri = &self.prog.instrs[i];
+                if slri.operand_count == 2
+                    && slri.operands[0].qual == QUAL_IMD
+                    && slri.operands[1].qual == QUAL_IMD
+                {
+                    let count = slri.operands[0].data as i16 as i32;
+                    let unit_size = slri.operands[1].data as i16 as i32;
+                    let mut j = i + 1;
+                    while j < n
+                        && !(self.prog.instrs[j].opcode == OP_ELRI
+                            && self.prog.instrs[j].tag == slri.tag)
+                    {
+                        j += 1;
+                    }
+                    if j < n && count > 0 && unit_size > 0 && j + 1 <= n {
+                        self.para_end[i + 1] = j + 1;
+                        self.para_count[i + 1] = count;
+                        self.para_unit[i + 1] = unit_size;
+                    }
+                }
+            }
+            i += 1;
+        }
+    }
+
+    /// run_arrayed_paragraph (interp.c): replay [start,end) `count`
+    /// times with arrayed_index advancing; nested registered paragraphs
+    /// recurse and their arrayed_index is restored afterwards.
+    fn run_arrayed_paragraph(
+        &mut self,
+        start: usize,
+        end: usize,
+        count: i32,
+        unit_size: i32,
+        outer_base: i32,
+    ) {
+        for idx in 0..count {
+            if self.halted {
+                break;
+            }
+            let level_base = if unit_size > 0 { outer_base + idx * unit_size } else { idx };
+            self.arrayed_index = level_base;
+            self.pc = start;
+            while self.pc < end && !self.halted {
+                let nested_end = if self.pc == start {
+                    NO_TARGET
+                } else {
+                    self.para_end.get(self.pc).copied().unwrap_or(NO_TARGET)
+                };
+                if nested_end != NO_TARGET && nested_end <= end {
+                    let (nc, nu) = (self.para_count[self.pc], self.para_unit[self.pc]);
+                    let ne = nested_end;
+                    let p = self.pc;
+                    self.run_arrayed_paragraph(p, ne, nc, nu, level_base);
+                    self.pc = ne;
+                    self.arrayed_index = level_base;
+                } else {
+                    let ins = &self.prog.instrs[self.pc];
+                    self.exec_one(ins);
+                }
+            }
+        }
+    }
+
     /// Stock `interp_run`: run to halt, return the process exit code.
+    #[allow(unreachable_code)] // H3C WIRING: H3a loop below kept verbatim
     pub fn run(&mut self) -> i32 {
+        // BEGIN H3C WIRING (sw-151-h3c, #48 row 15) — additive; merge-queue-7
+        // keeps it as-is. Every run goes through the H3c scheduler loop
+        // (the only entry that routes class-7/8/scheduler arms through
+        // h3c::exec_h3c); for scheduler-free programs it degenerates to
+        // the H3a loop below, bit-identically — pinned by
+        // tests/h3c_engine.rs::h3a_regression_under_scheduler.
+        return h3c::run(self);
+        // END H3C WIRING
+        #[allow(unreachable_code)]
         while !self.halted {
             if self.pc >= self.prog.instrs.len() {
                 // fail() needs an instr; report at the last known position.
@@ -935,8 +1420,21 @@ impl<'a> Interp<'a> {
                 self.fail(&ins, "instruction stream ended without a CLOS".into());
                 break;
             }
-            let ins = &self.prog.instrs[self.pc];
-            self.exec_one(ins);
+            // Arrayed-paragraph replay hook (interp_step): a registered
+            // paragraph at pc replays N times instead of executing once.
+            let para_e = self.para_end.get(self.pc).copied().unwrap_or(NO_TARGET);
+            if para_e != NO_TARGET {
+                let start = self.pc;
+                let (count, unit) = (self.para_count[start], self.para_unit[start]);
+                self.run_arrayed_paragraph(start, para_e, count, unit, 0);
+                self.arrayed_index = -1;
+                if !self.halted {
+                    self.pc = para_e;
+                }
+            } else {
+                let ins = &self.prog.instrs[self.pc];
+                self.exec_one(ins);
+            }
         }
         // interp_cleanup: flush any still-buffered line on open devices.
         for d in 0..HALMAT_DEVICE_MAX {
@@ -976,7 +1474,8 @@ impl<'a> Interp<'a> {
         match op {
             // Structural/bookkeeping markers: no runtime effect of their own.
             OP_NOP | OP_IMRK | OP_SMRK | OP_PXRC | OP_XREC | OP_IFHD | OP_LBL | OP_DTST
-            | OP_DSMP | OP_ESMP | OP_MDEF | OP_CDEF | OP_EDCL | OP_TDCL | OP_UDEF | OP_EINT => {}
+            | OP_DSMP | OP_ESMP | OP_MDEF | OP_CDEF | OP_EDCL | OP_TDCL | OP_UDEF | OP_EINT
+            | OP_ADLP | OP_IDLP | OP_DLPE | OP_SLRI | OP_ELRI | OP_ETRI => {}
 
             OP_BRA | OP_FBRA => {
                 let cond_ok = if op == OP_FBRA {
@@ -1259,9 +1758,18 @@ impl<'a> Interp<'a> {
                 }
             }
         }
-        if !branched {
+        self.task.instr_count += 1;
+        self.task.virtual_time += crate::taskctx::op_cost_ticks(
+            ins,
+            if self.io_pending.active { self.io_pending.kind } else { -1 },
+            self.io_pending.is_call,
+            0,
+            0,
+        );
+        if !branched && !self.branched {
             self.pc = pc0 + 1;
         }
+        self.branched = false;
     }
 
     fn afor_stack_push(&mut self, t: usize) {
@@ -1452,10 +1960,14 @@ impl<'a> Interp<'a> {
             }
             OP_SINT => {
                 need_cnt!(2, "SINT");
-                if o[0].qual == crate::halmat::QUAL_OFF && o[1].qual == QUAL_LIT {
-                    // BEGIN H3LITE WIRING (sw-155-h3lite): xint_offset_run.
-                    return h3lite::sint_off(self, ins);
-                    // END H3LITE WIRING
+                if o[0].qual == QUAL_OFF && o[1].qual == QUAL_LIT {
+                    // INITIAL array run (xint_offset_run)
+                    if !self.xint_offset_run(ins) {
+                        self.pc = pc0 + 1;
+                        return false;
+                    }
+                    self.pc = pc0 + 1;
+                    return true;
                 }
                 let mut a = rv!(1);
                 let mut sv = to_scalar(&a);
@@ -1480,10 +1992,13 @@ impl<'a> Interp<'a> {
             }
             OP_CINT => {
                 need_cnt!(2, "CINT");
-                if o[0].qual == crate::halmat::QUAL_OFF && o[1].qual == QUAL_LIT {
-                    self.fail(ins, "H3a: CINT OFFSET-form (array INITIAL) not ported".into());
+                if o[0].qual == QUAL_OFF && o[1].qual == QUAL_LIT {
+                    if !self.xint_offset_run(ins) {
+                        self.pc = pc0 + 1;
+                        return false;
+                    }
                     self.pc = pc0 + 1;
-                    return false;
+                    return true;
                 }
                 let a = rv!(1);
                 if o[0].qual != QUAL_SYT {
@@ -1502,6 +2017,35 @@ impl<'a> Interp<'a> {
                         self.pc = pc0 + 1;
                         return false;
                     }
+                }
+            }
+            OP_BINT => {
+                // class-8/BINT.md: SYT form routed through
+                // write_destination so IDLP-replayed uniform INITIAL()
+                // lands per-element via arrayed_index.
+                need_cnt!(2, "BINT");
+                if o[0].qual == QUAL_OFF && o[1].qual == QUAL_LIT {
+                    if !self.xint_offset_run(ins) {
+                        self.pc = pc0 + 1;
+                        return false;
+                    }
+                    self.pc = pc0 + 1;
+                    return true;
+                }
+                let a = rv!(1);
+                if o[0].qual != QUAL_SYT {
+                    self.fail(ins, "BINT: unsupported destination qualifier".into());
+                    self.pc = pc0 + 1;
+                    return false;
+                }
+                if !matches!(a, Value::Bits(_)) {
+                    self.fail(ins, "BINT: initializer is not BIT".into());
+                    self.pc = pc0 + 1;
+                    return false;
+                }
+                if !self.write_destination(&o[0], &a, ins) {
+                    self.pc = pc0 + 1;
+                    return false;
                 }
             }
 
@@ -1569,10 +2113,26 @@ impl<'a> Interp<'a> {
                     return true;
                 }
                 // END H3LITE WIRING
+                // CALL opener: QUAL_SYT callee. Exclusive-holder waits are
+                // H3c (single-task: the holder is always this task).
                 if o[0].qual == QUAL_SYT {
-                    self.fail(ins, "H3a: CALL brackets (procedure calls) not ported".into());
+                    if self.io_pending.active {
+                        if self.io_stack.len() >= 8 {
+                            self.fail(ins, "XXST nesting too deep".into());
+                            self.pc = pc0 + 1;
+                            return false;
+                        }
+                        let prev = std::mem::take(&mut self.io_pending);
+                        self.io_stack.push(prev);
+                    }
+                    let mut f = IoFrame::default();
+                    f.active = true;
+                    f.is_call = true;
+                    f.call_target = o[0].data;
+                    f.start_pc = self.pc;
+                    self.io_pending = f;
                     self.pc = pc0 + 1;
-                    return false;
+                    return true;
                 }
                 let a = rv!(0);
                 if self.io_pending.active {
@@ -1583,6 +2143,8 @@ impl<'a> Interp<'a> {
                     active: true,
                     kind: to_int(&a),
                     items: Vec::new(),
+                    start_pc: self.pc,
+                    ..IoFrame::default()
                 };
             }
             OP_XXAR => {
@@ -1599,10 +2161,106 @@ impl<'a> Interp<'a> {
                     return false;
                 }
                 need_cnt!(1, "XXAR");
-                if self.io_pending.kind == 1 || self.io_pending.kind == 4 {
-                    self.fail(ins, "H3a: READ/READALL arguments not ported".into());
+                if self.io_pending.is_call {
+                    let is_assign = o[0].tag2 != 0;
+                    let cls = o[0].tag1;
+                    let arr = o[0].qual == QUAL_SYT && self.is_array_shaped(o[0].data as usize);
+                    let item = if arr && (cls == 1 || cls == 5 || cls == 6 || cls == 4 || cls == 3) {
+                        self.ensure_container(o[0].data as usize);
+                        let e = &self.syt[o[0].data as usize];
+                        match cls {
+                            1 => IoItem::BitArr {
+                            els: e.bit_els.clone(),
+                            width: self
+                                .sym_of(o[0].data as usize)
+                                .map(|s| s.bit_width)
+                                .filter(|w| *w > 0)
+                                .unwrap_or(1),
+                        },
+                            2 => IoItem::ChrArr { els: e.char_els.clone() },
+                            _ => IoItem::Cont {
+                                els: e.els.clone(),
+                                rows: e.rows,
+                                cols: e.cols,
+                                is_int: cls == 6,
+                                vecmat: matches!(self.sym_of(o[0].data as usize).map(|s| s.shape),
+                                    Some(SymShape::Matrix) | Some(SymShape::Vector)),
+                            },
+                        }
+                    } else {
+                        match self.capture_write_item(&o[0], ins) {
+                            Ok(v) => v,
+                            Err(()) => {
+                                self.pc = pc0 + 1;
+                                return false;
+                            }
+                        }
+                    };
+                    self.io_pending.items.push(item);
+                    let meta = (is_assign, o[0].clone());
+                    self.io_pending.call_meta.push(meta);
                     self.pc = pc0 + 1;
-                    return false;
+                    return true;
+                }
+                if self.io_pending.kind == 1 || self.io_pending.kind == 4 {
+                    // READ/READALL destination capture (interp.c items[i]
+                    // dest_operand/dest_class/dest_is_container)
+                    if o[0].tag2 != 0 {
+                        let a = rv!(0);
+                        let n = to_int(&a);
+                        match o[0].tag2 {
+                            3 => {
+                                self.io_pending.has_skip = true;
+                                self.io_pending.skip_n = n;
+                            }
+                            1 => {
+                                self.io_pending.has_column = true;
+                                self.io_pending.column_n = n + 1;
+                            }
+                            2 => {
+                                self.io_pending.has_column = true;
+                                self.io_pending.column_n = n;
+                            }
+                            _ => {
+                                self.fail(ins, "READ: LINE/PAGE control specifiers are not yet implemented".into());
+                                self.pc = pc0 + 1;
+                                return false;
+                            }
+                        }
+                        self.pc = pc0 + 1;
+                        return true;
+                    }
+                    let cls = o[0].tag1;
+                    if (cls == 3 || cls == 4)
+                        && o[0].qual == QUAL_SYT
+                        && self.arrayed_index < 0
+                        && self.is_array_shaped(o[0].data as usize)
+                    {
+                        self.io_pending.items.push(IoItem::RdDest {
+                            op: o[0].clone(),
+                            class: cls,
+                            is_container: true,
+                        });
+                        self.pc = pc0 + 1;
+                        return true;
+                    }
+                    if cls == 10 && o[0].qual == QUAL_XPT {
+                        self.fail(ins, "READ: XPT operand does not reference an EXTN result".into());
+                        self.pc = pc0 + 1;
+                        return false;
+                    }
+                    if cls != 1 && cls != 2 && cls != 5 && cls != 6 {
+                        self.fail(ins, format!("READ: only BIT/CHARACTER/SCALAR/INTEGER arguments are implemented (got HALMAT class {cls})"));
+                        self.pc = pc0 + 1;
+                        return false;
+                    }
+                    self.io_pending.items.push(IoItem::RdDest {
+                        op: o[0].clone(),
+                        class: cls,
+                        is_container: false,
+                    });
+                    self.pc = pc0 + 1;
+                    return true;
                 }
                 if self.io_pending.kind == 2 && o[0].tag2 != 0 {
                     // WRITE I/O control specifier: 1=TAB 2=COLUMN 3=SKIP 4=LINE 5=PAGE
@@ -1616,72 +2274,70 @@ impl<'a> Interp<'a> {
                     self.pc = pc0 + 1;
                     return false;
                 }
+                if o[0].qual == QUAL_VAC {
+                    // stock whole_vac_container (interp.c 11647+): a VAC
+                    // holding a DSUB container result (e.g. the row select
+                    // AA$(ROW,*)) is a whole-container WRITE argument;
+                    // ADLP replay passes 2+ must not append duplicates.
+                    let slotc = match self.vac.get(&(o[0].data as usize)) {
+                        Some(VacSlot::Cont { els, rows, cols, is_int })
+                        | Some(VacSlot::CRef { els, rows, cols, is_int, .. }) => {
+                            Some((els.clone(), *rows, *cols, *is_int))
+                        }
+                        _ => None,
+                    };
+                    if let Some((els, rows, cols, _)) = slotc {
+                        if self.arrayed_index <= 0 {
+                            self.io_pending.items.push(IoItem::Cont {
+                                els,
+                                rows,
+                                cols,
+                                is_int: o[0].tag1 == 6,
+                                vecmat: false,
+                            });
+                        }
+                        self.pc = pc0 + 1;
+                        return true;
+                    }
+                }
                 if o[0].qual == QUAL_SYT
-                    && (o[0].tag1 == 3 || o[0].tag1 == 4 || o[0].tag1 == 5 || o[0].tag1 == 6)
+                    && (1..=6).contains(&o[0].tag1)
                     && self.is_array_shaped(o[0].data as usize)
                 {
-                    self.fail(ins, "H3a: whole-container WRITE argument not ported".into());
-                    self.pc = pc0 + 1;
-                    return false;
-                }
-                let mut a = rv!(0);
-                // tag1==6 INTEGER-class scalar (a bare numeric literal
-                // resolving as RV_SCALAR): format as INTEGER.
-                if matches!(a, Value::Sc(_)) && o[0].tag1 == 6 {
-                    let raw = if o[0].qual == QUAL_LIT {
-                        self.lits
-                            .and_then(|l| l.entries.get(o[0].data as usize))
-                            .map(|l| l.numeric)
-                    } else {
-                        Some(Scalar::to_double(to_scalar(&a)))
+                    // Whole-container WRITE argument (stock XXAR capture:
+                    // is_container / is_bit_array / is_char_array items).
+                    let syt = o[0].data as usize;
+                    self.ensure_container(syt);
+                    let vecmat = matches!(self.sym_of(syt).map(|s| s.shape),
+                        Some(SymShape::Matrix) | Some(SymShape::Vector));
+                    let e = &self.syt[syt];
+                    let item = match o[0].tag1 {
+                        1 => IoItem::BitArr {
+                            els: e.bit_els.clone(),
+                            width: self
+                                .sym_of(syt)
+                                .map(|s| s.bit_width)
+                                .filter(|w| *w > 0)
+                                .unwrap_or(1),
+                        },
+                        2 => IoItem::ChrArr { els: e.char_els.clone() },
+                        _ => IoItem::Cont {
+                            els: e.els.clone(),
+                            rows: e.rows,
+                            cols: e.cols,
+                            is_int: o[0].tag1 == 6,
+                            vecmat,
+                        },
                     };
-                    let raw = raw.unwrap_or(0.0);
-                    a = Value::Int(double_to_integer_wide(raw));
+                    self.io_pending.items.push(item);
+                    self.pc = pc0 + 1;
+                    return true;
                 }
-                let item = match a {
-                    Value::Str(s) => IoItem::St(s),
-                    Value::Sc(s) => IoItem::Sc(s),
-                    Value::Bits(b) => {
-                        let mut width = 32;
-                        if o[0].qual == QUAL_SYT {
-                            if let Some(sym) = self.sym_of(o[0].data as usize) {
-                                if sym.bit_width > 0 {
-                                    width = sym.bit_width;
-                                }
-                            }
-                        } else if o[0].qual == QUAL_VAC {
-                            if let Some(VacSlot::Bi(_, w)) = self.vac.get(&(o[0].data as usize)) {
-                                if *w > 0 {
-                                    width = *w;
-                                }
-                            }
-                        } else if o[0].qual == QUAL_LIT {
-                            if let Some(lit) =
-                                self.lits.and_then(|l| l.entries.get(o[0].data as usize))
-                            {
-                                if lit.kind == LitType::Bit && lit.bit_width > 0 {
-                                    width = lit.bit_width;
-                                }
-                            }
-                        }
-                        IoItem::Bi(b, width)
-                    }
-                    Value::Int(iv) => {
-                        // Plain (single) INTEGER is a 16-bit halfword:
-                        // narrow unless declared DOUBLE or a LIT source.
-                        let mut ival = iv;
-                        let mut is_double_integer = false;
-                        if o[0].qual == QUAL_SYT {
-                            if let Some(sym) = self.sym_of(o[0].data as usize) {
-                                if sym.flags & HALMAT_SYM_FLAG_DOUBLE != 0 {
-                                    is_double_integer = true;
-                                }
-                            }
-                        }
-                        if !is_double_integer && o[0].qual != QUAL_LIT {
-                            ival = (ival as u16 as i16) as i32;
-                        }
-                        IoItem::Int(ival)
+                let item = match self.capture_write_item(&o[0], ins) {
+                    Ok(v) => v,
+                    Err(()) => {
+                        self.pc = pc0 + 1;
+                        return false;
                     }
                 };
                 self.io_pending.items.push(item);
@@ -1706,8 +2362,15 @@ impl<'a> Interp<'a> {
                     return true;
                 }
                 // END H3LITE WIRING
-                // Closes the most recently opened bracket (ASSIGN-form
-                // call writeback is H3b; WRITE frames simply close).
+                // Closes the most recently opened bracket. Call frames
+                // perform the stock ASSIGN-form writeback first (the body
+                // has already run: return pc == call pc + 1 == this pc).
+                if self.io_pending.is_call && self.io_pending.active {
+                    if !self.xxnd_call_writeback(ins) {
+                        self.pc = pc0 + 1;
+                        return false;
+                    }
+                }
                 if let Some(prev) = self.io_stack.pop() {
                     self.io_pending = prev;
                 } else {
@@ -1725,6 +2388,16 @@ impl<'a> Interp<'a> {
                         }
                     }
                 }
+                // Return from a PCAL/FCAL body whose end is the CLOS
+                // (stock task_return_unwind + pc = call_pos + 1). A function
+                // reaching CLOS without RTRN keeps stock's fixup-zero slot
+                // only when ERR FIX would apply; single-task default applies
+                // the fixup, i.e. the slot stays as-is here.
+                if let Some(f) = self.call_stack.pop() {
+                    self.pc = f.return_pc + 1;
+                    self.branched = true;
+                    return true;
+                }
                 // Primal process closing with no dependents: the whole
                 // program ends, exit 0 (close_current_process).
                 self.halted = true;
@@ -1738,13 +2411,2466 @@ impl<'a> Interp<'a> {
                 return true;
             }
 
+            _ => return self.exec_h3b(ins),
+        }
+        true
+    }
+
+    // ================= H3b: containers, refs, class 1-6, proc/file =====
+
+
+    /// XXAR plain-argument capture (resolve + class-6/tag-width/narrow rules).
+    fn capture_write_item(&mut self, op: &HalmatOperand, ins: &HalmatInstr) -> Result<IoItem, ()> {
+        let mut a = match self.resolve_operand(op, ins) {
+            Ok(v) => v,
+            Err(()) => return Err(()),
+        };
+        if matches!(a, Value::Sc(_)) && op.tag1 == 6 {
+            let raw = if op.qual == QUAL_LIT {
+                self.lits
+                    .and_then(|l| l.entries.get(op.data as usize))
+                    .map(|l| l.numeric)
+            } else {
+                Some(Scalar::to_double(to_scalar(&a)))
+            };
+            let raw = raw.unwrap_or(0.0);
+            a = Value::Int(double_to_integer_wide(raw));
+        }
+        Ok(match a {
+            Value::Str(s) => IoItem::St(s),
+            Value::Sc(s) => IoItem::Sc(s),
+            Value::Bits(b) => {
+                let mut width = 32;
+                if op.qual == QUAL_SYT {
+                    if let Some(sym) = self.sym_of(op.data as usize) {
+                        if sym.bit_width > 0 {
+                            width = sym.bit_width;
+                        }
+                    }
+                } else if op.qual == QUAL_VAC {
+                    if let Some(VacSlot::Bi(_, w)) = self.vac.get(&(op.data as usize)) {
+                        if *w > 0 {
+                            width = *w;
+                        }
+                    }
+                } else if op.qual == QUAL_LIT {
+                    if let Some(lit) = self.lits.and_then(|l| l.entries.get(op.data as usize)) {
+                        if lit.kind == LitType::Bit && lit.bit_width > 0 {
+                            width = lit.bit_width;
+                        }
+                    }
+                }
+                IoItem::Bi(b, width)
+            }
+            Value::Int(iv) => {
+                let mut ival = iv;
+                let mut is_double_integer = false;
+                if op.qual == QUAL_SYT {
+                    if let Some(sym) = self.sym_of(op.data as usize) {
+                        if sym.flags & HALMAT_SYM_FLAG_DOUBLE != 0 {
+                            is_double_integer = true;
+                        }
+                    }
+                }
+                if !is_double_integer && op.qual != QUAL_LIT {
+                    ival = (ival as u16 as i16) as i32;
+                }
+                IoItem::Int(ival)
+            }
+        })
+    }
+    /// xint_offset_run (interp.c): INITIAL array literal run.
+    fn xint_offset_run(&mut self, ins: &HalmatInstr) -> bool {
+        let pc0 = self.pc;
+        let mut want_double = false;
+        if self.stri_target_syt < HALMAT_SYT_MAX {
+            if let Some(dsym) = self.sym_of(self.stri_target_syt) {
+                if dsym.flags & HALMAT_SYM_FLAG_DOUBLE != 0 {
+                    want_double = true;
+                }
+            }
+        }
+        let o = &ins.operands;
+        let run_count = if o[1].tag1 > 0 { o[1].tag1 as i32 } else { 1 };
+        for k in 0..run_count {
+            let mut lit_op = o[1];
+            lit_op.data = (o[1].data as u32 + k as u32) as u16;
+            let mut rv = match self.resolve_operand(&lit_op, ins) {
+                Ok(v) => v,
+                Err(()) => return false,
+            };
+            if want_double {
+                if let Value::Sc(s) = rv {
+                    if !s.double_precision {
+                        if let Some(lit) =
+                            self.lits.and_then(|l| l.entries.get(lit_op.data as usize))
+                        {
+                            rv = Value::Sc(Scalar::from_ibm_words(
+                                lit.msw,
+                                lit.lsw,
+                                true,
+                            ));
+                        }
+                    }
+                }
+            }
+            let mut off_op = o[0];
+            off_op.data = (o[0].data as u32 + k as u32) as u16;
+            // write_destination through the OFFSET qualifier: element at
+            // (offset + k) of the STRI-marked array.
+            let syt = self.stri_target_syt;
+            if syt >= HALMAT_SYT_MAX {
+                self.fail(ins, "xINT OFFSET run without a STRI target".into());
+                return false;
+            }
+            self.ensure_container(syt);
+            let idx = off_op.data as i64 + 0; // OFFSET literal is the element index
+            let _ = idx;
+            self.arrayed_index = off_op.data as i32;
+            let ok = self.write_destination(&HalmatOperand {
+                qual: QUAL_SYT,
+                tag1: 0,
+                tag2: 0,
+                data: syt as u16,
+                ..Default::default()
+            }, &rv, ins);
+            self.arrayed_index = -1;
+            if !ok {
+                let _ = pc0;
+                return false;
+            }
+        }
+        true
+    }
+
+    /// ensure_container (interp.c): materialize element storage from symtab.
+    fn ensure_container(&mut self, syt: usize) {
+        if self.syt[syt].el_count > 0 {
+            return;
+        }
+        let Some(sym) = self.sym_of(syt) else { return };
+        let (class, shape, rows, cols, dimc, dims, bw) = (
+            sym.hal_class,
+            sym.shape,
+            sym.rows,
+            sym.cols,
+            sym.array_dim_count,
+            sym.array_dims,
+            sym.bit_width,
+        );
+        let e = &mut self.syt[syt];
+        match class {
+            1 => {
+                // ensure_container class-1 (stock): element count is the
+                // array dimension product ONLY (per-element bit width is
+                // sym.bit_width, never multiplied in).
+                let n = if dimc == 2 && dims[0] > 0 && dims[1] > 0 {
+                    (dims[0] * dims[1]) as usize
+                } else if dimc >= 1 && dims[0] > 0 {
+                    dims[0] as usize
+                } else {
+                    Self::prod_count(dimc, &dims, 1)
+                };
+                e.bit_els = vec![0u32; n];
+                e.el_count = n;
+                e.cols = cols;
+            }
+            2 => {
+                let n = if dimc == 2 && dims[0] > 0 && dims[1] > 0 {
+                    (dims[0] * dims[1]) as usize
+                } else if dimc >= 1 && dims[0] > 0 {
+                    dims[0] as usize
+                } else {
+                    Self::prod_count(dimc, &dims, 1)
+                };
+                let w = if bw > 0 { bw as usize } else { 1 };
+                e.char_els = vec![vec![b' '; w]; n];
+                e.el_count = n;
+                e.cols = cols;
+            }
+            3 => {
+                match shape {
+                    SymShape::Matrix => {
+                        e.rows = rows;
+                        e.cols = cols;
+                        let n = (rows.max(0) * cols.max(0)) as usize;
+                        e.els = vec![Scalar::zero(false); n];
+                        e.el_count = n;
+                    }
+                    SymShape::Array if dimc >= 3 => {
+                        // ARRAY OF MATRIX: dims = [len, rows, cols]
+                        e.aom = true;
+                        e.array_len = dims[0];
+                        e.rows = dims[1];
+                        e.cols = dims[2];
+                        let n = (dims[0] * dims[1] * dims[2]).max(0) as usize;
+                        e.els = vec![Scalar::zero(false); n];
+                        e.el_count = n;
+                    }
+                    _ => {
+                        let n = Self::prod_count(dimc, &dims, 1);
+                        e.els = vec![Scalar::zero(false); n];
+                        e.el_count = n;
+                    }
+                }
+            }
+            4 => {
+                match shape {
+                    SymShape::Vector => {
+                        e.cols = cols;
+                        let n = cols.max(0) as usize;
+                        e.els = vec![Scalar::zero(false); n];
+                        e.el_count = n;
+                    }
+                    SymShape::Array if dimc == 2 => {
+                        // ARRAY OF VECTOR: dims = [len, elen]
+                        e.aov = true;
+                        e.array_len = dims[0];
+                        e.cols = dims[1];
+                        let n = (dims[0] * dims[1]).max(0) as usize;
+                        e.els = vec![Scalar::zero(false); n];
+                        e.el_count = n;
+                    }
+                    _ => {
+                        let n = Self::prod_count(dimc, &dims, cols.max(1) as usize);
+                        e.els = vec![Scalar::zero(false); n];
+                        e.el_count = n;
+                    }
+                }
+            }
             _ => {
-                self.fail(ins, format!("H3a: opcode 0x{op:03X} not ported"));
+                // class 5/6 arrays. A genuinely 2-D ARRAY(r,c) is stored
+                // row-major with rows/cols set (stock ensure_container
+                // 1766-1793), which is what lets DSUB's rows>0 matrix
+                // logic address it as X(row,col) / X$(row,*). 3-D and
+                // beyond keep the flat product form.
+                if shape == SymShape::Array && dimc == 2 && dims[0] > 0 && dims[1] > 0 {
+                    e.rows = dims[0];
+                    e.cols = dims[1];
+                    e.el_count = (dims[0] * dims[1]) as usize;
+                    e.els = vec![Scalar::zero(false); e.el_count];
+                    return;
+                }
+                let n = Self::prod_count(dimc, &dims, cols.max(1) as usize);
+                e.els = vec![Scalar::zero(false); n];
+                e.el_count = n;
+            }
+        }
+    }
+
+    /// Real-store element write for the h3c INITIAL arms (STRI/xint run,
+    /// MINT/VINT). Pre-merge H3c kept a side store (sc.containers) that
+    /// nothing read once H3b's SYT container landed; writes go straight
+    /// to the SYT entry now.
+    pub(super) fn init_container_elem(&mut self, syt: usize, idx: usize, v: &Value) {
+        self.ensure_container(syt);
+        let e = &mut self.syt[syt];
+        match v {
+            Value::Bits(b) => {
+                if idx >= e.bit_els.len() {
+                    e.bit_els.resize(idx + 1, 0);
+                }
+                e.el_count = e.el_count.max(e.bit_els.len());
+                e.bit_els[idx] = *b;
+            }
+            Value::Str(s) => {
+                if idx >= e.char_els.len() {
+                    e.char_els.resize(idx + 1, Vec::new());
+                }
+                e.el_count = e.el_count.max(e.char_els.len());
+                e.char_els[idx] = s.clone();
+            }
+            _ => {
+                let s = to_scalar(v);
+                if idx >= e.els.len() {
+                    e.els.resize(idx + 1, Scalar::zero(false));
+                }
+                e.el_count = e.els.len();
+                e.els[idx] = s;
+            }
+        }
+    }
+
+    pub(super) fn container_scalars(&mut self, syt: usize) -> Vec<Scalar> {
+        self.ensure_container(syt);
+        self.syt[syt].els.clone()
+    }
+
+    fn prod_count(dimc: i32, dims: &[i32; 4], fallback: usize) -> usize {
+        if dimc <= 0 {
+            return fallback;
+        }
+        let mut n: i64 = 1;
+        for d in dims[..dimc as usize].iter() {
+            if *d > 0 {
+                n *= *d as i64;
+            }
+        }
+        n.max(0) as usize
+    }
+
+    fn read_container_elem(&self, syt: usize, idx: usize) -> Value {
+        let e = &self.syt[syt];
+        if !e.bit_els.is_empty() {
+            return Value::Bits(e.bit_els[idx % e.bit_els.len()]);
+        }
+        if !e.char_els.is_empty() {
+            return Value::Str(
+                e.char_els.get(idx % e.char_els.len()).cloned().unwrap_or_default(),
+            );
+        }
+        let s = e.els.get(idx % e.els.len().max(1)).copied().unwrap_or(Scalar::zero(false));
+        match self.sym_of(syt).map(|x| x.hal_class) {
+            Some(6) => Value::Int(Scalar::to_integer(s)),
+            _ => Value::Sc(s),
+        }
+    }
+
+    fn write_container_element(&mut self, syt: usize, idx: usize, val: &Value, ins: &HalmatInstr) {
+        self.ensure_container(syt);
+        let class = self.sym_of(syt).map(|s| s.hal_class).unwrap_or(0);
+        let flags = self.sym_of(syt).map(|s| s.flags).unwrap_or(0);
+        let bw = self.sym_of(syt).map(|s| s.bit_width).unwrap_or(0);
+        // precompute inputs so the entry borrow stays exclusive
+        let bits_in = match val {
+            Value::Bits(b) => {
+                let mask = if bw >= 32 || bw <= 0 { 0xFFFFFFFFu32 } else { (1u32 << bw) - 1 };
+                Some(*b & mask)
+            }
+            _ => None,
+        };
+        let int_in = self.coerce_int_precision(syt, to_int(val));
+        let mut sv = to_scalar(val);
+        if class == 5 || class == 3 || class == 4 {
+            if flags & (HALMAT_SYM_FLAG_SINGLE | HALMAT_SYM_FLAG_DOUBLE) != 0 {
+                let want_double = flags & HALMAT_SYM_FLAG_DOUBLE != 0;
+                if sv.double_precision != want_double {
+                    sv = scale_precision(sv, want_double);
+                }
+            }
+        }
+        let e = &mut self.syt[syt];
+        if !e.bit_els.is_empty() {
+            match bits_in {
+                Some(b) => {
+                    let n = e.bit_els.len();
+                    e.bit_els[idx % n] = b;
+                }
+                None => self.fail(ins, "cannot assign a non-BIT value to a BIT array element".into()),
+            }
+            return;
+        }
+        if !e.char_els.is_empty() {
+            match val {
+                Value::Str(s) => {
+                    let n = e.char_els.len();
+                    e.char_els[idx % n] = s.clone();
+                }
+                _ => self.fail(
+                    ins,
+                    "cannot assign a non-CHARACTER value to a CHARACTER array element".into(),
+                ),
+            }
+            return;
+        }
+        if idx >= e.els.len() {
+            self.fail(ins, format!("container element index {idx} out of range"));
+            return;
+        }
+        if class == 6 {
+            e.els[idx] = Scalar::from_integer(int_in, false);
+            return;
+        }
+        e.els[idx] = sv;
+    }
+
+    /// Bitpart extraction: declared-width bits are right-justified in the
+    /// storage word; position is 1-based from the MSB of the declaration.
+    fn bitpart_raw(&self, syt: usize, arr: i32) -> (u32, i32) {
+        let e = &self.syt[syt];
+        let decl = self.sym_of(syt).map(|s| s.bit_width).unwrap_or(0);
+        if !e.bit_els.is_empty() {
+            let i = (arr.max(0) as usize) % e.bit_els.len();
+            return (e.bit_els[i], if decl > 0 { decl } else { 32 });
+        }
+        match e.kind {
+            SytKind::Bit => (e.bit_value, if decl > 0 { decl } else { 32 }),
+            SytKind::Int => (e.value as u32, if decl > 0 { decl } else { 16 }),
+            _ => (0, 32),
+        }
+    }
+
+    fn bitpart_read(&self, syt: usize, position: i32, width: i32, arr: i32) -> u32 {
+        let (raw, decl) = self.bitpart_raw(syt, arr);
+        let shift = (decl - (position - 1) - width).max(0) as u32;
+        let mask = if width >= 32 { 0xFFFFFFFFu32 } else { (1u32 << width) - 1 };
+        (raw >> shift) & mask
+    }
+
+    fn bitpart_write(&mut self, syt: usize, position: i32, width: i32, arr: i32, bits: u32) {
+        let (raw, decl) = self.bitpart_raw(syt, arr);
+        let shift = (decl - (position - 1) - width).max(0) as u32;
+        let mask = if width >= 32 { 0xFFFFFFFFu32 } else { (1u32 << width) - 1 };
+        let nr = (raw & !(mask << shift)) | ((bits & mask) << shift);
+        let e = &mut self.syt[syt];
+        if !e.bit_els.is_empty() {
+            let i = (arr.max(0) as usize) % e.bit_els.len();
+            e.bit_els[i] = nr;
+        } else if e.kind == SytKind::Int {
+            e.value = nr as i32;
+        } else {
+            e.kind = SytKind::Bit;
+            e.bit_value = nr;
+        }
+    }
+
+    /// resolve_container (interp.c): elements + shape for a whole vector/
+    /// matrix/array operand (owned copy).
+    fn resolve_container(
+        &mut self,
+        op: &HalmatOperand,
+        ins: &HalmatInstr,
+    ) -> Result<(Vec<Scalar>, i32, i32, bool), ()> {
+        if op.qual == QUAL_SYT {
+            let syt = op.data as usize;
+            if !self.is_array_shaped(syt) && syt < HALMAT_SYT_MAX {
+                // plain scalar as a 1-element container
+                let v = Self::read_syt(&self.syt[syt]);
+                return Ok((vec![to_scalar(&v)], 0, 1, false));
+            }
+            self.ensure_container(syt);
+            let e = &self.syt[syt];
+            let is_int = self.sym_of(syt).map(|s| s.hal_class == 6).unwrap_or(false);
+            Ok((e.els.clone(), e.rows, e.cols, is_int))
+        } else if op.qual == QUAL_VAC {
+            match self.vac.get(&(op.data as usize)) {
+                Some(VacSlot::Cont { els, rows, cols, is_int })
+                | Some(VacSlot::CRef { els, rows, cols, is_int, .. }) => {
+                    Ok((els.clone(), *rows, *cols, *is_int))
+                }
+                Some(VacSlot::Ref(syt, off)) => {
+                    let (syt, off) = (*syt, *off);
+                    let v = self.read_container_elem(syt, off);
+                    Ok((vec![to_scalar(&v)], 0, 1, matches!(v, Value::Int(_))))
+                }
+                _ => {
+                    self.fail(ins, "container operand expected (not a plain value)".into());
+                    Err(())
+                }
+            }
+        } else {
+            self.fail(ins, "H3b: container operand qualifier not ported".into());
+            Err(())
+        }
+    }
+
+    fn store_container_result(&mut self, vac_index: usize, els: Vec<Scalar>, rows: i32, cols: i32) {
+        self.vac.insert(vac_index, VacSlot::Cont { els, rows, cols, is_int: false });
+    }
+
+    /// MASN/VASN destination store: whole SYT array, VAC container, or
+    /// writable container-ref scatter.
+    fn store_container_dest(
+        &mut self,
+        op: &HalmatOperand,
+        els: Vec<Scalar>,
+        rows: i32,
+        cols: i32,
+        ins: &HalmatInstr,
+    ) -> bool {
+        if op.qual == QUAL_VAC {
+            let slot = op.data as usize;
+            if let Some(VacSlot::CRef { wref, .. }) = self.vac.get(&slot) {
+                let (wsyt, off, stride) = *wref;
+                self.ensure_container(wsyt);
+                let count = els.len();
+                {
+                    let e = &mut self.syt[wsyt];
+                    for k in 0..count {
+                        let i = off + k * stride;
+                        if i < e.els.len() {
+                            e.els[i] = els[k];
+                        }
+                    }
+                }
+                let (er, ec) = {
+                    let e = &self.syt[wsyt];
+                    (e.rows, e.cols)
+                };
+                let _ = (er, ec);
+                self.vac.insert(slot, VacSlot::CRef { els, rows, cols, is_int: false, wref: (wsyt, off, stride) });
+                return true;
+            }
+            self.store_container_result(slot, els, rows, cols);
+            return true;
+        }
+        if op.qual == QUAL_SYT {
+            let syt = op.data as usize;
+            self.ensure_container(syt);
+            let flags = self.sym_of(syt).map(|s| s.flags).unwrap_or(0);
+            let e = &mut self.syt[syt];
+            if e.els.len() != els.len() {
+                self.fail(ins, "cannot assign container of wrong shape".into());
+                return false;
+            }
+            let want_double = flags & HALMAT_SYM_FLAG_DOUBLE != 0;
+            let scaled = flags & (HALMAT_SYM_FLAG_SINGLE | HALMAT_SYM_FLAG_DOUBLE) != 0;
+            for k in 0..els.len() {
+                e.els[k] = if scaled { scale_precision(els[k], want_double) } else { els[k] };
+            }
+            if rows > 0 {
+                e.rows = rows;
+            }
+            if cols > 0 {
+                e.cols = cols;
+            }
+            return true;
+        }
+        self.fail(ins, "H3b: container destination qualifier not ported".into());
+        false
+    }
+
+    // ---- subprograms ----
+
+    /// precompute_subprograms: PDEF/FDEF bodies + body-skip CLOS targets.
+    fn precompute_subprograms(&mut self) {
+        let n = self.prog.instrs.len();
+        let mut stack: Vec<usize> = Vec::new();
+        for i in 0..n {
+            let ins = &self.prog.instrs[i];
+            match ins.opcode {
+                OP_PDEF | OP_FDEF => {
+                    if ins.operand_count == 1 && ins.operands[0].qual == QUAL_SYT {
+                        let sym = ins.operands[0].data as usize;
+                        if sym < HALMAT_SYT_MAX {
+                            self.symbol_def_pos[sym] = i;
+                        }
+                        stack.push(sym);
+                    }
+                }
+                OP_CLOS => {
+                    // A bare CLOS closes the innermost open definition.
+                    // CLOS carrying an UPDATE-label operand (0x42) is a
+                    // statement marker, not a close.
+                    let is_marker = ins.operand_count == 1
+                        && ins.operands[0].qual == QUAL_SYT
+                        && self.sym_of(ins.operands[0].data as usize).map(|s| s.hal_class == 0x42).unwrap_or(false);
+                    if !is_marker {
+                        if let Some(sym) = stack.pop() {
+                            if sym < HALMAT_SYT_MAX && self.symbol_def_pos[sym] != NO_TARGET {
+                                let dp = self.symbol_def_pos[sym];
+                                self.def_clos_target[dp] = i + 1;
+                            }
+                        }
+                    }
+                }
+                _ => {}
+            }
+        }
+    }
+
+    fn resolve_call_target(&self, sym: u16) -> usize {
+        if let Some(e) = self.sym_of(sym as usize) {
+            if e.hal_class == 0x45 && e.sym_ptr > 0 && (e.sym_ptr as usize) < HALMAT_SYT_MAX {
+                return e.sym_ptr as usize;
+            }
+        }
+        sym as usize
+    }
+
+    fn resolve_param_syt(&self, callee_syt: usize, i: u8) -> usize {
+        if let Some(e) = self.sym_of(callee_syt) {
+            if e.sym_ptr > 0 && (e.sym_ptr as usize) < HALMAT_SYT_MAX {
+                return e.sym_ptr as usize + i as usize;
+            }
+        }
+        callee_syt + 1 + i as usize
+    }
+
+    /// bind_call_argument: copy a captured item into the parameter slot.
+    fn bind_call_argument(&mut self, item: IoItem, param_syt: usize, ins: &HalmatInstr) -> bool {
+        if param_syt >= HALMAT_SYT_MAX {
+            self.fail(ins, "too many call arguments".into());
+            return false;
+        }
+        match item {
+            IoItem::Cont { els, rows, cols, .. } => {
+                self.ensure_container(param_syt);
+                let flags = self.sym_of(param_syt).map(|s| s.flags).unwrap_or(0);
+                let to_double = flags & HALMAT_SYM_FLAG_DOUBLE != 0;
+                let scaled = flags & (HALMAT_SYM_FLAG_SINGLE | HALMAT_SYM_FLAG_DOUBLE) != 0;
+                let pe = &mut self.syt[param_syt];
+                if pe.els.is_empty() {
+                    pe.els = vec![Scalar::zero(to_double); els.len()];
+                    pe.el_count = els.len();
+                } else if els.len() != pe.el_count {
+                    self.fail(ins, format!(
+                        "procedure/function call: MATRIX/VECTOR/ARRAY argument shape does not match parameter {param_syt}"
+                    ));
+                    return false;
+                }
+                for k in 0..els.len() {
+                    pe.els[k] = if scaled { scale_precision(els[k], to_double) } else { els[k] };
+                }
+                if rows > 0 { pe.rows = rows; }
+                if cols > 0 { pe.cols = cols; }
+                true
+            }
+            IoItem::BitArr { els, width } => {
+                let pe = &mut self.syt[param_syt];
+                pe.bit_els = els;
+                pe.cols = width;
+                pe.el_count = pe.bit_els.len();
+                true
+            }
+            IoItem::ChrArr { els } => {
+                let pe = &mut self.syt[param_syt];
+                pe.char_els = els;
+                pe.el_count = pe.char_els.len();
+                true
+            }
+            other => {
+                let v = match other {
+                    IoItem::Int(i) => Value::Int(i),
+                    IoItem::Sc(s) => Value::Sc(s),
+                    IoItem::St(s) => Value::Str(s),
+                    IoItem::Bi(b, _) => Value::Bits(b),
+                    _ => Value::Int(0),
+                };
+                let mut e = self.syt[param_syt].clone();
+                if !self.write_syt_entry(param_syt, &mut e, &v) {
+                    self.fail(ins, "cannot bind call argument of the wrong kind".into());
+                    return false;
+                }
+                self.syt[param_syt] = e;
+                true
+            }
+        }
+    }
+
+    /// XXND ASSIGN writeback for call frames.
+    fn xxnd_call_writeback(&mut self, ins: &HalmatInstr) -> bool {
+        let target = self.resolve_call_target(self.io_pending.call_target);
+        let count = self.io_pending.items.len();
+        let mut pos: u8 = 0;
+        for i in 0..count {
+            let param_syt = self.resolve_param_syt(target, pos);
+            pos += 1;
+            let (is_assign, dest) = match self.io_pending.call_meta.get(i) {
+                Some(m) => *m,
+                None => continue,
+            };
+            if !is_assign {
+                continue;
+            }
+            if self.is_array_shaped(param_syt) {
+                if dest.qual != QUAL_SYT {
+                    self.fail(ins, "ASSIGN: whole-ARRAY receiver must be a plain SYT variable".into());
+                    return false;
+                }
+                let dest_syt = dest.data as usize;
+                self.ensure_container(param_syt);
+                self.ensure_container(dest_syt);
+                let (pn, dn) = {
+                    (self.syt[param_syt].el_count, self.syt[dest_syt].el_count)
+                };
+                if pn != dn {
+                    self.fail(ins, format!("ASSIGN: whole-ARRAY shape mismatch ({pn} vs {dn} elements)"));
+                    return false;
+                }
+                let (p_els, p_bits, p_chr, rows, cols) = {
+                    let pe = &self.syt[param_syt];
+                    (pe.els.clone(), pe.bit_els.clone(), pe.char_els.clone(), pe.rows, pe.cols)
+                };
+                let de = &mut self.syt[dest_syt];
+                if !p_bits.is_empty() {
+                    de.bit_els = p_bits;
+                } else if !p_chr.is_empty() {
+                    de.char_els = p_chr;
+                } else if !p_els.is_empty() {
+                    de.els = p_els;
+                    de.rows = rows;
+                    de.cols = cols;
+                } else {
+                    self.fail(ins, "ASSIGN: whole-ARRAY receiver's storage kind doesn't match the parameter's".into());
+                    return false;
+                }
+                continue;
+            }
+            let pop = HalmatOperand { qual: QUAL_SYT, tag1: 0, tag2: 0, data: param_syt as u16, ..Default::default() };
+            let v = match self.resolve_operand(&pop, ins) {
+                Ok(v) => v,
+                Err(()) => return false,
+            };
+            if !self.write_destination(&dest, &v, ins) {
+                return false;
+            }
+        }
+        true
+    }
+
+    // ---- stdin read primitives (device 5; stock fgetc_refill over a buffer) ----
+
+    fn stdin_get(&mut self) -> Option<u8> {
+        if self.stdin_pos < self.stdin_data.len() {
+            let c = self.stdin_data[self.stdin_pos];
+            self.stdin_pos += 1;
+            Some(c)
+        } else {
+            None
+        }
+    }
+
+    fn stdin_unget(&mut self) {
+        if self.stdin_pos > 0 {
+            self.stdin_pos -= 1;
+        }
+    }
+
+    fn stdin_skip_ws(&mut self) -> Option<u8> {
+        loop {
+            match self.stdin_get() {
+                Some(c) if (c as char).is_ascii_whitespace() => {}
+                other => return other,
+            }
+        }
+    }
+
+    fn discard_to_eol(&mut self) {
+        while let Some(c) = self.stdin_get() {
+            if c == b'\n' {
+                return;
+            }
+        }
+    }
+
+    /// read_skip_separator: DATA / NULL(',') / TERMINATE(';').
+    fn read_skip_separator(&mut self, require_separator: bool) -> u8 {
+        let mut c = self.stdin_skip_ws();
+        if require_separator && c == Some(b',') {
+            c = self.stdin_skip_ws();
+        }
+        if c == Some(b';') {
+            self.stdin_unget();
+            return 1; // TERMINATE
+        }
+        if c == Some(b',') {
+            self.stdin_unget();
+            return 2; // NULL
+        }
+        if c.is_some() {
+            self.stdin_unget();
+        }
+        0 // DATA
+    }
+
+    /// C `fscanf %lf` subset: [+-]digits[.digits][Ee[+-]digits].
+    fn stdin_fscanf_lf(&mut self) -> Option<f64> {
+        let start = self.stdin_pos;
+        self.stdin_skip_ws();
+        let mut s: Vec<u8> = Vec::new();
+        let mut digits = false;
+        if let Some(c) = self.stdin_peek() {
+            if c == b'+' || c == b'-' {
+                s.push(c);
+                self.stdin_pos += 1;
+            }
+        }
+        while let Some(c) = self.stdin_peek() {
+            if c.is_ascii_digit() {
+                s.push(c);
+                digits = true;
+                self.stdin_pos += 1;
+            } else {
+                break;
+            }
+        }
+        if self.stdin_peek() == Some(b'.') {
+            s.push(b'.');
+            self.stdin_pos += 1;
+            while let Some(c) = self.stdin_peek() {
+                if c.is_ascii_digit() {
+                    s.push(c);
+                    digits = true;
+                    self.stdin_pos += 1;
+                } else {
+                    break;
+                }
+            }
+        }
+        if !digits {
+            self.stdin_pos = start;
+            return None;
+        }
+        if matches!(self.stdin_peek(), Some(b'E') | Some(b'e')) {
+            let save = self.stdin_pos;
+            s.push(b'E');
+            self.stdin_pos += 1;
+            if matches!(self.stdin_peek(), Some(b'+') | Some(b'-')) {
+                s.push(self.stdin_data[self.stdin_pos]);
+                self.stdin_pos += 1;
+            }
+            let mut ed = false;
+            while let Some(c) = self.stdin_peek() {
+                if c.is_ascii_digit() {
+                    s.push(c);
+                    ed = true;
+                    self.stdin_pos += 1;
+                } else {
+                    break;
+                }
+            }
+            if !ed {
+                self.stdin_pos = save;
+            }
+        }
+        String::from_utf8(s).ok()?.parse::<f64>().ok()
+    }
+
+    fn stdin_peek(&self) -> Option<u8> {
+        self.stdin_data.get(self.stdin_pos).copied()
+    }
+
+    /// C `fscanf %ld`: [+-]digits.
+    fn stdin_fscanf_ld(&mut self) -> Option<i64> {
+        let start = self.stdin_pos;
+        self.stdin_skip_ws();
+        let mut s: Vec<u8> = Vec::new();
+        if let Some(c) = self.stdin_peek() {
+            if c == b'+' || c == b'-' {
+                s.push(c);
+                self.stdin_pos += 1;
+            }
+        }
+        while let Some(c) = self.stdin_peek() {
+            if c.is_ascii_digit() {
+                s.push(c);
+                self.stdin_pos += 1;
+            } else {
+                break;
+            }
+        }
+        if s.iter().all(|c| !c.is_ascii_digit()) {
+            self.stdin_pos = start;
+            return None;
+        }
+        String::from_utf8(s).ok()?.parse::<i64>().ok()
+    }
+
+    /// C `fscanf %1023s`.
+    fn stdin_fscanf_s(&mut self) -> Option<Vec<u8>> {
+        self.stdin_skip_ws();
+        let mut s = Vec::new();
+        while let Some(c) = self.stdin_peek() {
+            if (c as char).is_ascii_whitespace() {
+                break;
+            }
+            s.push(c);
+            self.stdin_pos += 1;
+            if s.len() >= 1023 {
+                break;
+            }
+        }
+        if s.is_empty() {
+            None
+        } else {
+            Some(s)
+        }
+    }
+
+    /// The H3b opcode family (classes 1-6, DSUB, CALL/proc/file forms).
+    /// Same contract as exec_data_op: returns false on fail (pc = pc+1).
+    fn exec_h3b(&mut self, ins: &HalmatInstr) -> bool {
+        let pc0 = self.pc;
+        let op = ins.opcode;
+        let cnt = ins.operand_count as usize;
+        macro_rules! rv {
+            ($i:expr) => {
+                match self.resolve_operand(&ins.operands[$i], ins) {
+                    Ok(v) => v,
+                    Err(()) => {
+                        self.pc = pc0 + 1;
+                        return false;
+                    }
+                }
+            };
+        }
+        macro_rules! need_cnt {
+            ($n:expr, $name:expr) => {
+                if cnt != $n {
+                    self.fail(ins, format!("{}: expected {} operands", $name, $n));
+                    self.pc = pc0 + 1;
+                    return false;
+                }
+            };
+        }
+        let o = &ins.operands;
+
+        match op {
+            // ---- class 1: BIT ----
+            OP_BASN => {
+                need_cnt!(2, "BASN");
+                let a = rv!(0);
+                if !matches!(a, Value::Bits(_)) {
+                    self.fail(ins, "BASN: source is not BIT".into());
+                    self.pc = pc0 + 1;
+                    return false;
+                }
+                if !self.write_destination(&o[1], &a, ins) {
+                    self.pc = pc0 + 1;
+                    return false;
+                }
+            }
+            OP_BAND | OP_BOR => {
+                need_cnt!(2, "BAND/BOR");
+                let a = rv!(0);
+                let b = rv!(1);
+                match (&a, &b) {
+                    (Value::Bits(x), Value::Bits(y)) => {
+                        let (x, y) = (*x, *y);
+                        let r = if op == OP_BAND { x & y } else { x | y };
+                        self.vac.insert(ins.index, VacSlot::Bi(r, 32));
+                    }
+                    _ => {
+                        self.fail(ins, "BAND/BOR: both operands must be BIT".into());
+                        self.pc = pc0 + 1;
+                        return false;
+                    }
+                }
+            }
+            OP_BNOT | OP_ITOB | OP_BTOB => {
+                let name = if op == OP_BNOT { "BNOT" } else if op == OP_ITOB { "ITOB" } else { "BTOB" };
+                need_cnt!(1, name);
+                let a = rv!(0);
+                let (bits, width) = match (&a, op) {
+                    (Value::Bits(b), _) => {
+                        let mut width = 32;
+                        if o[0].qual == QUAL_SYT {
+                            if let Some(sym) = self.sym_of(o[0].data as usize) {
+                                if sym.bit_width > 0 {
+                                    width = sym.bit_width;
+                                }
+                            }
+                        } else if o[0].qual == QUAL_VAC {
+                            if let Some(VacSlot::Bi(_, w)) = self.vac.get(&(o[0].data as usize)) {
+                                if *w > 0 {
+                                    width = *w;
+                                }
+                            }
+                        } else if o[0].qual == QUAL_LIT {
+                            if let Some(lit) =
+                                self.lits.and_then(|l| l.entries.get(o[0].data as usize))
+                            {
+                                if lit.kind == LitType::Bit && lit.bit_width > 0 {
+                                    width = lit.bit_width;
+                                }
+                            }
+                        }
+                        if op == OP_BNOT {
+                            let mask = if width >= 32 { 0xFFFFFFFFu32 } else { (1u32 << width) - 1 };
+                            ((!*b) & mask, width)
+                        } else {
+                            (*b, width)
+                        }
+                    }
+                    (v, OP_ITOB) => (to_int(v) as u32, 32),
+                    _ => {
+                        self.fail(ins, format!("{name}: operand is not BIT"));
+                        self.pc = pc0 + 1;
+                        return false;
+                    }
+                };
+                self.vac.insert(ins.index, VacSlot::Bi(bits, width));
+            }
+            OP_BCAT => {
+                need_cnt!(2, "BCAT");
+                let a = rv!(0);
+                let b = rv!(1);
+                let width2 = {
+                    let mut w2 = -1i32;
+                    if o[1].qual == QUAL_SYT {
+                        if let Some(sym) = self.sym_of(o[1].data as usize) {
+                            if sym.bit_width > 0 {
+                                w2 = sym.bit_width;
+                            }
+                        }
+                    } else if o[1].qual == QUAL_VAC {
+                        if let Some(VacSlot::Bi(_, w)) = self.vac.get(&(o[1].data as usize)) {
+                            if *w > 0 {
+                                w2 = *w;
+                            }
+                        }
+                    } else if o[1].qual == QUAL_LIT {
+                        if let Some(lit) = self.lits.and_then(|l| l.entries.get(o[1].data as usize))
+                        {
+                            if lit.kind == LitType::Bit && lit.bit_width > 0 {
+                                w2 = lit.bit_width;
+                            }
+                        }
+                    }
+                    w2
+                };
+                let (x, y) = match (&a, &b) {
+                    (Value::Bits(x), Value::Bits(y)) => (*x, *y),
+                    _ => {
+                        self.fail(ins, "BCAT: both operands must be BIT".into());
+                        self.pc = pc0 + 1;
+                        return false;
+                    }
+                };
+                if width2 <= 0 {
+                    self.fail(ins, "BCAT: second operand's declared BIT width is unknown".into());
+                    self.pc = pc0 + 1;
+                    return false;
+                }
+                let mask2 = if width2 >= 32 { 0xFFFFFFFFu32 } else { (1u32 << width2) - 1 };
+                self.vac
+                    .insert(ins.index, VacSlot::Bi((x << width2) | (y & mask2), 32));
+            }
+            OP_CTOB => {
+                need_cnt!(1, "CTOB");
+                let a = rv!(0);
+                let s = match &a {
+                    Value::Str(s) => s.clone(),
+                    _ => {
+                        self.fail(ins, "CTOB: operand is not CHARACTER".into());
+                        self.pc = pc0 + 1;
+                        return false;
+                    }
+                };
+                let (bits, bit_width) = if ins.tag == 0 {
+                    let mut bits = 0u32;
+                    let mut count = 0i32;
+                    let mut illegal = s.is_empty();
+                    for &c in &s {
+                        if illegal {
+                            break;
+                        }
+                        match c {
+                            b'0' => {
+                                bits <<= 1;
+                                count += 1;
+                            }
+                            b'1' => {
+                                bits = (bits << 1) | 1;
+                                count += 1;
+                            }
+                            b' ' => {}
+                            _ => illegal = true,
+                        }
+                        if count >= 32 {
+                            count = 32;
+                        }
+                    }
+                    if illegal {
+                        // stock fixup default (single task): zero result
+                        (0u32, 0i32)
+                    } else {
+                        (bits, count)
+                    }
+                } else {
+                    let base = match ins.tag {
+                        1 => 2,
+                        3 => 8,
+                        2 => 10,
+                        _ => 16,
+                    };
+                    let t = String::from_utf8_lossy(&s);
+                    let ts = t.trim_start();
+                    match u32::from_str_radix(ts, base) {
+                        Ok(v) => (v, 32i32),
+                        Err(_) => {
+                            self.fail(ins, format!("BIT@radix: '{}' is not a valid digit string for the radix", t));
+                            self.pc = pc0 + 1;
+                            return false;
+                        }
+                    }
+                };
+                self.vac.insert(ins.index, VacSlot::Bi(bits, bit_width));
+            }
+            OP_BTOC => {
+                need_cnt!(1, "BTOC");
+                let a = rv!(0);
+                let b = match &a {
+                    Value::Bits(b) => *b,
+                    _ => {
+                        self.fail(ins, "BTOC: operand is not BIT".into());
+                        self.pc = pc0 + 1;
+                        return false;
+                    }
+                };
+                let mut width = 32i32;
+                if o[0].qual == QUAL_SYT {
+                    if let Some(sym) = self.sym_of(o[0].data as usize) {
+                        if sym.bit_width > 0 {
+                            width = sym.bit_width;
+                        }
+                    }
+                } else if o[0].qual == QUAL_VAC {
+                    if let Some(VacSlot::Bi(_, w)) = self.vac.get(&(o[0].data as usize)) {
+                        if *w > 0 {
+                            width = *w;
+                        }
+                    }
+                } else if o[0].qual == QUAL_LIT {
+                    if let Some(lit) = self.lits.and_then(|l| l.entries.get(o[0].data as usize)) {
+                        if lit.kind == LitType::Bit && lit.bit_width > 0 {
+                            width = lit.bit_width;
+                        }
+                    }
+                }
+                let text = match ins.tag {
+                    2 | 3 | 4 => {
+                        let maxval = if width >= 32 { 0xFFFFFFFFu32 } else { (1u32 << width) - 1 };
+                        let v = if width >= 32 { b } else { b & maxval };
+                        if ins.tag == 4 {
+                            let digits = ((width + 3) / 4) as usize;
+                            format!("{v:0digits$X}")
+                        } else if ins.tag == 3 {
+                            let digits = ((width + 2) / 3) as usize;
+                            format!("{v:0digits$o}")
+                        } else {
+                            let mut digits = 1usize;
+                            let mut t = maxval;
+                            while t >= 10 {
+                                t /= 10;
+                                digits += 1;
+                            }
+                            format!("{v:0digits$}")
+                        }
+                    }
+                    _ => {
+                        let mut out = String::new();
+                        for i in 0..width {
+                            out.push(if (b >> (width - 1 - i)) & 1 != 0 { '1' } else { '0' });
+                        }
+                        out
+                    }
+                };
+                self.vac.insert(ins.index, VacSlot::St(text.into_bytes()));
+            }
+            OP_BTOI => {
+                need_cnt!(1, "BTOI");
+                let a = rv!(0);
+                match &a {
+                    Value::Bits(b) => {
+                        self.vac.insert(ins.index, VacSlot::Int(*b as i32));
+                    }
+                    _ => {
+                        self.fail(ins, "BTOI: operand is not BIT".into());
+                        self.pc = pc0 + 1;
+                        return false;
+                    }
+                }
+            }
+            OP_BTOS => {
+                need_cnt!(1, "BTOS");
+                let a = rv!(0);
+                match &a {
+                    Value::Bits(b) => {
+                        self.vac.insert(ins.index, VacSlot::Sc(Scalar::from_double(*b as f64, false)));
+                    }
+                    _ => {
+                        self.fail(ins, "BTOS: operand is not BIT".into());
+                        self.pc = pc0 + 1;
+                        return false;
+                    }
+                };
+            }
+            OP_STOB => {
+                if cnt == 3 && o[1].tag1 == 3 && o[2].tag1 == 3 {
+                    let a = rv!(0);
+                    let wv = rv!(1);
+                    let width = to_int(&wv);
+                    if width < 0 || width > 32 {
+                        self.fail(ins, "STOB: width out of range".into());
+                        self.pc = pc0 + 1;
+                        return false;
+                    }
+                    let mask = if width == 32 { 0xFFFFFFFFu32 } else { (1u32 << width) - 1 };
+                    self.vac
+                        .insert(ins.index, VacSlot::Bi(to_int(&a) as u32 & mask, width));
+                } else if cnt == 1 {
+                    let a = rv!(0);
+                    self.vac.insert(ins.index, VacSlot::Bi(to_int(&a) as u32, 32));
+                } else {
+                    self.fail(ins, "STOB: unsupported operand count".into());
+                    self.pc = pc0 + 1;
+                    return false;
+                }
+            }
+
+            // ---- class 2: CHARACTER ----
+            OP_CASN => {
+                need_cnt!(2, "CASN");
+                let a = rv!(0);
+                if !matches!(a, Value::Str(_)) {
+                    self.fail(ins, "CASN: source is not CHARACTER".into());
+                    self.pc = pc0 + 1;
+                    return false;
+                }
+                if !self.write_destination(&o[1], &a, ins) {
+                    self.pc = pc0 + 1;
+                    return false;
+                }
+            }
+            OP_CCAT => {
+                need_cnt!(2, "CCAT");
+                let a = rv!(0);
+                let b = rv!(1);
+                match (&a, &b) {
+                    (Value::Str(x), Value::Str(y)) => {
+                        let mut r = x.clone();
+                        r.extend_from_slice(y);
+                        self.vac.insert(ins.index, VacSlot::St(r));
+                    }
+                    _ => {
+                        self.fail(ins, "CCAT: both operands must be CHARACTER".into());
+                        self.pc = pc0 + 1;
+                        return false;
+                    }
+                }
+            }
+            OP_CTOC => {
+                need_cnt!(1, "CTOC");
+                let a = rv!(0);
+                match &a {
+                    Value::Str(s) => {
+                        self.vac.insert(ins.index, VacSlot::St(s.clone()));
+                    }
+                    _ => {
+                        self.fail(ins, "CTOC: operand is not CHARACTER".into());
+                        self.pc = pc0 + 1;
+                        return false;
+                    }
+                };
+            }
+            OP_STOC => {
+                need_cnt!(1, "STOC");
+                let a = rv!(0);
+                let buf = Scalar::format(to_scalar(&a));
+                self.vac.insert(ins.index, VacSlot::St(buf.into_bytes()));
+            }
+            OP_ITOC => {
+                need_cnt!(1, "ITOC");
+                let a = rv!(0);
+                let buf = format!("{}", to_int(&a));
+                self.vac.insert(ins.index, VacSlot::St(buf.into_bytes()));
+            }
+            OP_CTOS | OP_CTOI => {
+                let name = if op == OP_CTOS { "CTOS" } else { "CTOI" };
+                need_cnt!(1, name);
+                let a = rv!(0);
+                let s = match &a {
+                    Value::Str(s) => s.clone(),
+                    _ => {
+                        self.fail(ins, format!("{name}: operand is not CHARACTER"));
+                        self.pc = pc0 + 1;
+                        return false;
+                    }
+                };
+                // ctoi_parse_scalar validates the grammar; the value is the
+                // parsed double (stock passes strtod's result through).
+                let t = String::from_utf8_lossy(&s).trim().to_string();
+                let parsed: f64 = t.replace('d', "E").replace('D', "E").parse().unwrap_or(0.0);
+                if op == OP_CTOS {
+                    self.vac.insert(ins.index, VacSlot::Sc(Scalar::from_double(parsed, false)));
+                } else {
+                    self.vac.insert(ins.index, VacSlot::Int(parsed.round() as i32));
+                }
+            }
+
+            // ---- class 5/6: scalar / integer ----
+            OP_SSPR => {
+                need_cnt!(2, "SSPR");
+                let a = rv!(0);
+                let b = rv!(1);
+                let r = Scalar::multiply(to_scalar(&a), to_scalar(&b));
+                self.vac.insert(ins.index, VacSlot::Sc(r));
+            }
+            OP_SSDV => {
+                need_cnt!(2, "SSDV");
+                let a = rv!(0);
+                let b = rv!(1);
+                let av = to_scalar(&a);
+                let bv = to_scalar(&b);
+                let q = if av.double_precision || bv.double_precision {
+                    if Scalar::to_double(bv) == 0.0 {
+                        self.fail(ins, "division by zero (floating point divide exception)".into());
+                        self.pc = pc0 + 1;
+                        return false;
+                    }
+                    let mut q = Scalar::from_double(
+                        Scalar::to_double(av) / Scalar::to_double(bv),
+                        true,
+                    );
+                    q.double_precision = true;
+                    q
+                } else {
+                    match Scalar::divide(av, bv) {
+                        Some(q) => q,
+                        None => {
+                            self.fail(ins, "division by zero (floating point divide exception)".into());
+                            self.pc = pc0 + 1;
+                            return false;
+                        }
+                    }
+                };
+                self.vac.insert(ins.index, VacSlot::Sc(q));
+            }
+            OP_SNEG => {
+                need_cnt!(1, "SNEG");
+                let a = rv!(0);
+                let r = Scalar::negate(to_scalar(&a));
+                self.vac.insert(ins.index, VacSlot::Sc(r));
+            }
+            OP_STOS => {
+                need_cnt!(1, "STOS");
+                let a = rv!(0);
+                let r = scale_precision(to_scalar(&a), ins.tag == 2);
+                self.vac.insert(ins.index, VacSlot::Sc(r));
+            }
+            OP_STOI | OP_ITOI => {
+                // stock: overflow fixup applies by default (single task);
+                // the stored value is plain rv_to_integer.
+                let name = if op == OP_STOI { "STOI" } else { "ITOI" };
+                need_cnt!(1, name);
+                let a = rv!(0);
+                self.vac.insert(ins.index, VacSlot::Int(to_int(&a)));
+            }
+            OP_IPEX => {
+                need_cnt!(2, "IPEX");
+                let a = rv!(0);
+                let b = rv!(1);
+                let base = to_int(&a);
+                let exponent = to_int(&b);
+                if exponent < 0 {
+                    self.fail(ins, "IPEX: negative exponent (expected non-negative literal)".into());
+                    self.pc = pc0 + 1;
+                    return false;
+                }
+                let zero_to_zero = base == 0 && exponent == 0;
+                // fixup applies by default: 0**0 -> 0
+                let mut result: i32 = if zero_to_zero { 0 } else { 1 };
+                if !zero_to_zero {
+                    for _ in 0..exponent {
+                        result = result.wrapping_mul(base);
+                    }
+                }
+                self.vac.insert(ins.index, VacSlot::Int(result));
+            }
+            OP_SIEX | OP_SPEX => {
+                need_cnt!(2, "SPEX/SIEX");
+                let a = rv!(0);
+                let b = rv!(1);
+                let base = to_scalar(&a);
+                let exponent = to_int(&b);
+                let dbl = base.double_precision;
+                if op == OP_SPEX && exponent < 0 {
+                    self.fail(ins, "SPEX: negative exponent (expected a positive literal)".into());
+                    self.pc = pc0 + 1;
+                    return false;
+                }
+                let result = if Scalar::to_double(base) == 0.0 && exponent <= 0 {
+                    // fixup applies by default: scalar zero
+                    Scalar::zero(dbl)
+                } else {
+                    let mut result = Scalar::from_integer(1, dbl);
+                    let magnitude = exponent.unsigned_abs();
+                    for _ in 0..magnitude {
+                        result = Scalar::multiply(result, base);
+                    }
+                    if exponent < 0 {
+                        match Scalar::divide(Scalar::from_integer(1, dbl), result) {
+                            Some(r) => r,
+                            None => {
+                                self.fail(ins, "SIEX: division by zero (0 raised to a negative exponent)".into());
+                                self.pc = pc0 + 1;
+                                return false;
+                            }
+                        }
+                    } else {
+                        result
+                    }
+                };
+                self.vac.insert(ins.index, VacSlot::Sc(result));
+            }
+            OP_SEXP => {
+                need_cnt!(2, "SEXP");
+                let a = rv!(0);
+                let b = rv!(1);
+                let base = to_scalar(&a);
+                let base_d = Scalar::to_double(base);
+                let exponent_d = Scalar::to_double(to_scalar(&b));
+                let result = if base_d == 0.0 && exponent_d <= 0.0 {
+                    0.0 // fixup applies by default
+                } else if base_d < 0.0 {
+                    base_d.abs().powf(exponent_d) // fixup applies: |base|**e
+                } else {
+                    base_d.powf(exponent_d)
+                };
+                self.vac
+                    .insert(ins.index, VacSlot::Sc(Scalar::from_double(result, base.double_precision)));
+            }
+
+            // ---- class 3/4: containers ----
+            OP_MASN | OP_VASN => {
+                if cnt < 2 {
+                    self.fail(ins, "xASN: expected at least 2 operands".into());
+                    self.pc = pc0 + 1;
+                    return false;
+                }
+                let (els, rows, cols, _is_int) = match self.resolve_container(&o[0], ins) {
+                    Ok(v) => v,
+                    Err(()) => {
+                        self.pc = pc0 + 1;
+                        return false;
+                    }
+                };
+                for ri in 1..cnt {
+                    if !self.store_container_dest(&o[ri], els.clone(), rows, cols, ins) {
+                        self.pc = pc0 + 1;
+                        return false;
+                    }
+                }
+            }
+            OP_MTOM | OP_VTOV => {
+                // Precision scale (exp$(@SINGLE)/@DOUBLE tag), 1 operand;
+                // consumed by a following MASN/VASN via this instruction's
+                // own VAC slot.
+                need_cnt!(1, "MTOM/VTOV");
+                let (mut els, rows, cols, _is_int) = match self.resolve_container(&o[0], ins) {
+                    Ok(v) => v,
+                    Err(()) => {
+                        self.pc = pc0 + 1;
+                        return false;
+                    }
+                };
+                let to_double = ins.tag == 2;
+                for e in els.iter_mut() {
+                    *e = scale_precision(*e, to_double);
+                }
+                self.store_container_result(ins.index, els, rows, cols);
+            }
+            OP_MNEG | OP_VNEG => {
+                need_cnt!(1, "MNEG/VNEG");
+                let (mut els, rows, cols, _is_int) = match self.resolve_container(&o[0], ins) {
+                    Ok(v) => v,
+                    Err(()) => {
+                        self.pc = pc0 + 1;
+                        return false;
+                    }
+                };
+                for e in els.iter_mut() {
+                    *e = Scalar::negate(*e);
+                }
+                self.store_container_result(ins.index, els, rows, cols);
+            }
+            OP_MADD | OP_MSUB | OP_VADD | OP_VSUB => {
+                // "no destination operand -- consumed by a following
+                // MASN/VASN via a VAC-qualified operand" (class-3/MADD.md).
+                need_cnt!(2, "xADD/xSUB");
+                let (ea, ra, ca, _) = match self.resolve_container(&o[0], ins) {
+                    Ok(v) => v,
+                    Err(()) => {
+                        self.pc = pc0 + 1;
+                        return false;
+                    }
+                };
+                let (eb, _rb, _cb, _) = match self.resolve_container(&o[1], ins) {
+                    Ok(v) => v,
+                    Err(()) => {
+                        self.pc = pc0 + 1;
+                        return false;
+                    }
+                };
+                if ea.len() != eb.len() {
+                    self.fail(ins, "xADD/xSUB: operand shape mismatch".into());
+                    self.pc = pc0 + 1;
+                    return false;
+                }
+                let els: Vec<Scalar> = ea
+                    .iter()
+                    .zip(eb.iter())
+                    .map(|(x, y)| {
+                        if op == OP_MADD || op == OP_VADD {
+                            Scalar::add(*x, *y)
+                        } else {
+                            Scalar::sub(*x, *y)
+                        }
+                    })
+                    .collect();
+                self.store_container_result(ins.index, els, ra, ca);
+            }
+            OP_MSPR | OP_MSDV | OP_VSPR | OP_VSDV => {
+                need_cnt!(3, "xSPR/xSDV");
+                let (ea, ra, ca, _) = match self.resolve_container(&o[0], ins) {
+                    Ok(v) => v,
+                    Err(()) => {
+                        self.pc = pc0 + 1;
+                        return false;
+                    }
+                };
+                let sv = to_scalar(&rv!(1));
+                let div = op == OP_MSDV || op == OP_VSDV;
+                if div && (sv.double_precision
+                    || ea.iter().any(|e| e.double_precision))
+                {
+                    if Scalar::to_double(sv) == 0.0 {
+                        self.fail(ins, "division by zero (floating point divide exception)".into());
+                        self.pc = pc0 + 1;
+                        return false;
+                    }
+                }
+                let els: Vec<Scalar> = ea
+                    .iter()
+                    .map(|x| {
+                        if div {
+                            if x.double_precision || sv.double_precision {
+                                Scalar::from_double(
+                                    Scalar::to_double(*x) / Scalar::to_double(sv),
+                                    true,
+                                )
+                            } else {
+                                Scalar::divide(*x, sv).unwrap_or(Scalar::zero(false))
+                            }
+                        } else {
+                            Scalar::multiply(*x, sv)
+                        }
+                    })
+                    .collect();
+                if !self.store_container_dest(&o[2], els, ra, ca, ins) {
+                    self.pc = pc0 + 1;
+                    return false;
+                }
+            }
+            OP_VVPR => {
+                need_cnt!(3, "VVPR");
+                let (ea, ra, ca, _) = match self.resolve_container(&o[0], ins) {
+                    Ok(v) => v,
+                    Err(()) => {
+                        self.pc = pc0 + 1;
+                        return false;
+                    }
+                };
+                let (eb, _, _, _) = match self.resolve_container(&o[1], ins) {
+                    Ok(v) => v,
+                    Err(()) => {
+                        self.pc = pc0 + 1;
+                        return false;
+                    }
+                };
+                if ea.len() != eb.len() {
+                    self.fail(ins, "VVPR: operand shape mismatch".into());
+                    self.pc = pc0 + 1;
+                    return false;
+                }
+                let els: Vec<Scalar> =
+                    ea.iter().zip(eb.iter()).map(|(x, y)| Scalar::multiply(*x, *y)).collect();
+                if !self.store_container_dest(&o[2], els, ra, ca, ins) {
+                    self.pc = pc0 + 1;
+                    return false;
+                }
+            }
+            OP_MMPR => {
+                need_cnt!(3, "MMPR");
+                let (a, ra, ca, _) = match self.resolve_container(&o[0], ins) {
+                    Ok(v) => v,
+                    Err(()) => {
+                        self.pc = pc0 + 1;
+                        return false;
+                    }
+                };
+                let (b, rb, cb, _) = match self.resolve_container(&o[1], ins) {
+                    Ok(v) => v,
+                    Err(()) => {
+                        self.pc = pc0 + 1;
+                        return false;
+                    }
+                };
+                if ca as usize != a.len() / ra.max(1) as usize || ca != rb {
+                    self.fail(ins, "MMPR: operand shape mismatch".into());
+                    self.pc = pc0 + 1;
+                    return false;
+                }
+                let dbl = a.iter().any(|e| e.double_precision)
+                    || b.iter().any(|e| e.double_precision);
+                let mut els = vec![Scalar::zero(dbl); (ra as usize) * (cb as usize)];
+                for i in 0..ra as usize {
+                    for j in 0..cb as usize {
+                        let mut sum = 0.0f64;
+                        for k in 0..ca as usize {
+                            let prod = Scalar::multiply(a[i * ca as usize + k], b[k * cb as usize + j]);
+                            sum += Scalar::to_double(prod);
+                        }
+                        els[i * cb as usize + j] = Scalar::from_double(sum, dbl);
+                    }
+                }
+                if !self.store_container_dest(&o[2], els, ra, cb, ins) {
+                    self.pc = pc0 + 1;
+                    return false;
+                }
+            }
+            OP_MVPR => {
+                need_cnt!(3, "MVPR");
+                let (m, rm, cm, _) = match self.resolve_container(&o[0], ins) {
+                    Ok(v) => v,
+                    Err(()) => {
+                        self.pc = pc0 + 1;
+                        return false;
+                    }
+                };
+                let (v, _, _, _) = match self.resolve_container(&o[1], ins) {
+                    Ok(v) => v,
+                    Err(()) => {
+                        self.pc = pc0 + 1;
+                        return false;
+                    }
+                };
+                if cm as usize != v.len() {
+                    self.fail(ins, "MVPR: operand shape mismatch".into());
+                    self.pc = pc0 + 1;
+                    return false;
+                }
+                let dbl = m.iter().any(|e| e.double_precision) || v.iter().any(|e| e.double_precision);
+                let mut els = vec![Scalar::zero(dbl); rm as usize];
+                for i in 0..rm as usize {
+                    let mut sum = 0.0f64;
+                    for k in 0..cm as usize {
+                        let prod = Scalar::multiply(m[i * cm as usize + k], v[k]);
+                        sum += Scalar::to_double(prod);
+                    }
+                    els[i] = Scalar::from_double(sum, dbl);
+                }
+                if !self.store_container_dest(&o[2], els, 0, rm, ins) {
+                    self.pc = pc0 + 1;
+                    return false;
+                }
+            }
+            OP_VMPR => {
+                need_cnt!(3, "VMPR");
+                let (v, _, _, _) = match self.resolve_container(&o[0], ins) {
+                    Ok(v) => v,
+                    Err(()) => {
+                        self.pc = pc0 + 1;
+                        return false;
+                    }
+                };
+                let (m, _rm, cm, _) = match self.resolve_container(&o[1], ins) {
+                    Ok(v) => v,
+                    Err(()) => {
+                        self.pc = pc0 + 1;
+                        return false;
+                    }
+                };
+                let nrow = v.len();
+                if nrow == 0 || cm as usize * nrow > m.len() {
+                    self.fail(ins, "VMPR: operand shape mismatch".into());
+                    self.pc = pc0 + 1;
+                    return false;
+                }
+                let dbl = m.iter().any(|e| e.double_precision) || v.iter().any(|e| e.double_precision);
+                let mut els = vec![Scalar::zero(dbl); cm as usize];
+                for j in 0..cm as usize {
+                    let mut sum = 0.0f64;
+                    for k in 0..nrow {
+                        let prod = Scalar::multiply(v[k], m[k * cm as usize + j]);
+                        sum += Scalar::to_double(prod);
+                    }
+                    els[j] = Scalar::from_double(sum, dbl);
+                }
+                if !self.store_container_dest(&o[2], els, 0, cm, ins) {
+                    self.pc = pc0 + 1;
+                    return false;
+                }
+            }
+            OP_VCRS => {
+                need_cnt!(3, "VCRS");
+                let (a, _, _, _) = match self.resolve_container(&o[0], ins) {
+                    Ok(v) => v,
+                    Err(()) => {
+                        self.pc = pc0 + 1;
+                        return false;
+                    }
+                };
+                let (b, _, _, _) = match self.resolve_container(&o[1], ins) {
+                    Ok(v) => v,
+                    Err(()) => {
+                        self.pc = pc0 + 1;
+                        return false;
+                    }
+                };
+                if a.len() != 3 || b.len() != 3 {
+                    self.fail(ins, "VCRS: cross product requires 3-element vectors".into());
+                    self.pc = pc0 + 1;
+                    return false;
+                }
+                let els = vec![
+                    Scalar::sub(
+                        Scalar::multiply(a[1], b[2]),
+                        Scalar::multiply(a[2], b[1]),
+                    ),
+                    Scalar::sub(
+                        Scalar::multiply(a[2], b[0]),
+                        Scalar::multiply(a[0], b[2]),
+                    ),
+                    Scalar::sub(
+                        Scalar::multiply(a[0], b[1]),
+                        Scalar::multiply(a[1], b[0]),
+                    ),
+                ];
+                if !self.store_container_dest(&o[2], els, 0, 3, ins) {
+                    self.pc = pc0 + 1;
+                    return false;
+                }
+            }
+            OP_MTRA => {
+                need_cnt!(2, "MTRA");
+                let (a, ra, ca, _) = match self.resolve_container(&o[0], ins) {
+                    Ok(v) => v,
+                    Err(()) => {
+                        self.pc = pc0 + 1;
+                        return false;
+                    }
+                };
+                if ra <= 0 || ca <= 0 {
+                    self.fail(ins, "MTRA: operand is not a MATRIX".into());
+                    self.pc = pc0 + 1;
+                    return false;
+                }
+                let mut els = vec![Scalar::zero(false); (ra as usize) * (ca as usize)];
+                for i in 0..ra as usize {
+                    for j in 0..ca as usize {
+                        els[j * ra as usize + i] = a[i * ca as usize + j];
+                    }
+                }
+                if !self.store_container_dest(&o[1], els, ca, ra, ins) {
+                    self.pc = pc0 + 1;
+                    return false;
+                }
+            }
+            OP_VDOT => {
+                need_cnt!(2, "VDOT");
+                let (a, _, _, _) = match self.resolve_container(&o[0], ins) {
+                    Ok(v) => v,
+                    Err(()) => {
+                        self.pc = pc0 + 1;
+                        return false;
+                    }
+                };
+                let (b, _, _, _) = match self.resolve_container(&o[1], ins) {
+                    Ok(v) => v,
+                    Err(()) => {
+                        self.pc = pc0 + 1;
+                        return false;
+                    }
+                };
+                if a.len() != b.len() {
+                    self.fail(ins, "VDOT: operand shape mismatch".into());
+                    self.pc = pc0 + 1;
+                    return false;
+                }
+                let mut sum = 0.0f64;
+                for i in 0..a.len() {
+                    let prod = Scalar::multiply(a[i], b[i]);
+                    sum += Scalar::to_double(prod);
+                }
+                // stock: double accumulator, single-precision result (msw)
+                self.vac
+                    .insert(ins.index, VacSlot::Sc(Scalar::from_double(sum, false)));
+            }
+            OP_MINV => {
+                need_cnt!(2, "MINV");
+                let (a, ra, ca, _) = match self.resolve_container(&o[0], ins) {
+                    Ok(v) => v,
+                    Err(()) => {
+                        self.pc = pc0 + 1;
+                        return false;
+                    }
+                };
+                if ra <= 0 || ca <= 0 || ra != ca {
+                    self.fail(ins, "MINV: operand is not a square MATRIX".into());
+                    self.pc = pc0 + 1;
+                    return false;
+                }
+                let exponent = to_int(&rv!(1));
+                if exponent < 0 {
+                    self.fail(ins, "H3b: MINV negative exponent (matrix inversion library not ported)".into());
+                    self.pc = pc0 + 1;
+                    return false;
+                }
+                let dbl = a.iter().any(|e| e.double_precision);
+                let n = ra as usize;
+                let mut els = vec![Scalar::zero(dbl); n * n];
+                for i in 0..n {
+                    els[i * n + i] = Scalar::from_integer(1, dbl);
+                }
+                if exponent > 0 {
+                    // M^n by repeated square MMPR (double accumulation)
+                    let mut cur = a.clone();
+                    for _ in 0..exponent {
+                        let mut out = vec![Scalar::zero(dbl); n * n];
+                        for i in 0..n {
+                            for j in 0..n {
+                                let mut s = 0.0f64;
+                                for k in 0..n {
+                                    let p = Scalar::multiply(els[i * n + k], cur[k * n + j]);
+                                    s += Scalar::to_double(p);
+                                }
+                                out[i * n + j] = Scalar::from_double(s, dbl);
+                            }
+                        }
+                        std::mem::swap(&mut els, &mut out);
+                        let _ = &mut cur;
+                    }
+                    // NOTE: this computes I * M^exp? -- els started as I;
+                    // swap above multiplies (els) by cur = M each iteration.
+                }
+                if !self.store_container_dest(&o[1], els, ra, ca, ins) {
+                    self.pc = pc0 + 1;
+                    return false;
+                }
+            }
+
+            // ---- DSUB subscript references ----
+            OP_DSUB => return self.exec_dsub(ins),
+
+            // ---- INITIAL markers ----
+            OP_STRI => {
+                if cnt == 1 && o[0].qual == QUAL_SYT {
+                    self.stri_target_syt = o[0].data as usize;
+                }
+            }
+
+            // ---- subprograms ----
+            OP_PDEF | OP_FDEF => {
+                let target = self.def_clos_target[pc0];
+                if target == NO_TARGET {
+                    self.fail(ins, "FDEF/TDEF/PDEF has no matching CLOS".into());
+                    self.pc = pc0 + 1;
+                    return false;
+                }
+                self.pc = target;
+                self.branched = true;
+            }
+            OP_PCAL | OP_FCAL => {
+                let name = if op == OP_PCAL { "PCAL" } else { "FCAL" };
+                if !(self.io_pending.active && self.io_pending.is_call) {
+                    self.fail(ins, format!("{name} outside of an XXST...XXND call block"));
+                    self.pc = pc0 + 1;
+                    return false;
+                }
+                need_cnt!(1, name);
+                let proc = self.resolve_call_target(o[0].data);
+                if proc >= HALMAT_SYT_MAX || self.symbol_def_pos[proc] == NO_TARGET {
+                    self.fail(ins, format!("call to undefined procedure (symbol {proc})"));
+                    self.pc = pc0 + 1;
+                    return false;
+                }
+                let count = self.io_pending.items.len();
+                let mut bind_ok = true;
+                let mut pos: u8 = 0;
+                let items = std::mem::take(&mut self.io_pending.items);
+                for i in 0..count {
+                    let param_syt = self.resolve_param_syt(proc, pos);
+                    pos += 1;
+                    if self.io_pending.call_meta.get(i).map(|m| m.0).unwrap_or(false) {
+                        continue; // ASSIGN parameter: bound at XXND writeback
+                    }
+                    let item = items[i].clone();
+                    if !self.bind_call_argument(item, param_syt, ins) {
+                        bind_ok = false;
+                        break;
+                    }
+                }
+                self.io_pending.items = items;
+                if !bind_ok {
+                    self.pc = pc0 + 1;
+                    return false;
+                }
+                if self.call_stack.len() >= 64 {
+                    self.fail(ins, "call nesting too deep".into());
+                    self.pc = pc0 + 1;
+                    return false;
+                }
+                self.call_stack.push(CallFrame { return_pc: self.pc });
+                self.pc = self.symbol_def_pos[proc] + 1;
+                self.branched = true;
+            }
+            OP_RTRN => {
+                if cnt > 1 {
+                    self.fail(ins, "RTRN: expected 0 or 1 operands".into());
+                    self.pc = pc0 + 1;
+                    return false;
+                }
+                if self.call_stack.is_empty() {
+                    // Primal process implicit end (close_current_process).
+                    self.halted = true;
+                    self.exit_code = 0;
+                    return true;
+                }
+                let frame = self.call_stack.pop().unwrap();
+                let fcal = self.prog.instrs[frame.return_pc].clone();
+                let vac_index = fcal.index;
+                if cnt == 1 {
+                    let whole = (o[0].qual == QUAL_SYT
+                        && self.sym_of(o[0].data as usize).map(|s| {
+                            (s.hal_class == 3 || s.hal_class == 4) && s.shape != SymShape::None
+                        }).unwrap_or(false))
+                        || (o[0].qual == QUAL_VAC
+                            && matches!(
+                                self.vac.get(&(o[0].data as usize)),
+                                Some(VacSlot::Cont { .. }) | Some(VacSlot::CRef { .. })
+                            ));
+                    if whole {
+                        let (els, rows, cols, _) =
+                            match self.resolve_container(&o[0], ins) {
+                                Ok(v) => v,
+                                Err(()) => {
+                                    self.pc = pc0 + 1;
+                                    return false;
+                                }
+                            };
+                        self.store_container_result(vac_index, els, rows, cols);
+                    } else {
+                        let v = rv!(0);
+                        self.set_vac(vac_index, v);
+                    }
+                }
+                self.pc = frame.return_pc + 1;
+                self.branched = true;
+            }
+            // ---- READ / READALL ----
+            OP_READ | OP_RDAL => return self.exec_read(ins),
+
+            // ---- documented stock fail-loud / not-yet-ported family ----
+            OP_PMHD | OP_PMAR | OP_PMIN => {
+                self.fail(ins, "PROGRAM-MAP pseudo-op is not executable".into());
+                self.pc = pc0 + 1;
+                return false;
+            }
+
+            _ => {
+                self.fail(ins, format!("H3b: opcode 0x{op:03X} not ported"));
                 self.pc = pc0 + 1;
                 return false;
             }
         }
         true
+    }
+
+    /// READ/READALL (interp.c) for device 5 = stdin.
+    fn exec_read(&mut self, ins: &HalmatInstr) -> bool {
+        let pc0 = self.pc;
+        if !self.io_pending.active {
+            self.fail(ins, "READ/READALL outside of an XXST...XXND block".into());
+            self.pc = pc0 + 1;
+            return false;
+        }
+        if ins.operand_count != 1 {
+            self.fail(ins, "READ/READALL: expected 1 operand".into());
+            self.pc = pc0 + 1;
+            return false;
+        }
+        let a = match self.resolve_operand(&ins.operands[0], ins) {
+            Ok(v) => v,
+            Err(()) => {
+                self.pc = pc0 + 1;
+                return false;
+            }
+        };
+        let device = to_int(&a);
+        if device != 5 {
+            self.fail(ins, format!("READ({device}): device not mapped (use --ddi)"));
+            self.pc = pc0 + 1;
+            return false;
+        }
+        let rdal = ins.opcode == OP_RDAL;
+        let skip_lines = if self.io_pending.has_skip { self.io_pending.skip_n } else { 1 };
+        if self.read_started {
+            for _ in 0..skip_lines {
+                self.discard_to_eol();
+            }
+            if skip_lines > 0 {
+                self.read_line_start = self.stdin_pos;
+            }
+        } else {
+            self.read_started = true;
+            self.read_line_start = self.stdin_pos;
+        }
+        if self.io_pending.has_column && self.io_pending.has_skip {
+            let col = (self.io_pending.column_n - 1).max(0) as usize;
+            self.stdin_pos = (self.read_line_start + col).min(self.stdin_data.len());
+        }
+
+        let items = std::mem::take(&mut self.io_pending.items);
+        let mut ok = true;
+        if rdal {
+            for (i, item) in items.iter().enumerate() {
+                let (op0, class) = match item {
+                    IoItem::RdDest { op, class, .. } => (op.clone(), *class),
+                    _ => continue,
+                };
+                if class != 2 {
+                    self.fail(ins, format!(
+                        "READALL({device}): item {i} is not CHARACTER (only CHARACTER targets are supported)"
+                    ));
+                    ok = false;
+                    break;
+                }
+                let mut maxlen = 255usize;
+                if op0.qual == QUAL_SYT {
+                    if let Some(dsym) = self.sym_of(op0.data as usize) {
+                        if dsym.hal_class == 2 && dsym.bit_width > 0 && (dsym.bit_width as usize) < maxlen {
+                            maxlen = dsym.bit_width as usize;
+                        }
+                    }
+                }
+                let mut buf: Vec<u8> = Vec::new();
+                let mut got_eof = false;
+                let mut line_consumed = false;
+                while buf.len() < maxlen {
+                    match self.stdin_get() {
+                        Some(b'\n') => {
+                            line_consumed = true;
+                            break;
+                        }
+                        Some(c) => buf.push(c),
+                        None => {
+                            got_eof = true;
+                            break;
+                        }
+                    }
+                }
+                if line_consumed {
+                    // stock: device_line_start tracks the next line for COLUMN anchors
+                    self.read_line_start = self.stdin_pos;
+                }
+                if buf.is_empty() && got_eof {
+                    self.fail(ins, format!("READALL({device}): end of input for CHARACTER"));
+                    ok = false;
+                    break;
+                }
+                if !self.write_destination(&op0, &Value::Str(buf), ins) {
+                    ok = false;
+                    break;
+                }
+            }
+        } else {
+            let mut any_field_read = false;
+            let saved_arrayed = self.arrayed_index;
+            let mut have_last = false;
+            let mut last_rv = Value::Int(0);
+            let n = items.len();
+            for i in 0..n {
+                let (op0, class, is_container) = match &items[i] {
+                    IoItem::RdDest { op, class, is_container } => (op.clone(), *class, *is_container),
+                    _ => continue,
+                };
+                if op0.qual == QUAL_SYT && self.is_array_shaped(op0.data as usize) {
+                    self.arrayed_index = i as i32;
+                }
+                if is_container {
+                    let syt = op0.data as usize;
+                    self.ensure_container(syt);
+                    let count = self.syt[syt].el_count;
+                    let mut stop = false;
+                    for k in 0..count {
+                        let field = self.read_skip_separator(any_field_read);
+                        any_field_read = true;
+                        if field == 1 {
+                            stop = true;
+                            break;
+                        }
+                        if field == 2 {
+                            continue;
+                        }
+                        match self.stdin_fscanf_lf() {
+                            Some(v) => self.syt[syt].els[k] = Scalar::from_double(v, false),
+                            None => {
+                                self.fail(ins, format!("READ({device}): end of input or malformed SCALAR"));
+                                stop = true;
+                                ok = false;
+                                break;
+                            }
+                        }
+                    }
+                    if stop {
+                        break;
+                    }
+                    continue;
+                }
+                let field = self.read_skip_separator(any_field_read);
+                any_field_read = true;
+                if field == 1 {
+                    // TERMINATE: stock fans the last value out to the
+                    // trailing items of the same subscripted array.
+                    if have_last
+                        && op0.qual == QUAL_SYT
+                        && self.is_array_shaped(op0.data as usize)
+                    {
+                        let arr = op0.data as usize;
+                        let mut j = i;
+                        while j < n {
+                            match &items[j] {
+                                IoItem::RdDest { op, .. }
+                                    if op.qual == QUAL_SYT && op.data as usize == arr =>
+                                {
+                                    self.arrayed_index = j as i32;
+                                    if !self.write_destination(&op.clone(), &last_rv.clone(), ins) {
+                                        ok = false;
+                                    }
+                                    j += 1;
+                                }
+                                _ => break,
+                            }
+                        }
+                    }
+                    break;
+                }
+                if field == 2 {
+                    continue;
+                }
+                let v = if class == 6 {
+                    match self.stdin_fscanf_ld() {
+                        Some(v) => Value::Int(v as i32),
+                        None => {
+                            self.fail(ins, format!("READ({device}): end of input or malformed INTEGER"));
+                            ok = false;
+                            break;
+                        }
+                    }
+                } else if class == 1 {
+                    match self.stdin_fscanf_ld() {
+                        Some(v) => Value::Bits(v as u32),
+                        None => {
+                            self.fail(ins, format!("READ({device}): end of input or malformed BIT"));
+                            ok = false;
+                            break;
+                        }
+                    }
+                } else if class == 2 {
+                    match self.stdin_fscanf_s() {
+                        Some(v) => Value::Str(v),
+                        None => {
+                            self.fail(ins, format!("READ({device}): end of input for CHARACTER"));
+                            ok = false;
+                            break;
+                        }
+                    }
+                } else {
+                    match self.stdin_fscanf_lf() {
+                        Some(v) => Value::Sc(Scalar::from_double(v, false)),
+                        None => {
+                            self.fail(ins, format!("READ({device}): end of input or malformed SCALAR"));
+                            ok = false;
+                            break;
+                        }
+                    }
+                };
+                have_last = true;
+                last_rv = v.clone();
+                if !self.write_destination(&op0, &v, ins) {
+                    ok = false;
+                    break;
+                }
+            }
+            self.arrayed_index = saved_arrayed;
+        }
+        self.io_pending.active = false;
+        self.io_pending.items.clear();
+        self.io_pending.call_meta.clear();
+        if !ok {
+            self.pc = pc0 + 1;
+            return false;
+        }
+        true
+    }
+
+    /// DSUB: subscript references into containers (element ref, bitpart,
+    /// AST slices with writable refs, char substrings, literal slices).
+    fn exec_dsub(&mut self, ins: &HalmatInstr) -> bool {
+        let pc0 = self.pc;
+        let cnt = ins.operand_count as usize;
+        let o = &ins.operands;
+        macro_rules! rv {
+            ($i:expr) => {
+                match self.resolve_operand(&o[$i], ins) {
+                    Ok(v) => v,
+                    Err(()) => {
+                        self.pc = pc0 + 1;
+                        return false;
+                    }
+                }
+            };
+        }
+        if cnt < 2 {
+            self.fail(ins, "DSUB: expected at least 2 operands".into());
+            self.pc = pc0 + 1;
+            return false;
+        }
+        // Literal CHARACTER base: tag==2 char substring.
+        if o[0].qual == QUAL_LIT {
+            if ins.tag != 2 || cnt < 3 || o[1].tag1 != 2 {
+                self.fail(ins, "DSUB: unsupported subscript shape on a literal/CONSTANT base".into());
+                self.pc = pc0 + 1;
+                return false;
+            }
+            let basev = match self.resolve_operand(&o[0], ins) {
+                Ok(v) => v,
+                Err(()) => {
+                    self.pc = pc0 + 1;
+                    return false;
+                }
+            };
+            let src = match &basev {
+                Value::Str(s) => s.clone(),
+                _ => {
+                    self.fail(ins, "DSUB: literal base is not a CHARACTER constant".into());
+                    self.pc = pc0 + 1;
+                    return false;
+                }
+            };
+            let srclen = src.len() as i32;
+            let mut start = to_int(&rv!(1));
+            let mut end = to_int(&rv!(2));
+            if start < 1 {
+                start = 1;
+            }
+            if end > srclen {
+                end = srclen;
+            }
+            let width = (end - start + 1).max(0) as usize;
+            let sub = src[((start - 1) as usize)..((start - 1) as usize + width)].to_vec();
+            self.vac.insert(ins.index, VacSlot::St(sub));
+            return true;
+        }
+        if o[0].qual != QUAL_SYT {
+            self.fail(ins, "DSUB: reference must be SYT or XPT".into());
+            self.pc = pc0 + 1;
+            return false;
+        }
+        let base_syt = o[0].data as usize;
+        if base_syt >= HALMAT_SYT_MAX {
+            self.fail(ins, "DSUB: SYT index out of range".into());
+            self.pc = pc0 + 1;
+            return false;
+        }
+        self.ensure_container(base_syt);
+        let num = cnt - 1;
+        let class = self.sym_of(base_syt).map(|s| s.hal_class).unwrap_or(0);
+        let ast_axis = (0..num).find(|&i| o[1 + i].qual == QUAL_AST).map(|i| i as i32).unwrap_or(-1);
+
+        // helper snapshot of base shape
+        let (count, rows, cols, is_bit, is_chr, aom, array_len) = {
+            let e = &self.syt[base_syt];
+            (
+                e.el_count,
+                e.rows,
+                e.cols,
+                !e.bit_els.is_empty(),
+                !e.char_els.is_empty(),
+                e.aom,
+                e.array_len,
+            )
+        };
+
+        if ast_axis >= 0 {
+            // whole / row / column container slices with writable refs
+            if num == 1 {
+                let els = self.syt[base_syt].els.clone();
+                self.vac.insert(
+                    ins.index,
+                    VacSlot::CRef { els, rows: 0, cols: count as i32, is_int: class == 6, wref: (base_syt, 0, 1) },
+                );
+                return true;
+            }
+            if num == 2 && rows > 0 && o[1].qual == QUAL_AST && o[2].qual == QUAL_AST {
+                let els = self.syt[base_syt].els.clone();
+                self.vac.insert(
+                    ins.index,
+                    VacSlot::CRef { els, rows, cols, is_int: false, wref: (base_syt, 0, 1) },
+                );
+                return true;
+            }
+            if num == 2 && rows > 0 {
+                let other = 1 - ast_axis as usize;
+                let n = to_int(&rv!(1 + other)) - 1;
+                let n = n.max(0);
+                if ast_axis == 1 {
+                    let r = (n % rows) as usize;
+                    let els: Vec<Scalar> =
+                        self.syt[base_syt].els[r * cols as usize..(r + 1) * cols as usize].to_vec();
+                    self.vac.insert(
+                        ins.index,
+                        VacSlot::CRef { els, rows: 0, cols, is_int: false, wref: (base_syt, r * cols as usize, 1) },
+                    );
+                } else {
+                    let c = (n % cols) as usize;
+                    let els: Vec<Scalar> = (0..rows as usize)
+                        .map(|r| self.syt[base_syt].els[r * cols as usize + c])
+                        .collect();
+                    self.vac.insert(
+                        ins.index,
+                        VacSlot::CRef { els, rows, cols: 1, is_int: false, wref: (base_syt, c, cols as usize) },
+                    );
+                }
+                return true;
+            }
+            if num == 3 && ast_axis == 0 && is_bit
+                && ((o[2].tag1 == 2 && o[3].tag1 == 2) || (o[2].tag1 == 3 && o[3].tag1 == 3))
+            {
+                let (position, width) = if o[2].tag1 == 3 {
+                    (to_int(&rv!(3)), to_int(&rv!(2)))
+                } else {
+                    let p = to_int(&rv!(2));
+                    let e = to_int(&rv!(3));
+                    (p, e - p + 1)
+                };
+                let decl = self.sym_of(base_syt).map(|s| s.bit_width).unwrap_or(32).max(32);
+                if width < 0 || width > 32 || position < 1 || position + width - 1 > decl {
+                    self.fail(ins, "DSUB: BIT array element to-partition subscript out of range".into());
+                    self.pc = pc0 + 1;
+                    return false;
+                }
+                let mut elem_idx = if self.arrayed_index >= 0 { self.arrayed_index } else { 0 };
+                elem_idx %= count.max(1) as i32;
+                self.vac.insert(ins.index, VacSlot::BRef(base_syt, position, width, elem_idx));
+                return true;
+            }
+            if num == 3 && aom && o[1].tag1 == 5 && o[2].qual == QUAL_AST && o[3].qual == QUAL_AST {
+                let mut idx = to_int(&rv!(1)) - 1;
+                idx = idx.clamp(0, (array_len - 1).max(0));
+                let per = (rows * cols) as usize;
+                let els = self.syt[base_syt].els[(idx as usize) * per..(idx as usize + 1) * per].to_vec();
+                self.vac.insert(
+                    ins.index,
+                    VacSlot::CRef { els, rows, cols, is_int: false, wref: (base_syt, idx as usize * per, 1) },
+                );
+                return true;
+            }
+            self.fail(ins, "H3b: DSUB '*' subscript form not ported".into());
+            self.pc = pc0 + 1;
+            return false;
+        }
+
+        // scalar subscript paths
+        // (stock gates this on rows>0 alone — a 2-D ARRAY(r,c) reaches it
+        // exactly like a MATRIX; see ensure_container's 2-D ARRAY branch)
+        if rows > 0 && num == 2 {
+            let mut r = to_int(&rv!(1)) - 1;
+            let mut c = to_int(&rv!(2)) - 1;
+            if r < 0 {
+                r = 0;
+            }
+            if c < 0 {
+                c = 0;
+            }
+            // stock (interp.c 7789-7802) clamps only the LOW end; an
+            // above-extent offset WRAPS via % element_count, it is not
+            // clamped to the last element.
+            let ec = self.syt[base_syt].el_count.max(1);
+            let off = (r * cols + c) as usize % ec;
+            self.vac.insert(ins.index, VacSlot::Ref(base_syt, off));
+            return true;
+        }
+        if class == 4 && num == 1 {
+            let n = (to_int(&rv!(1)) - 1).max(0) as usize;
+            self.vac.insert(ins.index, VacSlot::Ref(base_syt, n));
+            return true;
+        }
+        if class == 3 && aom && num == 3 && o[1].tag1 == 5 {
+            let idx = (to_int(&rv!(1)) - 1).clamp(0, (array_len - 1).max(0));
+            let per = (rows * cols) as usize;
+            if o[2].qual != QUAL_AST && o[3].qual != QUAL_AST {
+                let mut r = to_int(&rv!(2)) - 1;
+                let mut c = to_int(&rv!(3)) - 1;
+                r = r.clamp(0, (rows - 1).max(0));
+                c = c.clamp(0, (cols - 1).max(0));
+                let off = idx as usize * per + (r * cols + c) as usize;
+                self.vac.insert(ins.index, VacSlot::Ref(base_syt, off));
+                return true;
+            }
+        }
+        if (class == 5 || class == 6) && num == 1 {
+            let n = (to_int(&rv!(1)) - 1).max(0) as usize;
+            self.vac.insert(ins.index, VacSlot::Ref(base_syt, n));
+            return true;
+        }
+        if class == 1 && is_bit && num == 2 {
+            let (position, width) = if o[2].tag1 == 3 {
+                (to_int(&rv!(2)), to_int(&rv!(1)))
+            } else {
+                let p = to_int(&rv!(1));
+                let e = to_int(&rv!(2));
+                (p, e - p + 1)
+            };
+            let decl = self.sym_of(base_syt).map(|s| s.bit_width).unwrap_or(32).max(32);
+            if width < 0 || width > 32 || position < 1 || position + width - 1 > decl {
+                self.fail(ins, "DSUB: BIT to-partition subscript out of range".into());
+                self.pc = pc0 + 1;
+                return false;
+            }
+            let arr = if count > 1 { self.arrayed_index.max(0) } else { 0 };
+            self.vac.insert(ins.index, VacSlot::BRef(base_syt, position, width, arr));
+            return true;
+        }
+        if class == 1 && is_bit && num == 1 {
+            let n = (to_int(&rv!(1)) - 1).max(0) as usize;
+            self.vac.insert(ins.index, VacSlot::Ref(base_syt, n));
+            return true;
+        }
+        if class == 2 && is_chr && num >= 2 {
+            // CHARACTER array/substring: (elem, start[, end]) numeric bounds
+            let elem = (to_int(&rv!(1)) - 1).max(0) as usize;
+            let slot = elem % count.max(1);
+            let s = self.syt[base_syt].char_els[slot].clone();
+            let srclen = s.len() as i32;
+            let (start, end) = if o[2].tag1 == 3 {
+                let p = to_int(&rv!(2));
+                (p, p + to_int(&rv!(3)) - 1)
+            } else {
+                (to_int(&rv!(2)), to_int(&rv!(3)))
+            };
+            let start = start.max(1);
+            let end = end.min(srclen);
+            let w = (end - start + 1).max(0) as usize;
+            let sub = s[((start - 1) as usize)..((start - 1) as usize + w)].to_vec();
+            self.vac.insert(ins.index, VacSlot::St(sub));
+            return true;
+        }
+        if class == 2 && num == 1 {
+            let n = (to_int(&rv!(1)) - 1).max(0) as usize;
+            self.vac.insert(ins.index, VacSlot::Ref(base_syt, n));
+            return true;
+        }
+        if class == 2 && num >= 2 {
+            // scalar CHARACTER substring X(m:n)
+            let s = match &self.syt[base_syt].clone().char_value.clone() {
+                v => v.clone(),
+            };
+            let srclen = s.len() as i32;
+            let (start, end) = if o[1].tag1 == 3 {
+                let p = to_int(&rv!(1));
+                (p, p + to_int(&rv!(2)) - 1)
+            } else {
+                (to_int(&rv!(1)), to_int(&rv!(2)))
+            };
+            let start = start.max(1);
+            let end = end.min(srclen);
+            let w = (end - start + 1).max(0) as usize;
+            if start as usize - 1 + w > s.len() {
+                self.fail(ins, "DSUB: CHARACTER substring out of range".into());
+                self.pc = pc0 + 1;
+                return false;
+            }
+            let sub = s[(start as usize - 1)..(start as usize - 1 + w)].to_vec();
+            self.vac.insert(ins.index, VacSlot::St(sub));
+            return true;
+        }
+        self.fail(ins, "H3b: DSUB subscript form not ported".into());
+        self.pc = pc0 + 1;
+        false
     }
 }
 
@@ -1754,3 +4880,12 @@ impl<'a> Interp<'a> {
 #[path = "h3lite/mod.rs"]
 mod h3lite;
 // END H3LITE WIRING
+
+// BEGIN H3C WIRING (sw-151-h3c, #48 row 15) — additive module mount;
+// merge-queue-7 keeps this block as-is. All H3c code lives under
+// src/h3c/ (H3b owns src/h3b/ — the two branches merge mechanically).
+// The child-module mount is what lets the class-7/8/scheduler ports
+// touch Interp state like the stock interp.c file-scope statics do.
+#[path = "h3c/mod.rs"]
+pub mod h3c;
+// END H3C WIRING

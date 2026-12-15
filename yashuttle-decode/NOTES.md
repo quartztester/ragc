@@ -134,3 +134,29 @@ Rust+oracle against the *JS reference* expectations too, not just against
 each other. `to_str` sweeps use oracle/probe.c modes `tostr-pairs` /
 `dump-tostr` (link now includes verbatim `stock/strfmt.c`, so the real
 `str_rpad`/`as_hex` run — no abort-stub path can fake a toStr golden).
+
+## 2026-12-15 harness P0 rebuild (#48, fix/harness-decode)
+
+- poison.py was the fleet's last in-place mutator: it wrote mutants into
+  the LIVE src/lib.rs / build.rs and "restored" with `git checkout --`,
+  which eats uncommitted work in those files (proved again on this run:
+  old harness + planted dirty probe -> probe gone). Now it mutates a
+  scratch COPY of the crate (mkdtemp under SCRATCH_ROOT, harness-p0
+  pattern): zero live-checkout writes; finally-restore is scratch-local
+  belt-and-braces.
+- New: baseline gate (red baseline -> exit 2), name filter + zero-selection
+  guard (exit 2), one warm per-run CARGO_TARGET_DIR, unique per-run log
+  `logs/sw155_poison_decode.<pid>.log` (was fixed shared
+  logs/sw149_poison.log). killpg-on-timeout kept (was already present).
+- Allowlist semantics preserved exactly: `mask_tie_flip` and
+  `mask_break_to_continue` stay expect-survive; replace-first anchors and
+  the ==1 anchor pre-flight unchanged (now asserted on the scratch bytes).
+- Rebase onto queue9-final (sw-153 toStr landing): master's P2 matrix
+  (8 `to_str` grammar-branch mutants) folded into the scratch-copy
+  harness — matrix now 21 mutants, zero live-tree writes preserved.
+- Proof (rebased tip, fresh serial run): full sweep 19/21 killed + 2
+  SURVIVE-EXPECTED, exit 0 (regenerated as logs/sw155_poison_decode.log;
+  pid-named predecessors dropped from the tree); dirty probes in both
+  mutated files survived the sweep, `git status` clean of harness writes
+  during+after; concurrency pair (`srs`, `mask` filters, 2 runs at once)
+  both exit 0, each log intact with DONE. No product-code edits.

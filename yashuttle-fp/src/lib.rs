@@ -580,6 +580,8 @@ pub fn mul_qe_e(x: &FloatIBM, y: &FloatIBM) -> FloatIBMResult {
         if result_sign < 0 {
             ssign(&mut result, -1);
         }
+        // NOTES: verbatim stock overflow quirk (floatIBM.c:515); 127 & 0x7F folds equal operands.
+        #[allow(clippy::eq_op)]
         sexp(&mut result, (127 & 0x7F) - 64);
         return FloatIBMResult {
             result,

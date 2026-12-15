@@ -157,7 +157,6 @@ fn parse_scenarios(text: &str) -> Vec<Scenario> {
         let mut id = String::new();
         let mut setup = Vec::new();
         let mut steps = Vec::new();
-        let mut exec = false;
         loop {
             let key = string(&b, &mut i);
             skip(&b, &mut i);
@@ -172,12 +171,10 @@ fn parse_scenarios(text: &str) -> Vec<Scenario> {
                     }
                 }
                 't' | 'f' => {
-                    // bare literal: exec: true|false
-                    let s0 = i;
+                    // bare literal (exec flag): parsed, no longer needed
                     while b[i].is_ascii_alphabetic() {
                         i += 1;
                     }
-                    exec = key == "exec" && b[s0..i].iter().collect::<String>() == "true";
                 }
                 '[' => {
                     // setup = array of arrays; steps = array of arrays
@@ -218,7 +215,7 @@ fn parse_scenarios(text: &str) -> Vec<Scenario> {
                 c => panic!("bad object char {c}"),
             }
         }
-        out.push(Scenario { id, setup, steps, exec });
+        out.push(Scenario { id, setup, steps });
     }
 }
 
@@ -226,7 +223,6 @@ struct Scenario {
     id: String,
     setup: Vec<Vec<String>>,
     steps: Vec<Vec<String>>,
-    exec: bool,
 }
 
 
@@ -283,20 +279,9 @@ fn cli_corun_goldens() {
         let gp = crate_dir()
             .join("tests/golden")
             .join(format!("cli_{}.txt", sc.id));
-        if sc.exec {
-            // exec-path scenario (H2 capture-only pattern): stock ran to
-            // completion behind the H3 seam, so instead of byte-comparing
-            // stock's execution output we pin the port's documented seam:
-            // empty stdout, seam message, rc 2.
-            let last = sc.steps[0].last().unwrap();
-            let msg = format!(
-                "yaHALMAT2: execution of '{last}' awaits the H3 interpreter tier (#48 row 15)\n"
-            );
-            let expected = render_step(0, &sc.steps[0], &[], msg.as_bytes(), 2);
-            assert_eq!(golden, expected, "exec-seam {id}", id = sc.id);
-        } else {
-            assert_eq!(golden, fs::read_to_string(&gp).unwrap(), "cli golden {id}", id = sc.id);
-        }
+        // Every scenario (including the two that reach the H3 executor) is
+        // byte-compared against the stock capture — the exec tier landed.
+        assert_eq!(golden, fs::read_to_string(&gp).unwrap(), "cli golden {id}", id = sc.id);
         done += 1;
     }
     assert_eq!(done, 61, "scenario count drifted");

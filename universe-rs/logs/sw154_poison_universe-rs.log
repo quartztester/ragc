@@ -1,0 +1,24 @@
+U01 KILLED rc=101 failed=co_run_int_p11,co_run_int_p15,co_run_int_p3,co_run_int_rk4,co_run_int_ts1800,co_run_int_ts7200
+  mutant [(st.k1[i] + st.k4[i]) / 6.0 + (st.k2[i] + st.k3[i]) / 3.0] -> [(st.k1[i] + st.k4[i]) / 6.0 + (st.k2[i] + st.k3[i]) / 2.0] in src/timestep.rs
+U02 KILLED rc=101 failed=co_run_int_p11,co_run_int_p15,co_run_int_p3,co_run_int_rk4,co_run_int_ts1800,co_run_int_ts7200
+  mutant [vector[i] + st.k3[i];] -> [vector[i] + st.k2[i];] in src/timestep.rs
+U03 KILLED rc=101 failed=co_run_int_p11,co_run_int_p15,co_run_int_p3,co_run_int_rk2,co_run_int_rk4,co_run_int_ts1800,co_run_int_ts7200
+  mutant [let a = 1.0 / (r * r * r);] -> [let a = 1.0 / (r * r);] in src/timestep.rs
+U04 KILLED rc=101 failed=co_run_int_p11,co_run_int_p15,co_run_int_p3,co_run_int_rk2,co_run_int_rk4,co_run_int_ts1800,co_run_int_ts7200
+  mutant [rate[bj + 3] += a * gmi * dx;] -> [rate[bj + 3] -= a * gmi * dx;] in src/timestep.rs
+U05 KILLED rc=101 failed=co_run_int_rk2
+  mutant [vector[i] += st.k2[i];] -> [vector[i] += st.k1[i];] in src/timestep.rs
+U06 KILLED rc=101 failed=co_run_int_p11,co_run_int_p15,co_run_int_ts1800
+  mutant [149597870691.0] -> [149597870692.0] in src/ephemeris.rs
+U07 KILLED rc=101 failed=co_run_ephread,co_run_int_p11,co_run_int_p15,co_run_int_p3,co_run_int_rk2,co_run_int_rk4,co_run_int_ts1800,co_run_int_ts7200
+  mutant [vx * METERS_PER_AU / SECONDS_PER_DAY] -> [vx * METERS_PER_AU / (SECONDS_PER_DAY - 1.0)] in src/ephemeris.rs
+U08 KILLED rc=101 failed=co_run_ephread,co_run_int_p11,co_run_int_p15,co_run_int_p3,co_run_int_rk2,co_run_int_rk4,co_run_int_ts1800,co_run_int_ts7200
+  mutant [let phase = in_data & 3;] -> [let phase = in_data % 3;] in src/ephemeris.rs
+U09 KILLED rc=101 failed=co_run_int_p11,co_run_int_p15,co_run_int_p3,co_run_int_rk2,co_run_int_rk4,co_run_int_ts1800,co_run_int_ts7200
+  mutant [GM_MOON: f64 = 4902.798E9] -> [GM_MOON: f64 = 4902.799E9] in src/driver.rs
+U10 KILLED rc=101 failed=co_run_int_p11,co_run_int_p15,co_run_int_p3,co_run_int_rk2,co_run_int_rk4,co_run_int_ts1800,co_run_int_ts7200
+  mutant [(dx * dx + dy * dy + dz * dz).sqrt() / 1000.0] -> [(dx * dx + dy * dy + dz * dz).sqrt() * 1000.0] in src/driver.rs
+U11 KILLED rc=101 failed=co_run_int_ts1800
+  mutant [i += args.timestep_inc;] -> [i += args.timestep_inc.max(2);] in src/driver.rs
+U12 KILLED rc=101 failed=fmt_c::tests::e_form_matches_glibc_samples
+  mutant [if neg_e { '-' } else { '+' },] -> [if neg_e { '+' } else { '+' },] in src/fmt_c.rs

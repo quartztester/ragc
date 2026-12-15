@@ -1,0 +1,23 @@
+[P01_regset_shift] rc=101 KILLED
+[P02_nia_expand_shift] rc=101 KILLED
+[P03_cc_shift] rc=101 KILLED
+[P04_wait_bit] rc=101 KILLED
+[P05_nia_sector] rc=101 KILLED
+[P06_protect_pack_lsb] rc=101 KILLED
+[P07_protect_unpack_lsb] rc=101 KILLED
+[P08_delay_rebase_sign] rc=101 KILLED
+[P09_recv_rebase_sign] rc=101 KILLED
+[P10_delayactive_quirk_boolonly] rc=101 KILLED
+[P11_counter1_default_stopped] rc=101 KILLED
+[P12_dma_bce_clamp_gone] rc=101 KILLED
+[P13_r_wrong_regset] rc=101 KILLED
+[P20_dma_order_reversed] rc=101 KILLED
+[P14_ls_pages_short] rc=101 KILLED
+[P15_hex_uppercase] rc=101 KILLED
+[P16_timer_precision] rc=101 KILLED
+[P17_recvelapsed_swap] rc=101 KILLED
+[P18_wdsince_swap] rc=101 KILLED
+[P19_busfree_norebase] rc=101 KILLED
+[P22_int_flag_renamed] rc=101 KILLED
+[P21_snapshot_regset_ignored] rc=101 KILLED
+poison: 22 killed, 0 survived

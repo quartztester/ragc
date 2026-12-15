@@ -1,0 +1,110 @@
+=== step 0 argv: --num-blanks 2 --disasm c.yhla
+--- stdout ---
+=== bfnc_char ===
+#0      0x005 PXRC  numop=1 tag=0x00 copt=0x0  ; Record header, points to closing XREC
+        [0] data=0x0067(103) qual=  0 tag1=0x00 tag2=0x0
+#2      0x02B MDEF  numop=1 tag=0x00 copt=0x0  ; Program definition header
+        [0] data=0x0001(1) qual=SYT tag1=0x00 tag2=0x0
+#4      0x004 SMRK  numop=1 tag=0x00 copt=0x1  ; Statement marker
+        [0] data=0x0001(1) qual=  0 tag1=0x00 tag2=0x1
+#6      0x004 SMRK  numop=1 tag=0x00 copt=0x1  ; Statement marker
+        [0] data=0x0002(2) qual=  0 tag1=0x00 tag2=0x0
+#8      0x004 SMRK  numop=1 tag=0x00 copt=0x1  ; Statement marker
+        [0] data=0x0003(3) qual=  0 tag1=0x00 tag2=0x0
+#10     0x031 EDCL  numop=0 tag=0x01 copt=0x1  ; End-of-declarations marker
+#11     0x201 CASN  numop=2 tag=0x00 copt=0x0  ; Character assign
+        [0] data=0x0002(2) qual=LIT tag1=0x00 tag2=0x0
+        [1] data=0x0002(2) qual=SYT tag1=0x00 tag2=0x0
+#14     0x004 SMRK  numop=1 tag=0x00 copt=0x1  ; Statement marker
+        [0] data=0x0004(4) qual=  0 tag1=0x00 tag2=0x1
+#16     0x201 CASN  numop=2 tag=0x00 copt=0x0  ; Character assign
+        [0] data=0x0003(3) qual=LIT tag1=0x00 tag2=0x0
+        [1] data=0x0003(3) qual=SYT tag1=0x00 tag2=0x0
+#19     0x004 SMRK  numop=1 tag=0x00 copt=0x1  ; Statement marker
+        [0] data=0x0005(5) qual=  0 tag1=0x00 tag2=0x1
+#21     0x04A BFNC  numop=2 tag=0x1E copt=0x0  ; Built-in function call (e.g. PRIO, SINCOS)
+        [0] data=0x0002(2) qual=SYT tag1=0x02 tag2=0x0
+        [1] data=0x0003(3) qual=SYT tag1=0x02 tag2=0x0
+#24     0x601 IASN  numop=2 tag=0x00 copt=0x0  ; Integer assign
+        [0] data=0x0015(21) qual=VAC tag1=0x00 tag2=0x0
+        [1] data=0x0004(4) qual=SYT tag1=0x00 tag2=0x0
+#27     0x004 SMRK  numop=1 tag=0x00 copt=0x1  ; Statement marker
+        [0] data=0x0006(6) qual=  0 tag1=0x00 tag2=0x1
+#29     0x025 XXST  numop=1 tag=0x00 copt=0x1  ; I/O statement start, carries I/O-kind code
+        [0] data=0x0002(2) qual=IMD tag1=0x00 tag2=0x0
+#31     0x027 XXAR  numop=1 tag=0x00 copt=0x1  ; I/O statement argument
+        [0] data=0x0004(4) qual=SYT tag1=0x06 tag2=0x0
+#33     0x021 WRIT  numop=1 tag=0x00 copt=0x0  ; WRITE statement header
+        [0] data=0x0006(6) qual=IMD tag1=0x00 tag2=0x0
+#35     0x026 XXND  numop=0 tag=0x00 copt=0x0  ; I/O statement end
+#36     0x004 SMRK  numop=1 tag=0x00 copt=0x1  ; Statement marker
+        [0] data=0x0007(7) qual=  0 tag1=0x00 tag2=0x1
+#38     0x201 CASN  numop=2 tag=0x00 copt=0x0  ; Character assign
+        [0] data=0x0005(5) qual=LIT tag1=0x00 tag2=0x0
+        [1] data=0x0003(3) qual=SYT tag1=0x00 tag2=0x0
+#41     0x004 SMRK  numop=1 tag=0x00 copt=0x1  ; Statement marker
+        [0] data=0x0008(8) qual=  0 tag1=0x00 tag2=0x1
+#43     0x04A BFNC  numop=2 tag=0x1E copt=0x0  ; Built-in function call (e.g. PRIO, SINCOS)
+        [0] data=0x0002(2) qual=SYT tag1=0x02 tag2=0x0
+        [1] data=0x0003(3) qual=SYT tag1=0x02 tag2=0x0
+#46     0x601 IASN  numop=2 tag=0x00 copt=0x0  ; Integer assign
+        [0] data=0x002B(43) qual=VAC tag1=0x00 tag2=0x0
+        [1] data=0x0004(4) qual=SYT tag1=0x00 tag2=0x0
+#49     0x004 SMRK  numop=1 tag=0x00 copt=0x1  ; Statement marker
+        [0] data=0x0009(9) qual=  0 tag1=0x00 tag2=0x1
+#51     0x025 XXST  numop=1 tag=0x00 copt=0x1  ; I/O statement start, carries I/O-kind code
+        [0] data=0x0002(2) qual=IMD tag1=0x00 tag2=0x0
+#53     0x027 XXAR  numop=1 tag=0x00 copt=0x1  ; I/O statement argument
+        [0] data=0x0004(4) qual=SYT tag1=0x06 tag2=0x0
+#55     0x021 WRIT  numop=1 tag=0x00 copt=0x0  ; WRITE statement header
+        [0] data=0x0006(6) qual=IMD tag1=0x00 tag2=0x0
+#57     0x026 XXND  numop=0 tag=0x00 copt=0x0  ; I/O statement end
+#58     0x004 SMRK  numop=1 tag=0x00 copt=0x1  ; Statement marker
+        [0] data=0x000A(10) qual=  0 tag1=0x00 tag2=0x1
+#60     0x201 CASN  numop=2 tag=0x00 copt=0x0  ; Character assign
+        [0] data=0x0007(7) qual=LIT tag1=0x00 tag2=0x0
+        [1] data=0x0002(2) qual=SYT tag1=0x00 tag2=0x0
+#63     0x004 SMRK  numop=1 tag=0x00 copt=0x1  ; Statement marker
+        [0] data=0x000B(11) qual=  0 tag1=0x00 tag2=0x1
+#65     0x04A BFNC  numop=2 tag=0x1F copt=0x0  ; Built-in function call (e.g. PRIO, SINCOS)
+        [0] data=0x0002(2) qual=SYT tag1=0x02 tag2=0x0
+        [1] data=0x0008(8) qual=LIT tag1=0x06 tag2=0x0
+#68     0x201 CASN  numop=2 tag=0x00 copt=0x0  ; Character assign
+        [0] data=0x0041(65) qual=VAC tag1=0x00 tag2=0x0
+        [1] data=0x0003(3) qual=SYT tag1=0x00 tag2=0x0
+#71     0x004 SMRK  numop=1 tag=0x00 copt=0x1  ; Statement marker
+        [0] data=0x000C(12) qual=  0 tag1=0x00 tag2=0x1
+#73     0x025 XXST  numop=1 tag=0x00 copt=0x1  ; I/O statement start, carries I/O-kind code
+        [0] data=0x0002(2) qual=IMD tag1=0x00 tag2=0x0
+#75     0x027 XXAR  numop=1 tag=0x00 copt=0x1  ; I/O statement argument
+        [0] data=0x0003(3) qual=SYT tag1=0x02 tag2=0x0
+#77     0x021 WRIT  numop=1 tag=0x00 copt=0x0  ; WRITE statement header
+        [0] data=0x0006(6) qual=IMD tag1=0x00 tag2=0x0
+#79     0x026 XXND  numop=0 tag=0x00 copt=0x0  ; I/O statement end
+#80     0x004 SMRK  numop=1 tag=0x00 copt=0x1  ; Statement marker
+        [0] data=0x000D(13) qual=  0 tag1=0x00 tag2=0x1
+#82     0x04A BFNC  numop=2 tag=0x20 copt=0x0  ; Built-in function call (e.g. PRIO, SINCOS)
+        [0] data=0x0002(2) qual=SYT tag1=0x02 tag2=0x0
+        [1] data=0x000A(10) qual=LIT tag1=0x06 tag2=0x0
+#85     0x201 CASN  numop=2 tag=0x00 copt=0x0  ; Character assign
+        [0] data=0x0052(82) qual=VAC tag1=0x00 tag2=0x0
+        [1] data=0x0003(3) qual=SYT tag1=0x00 tag2=0x0
+#88     0x004 SMRK  numop=1 tag=0x00 copt=0x1  ; Statement marker
+        [0] data=0x000E(14) qual=  0 tag1=0x00 tag2=0x1
+#90     0x025 XXST  numop=1 tag=0x00 copt=0x1  ; I/O statement start, carries I/O-kind code
+        [0] data=0x0002(2) qual=IMD tag1=0x00 tag2=0x0
+#92     0x027 XXAR  numop=1 tag=0x00 copt=0x1  ; I/O statement argument
+        [0] data=0x0003(3) qual=SYT tag1=0x02 tag2=0x0
+#94     0x021 WRIT  numop=1 tag=0x00 copt=0x0  ; WRITE statement header
+        [0] data=0x0006(6) qual=IMD tag1=0x00 tag2=0x0
+#96     0x026 XXND  numop=0 tag=0x00 copt=0x0  ; I/O statement end
+#97     0x004 SMRK  numop=1 tag=0x00 copt=0x1  ; Statement marker
+        [0] data=0x000F(15) qual=  0 tag1=0x00 tag2=0x1
+#99     0x030 CLOS  numop=1 tag=0x00 copt=0x0  ; CLOSE statement, closes a program/procedure/function/task
+        [0] data=0x0001(1) qual=SYT tag1=0x00 tag2=0x0
+#101    0x004 SMRK  numop=1 tag=0x00 copt=0x1  ; Statement marker
+        [0] data=0x0010(16) qual=  0 tag1=0x00 tag2=0x1
+#103    0x002 XREC  numop=0 tag=0x01 copt=0x0  ; End-of-record marker
+--- stderr ---
+--- rc ---
+0

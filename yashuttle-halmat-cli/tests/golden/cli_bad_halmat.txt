@@ -1,0 +1,6 @@
+=== step 0 argv: --disasm bad_record.bin
+--- stdout ---
+--- stderr ---
+yaHALMAT2: 'bad_record.bin' is 100 bytes, not a multiple of the 7200-byte HALMAT record size
+--- rc ---
+1

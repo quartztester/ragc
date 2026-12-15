@@ -1,0 +1,6 @@
+=== step 0 argv: --raf=B,8,1, --disasm test_repeat/halmat.bin
+--- stdout ---
+--- stderr ---
+./yaHALMAT2: --raf expects I,R,N,F (e.g. --raf=B,1024,1,data.bin)
+--- rc ---
+1

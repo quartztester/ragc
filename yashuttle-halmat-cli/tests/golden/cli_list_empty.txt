@@ -1,0 +1,6 @@
+=== step 0 argv: @l
+--- stdout ---
+--- stderr ---
+./yaHALMAT2: 'l' lists no directories
+--- rc ---
+1

@@ -1,10 +1,18 @@
 //! co_run: replay every oracle/probe.c scenario against the Rust port,
 //! in a scratch copy outside the ragc workspace, and compare bytes with
 //! the committed golden (tests/golden/<scenario>.out).  One #[test] per
-//! scenario; the suite is single-threaded (RUST_TEST_THREADS=1) and each
+//! scenario; every test takes the ENV_LOCK below (env is process-global,
+//! the C probe ran one scenario per process), so the suite is serial no
+//! matter what --test-threads the runner picks, and each
 //! test resets the thread-local model state and the environment knobs,
 //! exactly like a fresh probe process.
 use std::cell::RefCell;
+use std::sync::Mutex;
+
+// scenarios mutate the process env (set_var/clear_env); keep them serial
+// and clean, like one probe process per scenario (same lock as
+// yashuttle-models-mem/tests/golden.rs)
+static ENV_LOCK: Mutex<()> = Mutex::new(());
 
 use yashuttle_models_io::deu::Deu;
 use yashuttle_models_io::icc::IccModel;
@@ -106,6 +114,7 @@ fn eiu_status(o: &mut W, tag: &str, bus: i32, e: usize, t: f64) {
 
 #[test]
 fn scen_eiu() {
+    let _g = ENV_LOCK.lock().unwrap_or_else(|e| e.into_inner());
     clear_env();
     std::env::set_var("YAGPC_SSME_FAIL", "2@10");
     std::env::set_var("YAGPC_SSME_K104", "104");
@@ -236,6 +245,7 @@ fn mec_state(o: &mut W, tag: &str) {
 
 #[test]
 fn scen_mec() {
+    let _g = ENV_LOCK.lock().unwrap_or_else(|e| e.into_inner());
     clear_env();
     mec::reset();
     let mut o = W(String::new());
@@ -303,6 +313,7 @@ fn icc_recv(m: &mut IccModel, bus: i32, rx: i32) -> Option<u32> {
 
 #[test]
 fn scen_icc() {
+    let _g = ENV_LOCK.lock().unwrap_or_else(|e| e.into_inner());
     clear_env();
     let bus: i32 = 1; // YAGPC_ICC_BUS_FIRST
     let queue = 2048usize;
@@ -392,6 +403,7 @@ fn scen_icc() {
 
 #[test]
 fn scen_iccdump() {
+    let _g = ENV_LOCK.lock().unwrap_or_else(|e| e.into_inner());
     clear_env();
     let bus: i32 = 1;
     let mut m = IccModel::iccmodel_create();
@@ -449,6 +461,7 @@ fn deu_word(d: &mut Deu, w: u16) {
 
 #[test]
 fn scen_deu() {
+    let _g = ENV_LOCK.lock().unwrap_or_else(|e| e.into_inner());
     clear_env();
     let mut d = Deu::deumodel_create(6);
     let mut o = W(String::new());
@@ -529,6 +542,7 @@ fn scen_deu() {
 
 #[test]
 fn scen_deukeys() {
+    let _g = ENV_LOCK.lock().unwrap_or_else(|e| e.into_inner());
     clear_env();
     std::env::set_var("YAGPC_DEUKEYS", "ITEM,1,EXEC;NOPE,EXEC");
     std::env::set_var("YAGPC_DEUKEYS_AFTER", "2");
@@ -597,6 +611,7 @@ fn lps_give_auto() {
 
 #[test]
 fn scen_valve() {
+    let _g = ENV_LOCK.lock().unwrap_or_else(|e| e.into_inner());
     clear_env();
     valve::reset();
     lps::reset();
@@ -700,6 +715,7 @@ fn gmt_none() -> f64 {
 
 #[test]
 fn scen_lps() {
+    let _g = ENV_LOCK.lock().unwrap_or_else(|e| e.into_inner());
     clear_env();
     lps::reset();
     let mut o = W(String::new());

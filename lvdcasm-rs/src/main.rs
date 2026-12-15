@@ -1,5 +1,5 @@
-//! lvdcasm CLI: port of yaASM.py's main-line flow (wave 1).
-//! WAVE-2 seam: defineMacros registration/expansion, --html, --flowcharts.
+//! lvdcasm CLI: port of yaASM.py's main-line flow (waves 1-3a).
+//! WAVE-2 seam: --flowcharts graphics (EVIDENCE-SKIP); wave-3b: html macros.
 
 use lvdcasm_rs::pyfmt::py_int;
 use lvdcasm_rs::preprocess::*;
@@ -61,7 +61,7 @@ pub fn run(args: &[String], stdin_data: &str) -> i32 {
             } else if arg == "--no-syn-fix" {
                 flags.syn_fix = false;
             } else if arg == "--html" {
-                flags.html = true; // wave-2 seam: html rendering not ported
+                flags.html = true;
             } else if let Some(v) = arg.strip_prefix("--flowcharts=") {
                 flags.flowchart_folder = v.to_string(); // wave-2 seam
             } else if arg == "--help" {
@@ -81,6 +81,15 @@ pub fn run(args: &[String], stdin_data: &str) -> i32 {
     st.apply_ptc_operator_adjustments();
     st.check_filename = check_filename.clone();
     let mut out = String::new();
+
+    // ---- H1/H2: html stream + template pass-through (stock 407-408, 549-562)
+    let mut h = lvdcasm_rs::html::Html::new(flags.html, flags.flowchart_folder.clone());
+    if flags.html {
+        let (header, footer) = lvdcasm_rs::html::template_split(lvdcasm_rs::html::TEMPLATE);
+        h.buf.push_str(&header); // print(line, end="")
+        h.say("<a id=\"source\"></a><h1>Assembly Listing</h1>");
+        h.footer = footer; // replayed at exit (H24)
+    }
 
     // ---- octal comparison file load (stock 437-531) ----------------------
     match &octals_check_src {
@@ -161,21 +170,30 @@ pub fn run(args: &[String], stdin_data: &str) -> i32 {
 
     // ---- pass 4: assembly + listing ---------------------------------------
     let lf = emit::lf(flags.ptc);
-    emit::assemble(&mut st, &lines, &lf, &mut out);
+    // stock 2073-2087: html anchor tables, built between discovery and pass 4
+    let ctx = if flags.html { Some(lvdcasm_rs::html::build_ctx(&st)) } else { None };
+    emit::assemble(&mut st, &lines, &lf, &mut out, &mut h, ctx.as_ref());
 
-    tables::work_roof_fill(&mut st, &mut out);
-    tables::missing_octals(&mut st, &mut out);
-    tables::summary(&st, &mut out);
+    tables::work_roof_fill(&mut st, &mut out, &mut h);
+    tables::missing_octals(&mut st, &mut out, &mut h);
+    tables::summary(&st, &mut out, &mut h);
 
     // ---- tables -------------------------------------------------------------
-    let sym1 = tables::symbol_table(&st, &mut out);
-    let sym2 = tables::literal_table(&st, &mut out);
-    tables::constant_table(&st, &mut out);
-    let tsv = tables::octal_listing(&st, &mut out);
+    let sym1 = tables::symbol_table(&st, &mut out, &mut h, ctx.as_ref());
+    let sym2 = tables::literal_table(&st, &mut out, &mut h);
+    tables::constant_table(&st, &mut out, &mut h, ctx.as_ref());
+    let tsv = tables::octal_listing(&st, &mut out, &mut h);
 
     std::fs::write("yaASM.sym", sym1 + &sym2).ok();
     std::fs::write("yaASM.tsv", tsv).ok();
     // yaASM.src is written by emit::assemble.
+
+    // ---- H24: footer replay + close (stock 3670-3673) ------------------------
+    if flags.html {
+        let footer = h.footer.clone();
+        h.buf.push_str(&footer);
+        std::fs::write("yaASM.html", &h.buf).ok();
+    }
 
     print!("{}", out);
     0

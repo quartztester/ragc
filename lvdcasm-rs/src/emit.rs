@@ -1,7 +1,9 @@
 //! Pass 4: assembly + listing (transcription of yaASM.py 2107-3475,
-//! html/flowchart branches omitted — they are wave-2 seam, see NOTES).
+//! html branches ported in wave-3a via crate::html; flowchart *graphics*
+//! generation remains EVIDENCE-SKIPped — see NOTES).
 
 use crate::expr::*;
+use crate::html::{self, ColorCtx, Html};
 use crate::pyfmt::*;
 use crate::state::*;
 
@@ -57,15 +59,57 @@ impl Listing {
             self.w_pending = false;
         }
     }
-    pub fn print(&self, lf: &Lf, out: &mut String) {
+    pub fn print(&self, lf: &Lf, out: &mut String, hx: &mut Html, ctx: Option<&ColorCtx>) {
         let mut line = String::new();
         for n in 0..lf.formats.len() {
             line += &pyfmt(lf.formats[n], &[FmtArg::st(self.fields[n].clone())]);
         }
-        if !line.ends_with(UNLIST_SUFFIX) {
-            out.push_str(&line);
-            out.push('\n');
+        if line.ends_with(UNLIST_SUFFIX) {
+            return;
         }
+        out.push_str(&line);
+        out.push('\n');
+        // stock 2318-2343: html re-render of the same fields (H11)
+        let ctx = match ctx {
+            Some(c) => if hx.on { c } else { return },
+            None => return,
+        };
+        let mut fields = self.fields.clone();
+        let mut flowchart_name = String::new();
+        if !hx.folder.is_empty() {
+            let raw: Vec<char> = fields[lf.raw].chars().collect();
+            let tail: String = if raw.len() > 70 { raw[70..].iter().collect() } else { String::new() };
+            if raw.first() == Some(&'*') && tail == "J" {
+                // stock 2322-2330: normalize the flowchart title to a filename
+                let t0: String = raw[..raw.len().min(70)].iter().collect();
+                flowchart_name = t0
+                    .trim_matches(|c| c == ' ' || c == '*')
+                    .split_whitespace()
+                    .collect::<Vec<_>>()
+                    .join("_")
+                    .replace('/', "-");
+            }
+        }
+        let r71: String = fields[lf.raw].chars().take(71).collect();
+        fields[lf.raw] = html::colorize(&r71, ctx);
+        let mut hline = String::new();
+        let mut flowchart_link = String::new();
+        for n in 0..lf.formats.len() {
+            let mut field = pyfmt(lf.formats[n], &[FmtArg::st(fields[n].clone())]);
+            if n == lf.tra && field.starts_with('W') {
+                field = html::apply_class("wn", &field, None, false);
+            }
+            if n == lf.constant && !flowchart_name.is_empty() {
+                flowchart_link = format!(
+                    "<a href=\"{}/{}.dot.ps.png\" target=\"_blank\" rel=\"noopener noreferrer\" style=\"float:right\"><img src=\"flowchart.png\"></a>",
+                    hx.folder, flowchart_name
+                );
+            }
+            hline += &field;
+        }
+        hx.raw(&hline);
+        hx.raw(&flowchart_link);
+        hx.raw("\n");
     }
 }
 
@@ -79,6 +123,8 @@ pub fn assemble(
     lines: &[String],
     lf: &Lf,
     out: &mut String,
+    hx: &mut Html,
+    ctx: Option<&ColorCtx>,
 ) {
     let ptc = st.flags.ptc;
     let newer = st.flags.newer;
@@ -128,6 +174,9 @@ pub fn assemble(
         if original_line.starts_with("# PAGE ") || original_line.starts_with("# Copyright") {
             out.push('\u{c}');
             out.push('\n');
+            if page_number > 0 {
+                hx.raw("\n<hr>\n"); // stock 2475-2476
+            }
         }
         if let Some(v) = input_line.ud_dm {
             ud_dm = v;
@@ -143,7 +192,7 @@ pub fn assemble(
             } else {
                 expansion_marker = "+".to_string();
                 listing.fields[lf.raw] = crate::lex::slice(&original_line, 0, 71);
-                listing.print(lf, out);
+                listing.print(lf, out, hx, ctx);
                 listing.clear(lf);
             }
         }
@@ -199,7 +248,7 @@ pub fn assemble(
                 listing.fields[lf.tra] = "*".to_string();
                 listing.fields[lf.constant] = pyfmt("%9s", &[FmtArg::st(constant_string.clone())]);
             }
-            listing.print(lf, out);
+            listing.print(lf, out, hx, ctx);
             listing.clear(lf);
             constant_string = String::new();
         }
@@ -998,6 +1047,19 @@ pub fn assemble(
                 let emsg = pyfmt("%d: %s", &[FmtArg::I(*nn as i128), FmtArg::st(msg.clone())]);
                 out.push_str(&emsg);
                 out.push('\n');
+                // stock 3286-3294: class by message prefix
+                let pre = msg.as_str();
+                let cls = if pre.starts_with("Error")
+                    || pre.starts_with("Implementation")
+                    || pre.starts_with("Mismatch")
+                {
+                    "fe"
+                } else if pre.starts_with("Warning") || pre.starts_with("Rounding") {
+                    "wn"
+                } else {
+                    ""
+                };
+                hx.say(&html::apply_class(cls, &emsg, None, false));
             }
         }
 
@@ -1037,6 +1099,8 @@ pub fn assemble(
             let msg = "    ".to_string() + &original_line;
             out.push_str(&msg);
             out.push('\n');
+            let mo_line = msg.replace('<', "&lt;");
+            hx.say(&html::apply_class("mo", &mo_line, None, false)); // stock 3313-3314
             if ofields.len() > 1 && ofields[1] == "PAGE" {
                 let first_part = 87usize;
                 let len_title = page_title.chars().count();
@@ -1059,6 +1123,12 @@ pub fn assemble(
                 out.push_str("\n\n");
                 out.push_str(lf.header);
                 out.push_str("\n\n"); // print(msg) where msg ends in \n
+                // stock 3324-3325: PAGE header block re-emitted raw into html
+                hx.raw("\n");
+                hx.raw(&header0);
+                hx.raw("\n\n");
+                hx.raw(lf.header);
+                hx.raw("\n\n");
             }
         } else {
             if st.input_file[ei].bci_lines.is_some() {
@@ -1087,7 +1157,7 @@ pub fn assemble(
             if listing.fields[lf.adr].is_empty() {
                 listing.fields[lf.adr] = a81.clone();
             }
-            listing.print(lf, out);
+            listing.print(lf, out, hx, ctx);
             if let Some(bci_lines) = st.input_file[ei].bci_lines.clone() {
                 let hop = st.hops[input_line.hop.unwrap()].clone();
                 for (n, bci_line) in bci_lines.iter().enumerate() {
@@ -1096,7 +1166,7 @@ pub fn assemble(
                     listing.fields[lf.ds] = pyfmt("%02o", &[FmtArg::I(hop.ds as i128)]);
                     listing.fields[lf.adr] = pyfmt("%03o", &[FmtArg::I((hop.dloc + n as i64) as i128)]);
                     listing.fields[lf.constant] = pyfmt("%-9s", &[FmtArg::st(bci_line.clone())]);
-                    listing.print(lf, out);
+                    listing.print(lf, out, hx, ctx);
                 }
             }
         }

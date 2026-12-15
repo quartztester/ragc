@@ -1,0 +1,27 @@
+# PAGE 001
+# COMMENT <SPECIAL> FOR THE MO CLASS
+* FLOW/A START                                                        J
+ABC     EQU     277
+X       REQ     12
+X       REQ     14
+VAR     DEC     0
+       CLA     VAR
+       CLA     VARDEC
+VARDEC DEC     12
+       ADD     =5
+       ADD     ABC
+       ADD     X#001
+       ADD     =(ABC+ZZ)
+       HOP     =H'VAR
+LONGSYMBOLNAMEOVER38COLUMNSWIDE DEC 7
+       CLA     LONGSYMBOLNAMEOVER38COLUMNSWIDE
+WFORM  FORM    5B,9B
+       WFORM   3,4
+       NOPE    VAR
+       WORK    ROOF,0,00,1,004
+       UNLIST
+       CLA     VAR
+       LIST
+# PAGE 002
+       TRA     TGT
+       END

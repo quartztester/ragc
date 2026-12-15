@@ -1,0 +1,6 @@
+PHI     45
+ALPHA   30
+I_POSN  1,1,1
+MODE    2
+PRINT   1
+END

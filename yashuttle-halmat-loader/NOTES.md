@@ -752,10 +752,10 @@ BEQU-BNEQ-BIT — all beyond the ops2 family).
 
 Gates (scratch logs under $SCRATCH_ROOT):
 - `cargo test -j2 -p yashuttle-halmat-loader -p yashuttle-goldens
-  --no-fail-fast` (RUST_TEST_THREADS=1): rc=0, 116 tests, 0 failures
+  --no-fail-fast` (RUST_TEST_THREADS=1): rc=0 at the pushed tip, 116 tests, 0 failures
   (lib 13 incl. new h3ops2 pins; goldens 4 + deck goldens 13; h3b 35
   decks; h3c 60; h3ops 3 live incl. tsub; interp_hal 8+8; misc 6) —
-  loader-suite-q12l2.log.
+  loader-suite-q12l2-tip.log / logs/sw-155-ops2-q12-cargo-test.log.
 - new unit pins in src/h3ops2/mod.rs tests: dispatch_owns_every_arm (every
   family arm must be OWNED — a deleted arm falls into `_ => true` and each
   observable-effect assert kills), extn_consumes_tsub_copyref (explicit
@@ -770,9 +770,27 @@ Gates (scratch logs under $SCRATCH_ROOT):
 - deck parity: deck_parity.sh rc=0 — 16/16 MATCH (deckparity-q12-l2.log;
   h5 corpus unchanged, ops2 added no fixtures).
 - OPEN re-measure: 0, rc=0 (above).
-- poison (clean worktree at the fold commit): 68-mutant register (39 L1 +
+- poison (clean worktree at the pushed tip): 68-mutant register (39 L1 +
   27 ops2 + 2 fold-seam + 2 re-targeted L1
   anchors that the struct_fields/store unification moved:
   h_o1_tasn_copy_mis -> the shared-map filter line, h_o1_tasn_default ->
   the TASN map closure) — KILLED=? PROVEN=1 (h_o1_q_bits_zero, unchanged
   BIT(16)-truncation proof) RETIRED=? UNEXPLAINED=? EXIT=?.
+  First sweep on the merge commit returned UNEXPLAINED=7 — all coverage
+  holes, not equivalences: no live deck yet replays ERSE/SFST/SFND
+  byte-green (union-routing), FILE record positioning, find() task
+  scoping, the ERON-GOTO handler-body start, or an SFST re-entry. Closed
+  with five kill pins in src/h3ops2/mod.rs tests:
+  interp_union_routes_every_arm (all 10 arms routed through the INTERP
+  union — discriminates the "not ported" fallback), file_seek_is_record_
+  num_times_record_size (LIT-Bit record 2 @ recsize 4 lands at byte 8),
+  find_respects_task_scope (Sec 25.1), eron_goto_body_starts_at_next_
+  instruction, and an SFST re-entry clear assert in dispatch_owns_every_arm.
+  Second sweep killed 6/7 but h_o2_union_erse still survived: the pin's
+  one Interp was HALTED by the first loud-fail arm, masking every later
+  arm (a fresh Interp per arm fixes that), and BFNC's "selector 0 not
+  ported" message tripped the loose "not ported" match (discriminator
+  tightened to "H3b: opcode"). Both fixes carry a local mutant-kill proof
+  (delete the OP_ERSE union line -> pin fails). Final sweep on the pushed
+  tip: KILLED=67/68 PROVEN=1 (h_o1_q_bits_zero) RETIRED=0 UNEXPLAINED=0
+  EXIT=0 — poison-q12l2-sweep3.log / logs/sw-155-ops2-q12-poison.log.

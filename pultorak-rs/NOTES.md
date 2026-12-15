@@ -115,3 +115,17 @@ reachable R2000 arm (fires every PWRON) is poisoned instead (p14).
 turns the suite red (rc=101); zero-selection filters, red baselines and
 unexpected survivors exit nonzero. Log lines `[NAME] rc=N`, terminated
 by `DONE`.
+
+## sw-155 harness hygiene (2026-12-15, master f7fbce8)
+
+Full re-run on master plus 3 live-path mutants: `p19` reverses the
+`write_shift` output-bit transpose (the LIVE part of the shift path —
+p03's BX/D0 branches stay corpus-dead with the written proof above, and
+the retired `writeshift_bx_clears_master` predecessor's equivalence was
+re-confirmed at b6eab01 per the triage on fix/pultorak-triage), `p20`
+delays co-run event injection one cycle, `p21` drops the stock
+pre-loop `gen_agc_states()` (co-run glue, runner.rs). Matrix is now
+21 mutants; evidence in `logs/sw155_poison_pultorak.log` (fresh-clone
+re-run summary identical). Harness fix: per-run TMPDIR inside the
+mutant scratch dir — the host TMPDIR can point at a GC'd path and
+rustdoc then fails the baseline gate.

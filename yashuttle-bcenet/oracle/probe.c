@@ -27,7 +27,8 @@
 #include "bcenet_framer.h"
 
 #define MOCK_MAX_BUS 24
-#define MOCK_DGRAM_CAP 16
+/* queue_full holds 17 undrained datagrams (RECV_QUEUE_WORDS/1024 + 1). */
+#define MOCK_DGRAM_CAP 32
 
 typedef struct { uint16_t w[1024]; size_t n; } Dgram;
 
@@ -187,7 +188,10 @@ static void sc_fanout(void) {
     print_word(6, call(f1, GPC_SVC_RECV_WORD, 6, 0, 0));
     print_word(6, call(f2, GPC_SVC_RECV_WORD, 6, 0, 0));  /* fan copies */
     print_word(6, call(f2, GPC_SVC_RECV_WORD, 6, 0, 0));
-    print_xmit(6, call(f1, GPC_SVC_XMIT_CMD, 6, 2, 0x00ABCDEF));
+    const uint16_t stale2[] = {0x3333};
+    inject(t, 6, stale2, 1);                               /* observer gets stale word */
+    print_word(6, call(f1, GPC_SVC_RECV_WORD, 6, 0, 0));   /* f1 drains 0x3333, fans */
+    print_xmit(6, call(f1, GPC_SVC_XMIT_CMD, 6, 2, 0x00ABCDEF)); /* clears observer */
     print_word(6, call(f2, GPC_SVC_RECV_WORD, 6, 0, 0));  /* 0x80ABCDEF cmd-sync */
     print_word(6, call(f2, GPC_SVC_RECV_WORD, 6, 0, 0));
     print_word(6, call(f1, GPC_SVC_RECV_WORD, 6, 0, 0));  /* own cmd not echoed back */
@@ -229,6 +233,45 @@ static void sc_peer_wait(void) {
     bcenet_transport_free(t);
 }
 
+/* Queue-full fan semantics: the 17th 1024-word datagram (16*1024+1024 >
+ * RECV_QUEUE_WORDS) restarts the quiet observer queue but DROPS onto our
+ * own (with a stderr note). Pins the quiet flag and the cap constant. */
+static void sc_queue_full(void) {
+    BceNetTransport *t = bcenet_transport_create(1);
+    BceNetFramer *f1 = bcenet_framer_create(t, 1);
+    BceNetFramer *f2 = bcenet_framer_create(t, 2);
+    print_poll(6, call(f1, GPC_SVC_RECV_POLL, 6, 0, 0));  /* mark bus used */
+    print_poll(6, call(f2, GPC_SVC_RECV_POLL, 6, 0, 0));
+    static uint16_t big[1024];
+    for (size_t i = 0; i < 1024; i++) big[i] = (uint16_t)i;
+    for (int k = 0; k < 17; k++) inject(t, 6, big, 1024);
+    print_poll(6, call(f1, GPC_SVC_RECV_POLL, 6, 0, 0));  /* drains 17, fans */
+    size_t n1 = 0, n2 = 0;
+    while (call(f1, GPC_SVC_RECV_WORD, 6, 0, 0).out.recv.available) n1++;
+    while (call(f2, GPC_SVC_RECV_WORD, 6, 0, 0).out.recv.available) n2++;
+    printf("F1 n=%zu\nF2 n=%zu\n", n1, n2);
+    bcenet_framer_free(f1);
+    bcenet_framer_free(f2);
+    bcenet_transport_free(t);
+}
+
+/* peer_wait holds ONLY when a reply is owed: a live peer's unsolicited word
+ * must NOT be waited for/consumed by peer_wait without an outstanding cmd. */
+static void sc_pw_owes(void) {
+    BceNetTransport *t = bcenet_transport_create(1);
+    BceNetFramer *f = bcenet_framer_create(t, 1);
+    const uint16_t probe_d[] = {0x0005}, unsolicited[] = {0x0003};
+    print_poll(6, call(f, GPC_SVC_RECV_POLL, 6, 0, 0));   /* bus used */
+    inject(t, 6, probe_d, 1);
+    print_poll(6, call(f, GPC_SVC_RECV_POLL, 6, 0, 0));   /* peer live */
+    print_word(6, call(f, GPC_SVC_RECV_WORD, 6, 0, 0));
+    inject(t, 6, unsolicited, 1);                         /* no cmd owed */
+    print_pw(f, 6);                                       /* stock: false */
+    print_word(6, call(f, GPC_SVC_RECV_WORD, 6, 0, 0));   /* word still queued */
+    bcenet_framer_free(f);
+    bcenet_transport_free(t);
+}
+
 int main(int argc, char **argv) {
     if (argc < 2) { fprintf(stderr, "usage: probe <scenario>\n"); return 2; }
     const char *s = argv[1];
@@ -239,6 +282,8 @@ int main(int argc, char **argv) {
     else if (!strcmp(s, "fanout")) sc_fanout();
     else if (!strcmp(s, "clear_input")) sc_clear_input();
     else if (!strcmp(s, "peer_wait"))   sc_peer_wait();
+    else if (!strcmp(s, "queue_full"))  sc_queue_full();
+    else if (!strcmp(s, "pw_owes"))     sc_pw_owes();
     else { fprintf(stderr, "unknown scenario %s\n", s); return 2; }
     return 0;
 }

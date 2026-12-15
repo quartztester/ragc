@@ -209,15 +209,6 @@ impl Default for Task3c {
     }
 }
 
-/// One TINT structure-field shadow slot (stock halmat_syt_entry_t +
-/// optional VECTOR-terminal elements[]).
-#[derive(Clone, Debug, Default)]
-struct StructField3c {
-    entry: SytEntry,
-    elements: Vec<Scalar>,
-    cols: i32,
-}
-
 /// Scheduler + class-8 side state: the fields H3c would add to `Interp`
 /// at merge (see INTEGRATION item 6). Container storage is a side store
 /// pending the H3b container engine (INTEGRATION item 7).
@@ -233,7 +224,7 @@ pub struct Sched3c {
     stri_target_template_syt: i32,
     exclusive_holder: Vec<i32>,
     name_targets: HashMap<usize, u16>,
-    struct_fields: HashMap<(usize, usize, i32), StructField3c>,
+    // struct_fields relocated to Interp::struct_fields (sw-155-ops2).
     saved_io: Vec<(IoFrame, Vec<IoFrame>)>,
 }
 
@@ -254,7 +245,7 @@ impl Sched3c {
             stri_target_template_syt: -1,
             exclusive_holder: vec![-1; HALMAT_SYT_MAX],
             name_targets: HashMap::new(),
-            struct_fields: HashMap::new(),
+
             saved_io: (0..MAX_TASKS).map(|_| (IoFrame::default(), Vec::new())).collect(),
         };
         // tasks[0] = primal (interp_init): READY, priority 50, pc 0.
@@ -368,8 +359,9 @@ fn op_cost_h3c(it: &Interp, ins: &HalmatInstr) -> i64 {
             24 => 94,
             35 => 80,
             22 => 177,
+            34 => 48, // TRACE (stock 5474: same calibration run, real cost)
             // DET/INVERSE/TRANSPOSE size-correlated arms (stock 5390+) fall
-            // to the generic 13: no BFNC in this tier's runnable deck.
+            // to the generic 13: no flipped deck runs those selectors.
             _ => 13,
         },
         _ => 60,
@@ -427,9 +419,18 @@ fn sched_step(it: &mut Interp, sc: &mut Sched3c) -> bool {
     }
     let ins = it.prog.instrs[it.pc].clone();
     let cost = op_cost_h3c(it, &ins);
+    // sw-155-ops2: stock exec_one charges op_cost_ticks BEFORE the
+    // dispatch switch (interp.c 5561, "moved here from interp_step"), so
+    // WAIT/SCHD-AT deadline reads at execution time include the current
+    // instruction's own cost, and BFNC RUNTIME (ops2.rt_clock) reads the
+    // same value. (Was applied post-exec here before sw-155-ops2; the
+    // un-deferred runtime fixture pinned the difference.)
+    sc.virtual_time += cost;
+    it.ops2.cur_task = next as i32;
+    it.ops2.cur_prio = sc.tasks[next].priority;
+    it.ops2.rt_clock = sc.virtual_time;
     exec_one_h3c(it, sc, &ins);
     sc.tasks[next].saved_pc = it.pc;
-    sc.virtual_time += cost;
     false
 }
 

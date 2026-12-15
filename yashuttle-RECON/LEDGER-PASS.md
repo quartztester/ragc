@@ -6,6 +6,7 @@ run on a fresh clone of <https://github.com/quartztester/ragc> at 13d831c, 2026-
 Nothing is claimed merged without that rc=0 line. Items claimed NOT-ancestor carry rc=1 (branch pushed, unmerged).
 
 **Landing log:** a03ee39 (queue-7, gate 316/0, CI green 49444824375) · 13d831c (queue-8, gate 321/0, CI green 49445971642 — pending when this refresh was drafted, verified success before push).
+**FINAL-ASSEMBLY UPDATE (sw-153-ledgerfinal, 2026-12-15):** live `origin/master` re-fetched and still **13d831c** — zero new landings since; **every one of the 13 sw-152/153 wave tips is rc=1 = PENDING queue9** (loop receipts in the FINAL ASSEMBLY addendum at the foot of this file).
 
 ---
 
@@ -175,3 +176,80 @@ ruling's receipts are citable on master even while the full dossier waits.
 | this memo | 36cfc3a / sw-152-ledgerpass2 | 1 | NOT ancestor (branch-only by design) |
 | H3b / H3c branches | — | — | **NO h3b/h3c branches exist on origin** (`git ls-remote` grep zero) — only the merged split brief c89411b |
 | stale ropepin sha | acefb98 | — | OBJECT MISSING on origin |
+
+---
+
+# FINAL ASSEMBLY — sw-152/153 wave (branch sw-153-ledgerfinal; supersedes nothing above, extends it)
+
+All receipts re-run **2026-12-15** on a fresh clone of <https://github.com/quartztester/ragc>,
+loop `git merge-base --is-ancestor <sha> origin/master; echo $?`, live `origin/master` = **13d831c**
+(still queue-8 tip; zero new landings since the section above was written — `git log --oneline -1 origin/master`).
+**Result: all 13 wave tips rc=1 → PENDING queue9.** This memo's own base 49427c9 (sw-152-ledgerpass2) is likewise rc=1 (branch-only by design).
+Wave branch base: every single-commit wave branch sits directly on 13d831c except
+`sw-153-h5ext`/`sw-153-cli-deck` (h5ext 1 commit; cli-deck stacks on h5ext @ 932612d — merge h5ext first),
+`sw-153-ci-decks2` (stacks on ci-decks @ 130c05e — merge ci-decks first), and **lvdcasm (older base — see Discrepancy D3)**.
+
+## EDIT 5 — Paste-ready queue9 pending register (one block; all rc=1 vs 13d831c)
+
+```markdown
+> **sw-152/153 wave — PENDING queue9 (13 branch tips, each verified `merge-base --is-ancestor` rc=1 vs origin/master 13d831c, 2026-12-15):**
+> H5 corpus extension 9→15 fixtures `sw-153-h5ext` @ **932612d**; h5 ORACLE-guard restore `sw-153-h5guard` @ **01354b1** (stack-order note: message cites a queue9-step3 clobber not yet on master — see ledger); LM131R1 rope-adjacent PAL dump vendoring (95 hash-pinned data files) `sw-153-lm131` @ **e1a07cb**; deck-hash CI tests `sw-153-ci-decks` @ **130c05e** (3 tests) + `sw-153-ci-decks2` @ **5ee1148** (4th test: orphan-golden); CLI deck-parity probe + H3-seam finding (0/15 MATCH, all one signature = exec seam, NOT an H4 misport) `sw-153-cli-deck` @ **a7180a3**; tapebuild EVIDENCE-SKIP dossier + row `sw-153-tapebuild` @ **9f497c4** (row text quoted below); LVDC wave-1 `sw-152-lvdcasm` @ **751d6e4** + wave-2 `sw-152-lvdcasm2` @ **136c019** (poison 27/27 KILLED per crate NOTES; flowchart/html EVIDENCE-SKIP receipts in same NOTES — crate NOT yet registered in Cargo.toml, see ledger); pultorak REVOKED-then-reverified `fix/pultorak-poison` @ **3960445** (first REAL matrix 17 KILLED + 1 proven-equiv; master's poison.sh was broken-by-construction); H3-remainder inventory 2,975 case-LoC / 21 unowned class-0 opcodes + H3-lite 15-op slice `sw-153-h3rest` @ **44943eb**; lvdcasm wave-3 scope 3a/3b split `sw-153-wave3-scope` @ **54859c6**; README crate census 52 members `sw-153-readme` @ **c49a796**. Harness-audit findings: SCRATCH_ROOT-only artifact `fleet/harness-audit-report.md` (master @ 13d831c sweep of all 34 poison harnesses; P0 checkout-mutation fixes, pultorak broken-sh proof, silent-zero audit) — NOT a git object; owner to relocate before closing.
+```
+
+**tapebuild row text** (verbatim from `git show 9f497c4:yashuttle-RECON/TAPEBUILD-SKIP.md` l.120 — paste-ready):
+
+```markdown
+- yaShuttle/yaGPC2/tapebuild (658 sh/py LoC: build.sh 212 + link-and-cut.sh 185 + derive.py 151 + build-oi30.sh 110; + 704 patch lines in source-patches/ + toolchain-patches/, + 2 inputs/*.json) — EVIDENCE-SKIP: build-time tape/card production pipeline that mints the OI340700 mass-memory .mmv volumes; the repo pins none of its outputs and no yashuttle-* fixture embeds one (artifact-name grep: 1 hit, volsource.h comment), row-13 parity ends at compiled behavior, and the consuming tape-data tier is already ruled skip (yashuttle-RECON/NOTES.md l.78, yashuttle-support/NOTES.md l.29). Receipts yashuttle-RECON/TAPEBUILD-SKIP.md. (added sw-153 recon)
+```
+
+**pultorak status flip** (row 12): the sw-148 "poison-verified" status is **REVOKED** — master's
+`pultorak-rs/oracle/poison.sh` is broken-by-construction (every line prefixed `cd … || exit 9`: 57 no-op
+cds, zero mutants, exit 0; harness audit P1-6 corroborates by raw-byte dump). **Reverified** on
+`fix/pultorak-poison` @ 3960445: rebuilt `oracle/poison.py`, first real 18-mutant matrix = **17 KILLED
+(rc=101) + 1 proven-equivalent** (`p03_writeshift_d0_forces_zero`, mechanism-proven in crate NOTES), log
+committed at `pultorak-rs/logs/sw148_poison_pultorak.log`. Flip the row to REVERIFIED-on-branch,
+PENDING queue9; do not count pultorak in master's poison-verified tally until 3960445 lands.
+
+## EDIT 6 — Counts refresh (live master unchanged: 13d831c)
+
+- Workspace members on master **remain 52** (`git show origin/master:Cargo.toml | grep -c '^    "'` → 52) — the sw-153 README census c49a796 says exactly 52, matches live master.
+- **If queue9 lands lvdcasm as-is, members stay 52, NOT 53**: `lvdcasm-rs` is absent from the wave-2 branch's own Cargo.toml (`git show 136c019:Cargo.toml | grep lvdcasm` → zero hits) — owner must register the crate at merge time.
+- Parent-verified-poison count **stays 31** (EDIT 2 stands — pultorak was never in the list), **minus any revoked claims**: per the pultorak flip, treat pultorak as *excluded-and-flagged* on master until 3960445 lands (+1 → 32 on landing).
+
+## Receipt ledger addendum (machine-checked 2026-12-15 vs origin/master @ 13d831c, loop rc)
+
+| claim | branch | tip sha | rc | verdict |
+|---|---|---|---|---|
+| H5 corpus 9→15 fixtures (9→15 re-counted: `git ls-tree -r test_*.hal` @ base vs tip) | sw-153-h5ext | 932612d | 1 | PENDING queue9 |
+| h5 required-ORACLE guard restore | sw-153-h5guard | 01354b1 | 1 | PENDING queue9 |
+| LM131R1 PAL dump, 95 hash-pinned data files (provenance.tsv 95 rows; 88 .agc = 63,871 LoC, recomputed) | sw-153-lm131 | e1a07cb | 1 | PENDING queue9 |
+| deck-hash CI tests (3 test fns) | sw-153-ci-decks | 130c05e | 1 | PENDING queue9 |
+| orphan-golden test (4th fn; 130c05e is its parent) | sw-153-ci-decks2 | 5ee1148 | 1 | PENDING queue9 |
+| CLI deck-parity probe: 0/15 MATCH, 15/15 DIFF, single exec-seam signature | sw-153-cli-deck | a7180a3 | 1 | PENDING queue9 (stacked on h5ext) |
+| tapebuild EVIDENCE-SKIP dossier (142-line TAPEBUILD-SKIP.md) | sw-153-tapebuild | 9f497c4 | 1 | PENDING queue9 |
+| LVDC wave-1 (12/12 poison per crate NOTES) | sw-152-lvdcasm | 751d6e4 | 1 | PENDING queue9 (base ad727d3 — stale Cargo.toml, D3) |
+| LVDC wave-2 (27 mutants all KILLED + flowchart/html EVIDENCE-SKIP, both in lvdcasm-rs/NOTES.md) | sw-152-lvdcasm2 | 136c019 | 1 | PENDING queue9 |
+| pultorak real matrix 17 KILLED + 1 proven-equiv | fix/pultorak-poison | 3960445 | 1 | PENDING queue9 |
+| H3-remainder 2,975 case-LoC / 21 ops + H3-lite 15-op slice | sw-153-h3rest | 44943eb | 1 | PENDING queue9 |
+| wave-3 scope 3a/3b split | sw-153-wave3-scope | 54859c6 | 1 | PENDING queue9 |
+| README census 52 members | sw-153-readme | c49a796 | 1 | PENDING queue9 |
+| harness audit report | — (SCRATCH_ROOT fleet/harness-audit-report.md, 62 lines) | n/a | — | NOT a git object; cite as scratch artifact |
+| this final memo | sw-153-ledgerfinal (off 49427c9) | see tip | 1 | branch-only by design |
+
+## Discrepancies vs the sha list handed to this assembly
+
+- **D1 — "deck-hash CI tests x4":** 130c05e alone defines **3** test fns (`deck_golden_hashes_match_manifest`,
+  `deck_stdout_matches_expected_stdout`, `h5_corpus_provenance`); the 4th (`no_orphan_goldens`) arrives only with
+  5ee1148. "x4" holds for the merged pair, not for 130c05e.
+- **D2 — "95 files" (lm131):** true for vendored *data* files (provenance.tsv = 95 rows), but the commit touches
+  **98** files (adds `ragc-ropes/NOTES.md` + `ragc-ropes/tests/rope_dump_corpus.rs`) and the data dir itself holds
+  96 entries (95 + provenance.tsv). Fine as written if "95 files" means pinned corpus files.
+- **D3 — lvdcasm base:** wave-1 751d6e4 is based on **ad727d3** (older master line), not 13d831c; its Cargo.toml
+  lacks `lvdcasm-rs` AND three queue-7/8-era members (`yaasm-rs`, `yashuttle-cputest`, `yashuttle-halmat-cli`).
+  An as-is merge would silently revert those registrations — rebase or resolve Cargo.toml at queue9 time.
+- **D4 — lvdc poison tally:** crate NOTES record wave-1 **12/12** semantic kills (not 27/12); the 27/27 figure is the
+  wave-2 combined matrix at 136c019. No contradiction, but attribute 27/27 to wave-2.
+- **D5 — h5guard message** says the guard was "lost in queue9 step3 merge", yet current origin/master (13d831c) still
+  carries the defaulted `ORACLE=` line in `halmat2-fixtures/h5/scripts/run.sh` and no queue9 exists in master history.
+  Either queue9 already absorbed h5ext in an out-of-band landing not yet pushed, or the message anticipated a bad
+  merge. Re-check ancestry at queue9 time before merging 01354b1.

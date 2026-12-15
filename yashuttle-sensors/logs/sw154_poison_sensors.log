@@ -1,0 +1,33 @@
+ku-search-need     killed
+ku-wander-floor    killed
+ku-high-sat        killed
+ku-ant-offset      killed
+la-acq-timer       killed
+la-brg-sigma       killed
+la-hemi-belly      killed
+la-dme-flag        killed
+la-chan-word       killed
+ra-max-ft          killed
+st-rate-lose       killed
+st-rate-degrade    killed
+st-led-pos         killed
+st-fail-timer      killed
+st-sun-anom        killed
+
+| mutant | verdict |
+|---|---|
+| ku-search-need | killed |
+| ku-wander-floor | killed |
+| ku-high-sat | killed |
+| ku-ant-offset | killed |
+| la-acq-timer | killed |
+| la-brg-sigma | killed |
+| la-hemi-belly | killed |
+| la-dme-flag | killed |
+| la-chan-word | killed |
+| ra-max-ft | killed |
+| st-rate-lose | killed |
+| st-rate-degrade | killed |
+| st-led-pos | killed |
+| st-fail-timer | killed |
+| st-sun-anom | killed |

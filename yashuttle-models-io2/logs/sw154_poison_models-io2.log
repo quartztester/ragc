@@ -1,0 +1,26 @@
+icc_hist_bucket: KILLED
+icc_stalewords_overwrite: KILLED
+icc_tracecap_off_by_one: KILLED
+icc_firstfull_stamp_gate: KILLED
+icc_headage_mean: KILLED
+icc_expiry_blocked_continues: KILLED
+icc_msg_len_clamp: KILLED
+icc_msg_change_len_only: KILLED
+icc_seq_shown_cap: KILLED
+icc_lag_shown_cap: KILLED
+icc_lagneg_gate: KILLED
+icc_xmitcmds_counter: KILLED
+icc_clear_no_count: KILLED
+icc_msgread_gates: KILLED
+deu_img_fillpat: KILLED
+deu_img_distinct_nonzero: KILLED
+deu_timefill_thin: KILLED
+deu_report_200_phase: KILLED
+deu_render_textgate: KILLED
+deu_render_lowmask: KILLED
+deu_dump_little_endian: KILLED
+deu_img_run_wordcap: KILLED
+deu_listener_line_gate: KILLED
+deu_wordsout_counter: KILLED
+deu_mode_status_gate: KILLED
+ran 25/25 mutants, survivors: none

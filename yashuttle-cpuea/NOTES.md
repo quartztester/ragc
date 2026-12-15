@@ -148,6 +148,18 @@ Run `bash oracle/poison.sh` from the crate root → **14/14 KILLED**
 - Proof: full sweep 14/14 KILLED rc=0 (logs/sw155_poison_cpuea.2960966.log);
   tracked-file dirty probe: zero checkout changes during+after.
 
+## 2026-12-15 harness v4 alignment (#48 hygiene, fix/poison-harness-sh2py)
+
+- Anchor pre-flight tightened to EXACTLY-ONCE (==1, was >=1). P06/P07
+  bare anchors matched 8/2 sites (replace-first hit g_ea); both now carry
+  pinned two-line anchors onto the same g_ea sites — mutant semantics
+  unchanged, wrong-site mutation now impossible.
+- Summary line is the v4 house format
+  `N/M killed (+K proven-equivalent expected survivors)`, log terminated
+  by DONE.
+- Proof: full sweep 14/14 KILLED rc=0
+  (logs/sw155_poison_cpuea.3888978.log); live checkout untouched during+after.
+
 ## Cargo note
 
 Root `Cargo.toml` untouched (fleet rule): the crate carries a temporary

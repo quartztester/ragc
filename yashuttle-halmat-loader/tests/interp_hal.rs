@@ -55,6 +55,11 @@ fn check(name: &str) {
 #[test] fn interp_for_list() { check("for_list"); }
 #[test] fn interp_if_wrap() { check("if_wrap"); }
 
+// sw-155 survivor-triage discriminator: non-diagonal 2-subscript DSUB
+// (exec_dsub rows>0&&num==2 flatten + row-slice paths). Ported verbatim
+// from sw-155-h3lite (stock-oracle golden, 2-run stable).
+#[test] fn interp_dsub_flat() { check("dsub_flat"); }
+
 /// H3b: fixtures may carry stdin.dat (READ device 5 = stock stdin).
 fn replay_h3b(dir: &str) -> (Vec<u8>, Vec<u8>, i32) {
     let base = format!("tests/fixtures/{dir}");

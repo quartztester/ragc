@@ -115,3 +115,56 @@ reachable R2000 arm (fires every PWRON) is poisoned instead (p14).
 turns the suite red (rc=101); zero-selection filters, red baselines and
 unexpected survivors exit nonzero. Log lines `[NAME] rc=N`, terminated
 by `DONE`.
+
+## Co-run divergence triage (2026-12-15, b6eab01 / fix/pultorak-triage)
+
+Report under triage: a post-harness-P0 co-run probe claimed 3/4 FAIL
+(`co_run_boot_run`, `co_run_keyrupt`, `co_run_step` failing,
+`co_run_idle` passing) with a "BXMASTER-HIT" trace.
+
+**Verdict: all three are PROBE ARTIFACTS — no real divergence, no test
+fix needed.** Evidence, at the probe's stated code point:
+
+1. b6eab01 (queue9 tip; `fix/pultorak-poison` tip 3960445 is its
+   ancestor with an IDENTICAL pultorak-rs tree) is green: fresh clone,
+   own CARGO_TARGET_DIR, `cargo test -j2 --release`, RUST_TEST_THREADS=1
+   → co_run 4/4 ok. The q9 gate log at the same SHA
+   (`q9gate-b6eab01.log:6309-6312`) independently shows the same 4/4.
+2. `co_run_idle` exists in NO ref (`git log --all -S co_run_idle`
+   empty); the 4th test is `co_run_step_wait` — also green. The probe
+   did not describe this tree.
+3. No divergence, any deck: rebuilt the stock oracle from the stock
+   `Pultorak-Simulator-1.16` TUs (`oracle/build.sh`) and regenerated
+   all four scenarios — traces are byte-0-diff vs the committed
+   goldens (sha256 boot_run d86ab9f0…, keyrupt 9fbfd5fc…, step
+   c14e1e0e…, step_wait 206da80a…, regenerated == committed).
+4. The "BXMASTER" string lives ONLY in the fleet one-shot script
+   `pultorak-probe.py` (header: "NOT committed"), which INJECTS
+   `panic!("BXMASTER-OTHER")`/`D0INPUT-HIT` into `regs.rs` and targets
+   the old-root scratch tree `/tmp/opencode/workspace/fleet/pultfix`
+   (never pushed, now GC'd). Injecting that exact block into regs.rs at
+   b6eab01: zero hits, co_run still 4/4 green — the probe could not
+   have produced the reported failures from this code.
+5. Even the retired `writeshift_bx_clears_master` mutant re-run at
+   b6eab01 reproduces all four goldens byte-for-byte (confirms the
+   equivalent-on-corpus claim above), so no mutant run yields the
+   reported 3-fail/1-pass signature either.
+
+Mechanism check (stock-line evidence for the BX/D0 path the probe
+doubted): Rust `regs.rs:83-107` `write_shift` is a line-by-line port of
+stock `reg.cpp:28-58` (`yaAGC-Block1-Pultorak`): BX keeps the master
+bit (`reg.cpp:37-38`, continue before the output-bit clear), D0 forces
+zero (`reg.cpp:44-45`). The BX-first transpose the probe special-cases
+as `CONV_WP` (`machine.rs:216`) also appears verbatim in stock
+`MBF.cpp:25` and `PAR.cpp:23`; the probe's by-value array comparison
+treats them as CONV_WP-equivalent, matching Rust. Nothing diverges.
+
+Per-test: `co_run_boot_run`, `co_run_keyrupt`, `co_run_step` = probe
+artifact (unreproducible at the stated SHA; engine byte-identical to
+stock oracle on each deck). `co_run_idle` = phantom test name.
+`co_run_step_wait` = green, byte-identical to stock.
+
+Standing lesson: probe results are only evidence if produced from a
+pushed ref — the pultfix tree's state is now unverifiable; re-run any
+suspected failure from origin before opening a porting ticket.
+

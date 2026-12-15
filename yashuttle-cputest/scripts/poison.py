@@ -4,11 +4,14 @@
 The poisonable code here is the HARNESS itself (deck sequencing, seam
 dispatch, golden comparison, report arithmetic) — the seams are verified
 by their own crates. Strictly sequential. Each mutant runs in its own
-tempfile.mkdtemp scratch copy (crate + its two held-dep sibling crates,
+tempfile.mkdtemp scratch copy (crate + its three held-dep sibling crates,
 which the path deps resolve to) with its own CARGO_TARGET_DIR, in its own
 process group; on timeout the whole group is SIGKILLed and the mutant
 counts as KILLED (hang/timeout = kill, per v2). `cargo test -j2` +
 RUST_TEST_THREADS=1 (host cgroup is 12 cores/32GiB).
+
+Pre-flight (v2): every anchor is asserted unique in the live tree before
+the first mutant runs.
 
 Survivor gate: every mutant must end KILLED or carry a written
 UNOBSERVABILITY proof in NOTES.md. Exit 1 if any survivor appears.
@@ -22,12 +25,13 @@ import tempfile
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 CRATE = os.path.dirname(HERE)          # .../yashuttle-cputest
-ROOT = os.path.dirname(CRATE)          # workspace root holding the 3 crates
-DEPS = ["yashuttle-decode", "yashuttle-cpuea"]
+ROOT = os.path.dirname(CRATE)          # workspace root holding the 4 crates
+DEPS = ["yashuttle-decode", "yashuttle-cpuea", "yashuttle-cpucore"]
 TIMEOUT = 600
 LOG = os.path.join(CRATE, "logs", "sw150_poison.log")
 
-# (file, exact old string [must occur exactly once], new string, what it breaks)
+# (file, anchor(s) [each exact old string, must occur exactly once], new
+#  string(s) parallel to the anchors, what it breaks)
 MUTANTS = [
     # ---------------- seam dispatch ----------------
     ("src/lib.rs", "yashuttle_decode::decode_line(hw1, hw2)",
@@ -58,14 +62,29 @@ MUTANTS = [
     # ---------------- report sequencing / arithmetic ----------------
     ("src/lib.rs", "passed += 1;", "passed += 2;",
      "deck pass count over-counts"),
-    ("src/lib.rs", "stubs += 1;", "stubs += 0;",
-     "stub deck goes uncounted in the summary"),
+    # re-anchored per DECK-PLAN §4 checklist: with no stub deck in the live
+    # table the `stubs` arm is dead; inject a synthetic stub Deck and
+    # suppress its report line so the kill can only come from the summary
+    # counter arithmetic (9/10, 1 failed vs golden 9/9, 0 failed).
+    ("src/lib.rs",
+     ['Deck { name: "cclogical", input: "cclogical.in", golden: "cclogical.golden", stub: None },',
+      "stubs += 1;",
+      'report.push_str(&format!("{:<12} STUB  {msg}\\n", deck.name));'],
+     ['Deck { name: "cclogical", input: "cclogical.in", golden: "cclogical.golden", stub: None },\n'
+      '    Deck { name: "synthstub", input: "", golden: "", stub: Some("poison-injected") },',
+      "stubs += 0;",
+      "let _ = msg;"],
+     "stub deck goes uncounted in the summary (synthetic stub injected)"),
     ("src/lib.rs", "for deck in DECKS {", "for deck in &DECKS[1..] {",
      "first deck skipped in run_all (sequencing)"),
     ("src/lib.rs",
      'Deck { name: "decode", input: "decode_pairs.txt", golden: "decode.golden", stub: None },',
      'Deck { name: "decode", input: "decode.in", golden: "decode.golden", stub: None },',
      "deck input filename mapping wrong"),
+    # ---------------- exec deck (cpucore seam) ----------------
+    ("src/lib.rs", '            .filter(|l| l.starts_with("T "))',
+     '            .filter(|l| !l.starts_with("T "))',
+     "cpu-instr-exec arm keeps non-T lines instead of the T state lines"),
 ]
 
 
@@ -90,6 +109,15 @@ def run_cargo(scratch_crate, target_dir):
 
 def main():
     only = set(int(a) for a in sys.argv[1:])  # optional: mutant indexes
+    # v2 pre-flight: every anchor must be unique in the live tree.
+    live = {}
+    for idx, (rel, old, _new, _why) in enumerate(MUTANTS):
+        src = live.get(rel) or open(os.path.join(CRATE, rel)).read()
+        live[rel] = src
+        for a in ([old] if isinstance(old, str) else old):
+            n = src.count(a)
+            assert n == 1, f"pre-flight: anchor not unique ({n}) for mutant {idx}: {a[:60]!r}"
+    print(f"pre-flight: all {sum(len(m[1]) if isinstance(m[1], list) else 1 for m in MUTANTS)} anchors unique")
     log = open(LOG, "w")
     survivors = []
     killed = 0
@@ -107,9 +135,12 @@ def main():
             target = os.path.join(scratch, "yashuttle-cputest")
             path = os.path.join(target, rel)
             src = open(path).read()
-            n = src.count(old)
-            assert n == 1, f"anchor not unique ({n}) for mutant {idx}"
-            open(path, "w").write(src.replace(old, new))
+            olds = [old] if isinstance(old, str) else old
+            news = [new] if isinstance(new, str) else new
+            for a, b in zip(olds, news):
+                assert src.count(a) == 1, f"anchor not unique for mutant {idx}"
+                src = src.replace(a, b)
+            open(path, "w").write(src)
             rc, out = run_cargo(target, os.path.join(scratch, "target"))
             if rc is None or rc != 0:
                 killed += 1

@@ -323,6 +323,101 @@ pub fn instr_decode(hw1: u32, hw2: u32) -> Option<DInstr> {
     Some(v)
 }
 
+/// strfmt.c `as_hex(out, _, v, 4)`: zero-padded lowercase hex, JS
+/// slice(-4) semantics — always the LAST 4 chars of "00000000"+hex, so a
+/// negative value prints inside the pad (e.g. `-3` -> `00-3`) and long
+/// values lose their leading digits, exactly as stock.  (i64 negation:
+/// the C `-v` happens in `long long`, no i32::MIN overflow.)
+fn as_hex4(v: i32) -> String {
+    let n = v as i64;
+    let hex = if n < 0 { format!("-{:x}", -n) } else { format!("{n:x}") };
+    let padded = format!("00000000{hex}");
+    padded[padded.len() - 4..].to_string()
+}
+
+/// cpu_instr.c `ext_addr_prefix()`: mode marker before an extended-form
+/// displacement.  Reads ia/ii directly (0 when absent), verbatim.
+fn ext_addr_prefix(v: &DInstr) -> &'static str {
+    if !v.has_ia {
+        return "";
+    }
+    let i = v.df_get('i');
+    if i == 0 && v.ia == 0 {
+        return if v.ii == 1 { "*-" } else { "*+" };
+    }
+    if v.ia == 1 {
+        return if v.ii == 1 && i != 0 { "@@" } else { "@" };
+    }
+    ""
+}
+
+/// cpu_instr.c `ext_addr_suffix()`: write-back marker (step 6 / step 8).
+fn ext_addr_suffix(v: &DInstr) -> &'static str {
+    if !v.has_ia || v.ii != 1 {
+        return "";
+    }
+    let i = v.df_get('i');
+    if (i == 0 && v.ia == 1) || (i != 0 && v.ia == 0) {
+        return "+";
+    }
+    ""
+}
+
+/// cpu_instr.c `instr_to_str()` — the toStr() disassembly grammar
+/// (gpc/cpu_instr.coffee Instruction#toStr): mnemonic r-padded to 5,
+/// fields read back as SIGNED int32, hex fields via as_hex(_, 4).
+/// Byte-identical to stock stdout for the same (hw1, hw2); see
+/// oracle/probe.c mode `tostr-pairs` for the live stock oracle.
+pub fn to_str(hw1: u16, hw2: u16) -> String {
+    let (hw1, hw2) = (hw1 as u32, hw2 as u32);
+    let Some(v) = instr_decode(hw1, hw2) else {
+        return "UNDEFINED".to_string();
+    };
+    let sv = |c: char| v.df_get(c) as i32;
+    let mut s = format!("{:<5}", v.nm); // str_rpad(nm, " ", 5)
+    if v.df_has('x') {
+        s.push_str(&format!("{},", sv('x')));
+    }
+    if v.df_has('y') {
+        s.push_str(&format!("{}", sv('y')));
+        if v.df_has('I') {
+            s.push(',');
+        }
+    }
+    if v.df_has('I') && v.ptype == PB_TYPE_RI {
+        s.push_str(&format!("X'{}'", as_hex4(sv('I'))));
+    }
+    if v.df_has('d') {
+        s.push_str(&format!("{}X'{}'", ext_addr_prefix(&v), as_hex4(sv('d'))));
+    }
+    if v.df_has('b') {
+        // Stock quirk: index and base joined with a comma only when BOTH
+        // are shown, and an extended form with base 3 shows NEITHER
+        // (else the omitted base left a dangling "(7,").
+        let bval = sv('b');
+        let mut parts = String::new();
+        if v.df_has('i') && v.df_get('i') != 0 {
+            parts.push_str(&format!("{}", sv('i')));
+        }
+        if !(v.extended && bval == 3) {
+            if !parts.is_empty() {
+                parts.push(',');
+            }
+            parts.push_str(&format!("{bval}"));
+        }
+        if !parts.is_empty() {
+            s.push_str(&format!("({parts})"));
+        }
+    }
+    if v.df_has('d') {
+        s.push_str(ext_addr_suffix(&v));
+    }
+    if v.df_has('I') && v.ptype == PB_TYPE_SI {
+        s.push_str(&format!(",X'{}'", as_hex4(sv('I'))));
+    }
+    s
+}
+
 /// Canonical decode line, byte-identical to `oracle/probe.c` output.
 pub fn decode_line(hw1: u32, hw2: u32) -> String {
     match instr_decode(hw1, hw2) {

@@ -65,7 +65,7 @@ MUTANTS = [
     # re-anchored per DECK-PLAN §4 checklist: with no stub deck in the live
     # table the `stubs` arm is dead; inject a synthetic stub Deck and
     # suppress its report line so the kill can only come from the summary
-    # counter arithmetic (9/10, 1 failed vs golden 9/9, 0 failed).
+    # counter arithmetic (10/11, 1 failed vs golden 10/10, 0 failed).
     ("src/lib.rs",
      ['Deck { name: "cclogical", input: "cclogical.in", golden: "cclogical.golden", stub: None },',
       "stubs += 1;",
@@ -85,6 +85,18 @@ MUTANTS = [
     ("src/lib.rs", '            .filter(|l| l.starts_with("T "))',
      '            .filter(|l| !l.starts_with("T "))',
      "cpu-instr-exec arm keeps non-T lines instead of the T state lines"),
+    # ---------------- tostr deck (decode to_str seam, sw-153) ----------------
+    ("src/lib.rs", "yashuttle_decode::to_str(hw1 as u16, hw2 as u16)",
+     "yashuttle_decode::to_str(hw2 as u16, hw1 as u16)",
+     "tostr deck feeds the seam swapped halfwords"),
+    ("src/lib.rs",
+     'Deck { name: "tostr", input: "tostr_pairs.txt", golden: "tostr.golden", stub: None },',
+     'Deck { name: "tostr", input: "tostr.in", golden: "tostr.golden", stub: None },',
+     "tostr deck input filename mapping wrong"),
+    ("src/lib.rs",
+     "                yashuttle_decode::to_str(hw1 as u16, hw2 as u16)",
+     "                yashuttle_decode::decode_line(hw1, hw2)",
+     "tostr arm silently replayed through the decode grammar instead of toStr"),
 ]
 
 

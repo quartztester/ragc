@@ -75,6 +75,11 @@ def env_for(d):
     e["CARGO_HOME"] = os.environ.get("CARGO_HOME", os.path.expanduser("~/.cargo"))
     e["CARGO_TARGET_DIR"] = os.path.join(d, "target")
     e["RUST_TEST_THREADS"] = "1"
+    # golden.rs scratch is $TMPDIR/lvdcasm-gold-<case>, a FIXED name: concurrent
+    # sweeps sharing TMPDIR delete/rewrite each other's dirs mid-compare
+    # (golden.rs:106 NotFound panic -> rc=101). Pin a per-sweep TMPDIR so only
+    # the mutant under test can redden the suite.
+    e["TMPDIR"] = os.path.join(d, "tmp")
     return e
 
 def run_tests(root, env):
@@ -119,19 +124,26 @@ def main():
             continue
         p = os.path.join(root, rel)
         orig = open(p).read()
+        # audit trail: print the exact edit before it lands (diff capture was
+        # missing when the wave-3a control failure had to be root-caused)
+        print("%-14s edit %s: %r -> %r" % (mid, rel, old, new))
         open(p, "w").write(orig.replace(old, new, 1))
         try:
             rc = run_tests(root, env)
         finally:
             open(p, "w").write(orig)
         if mid == "equiv-control":
-            # deliberately near-equivalent: ptc corpus has no DS field 2-chars-wide line
+            # anchor is line 1 of src/emit.rs (pure //! doc comment), verified
+            # inert: ONLY=equiv-control on a fresh clone is rc=0. A red run
+            # here means harness/env trouble (shared-TMPDIR races, timeouts),
+            # not the edit — hence printing the raw rc instead of asserting
+            # "changed behavior" (the old label misfired on TMPDIR races).
             verdict = "SURVIVED(expected-equivalent)" if rc == 0 else "KILLED"
             if rc == 0:
                 print("%-14s %s" % (mid, verdict))
             else:
                 survived.append(mid + "(control-not-equivalent? killed)")
-                print("%-14s KILLED (control failed: it changed behavior)" % mid)
+                print("%-14s KILLED (control failed: rc=%r — check env contention before blaming the anchor)" % (mid, rc))
             continue
         if rc == 0:
             survived.append(mid)

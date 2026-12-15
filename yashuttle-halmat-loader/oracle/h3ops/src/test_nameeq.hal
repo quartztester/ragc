@@ -1,0 +1,18 @@
+C/ NASN/NEQU/NNEQ (sw-155-ops1; stock interp.c 6196-6241): NAME pointer
+C/ assign + pointer-identity compare. NAME(NS) = NAME(S) compiles to
+C/ NASN; IF NAME(N1) = NAME(N2) to NEQU; ~= to NNEQ. NB the HALSFC
+C/ combined-list form `DECLARE A, B NAME SCALAR;` does NOT give the NAME
+C/ attribute (ERROR #1 severity 2) — one declaration per NAME item.
+  TNAMEEQ: PROGRAM;
+     DECLARE N1 NAME SCALAR;
+     DECLARE N2 NAME SCALAR;
+     DECLARE SCALAR, S1, S2;
+     NAME(N1) = NAME(S1);
+     NAME(N2) = NAME(S2);
+     IF NAME(N1) = NAME(N2) THEN WRITE(6) 'NE';
+     NAME(N2) = NAME(S1);
+     IF NAME(N1) = NAME(N2) THEN WRITE(6) 'EQ';
+     IF NAME(N1) ~= NAME(N2) THEN WRITE(6) 'UNE';
+     NAME(N1) = NAME(S2);
+     IF NAME(N1) ~= NAME(N2) THEN WRITE(6) 'DIFF';
+ CLOSE TNAMEEQ;

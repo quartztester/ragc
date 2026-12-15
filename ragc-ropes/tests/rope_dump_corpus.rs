@@ -134,6 +134,49 @@ fn is_named_defect(name: &str) -> bool {
     ["Bad", "Defect", "Diode"].iter().any(|k| name.contains(k))
 }
 
+/// Hash-pin for the vendored stock `LM131R1/` PAL listing drop
+/// (testdata/lm131r1/, 95 files: 88 `.agc` PAL listings totalling 63,871 LoC
+/// + Makefile/annotations/logo/module-dump; RAGC #48 DATA, sw-153).  Same
+/// provenance.tsv + recompute pattern as the ropedump corpus above; columns
+/// here are path/bytes/sha256/upstream/loc/what_it_is.
+#[test]
+fn lm131r1_dump_matches_provenance() {
+    let dir = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("testdata/lm131r1");
+    let text = fs::read_to_string(dir.join("provenance.tsv")).expect("lm131r1 provenance.tsv");
+    let mut rows = BTreeMap::new();
+    for line in text.lines().skip(1) {
+        let c: Vec<&str> = line.split('\t').collect();
+        assert_eq!(c.len(), 6, "bad row: {}", line);
+        assert!(
+            rows.insert(c[0].to_string(), (c[1].parse::<usize>().unwrap(), c[2].to_string(), c[3].to_string(), c[4].parse::<usize>().unwrap())).is_none(),
+            "duplicate row {}", c[0]
+        );
+    }
+    assert_eq!(rows.len(), 95, "provenance row count");
+    let on_disk: BTreeSet<String> = fs::read_dir(&dir)
+        .unwrap()
+        .map(|e| e.unwrap().file_name().to_string_lossy().into_owned())
+        .filter(|f| f != "provenance.tsv")
+        .collect();
+    assert_eq!(on_disk, rows.keys().cloned().collect::<BTreeSet<String>>(), "directory vs provenance.tsv");
+    let mut agc_lines = 0usize;
+    let mut agc_files = 0usize;
+    for (name, (bytes, sha, upstream, loc)) in &rows {
+        assert_eq!(upstream, &format!("LM131R1/{}", name), "{}", name);
+        let data = fs::read(dir.join(name)).unwrap();
+        assert_eq!(data.len(), *bytes, "{}: size", name);
+        assert_eq!(&sha256_hex(&data), sha, "{}: sha256", name);
+        assert_eq!(data.iter().filter(|b| **b == b'\n').count(), *loc, "{}: line count", name);
+        if name.ends_with(".agc") {
+            agc_files += 1;
+            agc_lines += loc;
+        }
+    }
+    // recon53 L1 receipt: 88 .agc listings, 63,871 LoC
+    assert_eq!(agc_files, 88, "agc listing count");
+    assert_eq!(agc_lines, 63871, "agc LoC");
+}
+
 #[test]
 fn dumps_match_provenance() {
     let rows = provenance();

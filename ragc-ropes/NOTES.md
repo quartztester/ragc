@@ -10,6 +10,12 @@ from the stock README; parity verdict measured, not assumed). Test-only: no
 product code changed. Copies `cmp`-verified against the read-only stock tree
 at copy time; sha256 re-proved by `tests/rope_dump_corpus.rs`.
 
+`testdata/lm131r1/` vendors the stock `LM131R1/` folder verbatim (95 files: 88
+`.agc` PAL listings, 63,871 LoC, + Makefile/annotations/logo/module-dump): LM131
+Rev-1 Luminary PAL source drop, RAGC #48 **DATA** (recon53 row L1), pinned
+per-file by its own `provenance.tsv` (`path bytes sha256 upstream loc
+what_it_is`) and re-proved by `tests/rope_dump_corpus.rs::lm131r1_dump_matches_provenance`.
+
 ## The dump format (measured; pins in tests/rope_dump_corpus.rs)
 
 * 16-bit **big-endian** words, whole banks of 1024 words (2048 B): BlockI

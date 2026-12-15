@@ -11,29 +11,29 @@
 //! the stock file-scope statics do. `run()`/`sched3c_run()` is the tier
 //! entry; `Interp::run()` delegates here when the program contains SCHD.
 //!
-//! H3b-reroute NOTES (private copies consumed while H3b lands in src/h3b/,
-//! switch to the shared H3b versions at merge-queue-7, per H3-PLAN SS3):
-//!  - close_current_process (4968, cyclic-rearm/dependents branches here;
-//!    call-frame fallthrough-return is H3b's)
-//!  - resolve_container/ensure_container side store (`Sched3c::containers`)
-//!    -> H3b's resolve_container/ensure_container/write_destination
-//!    QUAL_OFF element path (stock 1694+)
-//!  - whole-STRUCTURE STRI XPT form + find_or_create_struct_field shadow
-//!    slots: structures are H3b (EXTN/TSUB)
-//!  - exclusive-procedure CALL blocking (PCAL/FCAL XXST check) and
-//!    AUTOMATIC-locals swap_task_context: procedures are H3b
-//!  - ERON/ERSE handler table + arithmetic_error_should_apply_fixup:
-//!    H3a-owned; eron_event/on_error_scope_task fixtures need them
-//!  - arrayed-paragraph replay (ADLP/SLRI, H3a TODO) gates the uniform-
-//!    INITIAL forms of the 78-group fixtures
-//!  - wall-clock pacing (monotonic_seconds/sleep_seconds/run_burst,
-//!    interp.c 14650-15055): no CLI binary yet; sched3c_run runs unpaced
-//!    (virtual-time-only, byte-identical; --time-scale is a pure sleep
-//!    divisor and never changes goldens). Clock seam inputs are probe
-//!    args (virtual_time), never wall-clock.
+//! H3b-reroute status (H3-PLAN SS3; private copies consumed while H3b
+//! landed in src/h3b/, switched at merge-queue-10):
+//!  - DONE: resolve_container/ensure_container/write_destination and the
+//!    SINT/CINT/BINT/STRI/SLRI/ELRI/ETRI arms delegate to H3b's shared
+//!    exec_one; the Sched3c::containers side store and h3c's
+//!    xint_offset_run/ensure_container_h3c copies are deleted.
+//!  - DONE: CLOS defers to H3b's call-frame unwind while a CALL frame is
+//!    open (close_current_process keeps only the cyclic-rearm/dependents
+//!    branches).
+//!  - DONE: arrayed-paragraph replay (ADLP/SLRI) mounts from H3b's run()
+//!    into sched_step (stock interp_step placement).
+//!  - STILL DEFERRED: whole-STRUCTURE STRI XPT form + struct-field shadow
+//!    slots (structures: H3b EXTN/TSUB); exclusive-procedure CALL
+//!    blocking (PCAL/FCAL XXST) and AUTOMATIC-locals swap_task_context;
+//!    ERON/ERSE handler table + arithmetic_error_should_apply_fixup
+//!    (H3a-owned). Wall-clock pacing (interp.c 14650-15055): no CLI
+//!    binary yet; sched3c_run runs unpaced (virtual-time-only,
+//!    byte-identical; --time-scale is a pure sleep divisor and never
+//!    changes goldens). Clock seam inputs are probe args (virtual_time),
+//!    never wall-clock.
 
 use super::*;
-use crate::halmat::{HalmatInstr, HalmatOperand, HalmatProgram, QUAL_IMD, QUAL_LIT, QUAL_OFF, QUAL_SYT};
+use crate::halmat::{HalmatInstr, HalmatOperand, HalmatProgram, QUAL_IMD, QUAL_SYT};
 use crate::symtab::SymShape;
 use std::collections::HashMap;
 
@@ -41,7 +41,7 @@ pub mod compare;
 pub mod init_bits;
 pub mod scheduler;
 use compare::{op_container_eq, op_logical};
-use init_bits::{op_bint, op_mint_vint, op_nint, op_stri, op_tint, xint_offset_run};
+use init_bits::{op_mint_vint, op_nint, op_tint};
 use scheduler::{
     close_current_process, op_canc, op_prio, op_schd, op_sgnl, op_term, op_wait,
     sched_advance_to_next_wake, sched_cancel_dormant_on_events, sched_pick_next,
@@ -219,8 +219,8 @@ struct StructField3c {
 }
 
 /// Scheduler + class-8 side state: the fields H3c would add to `Interp`
-/// at merge (see INTEGRATION item 6). Container storage is a side store
-/// pending the H3b container engine (INTEGRATION item 7).
+/// at merge (see INTEGRATION item 6). Container storage now lives in the
+/// shared H3b syt engine (rerouted at merge-queue-10, INTEGRATION 7 done).
 pub struct Sched3c {
     tasks: Vec<Task3c>,
     pub cur: usize,
@@ -229,10 +229,12 @@ pub struct Sched3c {
     symbol_def_pos: Vec<usize>,
     def_clos_target: Vec<usize>,
     pub virtual_time: i64,
+    // TINT gating sentinel: STRI delegation moved the SYT target to
+    // Interp::stri_target_syt (H3b); these stay -1 until whole-structure
+    // STRI/EXTN lands in H3b (TINT forms remain deferred-red by design).
     stri_target_syt: i32,
     stri_target_template_syt: i32,
     exclusive_holder: Vec<i32>,
-    containers: HashMap<usize, Vec<Value>>,
     name_targets: HashMap<usize, u16>,
     struct_fields: HashMap<(usize, usize, i32), StructField3c>,
     saved_io: Vec<(IoFrame, Vec<IoFrame>)>,
@@ -254,7 +256,6 @@ impl Sched3c {
             stri_target_syt: -1,
             stri_target_template_syt: -1,
             exclusive_holder: vec![-1; HALMAT_SYT_MAX],
-            containers: HashMap::new(),
             name_targets: HashMap::new(),
             struct_fields: HashMap::new(),
             saved_io: (0..MAX_TASKS).map(|_| (IoFrame::default(), Vec::new())).collect(),
@@ -428,6 +429,22 @@ fn sched_step(it: &mut Interp, sc: &mut Sched3c) -> bool {
         return true;
     }
     let ins = it.prog.instrs[it.pc].clone();
+    // H3b scheduler mount (stock interp_step): a registered arrayed
+    // paragraph at pc replays N times instead of executing once — same
+    // hook Interp::run() carries, so scheduler-free programs still
+    // degenerate bit-identically to h3b's loop.
+    let para_e = it.para_end.get(it.pc).copied().unwrap_or(NO_TARGET);
+    if para_e != NO_TARGET {
+        let start = it.pc;
+        let (count, unit) = (it.para_count[start], it.para_unit[start]);
+        it.run_arrayed_paragraph(start, para_e, count, unit, 0);
+        it.arrayed_index = -1;
+        if !it.halted {
+            it.pc = para_e;
+        }
+        sc.tasks[next].saved_pc = it.pc;
+        return false;
+    }
     let cost = op_cost_h3c(it, &ins);
     exec_one_h3c(it, sc, &ins);
     sc.tasks[next].saved_pc = it.pc;
@@ -527,15 +544,10 @@ pub fn exec_h3c(it: &mut Interp, sc: &mut Sched3c, ins: &HalmatInstr) -> bool {
             op_container_eq(it, sc, ins);
             true
         }
-        OP_STRI => {
-            op_stri(it, sc, ins);
-            true
-        }
-        OP_SLRI | OP_ELRI | OP_ETRI => true, // pure markers (interp.c 5744)
-        OP_BINT => {
-            op_bint(it, sc, ins);
-            true
-        }
+        // H3b-reroute (merge-queue-10, H3-PLAN SS3): STRI/SLRI/ELRI/ETRI
+        // markers, BINT and the SINT/CINT OFFSET+LIT run are H3b's shared
+        // arms in exec_one — delegate (their storage is the shared syt
+        // engine; the old private copies are deleted).
         OP_MINT | OP_VINT => {
             op_mint_vint(it, sc, ins);
             true
@@ -548,19 +560,6 @@ pub fn exec_h3c(it: &mut Interp, sc: &mut Sched3c, ins: &HalmatInstr) -> bool {
             op_tint(it, sc, ins);
             true
         }
-        OP_SINT | OP_CINT => {
-            // OFFSET+LIT = arrayed INITIAL run (xint_offset_run);
-            // plain forms stay with H3a's arms.
-            if ins.operand_count == 2
-                && ins.operands[0].qual == QUAL_OFF
-                && ins.operands[1].qual == QUAL_LIT
-            {
-                xint_offset_run(it, sc, ins);
-                true
-            } else {
-                false
-            }
-        }
         OP_CLOS => {
             // UPDATE-block marker CLOS: pure marker (H3a's own check).
             if ins.operand_count == 1 && ins.operands[0].qual == QUAL_SYT {
@@ -569,6 +568,11 @@ pub fn exec_h3c(it: &mut Interp, sc: &mut Sched3c, ins: &HalmatInstr) -> bool {
                         return true;
                     }
                 }
+            }
+            // H3b-reroute: call-frame fallthrough-return (task_return_unwind)
+            // is H3b's arm — delegate while a CALL frame is open.
+            if !it.call_stack.is_empty() {
+                return false;
             }
             let mut out_pc = pc0 + 1;
             let branched = close_current_process(it, sc, &mut out_pc);

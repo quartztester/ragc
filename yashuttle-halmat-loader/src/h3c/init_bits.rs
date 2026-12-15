@@ -91,8 +91,16 @@ pub(super) fn op_stri(it: &mut Interp, sc: &mut Sched3c, ins: &HalmatInstr) {
     if ins.operand_count == 1 && ins.operands[0].qual == QUAL_SYT {
         sc.stri_target_syt = ins.operands[0].data as i32;
     } else if ins.operand_count == 1 && ins.operands[0].qual == QUAL_XPT {
-        // whole-structure INITIAL: structures are H3b (EXTN shadow slots).
-        it.fail(ins, "H3c: whole-STRUCTURE STRI (XPT form) not ported (structures: H3b)".into());
+        // whole-structure INITIAL (stock 5727+): the XPT operand points at
+        // an EXTN slot; base -> stri_target_syt, the TEMPLATE symbol (the
+        // EXTN's bare field operand) -> stri_target_template_syt.
+        match h3ops2::xpt_slot(it, &ins.operands[0]) {
+            Some((base, field, _)) => {
+                sc.stri_target_syt = base as i32;
+                sc.stri_target_template_syt = field as i32;
+            }
+            None => it.fail(ins, "H3c: whole-STRUCTURE STRI (XPT form) not ported (structures: H3b)".into()),
+        }
     }
 }
 
@@ -208,7 +216,7 @@ pub(super) fn op_tint(it: &mut Interp, sc: &mut Sched3c, ins: &HalmatInstr) {
             it.fail(ins, "TINT: computed field SYT out of range".into());
             return;
         }
-        let f = sc.struct_fields.entry((base_syt, field_syt32, copy_idx)).or_default();
+        let f = it.struct_fields.entry((base_syt, field_syt32, copy_idx)).or_default();
         f.entry.kind = SytKind::Unknown; // SYT_TYPE_NAME has no H3a kind; NAME-consumers are H3b
         sc.name_targets.insert(field_syt32, 0xFFFF);
         return;
@@ -240,7 +248,7 @@ pub(super) fn op_tint(it: &mut Interp, sc: &mut Sched3c, ins: &HalmatInstr) {
                     rv = Value::Int(to_int(&rv));
                 }
             }
-            write_field(it, sc, base_syt, field_syt32, this_copy, &rv);
+            write_field(it, base_syt, field_syt32, this_copy, &rv);
             continue;
         }
         let (field_syt, elem_idx, width) = match tint_locate_slot(it, template_syt, ins.operands[0].data as i32 + k as i32) {
@@ -252,7 +260,7 @@ pub(super) fn op_tint(it: &mut Interp, sc: &mut Sched3c, ins: &HalmatInstr) {
         };
         if width > 1 {
             // VECTOR terminal: its shadow slot owns `width` components.
-            let f = sc.struct_fields.entry((base_syt, field_syt as usize, copy_idx)).or_default();
+            let f = it.struct_fields.entry((base_syt, field_syt as usize, copy_idx)).or_default();
             if f.elements.is_empty() {
                 f.elements = vec![Scalar::zero(false); width as usize];
                 f.cols = width;
@@ -265,17 +273,19 @@ pub(super) fn op_tint(it: &mut Interp, sc: &mut Sched3c, ins: &HalmatInstr) {
                 rv = Value::Int(to_int(&rv));
             }
         }
-        write_field(it, sc, base_syt, field_syt as usize, copy_idx, &rv);
+        write_field(it, base_syt, field_syt as usize, copy_idx, &rv);
     }
 }
 
 /// write_syt_entry into a TINT shadow slot (stock writes the shadow
 /// halmat_syt_entry_t; the destination SYT is not the storage).
-fn write_field(it: &mut Interp, sc: &mut Sched3c, base: usize, field_syt: usize, copy: i32, val: &Value) {
-    let f = sc.struct_fields.entry((base, field_syt, copy)).or_default();
-    let mut e = f.entry.clone();
+fn write_field(it: &mut Interp, base: usize, field_syt: usize, copy: i32, val: &Value) {
+    let key = (base, field_syt, copy);
+    it.struct_fields.entry(key).or_default();
+    let mut e = it.struct_fields[&key].entry.clone();
     if !it.write_syt_entry(field_syt, &mut e, val) {
         fail_here(it, "cannot assign value of the wrong kind to this destination".into());
+    } else {
+        it.struct_fields.get_mut(&key).unwrap().entry = e;
     }
-    f.entry = e;
 }

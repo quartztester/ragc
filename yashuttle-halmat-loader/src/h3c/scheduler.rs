@@ -17,7 +17,10 @@ pub(super) fn sched_pick_next(sc: &mut Sched3c) -> i32 {
     best
 }
 
-fn terminate_free(sc: &mut Sched3c, i: usize) {
+fn terminate_free(it: &mut Interp, sc: &mut Sched3c, i: usize) {
+    // Sec. 25.1: a terminating process's ON ERROR environment dies with it
+    // (error_handlers_unwind(state, task, -1), interp.c 716; sw-155-ops2).
+    it.ops2.unwind_task(i as i32);
     sc.tasks[i].task_state = TaskState::Terminated;
     if sc.tasks[i].symbol < HALMAT_SYT_MAX {
         let s = sc.tasks[i].symbol;
@@ -25,7 +28,7 @@ fn terminate_free(sc: &mut Sched3c, i: usize) {
     }
 }
 
-pub(super) fn sched_wake_waiting(sc: &mut Sched3c, _it: &mut Interp) {
+pub(super) fn sched_wake_waiting(sc: &mut Sched3c, it: &mut Interp) {
     for i in 0..sc.task_count {
         {
             let t = &sc.tasks[i];
@@ -38,7 +41,7 @@ pub(super) fn sched_wake_waiting(sc: &mut Sched3c, _it: &mut Interp) {
                 && t.stop_deadline <= t.wake_deadline
                 && sc.virtual_time >= t.stop_deadline
             {
-                terminate_free(sc, i);
+                terminate_free(it, sc, i);
                 continue;
             }
         }
@@ -155,7 +158,7 @@ pub(super) fn sched_wake_dependents(sc: &mut Sched3c, it: &mut Interp) {
                     it.halted = true;
                     it.exit_code = 0;
                 } else {
-                    terminate_free(sc, i);
+                    terminate_free(it, sc, i);
                 }
             }
             TaskState::WaitingForDependentsResume => {
@@ -198,7 +201,7 @@ pub(super) fn sched_cancel_dormant_on_events(it: &mut Interp, sc: &mut Sched3c) 
             _ => false,
         };
         if cancel {
-            terminate_free(sc, i);
+            terminate_free(it, sc, i);
         }
     }
 }
@@ -297,7 +300,7 @@ pub(super) fn close_current_process(it: &mut Interp, sc: &mut Sched3c, out_pc: &
         } else if has_active_dependents(sc, cur as i32) {
             sc.tasks[cur].task_state = TaskState::WaitingForDependents;
         } else {
-            terminate_free(sc, cur);
+            terminate_free(it, sc, cur);
         }
     } else if has_active_dependents(sc, cur as i32) {
         sc.tasks[cur].task_state = TaskState::WaitingForDependents;
@@ -534,6 +537,7 @@ pub(super) fn op_schd(it: &mut Interp, sc: &mut Sched3c, ins: &HalmatInstr) {
         let op = sc.tasks[idx].stop_event_op;
         let mut ev = 0u32;
         if !reevaluate_live_bit_operand(it, sc, &op, &mut ev) || ev == 0 {
+            it.ops2.unwind_task(idx as i32);
             sc.tasks[idx].task_state = TaskState::Terminated;
             return;
         }
@@ -627,6 +631,7 @@ pub(super) fn op_canc(it: &mut Interp, sc: &mut Sched3c, ins: &HalmatInstr) {
                     sc.tasks[idx].repeat_kind = RepeatKind::None;
                     sc.tasks[idx].stop_kind = StopKind::None;
                     sc.tasks[idx].has_on_event = false;
+                    it.ops2.unwind_task(idx as i32);
                     sc.tasks[idx].task_state = TaskState::Terminated;
                     sc.symbol_active_task[sym] = -1;
                 }
@@ -654,6 +659,7 @@ pub(super) fn op_sgnl(it: &mut Interp, sc: &mut Sched3c, ins: &HalmatInstr) {
 
 pub(super) fn op_term(it: &mut Interp, sc: &mut Sched3c, ins: &HalmatInstr) {
     if ins.operand_count == 0 {
+        it.ops2.unwind_task(sc.cur as i32);
         sc.tasks[sc.cur].task_state = TaskState::Terminated;
         let sym = sc.tasks[sc.cur].symbol;
         if sym < HALMAT_SYT_MAX {
@@ -668,6 +674,7 @@ pub(super) fn op_term(it: &mut Interp, sc: &mut Sched3c, ins: &HalmatInstr) {
             let sym = ins.operands[i].data as usize;
             if sym < HALMAT_SYT_MAX && sc.symbol_active_task[sym] != -1 {
                 let idx = sc.symbol_active_task[sym] as usize;
+                it.ops2.unwind_task(idx as i32);
                 sc.tasks[idx].task_state = TaskState::Terminated;
                 sc.symbol_active_task[sym] = -1;
             }

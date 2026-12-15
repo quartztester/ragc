@@ -58,7 +58,7 @@ fn check(name: &str) {
 // fixture is NOT pinned: it prints DATE()/CLOCKTIME() wall-clock values
 // that differ every run (byte-stable goldens impossible; co-run-only per
 // H3-PLAN §4).
-const RUNNABLE: [&str; 54] = [
+const RUNNABLE: [&str; 58] = [
     "canc", "canc_control", "cancel_dormant", "cancel_named_list", "countup2",
     "nested_task_schedule", "prio", "sched_after", "sched_at", "sched_every",
     "sched_every_wait", "sched_high", "sched_in", "sched_low", "sched_on",
@@ -77,6 +77,8 @@ const RUNNABLE: [&str; 54] = [
     "sched_on_compound", "sched_on_compound_or", "sched_until_compound",
     "wait_for_compound", "arrinit_types", "init8", "char",
     "matrix_identity_init", "integer_wrap",
+    // sw-155-ops2 (h3ops2 family): ERON/BFNC/SFST-SET/EXTN un-defers.
+    "eron_event", "on_error_scope_task", "runtime", "tint_null_terminal",
 ];
 
 // Stale-DEFERRED replay vs committed goldens at 0b5548e (sw-155): the 10
@@ -96,15 +98,16 @@ const RUNNABLE: [&str; 54] = [
 //   demo_users_manual: rc=1 — opcode 0x01B (TSUB) not ported
 //     (word #109).
 //   examplen180: rc=1 — opcode 0x01B (TSUB) not ported (word #26).
-const DEFERRED: [(&str, &str); 10] = [
-    ("eron_event", "ERON/ERSE arms (H3a); still red: opcode 0x03C (ERON) not ported (word #24)"),
-    ("on_error_scope_task", "ERON/ERSE arms (H3a); still red: opcode 0x03C (ERON) not ported (word #21)"),
-    ("runtime", "RUNTIME()/CLOCKTIME() BFNC/LFNC (H3a); still red: opcode 0x04A (BFNC) not ported (word #9)"),
+// sw-155-ops2 un-defers eron_event/on_error_scope_task (ERON 0x03C),
+// runtime (BFNC 0x04A RUNTIME) and tint_null_terminal (EXTN 0x001 + XPT):
+// byte-exact against the committed goldens, per-opcode notes in NOTES.md
+// (h3ops2 section). bit_array_dsub got past SFST/SFND/SFAR (0x045-0x047,
+// now ported) but is still blocked on the sibling branch's VSHP (0x042).
+const DEFERRED: [(&str, &str); 6] = [
+    ("bit_array_dsub", "sw-155-ops1 VSHP 0x042; SFST/SFND/SFAR un-blocked at sw-155-ops2, still red: opcode 0x042 not ported (word #219)"),
     ("exclusive_cutoff", "PCAL/FCAL + EXCLUSIVE blocking (H3b); still red: stdout diff — port re-enters P instead of blocking second call"),
     ("exclusive_serialized", "PCAL/FCAL + EXCLUSIVE blocking (H3b); still red: stdout diff — port interleaves B's ENTER/LEAVE P instead of serializing"),
     ("reentrant_automatic", "PCAL/FCAL + AUTOMATIC swap (H3b); still red: stdout diff — RA=1.0E+01/RB=2.0E+01 vs golden RA=2.0E+01/RB=0.0 (frame swap missing)"),
-    ("bit_array_dsub", "procedures + containers (H3b); still red: opcode 0x045 (SFST) not ported (word #210)"),
-    ("tint_null_terminal", "EXTN/TSUB structure reads (H3b); still red: opcode 0x001 (EXTN) not ported (word #8)"),
     ("demo_users_manual", "procedure CALL brackets (H3b); still red: opcode 0x01B (TSUB) not ported (word #109)"),
     ("examplen180", "procedure CALL brackets (H3b); still red: opcode 0x01B (TSUB) not ported (word #26)"),
 ];
@@ -183,6 +186,10 @@ h3c_golden!(init8);
 h3c_golden!(char);
 h3c_golden!(matrix_identity_init);
 h3c_golden!(integer_wrap);
+h3c_golden!(eron_event);
+h3c_golden!(on_error_scope_task);
+h3c_golden!(runtime);
+h3c_golden!(tint_null_terminal);
 
 /// Every pinned golden (deferred fixtures included: the pins gate the
 /// parent merge regression even while the on-branch engine cannot execute

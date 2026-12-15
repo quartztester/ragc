@@ -1,0 +1,16 @@
+# TAPEBUILD-EVIDENCE — stock-oracle receipts converting tapebuild EVIDENCE-SKIP cases (#48 sw-153, fix/tapebuild-evidence)
+# Companion to yashuttle-RECON/TAPEBUILD-SKIP.md (§6 converted / §7 blocked per case).
+# Captured 2026-12-15 on this machine by yashuttle-RECON/oracle/tapebuild-evidence.sh (reruns + asserts all rows; every case 2-run byte-stable):
+#   $SCRATCH_ROOT = /tmp/opencode/scratch/77f5f0edf799/fleet; stock tree $SCRATCH_ROOT/virtualagc used READ-ONLY
+#   gcc (Ubuntu 13.3.0) -O2 for ASM101Sa; git over HTTPS to rburkey2005/ + ColanderCombo/nsts-sdl-dps
+#   python3 host venv (typer rich lark) standing in for Don's DPS venv in the dfg import gate
+# artifact	hash	bytes	kind	note
+nsts-sdl-dps@db9d34b+3-branch-merge	a68da6e6088adf5442cfd428a17daba698dd4e8f	-	git-tree-sha1	E1 build.sh stage-0 pin reproduced exactly; 2 fresh clones byte-equal (merged tree)
+nsts-sdl-dps+lnk101-first-definition-and-zcon-pool	0dce2b7fb827adf6455718ef53a7ce0c2b6ffedc	-	git-tree-sha1	E1 build.sh stage-0 pin reproduced exactly (after patch+commit); 2-run equal
+ColanderCombo/nsts-sdl-dps@7d90b05	0bee69d6fc9524ecaa7475da16883a9810526bb1	-	git-tree-sha1	E2 dfg pre-patch baseline (7d90b05 as pinned)
+7d90b05+dfg-7d90b05-to-OI340700.patch	2068da22c893e776003aa2e72b01d659c04c23dd	-	git-tree-sha1	E2 patch applies clean to pinned rev; 2-run equal; import dfg OK under local venv (typer/rich/lark)
+0dce2b7f+mmbstamp-gpt-size-env+lnk101-oi30-placement	2c995e1dc1d429d9dfdb75f73ea682d945b7c31d	-	git-tree-sha1	E3 build-oi30.sh stage-0 patch pair: apply --check OK both, reverse-apply clean; 2-run equal
+ASM101Sa (host build)	12a90d724d62857661f84df689d9436f65cc05df92dd69fb02c23255ebe2fae6	459136	binary-host-build	E4 tool: make -C stock ASM101Sa-src (C port); --version reports ASM101S 0.00 port @ virtualagc 105ad9afb
+oracle/goldens/run-c9fb.sha256	44233b66abfbc74215801548ec4e7c591f8c7f1e4513bd5f2154693995dd7571	205-lines	per-obj-sha256-manifest	E4 derive.py RUN rule: all 205 PASS.REL32V0/RUNASM/*.asm assembled 0-fail with --fill=C9FB (derive.py's exact argv, cwd=TREE); total object bytes 83280; 2-run byte-identical AND equal to committed golden
+inputs/extsyms-13.json	f98305643ad98f3fc489961c036691e36c7231ecbb8126297ed4b3a5e2a5e443	362	input	stock-tree input consumed by link-and-cut.sh stage 4c pins phase 13; hash = TAPEBUILD-SKIP.md §1, re-verified
+inputs/zcon-pool-unlinked.json	567b36867535ed08a031ee833deae7f24eea19ad2bea4fa6335f676cdb9fcfce	849	input	stock-tree input (pool words); hash = TAPEBUILD-SKIP.md §1, re-verified

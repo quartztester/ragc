@@ -105,21 +105,26 @@ MUTATIONS = [
     ("h3c_cnot_pol", "src/h3c/compare.rs", "let r = to_int(&a) == 0;", "let r = to_int(&a) != 0;"),
     ("h3c_xint_run_a", "src/h3c/init_bits.rs", "    let run_count = if ins.operands[1].tag1 > 0 { ins.operands[1].tag1 as usize } else { 1 };\n    for k in 0..run_count {\n        let mut lit_op = ins.operands[1];",
                          "    let run_count = if ins.operands[1].tag1 > 0 { ins.operands[1].tag1 as usize - 1 } else { 1 };\n    for k in 0..run_count {\n        let mut lit_op = ins.operands[1];"),
-    ("h3c_xint_run_b", "src/h3c/init_bits.rs",
-                     "    let run_count = if ins.operands[1].tag1 > 0 { ins.operands[1].tag1 as usize } else { 1 };\n    let struct_copies",
-                     "    let run_count = if ins.operands[1].tag1 > 0 { ins.operands[1].tag1 - 1 } else { 1 };\n    let struct_copies"),
 ("h3c_tint_slot", "src/h3c/init_bits.rs", "if slot < cursor + width {", "if slot <= cursor + width {"),
     ("h3c_nint_null", "src/h3c/init_bits.rs", "sc.name_targets.insert(ins.operands[0].data as usize, target);", "sc.name_targets.insert(ins.operands[0].data as usize, 0);"),
 ]
 
-# Verification pass (this commit): 12 mutants are provable survivors, each
+# op_tint run_count site (init_bits.rs op_tint) is deliberately NOT a table
+# entry: every payload there is unobservable on RUNNABLE — the count -1 flip
+# and the guard flip `> 0`->`>= 0` both pass 47/47 (tag1 is u8, so `>= 0` is
+# always true and the else-1 branch is already dead), and the site executes 0
+# times in RUNNABLE replays (instrumented XTINT hits=0; TINT lives in
+# static-bypass blocks reached via IDLP/EXTN, deferred). It becomes a live
+# mutant when tint_null_terminal (EXTN/TSUB, H3b) or IDLP-replay goldens
+# (H3a arrayed-paragraph) land.
+# Verification pass (this commit): 11 mutants are provable survivors, each
 # with a structural-equivalence or unreachable-site argument below; nothing
 # here is a bare allowlist. Killed mutants never need a line. Cross-refs
 # name the future deferred case that re-enables observation.
 EXPECTED_SURVIVORS = {
     "h3c_flush_or", "h3c_adv_strict", "h3c_close_until", "h3c_close_bare",
     "h3c_close_rearm_pos", "h3c_close_dep_rev", "h3c_sgnl_kind",
-    "h3c_neq_swap", "h3c_xint_run_a", "h3c_xint_run_b", "h3c_tint_slot",
+    "h3c_neq_swap", "h3c_xint_run_a", "h3c_tint_slot",
     "h3c_nint_null",
 }
 PROOFS = {
@@ -169,12 +174,8 @@ PROOFS = {
         "times in RUNNABLE (instrumented XXINT hits=0); the "
         "arrinit_types/wait_for_event/repeat_after_until IDLP-replay pins are "
         "deferred (H3a arrayed-paragraph).",
-    "h3c_xint_run_b": "op_tint executes 0 times in RUNNABLE replays "
-        "(instrumented XTINT hits=0): TINT lives in static-bypass blocks of "
-        "structure templates; tint_null_terminal pin is deferred (EXTN/TSUB, "
-        "H3b wave) - that deck re-enables this mutant.",
     "h3c_tint_slot": "tint_locate_slot executes only under op_tint, which is "
-        "unreached in RUNNABLE (see h3c_xint_run_b); tint_null_terminal "
+        "unreached in RUNNABLE (see the op_tint note above); tint_null_terminal "
         "(deferred, EXTN/TSUB H3b) is the designated future case.",
     "h3c_nint_null": "name_targets are consumed only by NAME-reference reads "
         "(EXTN, deferred H3b); no RUNNABLE deck dereferences a NINT target, "
@@ -216,6 +217,17 @@ def run_mutant(name, rel, old, new, logf):
     env = dict(os.environ, CARGO_TARGET_DIR=os.path.join(scratch, "target"),
                RUST_TEST_THREADS="1")
     sweep_orphans(scratch)
+    # Build gate: a mutant that fails to COMPILE is not a killed mutant.
+    with open(os.path.join(scratch, "build.err"), "wb") as berr:
+        b = subprocess.run(["cargo", "build", "--tests", "-j2"], cwd=crate,
+                           env=env, stdout=subprocess.DEVNULL, stderr=berr,
+                           start_new_session=True, timeout=BUDGET_S)
+    if b.returncode != 0:
+        line = f"[{name}] SKIP (build-fail; mutant does not compile)"
+        print(line); logf.write(line + "\n"); logf.flush()
+        sweep_orphans(scratch)
+        shutil.rmtree(scratch, ignore_errors=True)
+        return None
     proc = subprocess.Popen(
         ["cargo", "test", "-j2", "--", "--test-threads=1"],
         cwd=crate, env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,

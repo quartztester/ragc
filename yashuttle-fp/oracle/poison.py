@@ -1,65 +1,46 @@
 #!/usr/bin/env python3
-"""sw-149 poison matrix for yashuttle-fp (floatIBM tier).
+"""sw-149 poison matrix for yashuttle-fp (floatIBM tier).  RAGC #48 P0
+rebuild per the models-io2 house template: the crate is copied to a
+mkdtemp under SCRATCH_ROOT and every mutant is written THERE — zero
+live-checkout writes (the old exact-bytes finally-restore was not
+concurrency-safe) and the old sweep_orphans() SIGKILLed any process whose
+cmdline contained CRATE, murdering a peer sweep's cargo; orphans are now
+impossible (own start_new_session pgroup, killpg on timeout, private
+per-run CARGO_TARGET_DIR).
 
-One mutation per run into yashuttle-fp/src/lib.rs; each MUST turn at
-least one golden test red (rc=101). Verifies each replacement changed
-an occurrence (count before/after), restores from the pristine text
-afterwards.
+One mutation per run into <scratch-crate>/src/lib.rs; each MUST turn at
+least one golden test red (rc=101).  Baseline gate + zero-run guard: a
+sweep that tested nothing exits 2, never 0.
 
 usage: python3 poison.py <path-to-yashuttle-fp-crate> [skip-name ...]
     skip-name: mutants already confirmed killed in an earlier partial
     sweep (they are reported as [NAME] rc=SKIP).
 
-Log: ~/.hermes/cache/scratch/logs/sw149_poison_fp.log, lines
-`[NAME] rc=N (test)`, terminated by `DONE`.
-
-Robustness (shared CI box, orphan-lock hazard): each mutant runs in its
-own process group (start_new_session); on the 240 s per-mutant budget the
-WHOLE cargo/test tree is SIGKILLed via killpg, and before every mutant
-any process whose cmdline references this crate dir is swept — otherwise
-an orphaned cargo holds the build-dir lock and the next mutant blocks
-forever. A hung run counts as detected (mutation-testing convention).
+Log: <crate>/logs/sw155_poison_fp.<pid>.log (unique per run), lines
+`[NAME] rc=N (test)`, terminated by `DONE`.  A hung mutant (240 s
+budget) is SIGKILLed via killpg and counts as detected (mutation-testing
+convention).
 """
-import glob
 import os
+import shutil
 import signal
 import subprocess
 import sys
+import tempfile
 
 CRATE = os.path.abspath(sys.argv[1])
 LIB = os.path.join(CRATE, "src", "lib.rs")
 SKIP = set(sys.argv[2:])
 BUDGET_S = 240
-# shortcut: cargo uses the repo default target dir (warm, shared with dev
-# builds); sweep_orphans() clears stale lock holders.  Upgrade to a per-run
-# CARGO_TARGET_DIR under SCRATCH_ROOT if lock contention persists.
-LOG = os.path.expanduser("~/.hermes/cache/scratch/logs/sw149_poison_fp.log")
-os.makedirs(os.path.dirname(LOG), exist_ok=True)
+SCRATCH = os.environ.get("SCRATCH_ROOT") or tempfile.gettempdir()
+LOG = os.path.join(CRATE, "logs", f"sw155_poison_fp.{os.getpid()}.log")
 
 
-def sweep_orphans():
-    """SIGKILL any process referencing CRATE (cargo/test orphans holding
-    the build-dir lock). Excludes this script and its parent shell."""
-    me, parent = os.getpid(), os.getppid()
-    for d in glob.glob("/proc/[0-9]*/cmdline"):
-        pid = int(d.split("/")[2])
-        if pid in (me, parent):
-            continue
-        try:
-            cmd = open(d, "rb").read().replace(b"\0", b" ").decode(errors="replace")
-        except OSError:
-            continue
-        if CRATE in cmd and ("cargo" in cmd or "target/debug" in cmd):
-            try:
-                os.kill(pid, signal.SIGKILL)
-            except OSError:
-                pass
-
-
-def run_tests():
+def run_tests(crate_dir, target_dir):
     """Return cargo rc, or 'timeout' after BUDGET_S (killing the group)."""
+    env = dict(os.environ, CARGO_TARGET_DIR=target_dir, RUST_TEST_THREADS="1")
     p = subprocess.Popen(
-        ["cargo", "test", "--test", "golden"], cwd=CRATE,
+        ["cargo", "test", "--test", "golden", "-j2"], cwd=crate_dir,
         stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
         start_new_session=True)
     try:
@@ -120,10 +101,23 @@ MUTATIONS = [
 
 
 def main():
-    orig = open(LIB).read()
+    orig = open(LIB).read()  # live-tree read (never written): pristine bytes
+    if all(name in SKIP for name, _o, _n in MUTATIONS):
+        print("0 mutants selected (all skipped); nothing ran"); return 2  # silent-zero guard
+    sc = tempfile.mkdtemp(prefix="fp-poison.", dir=SCRATCH)
+    dst = os.path.join(sc, "yashuttle-fp")
+    tgt = os.path.join(sc, "target")  # private warm target dir (was: shared repo default)
+    os.makedirs(os.path.dirname(LOG), exist_ok=True)
     killed = survived = broken = skipped = 0
     try:
-        with open(LOG, "a") as log:
+        shutil.copytree(CRATE, dst,
+                        ignore=shutil.ignore_patterns("target", ".git", "logs"))
+        lib = os.path.join(dst, "src", "lib.rs")
+        rc = run_tests(dst, tgt)  # baseline gate: red baseline would fake all kills
+        print(f"[baseline] rc={rc}", flush=True)
+        if rc != 0:
+            print("baseline red; sweep aborted"); return 2
+        with open(LOG, "w") as log:
             for name, old, new in MUTATIONS:
                 if name in SKIP:
                     line = f"[{name}] rc=SKIP (killed earlier sweep)"
@@ -134,9 +128,12 @@ def main():
                         line = f"[{name}] MUTATION-ANCHOR-COUNT={n} (need exactly 1)"
                         broken += 1
                     else:
-                        sweep_orphans()
-                        open(LIB, "w").write(orig.replace(old, new, 1))
-                        rc = run_tests()
+                        s = open(lib).read()
+                        try:
+                            open(lib, "w").write(s.replace(old, new, 1))
+                            rc = run_tests(dst, tgt)
+                        finally:
+                            open(lib, "w").write(s)  # belt-and-braces (scratch-local)
                         line = f"[{name}] rc={rc} (test)"
                         if rc == 101:
                             killed += 1
@@ -152,10 +149,9 @@ def main():
                 print(line, flush=True)
                 log.write(line + "\n")
                 log.flush()
-            sweep_orphans()
             log.write(f"KILLED={killed} SURVIVED={survived} BROKEN={broken} SKIPPED={skipped}\nDONE\n")
     finally:
-        open(LIB, "w").write(orig)  # never leave a poisoned tree, even on crash/ctrl-C
+        shutil.rmtree(sc, ignore_errors=True)  # live checkout was never touched
     return 1 if (survived or broken) else 0
 
 

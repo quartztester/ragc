@@ -95,7 +95,8 @@ interrupt vector stores.
 fresh `mkdtemp` crate copy with its own `CARGO_TARGET_DIR`, `cargo test -q
 -j2` in a new session (`start_new_session=True`), `killpg(SIGKILL)` at 600 s
 (timeout = kill), strictly sequential. Final matrix
-(`logs/sw150_cpucore_poison.log`, 2026-12-14): **18/18 KILLED, 0 survivors.**
+(`logs/sw150_cpucore_poison.log`, rerun 2026-12-15 after the hw2-shadow
+deck work: control green, **18/18 KILLED, 0 survivors**).
 
 FINAL PER-MUTANT CLASSIFICATION (all killed via fixtures; none needed a
 dead-arm proof):
@@ -117,4 +118,6 @@ POST-increment NIA — the fetch address is `nia − len`; (2) a STOREHW to a
 protected word returns 1 and does NOT write (`-> 1` in the fixture), so
 shadow decks need `SETSPROTOVR 1`; (3) PSW2F must be set before the
 STOREHW whose d-window they size; (4) golden T lines now carry r0..r8 —
-operand-level effects (shadow hits, spurious dis
+operand-level effects (shadow hits, spurious dispatches) are otherwise
+invisible: a mutant that fetches the wrong operand word leaves the psw/
+timing fields untouched, only the GPRs show it.

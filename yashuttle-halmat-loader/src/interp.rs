@@ -900,7 +900,17 @@ impl<'a> Interp<'a> {
     // ---- dispatch loop (interp_step/exec_one, single primal task) ----
 
     /// Stock `interp_run`: run to halt, return the process exit code.
+    #[allow(unreachable_code)] // H3C WIRING: H3a loop below kept verbatim
     pub fn run(&mut self) -> i32 {
+        // BEGIN H3C WIRING (sw-151-h3c, #48 row 15) — additive; merge-queue-7
+        // keeps it as-is. Every run goes through the H3c scheduler loop
+        // (the only entry that routes class-7/8/scheduler arms through
+        // h3c::exec_h3c); for scheduler-free programs it degenerates to
+        // the H3a loop below, bit-identically — pinned by
+        // tests/h3c_engine.rs::h3a_regression_under_scheduler.
+        return h3c::run(self);
+        // END H3C WIRING
+        #[allow(unreachable_code)]
         while !self.halted {
             if self.pc >= self.prog.instrs.len() {
                 // fail() needs an instr; report at the last known position.
@@ -1698,3 +1708,12 @@ impl<'a> Interp<'a> {
         true
     }
 }
+
+// BEGIN H3C WIRING (sw-151-h3c, #48 row 15) — additive module mount;
+// merge-queue-7 keeps this block as-is. All H3c code lives under
+// src/h3c/ (H3b owns src/h3b/ — the two branches merge mechanically).
+// The child-module mount is what lets the class-7/8/scheduler ports
+// touch Interp state like the stock interp.c file-scope statics do.
+#[path = "h3c/mod.rs"]
+pub mod h3c;
+// END H3C WIRING

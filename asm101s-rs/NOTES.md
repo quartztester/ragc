@@ -76,3 +76,19 @@ stock's double-pad — mutant retargeted to the effective pad15+format pair.
 
 Mutant runs exit with golden-test failure (rc=101 on the test binary) and
 exact FAILED case counts are logged per mutant.
+
+## 2026-12-15 harness P0 rebuild (#48, fix/harness-p0)
+
+- poison.py mutates a scratch COPY of asm101s-rs+xcom-rs (mkdtemp under
+  SCRATCH_ROOT, models-io2 template): zero live-checkout writes — the old
+  in-place write + exact-bytes finally-restore corrupted the tree when two
+  sweeps overlapped.
+- New: baseline gate (unmutated scratch copy must be green, else exit 2),
+  name-filter + zero-selection guard (exit 2, never success on 0 mutants),
+  unique per-run log `logs/sw155_poison_asm101s.<pid>.log`.
+- P05 retargeted `e>128`→`e>126`: `>128` SURVIVED on master (corpus has no
+  e==128 value; the sw147 batch's own end2-asm101s-final/rerun logs show the
+  same survivor — the "killed every mutant" note above was stale).
+- Proof: full sweep 20/20 KILLED rc=0 (logs/sw155_poison_asm101s.2998824.log);
+  tracked-file dirty probe every 5 s: zero changes during+after; two
+  simultaneous 1-mutant runs (P01‖P02) each kept its own log, both rc=0.

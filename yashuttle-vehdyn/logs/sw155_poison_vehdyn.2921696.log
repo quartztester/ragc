@@ -1,0 +1,16 @@
+KILLED  rk4_r_weight
+KILLED  mu_earth
+KILLED  jet_pri_thrust
+KILLED  isp_pri
+KILLED  et_mix_ratio_pad
+KILLED  oms_cant_y
+KILLED  cannonball_cd
+KILLED  rcs_fwd_load
+KILLED  srb_nozzle_pivot
+KILLED  sensed_dv_trapz
+KILLED  dry_iyy
+KILLED  oms_thrust
+KILLED  oms_tailoff
+KILLED  to_body_z_sign
+KILLED  tvc_rate_limit
+15/15 killed

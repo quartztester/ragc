@@ -135,6 +135,19 @@ worktree, results in the commit log / `logs/sw149_poison.log` hereafter:
 Run `bash oracle/poison.sh` from the crate root → **14/14 KILLED**
 (`logs/sw149_poison.log`, 2026-12-14).
 
+## 2026-12-15 harness P0 rebuild (#48, fix/harness-p0)
+
+- `oracle/poison.sh` replaced by `oracle/poison.py` (same 14 mutants,
+  models-io2 house template). The shell: /tmp/poison_backup.$$ restore only
+  on the happy path, no timeout, fixed shared default log. Python:
+  scratch-copy isolation (zero live-checkout writes), timeout 600 s +
+  killpg (hang = KILLED), baseline gate, name filter + zero-selection
+  guard (exit 2), unique per-run log `logs/sw155_poison_cpuea.<pid>.log`
+  (POISON_LOG= override kept). P06 keeps replace-first semantics (anchor
+  legitimately matches 8 sites; pre-flight pins presence, first = g_ea).
+- Proof: full sweep 14/14 KILLED rc=0 (logs/sw155_poison_cpuea.2960966.log);
+  tracked-file dirty probe: zero checkout changes during+after.
+
 ## Cargo note
 
 Root `Cargo.toml` untouched (fleet rule): the crate carries a temporary

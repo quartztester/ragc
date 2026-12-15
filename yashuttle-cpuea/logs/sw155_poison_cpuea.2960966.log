@@ -1,0 +1,16 @@
+[baseline] rc=0
+[P01_ic16_sub] rc=101 KILLED
+[P02_b3_noexpand] rc=101 KILLED
+[P03_no_dse] rc=101 KILLED
+[P04_xc_flip] rc=101 KILLED
+[P05_effdsr] rc=101 KILLED
+[P06_regx_align] rc=101 KILLED
+[P07_writeback_ea] rc=101 KILLED
+[P08_cc_lt_flip] rc=101 KILLED
+[P09_expand_dsr_bsr] rc=101 KILLED
+[P10_ea16_mask] rc=101 KILLED
+[P11_cclogical] rc=101 KILLED
+[P12_shiftcnt] rc=101 KILLED
+[P13_pb_shift_first] rc=101 KILLED
+[P14_get32_mask] rc=101 KILLED
+poison: 14 killed, 0 survived

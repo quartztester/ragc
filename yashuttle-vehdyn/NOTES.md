@@ -135,3 +135,17 @@ oracle/build.sh          # rebuild goldens from the stock C
 cargo test --release     # 5 co_run byte-comparisons
 python3 oracle/poison.py # mutation matrix
 ```
+
+## 2026-12-15 harness P0 rebuild (#48, fix/harness-p0)
+
+- poison.py mutates a scratch COPY of the crate (mkdtemp under SCRATCH_ROOT,
+  models-io2 template): zero live-checkout writes (old in-place write +
+  finally byte-restore raced a concurrent sweep); one warm per-run target
+  dir replaces per-mutant cold rebuilds.
+- New: baseline gate (red baseline -> exit 2), zero-selection guard
+  (empty name filter exited 0 before), per-run log
+  `logs/sw155_poison_vehdyn.<pid>.log` (harness was stdout-only).
+- Proof: full sweep 15/15 killed rc=0
+  (logs/sw155_poison_vehdyn.2921696.log); tracked-file dirty probe: zero
+  checkout changes during+after; two simultaneous 1-mutant runs
+  (mu_earth ‖ rk4) each kept its own log, both rc=0.

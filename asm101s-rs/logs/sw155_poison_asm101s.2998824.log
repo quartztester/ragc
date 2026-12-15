@@ -1,0 +1,33 @@
+P01: KILLED  asm101s-rs/src/ibmhex.rs: [r > half || (r == half && q % 2 == 1)] -> [r >= half]
+P02: KILLED  asm101s-rs/src/ibmhex.rs: [e += k as i64;] -> [e += 0;]
+P03: KILLED  asm101s-rs/src/ibmhex.rs: [rest_nonzero || hv % 2 == 1] -> [rest_nonzero || hv % 2 == 0]
+P04: KILLED  asm101s-rs/src/ibmhex.rs: [if 2 * r >= div {] -> [if 2 * r > div {]
+P05: KILLED  asm101s-rs/src/ibmhex.rs: [if e > 127 {
+        return Some((0xff000000, 0));] -> [if e > 126 {
+        return Some((0xff000000, 0));]
+P06: KILLED  asm101s-rs/src/ibmhex.rs: [f /= 16;] -> [f /= 32;]
+P07: KILLED  asm101s-rs/src/ibmhex.rs: [let sh = mb - 53;] -> [let sh = mb - 52;]
+P08: KILLED  asm101s-rs/src/ibmhex.rs: [if sticky > half || (sticky == half && keep & 1 == 1) {] -> [if sticky >= half {]
+P09: KILLED  asm101s-rs/src/ibmhex.rs: [(exp + 1023) as u64] -> [(exp + 1022) as u64]
+P10: KILLED  asm101s-rs/src/ibmhex.rs: [let mut e: i32 = 64;] -> [let mut e: i32 = 65;]
+P11: KILLED  asm101s-rs/src/ebcdic.rs: [0xE9, 0xAD, 0xFE, 0xBD] -> [0xE9, 0x40, 0xFE, 0xBD]
+P12: KILLED  asm101s-rs/src/ebcdic.rs: [} else if b > 127 {] -> [} else if b > 128 {]
+P13: KILLED  asm101s-rs/src/ebcdic.rs: [ba[i] = 0x20;
+                } else if b == b'^' {
+                    ba[i] = b'~';
+                } else if b > 127 {] -> [ba[i] = 0x00;
+                } else if b == b'^' {
+                    ba[i] = b'~';
+                } else if b > 127 {]
+P14: KILLED  asm101s-rs/src/ebcdic.rs: [} else if b == b'^' {
+                    ba[i] = b'~';
+                } else if b > 127 {] -> [} else if b == b'@' {
+                    ba[i] = b'~';
+                } else if b > 127 {]
+P15: KILLED  asm101s-rs/src/ebcdic.rs: [ba[2] == b'*' && ba[3] == b'@'] -> [ba[2] == b'*' && ba[3] == b'#']
+P16: KILLED  asm101s-rs/src/bin/a2e.rs: [let mut target = "EBCDIC"] -> [let mut target = "ASCII"]
+P17: KILLED  asm101s-rs/src/bin/ibmhex.rs: [" ".repeat(15 - n)] -> [" ".repeat(14 - n)]
+P18: KILLED  xcom-rs/src/lib.rs: ["0123456789ABCDEF"] -> ["0123456789abcdef"]
+P19: KILLED  xcom-rs/src/lib.rs: [identifier == "MOD"] -> [identifier == "MODX"]
+P20: KILLED  xcom-rs/src/lib.rs: [let tok = if c == '^' { '~' } else { c };] -> [let tok = c;]
+POISON MATRIX sw147 asm101s+xcom: 20/20 killed; equivalent=none; survived=none

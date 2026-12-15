@@ -107,3 +107,15 @@ cargo test --workspace --release  # 0-diff against committed goldens
   (fragment reassembly, channel incoming lists), verifyConnect client-side
   accept, `enet_host_service` timer/retry loop, send_outgoing_commands
   batching with the window/throttle gate.
+
+## 2026-12-15 harness P0 rebuild (#48, fix/harness-p0)
+
+- `oracle/poison.sh` replaced by `oracle/poison.py` (same 14 mutants,
+  models-io2 house template). The shell: hard-coded /home/erik checkout,
+  `git checkout --` restore (eats uncommitted work), never exited nonzero,
+  no timeout, fixed shared log. Python: scratch-copy isolation (zero
+  live-checkout writes), timeout 600 s + killpg (hang = KILLED), baseline
+  gate, name filter + zero-selection guard (exit 2), survivors exit 1,
+  unique per-run log `logs/sw155_poison_enet.<pid>.log`.
+- Proof: full sweep 14/14 KILLED rc=0 (logs/sw155_poison_enet.2921681.log);
+  tracked-file dirty probe: zero checkout changes during+after.

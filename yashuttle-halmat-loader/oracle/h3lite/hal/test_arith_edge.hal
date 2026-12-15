@@ -1,0 +1,14 @@
+C/ INTEGER is a 16-bit halfword (USA003090 8.2, per test_integer_wrap.hal):
+C/ 30000+30000 wraps. Integer division sign pinned by observed output.
+ TEST_ARITH_EDGE:
+ PROGRAM;
+    DECLARE INTEGER, M INITIAL(30000), N, A INITIAL(7), B INITIAL(2);
+    DECLARE INTEGER, NA, NB;
+    N = M + M;
+    NA = 0 - A;
+    NB = 0 - B;
+    WRITE(6) 'WRAP=', N;
+    WRITE(6) 'DIVP=', A / B;
+    WRITE(6) 'DIVN=', NA / B;
+    WRITE(6) 'DIVNN=', NA / NB;
+ CLOSE TEST_ARITH_EDGE;

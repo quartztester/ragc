@@ -568,6 +568,13 @@ pub fn exec_h3c(it: &mut Interp, sc: &mut Sched3c, ins: &HalmatInstr) -> bool {
                     }
                 }
             }
+            // BEGIN H3LITE WIRING (sw-155-h3lite v2 restack): an in-call CLOS
+            // for an h3lite call frame returns via exec_one's catch-all —
+            // mirror of the call_stack yield below (h3lite owns h3l.frames).
+            if it.h3l.in_call() {
+                return false;
+            }
+            // END H3LITE WIRING
             if !it.call_stack.is_empty() {
                 // Call body ends at this CLOS (stock task_return_unwind):
                 // return to the caller's XXND, exactly as H3b's CLOS arm —

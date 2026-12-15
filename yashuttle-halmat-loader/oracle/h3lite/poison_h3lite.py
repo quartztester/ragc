@@ -1,0 +1,213 @@
+#!/usr/bin/env python3
+"""sw-155 poison matrix for yashuttle-halmat-loader H3-lite (ragc #48 row 15).
+
+New mutants per h3lite op (src/h3lite/mod.rs) plus one per wiring hook
+(src/interp.rs). One mutation per run; each MUST turn `cargo test` red
+(rc=101) or HANG (killed at budget — hang counts as detected). Every mutant
+runs in a FRESH scratch copy of the crate (repo checkout never mutated)
+with its own CARGO_TARGET_DIR under that scratch, sequential, one process
+group per mutant (start_new_session; on the 300 s budget the whole
+cargo/test tree is SIGKILLed via killpg; orphans referencing the scratch
+are swept first). Same v4 harness contract as oracle/poison.py (sw-151).
+
+Killability scope: the array/matrix h5 deck fixtures are silent (no
+stdout), so pure element-INDEX mutants of their write paths would be
+equivalent; only rc-affecting mutants were kept. Silent-fixture equivalence
+is documented in yashuttle-RECON NOTES (poison section).
+
+usage: python3 poison_h3lite.py <path-to-yashuttle-halmat-loader-crate> [skip-name ...]
+Log: ~/.hermes/cache/scratch/logs/sw155_poison_halmat_loader_h3lite.log
+"""
+import glob
+import os
+import shutil
+import signal
+import subprocess
+import sys
+import tempfile
+
+CRATE = os.path.abspath(sys.argv[1])
+SKIP = set(sys.argv[2:])
+BUDGET_S = 300
+LOG = os.path.expanduser("~/.hermes/cache/scratch/logs/sw155_poison_halmat_loader_h3lite.log")
+os.makedirs(os.path.dirname(LOG), exist_ok=True)
+
+H3L = "src/h3lite/mod.rs"
+INT = "src/interp.rs"
+
+# name, file, old, new  (str.replace, first occurrence; old must be unique)
+MUTATIONS = [
+    # --- DSUB (subscript refs) ---
+    ("h3l_dsub_flatten", H3L,
+     "DsubRef::El(base_syt, r * rc.1 as usize + c));",
+     "DsubRef::El(base_syt, c * rc.1 as usize + r));"),
+    ("h3l_dsub_rowbase", H3L,
+     "base: r * rc.1 as usize, count: rc.1 as usize }",
+     "base: (r + 1) * rc.1 as usize, count: rc.1 as usize }"),
+    ("h3l_dsub_fixed_swap", H3L,
+     "let fixed = if num == 2 { subs[1 - axis] } else { None };",
+     "let fixed = if num == 2 { subs[axis] } else { None };"),
+    ("h3l_handles_nodsub", H3L,
+     "OP_DSUB | OP_ADLP | OP_IDLP | OP_DLPE | OP_CASN | OP_CCAT | OP_ITOC",
+     "OP_ADLP | OP_IDLP | OP_DLPE | OP_CASN | OP_CCAT | OP_ITOC"),
+    # --- ADLP/DLPE/ETRI markers ---
+    ("h3l_adlp_fall", H3L,
+     "OP_ADLP | OP_IDLP | OP_DLPE | OP_ETRI => {",
+     "OP_IDLP | OP_DLPE | OP_ETRI => {"),
+    # --- CASN / CCAT / ITOC (CHARACTER trio) ---
+    ("h3l_casn_src", H3L,
+     "it.write_destination(&o[1], &a, ins);",
+     "it.write_destination(&o[0], &a, ins);"),
+    ("h3l_ccat_swap", H3L,
+     "let mut r = x.clone();\n                        r.extend_from_slice(y);",
+     "let mut r = y.clone();\n                        r.extend_from_slice(x);"),
+    ("h3l_itoc_pad", H3L,
+     'format!("{}", to_int(&a))',
+     'format!("{:>3}", to_int(&a))'),
+    # --- SSPR / SSDV (class-5 scalars) ---
+    ("h3l_sspr_div", H3L,
+     "Scalar::multiply(to_scalar(&a), to_scalar(&b))",
+     "Scalar::divide(to_scalar(&a), to_scalar(&b)).unwrap_or_else(|| Scalar::multiply(to_scalar(&b), to_scalar(&a)))"),
+    ("h3l_ssdv_swap", H3L,
+     "match Scalar::divide(to_scalar(&a), to_scalar(&b)) {",
+     "match Scalar::divide(to_scalar(&b), to_scalar(&a)) {"),
+    # --- STRI / SINT-OFF repeated-initialize group ---
+    ("h3l_stri_off1", H3L,
+     "it.h3l.stri_target = Some(o[0].data as usize);",
+     "it.h3l.stri_target = Some(o[0].data as usize + 1);"),
+    ("h3l_sint_run", H3L,
+     "let run = ins.operands[1].tag1.max(1) as usize;",
+     "let run = ins.operands[1].tag1.min(1) as usize;"),
+    ("h3l_sint_idx", H3L,
+     "let idx = (ins.operands[0].data as usize + k) % count;",
+     "let idx = (ins.operands[0].data as usize + 2 * k) % count;"),
+    # --- FDEF/PDEF/FCAL/PCAL/RTRN + CALL-bracket coordination ---
+    ("h3l_fcal_target", H3L,
+     "let target = it.h3l.def_pos[callee] + 1;",
+     "let target = it.h3l.def_pos[callee];"),
+    ("h3l_fcal_result", H3L,
+     "result_vac: if op == OP_FCAL { Some(ins.index) } else { None },",
+     "result_vac: if op == OP_FCAL { Some(ins.index + 1) } else { None },"),
+    ("h3l_rtrn_result", H3L,
+     "if let Some(slot) = fr.result_vac {",
+     "if false { let slot = 0usize;"),
+    ("h3l_fdef_pc1", H3L,
+     "let t = it.h3l.def_clos[pc0];",
+     "let t = pc0 + 1;"),
+    ("h3l_pcal_param", H3L,
+     "return e.sym_ptr as usize + i;",
+     "return e.sym_ptr as usize + i + 1;"),
+    ("h3l_xxnd_assign", H3L,
+     "if !arg.is_assign {\n                continue;\n            }",
+     "if arg.is_assign {\n                continue;\n            }"),
+    # --- wiring hooks in interp.rs (one per seam) ---
+    ("h3l_hook_vacwrite_off", INT,
+     "if op.qual == QUAL_VAC {\n            return h3lite::write_vac(self, op, val, ins);\n        }",
+     "if false {\n            return h3lite::write_vac(self, op, val, ins);\n        }"),
+    ("h3l_hook_vacread_off", INT,
+     "if let Some(v) = h3lite::read_ref(self, slot) {",
+     "if let Some(v) = Option::<Value>::None {"),
+    ("h3l_hook_clos_off", INT,
+     "if h3lite::handles(op) || (op == OP_CLOS && self.h3l.in_call()) {",
+     "if h3lite::handles(op) {"),
+    ("h3l_hook_xxnd_off", INT,
+     "if h3lite::xxnd(self, ins) {",
+     "if false && h3lite::xxnd(self, ins) {"),
+    ("h3l_hook_xxar_off", INT,
+     "if h3lite::xxar(self, ins) {",
+     "if false && h3lite::xxar(self, ins) {"),
+    ("h3l_hook_xxst_off", INT,
+     "if h3lite::xxst(self, ins) {",
+     "if false && h3lite::xxst(self, ins) {"),
+    ("h3l_hook_sint_off", INT,
+     "return h3lite::sint_off(self, ins);",
+     "return true;"),
+]
+
+EXPECTED_SURVIVORS: set[str] = set()
+
+
+def sweep_orphans(scratch):
+    """SIGKILL cargo/test orphans referencing this scratch dir (lock hazard)."""
+    me, parent = os.getpid(), os.getppid()
+    for d in glob.glob("/proc/[0-9]*/cmdline"):
+        pid = int(d.split("/")[2])
+        if pid in (me, parent):
+            continue
+        try:
+            cmd = open(d, "rb").read().replace(b"\0", b" ").decode(errors="replace")
+        except OSError:
+            continue
+        if scratch in cmd:
+            try:
+                os.kill(pid, signal.SIGKILL)
+            except OSError:
+                pass
+
+
+def run_mutant(name, rel, old, new, logf):
+    scratch = tempfile.mkdtemp(prefix=f"sw155_poison_{name}_")
+    crate = os.path.join(scratch, "crate")
+    shutil.copytree(CRATE, crate, ignore=shutil.ignore_patterns("target"))
+    path = os.path.join(crate, rel)
+    src = open(path).read()
+    if src.count(old) != 1:
+        line = f"[{name}] SKIP (pattern count={src.count(old)})"
+        print(line); logf.write(line + "\n"); logf.flush()
+        shutil.rmtree(scratch, ignore_errors=True)
+        return None
+    open(path, "w").write(src.replace(old, new, 1))
+    env = dict(os.environ, CARGO_TARGET_DIR=os.path.join(scratch, "target"),
+               RUST_TEST_THREADS="1")
+    sweep_orphans(scratch)
+    proc = subprocess.Popen(
+        ["cargo", "test", "-j2", "--", "--test-threads=1"],
+        cwd=crate, env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+        start_new_session=True)
+    kind = "test"
+    try:
+        rc = proc.wait(timeout=BUDGET_S)
+    except subprocess.TimeoutExpired:
+        kind = "timeout"
+        try:
+            os.killpg(os.getpgid(proc.pid), signal.SIGKILL)
+        except OSError:
+            pass
+        proc.wait()
+        rc = -9
+    sweep_orphans(scratch)
+    shutil.rmtree(scratch, ignore_errors=True)
+    line = f"[{name}] rc={rc} ({kind})"
+    print(line); logf.write(line + "\n"); logf.flush()
+    return rc
+
+
+def main():
+    killed = total = 0
+    with open(LOG, "w") as logf:
+        survivors = []
+        for name, rel, old, new in MUTATIONS:
+            if name in SKIP:
+                continue
+            total += 1
+            rc = run_mutant(name, rel, old, new, logf)
+            if rc is None:
+                total -= 1
+                continue
+            if rc != 0:
+                killed += 1
+            elif name in EXPECTED_SURVIVORS:
+                logf.write(f"[{name}] expected-equivalent survivor (see NOTES)\n")
+            else:
+                survivors.append(name)
+        logf.write(f"KILLED={killed}/{total} DONE\n")
+        if survivors:
+            logf.write(f"SURVIVORS: {' '.join(survivors)}\n")
+    print(f"KILLED={killed}/{total}")
+    if survivors:
+        print("SURVIVORS:", " ".join(survivors))
+        sys.exit(1)
+
+
+if __name__ == "__main__":
+    main()

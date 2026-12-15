@@ -246,6 +246,10 @@ pub struct Interp<'a> {
     page_length: i32,
     page_break: Vec<u8>,
     page_break_implies_newline: bool,
+
+    // BEGIN H3LITE WIRING (sw-155-h3lite, #48 row 15)
+    h3l: h3lite::Lite,
+    // END H3LITE WIRING
 }
 
 impl<'a> Interp<'a> {
@@ -289,6 +293,9 @@ impl<'a> Interp<'a> {
             page_length: 66,
             page_break: vec![0x0C],
             page_break_implies_newline: false,
+            // BEGIN H3LITE WIRING (sw-155-h3lite): precompute_subprograms.
+            h3l: h3lite::Lite::new(prog),
+            // END H3LITE WIRING
         };
         it.precompute();
         it.seed_symtab();
@@ -584,6 +591,11 @@ impl<'a> Interp<'a> {
             QUAL_IMD => Ok(Value::Int((op.data as i16) as i32)),
             QUAL_VAC => {
                 let slot = op.data as usize;
+                // BEGIN H3LITE WIRING (sw-155-h3lite): DSUB element reads.
+                if let Some(v) = h3lite::read_ref(self, slot) {
+                    return Ok(v);
+                }
+                // END H3LITE WIRING
                 match self.vac.get(&slot) {
                     Some(VacSlot::Int(i)) => Ok(Value::Int(*i)),
                     Some(VacSlot::Sc(s)) => Ok(Value::Sc(*s)),
@@ -669,6 +681,11 @@ impl<'a> Interp<'a> {
             }
             return ok;
         }
+        // BEGIN H3LITE WIRING (sw-155-h3lite): VAC destination = DSUB element ref.
+        if op.qual == QUAL_VAC {
+            return h3lite::write_vac(self, op, val, ins);
+        }
+        // END H3LITE WIRING
         self.fail(ins, "H3a: assignment destination qualifier not ported".into());
         false
     }
@@ -1227,6 +1244,16 @@ impl<'a> Interp<'a> {
             }
 
             _ => {
+                // BEGIN H3LITE WIRING (sw-155-h3lite, #48 row 15): the
+                // branch-capable tier (procedures, DSUB) plus in-call CLOS
+                // return is routed here, not through exec_data_op, because
+                // these ops finalize their own pc (exec_one's tail would
+                // otherwise overwrite it; no `branched` field needed).
+                if h3lite::handles(op) || (op == OP_CLOS && self.h3l.in_call()) {
+                    h3lite::exec(self, ins);
+                    return;
+                }
+                // END H3LITE WIRING
                 if !self.exec_data_op(ins) {
                     return; // failed inside; pc already left for cleanup
                 }
@@ -1426,9 +1453,9 @@ impl<'a> Interp<'a> {
             OP_SINT => {
                 need_cnt!(2, "SINT");
                 if o[0].qual == crate::halmat::QUAL_OFF && o[1].qual == QUAL_LIT {
-                    self.fail(ins, "H3a: SINT OFFSET-form (array INITIAL) not ported".into());
-                    self.pc = pc0 + 1;
-                    return false;
+                    // BEGIN H3LITE WIRING (sw-155-h3lite): xint_offset_run.
+                    return h3lite::sint_off(self, ins);
+                    // END H3LITE WIRING
                 }
                 let mut a = rv!(1);
                 let mut sv = to_scalar(&a);
@@ -1535,6 +1562,13 @@ impl<'a> Interp<'a> {
             // ---- I/O brackets ----
             OP_XXST => {
                 need_cnt!(1, "XXST");
+                // BEGIN H3LITE WIRING (sw-155-h3lite): CALL bracket open /
+                // WRITE bracket suspends an open CALL bracket.
+                if h3lite::xxst(self, ins) {
+                    self.pc = pc0 + 1;
+                    return true;
+                }
+                // END H3LITE WIRING
                 if o[0].qual == QUAL_SYT {
                     self.fail(ins, "H3a: CALL brackets (procedure calls) not ported".into());
                     self.pc = pc0 + 1;
@@ -1552,6 +1586,13 @@ impl<'a> Interp<'a> {
                 };
             }
             OP_XXAR => {
+                // BEGIN H3LITE WIRING (sw-155-h3lite): CALL arg capture /
+                // container row-slice capture for an XXAR-led ADLP group.
+                if h3lite::xxar(self, ins) {
+                    self.pc = pc0 + 1;
+                    return true;
+                }
+                // END H3LITE WIRING
                 if !self.io_pending.active {
                     self.fail(ins, "XXAR outside of an XXST...XXND block".into());
                     self.pc = pc0 + 1;
@@ -1657,6 +1698,14 @@ impl<'a> Interp<'a> {
                 self.flush_write(device as usize, ins);
             }
             OP_XXND => {
+                // BEGIN H3LITE WIRING (sw-155-h3lite): CALL bracket close =
+                // ASSIGN writeback; plain WRITE close restores a suspended
+                // CALL bracket.
+                if h3lite::xxnd(self, ins) {
+                    self.pc = pc0 + 1;
+                    return true;
+                }
+                // END H3LITE WIRING
                 // Closes the most recently opened bracket (ASSIGN-form
                 // call writeback is H3b; WRITE frames simply close).
                 if let Some(prev) = self.io_stack.pop() {
@@ -1698,3 +1747,10 @@ impl<'a> Interp<'a> {
         true
     }
 }
+
+// BEGIN H3LITE WIRING (sw-155-h3lite, #48 row 15): module mount.
+// Child module of interp (the h3c pattern) for private-item access; all
+// state in Lite, all hooks in delimited H3LITE WIRING hunks above.
+#[path = "h3lite/mod.rs"]
+mod h3lite;
+// END H3LITE WIRING

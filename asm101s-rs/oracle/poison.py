@@ -8,7 +8,8 @@ import os, shutil, signal, subprocess, sys, tempfile
 from pathlib import Path
 
 ROOT = str(Path(__file__).resolve().parents[2])  # repo root; was a dead /home/erik path
-LOG = os.path.join(ROOT, "logs", "sw147_poison.log")
+LOG = os.path.join(ROOT, "asm101s-rs", "logs",
+                   f"sw155_poison_asm101s.{os.getpid()}.log")  # unique: shared default got clobbered (#48 P2)
 SCRATCH = os.environ.get("SCRATCH_ROOT") or tempfile.gettempdir()
 TIMEOUT_S = 600
 
@@ -23,9 +24,13 @@ MUT = [
      "rest_nonzero || hv % 2 == 0", "asm101s-rs"),
     ("P04", "asm101s-rs/src/ibmhex.rs", "if 2 * r >= div {", "if 2 * r > div {",
      "asm101s-rs"),
+    # P05 retargeted 2026-12-15 (#48 P0 sweep): `>128` SURVIVED on master —
+    # the corpus has no e==128 value (cold-run probe + the sw147 batch's own
+    # end2-asm101s-final/rerun logs agree; "killed every mutant" was stale).
+    # `>126` mis-saturates the corpus's e==127 values -> KILLED.
     ("P05", "asm101s-rs/src/ibmhex.rs",
      "if e > 127 {\n        return Some((0xff000000, 0));",
-     "if e > 128 {\n        return Some((0xff000000, 0));", "asm101s-rs"),
+     "if e > 126 {\n        return Some((0xff000000, 0));", "asm101s-rs"),
     ("P06", "asm101s-rs/src/ibmhex.rs", "f /= 16;", "f /= 32;", "asm101s-rs"),
     ("P07", "asm101s-rs/src/ibmhex.rs", "let sh = mb - 53;", "let sh = mb - 52;",
      "asm101s-rs"),
@@ -65,13 +70,13 @@ MUT = [
      "let tok = c;", "xcom-rs"),
 ]
 
-def run_cargo(crate, target_dir):
+def run_cargo(crate, target_dir, cwd):
     """(rc_or_'TIMEOUT', combined output). Timeout SIGKILLs the whole
     process group (killpg) so no orphan cargo survives holding the lock."""
     env = dict(os.environ, CARGO_TARGET_DIR=target_dir, RUST_TEST_THREADS="1")
     p = subprocess.Popen(
         ["cargo", "test", "-j2", "-p", crate, "--release", "--test", "golden"],
-        cwd=ROOT, env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+        cwd=cwd, env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
         text=True, errors="replace", start_new_session=True)
     try:
         out, _ = p.communicate(timeout=TIMEOUT_S)
@@ -93,37 +98,63 @@ for m in MUT:
     for eold, _ in (m[5] if len(m) > 5 else []):
         assert s.count(eold) == 1, f"{pid}: extra anchor found {s.count(eold)}x in {f}"
 
-lines, killed, survived, equiv = [], [], [], []
-for m in MUT:
-    pid, f, old, new, crate = m[:5]
-    extra = m[5] if len(m) > 5 else []
-    path = os.path.join(ROOT, f)
-    orig = open(path).read()
-    mutated = orig.replace(old, new, 1)
-    for eold, enew in extra:
-        mutated = mutated.replace(eold, enew, 1)
-    sc = tempfile.mkdtemp(prefix=f"asm101s-poison.{pid}.", dir=SCRATCH)
-    try:
-        open(path, "w").write(mutated)
-        rc, out = run_cargo(crate, os.path.join(sc, "target"))
-    finally:
-        open(path, "w").write(orig)  # restore exact bytes even on crash
-        shutil.rmtree(sc, ignore_errors=True)
-    if rc == 0 and "0 failed" in out:
-        if pid in EXPECT_EQUIV:
-            equiv.append(pid)
-            verdict = "SURVIVED(expected-equivalent, proof in NOTES)"
-        else:
-            survived.append(pid)
-            verdict = "SURVIVED"
-    else:
-        killed.append(pid)
-        verdict = "KILLED(timeout killpg)" if rc == "TIMEOUT" else "KILLED"
-        if "error[" in out[:4000] and "FAILED" not in out:
-            verdict = "KILLED-via-build-error(weak)"
-    lines.append(f"{pid}: {verdict}  {f}: [{old}] -> [{new}]")
+# RAGC #48 P0: mutate a scratch COPY, never the live checkout (the old
+# in-place write + exact-bytes finally-restore was not concurrency-safe:
+# a second run read the peer's mutant as its "original" and restored it).
+filt = sys.argv[1] if len(sys.argv) > 1 else ""
+selected = [m for m in MUT if not filt or filt in m[0]]
+if not selected:
+    print(f"filter '{filt}' selected 0 mutants"); sys.exit(2)
+sc = tempfile.mkdtemp(prefix="asm101s-poison.", dir=SCRATCH)
+tgt = os.path.join(sc, "target")  # one warm target dir, rebuilt per mutant
+dst = {}
+for c in sorted({m[4] for m in MUT}):
+    dst[c] = os.path.join(sc, c)
+    shutil.copytree(os.path.join(ROOT, c), dst[c],
+                    ignore=shutil.ignore_patterns("target", ".git", "logs"))
 
-rep = (f"POISON MATRIX sw147 asm101s+xcom: {len(killed)}/{len(MUT)} killed; "
+def cargo(crate):
+    return run_cargo(crate, tgt, dst[crate])
+
+# baseline gate: unmutated scratch copy must be green or kills are meaningless
+for crate in sorted(dst):
+    rc, _out = cargo(crate)
+    if rc != 0:
+        shutil.rmtree(sc, ignore_errors=True)
+        print(f"baseline {crate} red (rc={rc}); aborting sweep"); sys.exit(2)
+
+lines, killed, survived, equiv = [], [], [], []
+try:
+    for m in selected:
+        pid, f, old, new, crate = m[:5]
+        extra = m[5] if len(m) > 5 else []
+        path = os.path.join(sc, f)  # scratch copy path (f is repo-relative)
+        orig = open(path).read()
+        mutated = orig.replace(old, new, 1)
+        for eold, enew in extra:
+            mutated = mutated.replace(eold, enew, 1)
+        try:
+            open(path, "w").write(mutated)
+            rc, out = cargo(crate)
+        finally:
+            open(path, "w").write(orig)  # belt-and-braces (scratch-local)
+        if rc == 0 and "0 failed" in out:
+            if pid in EXPECT_EQUIV:
+                equiv.append(pid)
+                verdict = "SURVIVED(expected-equivalent, proof in NOTES)"
+            else:
+                survived.append(pid)
+                verdict = "SURVIVED"
+        else:
+            killed.append(pid)
+            verdict = "KILLED(timeout killpg)" if rc == "TIMEOUT" else "KILLED"
+            if "error[" in out[:4000] and "FAILED" not in out:
+                verdict = "KILLED-via-build-error(weak)"
+        lines.append(f"{pid}: {verdict}  {f}: [{old}] -> [{new}]")
+finally:
+    shutil.rmtree(sc, ignore_errors=True)
+
+rep = (f"POISON MATRIX sw147 asm101s+xcom: {len(killed)}/{len(selected)} killed; "
        f"equivalent={equiv or 'none'}; survived={survived or 'none'}")
 os.makedirs(os.path.dirname(LOG), exist_ok=True)
 open(LOG, "w").write("\n".join(lines) + "\n" + rep + "\n")

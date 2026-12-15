@@ -13,8 +13,3 @@ license = "Unlicense OR MIT"
 yashuttle-decode = { path = "../yashuttle-decode" }
 yashuttle-cpuea = { path = "../yashuttle-cpuea" }
 yashuttle-cpucore = { path = "../yashuttle-cpucore" }
-
-[workspace]
-# standalone until the parent adds "yashuttle-cputest" to root members
-# (#48 rule: this crate never edits root Cargo.toml) — DELETE this stanza
-# at merge time, it exists only so cargo test runs pre-merge.

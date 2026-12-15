@@ -60,19 +60,58 @@ All four are byte-0-diff vs the stock oracle (1.5 MB+ traces).
 * `CPU::TIME` counters use static priority cache in CTR (`pc_*` statics).
 * CPM EPROM load is negative logic; S-record sum-check is modulo-256.
 
-## Mutation (poison) results
+## Mutation (poison) results — REAL evidence (fix/pultorak-poison)
 
-`~/.hermes/cache/scratch/sw148_poison_pultorak.sh` + retargets —
-13 mutants across regs/EPROM/CPM/TPG/CTR/ALU-OR/dispatch:
-**12 killed + P09 retarget-pair**: P09a (`ALU_OR_R1C` constant bit-0)
-SURVIVED as a provably equivalent mutant under the golden opcode profile —
-the fixed agc H/L deck contains no opcode-29 AND-COMPLEMENT, so the R1C arm
-never dispatches (sweep argument logged in `logs/sw148_poison.log`);
-retargeted to the reachable `ALU_OR_R2000` arm (fires 4× via TC REL):
-**KILLED**. P06 ("fix" the CLINH1 quirk by actually asserting it) is killed
-by all 4 goldens, proving the quirk-pinning is observable.
+Master's `oracle/poison.sh` was BROKEN-BY-CONSTRUCTION: every line was
+prefixed `cd "$(dirname "$0")/../.." || exit 9`, putting every statement
+right of `||` — 57 no-op cds, zero mutants executed, exit 0. The 13-mutant
+table below it (and the "12 killed + P09 retarget" claim) had NEVER run;
+the pre-fix poison-verified status was not real. The harness was rebuilt
+as `oracle/poison.py` on the house python template (per-mutant mkdtemp
+CARGO_TARGET_DIR, whole-table anchor pre-flight count==1, baseline gate,
+per-mutant wall-timeout with killpg, unique log
+`logs/sw148_poison_pultorak.log`) with silent-zero guards: empty mutant
+table, a name filter matching zero mutants, and a red baseline all exit
+nonzero; any survivor outside `EXPECTED_EQUIV` exits nonzero.
+
+First real matrix, 18 mutants (regs bit-field/transpose core, CP pulse
+list, TPG state machine, CPM A/B/C matrix incl. the two pinned stock
+quirks, dispatch constants, S-record loaders): **17 KILLED (rc=101),
+1 proven equivalent, exit 0** — committed in
+`logs/sw148_poison_pultorak.log`.
+
+Killed set: p01/p02 (read_field/write_field bit-numbering off-by-one),
+p04/p05 (CP slot-0 insert/clear), p06/p07 (TPG SRLSE/WAIT), p08 (stock
+TP1→TP5 fall-through removed — quirk pinning observable), p09 (stock
+CLINH1 declaration-quirk "fixed" — quirk pinning observable, as before
+but NOW actually run), p10–p12 (EPROM negative-logic flip, per-byte
+address advance, H/L merge byte order), p13 (WSQ opcode extract), p14
+(ALU_OR R2000 constant), p15 (WP→G15 parity gate), p16 (SBWG parity
+into G15), p17 (keypress RUPT vector), p18 (F10 priority-cell poke).
+
+Proven equivalent (in `EXPECTED_EQUIV`, so the sweep stays green while a
+future deck that exercises them would flip them to a real KILL):
+`p03_writeshift_d0_forces_zero` (and its predecessor variant
+`writeshift_bx_clears_master`, removed from the table after retarget
+attempt). Empirical: both mutant runs reproduce all four goldens
+byte-for-byte. Mechanism (instrumented probe over the full corpus,
+2026-12-15): write_shift is NEVER called with a D0-designated input line
+carrying a 1 (the only D0 user, CONV_WLP, only ever loads sign-zero
+addresses), and BX-position nonzero master bits occur ONLY in CONV_WP
+writes, where `wp_wp`/`wp_wpx` unconditionally re-poke the kept bit 16
+(G15 or 0) immediately after the transpose — so neither force-zero nor
+keep-current can change machine state on this corpus. Closing the fixture
+gap (a deck that WLP-loads a sign-set word) would make them killable;
+recorded here as the corpus limitation, not a port defect.
+
+Note: the old table's R1C-arm mutant stays out of the new table: under
+the agc test-deck opcode profile (TC/CCS/INDEX/XCH/TS/AD/MASK) the R1C
+ALU_OR arm never dispatches (unreachable, not merely equivalent), so the
+reachable R2000 arm (fires every PWRON) is poisoned instead (p14).
 
 ## Poison rc contract
 
-Every mutant run exits `rc=101` with the exact `test ... FAILED` list
-logged to `~/.hermes/cache/scratch/logs/sw148_poison.log`.
+`oracle/poison.py` exits 0 only if every mutant (except EXPECTED_EQUIV)
+turns the suite red (rc=101); zero-selection filters, red baselines and
+unexpected survivors exit nonzero. Log lines `[NAME] rc=N`, terminated
+by `DONE`.

@@ -10,6 +10,13 @@
 [srs_ext_3d_flip] rc=101 (test) KILL
 [shft_exempt_drop] rc=101 (test) KILL
 [ri_i_field_drop] rc=101 (test) KILL
+[tostr_rpad_width] rc=101 (test) KILL
+[tostr_prefix_ii_swap] rc=101 (test) KILL
+[tostr_at_prefix_swap] rc=101 (test) KILL
+[tostr_suffix_drop] rc=101 (test) KILL
+[tostr_base3_suppress_drop] rc=101 (test) KILL
+[tostr_hexpad_drop] rc=101 (test) KILL
+[tostr_ri_si_arm_swap] rc=101 (test) KILL
+[tostr_yi_comma_drop] rc=101 (test) KILL
 [ops_addr_op_swap] rc=101 (test) KILL
-11/13 killed (+2 proven-equivalent expected survivors)
 DONE

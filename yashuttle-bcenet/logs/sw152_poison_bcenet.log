@@ -1,6 +1,6 @@
 [cmd_lo_half_shift] rc=101
 [cmd_hi_off_by_one] rc=101
-[cmd24_no_mask] rc=0  SURVIVED-VISIBLE
+[cmd24_no_mask] rc=101
 [cmd_no_clear] rc=101
 [cmd_iua_not_latched] rc=101
 [cmd_pending_not_set] rc=101

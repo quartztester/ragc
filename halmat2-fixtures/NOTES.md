@@ -167,6 +167,7 @@ subset's 140 (152 + 27 = 179; |subset| = 140; |extension| = 39; union = 179).
 - Everything ran under `/tmp` (overlay fs) per §3 — the dots NFS flip does
   not affect these fixtures.
 
+<<<<<<< HEAD
 ## H5 enabled
 
 The 9 `run_fixture.sh` cases skipped as EVIDENCE-SKIP (external
@@ -193,3 +194,40 @@ divergences, including the two caveat cases: `simple_do`
 fallback" in `manifest.tsv` (their derive_expected source, the repo `emu/`
 binary, ABENDs S0C4 in every public build — H5-EVIDENCE.md §3).
 `array`/`matrix` are silent-by-design (empty stdout, pinned).
+=======
+## READ-stdin deck
+
+`readstdin/` — the H3b "READ-stdin deck" named in `halmat2-recon/H3-PLAN.md` §4
+(#48 row 15, batch sw-151): 25 stdin-provisioned cases over 23 stock
+`tests/hal` sources, one row per block-A `run_read_fixture(.sh|_bytes.sh)`
+invocation in `run_all.sh` (call order; `bit_index` and `ctoi_invalid_digit`
+run twice with different transcripts → `__b` suffixed).
+
+- Scope check: the 21 block-B `hal-direct` FAILs ("needs stdin") are a strict
+  subset of these 23 sources, so this deck closes the block-B stdin gap too.
+  `test_paged_inference` mentions READ(6) but the statement is guarded off and
+  never executes — correctly excluded (PASSes standalone, block A row 49).
+- Layout: `src/` stock `.hal` copies (verbatim), `stdin/<case>.txt` transcripts,
+  `goldens/<case>.{stdout,stderr}` byte pins, `manifest.tsv` (case, source,
+  argv-with-stdin-file, rc, stdout/stderr sha256, IO-family opcodes from
+  `--disasm`), `scripts/cases.tsv` (case→source→stdin map).
+- Runner: `scripts/run_deck.sh` (compile via HALSFC-on-PATH from the relocated
+  `Source Code/PASS.REL32V0` dir; run `timeout 60 yaHALMAT2 halmat.bin
+  <stdin/<case>.txt`; two runs per case must be byte-identical before pinning).
+  Per-case: `scripts/run_one.sh CASE OUTDIR`.
+- Oracle relocation: `halmat2-oracle/yaHALMAT2/src/yaHALMAT2` is now the H4-era
+  STUB (prints "awaits the H3 interpreter tier", rc=2 — do not use for pins).
+  Working relocated build of the same stock tree:
+  `h4-oracle-build/yaHALMAT2/src/yaHALMAT2` (default `YAHALMAT2=` in run_one.sh).
+- Pinned results: 24× rc=0, 1× rc=1 (`read_eof_no_trailing_blank` — the
+  documented unhandled-READ-EOF `fail()` convention; stderr pin carries the
+  `READALL(5): end of input for CHARACTER` line). All 25 stdout goldens match
+  the block-A expected strings byte-for-byte (modulo the `$(...)`-trailing-
+  newline artifact of the stock harness, which this deck does not inherit —
+  goldens are raw redirects).
+- Opcode coverage: READ 18/18 and RDAL 8/8 executable stdin sources pinned;
+  FILE/IDEF/ICLS (1/2/2 fixtures: `test_file`, `test_idef`,
+  `test_inline_vector_return`) stay with the H3b 25-stock min-cover, not this
+  deck; PMHD/PMAR/PMIN remain ext10 FAIL-trio landmines per H3-PLAN §4.
+
+>>>>>>> origin/sw-151-readdeck

@@ -1,9 +1,10 @@
 //! co_run: replay every oracle/probe.c scenario against the Rust port,
 //! in a scratch copy outside the ragc workspace, and compare bytes with
 //! the committed golden (tests/golden/<scenario>.out).  One #[test] per
-//! scenario; the suite is single-threaded (RUST_TEST_THREADS=1) and each
-//! test resets the thread-local model state and the environment knobs,
-//! exactly like a fresh probe process.
+//! scenario; the suite self-serialises (ENV_LOCK) so it is safe
+//! under the default multi-threaded harness as well as RUST_TEST_THREADS=1,
+//! and each test resets the thread-local model state and the environment
+//! knobs, exactly like a fresh probe process.
 use std::cell::RefCell;
 
 use yashuttle_models_io::deu::Deu;
@@ -59,7 +60,13 @@ fn finish(name: &str, got: &str) {
     println!("{name}: {} bytes byte-identical", got.len());
 }
 
-fn clear_env() {
+// The knobs are process-global env vars, so the suite self-serialises on
+// this lock (held by each test via clear_env): CI's default multi-threaded
+// harness let scen_deukeys' YAGPC_DEUKEYS bleed into scen_deu's polls.
+static ENV_LOCK: std::sync::Mutex<()> = std::sync::Mutex::new(());
+
+fn clear_env() -> std::sync::MutexGuard<'static, ()> {
+    let guard = ENV_LOCK.lock().unwrap_or_else(|p| p.into_inner());
     for k in [
         "YAGPC_SSME_FAIL",
         "YAGPC_SSME_K104",
@@ -75,6 +82,7 @@ fn clear_env() {
     ] {
         std::env::remove_var(k);
     }
+    guard
 }
 
 // ------------------------------------------------------------------- eiu
@@ -106,7 +114,7 @@ fn eiu_status(o: &mut W, tag: &str, bus: i32, e: usize, t: f64) {
 
 #[test]
 fn scen_eiu() {
-    clear_env();
+    let _env = clear_env();
     std::env::set_var("YAGPC_SSME_FAIL", "2@10");
     std::env::set_var("YAGPC_SSME_K104", "104");
     eiu::reset();
@@ -236,7 +244,7 @@ fn mec_state(o: &mut W, tag: &str) {
 
 #[test]
 fn scen_mec() {
-    clear_env();
+    let _env = clear_env();
     mec::reset();
     let mut o = W(String::new());
 
@@ -303,7 +311,7 @@ fn icc_recv(m: &mut IccModel, bus: i32, rx: i32) -> Option<u32> {
 
 #[test]
 fn scen_icc() {
-    clear_env();
+    let _env = clear_env();
     let bus: i32 = 1; // YAGPC_ICC_BUS_FIRST
     let queue = 2048usize;
     let extra = 500usize;
@@ -392,7 +400,7 @@ fn scen_icc() {
 
 #[test]
 fn scen_iccdump() {
-    clear_env();
+    let _env = clear_env();
     let bus: i32 = 1;
     let mut m = IccModel::iccmodel_create();
     let mut o = W(String::new());
@@ -449,7 +457,7 @@ fn deu_word(d: &mut Deu, w: u16) {
 
 #[test]
 fn scen_deu() {
-    clear_env();
+    let _env = clear_env();
     let mut d = Deu::deumodel_create(6);
     let mut o = W(String::new());
 
@@ -529,7 +537,7 @@ fn scen_deu() {
 
 #[test]
 fn scen_deukeys() {
-    clear_env();
+    let _env = clear_env();
     std::env::set_var("YAGPC_DEUKEYS", "ITEM,1,EXEC;NOPE,EXEC");
     std::env::set_var("YAGPC_DEUKEYS_AFTER", "2");
     let mut d = Deu::deumodel_create(6);
@@ -597,7 +605,7 @@ fn lps_give_auto() {
 
 #[test]
 fn scen_valve() {
-    clear_env();
+    let _env = clear_env();
     valve::reset();
     lps::reset();
     OW.with(|o| *o.borrow_mut() = [[[[0u16; 3]; 16]; 5]; 2]);
@@ -700,7 +708,7 @@ fn gmt_none() -> f64 {
 
 #[test]
 fn scen_lps() {
-    clear_env();
+    let _env = clear_env();
     lps::reset();
     let mut o = W(String::new());
 

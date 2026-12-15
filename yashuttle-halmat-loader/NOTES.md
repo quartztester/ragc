@@ -523,8 +523,15 @@ exec_h3ops owns every arm (Some(_)), so per-arm routing mutants die even
 while the shaping/tsub decks are DEFERRED (their replay needs ops2's
 SFST/SFND/EXTN brackets). Poison table: oracle/h3ops/poison_h3ops.py,
 39 mutants = 16 dispatch (one per arm + SFAR) + 23 behavior (qcvt 7 incl.
-the interp.rs SubRef seam, shaping 4, structs 7, names 4), all expected
-KILLED via green decks/unit pins. Register: logs/sw-155-ops1-q12-poison.log.
+the interp.rs SubRef seam, shaping 4, structs 7, names 4). Register
+(logs/sw-155-ops1-q12-poison.log): KILLED=38/39 PROVEN=1 RETIRED=0
+UNEXPLAINED=0 EXIT=0, every mutant build-gated with tests>0. The one
+PROVEN survivor h_o1_q_bits_zero is a LIVE-site equivalence: value-print
+probe hits 2 (0x0000002A unit reread — no downstream assert; 0x41280000
+ext06_subbit BTOQ) and the observable store is BIT(16), where both b and
+0 truncate to 0x0000 exactly as the stock golden shows; a distinguishing
+pin needs a full-width (>=18-bit) BTOQ display, which no current-corpus
+deck emits (kill-owner: whoever ships one).
 
 h3liteadj adjudication (sw-155-h3liteadj @ d289559): SUPERSEDED by the
 merged h3lite-v2, NOT folded into q12. Its deliverables — dsub_flat

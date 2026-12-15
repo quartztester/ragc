@@ -66,7 +66,14 @@ fn run_case(dir: &Path) {
         .unwrap()
     };
 
-    let out = std::process::Command::new(env!("CARGO_BIN_EXE_lvdcasm-rs"))
+    // Tool goldens declare their binary in 1.bin; assembler cases default.
+    let bin_name = std::fs::read_to_string(dir.join("1.bin"))
+        .unwrap_or_else(|_| "lvdcasm-rs\n".to_string())
+        .trim()
+        .to_string();
+    let bin_path = std::env::var(format!("CARGO_BIN_EXE_{}", bin_name))
+        .unwrap_or_else(|_| panic!("missing CARGO_BIN_EXE_{}", bin_name));
+    let out = std::process::Command::new(&bin_path)
         .args(&argv)
         .current_dir(&scratch)
         .stdin(std::process::Stdio::piped())

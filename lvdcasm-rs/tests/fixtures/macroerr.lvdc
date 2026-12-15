@@ -1,0 +1,19 @@
+        # PAGE 001
+*   Wave-2 macro ERROR corpus: illegal names, duplicate names, dangling
+*   MACRO without ENDMAC, calls of registered-but-odd macros.
+1BAD	MACRO
+	CLA	V1
+	ENDMAC
+NAME TW	MACRO
+	CLA	V1
+	ENDMAC
+DUP	MACRO
+	CLA	V1
+	ENDMAC
+DUP	MACRO
+	STO	V1
+	ENDMAC
+	DUP
+	1BAD	V1
+DANGLE	MACRO
+	CLA	V1

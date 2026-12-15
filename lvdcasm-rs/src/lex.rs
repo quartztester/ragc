@@ -1,9 +1,13 @@
-//! Port of the lexer half of yaASMdefineMacros.py: `lineSplit()`.
+//! Port of yaASMdefineMacros.py: `lineSplit()` and `defineMacros()`.
 //!
-//! WAVE-1 SEAM: `lineSplit` is carved from row 8's yaASMdefineMacros.py
-//! because the row-7 lexer cannot function without it (see NOTES.md
-//! "wave-2 seam").  `defineMacros()` from the same file is a stub in the
-//! assembler (macro registration is wave 2).
+//! Wave 2: `defineMacros()` is implemented here (wave-1 shipped `lineSplit`
+//! only and left macro registration as a stub; see NOTES.md "wave-2 seam").
+
+use crate::errors::{add_error, Counts, Errors};
+use crate::expr::OrderMap;
+use crate::preprocess::MacDef;
+use crate::pyfmt::py_int;
+
 
 /// Python `str.split(None, maxsplit)` with maxsplit=2 on already-stripped
 /// input: whitespace runs collapse; the third field keeps internal runs
@@ -75,8 +79,112 @@ pub fn line_split(line: &str) -> Vec<String> {
     fields
 }
 
+/// Python str.isdigit() over ASCII digits only.
+/// shortcut: non-ASCII Unicode digits (e.g. Arabic-Indic) not accepted;
+/// upgrade if a corpus ever contains one.
+fn py_isdigit(s: &str) -> bool {
+    !s.is_empty() && s.chars().all(|c| c.is_ascii_digit())
+}
+
+/// Examine the lines[] array and form the macros{} dictionary from it
+/// (yaASMdefineMacros.py::defineMacros, verbatim semantics including the
+/// trailing-error line index `n = len(lines)-1` loop-variable leak).
+pub fn define_macros(
+    lines: &[String],
+    macros: &mut OrderMap<MacDef>,
+    errors: &mut Errors,
+    counts: &mut Counts,
+) {
+    let n_lines = lines.len();
+    let mut in_macro = String::new();
+    let mut in_error = false;
+    let mut n: usize = 0;
+    let mut ae = |nn: usize, msg: &str| -> Result<(), ()> {
+        add_error(errors, counts, nn, msg, 0, n_lines).ok_or(())
+    };
+    for i in 0..n_lines {
+        n = i;
+        let line = lines[i].trim_end().to_string();
+        let fields = line_split(&line);
+
+        if !in_macro.is_empty() {
+            if fields.len() >= 2 && fields[1] == "ENDMAC" {
+                in_macro.clear();
+                in_error = false;
+            } else if in_error {
+                // body of an errored macro definition: lines discarded
+            } else if line.starts_with('#') {
+                // comment lines never enter macro bodies
+            } else if fields.is_empty() {
+                // blank lines never enter macro bodies
+            } else if fields.len() >= 3 && fields[1] == "SPACE" && py_isdigit(&fields[2]) {
+                let mut space_count: i128 = py_int(&fields[2], 10).unwrap_or(0);
+                let m = macros.get_mut(&in_macro).expect("registered macro");
+                while space_count > 0 {
+                    m.lines.push(String::new());
+                    space_count -= 1;
+                }
+            } else {
+                macros
+                    .get_mut(&in_macro)
+                    .expect("registered macro")
+                    .lines
+                    .push(line.clone());
+            }
+            continue;
+        }
+
+        if fields.len() >= 2 && !fields[0].is_empty() && fields[1] == "MACRO" {
+            in_macro = fields[0].clone();
+            in_error = false;
+            // shortcut: Python isalpha() is Unicode-wide; ASCII/Latin letters
+            // cover every real LVDC identifier.
+            if in_macro.split_whitespace().count() != 1
+                || !in_macro.chars().next().unwrap().is_alphabetic()
+            {
+                if ae(n, &format!("Error: Illegal macro name \"{}\"", in_macro)).is_err() {
+                    std::process::exit(1);
+                }
+                in_error = true;
+            }
+            if macros.contains_key(&in_macro) {
+                if ae(n, &format!("Error: Macro ({}) already exists", in_macro)).is_err() {
+                    std::process::exit(1);
+                }
+                in_error = true;
+            }
+            if !in_error {
+                let (num_args, formal_args) =
+                    if fields.len() == 2 || fields[2].is_empty() {
+                        (0i64, Vec::new())
+                    } else {
+                        let fa: Vec<String> =
+                            fields[2].split(',').map(|s| s.to_string()).collect();
+                        (fa.len() as i64, fa)
+                    };
+                macros.insert(
+                    &in_macro,
+                    MacDef {
+                        formal_args,
+                        num_args,
+                        lines: Vec::new(),
+                    },
+                );
+            }
+            continue;
+        }
+    }
+
+    if !in_macro.is_empty() {
+        if ae(n, &format!("Error: MACRO ({}) without ENDMAC", in_macro)).is_err() {
+            std::process::exit(1);
+        }
+    }
+}
+
 #[cfg(test)]
 mod selfcheck {
+
     use super::*;
 
     #[test]

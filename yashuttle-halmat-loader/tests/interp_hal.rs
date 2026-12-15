@@ -113,7 +113,7 @@ const H3B_DEFERRED: &[&str] = &[
     "bit_array_dsub", "bitconcat257", "demo_users_manual", "errfix_matrix",
     "h3b_charsub", "h3b_matops", "h3b_readvec", "matrix_col_assign", "matvec",
     "read_semicolon", "read_skip_column", "read_vecmat", "reformat_csz",
-    "subbit", "unit_vcrs_fpu_leak", "vec", "vsum",
+    "unit_vcrs_fpu_leak", "vec", "vsum",
 ];
 
 #[test]

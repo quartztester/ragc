@@ -578,6 +578,9 @@ impl Mdm {
     fn fc_output(&mut self, bus: &mut Bus, bus_id: i32, cmd: u32, words: &[u16],
                  n: usize, shared_us: f64) {
         let fc = bus_id - 19;
+        // NOTES: mdmdev.c:1814 guard `fc < 1 || fc > 4 || n <= 0 || n > 32` verbatim
+        // (n is int in C; usize here makes n <= 0 fold to n == 0).
+        #[allow(clippy::absurd_extreme_comparisons)]
         if !(1..=4).contains(&fc) || n <= 0 || n > 32 || !self.crew_open { return; }
         self.fc_calls += 1;
         let fcu = fc as usize;
@@ -661,6 +664,8 @@ impl Mdm {
     // ---- the bus entry points ----
     pub fn output(&mut self, bus: &mut Bus, bus_id: i32, cmd: u32, words: &[u16],
                   n: usize, shared_us: f64) {
+        // NOTES: mdmdev.c:2121 `if (n <= 0) return;` verbatim (int n in C).
+        #[allow(clippy::absurd_extreme_comparisons)]
         if n <= 0 { return; }
         // lps/eiu/mec own other addresses; their headless owns() are false.
         self.pc_clock(shared_us);
@@ -732,6 +737,8 @@ impl Mdm {
 
     pub fn reply(&mut self, bus: &mut Bus, bus_id: i32, cmd: u32, n: usize,
                  shared_us: f64) -> Option<Vec<u16>> {
+        // NOTES: mdmdev.c:2288 `if (n <= 0) return false;` verbatim (int n in C).
+        #[allow(clippy::absurd_extreme_comparisons)]
         if n <= 0 { return None; }
         let mut out = vec![0u16; n];
         // valve_update/aft_rcs_feed: valve/vehdyn-tier, headless no-ops

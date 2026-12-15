@@ -251,6 +251,8 @@ fn poo_override(cpu: &Cpu, desc: &InstrDesc, v: &DInstr, pre_n: u32, xt_case: i3
     }
 
     const D_ODD: [f64; 7] = [4.675, 8.8, 7.55, 7.55, 7.55, 9.8, 10.05];
+    // NOTES: timing.c:600 M_ODD table verbatim — 6.28 is a µs value, not consts::TAU.
+    #[allow(clippy::approx_constant)]
     const M_ODD: [f64; 7] = [2.15, 6.28, 7.28, 6.03, 7.28, 8.53, 10.28];
     const ME_ODD: [f64; 7] = [5.75, 10.0, 9.75, 9.75, 9.75, 11.0, 12.75];
 

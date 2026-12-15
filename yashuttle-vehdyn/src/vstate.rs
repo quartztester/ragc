@@ -19,6 +19,8 @@ pub(crate) const ISP_PRI_S: f64 = 280.0;
 pub(crate) const ISP_VER_S: f64 = 228.0;
 pub(crate) const G0: f64 = 9.80665;
 pub(crate) const IN_M: f64 = 0.0254;
+// NOTES: vehdyn.c:126 `#define VD_PI` — stock literal, not consts::PI (transcription risk).
+#[allow(clippy::approx_constant)]
 pub(crate) const VD_PI: f64 = 3.14159265358979323846;
 pub(crate) const DRY_MASS_KG: f64 = 100000.0;
 pub(crate) const DRY_CG_XO: f64 = 1100.0;

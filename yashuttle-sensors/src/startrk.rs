@@ -8,7 +8,10 @@ use std::sync::OnceLock;
 
 pub const STARTRK_LOCKED_TARGET: i32 = -2;
 
+// NOTES: startrk.c:128-129 `#define D2R/R2D` — stock literal, not consts::PI (transcription risk).
+#[allow(clippy::approx_constant)]
 const D2R: f64 = 3.14159265358979323846 / 180.0;
+#[allow(clippy::approx_constant)] // NOTES: startrk.c:129 verbatim.
 const R2D: f64 = 180.0 / 3.14159265358979323846;
 const LSB_DEG: f64 = 0.0025390625;
 const OFFSET_STEP_DEG: f64 = 0.306452;
@@ -190,6 +193,8 @@ fn moon_pos(unix_t: f64) -> [f64; 3] {
     r
 }
 
+// NOTES: startrk.c:326 gauss() Box-Muller literal verbatim (transcription risk).
+#[allow(clippy::approx_constant)]
 fn gauss(s: &mut Trk) -> f64 {
     s.rng = s.rng.wrapping_mul(1103515245).wrapping_add(12345);
     let u1 = ((s.rng >> 8) as f64 + 1.0) / 16777217.0;
@@ -424,10 +429,14 @@ impl StarTrackers {
         // phase: the Sun as seen from the target against the tracker
         let back = [-d[0], -d[1], -d[2]];
         let a = angle_deg(&sun, &back) * D2R;
+        // NOTES: startrk.c:454 phase formula literal verbatim (transcription risk).
+        #[allow(clippy::approx_constant)]
         let phase = (a.sin() + (3.14159265358979323846 - a) * a.cos()) / 3.14159265358979323846;
         if phase <= 1e-6 {
             return None;
         }
+        // NOTES: startrk.c:456 magnitude formula literal verbatim (transcription risk).
+        #[allow(clippy::approx_constant)]
         let mag = TGT_STD_MAG + 5.0 * (rr / 1.0e6).log10()
             - 2.5 * (phase * 3.14159265358979323846).log10()
             - 2.5 * lit.log10();

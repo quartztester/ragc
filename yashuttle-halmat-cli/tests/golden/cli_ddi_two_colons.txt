@@ -1,0 +1,6 @@
+=== step 0 argv: --ddi 5:a:b test_repeat/halmat.bin
+--- stdout ---
+--- stderr ---
+yaHALMAT2: cannot open 'a:b' for device 5
+--- rc ---
+1

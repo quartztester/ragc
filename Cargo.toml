@@ -33,6 +33,7 @@ members = [
     "yashuttle-env",
     "yashuttle-fp",
     "yashuttle-goldens",
+    "yashuttle-halmat-cli",
     "yashuttle-halmat-loader",
     "yashuttle-halmat-math",
     "yashuttle-halucp",

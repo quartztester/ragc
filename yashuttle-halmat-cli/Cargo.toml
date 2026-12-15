@@ -1,0 +1,13 @@
+[package]
+name = "yashuttle-halmat-cli"
+version = "0.1.0"
+edition = "2021"
+license = "AGPL-3.0-or-later"
+description = "Rust port of the yaHALMAT2 H4 tier (main.c CLI: option parsing, companion auto-discovery, @list/linked-archive dispatch, --disasm/--link-only; debug.c REPL document-skipped per recon), co-run byte goldens vs the stock binary"
+
+[dependencies]
+yashuttle-halmat-loader = { path = "../yashuttle-halmat-loader" }
+
+[[bin]]
+name = "yaHALMAT2"
+path = "src/main.rs"

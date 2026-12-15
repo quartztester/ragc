@@ -1,0 +1,3 @@
+11ed85b319f9860de253ee9aefe5611e09d369afc64ad57bf37a18d722e1795e  tests/golden/probe_color.out
+e6a2b09fb82fc818dae76d760f55c96be455f07beaa76e3f3220f8ec1034e020  tests/golden/probe_start_time.out
+99dc46455d86d1e1a098271c4af998b80230401dcb49ecef0140673e2b73cc44  tests/golden/probe_unescape.out

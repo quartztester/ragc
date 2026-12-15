@@ -1,0 +1,6 @@
+=== step 0 argv: --disasm @l
+--- stdout ---
+--- stderr ---
+yaHALMAT2: multiple PROGRAM units found (d1 and d2); use --entry to select one
+--- rc ---
+1

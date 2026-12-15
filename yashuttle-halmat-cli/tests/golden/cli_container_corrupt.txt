@@ -1,0 +1,6 @@
+=== step 0 argv: --disasm c_corrupt.yhla
+--- stdout ---
+--- stderr ---
+./yaHALMAT2: zlib decompression failed or size mismatch (code -3, got 9609 bytes, expected 397252)
+--- rc ---
+1

@@ -1,0 +1,90 @@
+=== step 0 argv: --ddi 5:/dev/null --disasm test_repeat/halmat.bin
+--- stdout ---
+#0      0x005 PXRC  numop=1 tag=0x00 copt=0x0  ; Record header, points to closing XREC
+        [0] data=0x0054(84) qual=  0 tag1=0x00 tag2=0x0
+#2      0x02B MDEF  numop=1 tag=0x00 copt=0x0  ; Program definition header
+        [0] data=0x0001(1) qual=SYT tag1=0x00 tag2=0x0
+#4      0x004 SMRK  numop=1 tag=0x00 copt=0x1  ; Statement marker
+        [0] data=0x0001(1) qual=  0 tag1=0x00 tag2=0x1
+#6      0x8C1 IINT  numop=2 tag=0x06 copt=0x0  ; Integer initialize
+        [0] data=0x0002(2) qual=SYT tag1=0x00 tag2=0x0
+        [1] data=0x0001(1) qual=LIT tag1=0x00 tag2=0x0
+#9      0x004 SMRK  numop=1 tag=0x00 copt=0x1  ; Statement marker
+        [0] data=0x0002(2) qual=  0 tag1=0x00 tag2=0x0
+#11     0x8C1 IINT  numop=2 tag=0x06 copt=0x0  ; Integer initialize
+        [0] data=0x0003(3) qual=SYT tag1=0x00 tag2=0x0
+        [1] data=0x0002(2) qual=LIT tag1=0x00 tag2=0x0
+#14     0x004 SMRK  numop=1 tag=0x00 copt=0x1  ; Statement marker
+        [0] data=0x0003(3) qual=  0 tag1=0x00 tag2=0x0
+#16     0x031 EDCL  numop=0 tag=0x01 copt=0x1  ; End-of-declarations marker
+#17     0x00E DTST  numop=1 tag=0x01 copt=0x1  ; DO WHILE/UNTIL loop header
+        [0] data=0x0001(1) qual=INL tag1=0x00 tag2=0x0
+#19     0x7C8 IGT   numop=2 tag=0x00 copt=0x1  ; Integer greater than
+        [0] data=0x0002(2) qual=SYT tag1=0x00 tag2=0x0
+        [1] data=0x0003(3) qual=LIT tag1=0x00 tag2=0x0
+#22     0x016 CTST  numop=1 tag=0x01 copt=0x0  ; DO WHILE/UNTIL per-cycle condition test
+        [0] data=0x0013(19) qual=VAC tag1=0x00 tag2=0x0
+#24     0x004 SMRK  numop=1 tag=0x00 copt=0x1  ; Statement marker
+        [0] data=0x0004(4) qual=  0 tag1=0x00 tag2=0x1
+#26     0x6CB IADD  numop=2 tag=0x00 copt=0x0  ; Integer add
+        [0] data=0x0002(2) qual=SYT tag1=0x00 tag2=0x0
+        [1] data=0x0004(4) qual=LIT tag1=0x00 tag2=0x0
+#29     0x601 IASN  numop=2 tag=0x00 copt=0x0  ; Integer assign
+        [0] data=0x001A(26) qual=VAC tag1=0x00 tag2=0x0
+        [1] data=0x0002(2) qual=SYT tag1=0x00 tag2=0x0
+#32     0x004 SMRK  numop=1 tag=0x00 copt=0x1  ; Statement marker
+        [0] data=0x0005(5) qual=  0 tag1=0x00 tag2=0x1
+#34     0x007 IFHD  numop=0 tag=0x00 copt=0x1  ; IF statement header
+#35     0x7C6 IEQU  numop=2 tag=0x00 copt=0x1  ; Integer equal
+        [0] data=0x0002(2) qual=SYT tag1=0x00 tag2=0x0
+        [1] data=0x0005(5) qual=LIT tag1=0x00 tag2=0x0
+#38     0x00A FBRA  numop=2 tag=0x00 copt=0x1  ; Conditional (false) branch
+        [0] data=0x0004(4) qual=INL tag1=0x00 tag2=0x0
+        [1] data=0x0023(35) qual=VAC tag1=0x00 tag2=0x0
+#41     0x004 SMRK  numop=1 tag=0x00 copt=0x1  ; Statement marker
+        [0] data=0x0006(6) qual=  0 tag1=0x00 tag2=0x1
+#43     0x013 DSMP  numop=1 tag=0x00 copt=0x0  ; Plain DO; ... END; group header
+        [0] data=0x0005(5) qual=INL tag1=0x00 tag2=0x0
+#45     0x004 SMRK  numop=1 tag=0x00 copt=0x1  ; Statement marker
+        [0] data=0x0007(7) qual=  0 tag1=0x00 tag2=0x1
+#47     0x009 BRA   numop=1 tag=0x00 copt=0x0  ; Unconditional branch
+        [0] data=0x0002(2) qual=INL tag1=0x00 tag2=0x0
+#49     0x004 SMRK  numop=1 tag=0x00 copt=0x1  ; Statement marker
+        [0] data=0x0008(8) qual=  0 tag1=0x00 tag2=0x1
+#51     0x014 ESMP  numop=1 tag=0x00 copt=0x0  ; Plain DO; ... END; group end
+        [0] data=0x0005(5) qual=INL tag1=0x00 tag2=0x0
+#53     0x004 SMRK  numop=1 tag=0x00 copt=0x1  ; Statement marker
+        [0] data=0x0009(9) qual=  0 tag1=0x00 tag2=0x1
+#55     0x008 LBL   numop=1 tag=0x01 copt=0x1  ; Branch destination label
+        [0] data=0x0004(4) qual=INL tag1=0x00 tag2=0x0
+#57     0x6CB IADD  numop=2 tag=0x00 copt=0x0  ; Integer add
+        [0] data=0x0003(3) qual=SYT tag1=0x00 tag2=0x0
+        [1] data=0x0006(6) qual=LIT tag1=0x00 tag2=0x0
+#60     0x601 IASN  numop=2 tag=0x00 copt=0x0  ; Integer assign
+        [0] data=0x0039(57) qual=VAC tag1=0x00 tag2=0x0
+        [1] data=0x0003(3) qual=SYT tag1=0x00 tag2=0x0
+#63     0x004 SMRK  numop=1 tag=0x00 copt=0x1  ; Statement marker
+        [0] data=0x000A(10) qual=  0 tag1=0x00 tag2=0x1
+#65     0x00F ETST  numop=1 tag=0x00 copt=0x0  ; DO WHILE/UNTIL loop end
+        [0] data=0x0001(1) qual=INL tag1=0x00 tag2=0x0
+#67     0x004 SMRK  numop=1 tag=0x00 copt=0x1  ; Statement marker
+        [0] data=0x000B(11) qual=  0 tag1=0x00 tag2=0x1
+#69     0x025 XXST  numop=1 tag=0x00 copt=0x1  ; I/O statement start, carries I/O-kind code
+        [0] data=0x0002(2) qual=IMD tag1=0x00 tag2=0x0
+#71     0x027 XXAR  numop=1 tag=0x00 copt=0x1  ; I/O statement argument
+        [0] data=0x0002(2) qual=SYT tag1=0x06 tag2=0x0
+#73     0x027 XXAR  numop=1 tag=0x00 copt=0x1  ; I/O statement argument
+        [0] data=0x0003(3) qual=SYT tag1=0x06 tag2=0x0
+#75     0x021 WRIT  numop=1 tag=0x00 copt=0x0  ; WRITE statement header
+        [0] data=0x0006(6) qual=IMD tag1=0x00 tag2=0x0
+#77     0x026 XXND  numop=0 tag=0x00 copt=0x0  ; I/O statement end
+#78     0x004 SMRK  numop=1 tag=0x00 copt=0x1  ; Statement marker
+        [0] data=0x000C(12) qual=  0 tag1=0x00 tag2=0x1
+#80     0x030 CLOS  numop=1 tag=0x00 copt=0x0  ; CLOSE statement, closes a program/procedure/function/task
+        [0] data=0x0001(1) qual=SYT tag1=0x00 tag2=0x0
+#82     0x004 SMRK  numop=1 tag=0x00 copt=0x1  ; Statement marker
+        [0] data=0x000D(13) qual=  0 tag1=0x00 tag2=0x1
+#84     0x002 XREC  numop=0 tag=0x01 copt=0x0  ; End-of-record marker
+--- stderr ---
+--- rc ---
+0

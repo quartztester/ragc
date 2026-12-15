@@ -1,0 +1,6 @@
+=== step 0 argv: --litfile nope.bin test_repeat/halmat.bin
+--- stdout ---
+--- stderr ---
+yaHALMAT2: cannot read literal file 'nope.bin'
+--- rc ---
+1

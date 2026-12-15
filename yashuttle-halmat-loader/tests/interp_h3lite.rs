@@ -56,3 +56,4 @@ fn check(name: &str) {
 #[test] fn interp_proc() { check("proc"); }
 #[test] fn interp_proc_valname() { check("proc_valname"); }
 #[test] fn interp_arr2d_ops() { check("arr2d_ops"); }
+#[test] fn interp_arr2d_nonsq() { check("arr2d_nonsq"); }

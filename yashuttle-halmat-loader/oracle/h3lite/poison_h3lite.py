@@ -10,6 +10,20 @@ group per mutant (start_new_session; on the 300 s budget the whole
 cargo/test tree is SIGKILLed via killpg; orphans referencing the scratch
 are swept first). Same v4 harness contract as oracle/poison.py (sw-151).
 
+sw-155-v2 restack on master 0b5548e RETIRED these superseded mutants
+(h3int inline dispatch wins per H3LITE-NOTES; the mutated code is
+unreachable, so a run would only measure dead code):
+  h3l_stri_off1 / h3l_sint_run / h3l_sint_idx / h3l_hook_sint_off —
+    exec_h3c OP_STRI arm + OP_SINT OFFSET+LIT arm (h3c/mod.rs,
+    init_bits::xint_offset_run) now own the STRI/SINT run.
+  h3l_adlp_fall — exec_one's inline no-op arm matches ADLP/IDLP/DLPE/
+    SLRI/ELRI/ETRI before the catch-all.
+  h3l_fdef_pc1 — exec_h3c OP_TDEF|OP_FDEF|OP_PDEF arm intercepts the
+    def-skip jump.
+20 active mutants remain, all reachable through interp_h3lite/interp_hal
+decks (h3l_dsub_flatten killed by tests/fixtures/test_arr2d_nonsq: 2x3
+array, distinct per-cell values, off-diagonal + row-slice reads).
+
 Killability scope: the array/matrix h5 deck fixtures are silent (no
 stdout), so pure element-INDEX mutants of their write paths would be
 equivalent; only rc-affecting mutants were kept. Silent-fixture equivalence
@@ -39,8 +53,8 @@ INT = "src/interp.rs"
 MUTATIONS = [
     # --- DSUB (subscript refs) ---
     ("h3l_dsub_flatten", H3L,
-     "DsubRef::El(base_syt, r * rc.1 as usize + c));",
-     "DsubRef::El(base_syt, c * rc.1 as usize + r));"),
+     "let lin = r as i64 * rc.1 as i64 + c as i64;",
+     "let lin = c as i64 * rc.1 as i64 + r as i64;"),
     ("h3l_dsub_rowbase", H3L,
      "base: r * rc.1 as usize, count: rc.1 as usize }",
      "base: (r + 1) * rc.1 as usize, count: rc.1 as usize }"),
@@ -51,9 +65,6 @@ MUTATIONS = [
      "OP_DSUB | OP_ADLP | OP_IDLP | OP_DLPE | OP_CASN | OP_CCAT | OP_ITOC",
      "OP_ADLP | OP_IDLP | OP_DLPE | OP_CASN | OP_CCAT | OP_ITOC"),
     # --- ADLP/DLPE/ETRI markers ---
-    ("h3l_adlp_fall", H3L,
-     "OP_ADLP | OP_IDLP | OP_DLPE | OP_ETRI => {",
-     "OP_IDLP | OP_DLPE | OP_ETRI => {"),
     # --- CASN / CCAT / ITOC (CHARACTER trio) ---
     ("h3l_casn_src", H3L,
      "it.write_destination(&o[1], &a, ins);",
@@ -72,15 +83,6 @@ MUTATIONS = [
      "match Scalar::divide(to_scalar(&a), to_scalar(&b)) {",
      "match Scalar::divide(to_scalar(&b), to_scalar(&a)) {"),
     # --- STRI / SINT-OFF repeated-initialize group ---
-    ("h3l_stri_off1", H3L,
-     "it.h3l.stri_target = Some(o[0].data as usize);",
-     "it.h3l.stri_target = Some(o[0].data as usize + 1);"),
-    ("h3l_sint_run", H3L,
-     "let run = ins.operands[1].tag1.max(1) as usize;",
-     "let run = ins.operands[1].tag1.min(1) as usize;"),
-    ("h3l_sint_idx", H3L,
-     "let idx = (ins.operands[0].data as usize + k) % count;",
-     "let idx = (ins.operands[0].data as usize + 2 * k) % count;"),
     # --- FDEF/PDEF/FCAL/PCAL/RTRN + CALL-bracket coordination ---
     ("h3l_fcal_target", H3L,
      "let target = it.h3l.def_pos[callee] + 1;",
@@ -91,9 +93,6 @@ MUTATIONS = [
     ("h3l_rtrn_result", H3L,
      "if let Some(slot) = fr.result_vac {",
      "if false { let slot = 0usize;"),
-    ("h3l_fdef_pc1", H3L,
-     "let t = it.h3l.def_clos[pc0];",
-     "let t = pc0 + 1;"),
     ("h3l_pcal_param", H3L,
      "return e.sym_ptr as usize + i;",
      "return e.sym_ptr as usize + i + 1;"),
@@ -102,8 +101,8 @@ MUTATIONS = [
      "if arg.is_assign {\n                continue;\n            }"),
     # --- wiring hooks in interp.rs (one per seam) ---
     ("h3l_hook_vacwrite_off", INT,
-     "if op.qual == QUAL_VAC {\n            return h3lite::write_vac(self, op, val, ins);\n        }",
-     "if false {\n            return h3lite::write_vac(self, op, val, ins);\n        }"),
+     "if h3lite::owns_ref(self, slot) {\n                return h3lite::write_vac(self, op, val, ins);\n            }",
+     "if false && h3lite::owns_ref(self, slot) {\n                return h3lite::write_vac(self, op, val, ins);\n            }"),
     ("h3l_hook_vacread_off", INT,
      "if let Some(v) = h3lite::read_ref(self, slot) {",
      "if let Some(v) = Option::<Value>::None {"),
@@ -119,9 +118,6 @@ MUTATIONS = [
     ("h3l_hook_xxst_off", INT,
      "if h3lite::xxst(self, ins) {",
      "if false && h3lite::xxst(self, ins) {"),
-    ("h3l_hook_sint_off", INT,
-     "return h3lite::sint_off(self, ins);",
-     "return true;"),
 ]
 
 EXPECTED_SURVIVORS: set[str] = set()

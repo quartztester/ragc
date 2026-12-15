@@ -13,7 +13,11 @@ are swept first). Same v4 harness contract as oracle/poison.py (sw-151).
 Killability scope: the array/matrix h5 deck fixtures are silent (no
 stdout), so pure element-INDEX mutants of their write paths would be
 equivalent; only rc-affecting mutants were kept. Silent-fixture equivalence
-is documented in yashuttle-RECON NOTES (poison section).
+is documented in yashuttle-RECON NOTES (poison section). UPDATE (survivor
+triage): h3l_dsub_flatten survived the original matrix and was KILLED by
+the discriminating dsub_flat fixture (tests/golden/interp_dsub_flat.out);
+non-diagonal 2-subscript accesses now land in-window for all flatten
+mutants.
 
 usage: python3 poison_h3lite.py <path-to-yashuttle-halmat-loader-crate> [skip-name ...]
 Log: ~/.hermes/cache/scratch/logs/sw155_poison_halmat_loader_h3lite.log

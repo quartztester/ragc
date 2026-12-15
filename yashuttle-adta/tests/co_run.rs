@@ -3,8 +3,13 @@
 //! compared as raw IEEE-754 bits in 16 hex digits; the dump test pins every
 //! generated table literal, the w* tests pin the encoder words.
 
+use std::sync::Mutex;
 use yashuttle_adta::tables as t;
 use yashuttle_adta::{adta_probe_bits, adta_words, AirData, Release};
+
+// release_from_env mutates the process env; keep it serial and clean,
+// like one probe process per scenario (same lock as models-mem/tests/golden.rs)
+static ENV_LOCK: Mutex<()> = Mutex::new(());
 
 fn d(x: f64) -> String {
     format!("{:016x}", x.to_bits())
@@ -185,6 +190,7 @@ fn co_run_words() {
 
 #[test]
 fn release_from_env() {
+    let _g = ENV_LOCK.lock().unwrap_or_else(|e| e.into_inner());
     // stock reads YAGPC_ADTA_RELEASE once (memoised); mirror the one knob
     std::env::set_var("YAGPC_ADTA_RELEASE", "oi30");
     assert_eq!(Release::from_env(), Release::Oi30);

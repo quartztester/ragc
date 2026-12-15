@@ -10,6 +10,9 @@ CARGO_TARGET_DIR under that scratch, sequential, one process group per
 mutant (start_new_session; on the 300 s budget the whole cargo/test tree
 is SIGKILLed via killpg; orphans referencing the scratch are swept first).
 
+Whole-table anchor count==1 pre-flight runs before any build; exit code
+is nonzero unless killed == total - skipped - POISON_EXPECTED survivors.
+
 usage: python3 poison.py <path-to-yashuttle-support-crate> [skip-name ...]
 Log: ~/.hermes/cache/scratch/logs/sw150_poison_support.log, lines
 `[NAME] rc=N (test|timeout)`, terminated by `KILLED=x/y DONE`.
@@ -24,6 +27,7 @@ import tempfile
 
 CRATE = os.path.abspath(sys.argv[1])
 SKIP = set(sys.argv[2:])
+EXPECTED = set(os.environ.get("POISON_EXPECTED", "").split())
 BUDGET_S = 300
 LOG = os.path.expanduser("~/.hermes/cache/scratch/logs/sw150_poison_support.log")
 os.makedirs(os.path.dirname(LOG), exist_ok=True)
@@ -108,7 +112,8 @@ def sweep_orphans(scratch):
 
 
 def fresh_scratch():
-    scratch = tempfile.mkdtemp(prefix="sw150-poison-")
+    scratch = tempfile.mkdtemp(prefix="sw150-poison-",
+                               dir=os.environ.get("SCRATCH_ROOT") or None)
     dst = os.path.join(scratch, "yashuttle-support")
     shutil.copytree(CRATE, dst, ignore=shutil.ignore_patterns("target", "oracle/probe"))
     return scratch, dst
@@ -133,7 +138,14 @@ def run_tests(dst):
         return "timeout"
 
 
-killed = total = 0
+# whole-table anchor pre-flight: every anchor must match exactly once
+_bad = [f"{n}={open(os.path.join(CRATE, rel)).read().count(old)}"
+        for n, rel, old, _ in MUTATIONS]
+_bad = [b for b in _bad if not b.endswith("=1")]
+if _bad:
+    sys.exit(f"anchor pre-flight FAILED (count != 1): {' '.join(_bad)}")
+
+killed = total = skipped = exp_ok = 0
 with open(LOG, "w") as log:
     # warm the shared scratch target dir once (baseline build), then per-mutant
     scratch, dst = fresh_scratch()
@@ -144,6 +156,7 @@ with open(LOG, "w") as log:
     for name, rel, old, new in MUTATIONS:
         total += 1
         if name in SKIP:
+            skipped += 1
             log.write(f"[{name}] rc=SKIP\n"); log.flush()
             continue
         src = os.path.join(dst, rel)
@@ -158,9 +171,11 @@ with open(LOG, "w") as log:
         open(src, "w").write(text)  # restore pristine for the next mutant
         det = (rc == 101) or (rc == "timeout")
         killed += det
+        exp_ok += (not det) and (name in EXPECTED)
         log.write(f"[{name}] rc={rc} ({'timeout' if rc == 'timeout' else 'test'})\n")
         log.flush()
         print(f"{name}: {'KILLED' if det else 'SURVIVED'} (rc={rc})", flush=True)
     shutil.rmtree(scratch, ignore_errors=True)
     log.write(f"KILLED={killed}/{total} DONE\n")
 print(f"KILLED={killed}/{total}")
+sys.exit(0 if killed + skipped + exp_ok == total else 1)

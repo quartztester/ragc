@@ -5,4 +5,9 @@ edition = "2021"
 license = "MIT OR Apache-2.0"
 description = "Rust port of yaGPC2 mmumodel.c + mtumodel.c (MMU-2F mass memory + Master Timing Unit device models), stock-oracle byte-golden verified (ragc #48 row 13, batch sw-150)"
 
+# bin renamed to mem_probe: workspace-wide CARGO_BIN_EXE collision — yashuttle-age owns "probe" (#48 CI gate, same class as 9af5a25 iop_probe).
+[[bin]]
+name = "mem_probe"
+path = "src/bin/probe.rs"
+
 [dependencies]

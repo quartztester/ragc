@@ -7,7 +7,7 @@ HERE=$(cd "$(dirname "$0")" && pwd)
 CRATE=$(dirname "$HERE")
 BIN=${PROBE_BIN:-}
 if [ -z "$BIN" ]; then
-    BIN=$(cargo build -q --manifest-path "$CRATE/Cargo.toml" --bin probe \
+    BIN=$(cargo build -q --manifest-path "$CRATE/Cargo.toml" --bin mem_probe \
           --message-format=json 2>/dev/null \
           | grep -o '"executable":"[^"]*probe"' | tail -1 | cut -d'"' -f4)
 fi

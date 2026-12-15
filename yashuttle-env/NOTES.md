@@ -168,3 +168,5 @@ removing the cparse `dec_exp` fallback (dead on a toolchain whose
   stanza committed, ap101 rule).
 - `psw_get_wait_state` returns `int` in regmem.h despite the `bool`-style
   usage in rtpacer.c (stock C truth, stub matches the header).
+
+Harness note (fleet hygiene A, #48): poison.py adds whole-table anchor count==1 pre-flight, POISON_EXPECTED-aware survivor exit-gate (sys.exit(main())), and scratch placement under $SCRATCH_ROOT.

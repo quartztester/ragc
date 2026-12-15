@@ -143,3 +143,5 @@ The goldens tier should cite the **59 stock golden `.fcm`/`*_golden.txt`
 pairs** in `yaGPC2/test/fixtures/` (older survey said "8" — wrong), and
 `opts.c`/`util.c` — evidence-skipped as CLI glue in the tier table — are
 now PORTED here as the data model every tier needs.
+
+Harness note (fleet hygiene A, #48): poison.py adds whole-table anchor count==1 pre-flight, POISON_EXPECTED-aware survivor exit-gate, and scratch/target placement under $SCRATCH_ROOT.

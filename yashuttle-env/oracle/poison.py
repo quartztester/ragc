@@ -8,12 +8,17 @@ anything else). Each cargo runs in its own session (start_new_session);
 on the 300 s budget the whole group is SIGKILLed (killpg + orphan sweep)
 and a timeout counts as KILLED. The repo checkout is never modified.
 
+Whole-table anchor count==1 pre-flight runs before any build; exit code
+is nonzero if any mutant survives outside POISON_EXPECTED (space-separated
+env var) or any mutant build-fails.
+
 Usage: python3 oracle/poison.py [logfile]
 """
 import os, shutil, signal, subprocess, sys, tempfile, time
 
 CRATE = os.path.abspath(os.path.join(os.path.dirname(__file__), '..'))
 BUDGET_S = 300
+EXPECTED = set(os.environ.get('POISON_EXPECTED', '').split())
 
 M = [
  ("P01", "minSleepMs 2.0 -> 0.5 (1 ms lead sleeps)", [("src/rtpacer.rs", "self.min_sleep_ms = 2.0;", "self.min_sleep_ms = 0.5;")]),
@@ -75,10 +80,18 @@ def main():
     logfile = sys.argv[1] if len(sys.argv) > 1 else os.path.join(
         os.path.expanduser('~/.hermes/cache/scratch/logs'), 'sw150_poison_env.log')
     os.makedirs(os.path.dirname(logfile), exist_ok=True)
+    # whole-table anchor pre-flight: every anchor must match exactly once
+    for mid, _, edits in M:
+        for rel, old, _ in edits:
+            n = open(os.path.join(CRATE, rel)).read().count(old)
+            if n != 1:
+                return sys.exit(f'anchor pre-flight FAILED: {mid} {rel} count={n}')
     killed = survived = broken = 0
+    survivors = []
     with open(logfile, 'w') as log:
         for mid, desc, edits in M:
-            scratch = tempfile.mkdtemp(prefix=f'poison-env-{mid}-')
+            scratch = tempfile.mkdtemp(prefix=f'poison-env-{mid}-',
+                                       dir=os.environ.get('SCRATCH_ROOT') or None)
             try:
                 dst = os.path.join(scratch, 'yashuttle-env')
                 shutil.copytree(CRATE, dst, ignore=shutil.ignore_patterns('target'))
@@ -97,7 +110,7 @@ def main():
                 if rc == 'TIMEOUT':
                     killed += 1; verdict = 'KILLED (timeout)'
                 elif rc == 0:
-                    survived += 1; verdict = 'SURVIVED'
+                    survived += 1; survivors.append(mid); verdict = 'SURVIVED'
                 else:
                     killed += 1; verdict = f'KILLED (rc={rc})'
                     if rc not in (101,):
@@ -114,6 +127,7 @@ def main():
                 shutil.rmtree(scratch, ignore_errors=True)
         log.write(f'\nTOTAL {len(M)}  KILLED {killed}  SURVIVED {survived}  BUILD-FAIL {broken}\n')
         print(f'TOTAL {len(M)} KILLED {killed} SURVIVED {survived} BUILD-FAIL {broken}')
+    return 1 if (broken or [s for s in survivors if s not in EXPECTED]) else 0
 
 if __name__ == '__main__':
-    main()
+    sys.exit(main())

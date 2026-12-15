@@ -11,12 +11,17 @@ sw-148 ISPB->LPS class) cannot enter the table at all; the
 `exactly_135_opcodes` assert and the full sweeps guard the parse.
 """
 import os
+import shutil
+import signal
 import subprocess
 import sys
+import tempfile
 
 CRATE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 REPO = CRATE  # git checkout -- <relpath> works from anywhere in the repo
-LOG = os.path.expanduser("~/.hermes/cache/scratch/logs/sw149_poison.log")
+SCRATCH = os.environ.get("SCRATCH_ROOT") or tempfile.gettempdir()
+LOG = os.path.join(CRATE, "logs", "sw149_poison.log")
+TIMEOUT_S = 600
 LIB = os.path.join(CRATE, "src", "lib.rs")
 BUILD = os.path.join(CRATE, "build.rs")
 
@@ -70,24 +75,41 @@ MUTATIONS = [
 ]
 
 
-def run_tests():
-    r = subprocess.run(["cargo", "test", "-q"], cwd=CRATE,
-                       capture_output=True, text=True)
-    return r.returncode
+def run_tests(target_dir):
+    """cargo rc; on wall-timeout SIGKILL the whole process group (killpg) —
+    a hang counts as killed, and no orphan cargo is left holding a lock."""
+    env = dict(os.environ, CARGO_TARGET_DIR=target_dir, RUST_TEST_THREADS="1")
+    p = subprocess.Popen(["cargo", "test", "-j2", "-q"], cwd=CRATE, env=env,
+                         stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                         start_new_session=True)
+    try:
+        return p.wait(timeout=TIMEOUT_S)
+    except subprocess.TimeoutExpired:
+        os.killpg(os.getpgid(p.pid), signal.SIGKILL)
+        p.wait()
+        return "TIMEOUT"
 
 
 def main():
     os.makedirs(os.path.dirname(LOG), exist_ok=True)
+    # whole-table anchor pre-flight: each anchor occurs exactly once (==1,
+    # not >=1: a first-hit replace on a dup anchor silently picks the wrong site)
+    for name, path, old, new, _ in MUTATIONS:
+        c = open(path).read().count(old)
+        assert c == 1, f"{name}: anchor found {c}x in {path}"
     log = open(LOG, "w")
     bad = 0
     for name, path, old, new, expect_survive in MUTATIONS:
         src = open(path).read()
-        assert src.count(old) >= 1, f"{name}: pattern not found"
         open(path, "w").write(src.replace(old, new, 1))
-        rc = run_tests()
-        mutated = open(path).read() != src  # sed actually changed the file
-        subprocess.run(["git", "checkout", "--", path], cwd=REPO, check=True)
-        killed = rc == 101 and mutated
+        sc = tempfile.mkdtemp(prefix=f"decode-poison.{name}.", dir=SCRATCH)
+        try:
+            rc = run_tests(os.path.join(sc, "target"))
+            mutated = open(path).read() != src  # replace actually changed the file
+        finally:
+            subprocess.run(["git", "checkout", "--", path], cwd=REPO, check=True)
+            shutil.rmtree(sc, ignore_errors=True)
+        killed = rc in (101, "TIMEOUT") and mutated
         status = "KILL" if killed else "SURVIVE-EXPECTED" if expect_survive else "SURVIVE"
         if not killed and not expect_survive:
             bad += 1

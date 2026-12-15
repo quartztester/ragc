@@ -1,5 +1,11 @@
-import re
-src = open('/home/coder/workspace/virtualagc/yaShuttle/yaGPC2/src/ebcdic.c').read()
+import os, re, sys
+# Stock checkout via YAGPC2_SRC (crate NOTES convention: default ~/workspace/
+# virtualagc/yaShuttle/yaGPC2, point at $SCRATCH_ROOT/virtualagc/... copies).
+SRC = os.environ.get('YAGPC2_SRC', os.path.expanduser('~/workspace/virtualagc/yaShuttle/yaGPC2'))
+src_path = os.path.join(SRC, 'src', 'ebcdic.c')
+if not os.path.isfile(src_path):
+    sys.exit(f"YAGPC2_SRC={SRC}: no src/ebcdic.c (set YAGPC2_SRC to the stock yaGPC2 checkout)")
+src = open(src_path).read()
 def ev(tok):
     if tok.startswith("'"):
         inner = tok[1:-1]
@@ -35,7 +41,9 @@ pub fn ascii_to_ebcdic(b: u8) -> Option<u8> {
     match ASCII_TO_EBCDIC[b as usize] { -1 => None, v => Some(v as u8) }
 }
 """)
-open('/home/coder/workspace/ragc-sw150-support/yashuttle-support/src/ebcdic.rs', 'w').write(out)
+# Output stays inside the crate owning this script (never an absolute home path).
+out_path = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'src', 'ebcdic.rs')
+open(out_path, 'w').write(out)
 assert e[0x4a] == 46 and e[0x4b] == 46 and e[0x4f] == 124 and e[0x6a] == 124
 assert a[46] == 0x4b and a[124] == 0x6a and a[65] == 0xC1 and a[48] == 0xF0
 print("wrote ebcdic.rs, lines:", out.count('\n'))

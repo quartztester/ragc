@@ -1,15 +1,17 @@
 //! co_run — replay every oracle/probe.c scenario against the Rust port
 //! and compare the masked stderr transcript with the committed golden,
 //! byte for byte, line by line.  The models are per-process statics in
-//! C, so each scenario is its own #[test] with a cleared environment
-//! (env is process-global; every test holds the ENV_LOCK below, like
-//! the C probe's one-scenario-per-process; same fix as io1 99af63b).
+//! scenario; each scenario is its own #[test] with a cleared environment
+//! and takes the ENV_LOCK below (env is process-global, the C probe ran
+//! one scenario per process), so the suite is serial no matter what
+//! --test-threads the runner picks.
 
 use std::path::PathBuf;
 use std::sync::Mutex;
 
-// scenarios mutate the process env (set_var/remove_var); keep them serial,
-// like one probe process per scenario — identical to the io1 ENV_LOCK fix (99af63b)
+// scenarios mutate the process env (set_var/remove_var); keep them serial
+// and clean, like one probe process per scenario (same lock as
+// yashuttle-models-mem/tests/golden.rs)
 static ENV_LOCK: Mutex<()> = Mutex::new(());
 
 use yashuttle_models_io2::deu::Deu;

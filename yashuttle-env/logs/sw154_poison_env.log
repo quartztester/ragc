@@ -1,0 +1,1782 @@
+=== P01: minSleepMs 2.0 -> 0.5 (1 ms lead sleeps)
+  [1.5s]
+P01: KILLED (rc=101)
+   Compiling yashuttle-env v0.1.0 (/tmp/opencode/workspace/fleet/poison-env-P01-w7jjzy2j/yashuttle-env)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.46s
+     Running unittests src/lib.rs (/tmp/opencode/workspace/fleet/poison-env-P01-w7jjzy2j/tgt/debug/build/yashuttle-env/931c6e81869dda74/out/yashuttle_env-931c6e81869dda74)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/golden.rs (/tmp/opencode/workspace/fleet/poison-env-P01-w7jjzy2j/tgt/debug/build/yashuttle-env/41622bdf0cff535f/out/golden-41622bdf0cff535f)
+
+running 3 tests
+test cfmt_edges ... ok
+test cparse_edges ... ok
+test goldens ... FAILED
+
+failures:
+
+---- goldens stdout ----
+
+thread 'goldens' (2898028) panicked at tests/golden.rs:261:9:
+golden mismatch for 00-baseline (rust vs stock-C):
+line 10:
+  rust:    minSleepMs 3fe0000000000000
+  stock:   minSleepMs 4000000000000000
+
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    goldens
+
+test result: FAILED. 2 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+error: test failed, to rerun pass `--test golden`
+
+=== P02: pace lead threshold doubled (4 ms lead sleeps off)
+  [1.4s]
+P02: KILLED (rc=101)
+t:    whyMs2 0000000000000000
+  stock:   whyCalls2 0
+line 136:
+  rust:    whyCalls3 0
+  stock:   whyMs2 0000000000000000
+line 137:
+  rust:    whyMs3 0000000000000000
+  stock:   whyCalls3 0
+line 138:
+  rust:    statIdleLoopWallS 0000000000000000
+  stock:   whyMs3 0000000000000000
+line 139:
+  rust:    statIdleLoopSimS 0000000000000000
+  stock:   statIdleLoopWallS 0000000000000000
+line 140:
+  rust:    statFlushWallS 0000000000000000
+  stock:   statIdleLoopSimS 0000000000000000
+line 141:
+  rust:    statFlushCalls 0
+  stock:   statFlushWallS 0000000000000000
+line 142:
+  rust:    statExecWallS 0000000000000000
+  stock:   statFlushCalls 0
+line 143:
+  rust:    statExecCalls 0
+  stock:   statExecWallS 0000000000000000
+line 144:
+  rust:    statHoldWallS 0000000000000000
+  stock:   statExecCalls 0
+line 145:
+  rust:    statHoldCalls 0
+  stock:   statHoldWallS 0000000000000000
+line 146:
+  rust:    statHoldGot 0
+  stock:   statHoldCalls 0
+line 147:
+  rust:    gpcId 0
+  stock:   statHoldGot 0
+line 148:
+  rust:    clock 408f4010624dd2f2
+  stock:   gpcId 0
+line 149:
+  rust:    cpu sim=411f6ee000000000 wait=1
+  stock:   clock 408f4010624dd2f2
+line 150:
+  rust:  END
+  stock:   cpu sim=411f6ee000000000 wait=1
+line 151:
+  rust:  <eof>
+  stock: END
+
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    goldens
+
+test result: FAILED. 2 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+
+error: test failed, to rerun pass `--test golden`
+
+=== P03: rate-file throttle 0.5 -> 0.65 s
+  [1.4s]
+P03: KILLED (rc=101)
+t:    whyMs2 0000000000000000
+  stock:   whyCalls2 0
+line 119:
+  rust:    whyCalls3 0
+  stock:   whyMs2 0000000000000000
+line 120:
+  rust:    whyMs3 0000000000000000
+  stock:   whyCalls3 0
+line 121:
+  rust:    statIdleLoopWallS 0000000000000000
+  stock:   whyMs3 0000000000000000
+line 122:
+  rust:    statIdleLoopSimS 0000000000000000
+  stock:   statIdleLoopWallS 0000000000000000
+line 123:
+  rust:    statFlushWallS 0000000000000000
+  stock:   statIdleLoopSimS 0000000000000000
+line 124:
+  rust:    statFlushCalls 0
+  stock:   statFlushWallS 0000000000000000
+line 125:
+  rust:    statExecWallS 0000000000000000
+  stock:   statFlushCalls 0
+line 126:
+  rust:    statExecCalls 0
+  stock:   statExecWallS 0000000000000000
+line 127:
+  rust:    statHoldWallS 0000000000000000
+  stock:   statExecCalls 0
+line 128:
+  rust:    statHoldCalls 0
+  stock:   statHoldWallS 0000000000000000
+line 129:
+  rust:    statHoldGot 0
+  stock:   statHoldCalls 0
+line 130:
+  rust:    gpcId 0
+  stock:   statHoldGot 0
+line 131:
+  rust:    clock 408f44cccccccccd
+  stock:   gpcId 0
+line 132:
+  rust:    cpu sim=411e848000000000 wait=0
+  stock:   clock 408f44cccccccccd
+line 133:
+  rust:  END
+  stock:   cpu sim=411e848000000000 wait=0
+line 134:
+  rust:  <eof>
+  stock: END
+
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    goldens
+
+test result: FAILED. 2 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+error: test failed, to rerun pass `--test golden`
+
+=== P04: report gate 2.0 -> 1.0 s
+  [1.5s]
+P04: KILLED (rc=101)
+9:
+  rust:  PACE gpc=1 wall=    4.00s sim=    0.51s rate=0.128 | idle: 0 calls 0.00s wall, capped 0 (0 ms sim dropped) | slept 0.01s | rebase 0 (0.0s written off)
+  stock: T
+line 60:
+  rust:    gpc=1 rebase by cause: pace 0/0.0s  wake 0/0.0s  peer 0/0.0s  resync 0/0.0s
+  stock: PACE-OP
+line 61:
+  rust:    gpc=1 exec1: 0 calls 0.00s wall (0.000 us each)
+  stock: PACE gpc=1 wall=    4.60s sim=    0.51s rate=0.111 | idle: 0 calls 0.00s wall, capped 0 (0 ms sim dropped) | slept 0.01s | rebase 0 (0.0s written off)
+line 62:
+  rust:    gpc=1 bus service: 0 calls 0.00s wall (0.000 us each)
+  stock:   gpc=1 rebase by cause: pace 0/0.0s  wake 0/0.0s  peer 0/0.0s  resync 0/0.0s
+line 63:
+  rust:    gpc=1 peer holds: 0 (0 answered) 0.00s wall, 0.000 ms each
+  stock:   gpc=1 exec1: 0 calls 0.00s wall (0.000 us each)
+line 64:
+  rust:    gpc=1 wait loop: 0.00s wall delivered 0.00s sim (0.000)
+  stock:   gpc=1 bus service: 0 calls 0.00s wall (0.000 us each)
+line 65:
+  rust:  T
+  stock:   gpc=1 peer holds: 0 (0 answered) 0.00s wall, 0.000 ms each
+line 66:
+  rust:  PACE-OP
+  stock:   gpc=1 wait loop: 0.00s wall delivered 0.00s sim (0.000)
+line 79:
+  rust:    statLastReportSeconds 408f600000000000
+  stock:   statLastReportSeconds 408f64cccccccccd
+
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    goldens
+
+test result: FAILED. 2 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+error: test failed, to rerun pass `--test golden`
+
+=== P05: idle cap default 5 ms -> 4 ms
+  [1.3s]
+P05: KILLED (rc=101)
+t:    whyCalls2 0
+  stock:   whyMs2 0000000000000000
+line 134:
+  rust:    whyMs2 0000000000000000
+  stock:   whyCalls3 0
+line 135:
+  rust:    whyCalls3 0
+  stock:   whyMs3 0000000000000000
+line 136:
+  rust:    whyMs3 0000000000000000
+  stock:   statIdleLoopWallS 0000000000000000
+line 137:
+  rust:    statIdleLoopWallS 0000000000000000
+  stock:   statIdleLoopSimS 0000000000000000
+line 138:
+  rust:    statIdleLoopSimS 0000000000000000
+  stock:   statFlushWallS 0000000000000000
+line 139:
+  rust:    statFlushWallS 0000000000000000
+  stock:   statFlushCalls 0
+line 140:
+  rust:    statFlushCalls 0
+  stock:   statExecWallS 0000000000000000
+line 141:
+  rust:    statExecWallS 0000000000000000
+  stock:   statExecCalls 0
+line 142:
+  rust:    statExecCalls 0
+  stock:   statHoldWallS 0000000000000000
+line 143:
+  rust:    statHoldWallS 0000000000000000
+  stock:   statHoldCalls 0
+line 144:
+  rust:    statHoldCalls 0
+  stock:   statHoldGot 0
+line 145:
+  rust:    statHoldGot 0
+  stock:   gpcId 0
+line 146:
+  rust:    gpcId 0
+  stock:   clock 408f500000000000
+line 147:
+  rust:    clock 408f500000000000
+  stock:   cpu sim=411f6edfffffff64 wait=0
+line 148:
+  rust:    cpu sim=411f5f3fffffff64 wait=0
+  stock: END
+line 149:
+  rust:  END
+  stock: <eof>
+
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    goldens
+
+test result: FAILED. 2 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+error: test failed, to rerun pass `--test golden`
+
+=== P06: cap compare > -> >= (owed==cap counted capped)
+  [1.5s]
+P06: KILLED (rc=101)
+   Compiling yashuttle-env v0.1.0 (/tmp/opencode/workspace/fleet/poison-env-P06-5o2vefgy/yashuttle-env)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.47s
+     Running unittests src/lib.rs (/tmp/opencode/workspace/fleet/poison-env-P06-5o2vefgy/tgt/debug/build/yashuttle-env/931c6e81869dda74/out/yashuttle_env-931c6e81869dda74)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/golden.rs (/tmp/opencode/workspace/fleet/poison-env-P06-5o2vefgy/tgt/debug/build/yashuttle-env/41622bdf0cff535f/out/golden-41622bdf0cff535f)
+
+running 3 tests
+test cfmt_edges ... ok
+test cparse_edges ... ok
+test goldens ... FAILED
+
+failures:
+
+---- goldens stdout ----
+
+thread 'goldens' (2901780) panicked at tests/golden.rs:261:9:
+golden mismatch for 24-exact-cap (rust vs stock-C):
+line 32:
+  rust:    statCappedCalls 2
+  stock:   statCappedCalls 1
+line 75:
+  rust:    statCappedCalls 2
+  stock:   statCappedCalls 1
+
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    goldens
+
+test result: FAILED. 2 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+error: test failed, to rerun pass `--test golden`
+
+=== P07: advance guard dropped (zero advance still called)
+  [1.4s]
+P07: KILLED (rc=101)
+t:    whyCalls2 0
+  stock:   whyMs2 0000000000000000
+line 134:
+  rust:    whyMs2 0000000000000000
+  stock:   whyCalls3 0
+line 135:
+  rust:    whyCalls3 0
+  stock:   whyMs3 0000000000000000
+line 136:
+  rust:    whyMs3 0000000000000000
+  stock:   statIdleLoopWallS 0000000000000000
+line 137:
+  rust:    statIdleLoopWallS 0000000000000000
+  stock:   statIdleLoopSimS 0000000000000000
+line 138:
+  rust:    statIdleLoopSimS 0000000000000000
+  stock:   statFlushWallS 0000000000000000
+line 139:
+  rust:    statFlushWallS 0000000000000000
+  stock:   statFlushCalls 0
+line 140:
+  rust:    statFlushCalls 0
+  stock:   statExecWallS 0000000000000000
+line 141:
+  rust:    statExecWallS 0000000000000000
+  stock:   statExecCalls 0
+line 142:
+  rust:    statExecCalls 0
+  stock:   statHoldWallS 0000000000000000
+line 143:
+  rust:    statHoldWallS 0000000000000000
+  stock:   statHoldCalls 0
+line 144:
+  rust:    statHoldCalls 0
+  stock:   statHoldGot 0
+line 145:
+  rust:    statHoldGot 0
+  stock:   gpcId 0
+line 146:
+  rust:    gpcId 0
+  stock:   clock 408f500000000000
+line 147:
+  rust:    clock 408f500000000000
+  stock:   cpu sim=411f6edfffffff64 wait=0
+line 148:
+  rust:    cpu sim=411f6edfffffff64 wait=0
+  stock: END
+line 149:
+  rust:  END
+  stock: <eof>
+
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    goldens
+
+test result: FAILED. 2 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+error: test failed, to rerun pass `--test golden`
+
+=== P08: CATCHUP trace gate 1e6 -> 1e9
+  [1.4s]
+P08: KILLED (rc=101)
+yMs1 0000000000000000
+line 42:
+  rust:    whyCalls3 0
+  stock:   whyCalls2 0
+line 43:
+  rust:    whyMs3 0000000000000000
+  stock:   whyMs2 0000000000000000
+line 44:
+  rust:    statIdleLoopWallS 0000000000000000
+  stock:   whyCalls3 0
+line 45:
+  rust:    statIdleLoopSimS 0000000000000000
+  stock:   whyMs3 0000000000000000
+line 46:
+  rust:    statFlushWallS 0000000000000000
+  stock:   statIdleLoopWallS 0000000000000000
+line 47:
+  rust:    statFlushCalls 0
+  stock:   statIdleLoopSimS 0000000000000000
+line 48:
+  rust:    statExecWallS 0000000000000000
+  stock:   statFlushWallS 0000000000000000
+line 49:
+  rust:    statExecCalls 0
+  stock:   statFlushCalls 0
+line 50:
+  rust:    statHoldWallS 0000000000000000
+  stock:   statExecWallS 0000000000000000
+line 51:
+  rust:    statHoldCalls 0
+  stock:   statExecCalls 0
+line 52:
+  rust:    statHoldGot 0
+  stock:   statHoldWallS 0000000000000000
+line 53:
+  rust:    gpcId 0
+  stock:   statHoldCalls 0
+line 54:
+  rust:    clock 408f4016872b020c
+  stock:   statHoldGot 0
+line 55:
+  rust:    cpu sim=411ec30000000000 wait=1
+  stock:   gpcId 0
+line 56:
+  rust:  END
+  stock:   clock 408f4016872b020c
+line 57:
+  rust:  <eof>
+  stock:   cpu sim=411ec30000000000 wait=1
+line 58:
+  rust:  <eof>
+  stock: END
+
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    goldens
+
+test result: FAILED. 2 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+error: test failed, to rerun pass `--test golden`
+
+=== P09: ahead_ms ignores paused
+  [1.4s]
+P09: KILLED (rc=101)
+   Compiling yashuttle-env v0.1.0 (/tmp/opencode/workspace/fleet/poison-env-P09-7j2jvpbz/yashuttle-env)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.32s
+     Running unittests src/lib.rs (/tmp/opencode/workspace/fleet/poison-env-P09-7j2jvpbz/tgt/debug/build/yashuttle-env/931c6e81869dda74/out/yashuttle_env-931c6e81869dda74)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/golden.rs (/tmp/opencode/workspace/fleet/poison-env-P09-7j2jvpbz/tgt/debug/build/yashuttle-env/41622bdf0cff535f/out/golden-41622bdf0cff535f)
+
+running 3 tests
+test cfmt_edges ... ok
+test cparse_edges ... ok
+test goldens ... FAILED
+
+failures:
+
+---- goldens stdout ----
+
+thread 'goldens' (2903260) panicked at tests/golden.rs:261:9:
+golden mismatch for 03-rate-pause (rust vs stock-C):
+line 54:
+  rust:  AHEADMS c08f400000000000
+  stock: AHEADMS 0000000000000000
+line 57:
+  rust:  AHEADMS c08ea00000000000
+  stock: AHEADMS 0000000000000000
+
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    goldens
+
+test result: FAILED. 2 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+error: test failed, to rerun pass `--test golden`
+
+=== P10: masked check dropped
+  [1.3s]
+P10: KILLED (rc=101)
+   Compiling yashuttle-env v0.1.0 (/tmp/opencode/workspace/fleet/poison-env-P10-6uf1d85_/yashuttle-env)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.23s
+     Running unittests src/lib.rs (/tmp/opencode/workspace/fleet/poison-env-P10-6uf1d85_/tgt/debug/build/yashuttle-env/931c6e81869dda74/out/yashuttle_env-931c6e81869dda74)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/golden.rs (/tmp/opencode/workspace/fleet/poison-env-P10-6uf1d85_/tgt/debug/build/yashuttle-env/41622bdf0cff535f/out/golden-41622bdf0cff535f)
+
+running 3 tests
+test cfmt_edges ... ok
+test cparse_edges ... ok
+test goldens ... FAILED
+
+failures:
+
+---- goldens stdout ----
+
+thread 'goldens' (2903725) panicked at tests/golden.rs:261:9:
+golden mismatch for 12-masked-timeout (rust vs stock-C):
+line 8:
+  rust:  RES 3 waiting
+  stock: RES 1 masked
+
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    goldens
+
+test result: FAILED. 2 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+error: test failed, to rerun pass `--test golden`
+
+=== P11: idle timeout threshold doubled
+  [1.3s]
+P11: KILLED (rc=101)
+   Compiling yashuttle-env v0.1.0 (/tmp/opencode/workspace/fleet/poison-env-P11-h8mpx749/yashuttle-env)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.24s
+     Running unittests src/lib.rs (/tmp/opencode/workspace/fleet/poison-env-P11-h8mpx749/tgt/debug/build/yashuttle-env/931c6e81869dda74/out/yashuttle_env-931c6e81869dda74)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/golden.rs (/tmp/opencode/workspace/fleet/poison-env-P11-h8mpx749/tgt/debug/build/yashuttle-env/41622bdf0cff535f/out/golden-41622bdf0cff535f)
+
+running 3 tests
+test cfmt_edges ... ok
+test cparse_edges ... ok
+test goldens ... FAILED
+
+failures:
+
+---- goldens stdout ----
+
+thread 'goldens' (2904068) panicked at tests/golden.rs:261:9:
+golden mismatch for 06-idle-catchup (rust vs stock-C):
+line 64:
+  rust:  RES 3 waiting
+  stock: RES 2 timeout
+
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    goldens
+
+test result: FAILED. 2 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+error: test failed, to rerun pass `--test golden`
+
+=== P12: rebase behind gate > -> >= (counts -0.0)
+  [1.4s]
+P12: KILLED (rc=101)
+   Compiling yashuttle-env v0.1.0 (/tmp/opencode/workspace/fleet/poison-env-P12-4p1sw6i_/yashuttle-env)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.31s
+     Running unittests src/lib.rs (/tmp/opencode/workspace/fleet/poison-env-P12-4p1sw6i_/tgt/debug/build/yashuttle-env/931c6e81869dda74/out/yashuttle_env-931c6e81869dda74)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/golden.rs (/tmp/opencode/workspace/fleet/poison-env-P12-4p1sw6i_/tgt/debug/build/yashuttle-env/41622bdf0cff535f/out/golden-41622bdf0cff535f)
+
+running 3 tests
+test cfmt_edges ... ok
+test cparse_edges ... ok
+test goldens ... FAILED
+
+failures:
+
+---- goldens stdout ----
+
+thread 'goldens' (2904514) panicked at tests/golden.rs:261:9:
+golden mismatch for 02-behind-rebase (rust vs stock-C):
+line 29:
+  rust:    statRebaseCalls 2
+  stock:   statRebaseCalls 1
+line 37:
+  rust:    whyCalls3 1
+  stock:   whyCalls3 0
+line 84:
+  rust:    statRebaseCalls 6
+  stock:   statRebaseCalls 5
+line 92:
+  rust:    whyCalls3 2
+  stock:   whyCalls3 1
+
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    goldens
+
+test result: FAILED. 2 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+error: test failed, to rerun pass `--test golden`
+
+=== P13: same-factor resume gate drops paused
+  [1.4s]
+P13: KILLED (rc=101)
+t:    whyMs2 0000000000000000
+  stock:   whyCalls2 0
+line 144:
+  rust:    whyCalls3 0
+  stock:   whyMs2 0000000000000000
+line 145:
+  rust:    whyMs3 0000000000000000
+  stock:   whyCalls3 0
+line 146:
+  rust:    statIdleLoopWallS 0000000000000000
+  stock:   whyMs3 0000000000000000
+line 147:
+  rust:    statIdleLoopSimS 0000000000000000
+  stock:   statIdleLoopWallS 0000000000000000
+line 148:
+  rust:    statFlushWallS 0000000000000000
+  stock:   statIdleLoopSimS 0000000000000000
+line 149:
+  rust:    statFlushCalls 0
+  stock:   statFlushWallS 0000000000000000
+line 150:
+  rust:    statExecWallS 0000000000000000
+  stock:   statFlushCalls 0
+line 151:
+  rust:    statExecCalls 0
+  stock:   statExecWallS 0000000000000000
+line 152:
+  rust:    statHoldWallS 0000000000000000
+  stock:   statExecCalls 0
+line 153:
+  rust:    statHoldCalls 0
+  stock:   statHoldWallS 0000000000000000
+line 154:
+  rust:    statHoldGot 0
+  stock:   statHoldCalls 0
+line 155:
+  rust:    gpcId 2
+  stock:   statHoldGot 0
+line 156:
+  rust:    clock 408f40cccccccccd
+  stock:   gpcId 2
+line 157:
+  rust:    cpu sim=411e848000000000 wait=0
+  stock:   clock 408f40cccccccccd
+line 158:
+  rust:  END
+  stock:   cpu sim=411e848000000000 wait=0
+line 159:
+  rust:  <eof>
+  stock: END
+
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    goldens
+
+test result: FAILED. 2 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+error: test failed, to rerun pass `--test golden`
+
+=== P14: init clears paused (quirk fixup)
+  [1.3s]
+P14: KILLED (rc=101)
+0
+line 77:
+  rust:    whyCalls2 0
+  stock:   whyMs2 0000000000000000
+line 78:
+  rust:    whyMs2 0000000000000000
+  stock:   whyCalls3 0
+line 79:
+  rust:    whyCalls3 0
+  stock:   whyMs3 0000000000000000
+line 80:
+  rust:    whyMs3 0000000000000000
+  stock:   statIdleLoopWallS 0000000000000000
+line 81:
+  rust:    statIdleLoopWallS 0000000000000000
+  stock:   statIdleLoopSimS 0000000000000000
+line 82:
+  rust:    statIdleLoopSimS 0000000000000000
+  stock:   statFlushWallS 0000000000000000
+line 83:
+  rust:    statFlushWallS 0000000000000000
+  stock:   statFlushCalls 0
+line 84:
+  rust:    statFlushCalls 0
+  stock:   statExecWallS 0000000000000000
+line 85:
+  rust:    statExecWallS 0000000000000000
+  stock:   statExecCalls 0
+line 86:
+  rust:    statExecCalls 0
+  stock:   statHoldWallS 0000000000000000
+line 87:
+  rust:    statHoldWallS 0000000000000000
+  stock:   statHoldCalls 0
+line 88:
+  rust:    statHoldCalls 0
+  stock:   statHoldGot 0
+line 89:
+  rust:    statHoldGot 0
+  stock:   gpcId 5
+line 90:
+  rust:    gpcId 5
+  stock:   clock 408f400000000000
+line 91:
+  rust:    clock 408f400000000000
+  stock:   cpu sim=411e848000000000 wait=0
+line 92:
+  rust:    cpu sim=411e848000000000 wait=0
+  stock: END
+line 93:
+  rust:  END
+  stock: <eof>
+
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    goldens
+
+test result: FAILED. 2 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+error: test failed, to rerun pass `--test golden`
+
+=== P16: override wins even with env set
+  [1.4s]
+P16: KILLED (rc=101)
+   Compiling yashuttle-env v0.1.0 (/tmp/opencode/workspace/fleet/poison-env-P16-sfvmt3mu/yashuttle-env)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.38s
+     Running unittests src/lib.rs (/tmp/opencode/workspace/fleet/poison-env-P16-sfvmt3mu/tgt/debug/build/yashuttle-env/931c6e81869dda74/out/yashuttle_env-931c6e81869dda74)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/golden.rs (/tmp/opencode/workspace/fleet/poison-env-P16-sfvmt3mu/tgt/debug/build/yashuttle-env/41622bdf0cff535f/out/golden-41622bdf0cff535f)
+
+running 3 tests
+test cfmt_edges ... ok
+test cparse_edges ... ok
+test goldens ... FAILED
+
+failures:
+
+---- goldens stdout ----
+
+thread 'goldens' (2906116) panicked at tests/golden.rs:261:9:
+golden mismatch for 08-catchup-badenv (rust vs stock-C):
+line 10:
+  rust:  >ADV 40e86a0000000000
+  stock: >ADV 415312d000000000
+line 51:
+  rust:    cpu sim=411e854800000000 wait=1
+  stock:   cpu sim=411ed2a000000000 wait=1
+
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    goldens
+
+test result: FAILED. 2 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+error: test failed, to rerun pass `--test golden`
+
+=== P17: catchup env v > 0 -> v >= 0 (MS=0 accepted)
+  [1.4s]
+P17: KILLED (rc=101)
+0
+line 35:
+  rust:    whyMs2 0000000000000000
+  stock:   whyCalls2 0
+line 36:
+  rust:    whyCalls3 0
+  stock:   whyMs2 0000000000000000
+line 37:
+  rust:    whyMs3 0000000000000000
+  stock:   whyCalls3 0
+line 38:
+  rust:    statIdleLoopWallS 0000000000000000
+  stock:   whyMs3 0000000000000000
+line 39:
+  rust:    statIdleLoopSimS 0000000000000000
+  stock:   statIdleLoopWallS 0000000000000000
+line 40:
+  rust:    statFlushWallS 0000000000000000
+  stock:   statIdleLoopSimS 0000000000000000
+line 41:
+  rust:    statFlushCalls 0
+  stock:   statFlushWallS 0000000000000000
+line 42:
+  rust:    statExecWallS 0000000000000000
+  stock:   statFlushCalls 0
+line 43:
+  rust:    statExecCalls 0
+  stock:   statExecWallS 0000000000000000
+line 44:
+  rust:    statHoldWallS 0000000000000000
+  stock:   statExecCalls 0
+line 45:
+  rust:    statHoldCalls 0
+  stock:   statHoldWallS 0000000000000000
+line 46:
+  rust:    statHoldGot 0
+  stock:   statHoldCalls 0
+line 47:
+  rust:    gpcId 0
+  stock:   statHoldGot 0
+line 48:
+  rust:    clock 408f40147ae147ae
+  stock:   gpcId 0
+line 49:
+  rust:    cpu sim=411e848000000000 wait=1
+  stock:   clock 408f40147ae147ae
+line 50:
+  rust:  END
+  stock:   cpu sim=411ed2a000000000 wait=1
+line 51:
+  rust:  <eof>
+  stock: END
+
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    goldens
+
+test result: FAILED. 2 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+error: test failed, to rerun pass `--test golden`
+
+=== P19: paused advance drops idle-start re-anchor
+  [1.3s]
+P19: KILLED (rc=101)
+   Compiling yashuttle-env v0.1.0 (/tmp/opencode/workspace/fleet/poison-env-P19-frcpg2gg/yashuttle-env)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.30s
+     Running unittests src/lib.rs (/tmp/opencode/workspace/fleet/poison-env-P19-frcpg2gg/tgt/debug/build/yashuttle-env/931c6e81869dda74/out/yashuttle_env-931c6e81869dda74)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/golden.rs (/tmp/opencode/workspace/fleet/poison-env-P19-frcpg2gg/tgt/debug/build/yashuttle-env/41622bdf0cff535f/out/golden-41622bdf0cff535f)
+
+running 3 tests
+test cfmt_edges ... ok
+test cparse_edges ... ok
+test goldens ... FAILED
+
+failures:
+
+---- goldens stdout ----
+
+thread 'goldens' (2907151) panicked at tests/golden.rs:261:9:
+golden mismatch for 03-rate-pause (rust vs stock-C):
+line 70:
+  rust:    idleStartWallSeconds 408f400000000000
+  stock:   idleStartWallSeconds 408f480000000000
+line 118:
+  rust:    idleStartWallSeconds 408f400000000000
+  stock:   idleStartWallSeconds 408f480000000000
+
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    goldens
+
+test result: FAILED. 2 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+error: test failed, to rerun pass `--test golden`
+
+=== P20: stat_idle_calls increment dropped
+  [1.4s]
+P20: KILLED (rc=101)
+   Compiling yashuttle-env v0.1.0 (/tmp/opencode/workspace/fleet/poison-env-P20-mfsuh_72/yashuttle-env)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.30s
+     Running unittests src/lib.rs (/tmp/opencode/workspace/fleet/poison-env-P20-mfsuh_72/tgt/debug/build/yashuttle-env/931c6e81869dda74/out/yashuttle_env-931c6e81869dda74)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/golden.rs (/tmp/opencode/workspace/fleet/poison-env-P20-mfsuh_72/tgt/debug/build/yashuttle-env/41622bdf0cff535f/out/golden-41622bdf0cff535f)
+
+running 3 tests
+test cfmt_edges ... ok
+test cparse_edges ... ok
+test goldens ... FAILED
+
+failures:
+
+---- goldens stdout ----
+
+thread 'goldens' (2907599) panicked at tests/golden.rs:261:9:
+golden mismatch for 06-idle-catchup (rust vs stock-C):
+line 35:
+  rust:    statIdleCalls 0
+  stock:   statIdleCalls 3
+line 80:
+  rust:    statIdleCalls 0
+  stock:   statIdleCalls 4
+line 123:
+  rust:    statIdleCalls 0
+  stock:   statIdleCalls 5
+
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    goldens
+
+test result: FAILED. 2 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+error: test failed, to rerun pass `--test golden`
+
+=== P22: %g e-form threshold exp>=6 -> exp>=7
+  [1.4s]
+P22: KILLED (rc=101)
+1.0 (/tmp/opencode/workspace/fleet/poison-env-P22-akeavzj3/yashuttle-env)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.32s
+     Running unittests src/lib.rs (/tmp/opencode/workspace/fleet/poison-env-P22-akeavzj3/tgt/debug/build/yashuttle-env/931c6e81869dda74/out/yashuttle_env-931c6e81869dda74)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/golden.rs (/tmp/opencode/workspace/fleet/poison-env-P22-akeavzj3/tgt/debug/build/yashuttle-env/41622bdf0cff535f/out/golden-41622bdf0cff535f)
+
+running 3 tests
+test cfmt_edges ... FAILED
+test cparse_edges ... ok
+test goldens ... FAILED
+
+failures:
+
+---- cfmt_edges stdout ----
+
+thread 'cfmt_edges' (2907982) panicked at tests/golden.rs:316:5:
+assertion `left == right` failed
+  left: "1234570"
+ right: "1.23457e+06"
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- goldens stdout ----
+
+thread 'goldens' (2907984) panicked at tests/golden.rs:261:9:
+golden mismatch for 16-gfmt (rust vs stock-C):
+line 16:
+  rust:  GPRINT 1000000
+  stock: GPRINT 1e+06
+line 18:
+  rust:  GPRINT 1234570
+  stock: GPRINT 1.23457e+06
+line 19:
+  rust:  GPRINT 1000000
+  stock: GPRINT 1e+06
+line 29:
+  rust:  GPRINT 1048580
+  stock: GPRINT 1.04858e+06
+
+
+
+failures:
+    cfmt_edges
+    goldens
+
+test result: FAILED. 1 passed; 2 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+error: test failed, to rerun pass `--test golden`
+
+=== P23: %g e-form low threshold -4 -> -5
+  [1.6s]
+P23: KILLED (rc=101)
+   Compiling yashuttle-env v0.1.0 (/tmp/opencode/workspace/fleet/poison-env-P23-jroqtkkt/yashuttle-env)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.52s
+     Running unittests src/lib.rs (/tmp/opencode/workspace/fleet/poison-env-P23-jroqtkkt/tgt/debug/build/yashuttle-env/931c6e81869dda74/out/yashuttle_env-931c6e81869dda74)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/golden.rs (/tmp/opencode/workspace/fleet/poison-env-P23-jroqtkkt/tgt/debug/build/yashuttle-env/41622bdf0cff535f/out/golden-41622bdf0cff535f)
+
+running 3 tests
+test cfmt_edges ... FAILED
+test cparse_edges ... ok
+test goldens ... FAILED
+
+failures:
+
+---- cfmt_edges stdout ----
+
+thread 'cfmt_edges' (2908663) panicked at tests/golden.rs:314:5:
+assertion `left == right` failed
+  left: "0.00001"
+ right: "1e-05"
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- goldens stdout ----
+
+thread 'goldens' (2908665) panicked at tests/golden.rs:261:9:
+golden mismatch for 16-gfmt (rust vs stock-C):
+line 7:
+  rust:  GPRINT 0.00001
+  stock: GPRINT 1e-05
+
+
+
+failures:
+    cfmt_edges
+    goldens
+
+test result: FAILED. 1 passed; 2 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+error: test failed, to rerun pass `--test golden`
+
+=== P24: %g exponent padding 3 -> 2 digits
+  [1.5s]
+P24: KILLED (rc=101)
+profile [unoptimized + debuginfo] target(s) in 1.47s
+     Running unittests src/lib.rs (/tmp/opencode/workspace/fleet/poison-env-P24-uwzc55zq/tgt/debug/build/yashuttle-env/931c6e81869dda74/out/yashuttle_env-931c6e81869dda74)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/golden.rs (/tmp/opencode/workspace/fleet/poison-env-P24-uwzc55zq/tgt/debug/build/yashuttle-env/41622bdf0cff535f/out/golden-41622bdf0cff535f)
+
+running 3 tests
+test cfmt_edges ... FAILED
+test cparse_edges ... ok
+test goldens ... FAILED
+
+failures:
+
+---- cfmt_edges stdout ----
+
+thread 'cfmt_edges' (2909084) panicked at tests/golden.rs:314:5:
+assertion `left == right` failed
+  left: "1e-5"
+ right: "1e-05"
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- goldens stdout ----
+
+thread 'goldens' (2909086) panicked at tests/golden.rs:261:9:
+golden mismatch for 16-gfmt (rust vs stock-C):
+line 7:
+  rust:  GPRINT 1e-5
+  stock: GPRINT 1e-05
+line 16:
+  rust:  GPRINT 1e+6
+  stock: GPRINT 1e+06
+line 18:
+  rust:  GPRINT 1.23457e+6
+  stock: GPRINT 1.23457e+06
+line 19:
+  rust:  GPRINT 1e+6
+  stock: GPRINT 1e+06
+line 20:
+  rust:  GPRINT 1e+8
+  stock: GPRINT 1e+08
+line 29:
+  rust:  GPRINT 1.04858e+6
+  stock: GPRINT 1.04858e+06
+
+
+
+failures:
+    cfmt_edges
+    goldens
+
+test result: FAILED. 1 passed; 2 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+error: test failed, to rerun pass `--test golden`
+
+=== P25: %g prints 0 for -0.0
+  [1.7s]
+P25: KILLED (rc=101)
+   Compiling yashuttle-env v0.1.0 (/tmp/opencode/workspace/fleet/poison-env-P25-3bd_ogx2/yashuttle-env)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.66s
+     Running unittests src/lib.rs (/tmp/opencode/workspace/fleet/poison-env-P25-3bd_ogx2/tgt/debug/build/yashuttle-env/931c6e81869dda74/out/yashuttle_env-931c6e81869dda74)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/golden.rs (/tmp/opencode/workspace/fleet/poison-env-P25-3bd_ogx2/tgt/debug/build/yashuttle-env/41622bdf0cff535f/out/golden-41622bdf0cff535f)
+
+running 3 tests
+test cfmt_edges ... FAILED
+test cparse_edges ... ok
+test goldens ... FAILED
+
+failures:
+
+---- cfmt_edges stdout ----
+
+thread 'cfmt_edges' (2909514) panicked at tests/golden.rs:308:5:
+assertion `left == right` failed
+  left: "0"
+ right: "-0"
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- goldens stdout ----
+
+thread 'goldens' (2909516) panicked at tests/golden.rs:261:9:
+golden mismatch for 16-gfmt (rust vs stock-C):
+line 2:
+  rust:  GPRINT 0
+  stock: GPRINT -0
+
+
+
+failures:
+    cfmt_edges
+    goldens
+
+test result: FAILED. 1 passed; 2 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+error: test failed, to rerun pass `--test golden`
+
+=== P27: catchup knob takes lexical prefix, not full string
+  [1.6s]
+P27: KILLED (rc=101)
+   Compiling yashuttle-env v0.1.0 (/tmp/opencode/workspace/fleet/poison-env-P27-oosx420i/yashuttle-env)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.52s
+     Running unittests src/lib.rs (/tmp/opencode/workspace/fleet/poison-env-P27-oosx420i/tgt/debug/build/yashuttle-env/931c6e81869dda74/out/yashuttle_env-931c6e81869dda74)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/golden.rs (/tmp/opencode/workspace/fleet/poison-env-P27-oosx420i/tgt/debug/build/yashuttle-env/41622bdf0cff535f/out/golden-41622bdf0cff535f)
+
+running 3 tests
+test cfmt_edges ... ok
+test cparse_edges ... ok
+test goldens ... FAILED
+
+failures:
+
+---- goldens stdout ----
+
+thread 'goldens' (2910050) panicked at tests/golden.rs:261:9:
+golden mismatch for 22-catchup-trailing (rust vs stock-C):
+line 9:
+  rust:  >ADV 4136e36000000000
+  stock: >ADV 415312d000000000
+line 50:
+  rust:    cpu sim=411e9bf000000000 wait=1
+  stock:   cpu sim=411ed2a000000000 wait=1
+
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    goldens
+
+test result: FAILED. 2 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+error: test failed, to rerun pass `--test golden`
+
+=== P28: dangling exponent not backtracked
+  [1.4s]
+P28: KILLED (rc=101)
+8:76
+    |
+108 |         while k < buf.len() && (buf[k] as char).is_ascii_digit() { k += 1; ed += 1; }
+    |                                                                            ^^^^^^^
+    |
+    = help: maybe it is overwritten before being read?
+    = note: `#[warn(unused_assignments)]` (part of `#[warn(unused)]`) on by default
+
+warning: `yashuttle-env` (lib test) generated 2 warnings (2 duplicates)
+warning: `yashuttle-env` (lib) generated 2 warnings
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.31s
+     Running unittests src/lib.rs (/tmp/opencode/workspace/fleet/poison-env-P28-jpigi5jd/tgt/debug/build/yashuttle-env/931c6e81869dda74/out/yashuttle_env-931c6e81869dda74)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/golden.rs (/tmp/opencode/workspace/fleet/poison-env-P28-jpigi5jd/tgt/debug/build/yashuttle-env/41622bdf0cff535f/out/golden-41622bdf0cff535f)
+
+running 3 tests
+test cfmt_edges ... ok
+test cparse_edges ... FAILED
+test goldens ... ok
+
+failures:
+
+---- cparse_edges stdout ----
+
+thread 'cparse_edges' (2910451) panicked at tests/golden.rs:292:5:
+assertion `left == right` failed
+  left: None
+ right: Some(4.5)
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    cparse_edges
+
+test result: FAILED. 2 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+error: test failed, to rerun pass `--test golden`
+
+=== P29: infinity length 8 -> 7
+  [1.5s]
+P29: KILLED (rc=101)
+   Compiling yashuttle-env v0.1.0 (/tmp/opencode/workspace/fleet/poison-env-P29-cdcbfgkm/yashuttle-env)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.42s
+     Running unittests src/lib.rs (/tmp/opencode/workspace/fleet/poison-env-P29-cdcbfgkm/tgt/debug/build/yashuttle-env/931c6e81869dda74/out/yashuttle_env-931c6e81869dda74)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/golden.rs (/tmp/opencode/workspace/fleet/poison-env-P29-cdcbfgkm/tgt/debug/build/yashuttle-env/41622bdf0cff535f/out/golden-41622bdf0cff535f)
+
+running 3 tests
+test cfmt_edges ... ok
+test cparse_edges ... FAILED
+test goldens ... ok
+
+failures:
+
+---- cparse_edges stdout ----
+
+thread 'cparse_edges' (2911028) panicked at tests/golden.rs:299:5:
+assertion `left == right` failed
+  left: None
+ right: Some(inf)
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    cparse_edges
+
+test result: FAILED. 2 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+error: test failed, to rerun pass `--test golden`
+
+=== P30: hex float form dropped
+  [1.7s]
+P30: KILLED (rc=101)
+hyCalls2 0
+  stock:   whyMs1 0000000000000000
+line 143:
+  rust:    whyMs2 0000000000000000
+  stock:   whyCalls2 0
+line 144:
+  rust:    whyCalls3 0
+  stock:   whyMs2 0000000000000000
+line 145:
+  rust:    whyMs3 0000000000000000
+  stock:   whyCalls3 0
+line 146:
+  rust:    statIdleLoopWallS 0000000000000000
+  stock:   whyMs3 0000000000000000
+line 147:
+  rust:    statIdleLoopSimS 0000000000000000
+  stock:   statIdleLoopWallS 0000000000000000
+line 148:
+  rust:    statFlushWallS 0000000000000000
+  stock:   statIdleLoopSimS 0000000000000000
+line 149:
+  rust:    statFlushCalls 0
+  stock:   statFlushWallS 0000000000000000
+line 150:
+  rust:    statExecWallS 0000000000000000
+  stock:   statFlushCalls 0
+line 151:
+  rust:    statExecCalls 0
+  stock:   statExecWallS 0000000000000000
+line 152:
+  rust:    statHoldWallS 0000000000000000
+  stock:   statExecCalls 0
+line 153:
+  rust:    statHoldCalls 0
+  stock:   statHoldWallS 0000000000000000
+line 154:
+  rust:    statHoldGot 0
+  stock:   statHoldCalls 0
+line 155:
+  rust:    gpcId 2
+  stock:   statHoldGot 0
+line 156:
+  rust:    clock 408f40cccccccccd
+  stock:   gpcId 2
+line 157:
+  rust:    cpu sim=411e848000000000 wait=0
+  stock:   clock 408f40cccccccccd
+line 158:
+  rust:  END
+  stock:   cpu sim=411e848000000000 wait=0
+line 159:
+  rust:  <eof>
+  stock: END
+
+
+
+failures:
+    cparse_edges
+    goldens
+
+test result: FAILED. 1 passed; 2 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+error: test failed, to rerun pass `--test golden`
+
+=== P31: ahead_ms multiplies by factor
+  [1.8s]
+P31: KILLED (rc=101)
+t:    whyMs2 0000000000000000
+  stock:   whyCalls2 0
+line 136:
+  rust:    whyCalls3 0
+  stock:   whyMs2 0000000000000000
+line 137:
+  rust:    whyMs3 0000000000000000
+  stock:   whyCalls3 0
+line 138:
+  rust:    statIdleLoopWallS 0000000000000000
+  stock:   whyMs3 0000000000000000
+line 139:
+  rust:    statIdleLoopSimS 0000000000000000
+  stock:   statIdleLoopWallS 0000000000000000
+line 140:
+  rust:    statFlushWallS 0000000000000000
+  stock:   statIdleLoopSimS 0000000000000000
+line 141:
+  rust:    statFlushCalls 0
+  stock:   statFlushWallS 0000000000000000
+line 142:
+  rust:    statExecWallS 0000000000000000
+  stock:   statFlushCalls 0
+line 143:
+  rust:    statExecCalls 0
+  stock:   statExecWallS 0000000000000000
+line 144:
+  rust:    statHoldWallS 0000000000000000
+  stock:   statExecCalls 0
+line 145:
+  rust:    statHoldCalls 0
+  stock:   statHoldWallS 0000000000000000
+line 146:
+  rust:    statHoldGot 0
+  stock:   statHoldCalls 0
+line 147:
+  rust:    gpcId 0
+  stock:   statHoldGot 0
+line 148:
+  rust:    clock 408f4010624dd2f2
+  stock:   gpcId 0
+line 149:
+  rust:    cpu sim=411f20c000000000 wait=1
+  stock:   clock 408f4010624dd2f2
+line 150:
+  rust:  END
+  stock:   cpu sim=411f6ee000000000 wait=1
+line 151:
+  rust:  <eof>
+  stock: END
+
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    goldens
+
+test result: FAILED. 2 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+error: test failed, to rerun pass `--test golden`
+
+=== P32: owed_ns loses factor scale
+  [1.6s]
+P32: KILLED (rc=101)
+   Compiling yashuttle-env v0.1.0 (/tmp/opencode/workspace/fleet/poison-env-P32-t8bdaci0/yashuttle-env)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.55s
+     Running unittests src/lib.rs (/tmp/opencode/workspace/fleet/poison-env-P32-t8bdaci0/tgt/debug/build/yashuttle-env/931c6e81869dda74/out/yashuttle_env-931c6e81869dda74)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/golden.rs (/tmp/opencode/workspace/fleet/poison-env-P32-t8bdaci0/tgt/debug/build/yashuttle-env/41622bdf0cff535f/out/golden-41622bdf0cff535f)
+
+running 3 tests
+test cfmt_edges ... ok
+test cparse_edges ... ok
+test goldens ... FAILED
+
+failures:
+
+---- goldens stdout ----
+
+thread 'goldens' (2912294) panicked at tests/golden.rs:261:9:
+golden mismatch for 17-ahead-factors (rust vs stock-C):
+line 109:
+  rust:  >ADV 4146e36000016695
+  stock: >ADV 415312d000000000
+line 127:
+  rust:    statCappedCalls 0
+  stock:   statCappedCalls 1
+line 150:
+  rust:    cpu sim=411f4fa0000002de wait=1
+  stock:   cpu sim=411f6ee000000000 wait=1
+
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    goldens
+
+test result: FAILED. 2 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+error: test failed, to rerun pass `--test golden`
+
+=== P33: sleep time not accounted
+  [1.7s]
+P33: KILLED (rc=101)
+   Compiling yashuttle-env v0.1.0 (/tmp/opencode/workspace/fleet/poison-env-P33-q7uiy_5b/yashuttle-env)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.61s
+     Running unittests src/lib.rs (/tmp/opencode/workspace/fleet/poison-env-P33-q7uiy_5b/tgt/debug/build/yashuttle-env/931c6e81869dda74/out/yashuttle_env-931c6e81869dda74)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/golden.rs (/tmp/opencode/workspace/fleet/poison-env-P33-q7uiy_5b/tgt/debug/build/yashuttle-env/41622bdf0cff535f/out/golden-41622bdf0cff535f)
+
+running 3 tests
+test cfmt_edges ... ok
+test cparse_edges ... ok
+test goldens ... FAILED
+
+failures:
+
+---- goldens stdout ----
+
+thread 'goldens' (2912680) panicked at tests/golden.rs:261:9:
+golden mismatch for 01-lead-sleep (rust vs stock-C):
+line 24:
+  rust:    statSleepSeconds 0000000000000000
+  stock:   statSleepSeconds 3f847ae147ae0000
+line 72:
+  rust:    statSleepSeconds 0000000000000000
+  stock:   statSleepSeconds 3f8cac0831270000
+
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    goldens
+
+test result: FAILED. 2 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+
+error: test failed, to rerun pass `--test golden`
+
+=== P34: rate resume drops idle anchor
+  [1.6s]
+P34: KILLED (rc=101)
+   Compiling yashuttle-env v0.1.0 (/tmp/opencode/workspace/fleet/poison-env-P34-di8mbbq7/yashuttle-env)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.59s
+     Running unittests src/lib.rs (/tmp/opencode/workspace/fleet/poison-env-P34-di8mbbq7/tgt/debug/build/yashuttle-env/931c6e81869dda74/out/yashuttle_env-931c6e81869dda74)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/golden.rs (/tmp/opencode/workspace/fleet/poison-env-P34-di8mbbq7/tgt/debug/build/yashuttle-env/41622bdf0cff535f/out/golden-41622bdf0cff535f)
+
+running 3 tests
+test cfmt_edges ... ok
+test cparse_edges ... ok
+test goldens ... FAILED
+
+failures:
+
+---- goldens stdout ----
+
+thread 'goldens' (2913194) panicked at tests/golden.rs:261:9:
+golden mismatch for 04-rate-resume (rust vs stock-C):
+line 78:
+  rust:    idleStartWallSeconds 408f400000000000
+  stock:   idleStartWallSeconds 408f40cccccccccd
+line 129:
+  rust:    idleStartWallSeconds 408f400000000000
+  stock:   idleStartWallSeconds 408f40cccccccccd
+
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    goldens
+
+test result: FAILED. 2 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+error: test failed, to rerun pass `--test golden`
+
+=== P35: wall_ms divides instead of multiplies
+  [1.7s]
+P35: KILLED (rc=101)
+   Compiling yashuttle-env v0.1.0 (/tmp/opencode/workspace/fleet/poison-env-P35-qebg4gjy/yashuttle-env)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.63s
+     Running unittests src/lib.rs (/tmp/opencode/workspace/fleet/poison-env-P35-qebg4gjy/tgt/debug/build/yashuttle-env/931c6e81869dda74/out/yashuttle_env-931c6e81869dda74)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/golden.rs (/tmp/opencode/workspace/fleet/poison-env-P35-qebg4gjy/tgt/debug/build/yashuttle-env/41622bdf0cff535f/out/golden-41622bdf0cff535f)
+
+running 3 tests
+test cfmt_edges ... ok
+test cparse_edges ... ok
+test goldens ... FAILED
+
+failures:
+
+---- goldens stdout ----
+
+thread 'goldens' (2913737) panicked at tests/golden.rs:261:9:
+golden mismatch for 00-baseline (rust vs stock-C):
+line 54:
+  rust:  WALLMSV 3f50624dd2f1a9fc
+  stock: WALLMSV 408f400000000000
+
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    goldens
+
+test result: FAILED. 2 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+error: test failed, to rerun pass `--test golden`
+
+=== P36: result name typo
+  [1.6s]
+P36: KILLED (rc=101)
+   Compiling yashuttle-env v0.1.0 (/tmp/opencode/workspace/fleet/poison-env-P36-z8t_8d1w/yashuttle-env)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.59s
+     Running unittests src/lib.rs (/tmp/opencode/workspace/fleet/poison-env-P36-z8t_8d1w/tgt/debug/build/yashuttle-env/931c6e81869dda74/out/yashuttle_env-931c6e81869dda74)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/golden.rs (/tmp/opencode/workspace/fleet/poison-env-P36-z8t_8d1w/tgt/debug/build/yashuttle-env/41622bdf0cff535f/out/golden-41622bdf0cff535f)
+
+running 3 tests
+test cfmt_edges ... ok
+test cparse_edges ... ok
+test goldens ... FAILED
+
+failures:
+
+---- goldens stdout ----
+
+thread 'goldens' (2914282) panicked at tests/golden.rs:261:9:
+golden mismatch for 00-baseline (rust vs stock-C):
+line 56:
+  rust:  RESNAME resume
+  stock: RESNAME resumed
+
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    goldens
+
+test result: FAILED. 2 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+error: test failed, to rerun pass `--test golden`
+
+=== P37: rebase why index collapsed to 0
+  [1.6s]
+P37: KILLED (rc=101)
+] target(s) in 1.56s
+     Running unittests src/lib.rs (/tmp/opencode/workspace/fleet/poison-env-P37-ifqop3_y/tgt/debug/build/yashuttle-env/931c6e81869dda74/out/yashuttle_env-931c6e81869dda74)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/golden.rs (/tmp/opencode/workspace/fleet/poison-env-P37-ifqop3_y/tgt/debug/build/yashuttle-env/41622bdf0cff535f/out/golden-41622bdf0cff535f)
+
+running 3 tests
+test cfmt_edges ... ok
+test cparse_edges ... ok
+test goldens ... FAILED
+
+failures:
+
+---- goldens stdout ----
+
+thread 'goldens' (2914794) panicked at tests/golden.rs:261:9:
+golden mismatch for 02-behind-rebase (rust vs stock-C):
+line 86:
+  rust:    whyCalls0 5
+  stock:   whyCalls0 1
+line 87:
+  rust:    whyMs0 40e3c68000000000
+  stock:   whyMs0 40c3880000000000
+line 88:
+  rust:    whyCalls1 0
+  stock:   whyCalls1 2
+line 89:
+  rust:    whyMs1 0000000000000000
+  stock:   whyMs1 40c4820000000000
+line 90:
+  rust:    whyCalls2 0
+  stock:   whyCalls2 1
+line 91:
+  rust:    whyMs2 0000000000000000
+  stock:   whyMs2 40c3880000000000
+line 92:
+  rust:    whyCalls3 0
+  stock:   whyCalls3 1
+line 93:
+  rust:    whyMs3 0000000000000000
+  stock:   whyMs3 40c3880000000000
+
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    goldens
+
+test result: FAILED. 2 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+error: test failed, to rerun pass `--test golden`
+
+=== P38: peer hold counts got always
+  [1.7s]
+P38: KILLED (rc=101)
+seconds: f64, got: bool) {
+    |                                                         ^^^ help: if this is intentional, prefix it with an underscore: `_got`
+    |
+    = note: `#[warn(unused_variables)]` (part of `#[warn(unused)]`) on by default
+
+warning: `yashuttle-env` (lib test) generated 1 warning (1 duplicate)
+warning: `yashuttle-env` (lib) generated 1 warning (run `cargo fix --lib -p yashuttle-env` to apply 1 suggestion)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.70s
+     Running unittests src/lib.rs (/tmp/opencode/workspace/fleet/poison-env-P38-dqqn5maw/tgt/debug/build/yashuttle-env/931c6e81869dda74/out/yashuttle_env-931c6e81869dda74)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/golden.rs (/tmp/opencode/workspace/fleet/poison-env-P38-dqqn5maw/tgt/debug/build/yashuttle-env/41622bdf0cff535f/out/golden-41622bdf0cff535f)
+
+running 3 tests
+test cfmt_edges ... ok
+test cparse_edges ... ok
+test goldens ... FAILED
+
+failures:
+
+---- goldens stdout ----
+
+thread 'goldens' (2915298) panicked at tests/golden.rs:261:9:
+golden mismatch for 13-notes (rust vs stock-C):
+line 49:
+  rust:    statHoldGot 2
+  stock:   statHoldGot 1
+
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    goldens
+
+test result: FAILED. 2 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+error: test failed, to rerun pass `--test golden`
+
+=== P39: ahead_ms adds sim origin
+  [1.6s]
+P39: KILLED (rc=101)
+   Compiling yashuttle-env v0.1.0 (/tmp/opencode/workspace/fleet/poison-env-P39-bl180b25/yashuttle-env)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.56s
+     Running unittests src/lib.rs (/tmp/opencode/workspace/fleet/poison-env-P39-bl180b25/tgt/debug/build/yashuttle-env/931c6e81869dda74/out/yashuttle_env-931c6e81869dda74)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/golden.rs (/tmp/opencode/workspace/fleet/poison-env-P39-bl180b25/tgt/debug/build/yashuttle-env/41622bdf0cff535f/out/golden-41622bdf0cff535f)
+
+running 3 tests
+test cfmt_edges ... ok
+test cparse_edges ... ok
+test goldens ... FAILED
+
+failures:
+
+---- goldens stdout ----
+
+thread 'goldens' (2915684) panicked at tests/golden.rs:261:9:
+golden mismatch for 00-baseline (rust vs stock-C):
+line 46:
+  rust:  AHEADMS 408f400000000000
+  stock: AHEADMS 0000000000000000
+line 49:
+  rust:  AHEADMS 0000000000000000
+  stock: AHEADMS c08f400000000000
+line 52:
+  rust:  AHEADMS 408f400000000000
+  stock: AHEADMS 0000000000000000
+
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    goldens
+
+test result: FAILED. 2 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+error: test failed, to rerun pass `--test golden`
+
+=== P40: capped-call counter dropped
+  [1.7s]
+P40: KILLED (rc=101)
+   Compiling yashuttle-env v0.1.0 (/tmp/opencode/workspace/fleet/poison-env-P40-6oky8eft/yashuttle-env)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.66s
+     Running unittests src/lib.rs (/tmp/opencode/workspace/fleet/poison-env-P40-6oky8eft/tgt/debug/build/yashuttle-env/931c6e81869dda74/out/yashuttle_env-931c6e81869dda74)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/golden.rs (/tmp/opencode/workspace/fleet/poison-env-P40-6oky8eft/tgt/debug/build/yashuttle-env/41622bdf0cff535f/out/golden-41622bdf0cff535f)
+
+running 3 tests
+test cfmt_edges ... ok
+test cparse_edges ... ok
+test goldens ... FAILED
+
+failures:
+
+---- goldens stdout ----
+
+thread 'goldens' (2916108) panicked at tests/golden.rs:261:9:
+golden mismatch for 06-idle-catchup (rust vs stock-C):
+line 36:
+  rust:    statCappedCalls 0
+  stock:   statCappedCalls 1
+line 81:
+  rust:    statCappedCalls 0
+  stock:   statCappedCalls 2
+line 124:
+  rust:    statCappedCalls 0
+  stock:   statCappedCalls 2
+
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    goldens
+
+test result: FAILED. 2 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+error: test failed, to rerun pass `--test golden`
+
+
+TOTAL 36  KILLED 36  SURVIVED 0  BUILD-FAIL 0

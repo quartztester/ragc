@@ -291,6 +291,8 @@ pub fn lps_reply(cmd: u32, n: usize, out: &mut [u16]) -> bool {
         }
         OP_GO_AHEAD => ST.with(|cell| {
             let st = &mut *cell.borrow_mut();
+            // NOTES: lpsmodel.c:274 `if (qLen <= 0) return true;` verbatim (int in C).
+            #[allow(clippy::absurd_extreme_comparisons)]
             if q_len(st) <= 0 {
                 return true;
             }

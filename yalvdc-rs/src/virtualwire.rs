@@ -97,6 +97,9 @@ pub struct Panel {
 }
 
 impl Default for Panel {
+    // NOTES: bit-splits of DEFAULT_PANEL_SETTINGS 064 verbatim (yaLVDC.c:70-74);
+    // eq_op fires only because the literal folds: (0o64 >> 4) == 3.
+    #[allow(clippy::eq_op)]
     fn default() -> Self {
         // stock yaLVDC.c initializers + processInterruptsAndIO.c defaults
         Panel {

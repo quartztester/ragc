@@ -1040,6 +1040,9 @@ pub(crate) fn parse_hop(h: i32, ptc: bool) -> Result<Hop, ()> {
     })
 }
 
+// NOTES: runOneInstruction.c:158-176 formHopConstant validates its int fields
+// verbatim; `loc > 0o377` is dead on the u8 port field but kept transcription-faithful.
+#[allow(clippy::absurd_extreme_comparisons)]
 fn form_hop(h: &Hop) -> Result<u32, ()> {
     if h.im > 7 || h.is > 0o17 || h.s > 1 || h.loc > 0o377 || h.dupdn > 1 || h.dm > 7 || h.ds > 0o17 || h.dupin > 1 {
         return Err(());
@@ -1621,7 +1624,12 @@ impl Lvdc {
                 Ok(c) => c,
                 Err(_) => EMPTY as u32,
             };
-            delta_cycles = delta_cycles; // EXM re-entry would ++ here (LVDC-mode only)
+            // NOTES: stock bumps deltaCycleCount only via the reenterForEXM label
+            // (runOneInstruction.c:573); the no-op marks that re-entry point.
+            #[allow(clippy::self_assignment)]
+            {
+                delta_cycles = delta_cycles; // EXM re-entry would ++ here (LVDC-mode only)
+            }
             break;
         }
         (0, delta_cycles)

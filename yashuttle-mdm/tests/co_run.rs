@@ -334,6 +334,8 @@ fn sc_downlink(o: &mut Out) {
     let tb2 = 2u32 << 14;
     m.downlist_tap(&mut bus, 2, 1, pcmmu | tb2, 1000.0);
     m.downlist_tap(&mut bus, 2, 0, 0xAAAA, 1000.0);
+    // NOTES: downlist word encodes (count - 1) (mdmdev.c DL field); count == 1 here.
+    #[allow(clippy::eq_op)]
     m.downlist_tap(&mut bus, 2, 1, (3 << 21) | (0xF << 17) | tb2 | (1 - 1), 3000.0);
     m.downlist_tap(&mut bus, 0, 1, pcmmu, 1000.0);
     m.downlist_tap(&mut bus, 6, 1, pcmmu, 1000.0);

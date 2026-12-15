@@ -430,6 +430,8 @@ impl VehDyn {
     }
 
     pub fn pass_rnp(year: i32, day: i32) -> [[f64; 3]; 3] {
+        // NOTES: vehdyn.c:3665 pass_rnp local PI verbatim (transcription risk).
+        #[allow(clippy::approx_constant)]
         const PI: f64 = 3.14159265358979323846;
         let jday = day as f64 + (365.25 * (year as f64 + 4799.0)).trunc() - 31790.5;
         let ut1 = jday - 2459579.5;

@@ -31,9 +31,35 @@ goldens are the stock output by construction; float fields ride raw
 IEEE-754 bits `tb=`/`dur=%llx`).
 
 Seam wire (one `E step` line per STEP): `dfail incr len dur nia psw hw
-pend ic` + `R/S/M` diff pairs. `psw`/`pend`/`ic` are stock's **post-check**
-(T-step) values; `M` diffs span the whole step including interrupt vector
-stores.
+pend ic chk vecs sig` + `R/S/M` diff pairs. `psw`/`pend`/`ic` are stock's
+**post-check** (T-step) values; `M` diffs span the whole step including
+interrupt vector stores.
+
+- `chk=hit,pend,ic,mc,psw1,psw2` — the **check-entry state**, captured by a
+  two-line `cpu_exec1_end_hook` that `build.sh` injects into a build-time
+  copy of cpu.c (oracle/stock/cpu.c stays VERBATIM; the awk anchors on the
+  first `cpu_check_interrupts(cpu);` after `cpu_exec1`'s definition).
+  WHY: exec bodies poke CPU struct fields that no reg/MEM diff can carry —
+  LPSW-class ops write psw directly (instr_stream step ~2465 lands
+  psw2=0 opaquely), DIAG 0x9014 `memset`s intPending and latches six
+  externals, ICR counter writes clear the clk latches. The port LOADS this
+  state before running its OWN check, then asserts post-check psw1/psw2/pend
+  against the seam and pins `last_dispatch in vecs` (save-address mutants).
+- `vecs=a,b,...` — every candidate vector whose 4-halfword save window
+  changed this step (per-halfword OR). A save that fully collides with the
+  slot's previous contents is invisible: that case is skipped by the vecs
+  pin and fully covered by the psw/pend state asserts (chk= pins inputs,
+  so a mutant dispatching differently diverges at the state assert anyway).
+- `sig=set/clr` — net intPending deltas of the 11 exported `cpu_signal_*`
+  calls, observed via COMPILE-TIME traps: probe.c defines the plain names,
+  stock/cpu.c is compiled `-Dcpu_signal_X=real_cpu_signal_X`. (`ld
+  --wrap` was tried first and demonstrably does NOT rewrite cpu_instr.o's
+  references — objdump-verified on three link shapes.) Subsumed by `chk=`;
+  kept as a second-line channel.
+- T lines double as **entry-state adoption**: the runner adopts
+  psw/pend/ic/mc/e1/c1/c2 from each step's T line. End-of-step IS next
+  entry (directives in between act on both engines identically). Kill
+  power lives in the end-of-step asserts, not in native drift.
 
 ## Verdict / quirks (what the stock loop actually does)
 
@@ -68,21 +94,27 @@ stores.
 `python3 oracle/poison.py [logfile]` — 18 mutants + clean control, each in a
 fresh `mkdtemp` crate copy with its own `CARGO_TARGET_DIR`, `cargo test -q
 -j2` in a new session (`start_new_session=True`), `killpg(SIGKILL)` at 600 s
-(timeout = kill), strictly sequential. Last run: `logs/sw150_cpucore_poison.log`.
+(timeout = kill), strictly sequential. Final matrix
+(`logs/sw150_cpucore_poison.log`, 2026-12-14): **18/18 KILLED, 0 survivors.**
 
-Survivor gate: every mutant above is fixture-reachable (all 15 scenarios
-green = 11,477 golden lines). If a mutant ever survives: coverage miss ⇒
-extend a scenario; genuinely dead arm ⇒ record the reachability proof here,
-never fake a kill.
+FINAL PER-MUTANT CLASSIFICATION (all killed via fixtures; none needed a
+dead-arm proof):
+| id | kill vector |
+|----|-------------|
+| P01–P05 vectors | chk= post-check psw/pend asserts + vecs save-address pins (dfail/mc10/disp/monitor/maskdrop decks) |
+| P06/P07/P17/P18 mask bits | `masks.scn` three-pass matrix (only-class-enabled fires; only-class-disabled and all-masked hold) |
+| P08 arm protect test | `monitor.scn` tail: mask 0x20 SET + fetch PROTECTED (stock silent; armed mutant dispatches to handler(0,0) — visible because all branch GPRs are pre-set to 0x1020 so stock lands != 0). Kill required a PORT fix first: the chk= pend replace ran between fetch-arm and check and erased the mutant's extra arm — `armed_imon` now survives the replace |
+| P09/P10 drop rules | maskdrop.scn (masked class must hold; unmasked must fire) |
+| P11 swap +2 | every vector-load deck (new-PSW halfword wrong => T psw differs) |
+| P12 mcCode reset | mc10.scn first machine check (ic byte) |
+| P13 IU window const | `iwin.scn`: STOREHW IC+23 (d==23 capture) then fetch@IC+24.. — mutant fetches the STORED operand instead of the held one; E fetch pin + r4/r7 T fields |
+| P14 d==0x7fff clause | `iwin.scn` tail: IC−1 store captured via the wrap clause, refetch shows held operand vs stored 555 |
+| P15 counter init | T c1/c2 fields (instr_icr/counters decks) |
+| P16 borrow wrap | counters.scn borrow-at-zero (0xB0/0xB1 + T c-fields) |
 
-## Reproduce
-
-```
-sh oracle/build.sh            # gcc probe (stock verbatim + stubs)
-sh oracle/regen.sh            # scenarios -> fixtures -> goldens
-RUST_TEST_THREADS=1 cargo test -j2
-python3 oracle/poison.py      # ~19 cargo runs, background it
-```
-
-Temporary `[workspace]` stanza in Cargo.toml exists only pre-merge — delete
-at merge when the parent adds `yashuttle-cpucore` to root members.
+Deck gotchas (2026-12-14, cost hours): (1) `E step nia=` is the
+POST-increment NIA — the fetch address is `nia − len`; (2) a STOREHW to a
+protected word returns 1 and does NOT write (`-> 1` in the fixture), so
+shadow decks need `SETSPROTOVR 1`; (3) PSW2F must be set before the
+STOREHW whose d-window they size; (4) golden T lines now carry r0..r8 —
+operand-level effects (shadow hits, spurious dis

@@ -21,7 +21,7 @@ MUTANTS = [
     ("P05_imon_vector", "src/cpu.rs", "self.swap_psw(0x0070, 0x0074);", "self.swap_psw(0x0070, 0x0076);"),
     ("P06_clk1_maskbit", "src/cpu.rs", "self.int_pending.clk1 && int_mask & 0x80 != 0", "self.int_pending.clk1 && int_mask & 0x40 != 0"),
     ("P07_imon_maskbit", "src/cpu.rs", "self.int_pending.instr_monitor && int_mask & 0x20 != 0", "self.int_pending.instr_monitor && int_mask & 0x10 != 0"),
-    ("P08_imon_arm_prot", "src/cpu.rs", "if int_mask & 0x20 != 0 && !self.mem.get_store_protect(nia) {", "if int_mask & 0x20 != 0 {"),
+    ("P08_imon_arm_prot", "src/cpu.rs", "let armed_imon = int_mask & 0x20 != 0 && !self.mem.get_store_protect(nia);", "let armed_imon = int_mask & 0x20 != 0;"),
     ("P09_mc_drop_rule", "src/cpu.rs", "if self.int_pending.machine_check && self.psw.mach_check_mask() == 0 {", "if false {"),
     ("P10_imon_drop_rule", "src/cpu.rs", "if self.int_pending.instr_monitor && int_mask & 0x20 == 0 {", "if false {"),
     ("P11_swap_plus2", "src/cpu.rs", "let p2 = self.mem.get32(new_addr + 2);", "let p2 = self.mem.get32(new_addr + 1);"),

@@ -63,6 +63,7 @@ pub fn pend_pack(c: &Cpu) -> u32 {
 fn tline(c: &Cpu, tag: &str) -> String {
     format!(
         "T {tag} psw={:08x},{:08x} pend={} ic={:04x} mc={:04x} e1={:04x} \
+         r0={} r1={} r2={} r3={} r4={} r5={} r6={} r7={} r8={} \
          c1={},{},{} c2={},{},{} tb={:x} lpf={:05x} spovr={} did={} pd={} spi={}",
         c.psw.psw1,
         c.psw.psw2,
@@ -70,6 +71,15 @@ fn tline(c: &Cpu, tag: &str) -> String {
         c.int_code,
         c.mc_code,
         c.ext1_code,
+        c.reg_files[0].regs[0],
+        c.reg_files[0].regs[1],
+        c.reg_files[0].regs[2],
+        c.reg_files[0].regs[3],
+        c.reg_files[0].regs[4],
+        c.reg_files[0].regs[5],
+        c.reg_files[0].regs[6],
+        c.reg_files[0].regs[7],
+        c.reg_files[0].regs[8],
         c.counter1,
         c.counter1_enabled as u32,
         c.counter1_deferred as u32,

@@ -1077,8 +1077,11 @@ fn op_bfnc(it: &mut Interp, ins: &HalmatInstr) -> bool {
             for e in &els {
                 sum = Scalar::add(sum, Scalar::multiply(*e, *e));
             }
-            let s = Scalar::to_double(sum);
-            let mag = if s == 0.0 { 0.0 } else { s.sqrt() };
+            let mag = if Scalar::to_double(sum) == 0.0 {
+                0.0
+            } else {
+                Scalar::to_double(crate::hmatrix::sqrt_single(sum, &mut it.ops2.fpu))
+            };
             let mut out = vec![els[0]; els.len()];
             if mag == 0.0 {
                 if !arithmetic_fixup(it, ERR_UNIT_NULL) {

@@ -206,7 +206,22 @@ fn ensure(it: &mut Interp, syt: usize) {
 pub(crate) fn read_ref(it: &Interp, slot: usize) -> Option<Value> {
     match it.h3l.refs.get(&slot)? {
         DsubRef::El(syt, idx) => Some(it.read_container_elem(*syt, *idx)),
-        DsubRef::Row { .. } => None, // consumed by the xxar row-capture hook
+        // Stock is_container resolve arm (interp.c 1052-1099): a whole
+        // row-slice VAC (DSUB `(i,*)` row copy, 6887-6907) reads
+        // element `arrayed_index % container_count` on each
+        // arrayed-paragraph replay. The port keeps the row as base/count
+        // into the SYT container, so base + arrayed_index % count is the
+        // identical element. Outside a replay there is no way to choose
+        // an element — stock fails loudly (1084-1087); until that fail
+        // lands, keep leaving it unresolved (the XXAR row-capture hook
+        // remains the non-replay consumer).
+        DsubRef::Row { syt, base, count } => {
+            if it.arrayed_index < 0 || *count == 0 {
+                return None;
+            }
+            let idx = *base + (it.arrayed_index as usize) % *count;
+            Some(it.read_container_elem(*syt, idx))
+        }
     }
 }
 

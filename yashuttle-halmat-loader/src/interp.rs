@@ -275,6 +275,20 @@ pub struct StructShadow {
     pub cols: i32,
 }
 
+/// Shadow-field storage key (stock find_or_create_struct_field_path,
+/// interp.c 559-597): (base_syt, field_syt, copy_index, mid_path). The
+/// mid_path component disambiguates named-sub-template hops — field_syt
+/// alone cannot tell `A%B%X` from `A%C%X` when X is one shared field
+/// symbol (stock state.h struct_mid_path comment; sw-163 seam 1).
+pub(crate) type FieldKey = (usize, usize, i32, Vec<usize>);
+
+/// Key for the ordinary, mid-path-free (2-operand EXTN) case: empty
+/// mid_path, identical key/behavior to the pre-sw-163 scheme (stock
+/// find_or_create_struct_field's NULL/0 delegation, interp.c 595-597).
+pub(crate) fn field_key(base: usize, field: usize, copy: i32) -> FieldKey {
+    (base, field, copy, Vec::new())
+}
+
 /// halmat_vac_slot_t: plain values plus the DSUB reference family.
 /// Cont carries a container copy; CRef adds the writable (syt, offset,
 /// stride) writeback ref (stock is_container_ref); Ref is a scalar-element
@@ -288,9 +302,16 @@ enum VacSlot {
     Bi(u32, i32), // bits, declared width
     Ref(usize, usize),
     BRef(usize, i32, i32, i32),
-    /// EXTN result (stock vac slot is_struct_ref trio): qualified-name
-    /// reference consumed by QUAL_XPT operands (copy <0 = ambient).
-    StructRef { base: usize, field: usize, copy: i32 },
+    /// EXTN result (stock vac slot is_struct_ref trio + struct_mid_path,
+    /// interp.c 5566): qualified-name reference consumed by QUAL_XPT
+    /// operands (copy <0 = ambient). mid lists every operand strictly
+    /// between base and final field (multi-hop `A%B%C` references).
+    StructRef {
+        base: usize,
+        field: usize,
+        copy: i32,
+        mid: Vec<usize>,
+    },
     Cont {
         els: Vec<Scalar>,
         rows: i32,
@@ -463,7 +484,7 @@ pub struct Interp<'a> {
     // state->struct_fields) moved up from Sched3c at sw-155-ops2 so
     // EXTN/XPT, TINT and the h3ops T-family share one store.
     pub ops2: h3ops2::Ops2,
-    struct_fields: std::collections::HashMap<(usize, usize, i32), StructShadow>,
+    struct_fields: std::collections::HashMap<FieldKey, StructShadow>,
     // set by exec_data_op/exec_h3b arms that branch (exec_one then skips pc+1)
     branched: bool,
     // H3b: precompute_arrayed_paragraphs (ADLP/IDLP- and SLRI-led groups).
@@ -884,7 +905,7 @@ impl<'a> Interp<'a> {
                 // the value lives in the field's shadow slot. shortcut:
                 // subscripted qualified reads are needed by no flipped deck;
                 // upgrade with a fixture that subscripts a qualified name.
-                let (base, field, copy) = match h3ops2::xpt_slot(self, op) {
+                let (base, field, copy, mid) = match h3ops2::xpt_slot(self, op) {
                     Some(t) => t,
                     None => {
                         self.fail(ins, "H3a: XPT/structure operand resolution not ported".into());
@@ -893,7 +914,7 @@ impl<'a> Interp<'a> {
                 };
                 let entry = self
                     .struct_fields
-                    .get(&(base, field, copy))
+                    .get(&(base, field, copy, mid))
                     .map(|f| f.entry.clone())
                     .unwrap_or_default();
                 Ok(Self::read_syt(&entry))
@@ -1082,15 +1103,15 @@ impl<'a> Interp<'a> {
         if op.qual == QUAL_XPT {
             // Qualified-name assignment: store through the field's shadow
             // slot (same scaling/width path as a plain SYT destination).
-            let (base, field, copy) = match h3ops2::xpt_slot(self, op) {
+            let (base, field, copy, mid) = match h3ops2::xpt_slot(self, op) {
                 Some(t) => t,
                 None => {
                     self.fail(ins, "assignment to a qualified name with no EXTN slot".into());
                     return false;
                 }
             };
-            let key = (base, field, copy);
-            self.struct_fields.entry(key).or_default();
+            let key = (base, field, copy, mid);
+            self.struct_fields.entry(key.clone()).or_default();
             let mut e = self.struct_fields[&key].entry.clone();
             let ok = self.write_syt_entry(field, &mut e, val);
             self.struct_fields.get_mut(&key).unwrap().entry = e;
@@ -1428,7 +1449,7 @@ impl<'a> Interp<'a> {
                 field = fsym.struct_next_field;
                 continue;
             }
-            let sh = self.struct_fields.entry((base, f, copy)).or_default().clone();
+            let sh = self.struct_fields.entry(field_key(base, f, copy)).or_default().clone();
             if fsym.hal_class == 4 && fsym.cols > 0 {
                 for k in 0..fsym.cols {
                     let v = sh.elements.get(k as usize).copied().unwrap_or(Scalar::zero(false));
@@ -2545,7 +2566,7 @@ impl<'a> Interp<'a> {
                         return false;
                     }
                     let sr = match self.vac.get(&idx) {
-                        Some(VacSlot::StructRef { base, field, copy }) => (*base, *field, *copy),
+                        Some(VacSlot::StructRef { base, field, copy, .. }) => (*base, *field, *copy),
                         _ => {
                             self.fail(ins, "WRITE/CALL: XPT operand does not reference an EXTN result".into());
                             self.pc = pc0 + 1;
@@ -2744,7 +2765,7 @@ impl<'a> Interp<'a> {
                 } else if op.qual == QUAL_XPT {
                     // Qualified-name item: declared width of the FIELD symbol
                     // (tint_null_terminal STATUS BIT(16) golden).
-                    if let Some((_, field, _)) = h3ops2::xpt_slot(self, op) {
+                    if let Some((_, field, _, _)) = h3ops2::xpt_slot(self, op) {
                         if let Some(sym) = self.sym_of(field) {
                             if sym.bit_width > 0 {
                                 width = sym.bit_width;

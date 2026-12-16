@@ -23,6 +23,7 @@ exclusive_serialized
 init8
 integer_wrap
 matrix_identity_init
+midpath_extn
 nested_task_schedule
 on_error_scope_task
 on_reentry

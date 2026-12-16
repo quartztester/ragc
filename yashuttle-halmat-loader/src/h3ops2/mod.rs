@@ -16,6 +16,8 @@ use super::*;
 use crate::halmat::{HalmatInstr, HalmatOperand, QUAL_IMD, QUAL_LIT, QUAL_SYT, QUAL_VAC};
 
 pub const OP_EXTN: u16 = 0x001;
+/// HALMAT_STRUCT_PATH_MAX (state.h:196) — mid_path hop capacity.
+pub(crate) const HALMAT_STRUCT_PATH_MAX: u32 = 6;
 pub const OP_FILE: u16 = 0x022;
 pub const OP_ERON: u16 = 0x03C;
 pub const OP_ERSE: u16 = 0x03D;
@@ -239,15 +241,24 @@ fn op_extn(it: &mut Interp, ins: &HalmatInstr) -> bool {
     if cnt < 2 {
         return need(it, ins, "EXTN: expected at least 2 operands".into());
     }
-    if cnt > 2 {
-        // Stock records mid-path hops in struct_mid_path (STATE2.STATE.
-        // ACCEL.V multi-hop refs); this port's shadow-slot key is
-        // (base, field, copy) only — h3c's scheme, shared with TINT.
-        return need(it, ins, "EXTN: mid-path (multi-hop) qualified references not ported".into());
+    // More than 2 operands = multi-hop mid-path reference (`STATE2.STATE.
+    // ACCEL.V` compiles to EXTN(4) = [STATE2, STATE, ACCEL, V], interp.c
+    // 5583-5650): every operand strictly between the base and the final
+    // field/template is recorded as a struct_mid_path hop (stock 5646-5650)
+    // — field_syt alone cannot disambiguate sibling paths sharing one
+    // field symbol (5595-5605). Zero mid hops (2-operand case) is the
+    // unchanged pre-sw-163 path: mid empty, identical key/behavior.
+    // state.h:196 — stock fails "reference nested too deep" when
+    // mid_len (= cnt-2) exceeds the fixed struct_mid_path[] capacity.
+    if (cnt - 2) as u32 > HALMAT_STRUCT_PATH_MAX {
+        return need(it, ins, "EXTN: reference nested too deep".into());
     }
-    if ins.operands[1].qual != QUAL_SYT {
-        return need(it, ins, "EXTN: expected a SYT field operand".into());
+    for i in 1..cnt {
+        if ins.operands[i].qual != QUAL_SYT {
+            return need(it, ins, "EXTN: expected a SYT field operand".into());
+        }
     }
+    let mid: Vec<usize> = ins.operands[1..cnt - 1].iter().map(|o| o.data as usize).collect();
     let base = match ins.operands[0].qual {
         QUAL_SYT => ins.operands[0].data as usize,
         QUAL_VAC => {
@@ -259,6 +270,7 @@ fn op_extn(it: &mut Interp, ins: &HalmatInstr) -> bool {
                         base: *base as usize,
                         field: ins.operands[cnt - 1].data as usize,
                         copy: *copy,
+                        mid,
                     };
                     it.vac.insert(ins.index, slot);
                     return true;
@@ -280,16 +292,19 @@ fn op_extn(it: &mut Interp, ins: &HalmatInstr) -> bool {
         base,
         field: ins.operands[cnt - 1].data as usize,
         copy: -1, // ambient copy: current_copy_index(); port has copy 0
+        mid,
     };
     it.vac.insert(ins.index, slot);
     true
 }
 
 /// resolve_xpt_field / STRI-side lookup of an EXTN result's shadow slot.
-pub(crate) fn xpt_slot(it: &Interp, op: &HalmatOperand) -> Option<(usize, usize, i32)> {
+/// Returns (base, field, copy, mid_path); mid is empty for the ordinary
+/// single-hop EXTN(2) form (stock struct_mid_path_len=0, interp.c 5604).
+pub(crate) fn xpt_slot(it: &Interp, op: &HalmatOperand) -> Option<(usize, usize, i32, Vec<usize>)> {
     match it.vac.get(&(op.data as usize)) {
-        Some(VacSlot::StructRef { base, field, copy }) => {
-            Some((*base, *field, if *copy < 0 { 0 } else { *copy }))
+        Some(VacSlot::StructRef { base, field, copy, mid }) => {
+            Some((*base, *field, if *copy < 0 { 0 } else { *copy }, mid.clone()))
         }
         _ => None,
     }
@@ -1063,7 +1078,7 @@ mod tests {
         // EXTN: garbage fails loudly, 2-operand SYT form stores StructRef.
         assert!(!exec(&mut it, &ins(OP_EXTN, 0, &[])), "EXTN arm missing/silent");
         assert!(exec(&mut it, &ins(OP_EXTN, 0, &[(QUAL_SYT, 5), (QUAL_SYT, 6)])), "EXTN");
-        assert!(matches!(it.vac.get(&0), Some(VacSlot::StructRef { base: 5, field: 6, copy: -1 })));
+        assert!(matches!(it.vac.get(&0), Some(VacSlot::StructRef { base: 5, field: 6, copy: -1, mid: _ })));
         // Fail-loudly arms: a silent `_ => true` fallback trips these.
         for (op, ops) in [
             (OP_ERON, vec![]),
@@ -1086,7 +1101,7 @@ mod tests {
         it.vac.insert(3, VacSlot::CopyRef { base: 7, copy: 1 });
         assert!(exec(&mut it, &ins(OP_EXTN, 0, &[(QUAL_VAC, 3), (QUAL_SYT, 6)])));
         assert!(
-            matches!(it.vac.get(&0), Some(VacSlot::StructRef { base: 7, field: 6, copy: 1 })),
+            matches!(it.vac.get(&0), Some(VacSlot::StructRef { base: 7, field: 6, copy: 1, mid: _ })),
             "copy-ref base must carry the explicit copy, got {:?}",
             it.vac.get(&0)
         );

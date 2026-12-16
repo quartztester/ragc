@@ -278,7 +278,7 @@ pub(crate) fn xxar(it: &mut Interp, ins: &HalmatInstr) -> bool {
         // (hal_class 0x3E) is a whole-structure argument, not a scalar.
         let mut sref = None;
         if op.tag1 == 0x0A && op.qual == QUAL_XPT {
-            if let Some((base, field, copy)) = super::h3ops2::xpt_slot(it, op) {
+            if let Some((base, field, copy, _)) = super::h3ops2::xpt_slot(it, op) {
                 if it.sym_of(field).map_or(false, |e| e.hal_class == 0x3E) {
                     let expand = matches!(
                         it.vac.get(&(op.data as usize)),
@@ -888,10 +888,13 @@ fn copy_struct_fields(
         let Some(fsym) = it.sym_of(f).cloned() else { break };
         let src = it
             .struct_fields
-            .get(&(src_base, f, src_copy))
+            .get(&(src_base, f, src_copy, Vec::new()))
             .cloned()
             .unwrap_or_default();
-        let dst = it.struct_fields.entry((dst_base, f, dst_copy)).or_default();
+        let dst = it
+            .struct_fields
+            .entry((dst_base, f, dst_copy, Vec::new()))
+            .or_default();
         match fsym.hal_class {
             4 if fsym.cols > 0 => {
                 let c = fsym.cols as usize;

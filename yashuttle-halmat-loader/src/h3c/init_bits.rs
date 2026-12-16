@@ -95,7 +95,7 @@ pub(super) fn op_stri(it: &mut Interp, sc: &mut Sched3c, ins: &HalmatInstr) {
         // an EXTN slot; base -> stri_target_syt, the TEMPLATE symbol (the
         // EXTN's bare field operand) -> stri_target_template_syt.
         match h3ops2::xpt_slot(it, &ins.operands[0]) {
-            Some((base, field, _)) => {
+            Some((base, field, _, _)) => {
                 sc.stri_target_syt = base as i32;
                 sc.stri_target_template_syt = field as i32;
             }
@@ -216,7 +216,7 @@ pub(super) fn op_tint(it: &mut Interp, sc: &mut Sched3c, ins: &HalmatInstr) {
             it.fail(ins, "TINT: computed field SYT out of range".into());
             return;
         }
-        let f = it.struct_fields.entry((base_syt, field_syt32, copy_idx)).or_default();
+        let f = it.struct_fields.entry(crate::interp::field_key(base_syt, field_syt32, copy_idx)).or_default();
         f.entry.kind = SytKind::Unknown; // SYT_TYPE_NAME has no H3a kind; NAME-consumers are H3b
         sc.name_targets.insert(field_syt32, 0xFFFF);
         return;
@@ -260,7 +260,7 @@ pub(super) fn op_tint(it: &mut Interp, sc: &mut Sched3c, ins: &HalmatInstr) {
         };
         if width > 1 {
             // VECTOR terminal: its shadow slot owns `width` components.
-            let f = it.struct_fields.entry((base_syt, field_syt as usize, copy_idx)).or_default();
+            let f = it.struct_fields.entry(crate::interp::field_key(base_syt, field_syt as usize, copy_idx)).or_default();
             if f.elements.is_empty() {
                 f.elements = vec![Scalar::zero(false); width as usize];
                 f.cols = width;
@@ -280,8 +280,8 @@ pub(super) fn op_tint(it: &mut Interp, sc: &mut Sched3c, ins: &HalmatInstr) {
 /// write_syt_entry into a TINT shadow slot (stock writes the shadow
 /// halmat_syt_entry_t; the destination SYT is not the storage).
 fn write_field(it: &mut Interp, base: usize, field_syt: usize, copy: i32, val: &Value) {
-    let key = (base, field_syt, copy);
-    it.struct_fields.entry(key).or_default();
+    let key = crate::interp::field_key(base, field_syt, copy);
+    it.struct_fields.entry(key.clone()).or_default();
     let mut e = it.struct_fields[&key].entry.clone();
     if !it.write_syt_entry(field_syt, &mut e, val) {
         fail_here(it, "cannot assign value of the wrong kind to this destination".into());

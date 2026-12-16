@@ -61,10 +61,18 @@ fn replay(case: &str, stdin_file: &str, argv: &str) -> (Vec<u8>, Vec<u8>, i32) {
 
 /// Deferred ledger: (case, reason). Reasons name the unported mechanism.
 const DEFERRED: &[(&str, &str)] = &[
-    ("add154", "ADLP whole-array SYT element capture"),
+    // add154 PROMOTED here (sw-163): ADLP whole-array SYT element
+    // capture now replays byte-exact via the paragraph hook in
+    // sched_step + stock's arrayed per-element write path (interp.c
+    // 1367-1370, 14602-14617). Owned by sw-163; probe lane, no
+    // double-promotion.
     ("array_of_vector", "arrayed element write into AOV container"),
     ("bit_index", "READ BIT subscript + BITINDEX"),
-    ("read_array", "ADLP whole-array READ element capture (arrayed-paragraph replay)"),
+    // read_array PROMOTED here (sw-163): the arrayed-paragraph replay
+    // wiring in sched_step (stock interp_step hook, interp.c 14602-14617)
+    // made its whole-array READ element capture replay byte-exact. This
+    // promotion is owned by sw-163 - the parallel probe lane must not
+    // re-promote it.
     ("bit_index__b", "READ BIT subscript + BITINDEX (boundary stdin)"),
     ("bitconcat257", "BIT CONCAT > 36-bit path"),
     ("char_subscript", "CHAR subscript operand (qual 0)"),

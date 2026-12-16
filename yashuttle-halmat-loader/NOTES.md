@@ -891,3 +891,64 @@ oracle/h3lite/poison-run-20261216.log KILLED=30/30 EXIT=0, all 31
 executed rc!=0 — h3l_handles_nodsub turned KILLED too (the new bit_array_
 dsub golden separates h3lite dsub from h3int inline dispatch), so
 EXPECTED_SURVIVORS is now empty. UNEXPLAINED=0 on both tables.
+
+## sw-163 mid-path EXTN / demo_users_manual close-out (branch sw-163-midpathextn, 2026-12-16)
+
+Seam 1 (mid-path EXTN multi-hop shadow keying, stock struct_mid_path
+find_or_create_struct_field_path interp.c 571-597 + EXTN 5583-5650)
+landed at bc9c14f with the test_midpath_extn sub-case deck. This
+continuation closes seams 2-4 and the mechanism they all ride on:
+
+5. Tier-correct arrayed-paragraph replay in sched_step (the load-bearing
+   piece): the ADLP-trailed / SLRI-led paragraph hook existed only in the
+   unreachable legacy run() loop, so h3c never replayed (the prior sw
+   revision additionally skipped XXAR-led registration — stock has no
+   such skip: interp.c 2757-2790 keeps the item's own XXAR at i-1 inside
+   its replay, test_tsub/test_structcopy_init regression note). Replaying
+   through the legacy Interp::exec_one then broke matrix_identity_init
+   (class-8 init_bits arms read Sched3c-side stri_target_syt the legacy
+   arms never see), so sched_step drives replay through its own step
+   (step_instr + replay_paragraph): exec_one_h3c dispatch, per-instruction
+   op_cost charge (stock moved the charge into exec_one for exactly this
+   reason, interp.c 5550-5560), nested-registration recursion with stock's
+   pc==start self-exclusion, and a gated-step bailout that leaves saved_pc
+   on a blocked XXST instead of skipping past it.
+6. Seam 2/3 sub-case deck test_aom_slices (MATRIX row-range slices on
+   SYT and XPT bases DSUB interp.c 7179-7211 / 6987-7045 XPT-base arms,
+   AOM whole-element run, ADLP-replayed AOM row view, placeholder-stride
+   scalar subscript) plus demo_users_manual close-out: xpt_shadow
+   (resolve_xpt_field 787-866 three shape branches), QUAL_XPT container
+   resolve/bind (2172-2190, 7900-7955), resolve_container arrayed
+   array_of_vector/array_of_matrix slices (2124-2161), K=0 block
+   broadcast (1341-1353), ARRAY(n) MATRIX(r,c) ensure_container arm with
+   array_len separate from rows/cols (1736-1767), and the whole-container
+   WRITE-argument guard made stock-exact: during replay only tag1 3/4
+   args that ARE array_of_matrix/array_of_vector take the container
+   branch (replay_container_row, interp.c 11703-11712) — a plain MATRIX
+   in a replay takes the ordinary per-element path.
+7. examplen180 struct-CALL replay dedup: stock replays the bare
+   whole-STRUCTURE CALL argument XXAR once per copy and folds passes 2+
+   back into one positional parameter slot
+   (item_is_struct_replay_continuation, interp.c 2628-2651 + 12711/
+   12898/12991). The h3lite tier instead binds ALL copies from the single
+   pass-0 capture via `expand`, so replay passes 2+ now append nothing —
+   identical net binding, no duplicate positional args.
+
+Promotions this wave (each guard-directed, verified byte-exact):
+h3b_engine ledger read_array + add154; interp_hal H3B_DEFERRED
+demo_users_manual + array_of_matrix_write + assign_array; h3ops_engine
+shaping (its "ADLP element row-slice" blocker was this replay). h3c
+DEFERRED 1 -> 0 (demo_users_manual; RUNNABLE 64 -> 66 with aom_slices).
+Deck goldens untouched this wave: matrix_identity_init / examplen180 /
+all prior green decks replay green through the new hook (68/68 h3c).
+
+Poison table: oracle/poison_h3c.py +16 mutants (h3c_midpath_depth,
+h3c_midpath_zero, h3c_dsub_xpt_off, h3c_ensure_aom1, h3c_reslice_block,
+h3c_bcast_aom_off, h3c_sytguard_noreplay, h3c_xptdst_shapeclobber,
+h3c_xptshape_off, h3c_xptsrc_resoff, h3c_para_off, h3c_ph_stride8,
+h3c_aomrun_tag, h3c_rr_start1, h3c_vacguard_always — 76 total).
+--check pattern-uniqueness passes on this tip; full serial sweep runs at
+merge time per the standing convention (tables are fresh per lane).
+Dead-ends: none kept — no seam needed cutting back; the whole 64+2 h3c
+corpus and the 36-case h3b ledger are green on this tip.
+(#48, sw-163)

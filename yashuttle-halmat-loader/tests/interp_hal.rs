@@ -115,7 +115,7 @@ const H3B_DEFERRED: &[&str] = &[
     // forms); golden kept for future promotion.
     "mismatch_array",
     "array_of_matrix_write", "array_of_vector",
-    "bitconcat257", "demo_users_manual", "errfix_matrix",
+    "bitconcat257", "demo_users_manual",
     "h3b_charsub", "matrix_col_assign", "matvec",
     // reformat_csz: sw-164 ported BFNC 40 (LENGTH); the deck now stops
     // at DSUB QUAL_CSZ character slice w#125 (interp.rs:957 catch-all),

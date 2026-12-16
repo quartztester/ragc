@@ -2581,7 +2581,10 @@ impl<'a> Interp<'a> {
                                 rows,
                                 cols,
                                 is_int: o[0].tag1 == 6,
-                                vecmat: false,
+                                // stock prints VAC MATRIXes row-per-line
+                                // (errfix_matrix M2**2/-1 goldens); flat
+                                // 1-row slices stay one line (h3b_readvec).
+                                vecmat: rows > 1 && cols > 1,
                             });
                         }
                         self.pc = pc0 + 1;
@@ -4494,21 +4497,33 @@ impl<'a> Interp<'a> {
                     return false;
                 }
                 let exponent = to_int(&rv!(1));
-                if exponent < 0 {
-                    self.fail(ins, "H3b: MINV negative exponent (matrix inversion library not ported)".into());
-                    self.pc = pc0 + 1;
-                    return false;
-                }
                 let dbl = a.iter().any(|e| e.double_precision);
                 let n = ra as usize;
+                // Negative exponent: invert first (stock interp.c 8160:
+                // matrix_invert = MM14 RTL port; singular -> App. C
+                // error 27 -> identity fixup, same as BFNC 49), then the
+                // |N|-fold multiplication loop below runs on the inverse.
+                let base = if exponent < 0 {
+                    match crate::hmatrix::matrix_invert(&a, n, &mut self.ops2.fpu) {
+                        Some(b) => b,
+                        None => {
+                            if !h3ops2::arithmetic_fixup(self, 27) {
+                                return true; // GOTO handler redirected
+                            }
+                            crate::hmatrix::fill_identity(&a, n)
+                        }
+                    }
+                } else {
+                    a.clone()
+                };
                 let mut els = vec![Scalar::zero(dbl); n * n];
                 for i in 0..n {
                     els[i * n + i] = Scalar::from_integer(1, dbl);
                 }
-                if exponent > 0 {
+                if exponent != 0 {
                     // M^n by repeated square MMPR (double accumulation)
-                    let mut cur = a.clone();
-                    for _ in 0..exponent {
+                    let mut cur = base;
+                    for _ in 0..exponent.unsigned_abs() {
                         let mut out = vec![Scalar::zero(dbl); n * n];
                         for i in 0..n {
                             for j in 0..n {
@@ -4526,10 +4541,13 @@ impl<'a> Interp<'a> {
                     // NOTE: this computes I * M^exp? -- els started as I;
                     // swap above multiplies (els) by cur = M each iteration.
                 }
-                if !self.store_container_dest(&o[1], els, ra, ca, ins) {
-                    self.pc = pc0 + 1;
-                    return false;
-                }
+                // Stock MINV stores the result into the VAC slot at the
+                // instruction index (store_container_result, interp.c
+                // 8182); operand[1] is the exponent LITERAL, not a
+                // destination (class-3/MINV.md, 029-DATATYPES.hal). The
+                // old store_container_dest(&o[1]) could never fire — the
+                // errfix_matrix deck (its only user) died at w#55.
+                self.store_container_result(ins.index, els, ra, ca);
             }
 
             // ---- DSUB subscript references ----

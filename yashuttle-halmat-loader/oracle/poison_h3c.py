@@ -14,6 +14,7 @@ Log: ~/.hermes/cache/scratch/logs/sw151_poison_h3c.log
 """
 import glob
 import os
+import re
 import shutil
 import signal
 import subprocess
@@ -25,7 +26,8 @@ SKIP = set(a for a in sys.argv[2:] if not a.startswith("--"))
 ONLY = set(os.environ["H3C_ONLY"].split(",")) if os.environ.get("H3C_ONLY") else None
 CHECK = "--check" in sys.argv[2:]
 BUDGET_S = 300
-LOG = os.path.expanduser("~/.hermes/cache/scratch/logs/sw151_poison_h3c.log")
+LOG = os.environ.get("H3C_LOG") or os.path.expanduser(
+    "~/.hermes/cache/scratch/logs/sw151_poison_h3c.log")
 os.makedirs(os.path.dirname(LOG), exist_ok=True)
 
 # name, file, old, new  (str.replace, first occurrence; old must be unique)
@@ -225,14 +227,56 @@ EXTRA_EDITS = {
 # folded tree (h3int's init_container_elem/XXAR rework + strict per-deck
 # verdicts made their decks reach the mutated boundary; the 91f802d
 # instrumented-0-hits proof held only for the pre-h3int engine).
+#
+# sw-170 expected-set conversion (q14 tree @ 0b41959 + 7bebf98 re-pins):
+# every table entry must land in exactly one expected bucket; the sweep
+# exits 0 only when KILLED+PROVEN+RETIRED == table size and UNEXPLAINED=0
+# (same gate as oracle/h3b/poison_h3b.py). Each PROVEN cites its
+# instrumented/byte-identical proof in PROOFS below; each RETIRED cites its
+# supersession/mount artifact in RETIRED_SUPERSEDED. The sweep line itself
+# carries tests=<N> (full-suite sweep, decks are stock-oracle goldens).
+# Drift resolutions baked into this register:
+#   - old-gate "12 vs 4" survivors: the 13:10 gate log (KILLED=61/73) had
+#     12 rc=0 lines; 8 were register members (adv_strict, close_until,
+#     close_bare, close_rearm_pos, close_dep_rev, sgnl_kind, neq_swap,
+#     nint_null) annotated "expected deferred-coverage survivor", only 4
+#     (clos_pc, clos_skip, para_off, vacguard_always) hit the SURVIVORS:
+#     summary. Full-log grep, not the tail, is the receipt.
+#   - h3c_tint_slot: register member since sw-151 but rc=101 KILLED on the
+#     q14 folded tree (q14-gate-poison-h3c.log + the 7bebf98-tree re-sweep)
+#     — sw-163 mid-path/EXTN work made op_tint live. Removed from PROVEN.
+#   - h3c_para_off: rc=0 on the pre-fix tree (single-hook payload) vs
+#     rc=101 on q14 (7bebf98 dual-hook re-pin): different mutant, both
+#     receipts are tree-local (oracle/q14-fix-triage-sw163.log base=0b41959
+#     shows KILLED); no cross-tree equivalence claimed.
 EXPECTED_SURVIVORS = {
     "h3c_adv_strict", "h3c_close_until", "h3c_close_bare",
     "h3c_close_rearm_pos", "h3c_close_dep_rev", "h3c_sgnl_kind",
-    "h3c_neq_swap", "h3c_tint_slot", "h3c_nint_null",
-    # q14-fix (sw-167): sw-163-batch survivors, dispositioned with this
+    "h3c_neq_swap", "h3c_nint_null",
+    # q14-fix (sw-167): sw-163-batch survivors kept PROVEN with this
     # tree's own reach-probes (sw-166 method), see PROOFS below.
-    "h3c_clos_pc", "h3c_clos_skip", "h3c_vacguard_always",
-    "h3c_xptsrc_resoff",
+    "h3c_vacguard_always",
+}
+
+# Dead/superseded sites: they survive rc=0 not by equivalence-at-live-site
+# but because the mutated branch no longer executes on any deck — each
+# entry cites the supersession or the mount artifact (0-hit instrumented
+# probe) that retires it. Counted in their own bucket, never as PROVEN.
+RETIRED_SUPERSEDED = {
+    "h3c_clos_pc": "superseded: mutated legacy call_stack frame return is "
+        "shadowed by the h3lite exec_one hook (interp.rs:2099); instrumented "
+        "0 CS_PUSH / 0 CS_RET suite-wide (oracle/q14-fix-reachprobe.log); "
+        "behavior carried by the h3lite twin h3l_hook_clos_off rc=101 "
+        "(oracle/q14-gate-poison-h3lite.log) + clos_drift goldens",
+    "h3c_clos_skip": "superseded: same legacy call_stack branch as "
+        "h3c_clos_pc (disabling a never-executed branch changes nothing); "
+        "0 CS_PUSH / 0 CS_RET instrumented suite-wide "
+        "(oracle/q14-fix-reachprobe.log); carried by the h3lite twin",
+    "h3c_xptsrc_resoff": "mount artifact: payload rewritten to compile at "
+        "7bebf98, then the resolve_container QUAL_XPT arm it mutates "
+        "(interp.rs:3374-3384, stock 2172-2190) instrumented 0 executions "
+        "suite-wide (oracle/q14-fix-reachprobe.log); kill-owner fixtures "
+        "read_structure/outer_struct remain h3b DEFERRED (#45 blocker)",
 }
 
 
@@ -382,47 +426,77 @@ def run_mutant(name, rel, old, new, logf):
             shutil.rmtree(scratch, ignore_errors=True)
             return None
         open(epath, "w").write(esrc.replace(eold, enew, 1))
-    env = dict(os.environ, CARGO_TARGET_DIR=os.path.join(scratch, "target"),
+    # Shared target dir (opt-in, serial matrices only; adopted from
+    # oracle/h3b/poison_h3b.py): the crate has zero deps, so per-mutant
+    # rebuild is one crate — cold scratch targets made the 75-table 4h+.
+    # NEVER share across CONCURRENT lanes.
+    shared = os.environ.get("Q10_SHARED_TARGET")
+    env = dict(os.environ,
+               CARGO_TARGET_DIR=shared or os.path.join(scratch, "target"),
                RUST_TEST_THREADS="1")
     sweep_orphans(scratch)
     # build gate: a compile failure is NOT a kill (rc 101 covers build
     # errors too) -- build the test targets first; failure means SKIP.
-    bgate = subprocess.run(
-        ["cargo", "test", "-j2", "--no-run"], cwd=crate, env=env,
-        stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=BUDGET_S)
-    if bgate.returncode != 0:
-        line = f"[{name}] SKIP (build-fail rc={bgate.returncode})"
+    # shortcut: build timeout is treated as build-fail SKIP; upgrade if a
+    # mutant ever legitimately needs >BUDGET_S to compile.
+    try:
+        with open(os.path.join(scratch, "build.err"), "wb") as berr:
+            bgate = subprocess.run(
+                ["cargo", "build", "--tests", "-j2"], cwd=crate, env=env,
+                stdout=subprocess.DEVNULL, stderr=berr,
+                start_new_session=True, timeout=BUDGET_S)
+        brc = bgate.returncode
+    except subprocess.TimeoutExpired:
+        brc = -9
+        sweep_orphans(scratch)
+    if brc != 0:
+        line = f"[{name}] SKIP (build-fail rc={brc}; mutant does not compile)"
         print(line); logf.write(line + "\n"); logf.flush()
         sweep_orphans(scratch)
         shutil.rmtree(scratch, ignore_errors=True)
         return "SKIP"
-    proc = subprocess.Popen(
-        ["cargo", "test", "-j2", "--", "--test-threads=1"],
-        cwd=crate, env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
-        start_new_session=True)
-    kind = "test"
-    try:
-        rc = proc.wait(timeout=BUDGET_S)
-    except subprocess.TimeoutExpired:
-        kind = "timeout"
+    out_path = os.path.join(scratch, "cargo-test.out")
+    with open(out_path, "wb") as outf:
+        proc = subprocess.Popen(
+            ["cargo", "test", "-j2", "--", "--test-threads=1"],
+            cwd=crate, env=env, stdout=outf, stderr=subprocess.STDOUT,
+            start_new_session=True)
+        kind = "test"
         try:
-            os.killpg(os.getpgid(proc.pid), signal.SIGKILL)
-        except OSError:
-            pass
-        proc.wait()
-        rc = -9
+            rc = proc.wait(timeout=BUDGET_S)
+        except subprocess.TimeoutExpired:
+            kind = "timeout"
+            try:
+                os.killpg(os.getpgid(proc.pid), signal.SIGKILL)
+            except OSError:
+                pass
+            proc.wait()
+            rc = -9
+    # Non-vacuity gate (q10): a verdict from zero executed tests is not a
+    # verdict. tests=<N> is also the sweep count attached to every verdict
+    # line (full serial suite over the stock-oracle-goldened deck corpus).
+    try:
+        tout = open(out_path, errors="replace").read()
+    except OSError:
+        tout = ""
+    n_tests = sum(int(m_) for m_ in re.findall(r"test result: \w+\. (\d+) passed", tout)) \
+        + sum(int(m_) for m_ in re.findall(r"(\d+) failed", tout))
+    if n_tests == 0 and rc == 0:
+        kind = "VACUOUS-zero-tests"
     sweep_orphans(scratch)
     shutil.rmtree(scratch, ignore_errors=True)
-    line = f"[{name}] rc={rc} ({kind})"
+    line = f"[{name}] rc={rc} ({kind}) tests={n_tests}"
     print(line); logf.write(line + "\n"); logf.flush()
     return rc
 
 
 def main():
-    killed = total = 0
+    killed = proven = retired = skipped = 0
     if CHECK:
         bad = 0
+        names = set()
         for name, rel, old, new in MUTATIONS:
+            names.add(name)
             src = open(os.path.join(CRATE, rel)).read()
             n = src.count(old)
             if n != 1:
@@ -432,40 +506,67 @@ def main():
                 n = open(os.path.join(CRATE, erel)).read().count(eold)
                 if n != 1:
                     print(f"[{name}] extra-pattern {erel} count={n}"); bad += 1
+        # expected-set integrity: buckets partition table names, every
+        # PROVEN carries a PROOFS citation, every RETIRED a citation.
+        for nm in EXPECTED_SURVIVORS | set(RETIRED_SUPERSEDED):
+            if nm not in names:
+                print(f"[{nm}] register entry not in table"); bad += 1
+        if EXPECTED_SURVIVORS & set(RETIRED_SUPERSEDED):
+            print("bucket overlap:",
+                  EXPECTED_SURVIVORS & set(RETIRED_SUPERSEDED)); bad += 1
+        for nm in EXPECTED_SURVIVORS:
+            if nm not in PROOFS:
+                print(f"[{nm}] PROVEN without PROOFS citation"); bad += 1
         print(f"CHECK {len(MUTATIONS)} mutants, {bad} bad")
         sys.exit(1 if bad else 0)
 
+    table = [m for m in MUTATIONS
+             if (not ONLY or m[0] in ONLY) and not (m[0] in SKIP)]
     with open(LOG, "w") as logf:
         survivors = []
-        skips = []
-        for name, rel, old, new in MUTATIONS:
-            if name in SKIP or (ONLY and name not in ONLY):
-                continue
-            total += 1
+        drift = []
+        for name, rel, old, new in table:
             rc = run_mutant(name, rel, old, new, logf)
             if rc == "SKIP":
-                skips.append(name)
-                total -= 1
+                skipped += 1
+                logf.write(f"[{name}] not counted (build-fail SKIP)\n")
                 continue
             if rc is None:
-                total -= 1
                 continue
             if rc != 0:
                 killed += 1
+                if name in EXPECTED_SURVIVORS or name in RETIRED_SUPERSEDED:
+                    drift.append(name)
+                    logf.write(f"[{name}] WARN expected-survivor KILLED: "
+                               f"register drift (site went live on this "
+                               f"tree?) -> counted as kill\n")
+            elif name in RETIRED_SUPERSEDED:
+                retired += 1
+                logf.write(f"[{name}] retired-superseded: "
+                           f"{RETIRED_SUPERSEDED[name]}\n")
             elif name in EXPECTED_SURVIVORS:
-                logf.write(f"[{name}] expected deferred-coverage survivor (see pointers)\n")
+                proven += 1
+                logf.write(f"[{name}] proven-equivalent: {PROOFS[name]}\n")
             else:
                 survivors.append(name)
-        logf.write(f"KILLED={killed}/{total} DONE\n")
+        # expected-set gate: exit 0 only when every table mutant landed in
+        # its expected bucket: KILLED+PROVEN+RETIRED == table size,
+        # UNEXPLAINED (unexpected survivors) == 0, no build-fail SKIPs and
+        # no expected-survivor-turned-killed drift (stale register).
+        ok = (not survivors and not skipped and not drift
+              and killed + proven + retired == len(table))
+        final = (f"FINAL KILLED={killed}/{len(table)} PROVEN={proven} "
+                 f"RETIRED={retired} SKIP={skipped} DRIFT={len(drift)} "
+                 f"UNEXPLAINED={len(survivors)} EXIT={0 if ok else 1}")
+        logf.write(final + "\n")
         if survivors:
             logf.write(f"SURVIVORS: {' '.join(survivors)}\n")
-    print(f"KILLED={killed}/{total}")
-    if skips:
-        print("SKIPS(build-fail):", " ".join(skips))
-    if survivors or skips:
-        if survivors:
-            print("SURVIVORS:", " ".join(survivors))
-        sys.exit(1)
+    print(final)
+    if drift:
+        print("DRIFT (expected-survivor killed):", " ".join(drift))
+    if survivors:
+        print("SURVIVORS:", " ".join(survivors))
+    sys.exit(0 if ok else 1)
 
 
 if __name__ == "__main__":

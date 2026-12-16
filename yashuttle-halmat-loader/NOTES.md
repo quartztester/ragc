@@ -1319,3 +1319,52 @@ Gates on this tree after the change: cargo test -j2 --test-threads=1
 28/28 MATCH rc=0 (PORTED_CLI literal-abs release path). Anchor
 re-verification (count==1 on THIS tree): poison_h3c.py --check 75/0 bad
 incl. the para_off extra anchor; poison_h3lite.py MUTATIONS 31/0 bad.
+
+## sw-170 (q14-fix adopt): h3c harness converted to expected-set form
+
+poison_h3c.py now gates like oracle/h3b/poison_h3b.py: FINAL
+KILLED+PROVEN+RETIRED==table size (75) and UNEXPLAINED==0, plus
+SKIP==0 and DRIFT==0 (an expected survivor turning rc!=0 is register
+drift, not silence). Each PROVEN line logs its PROOFS citation; each
+RETIRED line its supersession/mount citation; every verdict line carries
+tests=<N> (full serial suite over the stock-oracle-goldened deck corpus
+= the behavior sweep count, q10 non-vacuity gate adopted from h3b).
+Build-fail SKIPs are not counted as kills; anchor count==1 asserted per
+mutant (--check, incl. EXTRA_EDITS + register-integrity asserts).
+H3C_LOG overrides the single-writer log path; H3C_ONLY keeps domain
+splitting available; Q10_SHARED_TARGET adopted from h3b (serial-only).
+
+Survivor-list reconciliation (receipts, full-log grep not summary tail):
+the 13:10 pre-fix gate log (q14-gate-poison-h3c.log) has 12 rc=0 mutants
+but its SURVIVORS: summary lists only 4 — the other 8 (adv_strict,
+close_until, close_bare, close_rearm_pos, close_dep_rev, sgnl_kind,
+neq_swap, nint_null) were register members annotated "expected
+deferred-coverage survivor" in the body. Resolution on this tree:
+sytguard_noreplay + para_off KILLED by the 7bebf98 rewrite/re-pin
+(oracle/q14-fix-triage-sw163.log receipts, base=0b41959: rc=101 each —
+the para_off rc=0->101 flip is a mutant-definition change (single-hook
+-> dual-hook), no cross-tree equivalence claimed); clos_pc, clos_skip,
+xptsrc_resoff land in RETIRED_SUPERSEDED (0 CS_PUSH/0 CS_RET,
+XPT_SRC=0 instrumented, oracle/q14-fix-reachprobe.log; h3lite twin
+h3l_hook_clos_off rc=101 carries the behavior); remaining 9 are the
+PROVEN set. h3c_tint_slot is REMOVED from the expected-survivor register:
+rc=101 on the q14 folded tree (pre-fix gate log; confirmed by the
+7bebf98-tree re-sweep, sw151_poison_h3c.log) — sw-163's mid-path/EXTN
+work made op_tint live.
+
+Constant-tweak survivors (h3c_sgnl_kind, h3c_nint_null,
+h3c_close_rearm_pos) are claimed proven-equivalent on full-domain
+arguments rather than sampled value grids: the mutated value is never
+consumed (sgnl kind: write-only field, read only by the load-time
+declare guard; nint targets: 0 consumer reads on the corpus) or lands on
+an inert prologue word (rearm_pos: SMRK zero-effect group, instrumented
+at every re-arm), and each replay line attaches the byte-identical
+stock-golden suite sweep count tests=<N>. A 0-execution instrumented
+reach proof bounds the WHOLE input domain, so no fixture can land in the
+moved window; the finite-grid stock-vs-mutant sweep is deliberately not
+repeated here (h3b precedent: h_para_imd16, h_rdal_cap254).
+
+Replay receipt (runs after the box-wide poison serialization gate opens,
+LAST after sw167 h3c re-sweep + sw168 h3lite/h3ops/h3b chain): fleet/
+sw170-replay.sh -> fleet/sw170-replay.log (START/FINAL) + table log
+sw170-replay-h3c.table.log; required FINAL UNEXPLAINED=0 EXIT=0.

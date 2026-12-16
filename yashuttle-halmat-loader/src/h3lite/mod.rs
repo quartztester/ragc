@@ -45,7 +45,7 @@ const OP_CLOS: u16 = 0x030;
 /// DSUB result: a scalar element ref (stock vac is_ref/ref_syt/ref_offset)
 /// or a contiguous element run (stock container capture for '*' slices).
 #[derive(Clone, Copy, Debug)]
-enum DsubRef {
+pub(crate) enum DsubRef {
     El(usize, usize),
     Row { syt: usize, base: usize, count: usize },
 }
@@ -110,7 +110,7 @@ struct CallFrame {
 pub struct Lite {
     els: HashMap<usize, Vec<Value>>,
     shape: HashMap<usize, (i32, i32)>, // (rows, cols) for 2-D flatten
-    refs: HashMap<usize, DsubRef>,
+    pub(crate) refs: HashMap<usize, DsubRef>,
     stri_target: Option<usize>,
     def_pos: Vec<usize>,  // syt -> FDEF/PDEF position
     def_clos: Vec<usize>, // FDEF/PDEF position -> after matching CLOS
@@ -745,14 +745,28 @@ fn dsub(it: &mut Interp, ins: &HalmatInstr) {
         }
     };
     let rc = if base_syt != usize::MAX {
-        it.h3l.shape.get(&base_syt).copied().unwrap_or((0, 0))
+        match it.h3l.shape.get(&base_syt).copied() {
+            Some(sh) => sh,
+            None => {
+                // AOV row/col (sw-168, `V N:` on ARRAY(n) VECTOR(m)):
+                // symtab dims are [n] + separate vector length, so the
+                // shape map misses it; the SYT container rows/cols carry
+                // it (source resolve_container's aov mid-replay uses,
+                // interp.c 2122-2138).
+                let e = &it.syt[base_syt];
+                if !e.aom && e.rows > 0 && e.cols > 1 {
+                    (e.rows, e.cols)
+                } else {
+                    (0, 0)
+                }
+            }
+        }
     } else {
         (0, 0)
     };
 
     if let Some(axis) = ast_axis {
-        let fixed = if num == 2 { subs[1 - axis] } else { None };
-        if num == 1 && base_syt != usize::MAX {
+        let fixed = if num == 2 { subs[1 - axis] } else { None };        if num == 1 && base_syt != usize::MAX {
             it.h3l.refs.insert(ins.index, DsubRef::Row { syt: base_syt, base: 0, count });
         } else if num == 2 && base_syt != usize::MAX && rc.0 > 0 && rc.1 > 0 && fixed.is_some() {
             let n = fixed.unwrap();
@@ -1123,9 +1137,34 @@ pub(crate) fn exec(it: &mut Interp, ins: &HalmatInstr) {
                 return;
             };
             if cnt == 1 {
-                let a = rv!(0);
                 if let Some(slot) = fr.result_vac {
-                    it.set_vac(slot, a);
+                    // VECTOR/MATRIX-valued RETURN (stock RTRN stores the
+                    // container into the caller's result VAC, same shape
+                    // gate as h3ops2::inline_rtrn 364-372 — outer_struct
+                    // `RETURN X.V`, vsum's vector return): SYT class 3/4
+                    // with declared shape, or a container-holding VAC.
+                    let whole = (o[0].qual == QUAL_SYT
+                        && it.sym_of(o[0].data as usize)
+                            .map(|s| (s.hal_class == 3 || s.hal_class == 4) && s.shape != SymShape::None)
+                            .unwrap_or(false))
+                        || (o[0].qual == QUAL_VAC
+                            && matches!(
+                                it.vac.get(&(o[0].data as usize)),
+                                Some(VacSlot::Cont { .. }) | Some(VacSlot::CRef { .. })
+                            ));                    if whole {
+                        match it.resolve_container(&o[0], ins) {
+                            Ok((els, rows, cols, _)) => {
+                                it.store_container_result(slot, els, rows, cols)
+                            }
+                            Err(()) => {
+                                it.pc = pc0 + 1;
+                                return;
+                            }
+                        }
+                    } else {
+                        let a = rv!(0);
+                        it.set_vac(slot, a);
+                    }
                 }
             }
             it.pc = fr.return_pc + 1;

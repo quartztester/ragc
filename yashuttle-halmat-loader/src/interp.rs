@@ -3383,6 +3383,19 @@ impl<'a> Interp<'a> {
             let sh = &self.struct_fields[&k];
             Ok((sh.elements.clone(), sh.entry.rows, sh.entry.cols, is_int))
         } else if op.qual == QUAL_VAC {
+            // h3lite DSUB '*' row-slice ref (DsubRef::Row in the refs
+            // map, no vac slot): a whole-container consumer (xADD,
+            // BFNC container selectors) materializes the contiguous
+            // run — stock 7179-7211 leaves such a slice in the VAC as a
+            // container result, this tier stores the run lazily instead
+            // (same read_container_elem reads as h3lite::read_ref).
+            if let Some(h3lite::DsubRef::Row { syt, base, count }) = self.h3l.refs.get(&(op.data as usize)) {
+                let (syt, base, count) = (*syt, *base, *count);
+                let els: Vec<Scalar> = (0..count)
+                    .map(|i| to_scalar(&self.read_container_elem(syt, base + i)))
+                    .collect();
+                return Ok((els, 0, count as i32, false));
+            }
             match self.vac.get(&(op.data as usize)) {
                 Some(VacSlot::Cont { els, rows, cols, is_int })
                 | Some(VacSlot::CRef { els, rows, cols, is_int, .. }) => {

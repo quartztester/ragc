@@ -128,12 +128,15 @@ const H3B_DEFERRED: &[&str] = &[
     // materialization) + tier-correct sched_step paragraph replay close
     // it byte-exact; the h3b run() path reaches it through the same
     // sched3c loop.
+    // h3b_charsub PROMOTED by sw-166: DSUB CHARACTER ctp + C$(n).
     "matrix_col_assign",
-    // reformat_csz: sw-164 ported BFNC 40 (LENGTH); the deck now stops
-    // at DSUB QUAL_CSZ character slice w#125 (interp.rs:957 catch-all),
-    // the same DSUB-subscript family as h3b_charsub — not BFNC.
-    "reformat_csz",
-    "unit_vcrs_fpu_leak", "vsum",
+    // reformat_csz PROMOTED by sw-168: DSUB LIT-base to-partition
+    // (h3lite) + BFNC 31/32 (LJUST/RJUST) close it byte-exact on both
+    // harnesses (CSZ bounds sw-166, BFNC 40 sw-164).
+    // unit_vcrs_fpu_leak PROMOTED by sw-168: hal_sqrt_single UNIT closes
+    // it on both harnesses (h3b deck + sched3c replay).
+    // vsum PROMOTED by sw-168: AOV row-slice container + RTRN container
+    // store close it on both harnesses.
 ];
 
 #[test]

@@ -44,6 +44,7 @@ const ERR_TAN_OVERFLOW: i32 = 11;
 const ERR_TAN_SINGULARITY: i32 = 12;
 const ERR_INVERSE_SINGULAR: i32 = 27;
 const ERR_UNIT_NULL: i32 = 28;
+const ERR_LJUST_RJUST_BAD: i32 = 18;
 const ERR_ARCCOSH_DOMAIN: i32 = 59;
 const ERR_ARCTANH_DOMAIN: i32 = 60;
 const MAX_REPRESENTABLE: f64 = 7.2370051459731155e75;
@@ -1023,10 +1024,46 @@ fn op_bfnc(it: &mut Interp, ins: &HalmatInstr) -> bool {
             it.vac.insert(ins.index, VacSlot::St(s[..len].to_vec()));
             true
         }
+        31 | 32 => {
+            // LJUST/RJUST(α,β): pad/truncate CHARACTER α to length β ->
+            // CHARACTER (stock interp.c 11215-11243). β < strlen(α) is
+            // App. C error 18: the standard fixup still truncates
+            // (LJUST drops the right, RJUST the left).
+            if ins.operand_count != 2 {
+                return need(it, ins, "LJUST/RJUST: expected 2 operands".into());
+            }
+            let Value::Str(s) = &a else {
+                return need(it, ins, "LJUST/RJUST: first operand must be CHARACTER".into());
+            };
+            let b2 = match it.resolve_operand(&ins.operands[1], ins) {
+                Ok(v) => v,
+                Err(()) => {
+                    it.pc = it.pc + 1;
+                    return false;
+                }
+            };
+            let want = to_int(&b2).max(0) as usize;
+            if want < s.len() && !arithmetic_fixup(it, ERR_LJUST_RJUST_BAD) {
+                return true; // GOTO handler redirected; no result written
+            }
+            let keep = want.min(s.len());
+            let mut out = vec![b' '; want];
+            if sel == 31 {
+                out[..keep].copy_from_slice(&s[..keep]);
+            } else {
+                let pad = want - keep;
+                out[pad..].copy_from_slice(&s[s.len() - keep..]);
+            }
+            it.vac.insert(ins.index, VacSlot::St(out));
+            true
+        }
         27 => {
-            // UNIT: normalize -> VECTOR (stock interp.c 10936). Dot sum +
-            // sqrt exactly as ABVAL (same hal_sqrt_single AP-101S port;
-            // shortcut: libm sqrt — same documented gap as sel 24/28).
+            // UNIT: normalize -> VECTOR (stock interp.c 10936-10985).
+            // Dot sum + the genuine hal_sqrt_single AP-101S port
+            // (hmatrix.rs vendored, interp.c 10957-10959 passes
+            // &state->fpu — id 71's companion leak); the exact-zero sum
+            // bypasses sqrt per stock 10956 (a null-vector sum is OUT of
+            // SQRT.asm's assumed domain, would return garbage).
             // Error 28 (null vector): fixup is the input passed through
             // (every component already zero), not an abort.
             let (els, rows, cols, _is_int) = match it.resolve_container(&ins.operands[0], ins) {
@@ -1040,8 +1077,11 @@ fn op_bfnc(it: &mut Interp, ins: &HalmatInstr) -> bool {
             for e in &els {
                 sum = Scalar::add(sum, Scalar::multiply(*e, *e));
             }
-            let s = Scalar::to_double(sum);
-            let mag = if s == 0.0 { 0.0 } else { s.sqrt() };
+            let mag = if Scalar::to_double(sum) == 0.0 {
+                0.0
+            } else {
+                Scalar::to_double(crate::hmatrix::sqrt_single(sum, &mut it.ops2.fpu))
+            };
             let mut out = vec![els[0]; els.len()];
             if mag == 0.0 {
                 if !arithmetic_fixup(it, ERR_UNIT_NULL) {

@@ -850,3 +850,106 @@ pub fn fill_identity(src: &[crate::scalar::Scalar], n: usize) -> Vec<crate::scal
     }
     out
 }
+
+// ----------------------------------------------------------------- SQRT
+// hal_sqrt_single — vendored verbatim from the math crate's
+// hal_transcendental.c port (RUNASM/SQRT.asm), sw-168: same standalone-
+// vendor rationale as this file's header. Hyperbolic-approximation
+// initial guess + two Newton passes; assumes X>0; id 71 leaks F1/F3
+// onward through the shared FpuState.
+
+const SQRT_CONST_A0: u32 = 0x21AE_7D00;
+const SQRT_CONST_A1: u32 = 0x206B_9F40;
+const SQRT_CONST_B0: u32 = 0xFF5B_02F1;
+const SQRT_CONST_B1: u32 = 0xFFD6_C0BD;
+const SQRT_CONST_C0: u32 = 0x35CF_C610;
+const SQRT_CONST_C1: u32 = 0x75CF_C610;
+const SQRT_CONST_ROUND: u32 = 0x0000_0001;
+const SQRT_CONST_HALF: u32 = 0x4080_0000;
+
+// A real single F-register has no paired low word: every single-operand
+// intermediate truncates back to 32 bits (math crate's s_* wrappers).
+fn exp_q31_div(hi: u32, lo: u32, divisor: u32) -> u32 {
+    let d = divisor as i32;
+    let dividend_bits = ((hi as u64) << 32) | lo as u64;
+    let dividend = dividend_bits as i64;
+    let raw = if d == -1 {
+        (0u64.wrapping_sub(dividend as u64)) as i64
+    } else {
+        dividend / (d as i64)
+    };
+    (raw >> 1) as i32 as u32
+}
+
+fn sq_s(a: u32) -> Scalar {
+    Scalar { double_precision: true, msw: a, lsw: 0 }
+}
+fn s_add(a: u32, b: u32) -> u32 {
+    hrfp_add_e(&sq_s(a), &sq_s(b)).msw
+}
+fn s_mul(a: u32, b: u32) -> u32 {
+    hrfp_mul_e(&sq_s(a), &sq_s(b)).msw
+}
+fn s_div(a: u32, b: u32) -> u32 {
+    hrfp_div_e(&sq_s(a), &sq_s(b)).msw
+}
+fn s_sub(a: u32, b: u32) -> u32 {
+    hrfp_sub_e(&sq_s(a), &sq_s(b)).msw
+}
+
+pub fn sqrt_single(x_in: Scalar, fpu: &mut FpuState) -> Scalar {
+    let mut f0 = x_in.msw; // INPUT F0
+    let mut f2 = f0; // LER F2,F0
+
+    // LFXR R7,F0 ; XR R6,R6 ; SLDL R6,7 ; SLL R6,24 — Q into R7's sign,
+    // raw characteristic into R6's top byte.
+    let mut r7 = f0;
+    let mut r6: u32 = 0;
+    {
+        let pair64 = ((((r6 as u64) << 32) | r7 as u64)) << 7;
+        r6 = (pair64 >> 32) as u32;
+        r7 = (pair64 & 0xFFFF_FFFF) as u32;
+    }
+    r6 <<= 24;
+
+    // LR R7,R7 ; BCF 5,GORP — Q=1 iff shifted R7 negative.
+    let is_q1 = (r7 as i32) < 0;
+    if is_q1 {
+        r6 = r6.wrapping_add(0x0100u32 << 16); // AHI R6,X'0100'
+    }
+
+    // GORP: LR R5,R6 ; SRA R7,1 ; A R7,C ; L R6,B ; DR R6,R7 ; A R6,A ;
+    // AR R6,R5 — DR's divisor is R7 itself (self-referential, trace-OK).
+    let r5 = r6;
+    r7 = ((r7 as i32) >> 1) as u32;
+    r7 = r7.wrapping_add(if is_q1 { SQRT_CONST_C1 } else { SQRT_CONST_C0 });
+    r6 = if is_q1 { SQRT_CONST_B1 } else { SQRT_CONST_B0 };
+    r6 = exp_q31_div(r6, r7, r7);
+    r6 = r6.wrapping_add(if is_q1 { SQRT_CONST_A1 } else { SQRT_CONST_A0 });
+    r6 = r6.wrapping_add(r5);
+    let mut f1 = r6; // LFLR F1,R6
+
+    // TWO PASSES OF THE NEWTON-RAPHSON ITERATION.
+    f0 = s_div(f0, f1); // DER F0,F1
+    f0 = s_add(f0, f1); // AER F0,F1
+    let f3 = SQRT_CONST_HALF; // LE F3,FHALF
+    f0 = s_mul(f0, f3); // MER F0,F3
+    f2 = s_div(f2, f0); // DER F2,F0
+
+    // NHI R6,X'FF00' ; A R6,ROUND ; LFLR F1,R6 ; AER F0,F1 — R6 still
+    // holds the approx's characteristic (nothing wrote R6 since LFLR).
+    r6 = f1 & 0xFF00_0000;
+    r6 = r6.wrapping_add(SQRT_CONST_ROUND);
+    f1 = r6;
+    f0 = s_add(f0, f1);
+
+    f0 = s_sub(f0, f2); // SER F0,F2
+    f0 = s_mul(f0, f3); // MER F0,F3
+    f0 = s_add(f0, f2); // AER F0,F2 — ANSWER IN F0
+
+    // id 71: F1/F3 leave as direct single loads — leak onward.
+    fpu.f1 = f1;
+    fpu.f3 = f3;
+
+    Scalar { double_precision: false, msw: f0, lsw: 0 }
+}

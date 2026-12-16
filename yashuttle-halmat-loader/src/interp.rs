@@ -2891,6 +2891,16 @@ impl<'a> Interp<'a> {
             sym.bit_width,
         );
         let e = &mut self.syt[syt];
+        // Stock ensure_container (interp.c 1819-1835): an `ARRAY(*)`
+        // assumed-size parameter (negative dim sentinel, e.g. vsum's
+        // VSUM param V dims=[-4]) has NO size of its own — left entirely
+        // unallocated; bind_call_argument sizes it from the caller's
+        // actual argument (interp.c 2439-2456). prod_count's `> 0`
+        // filter would otherwise allocate 1*cols elements and the bind
+        // then fails on the bogus shape mismatch.
+        if shape == SymShape::Array && dimc >= 1 && dims[0] < 0 {
+            return;
+        }
         match class {
             1 => {
                 // ensure_container class-1 (stock): element count is the

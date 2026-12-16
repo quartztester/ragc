@@ -891,3 +891,61 @@ oracle/h3lite/poison-run-20261216.log KILLED=30/30 EXIT=0, all 31
 executed rc!=0 — h3l_handles_nodsub turned KILLED too (the new bit_array_
 dsub golden separates h3lite dsub from h3int inline dispatch), so
 EXPECTED_SURVIVORS is now empty. UNEXPLAINED=0 on both tables.
+
+## sw-166-h3litedsub (2026-12-16, branch off master 6e35c6f) — DSUB CHARACTER subscripts + assumed-size bind
+
+Two h3lite seams, one cut-back. Stock citations into yaHALMAT2
+src/interp.c (read-only $SCRATCH_ROOT/virtualagc copy).
+
+1. DSUB CHARACTER subscript kinds (h3lite/mod.rs dsub): the to-partition
+   `C$(a TO b)` form including the `#`-relative CSZ bounds (stock gate
+   tag==2 + operand_count>=3 + operands[1].TAG1==2 at interp.c 7616-7640;
+   bounds via resolve_to_partition_bound 1993-2014: CSZ DATA 0=`#`,
+   1=`#+k`, 2=`#-k` against the base's current working length, each bound
+   consuming 1-2 operand words; slice clamps start>=1, end<=working
+   length, width>=0), and the single-index `C$(n)` one-character
+   extraction (7642-7666, empty outside the working length). Both run
+   BEFORE the generic subscript loop — a QUAL_CSZ operand has no
+   resolve_operand arm, which was the w#125 "operand qualifier 8" fail.
+   Guard-directed un-defers (each asserted byte-exact by the promote
+   guard before its line was deleted): char_subscript, ctoi_invalid_digit,
+   ctoi_invalid_digit__b (h3b_engine) and h3b_charsub (interp_hal
+   H3B_DEFERRED). h3b_engine deck count 36 green / 21 deferred on this
+   tree (pre-sw-165 numbers; the fold will re-count).
+   NOT ported here (kept loud): the LIT/CONSTANT-base to-partition
+   sub-case (interp.c 6700-6741, `ZEROS(1 TO ...)`).
+2. Assumed-size container bind (h3lite/mod.rs FCAL/PCAL bind): the stock
+   bind_call_argument `!pe->elements` arm (interp.c 2435-2455) — an
+   unallocated or ARRAY(*) assumed-size parameter (negative array_dims
+   sentinel, vsum's V dims=[-4]) is SIZED FROM THE ARGUMENT with no
+   shape-conformance check; only fixed-size parameters take the
+   conformance check (2456-2459). The `assumed` disjunct stands in for
+   `el_count == 0` while the h3b lane's ensure_container sentinel fix
+   (stock 1796-1818, sw-165 item 7) is still in flight on
+   sw-165-container-ops; after that merge both disjuncts stay correct.
+   vsum STAYS DEFERRED (cut-back, guard-verified red): the bind fail at
+   #80 clears and the deck now stalls at #49 "container operand expected"
+   — the remaining residual is DSUB AOV row-slice materialized as a VAC
+   container + the h3lite FCAL VECTOR return (same machinery
+   outer170_vecinit/outer_struct wait on; sw-165 rollbacks name it),
+   neither of which lands with this seam.
+3. reformat_csz STAYS DEFERRED (cut-back): the CSZ DSUB it was blocked
+   on (w#125 `C(1 TO #-DECIMALS)` at word #125) is now implemented, but
+   the deck's first unmachined site is earlier — BFNC selector 40 at
+   word #96 (h3ops2 BFNC table, another lane) — plus the LIT-base
+   to-partition at #111. Deferred-reason line updated to name them.
+4. outer_struct (w#45 residual) NOT attempted: its blockers are the
+   interp.rs whole-structure READ destination (sw-165 item 6, landing
+   there) and the FCAL VECTOR return (2); on this tree it fails earlier
+   still ("READ: XPT operand does not reference an EXTN result" @#45).
+
+Poison delta: oracle/h3lite/poison_h3lite.py +7 (h3l_ctp_gate_off,
+h3l_ctp_offby1, h3l_ctp_width, h3l_csidx_offby1, h3l_csidx_gate_off —
+KILLED by the three promoted char decks; h3l_csz_sign_swap,
+h3l_assumed_bind_off — EXPECTED_SURVIVORS, kill owners reformat_csz and
+vsum named above; 38 total, all anchors AST-grepped count==1 on the
+final tree). The h3lite harness adopts the h3b harness's build-gate,
+Q10_SHARED_TARGET and non-vacuity test-count gates this run.
+Receipts: oracle/h3lite/poison-run-20261216-sw166.log + committed
+gate logs (loader suite green, deck_parity 28/28 rc=0, both tables
+serial UNEXPLAINED=0, no trust-retire).

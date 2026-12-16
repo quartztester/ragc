@@ -274,6 +274,34 @@ MUTATIONS = [
     ("h_o2_transpose_dim", "src/h3ops2/mod.rs",
      "                    out[c * rows as usize + r] = els[r * cols as usize + c];",
      "                    out[r * rows as usize + c] = els[r * cols as usize + c];"),
+    # INVERSE singular fixup returns the INPUT instead of the identity
+    # (kill: errfix_matrix INVERSE(SNG)/SNG**(-1) rows)
+    ("h_o2_inverse_id", "src/h3ops2/mod.rs",
+     "                    crate::hmatrix::fill_identity(&els, n)",
+     "                    els.clone()"),
+    # MM14SN N==2 singular check disabled (kill: errfix_matrix — SNG
+    # inverts with a zero-det divide instead of the App. C 27 fixup)
+    ("h_o2_inv2_det", "src/hmatrix.rs",
+     "        let det = det_ext.msw;\n        if det == 0 {\n            return None;",
+     "        let det = det_ext.msw;\n        if det == 0 && false {\n            return None;"),
+    # UNIT null-vector branch (error 28 fixup) skipped (kill:
+    # errfix_matrix UNIT(VZ) row — 0/0 via from_double prints garbage)
+    ("h_o2_unit_nullbranch", "src/h3ops2/mod.rs",
+     "            if mag == 0.0 {",
+     "            if false {"),
+    # MINV negative exponent never inverts (kill: errfix_matrix M2**(-1))
+    ("h_o2_minv_negbase", "src/interp.rs",
+     "                let base = if exponent < 0 {",
+     "                let base = if false {"),
+    # MINV result lands one VAC slot late (kill: errfix_matrix M2**2)
+    ("h_o2_minv_storepc", "src/interp.rs",
+     "                // errfix_matrix deck (its only user) died at w#55.\n                self.store_container_result(ins.index, els, ra, ca);",
+     "                // errfix_matrix deck (its only user) died at w#55.\n                self.store_container_result(ins.index + 1, els, ra, ca);"),
+    # VAC matrix WRITE prints flat instead of row-per-line (kill:
+    # errfix_matrix all six matrix rows)
+    ("h_o2_vacvec_off", "src/interp.rs",
+     "                                vecmat: rows > 1 && cols > 1,",
+     "                                vecmat: false,"),
 ]
 
 # Mutants proven SEMANTICALLY EQUIVALENT (each names its live-site proof).

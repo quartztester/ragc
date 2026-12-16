@@ -189,12 +189,94 @@ MUTATIONS = [
     ("h3l_ctp_gate_off", H3L,
      "if ins.operands[0].qual == QUAL_SYT && ins.tag == 2 && cnt >= 3 && ins.operands[1].tag1 == 2 {",
      "if false {"),
+    # q15 re-pin: sw-168's LIT-base arm duplicates the SYT arm's slice
+    # tail from `let len` down, so the old one-line anchors went count=2
+    # on the merged tree; pinned into the SYT arm (kill-owner decks
+    # char_subscript, ctoi_invalid_digit(__b), h3b_charsub).
     ("h3l_ctp_offby1", H3L,
-     "src.get((start - 1) as usize..(start - 1) as usize + width)",
-     "src.get(start as usize..start as usize + width)"),
+     "        let src = it.syt[cbase].char_value.clone();\n"
+     "        let len = src.len() as i32;\n"
+     "        let mut oi = 1usize;\n"
+     "        let start = match to_partition_bound(it, ins, &mut oi, len) {\n"
+     "            Ok(v) => v,\n"
+     "            Err(()) => {\n"
+     "                it.pc = pc0 + 1;\n"
+     "                return;\n"
+     "            }\n"
+     "        };\n"
+     "        let end = match to_partition_bound(it, ins, &mut oi, len) {\n"
+     "            Ok(v) => v,\n"
+     "            Err(()) => {\n"
+     "                it.pc = pc0 + 1;\n"
+     "                return;\n"
+     "            }\n"
+     "        };\n"
+     "        let start = start.max(1);\n"
+     "        let end = end.min(len);\n"
+     "        let width = (end - start + 1).max(0) as usize;\n"
+     "        let sub = src.get((start - 1) as usize..(start - 1) as usize + width).unwrap_or(&[]).to_vec();",
+     "        let src = it.syt[cbase].char_value.clone();\n"
+     "        let len = src.len() as i32;\n"
+     "        let mut oi = 1usize;\n"
+     "        let start = match to_partition_bound(it, ins, &mut oi, len) {\n"
+     "            Ok(v) => v,\n"
+     "            Err(()) => {\n"
+     "                it.pc = pc0 + 1;\n"
+     "                return;\n"
+     "            }\n"
+     "        };\n"
+     "        let end = match to_partition_bound(it, ins, &mut oi, len) {\n"
+     "            Ok(v) => v,\n"
+     "            Err(()) => {\n"
+     "                it.pc = pc0 + 1;\n"
+     "                return;\n"
+     "            }\n"
+     "        };\n"
+     "        let start = start.max(1);\n"
+     "        let end = end.min(len);\n"
+     "        let width = (end - start + 1).max(0) as usize;\n"
+     "        let sub = src.get(start as usize..start as usize + width).unwrap_or(&[]).to_vec();"),
     ("h3l_ctp_width", H3L,
-     "let width = (end - start + 1).max(0) as usize;",
-     "let width = (end - start).max(0) as usize;"),
+     "        let src = it.syt[cbase].char_value.clone();\n"
+     "        let len = src.len() as i32;\n"
+     "        let mut oi = 1usize;\n"
+     "        let start = match to_partition_bound(it, ins, &mut oi, len) {\n"
+     "            Ok(v) => v,\n"
+     "            Err(()) => {\n"
+     "                it.pc = pc0 + 1;\n"
+     "                return;\n"
+     "            }\n"
+     "        };\n"
+     "        let end = match to_partition_bound(it, ins, &mut oi, len) {\n"
+     "            Ok(v) => v,\n"
+     "            Err(()) => {\n"
+     "                it.pc = pc0 + 1;\n"
+     "                return;\n"
+     "            }\n"
+     "        };\n"
+     "        let start = start.max(1);\n"
+     "        let end = end.min(len);\n"
+     "        let width = (end - start + 1).max(0) as usize;",
+     "        let src = it.syt[cbase].char_value.clone();\n"
+     "        let len = src.len() as i32;\n"
+     "        let mut oi = 1usize;\n"
+     "        let start = match to_partition_bound(it, ins, &mut oi, len) {\n"
+     "            Ok(v) => v,\n"
+     "            Err(()) => {\n"
+     "                it.pc = pc0 + 1;\n"
+     "                return;\n"
+     "            }\n"
+     "        };\n"
+     "        let end = match to_partition_bound(it, ins, &mut oi, len) {\n"
+     "            Ok(v) => v,\n"
+     "            Err(()) => {\n"
+     "                it.pc = pc0 + 1;\n"
+     "                return;\n"
+     "            }\n"
+     "        };\n"
+     "        let start = start.max(1);\n"
+     "        let end = end.min(len);\n"
+     "        let width = (end - start).max(0) as usize;"),
     ("h3l_csidx_offby1", H3L,
      "vec![src[idx as usize - 1]]",
      "if idx < src.len() as i32 { vec![src[idx as usize]] } else { Vec::new() }"),

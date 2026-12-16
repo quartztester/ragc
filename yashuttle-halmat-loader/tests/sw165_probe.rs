@@ -12,6 +12,29 @@ fn read_maybe(p: &Path) -> Vec<u8> {
     fs::read(p).unwrap_or_default()
 }
 #[test]
+fn syms() {
+    let spec = match std::env::var("SW165_SYMS") {
+        Ok(s) => s,
+        Err(_) => return,
+    };
+    for one in spec.split(';') {
+        let (case, idxs) = one.split_once(':').unwrap();
+        let sympath = format!("{}/fixtures/test_{case}/COMMON0.out", root().display());
+        let st = symtab::halmat_symtab_load(&sympath).unwrap();
+        for i in idxs.split(',') {
+            let i: usize = i.parse().unwrap();
+            if let Some(e) = st.find_by_index(i) {
+                println!("[sym {case} #{i}] name={} cls={} shape={:?} rows={} cols={} dims={:?}x{} flag={:02x} sff={} snf={} stmpl={}",
+                    String::from_utf8_lossy(&e.name), e.hal_class, e.shape, e.rows, e.cols,
+                    e.array_dims, e.array_dim_count, e.flags, e.struct_first_field, e.struct_next_field, e.struct_template_syt);
+            } else {
+                println!("[sym {case} #{i}] <absent>");
+            }
+        }
+    }
+}
+
+#[test]
 fn probe() {
     let cases: Vec<String> = std::env::var("SW165_CASES")
         .unwrap_or_else(|_| "ext04c_products,matvec,unit_vcrs_fpu_leak,vec,matrix_col_assign,outer170_vecinit,outer_struct,read_structure,tasn_array_terminal,vsum,array_of_vector".into())
@@ -55,7 +78,20 @@ fn probe() {
                 let gd = root().join("goldens");
                 let want_out = read_maybe(&gd.join(format!("test_{case}.out")));
                 let want_rc = read_maybe(&gd.join(format!("test_{case}.rc"))).first().map(|b| (b - b'0') as i32).unwrap_or(0);
-                println!("[{case}] rc={rc} (want {want_rc}) match={} err={:?}", out == want_out, String::from_utf8_lossy(&err));
+                let mut d = String::new();
+                let ws = String::from_utf8_lossy(&want_out).into_owned();
+                let gs = String::from_utf8_lossy(&out).into_owned();
+                let wl: Vec<&str> = ws.lines().collect();
+                let gl: Vec<&str> = gs.lines().collect();
+                for j in 0..wl.len().max(gl.len()) {
+                    let a = wl.get(j).copied().unwrap_or("<none>");
+                    let b = gl.get(j).copied().unwrap_or("<none>");
+                    if a != b {
+                        d.push_str(&format!(" | L{j} want[{a}] got[{b}]"));
+                        if d.matches(" | L").count() > 3 { break; }
+                    }
+                }
+                println!("[{case}] rc={rc} (want {want_rc}) match={} err={:?}{d}", out == want_out, String::from_utf8_lossy(&err));
             }
             Err(_) => println!("[{case}] PANIC"),
         }

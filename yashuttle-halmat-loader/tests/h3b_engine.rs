@@ -82,7 +82,7 @@ const DEFERRED: &[(&str, &str)] = &[
     ("read_tab", "BFNC built-in selector dispatch"),
     ("reformat_csz", "BFNC built-in selector dispatch"),
     ("unit_vcrs_fpu_leak", "BFNC selector 27 (UNIT/INVERSE/TRANSPOSE) — MVPR 2-operand landed sw-165, deck now blocks at w#49 BFNC"),
-    ("vsum", "container element indexing for vector sums"),
+    ("vsum", "assumed-size ARRAY(*) alloc landed sw-165 (ensure_container); residual h3lite FCAL bind lacks !elements size-from-argument branch (h3lite/mod.rs:745, w#80)"),
 ];
 
 fn is_deferred(case: &str) -> Option<&'static str> {

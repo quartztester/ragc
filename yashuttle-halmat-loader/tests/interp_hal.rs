@@ -122,6 +122,11 @@ const H3B_DEFERRED: &[&str] = &[
     // XXAR guard (aom||aov per interp.c 11703-11712) make the AOM
     // whole-array write byte-exact.
     "array_of_vector",
+    // bitconcat257 (sw-171 re-probe): w#6 'H3a: whole ARRAY' blocker
+    // cleared by sw-163/165 arrayed-paragraph replay; now stops at
+    // 'H3lite: DSUB '*' subscript form not ported' w#19 — missing stock
+    // arm interp.c 6910-6985 DATA$(*:1 TO 5) deferred bitpart ref in
+    // h3lite dsub(); sw-170's live dsub-bitpart seam, left for the fold.
     "bitconcat257",
     // demo_users_manual PROMOTED by sw-163: the four seams (mid-path
     // EXTN keying, MATRIX slice ranges, AOM row views, INITIAL

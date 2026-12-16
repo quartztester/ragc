@@ -5,8 +5,9 @@
 //! machine-checkable reason: the case must still FAIL the byte-exact check
 //! (drift guard both ways: an accidental behavior change AND a silent fix
 //! that should promote the case are both detected). Deleting a DEFERRED
-//! line is how a case gets promoted. ext10_percent is capture-only: the
-//! stock baseline itself fails (PMHD/PMAR/PMIN capture, H3-PLAN section 4).
+//! line is how a case gets promoted. ext10_percent replays the stock
+//! baseline's own PMHD fail-loud byte-exact (stock FAIL rc=1, PMHD/PMAR/
+//! PMIN, H3-PLAN section 4; promoted by sw-171).
 #![allow(dead_code, unused_imports)]
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -64,7 +65,8 @@ fn replay(case: &str, stdin_file: &str, argv: &str) -> (Vec<u8>, Vec<u8>, i32) {
 /// promoted outer164, read_skip_column, read_tab, errfix_matrix (BFNC
 /// 26/40/49); sw-165 promoted matvec, vec, ext04c_products, read_structure,
 /// tasn_array_terminal (container ops); sw-163 promoted read_array,
-/// add154 (arrayed-paragraph replay) — 14 remain; reasons carry the exact
+/// add154 (arrayed-paragraph replay); sw-171 promoted ext10_percent
+/// (stock PMHD fail-loud message) — 13 remain; reasons carry the exact
 /// current engine error + HALMAT word # (see NOTES sw-162/163/164/165).
 const DEFERRED: &[(&str, &str)] = &[
     // add154 PROMOTED by sw-163: ADLP whole-array SYT element capture
@@ -76,13 +78,19 @@ const DEFERRED: &[(&str, &str)] = &[
     // in sched_step (stock interp_step hook, interp.c 14602-14617) made
     // its whole-array READ element capture replay byte-exact.
     ("bit_index__b", "READ BIT subscript + BITINDEX (boundary stdin): silent — rc=0, zero stdout"),
-    ("bitconcat257", "BIT CONCAT >36-bit path; now fails earlier: 'H3a: SYT index 2 is a whole ARRAY/VECTOR/MATRIX' w#6"),
+    // sw-171 RE-PROBE: bitconcat257 wall MOVED again (w#6 'H3a: SYT index 2
+    // is a whole ARRAY/VECTOR/MATRIX' cleared by sw-163/165 arrayed-paragraph
+    // replay); now stops at 'H3lite: DSUB '*' subscript form not ported'
+    // w#19 — missing stock arm interp.c 6910-6985 DATA$(*:1 TO 5)/*(*:5 AT 6)
+    // deferred bitpart ref in dsub() (h3lite/mod.rs:697 catch-all) — sw-170's
+    // live h3lite-dsub-bitpart seam, left for the fold, NOT touched here.
+    ("bitconcat257", "BIT CONCAT deck now stops at 'H3lite: DSUB '*' subscript form not ported' w#19 (dsub() catch-all; stock arm interp.c 6910-6985 DATA$(*:1 TO 5) deferred bitpart ref missing — sw-170 dsub-bitpart zone)"),
     ("char_subscript", "CHAR subscript operand (qual 0): 'H3lite: DSUB 2-subscript form not ported for SYT 2' w#21"),
     ("ctoi_invalid_digit", "struct/subscript operand (qual 0): 'H3lite: DSUB 2-subscript form not ported for SYT 2' w#21"),
     ("ctoi_invalid_digit__b", "struct/subscript operand (qual 0) (boundary stdin): 'H3lite: DSUB 2-subscript form not ported for SYT 2' w#21"),
-    // stock baseline is a FAIL rc=1 (PMHD/PMAR/PMIN pre-compiled PROGRAM-MAP
-    // pseudo-ops); pinned as a capture-only golden per H3-PLAN section 4.
-    ("ext10_percent", "PMHD/PMAR/PMIN capture-only (stock baseline FAIL rc=1); engine stops at 'PROGRAM-MAP pseudo-op is not executable' w#16"),
+    // ext10_percent PROMOTED by sw-171: stock interp.c 14086-14110 fails
+    // the PMHD word with the verbatim %macro-invocation INVALID_OPCODE
+    // message; the engine now emits it byte-exact (stdout "BEFORE", rc=1).
     ("matrix_col_assign", "MASN column-destination qualifier 0: residual h3lite DSUB AST column slice (not interp.rs) w#38"),
     ("outer170_vecinit", "h3lite FCAL VECTOR return: VAC92 holds Sc not container w#95"),
     ("outer_struct", "READ-XPT landed sw-165; residual h3lite FCAL VECTOR return + per-copy struct READ w#45"),

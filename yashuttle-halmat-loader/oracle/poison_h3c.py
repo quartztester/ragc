@@ -162,6 +162,9 @@ MUTATIONS = [
      "&& matches!(shape, SymShape::Matrix) && rows > 0 && cols > 0 {",
      "&& matches!(shape, SymShape::Matrix) && rows > 0 && cols > 0 && false {"),
     ("h3c_xptsrc_resoff", "src/interp.rs",
+     # sw-169: outer_struct promoted — the QUAL_XPT resolve arm now
+     # executes (RTRN `RETURN X.V`), so this mutant kills there; the
+     # q14-fix "runs 0 times suite-wide" dead-path note is superseded.
      "let Some(k) = self.xpt_shadow(op, ins) else {\n                return Err(());",
      "let None::<FieldKey> = self.xpt_shadow(op, ins) else {\n                return Err(());"),
     ("h3c_para_off", "src/h3c/mod.rs",

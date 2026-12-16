@@ -85,8 +85,14 @@ const DEFERRED: &[(&str, &str)] = &[
     // pseudo-ops); pinned as a capture-only golden per H3-PLAN section 4.
     ("ext10_percent", "PMHD/PMAR/PMIN capture-only (stock baseline FAIL rc=1); engine stops at 'PROGRAM-MAP pseudo-op is not executable' w#16"),
     ("matrix_col_assign", "MASN column-destination qualifier 0: read-side composite column materialization landed sw-168 (resolve_container); residual is the WRITE side through the synthesized-column ref (write_vac has no DsubRef::Row strided-write arm) w#38"),
-    ("outer170_vecinit", "h3lite FCAL VECTOR return: VAC92 holds Sc not container w#95 — RTRN container store landed sw-168; residual is the VAC-arg capture slot shape"),
-    ("outer_struct", "READ-XPT landed sw-165, RTRN container store sw-168; residual: RETURN X.V names the field template SYT 5 while the READ(5) copy lives in struct_fields per-copy shadow — needs the stock active-copy swap (interp.c 14515-14528 family) w#61"),
+    // outer170_vecinit PROMOTED by sw-169: same ret_whole_xpt disjunct —
+    // its w#95 RETURN operand is a qualified struct-field reference whose
+    // VAC slot held the Sc because the XPT container path was missing.
+    // outer_struct PROMOTED by sw-169: the RTRN arm gained stock's
+    // ret_whole_xpt gate (interp.c 13274-13292) — `RETURN X.V` resolves
+    // the QUAL_XPT operand through the active-copy struct_fields shadow
+    // (xpt_slot copy<0 = ambient 0, the current_copy_index family of
+    // interp.c 14515-14528) instead of the empty field-template SYT.
 ];
 
 fn is_deferred(case: &str) -> Option<&'static str> {

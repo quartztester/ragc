@@ -241,6 +241,12 @@ MUTATIONS = [
     ("h3l_rowmat_empty_guard_off", INT,
      "                        match self.h3l.els.get(&syt).and_then(|e| e.get(base + i)) {",
      "                        match Some(&self.h3l.els[&syt][base + i]) {"),
+    # --- sw-169: RTRN ret_whole_xpt disjunct (interp.c 13274-13292).
+    # Kill owner: outer_struct (promoted sw-169) — gate off degrades
+    # `RETURN X.V` to the scalar path, reviving the w#61 zeros.
+    ("h3l_rtrn_xpt_off", H3L,
+     "|| (o[0].qual == QUAL_XPT\n                            && super::h3ops2::xpt_slot(it, &o[0]).map_or(false, |(_, f, _, _)| {\n                                it.sym_of(f).map_or(false, |s| s.hal_class == 4 && s.cols > 0)\n                            }));",
+     "|| false);"),
 ]
 
 # sw-161: handles_nodsub is NO LONGER equivalent — the sw-161 goldens

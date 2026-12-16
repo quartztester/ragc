@@ -130,10 +130,8 @@ const H3B_DEFERRED: &[&str] = &[
     // sched3c loop.
     // h3b_charsub PROMOTED by sw-166: DSUB CHARACTER ctp + C$(n).
     "matrix_col_assign",
-    // reformat_csz: CSZ bounds (sw-166) + BFNC 40 (sw-164) landed;
-    // residual DSUB LIT-base to-partition w#111, then BFNC 32 (RJUST)
-    // w#147 (sw-168 owns the LIT-base arm).
-    "reformat_csz",
+    // reformat_csz PROMOTED by sw-168: DSUB LIT-base to-partition
+    // (h3lite) + BFNC 31/32 (LJUST/RJUST) close it byte-exact.
     "unit_vcrs_fpu_leak", "vsum",
 ];
 

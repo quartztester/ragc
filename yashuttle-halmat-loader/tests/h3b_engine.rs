@@ -85,7 +85,6 @@ const DEFERRED: &[(&str, &str)] = &[
     ("matrix_col_assign", "MASN column-destination qualifier 0: residual h3lite DSUB AST column slice (not interp.rs) w#38"),
     ("outer170_vecinit", "h3lite FCAL VECTOR return: VAC92 holds Sc not container w#95"),
     ("outer_struct", "READ-XPT landed sw-165; residual h3lite FCAL VECTOR return + per-copy struct READ w#45"),
-    ("reformat_csz", "DSUB LIT-base to-partition w#111 (LIT base rejected by DSUB base resolve); past it, BFNC selector 32 (RJUST) w#147 — CSZ bounds landed sw-166, BFNC 40 sw-164"),
     ("unit_vcrs_fpu_leak", "MVPR 2-operand landed sw-165; deck now blocks at w#49 BFNC selector 27 (UNIT/INVERSE/TRANSPOSE)"),
     ("vsum", "assumed-size ARRAY(*) alloc landed sw-165 (ensure_container); residual h3lite FCAL bind lacks !elements size-from-argument branch (h3lite/mod.rs:745) w#80"),
 ];
@@ -168,5 +167,3 @@ fn h3b_deck_all() {
     assert!(checked >= 15, "green deck too small: {checked}");
     eprintln!("h3b deck: {checked} green byte-exact, {deferred_red} deferred (known-red)");
 }
-
-

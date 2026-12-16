@@ -1289,7 +1289,12 @@ All seven from the q14 triage addendum are disposed on THIS tree; both
 tables now sweep plain (no trust-retire) EXIT=0, UNEXPLAINED=0, zero
 SKIPs (receipts: oracle/q14-fix-poison-h3c.log,
 oracle/q14-fix-poison-h3lite.log; single-mutant triage + START marker:
-oracle/q14-fix-triage-sw163.log).
+oracle/q14-fix-triage-sw163.log). Final tallies (full serial, plain,
+BUDGET_S=300): h3c KILLED=63/75, 12 registered expected survivors,
+0 unexplained, 0 SKIP, EXIT=0; h3lite KILLED=30/31, 1 registered,
+0 unexplained, 0 SKIP, EXIT=0. Final gate receipt
+(oracle/q14-fix-gate-final.log): loader+goldens suite EXIT=0,
+deck_parity 28/28 MATCH rc=0.
 
 Method: mutants re-run on this tree; survivors reach-probed here with
 the sw-166 recipe (file-append counter on the exact mutated branch +

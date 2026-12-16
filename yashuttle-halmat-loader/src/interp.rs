@@ -429,6 +429,11 @@ pub struct Interp<'a> {
 
     // BEGIN H3LITE WIRING (sw-155-h3lite, #48 row 15)
     h3l: h3lite::Lite,
+    /// interp_set_symtab (interp.c 3524-3535): SYT indices with the
+    /// AUTOMATIC flag, and per-task saved copies swapped by
+    /// swap_task_context (interp.c 14515-14528).
+    auto_syms: Vec<usize>,
+    auto_saved: Vec<Vec<SytEntry>>,
     // END H3LITE WIRING
     // H3b: arrayed-paragraph replay + call machinery + subprogram map
     arrayed_index: i32,
@@ -474,6 +479,19 @@ impl<'a> Interp<'a> {
         symtab: Option<&'a Symtab>,
     ) -> Self {
         let n = prog.instrs.len();
+        // interp_set_symtab (interp.c 3524-3535): AUTOMATIC symbol list.
+        let auto_syms: Vec<usize> = symtab
+            .map(|st| {
+                st.entries
+                    .iter()
+                    .filter(|e| {
+                        e.flags & crate::symtab::HALMAT_SYM_FLAG_AUTOMATIC != 0
+                            && e.index < HALMAT_SYT_MAX
+                    })
+                    .map(|e| e.index)
+                    .collect()
+            })
+            .unwrap_or_default();
         let mut it = Interp {
             prog,
             lits,
@@ -510,6 +528,8 @@ impl<'a> Interp<'a> {
             page_break_implies_newline: false,
             // BEGIN H3LITE WIRING (sw-155-h3lite): precompute_subprograms.
             h3l: h3lite::Lite::new(prog),
+            auto_syms,
+            auto_saved: Vec::new(),
             // END H3LITE WIRING
             arrayed_index: -1,
             stri_target_syt: NO_TARGET,
@@ -747,6 +767,24 @@ impl<'a> Interp<'a> {
 
     fn sym_of(&self, syt: usize) -> Option<&crate::symtab::SymtabEntry> {
         self.symtab?.find_by_index(syt)
+    }
+
+    /// swap_task_context AUTOMATIC locals (interp.c 14515-14528): the
+    /// live slot moves into the outgoing task's saved copy, the incoming
+    /// task's saved copy (zeroed = fresh) becomes live.
+    pub(crate) fn swap_automatics(&mut self, old: usize, new: usize) {
+        if self.auto_syms.is_empty() {
+            return;
+        }
+        let n = old.max(new) + 1;
+        if self.auto_saved.len() < n {
+            self.auto_saved.resize(n, vec![SytEntry::default(); self.auto_syms.len()]);
+        }
+        for (i, &sym) in self.auto_syms.iter().enumerate() {
+            let live = std::mem::replace(&mut self.syt[sym], SytEntry::default());
+            std::mem::swap(&mut self.syt[sym], &mut self.auto_saved[new][i]);
+            self.auto_saved[old][i] = live;
+        }
     }
 
     fn fail(&mut self, ins: &HalmatInstr, msg: String) {

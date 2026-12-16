@@ -833,3 +833,61 @@ cargo test --release 339 suites result: ok, 0 FAILED, rc=0; yashuttle-goldens
 rc=0; deck_parity.sh 28/28 MATCH rc=0 (was 16 at ops-fold base — the 12 new h5
 rows all byte-match); open_arms.py: stock 179 / landed 179 / OPEN: 0.
 (#48, q12)
+
+## sw-161 h3lite/h3c last-mile (branch sw-161-halmlast, 2026-12-15)
+
+Five decks un-deferred byte-exact vs the pinned stock goldens; DEFERRED
+6 -> 1. Stock citations all into yaHALMAT2 src/interp.c.
+
+1. Nested CALL brackets + per-task call state + EXCLUSIVE (H3b trio):
+   OP_XXST pushes the enclosing pending frame on a nested opener
+   (interp.c 11305-11310) and parks the task WaitingExclusive before an
+   EXCLUSIVE-class callee (11282-11299); OP_XXND restores the enclosing
+   frame (12843-12847); PCAL/FCAL acquire the reservation after the jump
+   (12947-12952, 13020-13024, confirmed by jump-to-def+1 AND the h3l top
+   return frame); exclusive_release_returned frees by frame-depth cut on
+   return (5529-5554). swap_task_context now moves the h3lite call
+   frames + AUTOMATIC locals with the task, mirroring
+   saved_call_return_stack/saved_auto (14493-14528). ASSIGN-form params
+   resolve through the IND alias chain exactly like stock XXND's
+   resolved_call_target (12706+).
+   Un-defers: exclusive_cutoff, exclusive_serialized, reentrant_automatic.
+2. Whole-structure call arguments (examplen180): stock XXAR captures a
+   tag1=0x0A XPT operand whose EXTN field slot is the template symbol
+   itself (hal_class 0x3E) as a structure item (11549-11600); PCAL binds
+   it per-copy, per-terminal deep copy with the destination kind stamped
+   from the field symbol's hal_class (bind_call_argument 2360-2428);
+   XXND copies back per-copy for ASSIGN receivers (12736-12787). The
+   DEFERRED reason "BEQU/BNEQ both operands must be BIT" was downstream:
+   stock BEQU/BNEQ ARE strict-BIT (interp.c OP_BEQU); the missing piece
+   was the BOOLEAN STATUS field getting its BIT kind from the structure
+   copy, which this lands. TSUB selects copies 1:1 (copy k binds copy k).
+   Un-defers: examplen180.
+3. Container call args + whole-ARRAY ASSIGN + 1-D `,*` (bit_array_dsub):
+   a QUAL_VAC slot holding a container is captured whole (stock
+   whole_vac_container, 11646-11727; passes 2+ of the ADLP replay skip,
+   interp.c 2334-2341) and bound by shape-checked bulk copy
+   (bind_call_argument 2440-2473); an ARRAY-typed ASSIGN receiver
+   deep-copies param storage -> caller element-wise (OP_XXND
+   12791-12840); `ALT(J),*` over a 1-D ARRAY is stock's M$(i,*) rows x 1
+   row == element i (DSUB 6890-6898). Un-defers: bit_array_dsub.
+4. demo_users_manual stays DEFERRED by scope: closing it needs FOUR
+   seams — mid-path EXTN shadow keying (stock struct_mid_path), MATRIX
+   slice-range subscripts (a TO b / a TO b:c), ARRAY-OF-MATRIX row views,
+   and INITIAL materialization. Loud fail kept ("EXTN: mid-path
+   (multi-hop) qualified references not ported").
+
+Poison deltas: oracle/poison_h3c.py +5 (h3c_swap_call_off,
+h3c_swap_autos_off, h3c_excl_gate_off, h3c_excl_acquire_off,
+h3c_excl_release_off — 60 total); oracle/h3lite/poison_h3lite.py +8
+(h3l_nest_push_off, h3l_xxnd_ind_off, h3l_csfield_bit_off,
+h3l_cont_bind_off, h3l_cont_wb_off, h3l_dsub_star1d_off,
+h3l_cont_capt_off, h3l_vaccont_capt_off — 31 total). Full serial sweep
+receipts at 8bccf4f (committed logs): h3c
+oracle/h3c/poison-run-20261215.log KILLED=60/60 EXIT=0 (h3c_pc_double /
+h3c_cost_neg / h3c_preempt hang-killed at budget, same as baseline —
+fleet convention counts hang == detected); h3lite
+oracle/h3lite/poison-run-20261216.log KILLED=30/30 EXIT=0, all 31
+executed rc!=0 — h3l_handles_nodsub turned KILLED too (the new bit_array_
+dsub golden separates h3lite dsub from h3int inline dispatch), so
+EXPECTED_SURVIVORS is now empty. UNEXPLAINED=0 on both tables.

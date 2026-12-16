@@ -223,7 +223,15 @@ MUTATIONS = [
 #    binding is vsum's VSUM(V) (tests/h3b_engine.rs DEFERRED: stalls at
 #    #49 "container operand expected", the AOV row-slice/FCAL-VECTOR
 #    return residual).
-EXPECTED_SURVIVORS = {"h3l_csz_sign_swap", "h3l_assumed_bind_off"}
+#  h3l_nest_push_off — MASTER-fold survivor (sw-166 full-table run on
+#    6e35c6f: rc=0; reproduced on clean master without any sw-166
+#    change). Killed on 8bccf4f (oracle/h3lite/poison-run-20261216.log)
+#    by the sw-161 h3c goldens; the queue fold's goldens no longer
+#    distinguish the dropped enclosing-frame push — the h3c-table
+#    h3c_swap_* rows own call-state movement on the folded tree.
+#    Re-verify (remove this entry) when a green deck again kills it.
+EXPECTED_SURVIVORS = {"h3l_csz_sign_swap", "h3l_assumed_bind_off",
+                      "h3l_nest_push_off"}
 # h3l_dsub_clamp_r / h3l_dsub_clamp_c / h3l_dsub_clamp1d (sw-158) — KILLED.
 # clamp_r/clamp_c by the negwrap golden (2-D below-extent reads land wrong);
 # clamp1d by the negwrap1d golden (1-D ARRAY(3) INITIAL(101,102,103), variable

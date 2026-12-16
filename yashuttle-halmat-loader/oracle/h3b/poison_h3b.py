@@ -121,7 +121,33 @@ MUTATIONS = [
     ("h_bint_store",    "src/interp.rs", "                if !self.write_destination(&o[0], &a, ins) {\n                    self.pc = pc0 + 1;\n                    return false;\n                }\n            }\n\n            // ---- xASN family", "                if false && !self.write_destination(&o[0], &a, ins) {\n                    self.pc = pc0 + 1;\n                    return false;\n                }\n            }\n\n            // ---- xASN family"),
     ("h_ld_exp",        "src/interp.rs", "if matches!(self.stdin_peek(), Some(b'+') | Some(b'-')) {", "if false {"),
     ("h_cost_rows1",    "src/taskctx.rs", "if matrix_rows > 0", "if matrix_rows > 1"),
+    # ---- sw-165 container-ops (product arms, READ-structure, live replay hook, AOV) ----
+    ("h_mmpr_idxswap",  "src/interp.rs", "let prod = Scalar::multiply(a[i * ca as usize + k], b[k * cb as usize + j]);", "let prod = Scalar::multiply(a[i * ca as usize + k], b[k * cb as usize + i]);"),
+    ("h_mvpr_seed",     "src/interp.rs", "let mut els = vec![Scalar::zero(false); rm as usize];\n                for i in 0..rm as usize {\n                    let mut sum = Scalar::zero(true);", "let mut els = vec![Scalar::zero(false); rm as usize];\n                for i in 0..rm as usize {\n                    let mut sum = Scalar::multiply(v[0], v[0]);"),
+    ("h_vmpr_rev",      "src/interp.rs", "let prod = Scalar::multiply(v[k], m[k * cm as usize + j]);", "let prod = Scalar::multiply(v[nrow - 1 - k], m[k * cm as usize + j]);"),
+    ("h_vvpr_dup",      "src/interp.rs", "els.push(Scalar::multiply(*x, *y));", "els.push(Scalar::multiply(*x, *x));"),
+    ("h_vcrs_pair",     "src/interp.rs", "let comps = [(1usize, 2usize, 2usize, 1usize), (2, 0, 0, 2), (0, 1, 1, 0)];", "let comps = [(1usize, 2usize, 1usize, 2usize), (2, 0, 2, 0), (0, 1, 0, 1)];"),
+    ("h_mtra_swap",     "src/interp.rs", "els[j * ra as usize + i] = a[i * ca as usize + j];", "els[j * ra as usize + i] = a[j * ca as usize + i];"),
+    ("h_sr_tmplflip",   "src/interp.rs", "self.fail(ins, \"READ: XPT operand does not reference an EXTN result\".into());\n                                self.pc = pc0 + 1;\n                                return false;\n                            }\n                        };\n                        if !self.sym_of(sr.1)", "self.fail(ins, \"READ: XPT operand does not reference an EXTN result\".into());\n                                self.pc = pc0 + 1;\n                                return false;\n                            }\n                        };\n                        if self.sym_of(sr.1)"),
+    ("h_sr_kindbit",    "src/interp.rs", "sh.entry.kind = SytKind::Sc;", "sh.entry.kind = SytKind::Bit;"),
+    ("h_sr_vecalloc",   "src/interp.rs", "if sh.elements.is_empty() {", "if false {"),
+    ("h_sr_bitlsb",     "src/interp.rs", "sh.entry.bit_value = (v as i32) as u32;", "sh.entry.bit_value = (v as i32) as u32 + 1;"),
+    ("h_para_exec_hook","src/interp.rs", "        if !self.in_para_replay {", "        if false {"),
+    ("h_aov_gate",      "src/interp.rs", "SymShape::Array if dimc == 1 && cols > 0 && dims[0] > 0 =>", "SymShape::Array if false =>"),
+    ("h_aov_storeidx",  "src/interp.rs", "let at = i * c + k;", "let at = k;"),
+    ("h_aov_readidx",   "src/interp.rs", "let i = (self.arrayed_index as usize) % (e.rows.max(1) as usize);\n                let c = e.cols.max(0) as usize;", "let i = 0;\n                let c = e.cols.max(0) as usize;"),
+    ("h_arrsize_alloc", "src/interp.rs", "if shape == SymShape::Array && dimc >= 1 && dims[0] < 0 {", "if false {"),
 ]
+
+# sw-165 survivors (proven, full-suite mutant runs at this branch:
+# every GREEN group byte-identical; each names its distinguishing fixture):
+#   h_aov_gate/h_aov_storeidx/h_aov_readidx — ARRAY(n) VECTOR(m) container,
+#     ADLP-replay row slice read/write. The ONLY fixture reaching the dimc==1
+#     class-4 ARRAY gate or replaying a class-4 AOV is array_of_vector
+#     (DEFERRED: h3lite dsub AOV shape map w#110 + BFNC VNM sqrt lsb w#83).
+#   h_arrsize_alloc — assumed-size ARRAY(*) unallocated return; the only
+#     corpus parameter with the negative-dim sentinel is vsum's VSUM(V), and
+#     that deck halts earlier inside the h3lite-lane bind (h3lite/mod.rs:745).
 
 
 # Mutants proven SEMANTICALLY EQUIVALENT (documented in NOTES.md quirks):
@@ -143,6 +169,11 @@ MUTATIONS = [
 # and the deferred fixture that would distinguish
 # (tests/h3b_engine.rs DEFERRED). See NOTES 'q10 survivor disposition'.
 EXPECTED_SURVIVORS = {
+    "h_para_exec_hook",  # disabling the exec_one paragraph-replay hook is green-suite byte-identical: no GREEN fixture replays a compute-shape ADLP paragraph (I/O-arg ADLPs go through the h3lite XXAR flush, not the hook; compute-shape paragraphs exist only in array_of_vector/vsum, both DEFERRED). Kill-owner: array_of_vector.
+    "h_aov_gate",  # ARRAY(n) VECTOR(m) ensure_container gate (dimc==1 class-4 ARRAY, cols>0): only array_of_vector reaches it; green-corpus full-suite mutant run byte-identical (array_of_vector DEFERRED: h3lite dsub AOV shape map + BFNC VNM lsb).
+    "h_aov_storeidx",  # AOV replay row write (i*c+k vs k): only array_of_vector replays a class-4 AOV destination; full-suite mutant run green-identical (distinguishing fixture DEFERRED).
+    "h_aov_readidx",  # AOV replay row read slice (arrayed_index % rows vs row 0): same family; no green deck replays a dimc==1 class-4 ARRAY (full-suite mutant run green-identical; array_of_vector DEFERRED).
+    "h_arrsize_alloc",  # assumed-size ARRAY(*) unallocated early-return: only vsum's VSUM param carries the negative-dim sentinel and that deck halts earlier in the h3lite-lane FCAL bind (vsum DEFERRED, h3lite/mod.rs:745).
     "h_align_none",  # `align_col = col - blen` vs `= 1`: all green-deck writes have col - blen == 1, so the assigned value is identical at every hit (reach10 live); distinguishing writes are the deferred vecmat-edge family.
     "h_cap_tag3",  # capture-tag range 1..=6 vs 1..=5 differ only at tag==6; tag-6 vecmat capture exists only in deferred read_vecmat/read_vecmat_edge (h3b_engine DEFERRED). Site live (reach10 230 hits); every executed input in tag 1..5 gives both versions the same verdict.
     "h_mmwsnp_all",  # gate `vecmat && col!=1` vs `vecmat`: differ only for vecmat writes at mech col != 1; no green deck emits one (vecmat capture family deferred: read_vecmat_edge).

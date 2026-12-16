@@ -88,7 +88,7 @@ fn probe() {
                     let b = gl.get(j).copied().unwrap_or("<none>");
                     if a != b {
                         d.push_str(&format!(" | L{j} want[{a}] got[{b}]"));
-                        if d.matches(" | L").count() > 3 { break; }
+                        if d.matches(" | L").count() > 12 { break; }
                     }
                 }
                 println!("[{case}] rc={rc} (want {want_rc}) match={} err={:?}{d}", out == want_out, String::from_utf8_lossy(&err));

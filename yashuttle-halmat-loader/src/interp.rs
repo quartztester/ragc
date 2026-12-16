@@ -1678,18 +1678,10 @@ impl<'a> Interp<'a> {
                 self.fail(&ins, "instruction stream ended without a CLOS".into());
                 break;
             }
-            // Arrayed-paragraph replay hook (interp_step): a registered
-            // paragraph at pc replays N times instead of executing once.
-            let para_e = self.para_end.get(self.pc).copied().unwrap_or(NO_TARGET);
-            if para_e != NO_TARGET {
-                let start = self.pc;
-                let (count, unit) = (self.para_count[start], self.para_unit[start]);
-                self.run_arrayed_paragraph(start, para_e, count, unit, 0);
-                self.arrayed_index = -1;
-                if !self.halted {
-                    self.pc = para_e;
-                }
-            } else {
+            // Arrayed-paragraph replay hook lives in exec_one itself now
+            // (sw-165: the live h3c scheduler calls exec_one per
+            // instruction, so a hook here could never fire).
+            {
                 let ins = &self.prog.instrs[self.pc];
                 self.exec_one(ins);
             }

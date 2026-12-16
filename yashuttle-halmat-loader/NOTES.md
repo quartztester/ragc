@@ -1427,8 +1427,10 @@ vac-ref resolve (interp.c 982-990): legal composite keys read h3l.els
 unresolved is a loud BOUNDS fail with the stock messages
 ("subscript reference out of range" / "VAC subscript reference SYT out
 of range"), never an index panic. Guard mutant h3l_rowmat_empty_guard_off
-(restoring the raw deref turns the deferred deck's replay red via panic)
-keeps the bound owned.
+replaces the Option-guarded column read with a raw index — revives the
+matrix_col_assign replay panic as kill owner; if current decks always
+hit the entry the fail arm is defensive and the mutant stands as a
+proven survivor (table verdict decides).
 
 Deck deltas vs queue14 tree: h3b deck 46→49 green /14→8 deferred (57
 fixtures); interp_hal H3B_DEFERRED 7→4 (reformat_csz, vsum,
@@ -1441,5 +1443,9 @@ introduced (h3l_ctp_gate_off/h3l_csidx_gate_off SYT-gate lines) re-pinned.
 
 Receipts: loader+goldens suite green (EXIT=0, serial); deck_parity.sh
 28/28 MATCH rc=0 (PORTED_CLI literal-abs release/yaHALMAT2); poison
-h3lite + h3ops + h3b tables serial, receipts committed alongside as
-oracle/*/poison-run-20261216-sw168.log.
+h3lite + h3ops + h3b tables run box-serialized behind the sw167 sweep
+(nohup chain, each table under timeout -s KILL 7200 with START/FINAL
+markers); receipts land on this branch as
+oracle/*/poison-run-20261216-sw168.log ONLY when a table's post-START
+FINAL shows UNEXPLAINED=0 + EXIT=0 — red/absent tables stay unclaimed
+(marker file per fleet receipt rule).

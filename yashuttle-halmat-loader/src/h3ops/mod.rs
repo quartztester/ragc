@@ -221,7 +221,7 @@ mod tests {
     fn tasn_deep_copies_src_fields() {
         let mut it = fresh();
         it.struct_fields.insert(
-            (10, 20, 0),
+            (10, 20, 0, Vec::new()),
             StructShadow {
                 entry: SytEntry { kind: SytKind::Int, value: 7, ..Default::default() },
                 ..Default::default()
@@ -230,14 +230,14 @@ mod tests {
         let mut srcvec = SytEntry::default();
         srcvec.els = vec![Scalar::from_integer(1, false), Scalar::from_integer(2, false)];
         srcvec.el_count = 2;
-        it.struct_fields.insert((10, 21, 0), StructShadow { entry: srcvec, ..Default::default() });
-        it.vac.insert(2, VacSlot::StructRef { base: 10, field: 0, copy: 0 });
-        it.vac.insert(3, VacSlot::StructRef { base: 11, field: 0, copy: 0 });
+        it.struct_fields.insert((10, 21, 0, Vec::new()), StructShadow { entry: srcvec, ..Default::default() });
+        it.vac.insert(2, VacSlot::StructRef { base: 10, field: 0, copy: 0, mid: Vec::new() });
+        it.vac.insert(3, VacSlot::StructRef { base: 11, field: 0, copy: 0, mid: Vec::new() });
         let t = ins(OP_TASN, 0, &[(QUAL_XPT, 2), (QUAL_XPT, 3)]);
         assert!(structs::op_tasn(&mut it, &t));
-        let d1 = &it.struct_fields[&(11, 20, 0)];
+        let d1 = &it.struct_fields[&(11, 20, 0, Vec::new())];
         assert_eq!(d1.entry.value, 7);
-        let d2 = &it.struct_fields[&(11, 21, 0)];
+        let d2 = &it.struct_fields[&(11, 21, 0, Vec::new())];
         assert_eq!(d2.entry.els.len(), 2); // deep copy, no aliasing possible in Rust
     }
 
@@ -246,17 +246,17 @@ mod tests {
         let mut it = fresh();
         // base 10 {A=1}, base 11 {A=1} plus rhs-only field B: union comparison.
         let one = || SytEntry { kind: SytKind::Int, value: 1, ..Default::default() };
-        it.struct_fields.insert((10, 20, 0), StructShadow { entry: one(), ..Default::default() });
-        it.struct_fields.insert((11, 20, 0), StructShadow { entry: one(), ..Default::default() });
+        it.struct_fields.insert((10, 20, 0, Vec::new()), StructShadow { entry: one(), ..Default::default() });
+        it.struct_fields.insert((11, 20, 0, Vec::new()), StructShadow { entry: one(), ..Default::default() });
         it.struct_fields.insert(
-            (11, 22, 0),
+            (11, 22, 0, Vec::new()),
             StructShadow {
                 entry: SytEntry { kind: SytKind::Int, value: 5, ..Default::default() },
                 ..Default::default()
             },
         );
-        it.vac.insert(2, VacSlot::StructRef { base: 10, field: 0, copy: 0 });
-        it.vac.insert(3, VacSlot::StructRef { base: 11, field: 0, copy: 0 });
+        it.vac.insert(2, VacSlot::StructRef { base: 10, field: 0, copy: 0, mid: Vec::new() });
+        it.vac.insert(3, VacSlot::StructRef { base: 11, field: 0, copy: 0, mid: Vec::new() });
         let e = ins(OP_TEQU, 0, &[(QUAL_XPT, 2), (QUAL_XPT, 3)]);
         assert!(structs::op_tequality(&mut it, &e));
         // field 22 exists only on rhs: 5 vs implicit-zero -> unequal.

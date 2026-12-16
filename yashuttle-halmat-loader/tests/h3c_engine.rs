@@ -58,7 +58,7 @@ fn check(name: &str) {
 // fixture is NOT pinned: it prints DATE()/CLOCKTIME() wall-clock values
 // that differ every run (byte-stable goldens impossible; co-run-only per
 // H3-PLAN §4).
-const RUNNABLE: [&str; 63] = [
+const RUNNABLE: [&str; 64] = [
     "canc", "canc_control", "cancel_dormant", "cancel_named_list", "countup2",
     "nested_task_schedule", "prio", "sched_after", "sched_at", "sched_every",
     "sched_every_wait", "sched_high", "sched_in", "sched_low", "sched_on",
@@ -83,6 +83,10 @@ const RUNNABLE: [&str; 63] = [
     // swap; whole-structure call args; container call args + 1-D `,*`):
     "exclusive_cutoff", "exclusive_serialized", "reentrant_automatic",
     "examplen180", "bit_array_dsub",
+    // sw-163 seam 1: multi-hop (mid-path) EXTN qualified references —
+    // sibling named-sub-template paths sharing one terminal field symbol
+    // (stock struct_mid_path keying, interp.c 571-597 + 5583-5650).
+    "midpath_extn",
 ];
 
 // One deck stays DEFERRED at e59f9b1+sw-161 (re-measured on this branch,
@@ -180,6 +184,7 @@ h3c_golden!(exclusive_serialized);
 h3c_golden!(reentrant_automatic);
 h3c_golden!(examplen180);
 h3c_golden!(bit_array_dsub);
+h3c_golden!(midpath_extn);
 
 /// Every pinned golden (deferred fixtures included: the pins gate the
 /// parent merge regression even while the on-branch engine cannot execute

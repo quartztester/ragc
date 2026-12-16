@@ -33,9 +33,12 @@ sw-166 adds 7 CHARACTER-subscript / assumed-size-bind mutants (38 total):
 h3l_ctp_gate_off / h3l_ctp_offby1 / h3l_ctp_width / h3l_csidx_offby1 /
 h3l_csidx_gate_off are KILLED by the newly promoted char_subscript,
 ctoi_invalid_digit(__b) and h3b_charsub decks; h3l_csz_sign_swap and
-h3l_assumed_bind_off are documented expected survivors (their only
-distinguishing decks, reformat_csz and vsum, stay DEFERRED — same
-"proven survivor citing a deferred pin" convention as the h3b table).
+h3l_assumed_bind_off are proven-equivalent survivors citing the
+reformat_csz / vsum deferred pins (same "proven survivor citing a
+deferred pin" convention as the h3b table). h3l_nest_push_off, which
+survives on the folded master, is disposed as a GREEN-DECK DEAD-PATH by
+reach-probe (NOTES "h3l_nest_push_off disposition"); its kill owner is
+the deferred outer170_vecinit pin.
 This run also adopts the h3b harness's build-gate (a mutant that does not
 COMPILE is a SKIP, not a kill), the Q10_SHARED_TARGET opt-in and the
 non-vacuity test-count gate.
@@ -223,15 +226,15 @@ MUTATIONS = [
 #    binding is vsum's VSUM(V) (tests/h3b_engine.rs DEFERRED: stalls at
 #    #49 "container operand expected", the AOV row-slice/FCAL-VECTOR
 #    return residual).
-#  h3l_nest_push_off — MASTER-fold survivor (sw-166 full-table run on
-#    6e35c6f: rc=0; reproduced on clean master without any sw-166
-#    change). Killed on 8bccf4f (oracle/h3lite/poison-run-20261216.log)
-#    by the sw-161 h3c goldens; the queue fold's goldens no longer
-#    distinguish the dropped enclosing-frame push — the h3c-table
-#    h3c_swap_* rows own call-state movement on the folded tree.
-#    Re-verify (remove this entry) when a green deck again kills it.
 EXPECTED_SURVIVORS = {"h3l_csz_sign_swap", "h3l_assumed_bind_off",
                       "h3l_nest_push_off"}
+# h3l_nest_push_off — DEAD-PATH on every green deck (sw-166 reach-probe,
+# NOTES "h3l_nest_push_off disposition"): the mutated nested-CALL frame
+# push executes 0 times across all green decks in every suite; its ONE
+# suite-wide execution is deferred outer170_vecinit (pc=40), which is
+# red regardless — its kill owner is the outer170_vecinit DEFERRED pin
+# (FCAL VECTOR return residual, NOTES seam 2). Remove this entry when
+# outer170_vecinit is promoted.
 # h3l_dsub_clamp_r / h3l_dsub_clamp_c / h3l_dsub_clamp1d (sw-158) — KILLED.
 # clamp_r/clamp_c by the negwrap golden (2-D below-extent reads land wrong);
 # clamp1d by the negwrap1d golden (1-D ARRAY(3) INITIAL(101,102,103), variable

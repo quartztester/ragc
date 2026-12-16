@@ -86,3 +86,62 @@ Anchors are count==1 on 39acf6d (grep-verified); target file
 
 Harness reminder per fleet rules: `cargo build --tests` gate before
 counting a kill (rc=101 covers build errors).
+
+## sw-172 re-probe: matrix_col_assign (container-WRITE side) — cut back, fold note for sw-170
+
+Re-probed on master b2d2a14 (deck stays DEFERRED in both ledgers, refreshed
+reasons there). The deck (TEST_MATRIX_COL_ASSIGN: `M = MM;` then
+`M$(*,J) = C MM$(*,J);`, golden = C×MM column 2 written into M column 2)
+stops at w#38 VSPR `container operand expected (not a plain value)`: VSPR's
+source slot (VAC#34) is EMPTY — the deck's two DSUB words (#30 `M$(*,J)`
+receiver / #34 `MM$(*,J)` source; SYT2=MM, SYT3=M, MASN is source-first per
+stock 7813-7814) never write `self.vac` at all. Verified by disassembly of
+the fixture halmat.bin plus a live eprintln probe (exec_dsub never runs).
+
+Chain of custody (b2d2a14 lines):
+1. sched_step claims DSUB unconditionally for the h3lite tier:
+   `h3lite::handles(op)` (interp.rs:2099) ∋ OP_DSUB (h3lite/mod.rs:172).
+   `exec_dsub` (arm interp.rs:4946, inside exec_h3b's fallback) is
+   UNREACHABLE from the main loop — this makes this file's own older claim
+   (section "DSUB flatten", "test_matrix_col_assign … already replay
+   through" exec_dsub) stale since the sw-155-h3lite claim landed.
+2. h3lite dsub()'s AST column slice (h3lite/mod.rs:612-625) materializes
+   the strided column into synthetic storage
+   `h3l.els[HALMAT_SYT_MAX + ins.index + 1]` (key: mod.rs:624) and
+   registers a snapshot-only `DsubRef::Row` — no offset/stride write-back
+   descriptor exists on DsubRef, and resolve_container/store_container_dest
+   (interp.rs:3329 / 3476) consult `self.vac` only. So neither the VSPR
+   read nor the VASN strided write can ever reach the slice.
+3. Receiver shape: M's (rows,cols) exists only at runtime (w#25 MASN →
+   store_container_dest QUAL_SYT sets SytEntry rows/cols, interp.rs:
+   3569-3573), but h3lite ensure() registers only symtab-declared shapes
+   (h3lite/mod.rs:183-200), so DSUB #30 does not take the column-slice
+   branch and misfires into the `rc.1 <= 1` scalar `DsubRef::El` branch
+   (mod.rs:628).
+
+The store side needs NO port. exec_dsub's
+`VacSlot::CRef{wref:(base_syt, c, cols)}` (interp.rs:5550-5559) and the
+store_container_dest QUAL_VAC stride scatter (interp.rs:3486-3505) are a
+byte-faithful port of stock: column select ref_offset=c / ref_stride=cols
+(interp.c 6886-6910, stride at 6907), is_container_ref tail (7287-7346,
+7325-7327), MASN/VASN QUAL_VAC receiver scatter
+(`rbase->elements[off + k*stride]`, 7831-7897, loop 7892-7896), and
+dest-shape coercion `dest->rows = src_rows; dest->cols = src_cols;`
+(8018-8019; the port gates it `if rows > 0`/`if cols > 0` — equivalent for
+every flipped deck). ADLP arrayed read via the same wref (1560) is also
+already ported.
+
+Minimal fix recipe for sw-170 (all sites in your zone; deck promotion then
+= deleting the two DEFERRED lines, both goldens already pinned):
+(a) in dsub()'s num==2 AST column branch, `it.vac.insert(ins.index,
+    VacSlot::CRef { els, rows: rc.0, cols: 1, is_int: false,
+    wref: (base_syt, c, rc.1) })` — the same mechanism as row branch
+    (`wref: (base_syt, r*rc.1, 1)`) — the consumers are ALREADY live and
+    tested-adjacent (dsub's to-partition branches already insert real
+    VacSlot::Cont at mod.rs:668/695, so vac-side container emission is an
+    established pattern; DsubRef::Row may stay for the xxar row-capture
+    consumers);
+(b) land runtime shape for MASN'd symbols: either have the store side call
+    a shape-sync when it sets SytEntry rows/cols, or let ensure() fall back
+    to SytEntry rows/cols when h3l.shape lacks the syt.
+No store-side change lands here; matrix_col_assign promotion is yours.

@@ -128,7 +128,20 @@ const H3B_DEFERRED: &[&str] = &[
     // materialization) + tier-correct sched_step paragraph replay close
     // it byte-exact; the h3b run() path reaches it through the same
     // sched3c loop.
-    "h3b_charsub", "matrix_col_assign",
+    "h3b_charsub",
+    // matrix_col_assign: sw-172 re-probed on b2d2a14 — still red at w#38
+    // 'container operand expected (not a plain value)'. NO store-side port
+    // is missing: the stock MASN column-destination semantics (stock
+    // interp.c 6886-6910 asterisk column select ref_offset=c/
+    // ref_stride=cols, is_container_ref tail 7287-7346, MASN QUAL_VAC
+    // receiver scatter 7831-7897, dest shape coercion 8018-8019) are
+    // ALREADY byte-faithful here (exec_dsub CRef wref interp.rs:5550-5559,
+    // store_container_dest stride scatter interp.rs:3486-3505). The deck's
+    // two DSUB words are claimed by the h3lite tier (interp.rs:2099),
+    // whose AST column slice emits a snapshot-only DsubRef::Row these
+    // consumers never see — fix sites are the sw-170 h3lite zone; recipe
+    // in yashuttle-RECON/H3LITEADJ-NOTES.md (sw-172 section).
+    "matrix_col_assign",
     // reformat_csz: sw-164 ported BFNC 40 (LENGTH); the deck now stops
     // at DSUB QUAL_CSZ character slice w#125 (interp.rs:957 catch-all),
     // the same DSUB-subscript family as h3b_charsub — not BFNC.

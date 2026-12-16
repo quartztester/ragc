@@ -1368,3 +1368,10 @@ Replay receipt (runs after the box-wide poison serialization gate opens,
 LAST after sw167 h3c re-sweep + sw168 h3lite/h3ops/h3b chain): fleet/
 sw170-replay.sh -> fleet/sw170-replay.log (START/FINAL) + table log
 sw170-replay-h3c.table.log; required FINAL UNEXPLAINED=0 EXIT=0.
+
+Fix-tree re-sweep receipt (sw167 lane, q14-fix tree @ 7bebf98):
+oracle/q14-fix-resweep-h3c-sw167.log — KILLED=63/75 DONE, zero SKIPs,
+no SURVIVORS line, exactly the 12 expected-register rc=0 mutants:
+the 9 PROVEN + clos_pc/clos_skip/xptsrc_resoff (retired here) plus
+sytguard_noreplay/para_off/tint_slot confirmed rc=101. The converted
+register reproduces this sweep exactly.

@@ -83,7 +83,12 @@ const DEFERRED: &[(&str, &str)] = &[
     // its whole-array READ element capture replay byte-exact.
     // bit_index__b PROMOTED by sw-170: same single fix as bit_index
     // (boundary stdin runs through the same stock-gated BRef arm).
-    ("bitconcat257", "BIT CONCAT >36-bit path; now fails earlier: 'H3a: SYT index 2 is a whole ARRAY/VECTOR/MATRIX' w#6"),
+    // bitconcat257 PROMOTED by sw-170 (sw-171 re-probe scope): the two
+    // stock bitpart-ref arms landed in h3lite dsub() — DATA$(*:a TO b)/
+    // (*:w AT p) array-element select (interp.c 6910-6985) and DATA$(i:j)
+    // element-plus-bit-sub-index (7706-7731) — plus BCAT's bitpart_ref
+    // width arm (9355-9359). The >36-bit concat chain is now validated
+    // end-to-end by this golden (AVERAGE= truncation included).
     ("char_subscript", "CHAR subscript operand (qual 0): 'H3lite: DSUB 2-subscript form not ported for SYT 2' w#21"),
     ("ctoi_invalid_digit", "struct/subscript operand (qual 0): 'H3lite: DSUB 2-subscript form not ported for SYT 2' w#21"),
     ("ctoi_invalid_digit__b", "struct/subscript operand (qual 0) (boundary stdin): 'H3lite: DSUB 2-subscript form not ported for SYT 2' w#21"),

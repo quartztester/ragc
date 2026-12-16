@@ -1343,3 +1343,15 @@ Promotions: h3b_engine DEFERRED −bit_index −bit_index__b −array_of_vector
 −mismatch_array −array_of_vector. h3lite poison harness now honors
 Q10_SHARED_TARGET (queue10 shared-target pattern, mirrors poison_h3b.py;
 no payload semantics change).
+
+sw-170b (same branch, per sw-171 re-probe scope): bitconcat257 PROMOTED.
+Its w#19 ast catch-all was the (I,*)-chain missing the two stock array-BIT
+bitpart arms — h3lite dsub() now has DATA$(*:1 TO 5)/(*:5 AT 6)
+(interp.c 6910-6985, BRef array_offset = arrayed_index % element_count)
+and DATA$(i:j) element-plus-bit-sub-index (7706-7731), plus BCAT's
+bitpart_ref width source (9355-9359) in interp.rs. The >36-bit concat
+chain (4-way ||, BIT(16)-truncation into AVERAGE) is now validated
+end-to-end by the golden, exactly as sw-171's fold note required.
+Mutants h3l_bitpart_axis_elem_off / h3l_bitpart_elemidx_off (h3lite 37/0),
+h_bcat_bitpartw_off (h3b 93/0), all anchored count==1, kill owner
+bitconcat257. Deck count now 46 green byte-exact / 10 deferred.

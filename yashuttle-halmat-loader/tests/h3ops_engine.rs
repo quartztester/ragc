@@ -57,13 +57,10 @@ fn replay(case: &str) -> (Vec<u8>, Vec<u8>, i32) {
 const DEFERRED: &[(&str, &str)] = &[
     // tsub UN-DEFERRED at the q12-L2 fold (EXTN seam + whole-STRUCTURE
     // WRITE landed; byte-exact vs committed stock golden).
-    // shaping gets MUCH further at the fold (SFST/SFND/SFAR, VSPR 2-op
-    // fix — all nine VASN values now correct) but still misses the
-    // WRITE layout: stock's SASN/ISHP stream-slot row-view + ADLP
-    // element row-slice quirk (row r = r x flat row) is an h3a-tier
-    // feature no other live deck exercises. Remaining blocker is NOT
-    // ops2 anymore.
-    ("shaping", "SASN/ISHP shaping-stream row-view + ADLP row-slice element read (h3a tier, post-ops2)"),
+    // shaping PROMOTED (sw-163): the tier-correct arrayed-paragraph
+    // replay in sched_step (stock interp_step hook) supplies the ADLP
+    // element row-slice + row-view flush the shaping deck needed;
+    // byte-exact vs the committed stock golden.
 ];
 
 fn manifest_cases() -> Vec<String> {

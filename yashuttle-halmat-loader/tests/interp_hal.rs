@@ -106,16 +106,23 @@ const H3B_DECKS: &[&str] = &[
 // tests/h3b_engine.rs DEFERRED: each must STILL fail; delete a line to
 // promote once the mechanism lands). Reasons in oracle/h3b NOTES ledger.
 const H3B_DEFERRED: &[&str] = &[
-    // assign_array: found RED by the sw-154 per-deck loop fix (the old
-    // aggregating loop masked it upstream too — verified red at 59f2ec8).
-    // Needs H3a arrayed-paragraph (whole-ARRAY SYT arg) replay: #48 H3a row.
-    "assign_array",
+    // assign_array PROMOTED (sw-163): the sched_step arrayed-paragraph
+    // replay is exactly the missing "#48 H3a row" mechanism it waited on.
     // mismatch_array (sw-154 stock fixture): port fails at word #56
     // "container operand in scalar context" (row-compare/double-dest M-S
     // forms); golden kept for future promotion.
     "mismatch_array",
-    "array_of_matrix_write", "array_of_vector",
-    "bitconcat257", "demo_users_manual", "errfix_matrix",
+    // array_of_matrix_write PROMOTED (sw-163): the tier-correct
+    // sched_step paragraph replay + stock-faithful replay_container_row
+    // XXAR guard (aom||aov per interp.c 11703-11712) make the AOM
+    // whole-array write byte-exact.
+    "array_of_vector",
+    // demo_users_manual PROMOTED (sw-163): the four seams (mid-path
+    // EXTN keying, MATRIX slice ranges, AOM row views, INITIAL
+    // materialization) + tier-correct sched_step paragraph replay close
+    // it byte-exact; the h3b run() path reaches it through the same
+    // sched3c loop.
+    "bitconcat257", "errfix_matrix",
     "h3b_charsub", "h3b_matops", "matrix_col_assign", "matvec",
     "read_skip_column", "reformat_csz",
     "unit_vcrs_fpu_leak", "vec", "vsum",

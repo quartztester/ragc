@@ -964,6 +964,23 @@ proven-equivalent, not a coverage gap. It survived the sw-161 tree's
 table (killed there by that fold's h3c goldens) because the current
 master goldens exercise the branch only in the deferred deck.
 
-Receipts: oracle/h3lite/poison-run-20261216-sw166.log + committed
-gate logs (loader suite green, deck_parity 28/28 rc=0, both tables
-serial UNEXPLAINED=0, no trust-retire).
+Receipts (all serial box-wide per the 32 GiB poison rule — the q14
+builder's own sweep was awaited at a QUEUE-CLEAR gate before each run):
+- loader suite green (cargo test -j2 --test-threads=1, EXIT=0);
+- deck_parity.sh 28/28 MATCH rc=0 (PORTED_CLI literal-abs release path);
+- h3lite table (final, re-pinned anchors, zero SKIPs):
+  KILLED=35/38 PROVEN=3 UNEXPLAINED=0 EXIT=0 — see
+  oracle/h3lite/poison-run-20261216-sw166.log;
+- h3b table full (no trust-retire): see
+  oracle/h3b/poison-run-20261216-sw166.log — KILLED=22/73 PROVEN=14
+  RETIRED=37 UNEXPLAINED=0 EXIT=0, plus 3 pre-existing-master SKIPs
+  (h_align_offby, h_align_none, h_madd_storepc: count=2 duplicate
+  anchors on 6e35c6f, re-pinned with context on sw-165-container-ops
+  per its NOTES; poison_h3b.py is that lane's file — clears at fold).
+- h3lite first pass surfaced 4 stale anchors that the new build-gate
+  refused to score as kills (h3l_hook_clos_off pattern count=0 — hook
+  rewritten by the fold at interp.rs:2003; h3l_cont_bind_off /
+  h3l_vaccont_capt_off `if false {` dropped binding usages — re-pinned
+  via `.filter(|_| false)` guards; h3l_csidx_offby1 `idx as usize <`
+  parsed as generics — re-pinned with an i32 cast). All four compile
+  and the table was re-run clean.

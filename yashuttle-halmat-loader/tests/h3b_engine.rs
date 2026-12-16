@@ -80,7 +80,11 @@ const DEFERRED: &[(&str, &str)] = &[
     ("outer170_vecinit", "EXTN/structure external ops"),
     ("outer_struct", "EXTN/structure external ops"),
     ("read_structure", "EXTN/structure external ops"),
-    ("reformat_csz", "BFNC built-in selector dispatch"),
+    // sw-164: BFNC 40 (LENGTH) ported and unit-pinned (h3ops2 tests);
+    // deck now stops at DSUB QUAL_CSZ character slice 'operand
+    // qualifier 8 not yet implemented in this context' w#125 — a
+    // DSUB/CSZ mechanism, not BFNC.
+    ("reformat_csz", "DSUB QUAL_CSZ character slice (BFNC 40 ported sw-164)"),
     ("tasn_array_terminal", "EXTN/structure external ops"),
     ("unit_vcrs_fpu_leak", "VCRS single-precision FPU rounding path"),
     ("vec", "VCRS 2-op VAC result"),

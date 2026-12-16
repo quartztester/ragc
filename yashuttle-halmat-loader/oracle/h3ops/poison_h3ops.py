@@ -254,6 +254,14 @@ MUTATIONS = [
     ("h_o2_trim_off", "src/h3ops2/mod.rs",
      "            while len > 0 && s[len - 1] == b' ' {",
      "            while len > 1 && s[len - 2] == b' ' {"),
+    # LENGTH off-by-one (kill: reformat_csz — ZEROS pad width wrong)
+    ("h_o2_len_off", "src/h3ops2/mod.rs",
+     "            it.vac.insert(ins.index, VacSlot::Int(s.len() as i32));",
+     "            it.vac.insert(ins.index, VacSlot::Int(s.len() as i32 - 1));"),
+    # LENGTH clamped to 4 chars (kill: reformat_csz — DECIMALS pad logic)
+    ("h_o2_len_cap", "src/h3ops2/mod.rs",
+     "            it.vac.insert(ins.index, VacSlot::Int(s.len() as i32));",
+     "            it.vac.insert(ins.index, VacSlot::Int(s.len().min(4) as i32));"),
     ("h_o3_rtrn_route", "src/interp.rs",
      "if (h3lite::handles(op) && !(op == OP_RTRN && !self.h3l.in_call()))\n                    || (op == OP_CLOS && self.h3l.in_call())",
      "if h3lite::handles(op) || (op == OP_CLOS && self.h3l.in_call())"),

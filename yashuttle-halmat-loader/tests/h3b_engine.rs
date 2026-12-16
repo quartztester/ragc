@@ -74,15 +74,13 @@ const DEFERRED: &[(&str, &str)] = &[
     // stock baseline is a FAIL rc=1 (PMHD/PMAR/PMIN pre-compiled PROGRAM-MAP
     // pseudo-ops); pinned as a capture-only golden per H3-PLAN section 4.
     ("ext10_percent", "PMHD/PMAR/PMIN capture-only (stock baseline FAIL rc=1)"),
-    ("matrix_col_assign", "MASN column-destination qualifier 0"),
+    ("matrix_col_assign", "MASN column-destination qualifier 0: h3lite DSUB AST column slice (not interp.rs)"),
     ("outer164", "BFNC built-in selector dispatch"),
-    ("outer170_vecinit", "EXTN/structure external ops"),
-    ("outer_struct", "EXTN/structure external ops"),
+    ("outer170_vecinit", "h3lite FCAL VECTOR return: VAC92 holds Sc not container (w#95)"),
+    ("outer_struct", "READ-XPT landed sw-165; residual h3lite FCAL VECTOR return + per-copy struct READ"),
     ("read_skip_column", "BFNC built-in selector dispatch"),
-    ("read_structure", "EXTN/structure external ops"),
     ("read_tab", "BFNC built-in selector dispatch"),
     ("reformat_csz", "BFNC built-in selector dispatch"),
-    ("tasn_array_terminal", "EXTN/structure external ops"),
     ("unit_vcrs_fpu_leak", "BFNC selector 27 (UNIT/INVERSE/TRANSPOSE) — MVPR 2-operand landed sw-165, deck now blocks at w#49 BFNC"),
     ("vsum", "container element indexing for vector sums"),
 ];

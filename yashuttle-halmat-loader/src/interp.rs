@@ -341,6 +341,14 @@ enum IoItem {
         template: usize,
         copy: i32,
     },
+    // Whole STRUCTURE READ destination (stock XXAR dest_is_structure,
+    // interp.c 11465-11500, flush 12451-12547): template field chain,
+    // one data field per terminal, written straight into each shadow slot.
+    StructR {
+        base: usize,
+        template: usize,
+        copy: i32,
+    },
     RdDest {
         op: HalmatOperand,
         class: u8,
@@ -1379,7 +1387,7 @@ impl<'a> Interp<'a> {
                 IoItem::StructW { base, template, copy } => {
                     self.write_structure_fields(device, *base, *template, *copy, ins, &mut need_sep);
                 }
-                IoItem::RdDest { .. } => {
+                IoItem::RdDest { .. } | IoItem::StructR { .. } => {
                     self.fail(ins, "H3b: WRITE reached a READ destination item".into());
                     self.io_pending.items = items;
                     return;
@@ -2504,9 +2512,35 @@ impl<'a> Interp<'a> {
                         return true;
                     }
                     if cls == 10 && o[0].qual == QUAL_XPT {
-                        self.fail(ins, "READ: XPT operand does not reference an EXTN result".into());
+                        // Stock whole-structure READ destination: the XPT
+                        // operand names EXTN's own VAC slot, validated as
+                        // a bare struct_ref whose field slot IS the
+                        // template (raw SYM_TYPE 0x3E); copy resolved
+                        // eagerly, mirroring the WRITE-side StructW capture
+                        // (stock interp.c 11465-11500).
+                        let idx = o[0].data as usize;
+                        if idx >= crate::interp::h3ops::HALMAT_VAC_MAX {
+                            self.fail(ins, "READ: XPT stream position out of range".into());
+                            self.pc = pc0 + 1;
+                            return false;
+                        }
+                        let sr = match self.vac.get(&idx) {
+                            Some(VacSlot::StructRef { base, field, copy }) => (*base, *field, *copy),
+                            _ => {
+                                self.fail(ins, "READ: XPT operand does not reference an EXTN result".into());
+                                self.pc = pc0 + 1;
+                                return false;
+                            }
+                        };
+                        if !self.sym_of(sr.1).map(|s| s.hal_class == 0x3E).unwrap_or(false) {
+                            self.fail(ins, "READ: structure argument must be a whole (unqualified) structure reference".into());
+                            self.pc = pc0 + 1;
+                            return false;
+                        }
+                        let copy = if sr.2 >= 0 { sr.2 } else { h3ops::structs::current_copy_index(self) };
+                        self.io_pending.items.push(IoItem::StructR { base: sr.0, template: sr.1, copy });
                         self.pc = pc0 + 1;
-                        return false;
+                        return true;
                     }
                     if cls != 1 && cls != 2 && cls != 5 && cls != 6 {
                         self.fail(ins, format!("READ: only BIT/CHARACTER/SCALAR/INTEGER arguments are implemented (got HALMAT class {cls})"));
@@ -4828,6 +4862,106 @@ impl<'a> Interp<'a> {
             let mut last_rv = Value::Int(0);
             let n = items.len();
             for i in 0..n {
+                if let IoItem::StructR { base, template, copy } = &items[i] {
+                    // stock READ whole-structure destination flush
+                    // (interp.c 12451-12547): one data field per template
+                    // terminal in declaration order, read with %lf even
+                    // for INTEGER/BIT terminals, written straight into
+                    // each (base, field, copy) shadow slot.
+                    let (base, template, copy) = (*base, *template, *copy);
+                    let mut field = self.sym_of(template).map(|t| t.struct_first_field).unwrap_or(-1);
+                    let mut stop = false;
+                    while !stop && field >= 0 {
+                        let f = field as usize;
+                        let Some(fsym) = self.sym_of(f).cloned() else { break };
+                        if fsym.hal_class == 4 && fsym.cols > 0 {
+                            {
+                                let sh = self.struct_fields.entry((base, f, copy)).or_default();
+                                if sh.elements.is_empty() {
+                                    sh.elements = vec![Scalar::zero(false); fsym.cols as usize];
+                                    sh.cols = fsym.cols;
+                                }
+                            }
+                            for k in 0..fsym.cols as usize {
+                                let fld = self.read_skip_separator(any_field_read);
+                                any_field_read = true;
+                                if fld == 1 {
+                                    stop = true;
+                                    break;
+                                }
+                                if fld == 2 {
+                                    continue;
+                                }
+                                match self.stdin_fscanf_lf() {
+                                    Some(v) => {
+                                        self.struct_fields.get_mut(&(base, f, copy)).unwrap().elements[k] =
+                                            Scalar::from_double(v, false);
+                                    }
+                                    None => {
+                                        if h3ops2::io_error_redirect_on_eof(self) {
+                                            return false;
+                                        }
+                                        self.fail(ins, format!("READ({device}): end of input or malformed SCALAR"));
+                                        stop = true;
+                                        ok = false;
+                                        break;
+                                    }
+                                }
+                            }
+                        } else if fsym.hal_class == 5 || fsym.hal_class == 6 || fsym.hal_class == 1 {
+                            let fld = self.read_skip_separator(any_field_read);
+                            any_field_read = true;
+                            if fld == 1 {
+                                stop = true;
+                                break;
+                            }
+                            if fld != 2 {
+                                match self.stdin_fscanf_lf() {
+                                    Some(v) => {
+                                        let sh = self.struct_fields.entry((base, f, copy)).or_default();
+                                        // stock stamps the terminal's type
+                                        // every read (interp.c 12529-12536).
+                                        if fsym.hal_class == 6 {
+                                            sh.entry.kind = SytKind::Int;
+                                            sh.entry.value = v as i32;
+                                        } else if fsym.hal_class == 1 {
+                                            sh.entry.kind = SytKind::Bit;
+                                            sh.entry.bit_value = (v as i32) as u32;
+                                        } else {
+                                            sh.entry.kind = SytKind::Sc;
+                                            sh.entry.scalar = Scalar::from_double(v, false);
+                                        }
+                                    }
+                                    None => {
+                                        if h3ops2::io_error_redirect_on_eof(self) {
+                                            return false;
+                                        }
+                                        self.fail(ins, format!("READ({device}): end of input or malformed SCALAR"));
+                                        stop = true;
+                                        ok = false;
+                                        break;
+                                    }
+                                }
+                            }
+                        } else {
+                            self.fail(
+                                ins,
+                                format!(
+                                    "READ: structure terminal '{}' has an unsupported type for whole-structure READ",
+                                    String::from_utf8_lossy(&fsym.name)
+                                ),
+                            );
+                            stop = true;
+                            ok = false;
+                            break;
+                        }
+                        field = fsym.struct_next_field;
+                    }
+                    if stop {
+                        break;
+                    }
+                    continue;
+                }
                 let (op0, class, is_container) = match &items[i] {
                     IoItem::RdDest { op, class, is_container } => (op.clone(), *class, *is_container),
                     _ => continue,

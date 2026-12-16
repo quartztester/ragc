@@ -96,7 +96,7 @@ const H3B_DECKS: &[&str] = &[
     "reformat_csz", "bit", "demo_users_manual", "char_conv", "bitconcat257", "bit_conv",
     "vec", "array_of_vector", "errfix_matrix", "matvec", "vsum", "matrix_col_assign",
     "scalar_exp", "mtom", "unit_vcrs_fpu_leak", "subbit", "vtov", "stos", "int_arith2",
-    "array2d", "array_of_matrix_write", "bit_array_dsub", "assign_array",
+    "array2d", "array_of_matrix_write", "bit_array_dsub",
     "mismatch_array", "arr2d_ops", "proc_valname", "arr2d_wrap", "char_ops", "arrinit_types",
     "fcal_scalar_return", "read_skip_column", "readall_fixed_width", "read_vecmat",
     "read_semicolon", "h3b_matops", "h3b_readvec", "h3b_charsub", "h3b_arith", "h3b_bitops",

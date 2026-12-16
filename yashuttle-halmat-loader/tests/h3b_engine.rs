@@ -62,7 +62,7 @@ fn replay(case: &str, stdin_file: &str, argv: &str) -> (Vec<u8>, Vec<u8>, i32) {
 /// Deferred ledger: (case, reason). Reasons name the unported mechanism.
 const DEFERRED: &[(&str, &str)] = &[
     ("add154", "ADLP whole-array SYT element capture"),
-    ("array_of_vector", "arrayed element write into AOV container"),
+    ("array_of_vector", "ADLP replay + AOV container/slice landed sw-165; residual h3lite dsub AOV (rows,cols) shape map (w#110 (I,*) slice) + BFNC VNM sqrt lsb (w#83)"),
     ("bit_index", "READ BIT subscript + BITINDEX"),
     ("read_array", "ADLP whole-array READ element capture (arrayed-paragraph replay)"),
     ("bit_index__b", "READ BIT subscript + BITINDEX (boundary stdin)"),

@@ -1375,3 +1375,12 @@ no SURVIVORS line, exactly the 12 expected-register rc=0 mutants:
 the 9 PROVEN + clos_pc/clos_skip/xptsrc_resoff (retired here) plus
 sytguard_noreplay/para_off/tint_slot confirmed rc=101. The converted
 register reproduces this sweep exactly.
+
+Converted-harness replay receipt (THIS tree, box-serialized via
+POISON.lock, completed 2026-12-16T21:02Z):
+oracle/q14-replay-h3c-sw170.table.log —
+FINAL KILLED=63/75 PROVEN=9 RETIRED=3 SKIP=0 DRIFT=0 UNEXPLAINED=0
+EXIT=0. Every PROVEN/RETIRED line carries its citation and tests=<N>
+(12 survivors: tests=130 full-suite byte-identical; 53 kills: tests=100
+at first red suite; 10 timeout kills mid-suite); no WARN-drift, no SKIP,
+no unexplained survivor.

@@ -1,0 +1,88 @@
+[h3c_run_once] rc=101 (test) tests=32
+[h3c_pc_double] rc=-9 (timeout) tests=31
+[h3c_cost_neg] rc=-9 (timeout) tests=32
+[h3c_ticks_khz] rc=101 (test) tests=100
+[h3c_maxtasks2] rc=101 (test) tests=100
+[h3c_defskip_off] rc=101 (test) tests=100
+[h3c_defskip_never] rc=101 (test) tests=100
+[h3c_preempt] rc=-9 (timeout) tests=32
+[h3c_cost_clos] rc=101 (test) tests=100
+[h3c_cost_dfor] rc=101 (test) tests=100
+[h3c_flush_or] rc=101 (test) tests=32
+[h3c_pick_lowpri] rc=101 (test) tests=100
+[h3c_wakewait_strict] rc=101 (test) tests=100
+[h3c_wakewait_stop] rc=101 (test) tests=100
+[h3c_wakewait_until] rc=101 (test) tests=100
+[h3c_dormant_while] rc=101 (test) tests=100
+[h3c_dormant_until] rc=101 (test) tests=100
+[h3c_events_dead] rc=101 (test) tests=100
+[h3c_dep_parent] rc=101 (test) tests=100
+[h3c_dep_swap] rc=101 (test) tests=100
+[h3c_adv_stopmin] rc=101 (test) tests=100
+[h3c_adv_strict] rc=0 (test) tests=130
+[h3c_adv_strict] proven-equivalent: unreachable boundary: sched_wake_waiting runs at every sched_step top BEFORE advance_to_next_wake and consumes every wake_deadline<=vt, so at the strict test all Waiting tasks have wd>vt and UNTIL clamps cand>vt (vt>=stop is handled by the terminate branch, scheduler.rs:35-42); instrumented 0/86 sites hit the <=/< boundary across the deck.
+[h3c_close_until] rc=0 (test) tests=130
+[h3c_close_until] proven-equivalent: same-tick convergence: at vt==stop the mutant re-arms (wd=vt+iv>stop) and the next step-top wake_waiting between-cycles UNTIL branch (scheduler.rs:35-42: awaiting && stop<=wake && vt>=stop) calls the SAME terminate_free at the SAME virtual tick - no dispatch or output can interleave; deck instrumented 0/15 equality hits.
+[h3c_close_while] rc=101 (test) tests=100
+[h3c_close_bare] rc=0 (test) tests=130
+[h3c_close_bare] proven-equivalent: same-tick convergence: Bare re-arm leaves wake_deadline<=vt (vt advanced past it structurally), so next step-top sched_wake_waiting flips it to Ready before any dispatch observes the Waiting state; deck hits 2/2 with wd<vt and byte-identical output.
+[h3c_close_every] rc=101 (test) tests=100
+[h3c_close_after] rc=-9 (timeout) tests=32
+[h3c_close_on] rc=101 (test) tests=100
+[h3c_close_rearm_pos] rc=0 (test) tests=130
+[h3c_close_rearm_pos] proven-equivalent: skipped word is inert prologue: the word at symbol_def_pos+1 is always the OP_SMRK task prologue (instrumented at every re-arm of every REPEAT deck); SMRK costs 0 and marks string storage idempotently (stock zero-effect group, interp.c:5184), so entering the body at def+2 is unobservable.
+[h3c_close_dep_rev] rc=0 (test) tests=130
+[h3c_close_dep_rev] proven-equivalent: mis-armed WaitingForDependents is finalized by the wake_dependents pass at the next step top (stock finalized-next-tick behavior mirrored in sched_wake_dependents) BEFORE any dispatch observes the difference; dep_gate pins a real dependent-gated reschedule whose rc/stdout/stderr are byte-identical clean vs mutant.
+[h3c_schd_depbit] rc=101 (test) tests=100
+[h3c_schd_priobit] rc=101 (test) tests=100
+[h3c_schd_actrev] rc=101 (test) tests=100
+[h3c_schd_pc0] rc=-9 (timeout) tests=32
+[h3c_schd_in_neg] rc=101 (test) tests=100
+[h3c_schd_at_phase] rc=101 (test) tests=100
+[h3c_schd_while_init] rc=101 (test) tests=100
+[h3c_schd_repbits] rc=101 (test) tests=100
+[h3c_wait_dep] rc=101 (test) tests=100
+[h3c_wait_until_abs] rc=101 (test) tests=100
+[h3c_canc_selfrev] rc=101 (test) tests=100
+[h3c_canc_cur_rev] rc=101 (test) tests=100
+[h3c_sgnl_pol] rc=101 (test) tests=100
+[h3c_sgnl_kind] rc=0 (test) tests=130
+[h3c_sgnl_kind] proven-equivalent: write-only field at runtime: SIGNAL sets e.kind only; kind is consumed solely by the declare-binding guard (interp.rs:468) which runs at program load, strictly before any SIGNAL executes, and the wake path reads bit_value directly (stock sched_wake_on_events has no kind switch); observation re-enables with a BFNC/NAME-read case.
+[h3c_term_self] rc=101 (test) tests=100
+[h3c_prio_selfrev] rc=101 (test) tests=100
+[h3c_prio_named_wrong] rc=101 (test) tests=100
+[h3c_neq_swap] rc=0 (test) tests=130
+[h3c_neq_swap] proven-equivalent: site never dispatches: op_container_eq (MEQU/MNEQ/VEQU/VNEQ arms, mod.rs:526) fired 0 times across all 64 deck replays (instrumented); XCOM emits these only for container EQ found in ext03 co-run pins (deferred: container reads, H3b wave).
+[h3c_cnot_pol] rc=101 (test) tests=100
+[h3c_xint_run] rc=101 (test) tests=32
+[h3c_tint_slot] rc=101 (test) tests=100
+[h3c_nint_null] rc=0 (test) tests=130
+[h3c_nint_null] proven-equivalent: name_targets are consumed only by NAME-reference reads (EXTN, deferred H3b); no RUNNABLE deck dereferences a NINT target, so target vs 0 is unobservable until ext03/tint_null_terminal land.
+[h3c_xint_passthru] rc=101 (test) tests=32
+[h3c_clos_pc] rc=0 (test) tests=130
+[h3c_clos_pc] retired-superseded: superseded: mutated legacy call_stack frame return is shadowed by the h3lite exec_one hook (interp.rs:2099); instrumented 0 CS_PUSH / 0 CS_RET suite-wide (oracle/q14-fix-reachprobe.log); behavior carried by the h3lite twin h3l_hook_clos_off rc=101 (oracle/q14-gate-poison-h3lite.log) + clos_drift goldens
+[h3c_clos_skip] rc=0 (test) tests=130
+[h3c_clos_skip] retired-superseded: superseded: same legacy call_stack branch as h3c_clos_pc (disabling a never-executed branch changes nothing); 0 CS_PUSH / 0 CS_RET instrumented suite-wide (oracle/q14-fix-reachprobe.log); carried by the h3lite twin
+[h3c_swap_call_off] rc=101 (test) tests=100
+[h3c_swap_autos_off] rc=101 (test) tests=100
+[h3c_excl_gate_off] rc=101 (test) tests=100
+[h3c_excl_acquire_off] rc=101 (test) tests=100
+[h3c_excl_release_off] rc=101 (test) tests=100
+[h3c_midpath_depth] rc=101 (test) tests=100
+[h3c_midpath_zero] rc=101 (test) tests=100
+[h3c_dsub_xpt_off] rc=101 (test) tests=100
+[h3c_ensure_aom1] rc=101 (test) tests=100
+[h3c_reslice_block] rc=101 (test) tests=100
+[h3c_bcast_aom_off] rc=101 (test) tests=100
+[h3c_sytguard_noreplay] rc=101 (test) tests=100
+[h3c_xptdst_shapeclobber] rc=101 (test) tests=100
+[h3c_xptshape_off] rc=101 (test) tests=100
+[h3c_xptsrc_resoff] rc=0 (test) tests=130
+[h3c_xptsrc_resoff] retired-superseded: mount artifact: payload rewritten to compile at 7bebf98, then the resolve_container QUAL_XPT arm it mutates (interp.rs:3374-3384, stock 2172-2190) instrumented 0 executions suite-wide (oracle/q14-fix-reachprobe.log); kill-owner fixtures read_structure/outer_struct remain h3b DEFERRED (#45 blocker)
+[h3c_para_off] rc=101 (test) tests=32
+[h3c_ph_stride8] rc=101 (test) tests=100
+[h3c_aomrun_tag] rc=101 (test) tests=100
+[h3c_rr_start1] rc=101 (test) tests=100
+[h3c_vacguard_always] rc=0 (test) tests=130
+[h3c_vacguard_always] proven-equivalent: guard boundary never fires (q14-fix, sw-167 reach-probe): the mutant weakens the whole-VAC-container READ-dest guard (src/interp.rs, `arrayed_index < 0` -> `> -999`), which differs from stock only when a QUAL_SYT tag1-3/4 READ destination is resolved DURING an arrayed replay (arrayed_index >= 0). Instrumented all 315 guard evaluations suite-wide: the 7 cls-3/4/QUAL_SYT evaluations all run at arrayed_index = -1 (both predicates agree — 7 RdDest branch hits, byte-identical output), 0 evaluations at cls-3/4 with arrayed_index >= 0. Stock agrees by construction: during replay the container row is consumed by replay_container_row/resolve_container (interp.c 11703-11712, 11871) before the READ-dest arm sees it. Observation re-enables with any deck that READs a class-3/4 SYT inside an ADLP-replayed paragraph — none in the corpus (green or partially-executed deferred) reaches it.
+FINAL KILLED=63/75 PROVEN=9 RETIRED=3 SKIP=0 DRIFT=0 UNEXPLAINED=0 EXIT=0

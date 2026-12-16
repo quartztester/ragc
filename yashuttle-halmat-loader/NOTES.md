@@ -1375,3 +1375,71 @@ builder's own sweep was awaited at a QUEUE-CLEAR gate before each run):
   via `.filter(|_| false)` guards; h3l_csidx_offby1 `idx as usize <`
   parsed as generics — re-pinned with an i32 cast). All four compile
   and the table was re-run clean.
+
+## sw-168-residuals (off master 6e35c6f; restacks sw-164 d0722e2 + sw-166
+## 157eb3f + batch-merge-queue14 0b41959 — merge-conflict unions documented
+## in the merge commits, ledger keeps BOTH lanes' promotions)
+
+Residual tier, one gap per commit, each stock-cited and guard-directed:
+
+1. DSUB LIT/CONSTANT-base to-partition (h3lite dsub, stock interp.c
+   6703-6741: a CONSTANT never gets SYT storage — the base operand is
+   QUAL_LIT; scope gate exact: tag==2, cnt>=3, first-bound TAG1==2,
+   bounds through to_partition_bound 1993-2014; everything else on a
+   literal base fails loudly) + BFNC 31/32 LJUST/RJUST (h3ops2, stock
+   11215-11243, incl. App. C error 18 fixup on truncation).
+   reformat_csz (#96 BFNC40 sw-164, #111 LIT-base, #125/#139 CSZ sw-166,
+   #147 RJUST) closes BYTE-EXACT end-to-end — promoted in BOTH ledgers.
+   The old "reformat_csz @#111" pin under queue14's DSUB base-resolve was
+   live-measured post-merge before porting (LIT base rejected at base
+   resolve, #147 next).
+2. BFNC 27 UNIT completion (h3ops2, stock 10936-10985): replaces the
+   sw-164 libm-sqrt shortcut with the genuine hal_sqrt_single AP-101S
+   port (hal_transcendental.c 857+, vendored verbatim into hmatrix.rs
+   from the math crate per the standalone-vendor rule — poison harnesses
+   copy the loader crate alone; hyperbolic-approx guess, two Newton
+   passes, id-71 F1/F3 carried on FpuState). unit_vcrs_fpu_leak (DB ids
+   71/73 single-precision digits) byte-exact vs stock goldens, promoted
+   in both ledgers. ABVAL (28) keeps the documented libm note (no golden
+   exercises its digits; not disturbed).
+3. vsum (promoted): AOV row/col seed in h3lite dsub `V N:` (SYT
+   container rows/cols, same source resolve_container's aov mid-replay
+   uses, interp.c 2122-2138 — not the aov flag: ARRAY(n) VECTOR(m)
+   carries dims [n] + separate vector length) + resolve_container
+   QUAL_VAC materializes DsubRef::Row runs + FCAL RTRN stores
+   VECTOR/MATRIX results as containers into the caller's result VAC
+   (same gate as h3ops2::inline_rtrn 364-372).
+   outer_struct stays DEFERRED with a refreshed reason: READ-XPT landed
+   sw-165 and the RTRN container store landed here, but `RETURN X.V`
+   names the field template SYT 5 while the READ(5) copy lives in the
+   struct_fields per-copy shadow — closing it needs the stock
+   active-copy-swap semantics (interp.c 14515-14528 family), not a
+   consumer-side patch. vsum's sibling matrix_col_assign stays DEFERRED:
+   the READ side of the synthesized column materializes now; the WRITE
+   side (write_vac strided arm) is unported.
+
+Panic hardening (found by the sched3c harness, red bar fixed before
+push): the Row materialize initially dereferenced self.syt for the
+synthesized column keys (HALMAT_SYT_MAX+idx+1) — matrix_col_assign
+replay panicked index 4131>=4096. Now bounded exactly like stock's
+vac-ref resolve (interp.c 982-990): legal composite keys read h3l.els
+(same dual storage as h3lite's xxar row-capture hook), anything
+unresolved is a loud BOUNDS fail with the stock messages
+("subscript reference out of range" / "VAC subscript reference SYT out
+of range"), never an index panic. Guard mutant h3l_rowmat_empty_guard_off
+(restoring the raw deref turns the deferred deck's replay red via panic)
+keeps the bound owned.
+
+Deck deltas vs queue14 tree: h3b deck 46→49 green /14→8 deferred (57
+fixtures); interp_hal H3B_DEFERRED 7→4 (reformat_csz, vsum,
+unit_vcrs_fpu_leak promoted). Poison: +5 mutants in the h3lite table
+(litbase gate, AOV seed, RTRN container gate, Row materialize, Row
+bounds guard), +2 in the h3ops table (RJUST direction, UNIT libm-sqrt);
+h3l_csz_sign_swap + h3l_assumed_bind_off left EXPECTED_SURVIVORS — their
+named kill owners reformat_csz/vsum are promoted. Anchor drift the merge
+introduced (h3l_ctp_gate_off/h3l_csidx_gate_off SYT-gate lines) re-pinned.
+
+Receipts: loader+goldens suite green (EXIT=0, serial); deck_parity.sh
+28/28 MATCH rc=0 (PORTED_CLI literal-abs release/yaHALMAT2); poison
+h3lite + h3ops + h3b tables serial, receipts committed alongside as
+oracle/*/poison-run-20261216-sw168.log.

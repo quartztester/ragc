@@ -918,9 +918,11 @@ fn op_bfnc(it: &mut Interp, ins: &HalmatInstr) -> bool {
             put_sc!(x.atanh());
         }
         28 => {
-            // ABVAL: inlined dot product + sqrt (stock id 67 — must not
-            // shortcut through libm sqrt for bit-exactness; same
-            // shortcut note as selector 24 above).
+            // ABVAL: inlined dot product + the hal_sqrt_single AP-101S
+            // port (vendored hmatrix.rs; stock case 28 interp.c 10870+
+            // — "must not shortcut through libm sqrt", id 67 lsb reds;
+            // fpu companions leak per id 71). Exact-zero sum bypasses
+            // the call: stock 10918-10924 — SQRT.asm's assumed domain.
             let (els, _rows, _cols, _is_int) = match it.resolve_container(&ins.operands[0], ins) {
                 Ok(v) => v,
                 Err(()) => {
@@ -932,8 +934,12 @@ fn op_bfnc(it: &mut Interp, ins: &HalmatInstr) -> bool {
             for e in &els {
                 sum = Scalar::add(sum, Scalar::multiply(*e, *e));
             }
-            let s = Scalar::to_double(sum);
-            it.vac.insert(ins.index, VacSlot::Sc(Scalar::from_double(s.sqrt(), false)));
+            let mag = if Scalar::to_double(sum) == 0.0 {
+                sum
+            } else {
+                crate::hmatrix::sqrt_single(sum, &mut it.ops2.fpu)
+            };
+            it.vac.insert(ins.index, VacSlot::Sc(mag));
             true
         }
         3 => {

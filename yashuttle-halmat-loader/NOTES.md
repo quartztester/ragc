@@ -1367,9 +1367,13 @@ MATCH rc=0 (PORTED_CLI literal-abs release yaHALMAT2). Poison sweep
 anchors: no table mutation anchors the edited PMHD arm region or the old
 message string (grep PROGRAM-MAP/PMHD/PMAR/PMIN across all five tables:
 0 hits) — no re-pins needed. Extended-tables serial receipt (h3b h3ops h3c
-h3lite, Q10_TRUST_RETIRE=1, own shared target + TMPDIR, box-wide gate
-behind foreign lanes, timeout -s KILL 7200, START markers):
-wrapper $SCRATCH_ROOT/sw171-poison-chain.sh, logs
-$SCRATCH_ROOT/sw171-poison-<table>.log — trust only FINAL lines; receipt
-appended by the fold once the chain reports (queued behind the running
-sw-168 h3ops / sw-169 h3lite sweeps).
+h3lite, Q10_TRUST_RETIRE=1, own shared target + TMPDIR): wrapper
+$SCRATCH_ROOT/sw171-poison-chain.sh runs each table under the GLOBAL
+POISON.lock per the 2026-12-16 FLEET-ENV serialization rule (flock
+POISON.lock -c "timeout -s KILL 7200 <sweep>"; the first launch used the
+now-banned pgrep drain gate, ran concurrent with two foreign sweeps, was
+terminated by the parent and never produced a table log — nothing of it
+counts). Logs $SCRATCH_ROOT/sw171-poison-<table>.log — QUEUED marks lock
+wait, START lock-held marks the real start, trust only FINAL lines; chain
+queues behind the q15 builder's four-table gate (correct per rule, not
+bypassed). Receipt appended by the fold once FINAL lines report.

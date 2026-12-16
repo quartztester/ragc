@@ -1151,7 +1151,20 @@ pub(crate) fn exec(it: &mut Interp, ins: &HalmatInstr) {
                             && matches!(
                                 it.vac.get(&(o[0].data as usize)),
                                 Some(VacSlot::Cont { .. }) | Some(VacSlot::CRef { .. })
-                            ));                    if whole {
+                            ))
+                        // stock ret_whole_xpt (interp.c 13274-13292,
+                        // 172-OUTER.hal `RETURN X.V;`): a QUAL_XPT operand
+                        // whose EXTN slot is a struct-ref to a class-4
+                        // cols>0 field resolves through the active-copy
+                        // per-copy struct_fields shadow (xpt_slot copy<0 =
+                        // ambient copy 0, matching current_copy_index
+                        // outside any ADLP replay), never the field's
+                        // template SYT slot.
+                        || (o[0].qual == QUAL_XPT
+                            && super::h3ops2::xpt_slot(it, &o[0]).map_or(false, |(_, f, _, _)| {
+                                it.sym_of(f).map_or(false, |s| s.hal_class == 4 && s.cols > 0)
+                            }));
+                    if whole {
                         match it.resolve_container(&o[0], ins) {
                             Ok((els, rows, cols, _)) => {
                                 it.store_container_result(slot, els, rows, cols)

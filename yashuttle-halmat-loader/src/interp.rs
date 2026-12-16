@@ -3387,13 +3387,41 @@ impl<'a> Interp<'a> {
             // map, no vac slot): a whole-container consumer (xADD,
             // BFNC container selectors) materializes the contiguous
             // run — stock 7179-7211 leaves such a slice in the VAC as a
-            // container result, this tier stores the run lazily instead
-            // (same read_container_elem reads as h3lite::read_ref).
+            // container result, this tier stores the run lazily instead.
+            // Bounds mirror stock's vac-ref resolve (interp.c 982-990):
+            // ref SYT >= HALMAT_SYT_MAX is only legal for this tier's
+            // synthetic materialized-column keys (storage lives in
+            // h3l.els, same dual read as h3lite's xxar row-capture hook
+            // 375-382); anything else unresolved is a BOUNDS abort
+            // ("out of range" stock messages), never an index panic.
             if let Some(h3lite::DsubRef::Row { syt, base, count }) = self.h3l.refs.get(&(op.data as usize)) {
                 let (syt, base, count) = (*syt, *base, *count);
-                let els: Vec<Scalar> = (0..count)
-                    .map(|i| to_scalar(&self.read_container_elem(syt, base + i)))
-                    .collect();
+                let mut els: Vec<Scalar> = Vec::with_capacity(count);
+                for i in 0..count {
+                    if syt < HALMAT_SYT_MAX {
+                        match self.syt.get(syt) {
+                            Some(e)
+                                if !e.els.is_empty()
+                                    || !e.bit_els.is_empty()
+                                    || !e.char_els.is_empty() =>
+                            {
+                                els.push(to_scalar(&self.read_container_elem(syt, base + i)))
+                            }
+                            _ => {
+                                self.fail(ins, "subscript reference out of range".into());
+                                return Err(());
+                            }
+                        }
+                    } else {
+                        match self.h3l.els.get(&syt).and_then(|e| e.get(base + i)) {
+                            Some(v) => els.push(to_scalar(v)),
+                            None => {
+                                self.fail(ins, "VAC subscript reference SYT out of range".into());
+                                return Err(());
+                            }
+                        }
+                    }
+                }
                 return Ok((els, 0, count as i32, false));
             }
             match self.vac.get(&(op.data as usize)) {

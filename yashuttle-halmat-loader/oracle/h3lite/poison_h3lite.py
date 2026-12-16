@@ -187,7 +187,7 @@ MUTATIONS = [
     # Killers: char_subscript, ctoi_invalid_digit(__b), h3b_charsub
     # (all promoted this seam). ---
     ("h3l_ctp_gate_off", H3L,
-     "if ins.tag == 2 && cnt >= 3 && ins.operands[1].tag1 == 2 {",
+     "if ins.operands[0].qual == QUAL_SYT && ins.tag == 2 && cnt >= 3 && ins.operands[1].tag1 == 2 {",
      "if false {"),
     ("h3l_ctp_offby1", H3L,
      "src.get((start - 1) as usize..(start - 1) as usize + width)",
@@ -199,7 +199,7 @@ MUTATIONS = [
      "vec![src[idx as usize - 1]]",
      "if idx < src.len() as i32 { vec![src[idx as usize]] } else { Vec::new() }"),
     ("h3l_csidx_gate_off", H3L,
-     "if cnt == 2 && ins.tag == 2 && ins.operands[1].tag1 == 1 {",
+     "if ins.operands[0].qual == QUAL_SYT && cnt == 2 && ins.tag == 2 && ins.operands[1].tag1 == 1 {",
      "if false {"),
     # CSZ `#`-relative bound arithmetic: only reformat_csz's `C(1 TO
     # #-DECIMALS)` reaches it and that deck stays DEFERRED (BFNC 40).
@@ -211,6 +211,33 @@ MUTATIONS = [
     ("h3l_assumed_bind_off", H3L,
      "if pc != n && pc != 0 && !assumed {",
      "if pc != n {"),
+    # --- sw-168 residual tier. Killers: reformat_csz (promoted),
+    # unit_vcrs_fpu_leak, vsum (promoted). ---
+    # LIT/CONSTANT-base to-partition arm off (interp.c 6703-6741).
+    ("h3l_litbase_gate_off", H3L,
+     "if ins.operands[0].qual == QUAL_LIT {",
+     "if false {"),
+    # AOV row/col shape seed off: `V N:` falls to the (rows x 1) El arm.
+    ("h3l_aov_seed_off", H3L,
+     "if !e.aom && e.rows > 0 && e.cols > 1 {",
+     "if false {"),
+    # FCAL RTRN SYT-container gate off (first disjunct): vsum's
+    # vector return degrades to the scalar read.
+    ("h3l_rtrn_cont_off", H3L,
+     "let whole = (o[0].qual == QUAL_SYT",
+     "let whole = (false || false && o[0].qual == QUAL_SYT"),
+    # '*' row-slice materialization off the QUAL_VAC container resolve:
+    # xADD over V N: fails "container operand expected" again.
+    ("h3l_rowmat_off", INT,
+     "if let Some(h3lite::DsubRef::Row { syt, base, count }) = self.h3l.refs.get(&(op.data as usize)) {",
+     "if let Some(h3lite::DsubRef::Row { syt, base, count }) = self.h3l.refs.get(&(op.data as usize)).filter(|_| false) {"),
+    # Row-materialize bounds guard off (empty-storage arm): restores the
+    # raw read_container_elem deref — the deferred matrix_col_assign deck
+    # PANICS (index/div-by-zero), which aborts the suite red: the guard's
+    # stock vac-ref BOUNDS behavior (interp.c 982-990) is the kill owner.
+    ("h3l_rowmat_empty_guard_off", INT,
+     "                                if !e.els.is_empty()\n                                    || !e.bit_els.is_empty()\n                                    || !e.char_els.is_empty() =>",
+     "                                if true =>"),
 ]
 
 # sw-161: handles_nodsub is NO LONGER equivalent — the sw-161 goldens
@@ -226,8 +253,10 @@ MUTATIONS = [
 #    binding is vsum's VSUM(V) (tests/h3b_engine.rs DEFERRED: stalls at
 #    #49 "container operand expected", the AOV row-slice/FCAL-VECTOR
 #    return residual).
-EXPECTED_SURVIVORS = {"h3l_csz_sign_swap", "h3l_assumed_bind_off",
-                      "h3l_nest_push_off"}
+# sw-168: h3l_csz_sign_swap and h3l_assumed_bind_off LEFT the set —
+# their named kill owners reformat_csz and vsum were promoted byte-exact
+# (sw-168), and the sweep confirms both flip those decks red.
+EXPECTED_SURVIVORS = {"h3l_nest_push_off"}
 # h3l_nest_push_off — DEAD-PATH on every green deck (sw-166 reach-probe,
 # NOTES "h3l_nest_push_off disposition"): the mutated nested-CALL frame
 # push executes 0 times across all green decks in every suite; its ONE

@@ -891,3 +891,48 @@ oracle/h3lite/poison-run-20261216.log KILLED=30/30 EXIT=0, all 31
 executed rc!=0 — h3l_handles_nodsub turned KILLED too (the new bit_array_
 dsub golden separates h3lite dsub from h3int inline dispatch), so
 EXPECTED_SURVIVORS is now empty. UNEXPLAINED=0 on both tables.
+
+## sw-162-h3bdefer-probe: re-probe of both h3b deferred tables on 6e35c6f (#48, sw-162)
+
+First re-probe of H3b_DEFERRED (tests/interp_hal.rs) and DEFERRED
+(tests/h3b_engine.rs) since sw-161 landed container-in-scalar,
+whole-structure args, nested CALL and the queue-13 gates. Method: guard
+revert — both tables emptied (interp loop wrapped in catch_unwind), every
+deferred deck replayed against its committed golden, guards restored.
+
+Verdict: 0 of 41 deferred decks pass. No promotions; deck counts unchanged:
+h3b_engine 32 green + 25 deferred of 57; interp_hal 23 green + 16 deferred
+of 39. (bit_array_dsub's silent pass at q13 was the last one; the guard
+asserts now hold for all rows.)
+
+Blockers MOVED for these decks (old reasons stale; fresh exact error +
+word # now in the table tuples):
+- mismatch_array (interp_hal): was hard error w#56 'container operand in
+  scalar context'; post sw-161 the deck runs rc=0 and silently writes
+  zeros — a SILENT-wrong deck now, still red via golden.
+- bit_index / bit_index__b (h3b_engine): was READ BIT/BITINDEX error; now
+  rc=0 with zero stdout (BIT branch never fires) — silent family too.
+- bitconcat257: BIT CONCAT >36-bit wall now shadowed by earlier 'H3a: SYT
+  index 2 is a whole ARRAY/VECTOR/MATRIX' w#6.
+- char_subscript, ctoi_invalid_digit(__b), h3b_charsub: all now stop at
+  'H3lite: DSUB 2-subscript form not ported for SYT 2' (w#21/#21/#21/#16).
+- array_of_vector: 'cannot assign container of wrong shape' w#72 (was
+  arrayed-element-write framing).
+- errfix_matrix, h3b_matops: 'BFNC: selector 49/56 (UNIT/INVERSE/
+  TRANSPOSE) not ported' w#33/w#165 — matrix RTL gap, not ERON/ERSE.
+- ext04c_products 'MTRA: expected 2 operands' w#59; matvec 'MMPR:
+  expected 3 operands' w#167; unit_vcrs_fpu_leak 'MVPR: expected 3
+  operands' w#41; vec 'VCRS: expected 3 operands' w#80; vsum 'call:
+  argument shape does not match parameter 4' w#80; matrix_col_assign
+  'container operand expected (not a plain value)' w#38.
+- outer170_vecinit 'container operand expected' w#95; outer_struct/
+  read_structure/tasn_array_terminal 'READ: XPT operand does not
+  reference an EXTN result' w#45/w#16/w#18; outer164/read_skip_column/
+  read_tab 'BFNC: selector 26 not ported' w#46/w#30/w#42; reformat_csz
+  'BFNC: selector 40 not ported' w#96; assign_array/array_of_matrix_write
+  'H3a: whole ARRAY/VECTOR/MATRIX arg' w#18/w#27; demo_users_manual
+  unchanged mid-path EXTN w#112.
+
+Gate on this branch: cargo test -p yashuttle-halmat-loader
+-p yashuttle-goldens RUST_TEST_THREADS=1 all 'result: ok' 0 failed (incl.
+no_orphan_goldens); deck_parity.sh rc=0.

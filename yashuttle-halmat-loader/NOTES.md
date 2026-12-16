@@ -932,12 +932,23 @@ Per-selector verdicts:
   it landed only because errfix_matrix's UNIT(VZ) golden demands it.
 
 Deck counts after sw-164 (guard-directed promotions only): h3b_engine
-37 green + 20 deferred of 57; interp_hal 25 green + 13 deferred of 39.
+36 green + 21 deferred of 57; interp_hal 26 green + 13 deferred of 39.
 Net: +5 of the six targeted decks freed; reformat_csz stays behind the
 CSZ wall.
 
 Poison (oracle/h3ops/poison_h3ops.py, +12): h_o2_trim_char/trim_off,
 h_o2_len_off/len_cap, h_o2_transpose_id/transpose_dim,
-h_o2_inverse_id/inv2_det/unit_nullbranch/minv_negbase/minv_storepc/
-vacvec_off. Full-table serial run: see this section's tail for the
-KILLED/UNEXPLAINED tally (fill on push).
+h_o2_inverse_id/inv2_det/unit_fixval/minv_negbase/minv_storepc/
+vacvec_off. Serial full-table run (Q10_SHARED_TARGET, -j2, one
+process group/mutant, 300 s budget): KILLED=79/80 PROVEN=1 (pre-
+existing h_para family) RETIRED=0 UNEXPLAINED=0. The first UNIT pin
+(branch-skip) SURVIVED rc=0: from_double(0.0/0.0)=NaN normalizes to
+zero (scalar.rs frac==0 exit), so skipping the mag==0 branch is
+semantically equivalent for every input the corpus emits — it was
+replaced by h_o2_unit_fixval (fixup value pass-through -> ones),
+verified KILLED rc=101. Evidence: sw164-poison-full.log +
+sw164-poison-unitfixval.log.
+Gate: cargo test -p yashuttle-halmat-loader -p yashuttle-goldens
+RUST_TEST_THREADS=1 all ok; deck_parity.sh 28/28 MATCH rc=0
+(PORTED_CLI=<target>/release/yaHALMAT2). Deck counts verified by run:
+h3b deck: 36 green byte-exact, 21 deferred.

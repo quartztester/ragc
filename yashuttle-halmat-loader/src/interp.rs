@@ -3289,7 +3289,11 @@ impl<'a> Interp<'a> {
     fn bitpart_raw(&self, syt: usize, arr: i32) -> (u32, i32) {
         let e = &self.syt[syt];
         let decl = self.sym_of(syt).map(|s| s.bit_width).unwrap_or(0);
-        if !e.bit_els.is_empty() {
+        // stock bitpart read (interp.c 1016-1032): only a NON-negative
+        // array offset reads a bit element; -1 (scalar base) reads the
+        // target's current scalar raw — never ensure_container's
+        // zero-filled bit_els[0], which shadows a scalar bit_value.
+        if arr >= 0 && !e.bit_els.is_empty() {
             let i = (arr.max(0) as usize) % e.bit_els.len();
             return (e.bit_els[i], if decl > 0 { decl } else { 32 });
         }

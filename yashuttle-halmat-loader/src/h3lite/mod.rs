@@ -696,6 +696,25 @@ fn dsub(it: &mut Interp, ins: &HalmatInstr) {
         } else {
             it.fail(ins, "H3lite: DSUB '*' subscript form not ported".into());
         }
+    } else if num == 1 && ins.tag == 1 && ins.operands[1].tag1 == 1
+        && base_syt != usize::MAX
+        && subs[0].is_some()
+    {
+        // stock single-index BIT subscript gate (interp.c 7557-7577,
+        // 254-TEST2.hal `IF B$(1)/B$(#) THEN`): a width-1 bitpart ref
+        // {target SYT, position, width=1, array offset=-1}, read lazily
+        // by the consumer with the MSB-first shift+mask over the target's
+        // CURRENT raw value (interp.c 1002-1045); an out-of-range
+        // subscript fails loudly (7566-7568), never wraps into elements.
+        let position = subs[0].unwrap();
+        let decl = it.sym_of(base_syt).map(|s| s.bit_width).unwrap_or(0);
+        let decl = if decl > 0 { decl } else { 32 };
+        if position < 1 || position > decl {
+            it.fail(ins, "DSUB: BIT index subscript out of range".into());
+            it.pc = pc0 + 1;
+            return;
+        }
+        it.vac.insert(ins.index, VacSlot::BRef(base_syt, position, 1, -1));
     } else if num == 1 && base_syt != usize::MAX && subs[0].is_some() {
         // stock (interp.c 7796-7797, 7802) clamps a below-extent subscript
         // to 0 BEFORE the flat offset; only the flat offset wraps (MOD

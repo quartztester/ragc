@@ -67,9 +67,6 @@ const DEFERRED: &[(&str, &str)] = &[
     ("read_array", "ADLP whole-array READ element capture (arrayed-paragraph replay)"),
     ("bit_index__b", "READ BIT subscript + BITINDEX (boundary stdin)"),
     ("bitconcat257", "BIT CONCAT > 36-bit path"),
-    ("char_subscript", "CHAR subscript operand (qual 0)"),
-    ("ctoi_invalid_digit", "struct/subscript operand (qual 0)"),
-    ("ctoi_invalid_digit__b", "struct/subscript operand (qual 0) (boundary stdin)"),
     ("errfix_matrix", "ERON/fixup subsystem + ERSE"),
     ("ext04c_products", "matrix product precision fixups"),
     // stock baseline is a FAIL rc=1 (PMHD/PMAR/PMIN pre-compiled PROGRAM-MAP
@@ -83,7 +80,7 @@ const DEFERRED: &[(&str, &str)] = &[
     ("read_skip_column", "BFNC built-in selector dispatch"),
     ("read_structure", "EXTN/structure external ops"),
     ("read_tab", "BFNC built-in selector dispatch"),
-    ("reformat_csz", "BFNC built-in selector dispatch"),
+    ("reformat_csz", "BFNC selector 40 (h3ops2) @#96 + DSUB LIT-base to-partition @#111 (CSZ bounds landed sw-166)"),
     ("tasn_array_terminal", "EXTN/structure external ops"),
     ("unit_vcrs_fpu_leak", "VCRS single-precision FPU rounding path"),
     ("vec", "VCRS 2-op VAC result"),

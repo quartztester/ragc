@@ -21,7 +21,7 @@
 //! yashuttle-RECON/NOTES).
 
 use super::*;
-use crate::halmat::{HalmatInstr, HalmatOperand, QUAL_AST, QUAL_SYT, QUAL_VAC};
+use crate::halmat::{HalmatInstr, HalmatOperand, QUAL_AST, QUAL_CSZ, QUAL_SYT, QUAL_VAC};
 use std::collections::HashMap;
 
 const OP_DSUB: u16 = 0x019;
@@ -493,11 +493,106 @@ impl Lite {
 
 // ---- DSUB (deck subset of the stock inline subscript engine) ----
 
+/// stock resolve_to_partition_bound (interp.c 1993-2014): one DSUB
+/// to-partition bound; CSZ-qualified bounds consume their subsidiary
+/// operand too (`#` = DATA 0, `#+k` = 1, `#-k` = 2 against the base's
+/// current working length `len`). Advances *oi past what it consumed.
+fn to_partition_bound(
+    it: &mut Interp,
+    ins: &HalmatInstr,
+    oi: &mut usize,
+    len: i32,
+) -> Result<i32, ()> {
+    let op = &ins.operands[*oi];
+    if op.qual == QUAL_CSZ {
+        let data = op.data;
+        *oi += 1;
+        if data == 0 {
+            return Ok(len);
+        }
+        if *oi >= ins.operand_count as usize {
+            it.fail(ins, "DSUB: CSZ missing subsidiary operand".into());
+            return Err(());
+        }
+        let adj = to_int(&it.resolve_operand(&ins.operands[*oi], ins)?);
+        *oi += 1;
+        return match data {
+            1 => Ok(len + adj),
+            2 => Ok(len - adj),
+            _ => {
+                it.fail(ins, format!("DSUB: CSZ unsupported DATA={data}"));
+                Err(())
+            }
+        };
+    }
+    let v = it.resolve_operand(op, ins)?;
+    *oi += 1;
+    Ok(to_int(&v))
+}
+
+
 fn dsub(it: &mut Interp, ins: &HalmatInstr) {
     let pc0 = it.pc;
     let cnt = ins.operand_count as usize;
     if cnt < 2 || ins.operands[0].qual != QUAL_SYT {
         it.fail(ins, "H3lite: DSUB expects an SYT base with >= 1 subscript".into());
+        it.pc = pc0 + 1;
+        return;
+    }
+    // CHARACTER to-partition `C$(a TO b)` incl. the `#`-relative CSZ
+    // bounds (stock interp.c 7616-7640 + resolve_to_partition_bound
+    // 1993-2014): slices the base's current working char_value into a
+    // VAC string. Gates mirror stock exactly: result class tag==2, >= 3
+    // operands, start bound's TAG1==2 to-partition marker. Must run
+    // before the generic subscript loop: a CSZ operand has no scalar
+    // resolve_operand arm (w#125 "operand qualifier 8").
+    if ins.tag == 2 && cnt >= 3 && ins.operands[1].tag1 == 2 {
+        let cbase = ins.operands[0].data as usize;
+        ensure(it, cbase);
+        let src = it.syt[cbase].char_value.clone();
+        let len = src.len() as i32;
+        let mut oi = 1usize;
+        let start = match to_partition_bound(it, ins, &mut oi, len) {
+            Ok(v) => v,
+            Err(()) => {
+                it.pc = pc0 + 1;
+                return;
+            }
+        };
+        let end = match to_partition_bound(it, ins, &mut oi, len) {
+            Ok(v) => v,
+            Err(()) => {
+                it.pc = pc0 + 1;
+                return;
+            }
+        };
+        let start = start.max(1);
+        let end = end.min(len);
+        let width = (end - start + 1).max(0) as usize;
+        let sub = src.get((start - 1) as usize..(start - 1) as usize + width).unwrap_or(&[]).to_vec();
+        it.vac.insert(ins.index, VacSlot::St(sub));
+        it.pc = pc0 + 1;
+        return;
+    }
+    // CHARACTER single-index `C$(n)`, one 1-character extraction on a
+    // plain CHARACTER base, empty string outside the working length
+    // (stock interp.c 7642-7666, tag==2 + TAG1==1 index marker).
+    if cnt == 2 && ins.tag == 2 && ins.operands[1].tag1 == 1 {
+        let cbase = ins.operands[0].data as usize;
+        ensure(it, cbase);
+        match it.resolve_operand(&ins.operands[1], ins) {
+            Ok(v) => {
+                let idx = to_int(&v);
+                let src = &it.syt[cbase].char_value;
+                let sub = if idx >= 1 && (idx as usize) <= src.len() {
+                    vec![src[idx as usize - 1]]
+                } else {
+                    Vec::new()
+                };
+                it.vac.insert(ins.index, VacSlot::St(sub));
+            }
+            Err(()) => {}
+        }
         it.pc = pc0 + 1;
         return;
     }

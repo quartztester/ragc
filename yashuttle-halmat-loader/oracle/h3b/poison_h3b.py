@@ -145,6 +145,12 @@ MUTATIONS = [
     ("h_bitpart_arrgate_off", "src/interp.rs",
      "if arr >= 0 && !e.bit_els.is_empty() {",
      "if !e.bit_els.is_empty() {"),
+    # sw-170b: BCAT loses the stock bitpart_ref width source (interp.c
+    # 9355-9359) — the 257 concat chain cannot size its shift.
+    # Kill: bitconcat257 (BCAT fails loudly at w#111, rc=1).
+    ("h_bcat_bitpartw_off", "src/interp.rs",
+     "                            Some(VacSlot::BRef(_, _, width, _)) => {\n                                w2 = *width;\n                            }",
+     "                            Some(VacSlot::BRef(..)) => {}"),
 ]
 
 # sw-165 survivors (proven, full-suite mutant runs at this branch:

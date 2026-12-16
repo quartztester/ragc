@@ -187,6 +187,14 @@ MUTATIONS = [
     ("h3l_hook_phantom_silent", INT,
      'self.fail(ins, format!("VAC slot {slot} read before any assignment (lost store?)"));',
      "return Ok(Value::Int(0));"),
+    # sw-170b (bitconcat257 scope): the two array-BIT bitpart arms. Kills:
+    # bitconcat257 (SUM products / DATA$(i:16) differ per array element).
+    ("h3l_bitpart_axis_elem_off", H3L,
+     "it.vac.insert(ins.index, VacSlot::BRef(base_syt, position, width, elem as i32));",
+     "it.vac.insert(ins.index, VacSlot::BRef(base_syt, position, width, 0));"),
+    ("h3l_bitpart_elemidx_off", H3L,
+     "it.vac.insert(ins.index, VacSlot::BRef(base_syt, position, 1, elem as i32));",
+     "it.vac.insert(ins.index, VacSlot::BRef(base_syt, position, 1, 0));"),
 ]
 
 # sw-161: handles_nodsub is NO LONGER equivalent — the sw-161 goldens

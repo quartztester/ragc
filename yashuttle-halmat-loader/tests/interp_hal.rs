@@ -123,7 +123,8 @@ const H3B_DEFERRED: &[&str] = &[
     // array_of_vector PROMOTED by sw-170 (see h3b_engine.rs): AOV shape
     // map in h3lite ensure() + ABVAL sel 28 on the vendored
     // hal_sqrt_single — byte-exact on both harnesses.
-    "bitconcat257",
+    // bitconcat257 PROMOTED by sw-170 (see h3b_engine.rs): the three
+    // stock-cited bitpart arms (interp.c 6910-6985, 7706-7731, 9355-9359).
     // demo_users_manual PROMOTED by sw-163: the four seams (mid-path
     // EXTN keying, MATRIX slice ranges, AOM row views, INITIAL
     // materialization) + tier-correct sched_step paragraph replay close

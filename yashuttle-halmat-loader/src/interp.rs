@@ -4063,10 +4063,19 @@ impl<'a> Interp<'a> {
                             }
                         }
                     } else if o[1].qual == QUAL_VAC {
-                        if let Some(VacSlot::Bi(_, w)) = self.vac.get(&(o[1].data as usize)) {
-                            if *w > 0 {
-                                w2 = *w;
+                        // stock 9355-9359: a bitpart_ref (BIT-partition DSUB
+                        // extraction) contributes its own bitpart_width;
+                        // then an explicit-width Bi slot.
+                        match self.vac.get(&(o[1].data as usize)) {
+                            Some(VacSlot::BRef(_, _, width, _)) => {
+                                w2 = *width;
                             }
+                            Some(VacSlot::Bi(_, w)) => {
+                                if *w > 0 {
+                                    w2 = *w;
+                                }
+                            }
+                            _ => {}
                         }
                     } else if o[1].qual == QUAL_LIT {
                         if let Some(lit) = self.lits.and_then(|l| l.entries.get(o[1].data as usize))

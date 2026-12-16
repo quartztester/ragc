@@ -1,4 +1,42 @@
-PORTED NOTE: receipt generated on sw-166-h3litedsub @ 157eb3f (see commit msg);
-ported to batch-merge-queue14 by sw-167 as the h3l_nest_push_off
-dead-path register evidence (kill owner = deferred outer170_vecinit).
-
+[h3l_dsub_flatten] rc=101 (test) tests=109
+[h3l_dsub_clamp_r] rc=101 (test) tests=109
+[h3l_dsub_clamp_c] rc=101 (test) tests=109
+[h3l_dsub_clamp1d] rc=101 (test) tests=109
+[h3l_dsub_rowbase] rc=101 (test) tests=109
+[h3l_dsub_fixed_swap] rc=101 (test) tests=96
+[h3l_handles_nodsub] rc=101 (test) tests=31
+[h3l_casn_src] rc=101 (test) tests=31
+[h3l_ccat_swap] rc=101 (test) tests=109
+[h3l_itoc_pad] rc=101 (test) tests=31
+[h3l_sspr_div] rc=101 (test) tests=96
+[h3l_ssdv_swap] rc=101 (test) tests=96
+[h3l_fcal_target] rc=101 (test) tests=96
+[h3l_fcal_result] rc=101 (test) tests=109
+[h3l_rtrn_result] rc=101 (test) tests=109
+[h3l_pcal_param] rc=101 (test) tests=96
+[h3l_xxnd_assign] rc=101 (test) tests=96
+[h3l_hook_vacwrite_off] rc=101 (test) tests=31
+[h3l_hook_vacread_off] rc=101 (test) tests=31
+[h3l_hook_clos_off] rc=101 (test) tests=31
+[h3l_hook_xxnd_off] rc=101 (test) tests=96
+[h3l_hook_xxar_off] rc=101 (test) tests=31
+[h3l_hook_xxst_off] rc=101 (test) tests=31
+[h3l_nest_push_off] rc=0 (test) tests=124
+[h3l_nest_push_off] expected-equivalent survivor (see NOTES)
+[h3l_xxnd_ind_off] rc=101 (test) tests=96
+[h3l_csfield_bit_off] rc=101 (test) tests=96
+[h3l_cont_bind_off] rc=101 (test) tests=96
+[h3l_cont_wb_off] rc=101 (test) tests=96
+[h3l_dsub_star1d_off] rc=101 (test) tests=96
+[h3l_cont_capt_off] rc=101 (test) tests=96
+[h3l_vaccont_capt_off] rc=101 (test) tests=96
+[h3l_ctp_gate_off] rc=101 (test) tests=31
+[h3l_ctp_offby1] rc=101 (test) tests=31
+[h3l_ctp_width] rc=101 (test) tests=31
+[h3l_csidx_offby1] rc=101 (test) tests=31
+[h3l_csidx_gate_off] rc=101 (test) tests=31
+[h3l_csz_sign_swap] rc=0 (test) tests=124
+[h3l_csz_sign_swap] expected-equivalent survivor (see NOTES)
+[h3l_assumed_bind_off] rc=0 (test) tests=124
+[h3l_assumed_bind_off] expected-equivalent survivor (see NOTES)
+KILLED=35/38 PROVEN=3 UNEXPLAINED=0 DONE

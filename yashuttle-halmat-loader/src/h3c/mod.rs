@@ -491,6 +491,28 @@ fn replay_paragraph(
     unit_size: i32,
     outer_base: i32,
 ) -> bool {
+    // q14 merge: the legacy Interp::exec_one still carries sw-165's
+    // arrayed-paragraph hook (fired via exec_one_h3c); this tier-correct
+    // replay supersedes it, so mark the pass in_para_replay or the inner
+    // exec_one re-triggers the paragraph (double replay). 165's hook +
+    // run_arrayed_paragraph stay for the non-scheduler legacy path.
+    let saved_flag = it.in_para_replay;
+    it.in_para_replay = true;
+    let done = replay_paragraph_inner(it, sc, next, start, end, count, unit_size, outer_base);
+    it.in_para_replay = saved_flag;
+    done
+}
+
+fn replay_paragraph_inner(
+    it: &mut Interp,
+    sc: &mut Sched3c,
+    next: usize,
+    start: usize,
+    end: usize,
+    count: i32,
+    unit_size: i32,
+    outer_base: i32,
+) -> bool {
     for idx in 0..count.max(0) {
         if it.halted {
             break;

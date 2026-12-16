@@ -43,9 +43,10 @@ traces.
 
 ## Does it work? The executable proof
 
-`cargo test -j2 --release --workspace --no-fail-fast` runs 1322 tests
-in 335 test binaries, all green, 1 ignored (queue-9 final gate log at
-master `f7fbce8`, tip-verified; ragc-periph takes ~90 s — the fleet
+`cargo test -j2 --release --workspace --no-fail-fast` runs 1416 tests
+in 339 test binaries, all green, 1 ignored (queue-12 gate log at
+master `e59f9b1`, tip-verified: `logs/q12-gate-workspace-e59f9b1.log`;
+ragc-periph takes ~90 s — the fleet
 convention is `RUST_TEST_THREADS=1` plus a scratch `CARGO_TARGET_DIR`).
 The centerpiece runs the entire Validation ROM in-process:
 
@@ -156,11 +157,13 @@ Verification column: `poison` = a committed mutation-poison matrix log
 under `logs/`; `goldens` = committed stock-oracle golden/fixture files;
 `rom-diff` = differential harness running the port under real ropes on
 this emulator; `corpus` = data corpus, nothing to mutate; `unit` = unit
-tests only. Thirty crates ship committed poison-matrix logs under
-`logs/` (measured from `git ls-tree`, batch sw-148→sw-155 backfill):
-asm101s-rs, enet-rs, pultorak-rs, universe-rs, yaags-rs, yaasm-rs, and
+tests only. Thirty-two crates ship committed poison-matrix logs under
+`logs/` (measured from `git ls-files`, queue-12, re-verified on
+`e59f9b1`): asm101s-rs, enet-rs, lvdcasm-rs, pultorak-rs, universe-rs,
+yaags-rs, yaasm-rs, and
 yashuttle-{adta, age, ap101, bus, cpucore, cpuea, cputest, decode,
-entryaero, env, fp, halmat-math, halucp, iop, mdm, models-io,
+entryaero, env, fp, halmat-loader, halmat-math, halucp, iop, mdm,
+models-io,
 models-io2, models-mem, passdata, sensors, support, symtab, timing,
 vehdyn}, plus fleet harnesses `scripts/logs/` (sw122, sw142).
 
@@ -224,13 +227,17 @@ Top-level dirs `gemini-audit`, `gui-ported-verdict`,
 `halmat2-fixtures`, `halmat2-recon`, `ledger-sw150`, `pultorak2-recon`,
 `yashuttle-RECON`, `yashuttle-sysconfigs` are NOTES/recon memos, not
 members. `docs/PORTING_LEDGER.md` tracks the PAL rewrite at routine
-level: 774 labels `ported+ROM-diffed` (grep count of ledger rows,
-2026-12-15). Per-crate clippy census:
+level: 775 labels `ported+ROM-diffed` (grep count of ledger rows,
+re-measured on `e59f9b1` 2026-12-15). Per-crate clippy census:
 `yashuttle-RECON/LINT-POLICY.md` (policy dossier); the full 53-row
 inventory TSV is on the pending `docs/lint-inventory` branch
 (`scripts/lint-inventory.tsv`, commit a0946a5).
 
-## Status after queue-9 (master f7fbce8)
+## Status after queue-12 (master e59f9b1)
+
+Last measured on master `e59f9b1`, 2026-12-15: workspace gate 1416
+tests / 339 binaries / 0 FAILED; deck parity 28/28 MATCH (rc=0);
+opcode coverage OPEN=0.
 
 | Tier | State |
 |---|---|
@@ -238,10 +245,11 @@ inventory TSV is on the pending `docs/lint-inventory` branch
 | yaHALMAT2 H1 loader + H3a interp class-0 | MERGED (queue-7) — `yashuttle-halmat-loader` |
 | yaHALMAT2 H2 math | MERGED (queue-7) — `yashuttle-halmat-math` |
 | yaHALMAT2 H4 CLI | MERGED (queue-7) — `yashuttle-halmat-cli` (execution hand-off is a documented seam) |
-| yaHALMAT2 H5 fixture decks | MERGED (queue-9) — `halmat2-fixtures/h5` manifest = 15 fixtures (ORACLE guard restored) |
+| yaHALMAT2 H5 fixture decks | MERGED (queue-9) — `halmat2-fixtures/h5` manifest = 28 decks (ORACLE guard restored; grew 15→28 at queue-11/12: arr2d_nonsq, dsub_flat, negwrap, negwrap1d + 9 promoted h3c decks) |
 | READ-stdin deck (H3b file-IO) | MERGED (queue-9) — `halmat2-fixtures/readstdin` manifest = 25 cases; opcode-extension corpus = 13 fixtures (179/179 documented opcodes) |
-| yaHALMAT2 H3b / H3c interp | MERGED (queue-10) — H3b classes 1–6 (`oracle/h3b`, 57-case deck) + H3c class-7/8 and the scheduler loop, whose run() loop mounts on H3b's engine; H3c private copies re-routed onto the shared H3b helpers |
-| CLI deck parity (h5 15 decks) | 15/15 MATCH (rc=0) — sw-154-h3int wired CLI Execute→Interp; `yashuttle-halmat-cli/oracle/deck_parity.sh` re-verified on the queue-10 merge |
+| yaHALMAT2 H3b / H3c interp | MERGED (queue-10) — H3b classes 1–6 (`oracle/h3b`, 57-case deck) + H3c class-7/8 and the scheduler loop, whose run() loop mounts on H3b's engine; H3c private copies re-routed onto the shared H3b helpers; h3c deck table measured at queue-12: 64 decks = 58 runnable + 6 deferred (`h3c_engine.rs` DEFERRED; down from 23 at queue-10) |
+| yaHALMAT2 opcode coverage (#48 row 15) | CLOSED (queue-12) — stock 179 arms / landed 179 / OPEN=0, measured by `yashuttle-halmat-loader/oracle/h3ops/open_arms.py` on `e59f9b1` (`logs/q12-gate-open-arms-e59f9b1.log`) |
+| CLI deck parity (h5 28 decks) | 28/28 MATCH (rc=0) — sw-154-h3int wired CLI Execute→Interp; `yashuttle-halmat-cli/oracle/deck_parity.sh` re-measured on `e59f9b1` (`logs/q12-gate-deck-parity-e59f9b1.log`) |
 | lvdcasm-rs waves 1, 2, 3a | MERGED (queue-9) — assembler core, defineMacros + dev tools, `--html` emission tier |
 | lvdcasm-rs wave 3b | MERGED (queue-10) — macro half of H5/H8/H10, verified 49/49 + control |
 

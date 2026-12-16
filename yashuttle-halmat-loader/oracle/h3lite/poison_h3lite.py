@@ -231,13 +231,16 @@ MUTATIONS = [
     ("h3l_rowmat_off", INT,
      "if let Some(h3lite::DsubRef::Row { syt, base, count }) = self.h3l.refs.get(&(op.data as usize)) {",
      "if let Some(h3lite::DsubRef::Row { syt, base, count }) = self.h3l.refs.get(&(op.data as usize)).filter(|_| false) {"),
-    # Row-materialize bounds guard off (empty-storage arm): restores the
-    # raw read_container_elem deref — the deferred matrix_col_assign deck
-    # PANICS (index/div-by-zero), which aborts the suite red: the guard's
-    # stock vac-ref BOUNDS behavior (interp.c 982-990) is the kill owner.
+    # Row-materialize bounds guard off (raw index): restores the
+    # sw-168: the stock vac-ref bounds (interp.c 982-990) on the
+    # materialized-column read: dropping the Option-guarded index for a
+    # raw one revives the sched3c matrix_col_assign panic (pre-fix deck
+    # verdict: whole interp_hal binary abort, len 4096 index 4131). If
+    # current decks always hit the entry, the fail arm is defensive and
+    # this survives as such.
     ("h3l_rowmat_empty_guard_off", INT,
-     "                                if !e.els.is_empty()\n                                    || !e.bit_els.is_empty()\n                                    || !e.char_els.is_empty() =>",
-     "                                if true =>"),
+     "                        match self.h3l.els.get(&syt).and_then(|e| e.get(base + i)) {",
+     "                        match Some(&self.h3l.els[&syt][base + i]) {"),
 ]
 
 # sw-161: handles_nodsub is NO LONGER equivalent — the sw-161 goldens

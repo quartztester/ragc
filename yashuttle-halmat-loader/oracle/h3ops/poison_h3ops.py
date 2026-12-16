@@ -244,6 +244,16 @@ MUTATIONS = [
     # RTRN routing seam (H3LITE WIRING): without the yield, an RTRN made
     # below h3lite (inline IDEF body / CALL-bracket call_stack) dies in
     # the h3lite arm (kill: idef + return_on_error decks)
+    # ---- sw-164 BFNC selector ports ----
+    # TRIM scans back over tabs instead of blanks (kill: outer164/
+    # read_skip_column/read_tab — VNAME never matches 'PHI' etc.)
+    ("h_o2_trim_char", "src/h3ops2/mod.rs",
+     "            while len > 0 && s[len - 1] == b' ' {",
+     "            while len > 0 && s[len - 1] == b'\\t' {"),
+    # TRIM strips one char too many (kill: same three decks)
+    ("h_o2_trim_off", "src/h3ops2/mod.rs",
+     "            while len > 0 && s[len - 1] == b' ' {",
+     "            while len > 1 && s[len - 2] == b' ' {"),
     ("h_o3_rtrn_route", "src/interp.rs",
      "if (h3lite::handles(op) && !(op == OP_RTRN && !self.h3l.in_call()))\n                    || (op == OP_CLOS && self.h3l.in_call())",
      "if h3lite::handles(op) || (op == OP_CLOS && self.h3l.in_call())"),

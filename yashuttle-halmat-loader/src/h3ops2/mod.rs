@@ -982,6 +982,19 @@ fn op_bfnc(it: &mut Interp, ins: &HalmatInstr) -> bool {
             it.vac.insert(ins.index, VacSlot::Sc(sum));
             true
         }
+        26 => {
+            // TRIM: strip trailing blanks -> CHARACTER (stock interp.c
+            // 10985: strlen scan back over b' ', malloc+memcpy prefix).
+            let Value::Str(s) = &a else {
+                return need(it, ins, "TRIM: operand is not CHARACTER".into());
+            };
+            let mut len = s.len();
+            while len > 0 && s[len - 1] == b' ' {
+                len -= 1;
+            }
+            it.vac.insert(ins.index, VacSlot::St(s[..len].to_vec()));
+            true
+        }
         27 | 49 | 56 => need(
             it,
             ins,

@@ -168,6 +168,25 @@ MUTATIONS = [
     ("h3l_vaccont_capt_off", H3L,
      "if let Some((els, rows, cols, is_int)) = vac_container(it, op) {",
      "if false {"),
+    # --- sw-170 silent-red arming, one per fix; kill owners: bit_index /
+    # bit_index__b (bitpart scalar offset -1 per stock interp.c 1016-1032,
+    # 7557-7577), mismatch_array (Row replay resolve = container
+    # [arrayed_index % count], stock 1052-1099), array_of_vector (AOV
+    # (rows,cols) shape from the entry, stock 1707-1739), and
+    # h3ops2::tests::phantom_vac_read_fails_loud (lost-store guard, stock
+    # 1072-1083 silent-zero-is-a-bug comment). ---
+    ("h3l_bitpart_scalar_off", H3L,
+     "it.vac.insert(ins.index, VacSlot::BRef(base_syt, position, 1, -1));",
+     "it.vac.insert(ins.index, VacSlot::BRef(base_syt, position, 1, 0));"),
+    ("h3l_rowreplay_head", H3L,
+     "let idx = *base + (it.arrayed_index as usize) % *count;",
+     "let idx = *base;"),
+    ("h3l_aov_shape_off", H3L,
+     "if e.rows > 0 && e.cols > 0 {",
+     "if false {"),
+    ("h3l_hook_phantom_silent", INT,
+     'self.fail(ins, format!("VAC slot {slot} read before any assignment (lost store?)"));',
+     "return Ok(Value::Int(0));"),
 ]
 
 # sw-161: handles_nodsub is NO LONGER equivalent — the sw-161 goldens
@@ -239,7 +258,10 @@ def run_mutant(name, rel, old, new, logf):
         shutil.rmtree(scratch, ignore_errors=True)
         return None
     open(path, "w").write(src.replace(old, new, 1))
-    env = dict(os.environ, CARGO_TARGET_DIR=os.path.join(scratch, "target"),
+    # queue10 shared-target pattern (mirrors poison_h3b.py): dep artifacts
+    # stay warm across mutants; mutants are serial so the lock is uncontended.
+    shared = os.environ.get("Q10_SHARED_TARGET")
+    env = dict(os.environ, CARGO_TARGET_DIR=shared or os.path.join(scratch, "target"),
                RUST_TEST_THREADS="1")
     sweep_orphans(scratch)
     proc = subprocess.Popen(

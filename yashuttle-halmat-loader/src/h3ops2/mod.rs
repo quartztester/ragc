@@ -982,6 +982,15 @@ fn op_bfnc(it: &mut Interp, ins: &HalmatInstr) -> bool {
             it.vac.insert(ins.index, VacSlot::Sc(sum));
             true
         }
+        40 => {
+            // LENGTH: CHARACTER length -> INTEGER (stock interp.c 10979:
+            // strlen of the RV_STRING, stored in the VAC integer slot).
+            let Value::Str(s) = &a else {
+                return need(it, ins, "LENGTH: operand is not CHARACTER".into());
+            };
+            it.vac.insert(ins.index, VacSlot::Int(s.len() as i32));
+            true
+        }
         26 => {
             // TRIM: strip trailing blanks -> CHARACTER (stock interp.c
             // 10985: strlen scan back over b' ', malloc+memcpy prefix).
@@ -1107,6 +1116,32 @@ mod tests {
         let mut it2 = fresh();
         it2.vac.insert(3, VacSlot::Int(5));
         assert!(!exec(&mut it2, &ins(OP_EXTN, 0, &[(QUAL_VAC, 3), (QUAL_SYT, 6)])));
+    }
+
+    #[test]
+    fn bfnc_trim_and_length() {
+        // BFNC 26=TRIM / 40=LENGTH (class-0/BFNC.md; stock interp.c
+        // 10979/10985). Deck kill is reformat_csz's job only once the
+        // DSUB-QUAL_CSZ wall lands; this pin keeps both arms live today
+        // (and kills the h_o2_trim_* / h_o2_len_* mutants regardless).
+        let mut it = fresh();
+        it.vac.insert(3, VacSlot::St(b"PHI    ".to_vec()));
+        assert!(exec(&mut it, &ins(OP_BFNC, 40, &[(QUAL_VAC, 3)])), "LENGTH arm");
+        assert!(matches!(it.vac.get(&0), Some(VacSlot::Int(7))),
+                "LENGTH must be strlen, got {:?}", it.vac.get(&0));
+        assert!(exec(&mut it, &ins(OP_BFNC, 26, &[(QUAL_VAC, 3)])), "TRIM arm");
+        assert!(matches!(it.vac.get(&0), Some(VacSlot::St(s)) if s == b"PHI"),
+                "TRIM must strip trailing blanks, got {:?}", it.vac.get(&0));
+        it.vac.insert(3, VacSlot::St(b"   ".to_vec()));
+        assert!(exec(&mut it, &ins(OP_BFNC, 26, &[(QUAL_VAC, 3)])));
+        assert!(matches!(it.vac.get(&0), Some(VacSlot::St(s)) if s.is_empty()),
+                "all-blank TRIM must be empty, got {:?}", it.vac.get(&0));
+        // Non-CHARACTER operand fails loudly (stock fail(), interp.c 10980/10986).
+        let mut it2 = fresh();
+        it2.vac.insert(3, VacSlot::Int(5));
+        assert!(!exec(&mut it2, &ins(OP_BFNC, 26, &[(QUAL_VAC, 3)])), "TRIM non-CHAR");
+        it2.stderr_bytes.clear();
+        assert!(!exec(&mut it2, &ins(OP_BFNC, 40, &[(QUAL_VAC, 3)])), "LENGTH non-CHAR");
     }
 
     #[test]

@@ -64,8 +64,10 @@ fn replay(case: &str, stdin_file: &str, argv: &str) -> (Vec<u8>, Vec<u8>, i32) {
 /// promoted outer164, read_skip_column, read_tab, errfix_matrix (BFNC
 /// 26/40/49); sw-165 promoted matvec, vec, ext04c_products, read_structure,
 /// tasn_array_terminal (container ops); sw-163 promoted read_array,
-/// add154 (arrayed-paragraph replay) — 14 remain; reasons carry the exact
-/// current engine error + HALMAT word # (see NOTES sw-162/163/164/165).
+/// add154 (arrayed-paragraph replay); sw-168 promoted reformat_csz (DSUB
+/// LIT-base ctp + BFNC 31/32), unit_vcrs_fpu_leak (hal_sqrt_single UNIT),
+/// vsum (AOV row-slice container) — 8 remain; reasons carry the exact
+/// current engine error + HALMAT word # (see NOTES sw-162/163/164/165/168).
 const DEFERRED: &[(&str, &str)] = &[
     // add154 PROMOTED by sw-163: ADLP whole-array SYT element capture
     // replays byte-exact via the paragraph hook in sched_step + stock's
@@ -77,15 +79,14 @@ const DEFERRED: &[(&str, &str)] = &[
     // its whole-array READ element capture replay byte-exact.
     ("bit_index__b", "READ BIT subscript + BITINDEX (boundary stdin): silent — rc=0, zero stdout"),
     ("bitconcat257", "BIT CONCAT >36-bit path; now fails earlier: 'H3a: SYT index 2 is a whole ARRAY/VECTOR/MATRIX' w#6"),
+    // char_subscript / ctoi_invalid_digit / ctoi_invalid_digit__b
+    // PROMOTED by sw-166: h3lite DSUB CHARACTER to-partition + C$(n).
     // stock baseline is a FAIL rc=1 (PMHD/PMAR/PMIN pre-compiled PROGRAM-MAP
     // pseudo-ops); pinned as a capture-only golden per H3-PLAN section 4.
     ("ext10_percent", "PMHD/PMAR/PMIN capture-only (stock baseline FAIL rc=1); engine stops at 'PROGRAM-MAP pseudo-op is not executable' w#16"),
-    ("matrix_col_assign", "MASN column-destination qualifier 0: residual h3lite DSUB AST column slice (not interp.rs) w#38"),
-    ("outer170_vecinit", "h3lite FCAL VECTOR return: VAC92 holds Sc not container w#95"),
-    ("outer_struct", "READ-XPT landed sw-165; residual h3lite FCAL VECTOR return + per-copy struct READ w#45"),
-    ("reformat_csz", "DSUB QUAL_CSZ character slice: 'operand qualifier 8 not yet implemented in this context' w#125 (BFNC 40 ported sw-164; was selector 40 w#96)"),
-    ("unit_vcrs_fpu_leak", "MVPR 2-operand landed sw-165; deck now blocks at w#49 BFNC selector 27 (UNIT/INVERSE/TRANSPOSE)"),
-    ("vsum", "assumed-size ARRAY(*) alloc landed sw-165 (ensure_container); residual h3lite FCAL bind lacks !elements size-from-argument branch (h3lite/mod.rs:745) w#80"),
+    ("matrix_col_assign", "MASN column-destination qualifier 0: read-side composite column materialization landed sw-168 (resolve_container); residual is the WRITE side through the synthesized-column ref (write_vac has no DsubRef::Row strided-write arm) w#38"),
+    ("outer170_vecinit", "h3lite FCAL VECTOR return: VAC92 holds Sc not container w#95 — RTRN container store landed sw-168; residual is the VAC-arg capture slot shape"),
+    ("outer_struct", "READ-XPT landed sw-165, RTRN container store sw-168; residual: RETURN X.V names the field template SYT 5 while the READ(5) copy lives in struct_fields per-copy shadow — needs the stock active-copy swap (interp.c 14515-14528 family) w#61"),
 ];
 
 fn is_deferred(case: &str) -> Option<&'static str> {
@@ -166,4 +167,3 @@ fn h3b_deck_all() {
     assert!(checked >= 15, "green deck too small: {checked}");
     eprintln!("h3b deck: {checked} green byte-exact, {deferred_red} deferred (known-red)");
 }
-

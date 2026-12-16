@@ -187,7 +187,7 @@ MUTATIONS = [
     # Killers: char_subscript, ctoi_invalid_digit(__b), h3b_charsub
     # (all promoted this seam). ---
     ("h3l_ctp_gate_off", H3L,
-     "if ins.tag == 2 && cnt >= 3 && ins.operands[1].tag1 == 2 {",
+     "if ins.operands[0].qual == QUAL_SYT && ins.tag == 2 && cnt >= 3 && ins.operands[1].tag1 == 2 {",
      "if false {"),
     ("h3l_ctp_offby1", H3L,
      "src.get((start - 1) as usize..(start - 1) as usize + width)",
@@ -199,7 +199,7 @@ MUTATIONS = [
      "vec![src[idx as usize - 1]]",
      "if idx < src.len() as i32 { vec![src[idx as usize]] } else { Vec::new() }"),
     ("h3l_csidx_gate_off", H3L,
-     "if cnt == 2 && ins.tag == 2 && ins.operands[1].tag1 == 1 {",
+     "if ins.operands[0].qual == QUAL_SYT && cnt == 2 && ins.tag == 2 && ins.operands[1].tag1 == 1 {",
      "if false {"),
     # CSZ `#`-relative bound arithmetic: only reformat_csz's `C(1 TO
     # #-DECIMALS)` reaches it and that deck stays DEFERRED (BFNC 40).
@@ -211,33 +211,61 @@ MUTATIONS = [
     ("h3l_assumed_bind_off", H3L,
      "if pc != n && pc != 0 && !assumed {",
      "if pc != n {"),
+    # --- sw-168 residual tier. Killers: reformat_csz (promoted),
+    # unit_vcrs_fpu_leak, vsum (promoted). ---
+    # LIT/CONSTANT-base to-partition arm off (interp.c 6703-6741).
+    ("h3l_litbase_gate_off", H3L,
+     "if ins.operands[0].qual == QUAL_LIT {",
+     "if false {"),
+    # AOV row/col shape seed off: `V N:` falls to the (rows x 1) El arm.
+    ("h3l_aov_seed_off", H3L,
+     "if !e.aom && e.rows > 0 && e.cols > 1 {",
+     "if false {"),
+    # FCAL RTRN SYT-container gate off (first disjunct): vsum's
+    # vector return degrades to the scalar read.
+    ("h3l_rtrn_cont_off", H3L,
+     "let whole = (o[0].qual == QUAL_SYT",
+     "let whole = (false || false && o[0].qual == QUAL_SYT"),
+    # '*' row-slice materialization off the QUAL_VAC container resolve:
+    # xADD over V N: fails "container operand expected" again.
+    ("h3l_rowmat_off", INT,
+     "if let Some(h3lite::DsubRef::Row { syt, base, count }) = self.h3l.refs.get(&(op.data as usize)) {",
+     "if let Some(h3lite::DsubRef::Row { syt, base, count }) = self.h3l.refs.get(&(op.data as usize)).filter(|_| false) {"),
+    # Row-materialize bounds guard off (raw index): restores the
+    # sw-168: the stock vac-ref bounds (interp.c 982-990) on the
+    # materialized-column read: dropping the Option-guarded index for a
+    # raw one revives the sched3c matrix_col_assign panic (pre-fix deck
+    # verdict: whole interp_hal binary abort, len 4096 index 4131). If
+    # current decks always hit the entry, the fail arm is defensive and
+    # this survives as such.
+    ("h3l_rowmat_empty_guard_off", INT,
+     "                        match self.h3l.els.get(&syt).and_then(|e| e.get(base + i)) {",
+     "                        match Some(&self.h3l.els[&syt][base + i]) {"),
 ]
 
 # sw-161: handles_nodsub is NO LONGER equivalent — the sw-161 goldens
 # (bit_array_dsub 1-D `,*`) distinguish h3lite dsub from h3int inline
 # dispatch; the sweep at 8bccf4f shows rc=101 (KILLED).
-EXPECTED_SURVIVORS = {"h3l_csz_sign_swap", "h3l_assumed_bind_off",
-                      "h3l_nest_push_off"}
-# h3l_csz_sign_swap — flips `#+k`/`#-k` CSZ bound arithmetic (sw-166); the
-#   only CSZ operand in the corpus is reformat_csz's `C(1 TO #-DECIMALS)`
-#   (tests/h3b_engine.rs DEFERRED: stalls at DSUB LIT-base to-partition).
-# h3l_assumed_bind_off — restores the shape-conformance check for
-#   unallocated/assumed-size parameters (sw-166); the only
-#   negative-dim-sentinel binding is vsum's VSUM(V) (tests/h3b_engine.rs
-#   DEFERRED: AOV row-slice/FCAL-VECTOR return residual).
-# h3l_nest_push_off — GREEN-DECK DEAD-PATH, register + reach-probe ported
-# verbatim from sw-166-h3litedsub @ 157eb3f (NOTES "h3l_nest_push_off
-# disposition"; receipt oracle/h3lite/poison-run-20261216-sw166.log,
-# KILLED=35/38 PROVEN=3 UNEXPLAINED=0). Method: file-append counter on
-# the exact mutated branch (xxst nested-CALL frame push, the mutant's
-# count==1 anchor), full serial cargo test with NESTPUSH_PROBE=<file>,
-# per-case marker (NESTPUSH_CASE set in h3b_engine before replay).
-# Result: 1 execution suite-wide, pc=40, case=outer170_vecinit; 0 in
-# every green deck (h3c_engine 0, interp_hal 0, hal_engine 0; h3b_engine
-# 1 = the deferred case only). outer170_vecinit is red regardless
-# (DEFERRED: FCAL VECTOR return residual), so the mutant's kill owner is
-# the deferred outer170_vecinit pin — carried as the outer170_vecinit-
-# pinned dead-path, not a coverage gap. Remove this entry when
+# sw-166 expected survivors (proven-equivalent on every GREEN deck; each
+# names the deferred deck that is its only kill owner):
+#  h3l_csz_sign_swap — flips `#+k`/`#-k` CSZ bound arithmetic; the only
+#    CSZ operand in the corpus is reformat_csz's `C(1 TO #-DECIMALS)`
+#    (tests/h3b_engine.rs DEFERRED: BFNC selector 40 lands first at #96).
+#  h3l_assumed_bind_off — restores the shape-conformance check for
+#    unallocated/assumed-size parameters; the only negative-dim-sentinel
+#    binding is vsum's VSUM(V) (tests/h3b_engine.rs DEFERRED: stalls at
+#    #49 "container operand expected", the AOV row-slice/FCAL-VECTOR
+#    return residual).
+# sw-168: h3l_csz_sign_swap and h3l_assumed_bind_off LEFT the set —
+# their named kill owners reformat_csz and vsum were promoted byte-exact
+# (sw-168), and the sweep confirms both flip those decks red.
+EXPECTED_SURVIVORS = {"h3l_nest_push_off"}
+# h3l_nest_push_off — DEAD-PATH on every green deck (sw-166 reach-probe,
+# NOTES "h3l_nest_push_off disposition"): the mutated nested-CALL frame
+# push executes 0 times across all green decks in every suite; its ONE
+# suite-wide execution is deferred outer170_vecinit (pc=40), which is
+# red regardless — its kill owner is the outer170_vecinit DEFERRED pin
+# (FCAL VECTOR return residual, NOTES seam 2). Remove this entry when
 # outer170_vecinit is promoted.
 # h3l_dsub_clamp_r / h3l_dsub_clamp_c / h3l_dsub_clamp1d (sw-158) — KILLED.
 # clamp_r/clamp_c by the negwrap golden (2-D below-extent reads land wrong);

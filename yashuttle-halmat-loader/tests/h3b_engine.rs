@@ -83,7 +83,25 @@ const DEFERRED: &[(&str, &str)] = &[
     // stock baseline is a FAIL rc=1 (PMHD/PMAR/PMIN pre-compiled PROGRAM-MAP
     // pseudo-ops); pinned as a capture-only golden per H3-PLAN section 4.
     ("ext10_percent", "PMHD/PMAR/PMIN capture-only (stock baseline FAIL rc=1); engine stops at 'PROGRAM-MAP pseudo-op is not executable' w#16"),
-    ("matrix_col_assign", "MASN column-destination qualifier 0: residual h3lite DSUB AST column slice (not interp.rs) w#38"),
+    // matrix_col_assign sw-172 re-probe on b2d2a14: still red at w#38
+    // "container operand expected (not a plain value)" — but the blocker
+    // MOVED INTO the h3lite tier (old reason "residual h3lite DSUB AST
+    // column slice (not interp.rs) w#38" now provably precise: the two
+    // DSUB words (#30 M$(*,J) dest / #34 MM$(*,J) source) are claimed
+    // unconditionally by h3lite (interp.rs:2099 claim + h3lite/mod.rs:172
+    // OP_DSUB); dsub()'s AST column slice registers a snapshot-only
+    // DsubRef::Row in synthetic storage (h3lite/mod.rs:612-625, key at
+    // 624) with NO write-back descriptor, so self.vac stays empty and
+    // resolve_container/store_container_dest never see the slice. Dest M's
+    // runtime shape (MASN'd at w#25) also never lands in h3l.shape
+    // (ensure() is symtab-only, h3lite/mod.rs:183-200), so #30 falls to
+    // the scalar El branch (mod.rs:628). The store side needs NO port:
+    // CRef scatter (interp.rs:3486) + stock-faithful column wref
+    // (interp.rs:5559) already mirror stock interp.c 7831-7897/8018-8019.
+    // All three fix sites are the sw-170 h3lite zone; full diagnosis +
+    // minimal-fix recipe in yashuttle-RECON/H3LITEADJ-NOTES.md (sw-172
+    // section). Promotion is sw-170's to take.
+    ("matrix_col_assign", "MASN column assign: h3lite DSUB AST column slice emits snapshot-only DsubRef::Row (no CRef wref, no runtime h3l.shape) so the already-ported stock store side is starved; all fix sites sw-170 zone w#38 (sw-172 re-probe b2d2a14)"),
     ("outer170_vecinit", "h3lite FCAL VECTOR return: VAC92 holds Sc not container w#95"),
     ("outer_struct", "READ-XPT landed sw-165; residual h3lite FCAL VECTOR return + per-copy struct READ w#45"),
     ("reformat_csz", "DSUB QUAL_CSZ character slice: 'operand qualifier 8 not yet implemented in this context' w#125 (BFNC 40 ported sw-164; was selector 40 w#96)"),

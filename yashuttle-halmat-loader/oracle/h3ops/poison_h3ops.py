@@ -265,6 +265,15 @@ MUTATIONS = [
     ("h_o3_rtrn_route", "src/interp.rs",
      "if (h3lite::handles(op) && !(op == OP_RTRN && !self.h3l.in_call()))\n                    || (op == OP_CLOS && self.h3l.in_call())",
      "if h3lite::handles(op) || (op == OP_CLOS && self.h3l.in_call())"),
+    # TRANSPOSE writes (r,c) instead of (c,r) — identity instead of flip
+    # (kill: h3b_matops VAL = C(1,2) prints 2.0 not 3.0)
+    ("h_o2_transpose_id", "src/h3ops2/mod.rs",
+     "                    out[c * rows as usize + r] = els[r * cols as usize + c];",
+     "                    out[r * cols as usize + c] = els[r * cols as usize + c];"),
+    # TRANSPOSE element lands outside the flip (kill: h3b_matops)
+    ("h_o2_transpose_dim", "src/h3ops2/mod.rs",
+     "                    out[c * rows as usize + r] = els[r * cols as usize + c];",
+     "                    out[r * rows as usize + c] = els[r * cols as usize + c];"),
 ]
 
 # Mutants proven SEMANTICALLY EQUIVALENT (each names its live-site proof).

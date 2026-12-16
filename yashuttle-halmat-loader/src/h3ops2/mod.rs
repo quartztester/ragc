@@ -1004,7 +1004,30 @@ fn op_bfnc(it: &mut Interp, ins: &HalmatInstr) -> bool {
             it.vac.insert(ins.index, VacSlot::St(s[..len].to_vec()));
             true
         }
-        27 | 49 | 56 => need(
+        56 => {
+            // TRANSPOSE: matrix transpose -> MATRIX (stock interp.c
+            // 11017: result[c*rows + r] = ca[r*cols + c], stored as
+            // (cols x rows)).
+            let (els, rows, cols, is_int) = match it.resolve_container(&ins.operands[0], ins) {
+                Ok(v) => v,
+                Err(()) => {
+                    it.pc = it.pc + 1;
+                    return false;
+                }
+            };
+            if rows <= 0 || cols <= 0 {
+                return need(it, ins, "TRANSPOSE: operand is not a MATRIX".into());
+            }
+            let mut out = vec![els[0]; (rows * cols) as usize];
+            for r in 0..rows as usize {
+                for c in 0..cols as usize {
+                    out[c * rows as usize + r] = els[r * cols as usize + c];
+                }
+            }
+            it.vac.insert(ins.index, VacSlot::Cont { els: out, rows: cols, cols: rows, is_int });
+            true
+        }
+        27 | 49 => need(
             it,
             ins,
             format!(

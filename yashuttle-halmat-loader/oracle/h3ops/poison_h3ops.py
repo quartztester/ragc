@@ -305,6 +305,12 @@ MUTATIONS = [
     ("h_o2_vacvec_off", "src/interp.rs", # q14: site is sw-163 stock-11871 tag form
      "                                vecmat: o[0].tag1 == 3 || o[0].tag1 == 4,",
      "                                vecmat: false,"),
+    # sw-170: ABVAL sel 28 regressed to the libm sqrt shortcut (stock case
+    # 28, interp.c 10870+: "must not shortcut through libm sqrt", id 67
+    # lsb reds). Kill: array_of_vector goldens (1.0488089 / 5.3851652 lsb).
+    ("h_o2_abval_libm", "src/h3ops2/mod.rs",
+     "crate::hmatrix::sqrt_single(sum, &mut it.ops2.fpu)",
+     "Scalar::from_double(Scalar::to_double(sum).sqrt(), false)"),
 ]
 
 # Mutants proven SEMANTICALLY EQUIVALENT (each names its live-site proof).

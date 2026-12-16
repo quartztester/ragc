@@ -981,7 +981,16 @@ impl<'a> Interp<'a> {
                             Err(())
                         }
                     }
-                    None => Ok(Value::Int(0)),
+                    None => {
+                        // Phantom VAC read: the port has no slot here, so
+                        // some earlier store was lost — the exact silent-
+                        // red class stock's is_container arm calls out
+                        // ("silently reading whatever stale ... integer
+                        // happened to hold ... no error at all", interp.c
+                        // 1072-1083). Fail loudly instead of guessing 0.
+                        self.fail(ins, format!("VAC slot {slot} read before any assignment (lost store?)"));
+                        Err(())
+                    }
                 }
             }
             q => {

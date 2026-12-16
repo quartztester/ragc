@@ -1351,4 +1351,18 @@ fn file_seek_is_record_num_times_record_size() {
         let _ = std::fs::remove_dir_all(&dir);
         let _ = std::fs::remove_dir_all(&dir);
     }
+
+    #[test]
+    fn phantom_vac_read_fails_loud() {
+        // resolve_operand's QUAL_VAC None arm is a lost-store guard
+        // (sw-170), not a silent zero: stock's is_container arm calls the
+        // silent-zero fallback the bug class ("silently reading whatever
+        // stale ... integer happened to hold ... no error at all",
+        // interp.c 1072-1083). Kill owner of mutant h3l_hook_phantom_silent.
+        let mut it = fresh();
+        let op = HalmatOperand { qual: QUAL_VAC, tag1: 0, tag2: 0, data: 9 };
+        let r = it.resolve_operand(&op, &ins(OP_NOP, 0, &[]));
+        assert!(r.is_err(), "phantom VAC read must fail, not guess 0");
+        assert!(!it.stderr_bytes.is_empty(), "phantom VAC fail must be recorded");
+    }
 }

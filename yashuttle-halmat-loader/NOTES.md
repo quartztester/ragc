@@ -953,13 +953,43 @@ these sites is in this lane's files (h3lite/mod.rs, BFNC selector table).
 Poison delta oracle/h3b/poison_h3b.py +15 (h_mmpr_idxswap, h_mvpr_seed,
 h_vmpr_rev, h_vvpr_dup, h_vcrs_pair, h_mtra_swap, h_sr_tmplflip,
 h_sr_kindbit, h_sr_vecalloc, h_sr_bitlsb, h_para_exec_hook, h_aov_gate,
-h_aov_storeidx, h_aov_readidx, h_arrsize_alloc; ~91 total). Kill/pin
-proven per mutant on this branch: 11 KILLED by green decks
-(h3b_engine/interp_hal), 4 EXPECTED_SURVIVORS proven by full-suite
-mutant runs (each cites the DEFERRED distinguishing fixture): the AOV
-trio + h_arrsize_alloc; h_para_exec_hook listed too (no GREEN fixture
-replays a compute-shape ADLP yet; kill-owner array_of_vector). First two
-pass of h_mvpr_rev/h_mtra_swap were semantically equivalent on the
-ext04c deck (palindromic accumulation / square-matrix index identity) —
-replaced by seed/read-flip variants, proven killed.
-POISON-RUN RECEIPT: (fill after the serial run lands)
+h_aov_storeidx, h_aov_readidx, h_arrsize_alloc; 91 total, ALL anchors
+AST-audited count==1 at the final tree). Push-bar addendum follow-ups
+(commit 458d896): (a) the first assign_array "promotion" sed hit the
+H3B_DECKS RUN list instead of H3B_DEFERRED — the deck never ran and the
+interim survivor claims were vacuous; fixed, deck runs byte-exact now,
+and with it h_para_exec_hook became KILLED (left EXPECTED_SURVIVORS).
+(b) five anchors my edits made ambiguous/dead were re-pinned with
+context: h_align_offby/h_align_none/h_madd_storepc (count=2 SKIPs in
+the first 2026-12-16 run) and h_run_nohook/h_run_idxout/h_rep_execpc
+(dead run() hook duplicated my exec_one hook — the dead para_e block
+was then DELETED from run(), run() returns h3c::run() first). Re-pin
+dispositions proven on the final tree: h_run_nohook + h_madd_storepc
+KILLED (h_run_nohook un-retired — anchor is the live exec_one hook),
+h_align_offby proven-algebraic survivor (full suite green under
+mutant; no green deck consumes a single-value write's align_col),
+h_run_idxout/h_rep_execpc un-retired as proven-equivalent survivors
+(kill-owner array_of_vector).
+Dispositions of the 15 sw-165 mutants (own entries, not inherited):
+KILLED by green decks = h_mmpr_idxswap, h_mvpr_seed, h_vmpr_rev,
+h_vvpr_dup, h_vcrs_pair, h_mtra_swap, h_sr_tmplflip, h_sr_kindbit,
+h_sr_vecalloc, h_sr_bitlsb (matvec/vec/ext04c_products/read_structure/
+tasn_array_terminal/assign_array), h_para_exec_hook (assign_array).
+Proven survivors, each only reachable-distinguishable from DEFERRED
+decks named: h_aov_gate/h_aov_storeidx/h_aov_readidx — the only
+fixture that replays a class-4 ARRAY(n) VECTOR(m) container is
+array_of_vector (DEFERRED: h3lite dsub shape map w#110 + BFNC VNM lsb
+w#83); h_arrsize_alloc — the only negative-dim-sentinel parameter is
+vsum's VSUM(V), that deck halts earlier in the h3lite FCAL bind
+(DEFERRED, h3lite/mod.rs:745). Full-suite mutant runs green-identical
+for all five. First two passes of h_mvpr_rev/h_mtra_swap were
+semantically equivalent on the ext04c deck (palindromic accumulation /
+square-matrix index identity) — replaced by seed/read-flip variants,
+proven killed.
+POISON-RUN RECEIPT (final tree 458d896+this, serial, Q10_TRUST_RETIRE=1,
+shared target, TMPDIR under SCRATCH_ROOT): KILLED=32/91 PROVEN=22
+RETIRED=37 UNEXPLAINED=0 DONE, exit 0, ZERO pattern-count SKIPs. Full log
+committed: oracle/h3b/poison-run-2026-12-16-sw165.log. Every sw-165 mutant
+carries its own disposition above; h_para_exec/h_sr_*/h_mmpr/h_mvpr/h_vmpr/
+h_vvpr/h_vcrs/h_mtra rows all rc=101 KILLED in-run; aov trio +
+h_arrsize_alloc rc=0 proven survivors citing array_of_vector/vsum by name.

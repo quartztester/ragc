@@ -1282,3 +1282,40 @@ allowlist: the merged tree is functionally green (full loader+goldens
 suite + 28/28 deck parity), but the h3c/h3lite tables as shipped by
 sw-163 cannot sweep EXIT=0 without sw-163 re-justifying/re-pinning
 those six entries first.
+
+## q14-fix (sw-167): dispositioning the seven sw-163-batch h3c/h3lite anomalies (#48, q14-fix)
+
+All seven from the q14 triage addendum are disposed on THIS tree; both
+tables now sweep plain (no trust-retire) EXIT=0, UNEXPLAINED=0, zero
+SKIPs (receipts: oracle/q14-fix-poison-h3c.log,
+oracle/q14-fix-poison-h3lite.log; single-mutant triage + START marker:
+oracle/q14-fix-triage-sw163.log).
+
+Method: mutants re-run on this tree; survivors reach-probed here with
+the sw-166 recipe (file-append counter on the exact mutated branch +
+full serial cargo test, per-case attribution via suite/test-run
+splitting). Three-bucket rule per q10 register convention.
+
+| mutant | bucket | disposition (citations in poison_*.py PROOFS) |
+|---|---|---|
+| h3c_clos_pc | dead-path (superseded) | call_stack frame return 0 executions suite-wide (instrumented 0/0); its only push site (legacy OP_PCAL/OP_FCAL arm, interp.rs ~4992) is shadowed by the h3lite exec_one hook (interp.rs:2099 — handles() routes every PCAL/FCAL through h3l.frames), so the branch is unreachable for ANY program incl. deferred partial replays; behavior carried by the h3lite frame return (h3lite-table h3l_hook_clos_off KILLED + clos_drift golden) |
+| h3c_clos_skip | dead-path (superseded) | same site, same proof (disabling a branch that never runs changes nothing) |
+| h3c_vacguard_always | proven-equivalent (guard boundary LIVE-side never reached) | mutant differs only when a cls-3/4 QUAL_SYT READ dest resolves DURING arrayed replay; instrumented all 315 guard evaluations: the 7 cls-3/4 evaluations all run at arrayed_index=-1 (predicates agree, 7 identical branch hits), 0 at arrayed_index>=0; replay rows are consumed by replay_container_row/resolve_container (interp.c 11703-11712, 11871) first |
+| h3c_para_off | RE-PINNED -> KILLED | q14 triage option (i): mutant now disables BOTH redundant hooks simultaneously — sched_step's replay_paragraph gate (src/h3c/mod.rs, the main anchor) + sw-165's legacy exec_one hook gate `if !self.in_para_replay` (src/interp.rs, new EXTRA_EDITS site, same payload as h3b-table h_para_exec_hook). Decks depend on replay, so the dual-off mutant must and does KILL (rc=101); the old single-hook mutant was proven-equivalent-at-best (the other hook took the replay byte-identically) |
+| h3c_sytguard_noreplay | payload rewritten -> KILLED | 999/998 literals overflowed u8 tag1 (build-fail SKIP on sw-163 AND the q14 fold sweep); rewritten to 99/98 — outside the (1..=6) operand-tag gate at that site, same "replay half of guard off" semantics; rc=101 (test-red) |
+| h3c_xptsrc_resoff | payload rewritten -> dead-path | `let None::<FieldKey> = ...` lost the k binding (E0425 build-fail SKIP); rewritten to mutate the scrutinee (`Option::<FieldKey>::None`) — compiles, same always-Err "resolve off". Runs rc=0: resolve_container's QUAL_XPT arm (interp.rs:3374-3384, stock 2172-2190) executes 0 times suite-wide (instrumented; all suites incl. partial deferred replays); the struct-XPT READ family (read_structure, outer_struct h3b DEFERRED) stalls earlier at the READ-dest EXTN check (interp.rs:2620, outer_struct's #45 blocker); the WRITE/bind twin site (interp.rs:3516) is a distinct, killed site (h3c_xptdst_shapeclobber/h3c_xptshape_off) |
+| h3l_nest_push_off | green-deck dead-path (register ported) | sw-166-h3litedsub @ 157eb3f register + receipt ported verbatim (oracle/h3lite/poison-run-20261216-sw166.log): counter on the nested-CALL push branch + NESTPUSH_CASE markers -> 1 execution suite-wide (pc=40, deferred outer170_vecinit), 0 in every green deck; kill owner = deferred outer170_vecinit (FCAL VECTOR return residual). Re-verified on THIS tree: rc=0 survivor with anchor count==1 |
+
+Harness change: poison_h3c.py gains EXTRA_EDITS (multi-site mutants,
+anchor-count-checked by --check like MUTATIONS) — the general shape the
+dual redundant replay hooks needed; expected-survivor registers grew
+9 -> 13 (h3c) and 0 -> 1 (h3lite), each entry carrying its own probe
+numbers. No src/*.rs changes: every anomaly was harness-side or a
+register, none a product bug (the shadowed legacy stacks are cleanup
+candidates for a src lane, not for this table).
+
+Gates on this tree after the change: cargo test -j2 --test-threads=1
+-p yashuttle-halmat-loader -p yashuttle-goldens EXIT=0; deck_parity.sh
+28/28 MATCH rc=0 (PORTED_CLI literal-abs release path). Anchor
+re-verification (count==1 on THIS tree): poison_h3c.py --check 75/0 bad
+incl. the para_off extra anchor; poison_h3lite.py MUTATIONS 31/0 bad.

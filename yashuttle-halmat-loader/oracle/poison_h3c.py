@@ -152,18 +152,26 @@ MUTATIONS = [
     ("h3c_bcast_aom_off", "src/interp.rs",
      "if is_zero && aom && array_len > 0 {",
      "if false && aom && array_len > 0 {"),
+    # q14-fix: tag1 is u8 (loader masks 0xFF) — the sw-163 payload used
+    # 999/998 and never compiled (literal out of range, build-fail SKIP).
+    # 99/98 are out of the (1..=6) operand-tag gate at this site, so the
+    # replay half of the guard is off exactly as intended.
     ("h3c_sytguard_noreplay", "src/interp.rs",
      "|| ((o[0].tag1 == 3 || o[0].tag1 == 4)\n",
-     "|| ((o[0].tag1 == 999 || o[0].tag1 == 998)\n"),
+     "|| ((o[0].tag1 == 99 || o[0].tag1 == 98)\n"),
     ("h3c_xptdst_shapeclobber", "src/interp.rs",
      "if !sh.entry.aom {",
      "if true {"),
     ("h3c_xptshape_off", "src/interp.rs",
      "&& matches!(shape, SymShape::Matrix) && rows > 0 && cols > 0 {",
      "&& matches!(shape, SymShape::Matrix) && rows > 0 && cols > 0 && false {"),
+    # q14-fix: sw-163 payload (`let None::<FieldKey> = ...`) dropped the
+    # k binding and never compiled (E0425, build-fail SKIP). Mutating the
+    # scrutinee instead keeps the pattern/binding intact: resolution
+    # always lands in the Err arm — "resolve off" with the same semantics.
     ("h3c_xptsrc_resoff", "src/interp.rs",
      "let Some(k) = self.xpt_shadow(op, ins) else {\n                return Err(());",
-     "let None::<FieldKey> = self.xpt_shadow(op, ins) else {\n                return Err(());"),
+     "let Some(k) = Option::<FieldKey>::None else {\n                return Err(());"),
     ("h3c_para_off", "src/h3c/mod.rs",
      "if para_e != NO_TARGET {",
      "if false && para_e != NO_TARGET {"),
@@ -181,6 +189,23 @@ MUTATIONS = [
      "&& self.arrayed_index > -999\n"),
 
 ]
+
+# q14-fix: dual-hook mutants. The arrayed-paragraph replay exists at TWO
+# hook sites post-q14-merge (sched_step's tier-correct replay_paragraph
+# hook in src/h3c/mod.rs + sw-165's legacy exec_one hook in src/interp.rs,
+# mutually suppressed by in_para_replay). Disabling only one leaves the
+# other to take the replay with byte-identical verdicts — a mutant that
+# kills one redundant hook is proven-equivalent at best (q14 triage).
+# Re-pin: h3c_para_off disables BOTH simultaneously (decks depend on
+# replay, so this must KILL). Applied after the main edit; anchors are
+# pattern-count-checked by --check like MUTATIONS.
+EXTRA_EDITS = {
+    "h3c_para_off": [
+        ("src/interp.rs",
+         "        if !self.in_para_replay {",
+         "        if false {"),
+    ],
+}
 
 # Originally these six had detection input only in DEFERRED fixtures:
 #   h3c_neq_swap    — MEQU/MNEQ/VEQU/VNEQ: scalar_cmp + ext03 pins (deferred: BAND/H3b)
@@ -204,7 +229,13 @@ EXPECTED_SURVIVORS = {
     "h3c_adv_strict", "h3c_close_until", "h3c_close_bare",
     "h3c_close_rearm_pos", "h3c_close_dep_rev", "h3c_sgnl_kind",
     "h3c_neq_swap", "h3c_tint_slot", "h3c_nint_null",
+    # q14-fix (sw-167): sw-163-batch survivors, dispositioned with this
+    # tree's own reach-probes (sw-166 method), see PROOFS below.
+    "h3c_clos_pc", "h3c_clos_skip", "h3c_vacguard_always",
+    "h3c_xptsrc_resoff",
 }
+
+
 
 PROOFS = {
     "h3c_flush_or": "dead guard: line_has_data implies started (interp.rs:762 "
@@ -259,6 +290,56 @@ PROOFS = {
     "h3c_nint_null": "name_targets are consumed only by NAME-reference reads "
         "(EXTN, deferred H3b); no RUNNABLE deck dereferences a NINT target, "
         "so target vs 0 is unobservable until ext03/tint_null_terminal land.",
+    # ---- q14-fix (sw-167) dispositions, probed on THIS tree (file-append
+    # counters on the exact mutated sites + full serial cargo test, sw-166
+    # method; receipts oracle/q14-fix-*.log) ----
+    "h3c_clos_pc": "q14-fix DEAD (sw-163 remount): the call_stack frame "
+        "return it mutates (src/h3c/mod.rs CLOS arm, return_pc+1) executed "
+        "0 times suite-wide (instrumented; its only push site, the legacy "
+        "OP_PCAL/OP_FCAL arm interp.rs ~4992, is shadowed by the h3lite "
+        "exec_one hook at interp.rs:2099 — handles() routes every PCAL/FCAL "
+        "through h3l.frames, so the legacy stack never grows and the branch "
+        "is unreachable for any program, deferred decks included; 0 "
+        "CS_PUSH / 0 CS_RET across all suites incl. partial deferred "
+        "replays). The CLOS-returns-from-call-frame behavior is carried by "
+        "the live twin in h3lite (same return_pc+1, pinned by h3lite-table "
+        "h3l_hook_clos_off rc=101 KILLED, oracle/q14-gate-poison-h3lite.log "
+        "+ clos_drift goldens).",
+    "h3c_clos_skip": "q14-fix DEAD, same site as h3c_clos_pc (disabling the "
+        "unreachable call_stack branch changes nothing because it never "
+        "runs): 0 CS_PUSH / 0 CS_RET instrumented suite-wide; legacy PCAL/"
+        "FCAL push arm shadowed by the h3lite hook (interp.rs:2099); "
+        "behavior carried by the h3lite frame return (see h3c_clos_pc).",
+    "h3c_vacguard_always": "guard boundary never fires (q14-fix, sw-167 "
+        "reach-probe): the mutant weakens the whole-VAC-container READ-dest "
+        "guard (src/interp.rs, `arrayed_index < 0` -> `> -999`), which "
+        "differs from stock only when a QUAL_SYT tag1-3/4 READ destination "
+        "is resolved DURING an arrayed replay (arrayed_index >= 0). "
+        "Instrumented all 315 guard evaluations suite-wide: the 7 cls-3/4/"
+        "QUAL_SYT evaluations all run at arrayed_index = -1 (both predicates "
+        "agree — 7 RdDest branch hits, byte-identical output), 0 "
+        "evaluations at cls-3/4 with arrayed_index >= 0. Stock agrees by "
+        "construction: during replay the container row is consumed by "
+        "replay_container_row/resolve_container (interp.c 11703-11712, "
+        "11871) before the READ-dest arm sees it. Observation re-enables "
+        "with any deck that READs a class-3/4 SYT inside an ADLP-replayed "
+        "paragraph — none in the corpus (green or partially-executed "
+        "deferred) reaches it.",
+    "h3c_xptsrc_resoff": "site never dispatches (q14-fix, sw-167): payload "
+        "rewritten to compile (sw-163's `let None::<FieldKey> = ...` lost "
+        "the k binding — E0425 build-fail SKIP; new payload mutates the "
+        "scrutinee instead, same always-Err semantics), then reach-probed: "
+        "the resolve_container QUAL_XPT arm it targets (interp.rs:3374-3384, "
+        "stock 2172-2190) executed 0 times suite-wide (instrumented, all "
+        "suites incl. partial deferred replays). The struct-XPT READ family "
+        "that would own the kill (read_structure, outer_struct — h3b_engine "
+        "DEFERRED) stalls earlier on the READ-dest EXTN validation "
+        "(interp.rs:2620; outer_struct's documented #45 blocker, sw-166 "
+        "NOTES), and the WRITE/bind twin (interp.rs:3516, exercised by "
+        "demo_users_manual) is a distinct site pinned by the killed "
+        "h3c_xptdst_shapeclobber / h3c_xptshape_off. Observation re-enables "
+        "when a deck passes a QUAL_XPT container operand through "
+        "resolve_container.",
 }
 
 
@@ -292,6 +373,15 @@ def run_mutant(name, rel, old, new, logf):
         shutil.rmtree(scratch, ignore_errors=True)
         return None
     open(path, "w").write(src.replace(old, new, 1))
+    for erel, eold, enew in EXTRA_EDITS.get(name, []):
+        epath = os.path.join(crate, erel)
+        esrc = open(epath).read()
+        if esrc.count(eold) != 1:
+            line = f"[{name}] SKIP (extra-pattern {erel} count={esrc.count(eold)})"
+            print(line); logf.write(line + "\n"); logf.flush()
+            shutil.rmtree(scratch, ignore_errors=True)
+            return None
+        open(epath, "w").write(esrc.replace(eold, enew, 1))
     env = dict(os.environ, CARGO_TARGET_DIR=os.path.join(scratch, "target"),
                RUST_TEST_THREADS="1")
     sweep_orphans(scratch)
@@ -337,8 +427,14 @@ def main():
             n = src.count(old)
             if n != 1:
                 print(f"[{name}] pattern count={n}"); bad += 1
+        for name, edits in EXTRA_EDITS.items():
+            for erel, eold, _ in edits:
+                n = open(os.path.join(CRATE, erel)).read().count(eold)
+                if n != 1:
+                    print(f"[{name}] extra-pattern {erel} count={n}"); bad += 1
         print(f"CHECK {len(MUTATIONS)} mutants, {bad} bad")
         sys.exit(1 if bad else 0)
+
     with open(LOG, "w") as logf:
         survivors = []
         skips = []

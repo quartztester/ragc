@@ -1,0 +1,16 @@
+START 2026-12-16T13:18:25Z sw-167 q14-fix single-mutant triage branch=batch-merge-queue14 base=0b41959
+[h3c_clos_pc] rc=0 (test)
+[h3c_clos_skip] rc=0 (test)
+[h3c_vacguard_always] rc=0 (test)
+KILLED=0/3
+h3c-trio rc=0
+[h3c_sytguard_noreplay] rc=101 (test)
+[h3c_xptsrc_resoff] rc=0 (test)
+[h3c_para_off] rc=101 (test)
+KILLED=2/3
+SURVIVORS: h3c_xptsrc_resoff
+h3c-rewrites rc=1
+[h3l_nest_push_off] rc=0 (test)
+KILLED=0/1
+h3l_nest_push_off rc=0
+END 2026-12-16T13:26:58Z

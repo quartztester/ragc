@@ -173,7 +173,22 @@ MUTATIONS = [
 # sw-161: handles_nodsub is NO LONGER equivalent — the sw-161 goldens
 # (bit_array_dsub 1-D `,*`) distinguish h3lite dsub from h3int inline
 # dispatch; the sweep at 8bccf4f shows rc=101 (KILLED).
-EXPECTED_SURVIVORS: set[str] = set()
+EXPECTED_SURVIVORS = {"h3l_nest_push_off"}
+# h3l_nest_push_off — GREEN-DECK DEAD-PATH, register + reach-probe ported
+# verbatim from sw-166-h3litedsub @ 157eb3f (NOTES "h3l_nest_push_off
+# disposition"; receipt oracle/h3lite/poison-run-20261216-sw166.log,
+# KILLED=35/38 PROVEN=3 UNEXPLAINED=0). Method: file-append counter on
+# the exact mutated branch (xxst nested-CALL frame push, the mutant's
+# count==1 anchor), full serial cargo test with NESTPUSH_PROBE=<file>,
+# per-case marker (NESTPUSH_CASE set in h3b_engine before replay).
+# Result: 1 execution suite-wide, pc=40, case=outer170_vecinit; 0 in
+# every green deck (h3c_engine 0, interp_hal 0, hal_engine 0; h3b_engine
+# 1 = the deferred case only). outer170_vecinit is red regardless
+# (DEFERRED: FCAL VECTOR return residual), so the mutant's kill owner is
+# the deferred outer170_vecinit pin — carried as the outer170_vecinit-
+# pinned dead-path, not a coverage gap. Remove this entry when
+# outer170_vecinit is promoted.
+
 # h3l_dsub_clamp_r / h3l_dsub_clamp_c / h3l_dsub_clamp1d (sw-158) — KILLED.
 # clamp_r/clamp_c by the negwrap golden (2-D below-extent reads land wrong);
 # clamp1d by the negwrap1d golden (1-D ARRAY(3) INITIAL(101,102,103), variable

@@ -85,7 +85,6 @@ const DEFERRED: &[(&str, &str)] = &[
     ("reformat_csz", "BFNC built-in selector dispatch"),
     ("tasn_array_terminal", "EXTN/structure external ops"),
     ("unit_vcrs_fpu_leak", "VCRS single-precision FPU rounding path"),
-    ("vec", "VCRS 2-op VAC result"),
     ("vsum", "container element indexing for vector sums"),
 ];
 

@@ -567,6 +567,59 @@ fn dsub(it: &mut Interp, ins: &HalmatInstr) {
         it.pc = pc0 + 1;
         return;
     }
+    // LIT/CONSTANT-base CHARACTER to-partition (stock interp.c 6703-6741,
+    // `ZEROS(1 TO DECIMALS-LENGTH(C))` in 160-REFORMAT.hal): a
+    // compile-time CONSTANT never gets SYT storage, so the base operand
+    // is QUAL_LIT (a literal-table string ref). Stock scopes it to
+    // exactly this shape — tag==2 result, >= 3 operands, TAG1==2
+    // to-partition marker on the first bound — anything else on a
+    // literal base fails loudly; bounds are the same
+    // resolve_to_partition_bound family (plain or CSZ `#`-relative).
+    if ins.operands[0].qual == QUAL_LIT {
+        if ins.tag != 2 || cnt < 3 || ins.operands[1].tag1 != 2 {
+            it.fail(ins, "DSUB: unsupported subscript shape on a literal/CONSTANT base".into());
+            it.pc = pc0 + 1;
+            return;
+        }
+        let basev = match it.resolve_operand(&ins.operands[0], ins) {
+            Ok(v) => v,
+            Err(()) => {
+                it.pc = pc0 + 1;
+                return;
+            }
+        };
+        let src = match &basev {
+            Value::Str(s) => s.clone(),
+            _ => {
+                it.fail(ins, "DSUB: literal base is not a CHARACTER constant".into());
+                it.pc = pc0 + 1;
+                return;
+            }
+        };
+        let len = src.len() as i32;
+        let mut oi = 1usize;
+        let start = match to_partition_bound(it, ins, &mut oi, len) {
+            Ok(v) => v,
+            Err(()) => {
+                it.pc = pc0 + 1;
+                return;
+            }
+        };
+        let end = match to_partition_bound(it, ins, &mut oi, len) {
+            Ok(v) => v,
+            Err(()) => {
+                it.pc = pc0 + 1;
+                return;
+            }
+        };
+        let start = start.max(1);
+        let end = end.min(len);
+        let width = (end - start + 1).max(0) as usize;
+        let sub = src.get((start - 1) as usize..(start - 1) as usize + width).unwrap_or(&[]).to_vec();
+        it.vac.insert(ins.index, VacSlot::St(sub));
+        it.pc = pc0 + 1;
+        return;
+    }
     // CHARACTER to-partition `C$(a TO b)` incl. the `#`-relative CSZ
     // bounds (stock interp.c 7616-7640 + resolve_to_partition_bound
     // 1993-2014): slices the base's current working char_value into a

@@ -67,10 +67,6 @@ const DEFERRED: &[(&str, &str)] = &[
     ("read_array", "ADLP whole-array READ element capture (arrayed-paragraph replay)"),
     ("bit_index__b", "READ BIT subscript + BITINDEX (boundary stdin)"),
     ("bitconcat257", "BIT CONCAT > 36-bit path"),
-    ("char_subscript", "CHAR subscript operand (qual 0)"),
-    ("ctoi_invalid_digit", "struct/subscript operand (qual 0)"),
-    ("ctoi_invalid_digit__b", "struct/subscript operand (qual 0) (boundary stdin)"),
-
     ("ext04c_products", "matrix product precision fixups"),
     // stock baseline is a FAIL rc=1 (PMHD/PMAR/PMIN pre-compiled PROGRAM-MAP
     // pseudo-ops); pinned as a capture-only golden per H3-PLAN section 4.
@@ -80,15 +76,13 @@ const DEFERRED: &[(&str, &str)] = &[
     ("outer170_vecinit", "EXTN/structure external ops"),
     ("outer_struct", "EXTN/structure external ops"),
     ("read_structure", "EXTN/structure external ops"),
-    // sw-164: BFNC 40 (LENGTH) ported and unit-pinned (h3ops2 tests);
-    // deck now stops at DSUB QUAL_CSZ character slice 'operand
-    // qualifier 8 not yet implemented in this context' w#125 — a
-    // DSUB/CSZ mechanism, not BFNC.
-    ("reformat_csz", "DSUB QUAL_CSZ character slice (BFNC 40 ported sw-164)"),
+    // fold(164+166): BFNC 40 (LENGTH) and DSUB QUAL_CSZ bounds both
+    // landed; remaining blockers measured on this tree by sw-168.
+    ("reformat_csz", "DSUB LIT-base to-partition @#111 (BFNC 40 landed sw-164, CSZ bounds sw-166)"),
     ("tasn_array_terminal", "EXTN/structure external ops"),
     ("unit_vcrs_fpu_leak", "VCRS single-precision FPU rounding path"),
     ("vec", "VCRS 2-op VAC result"),
-    ("vsum", "container element indexing for vector sums"),
+    ("vsum", "DSUB AOV row-slice as container + FCAL VECTOR return @#49 (assumed-size bind arm landed sw-166)"),
 ];
 
 fn is_deferred(case: &str) -> Option<&'static str> {

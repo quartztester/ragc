@@ -116,10 +116,9 @@ const H3B_DEFERRED: &[&str] = &[
     "mismatch_array",
     "array_of_matrix_write", "array_of_vector",
     "bitconcat257", "demo_users_manual",
-    "h3b_charsub", "matrix_col_assign", "matvec",
-    // reformat_csz: sw-164 ported BFNC 40 (LENGTH); the deck now stops
-    // at DSUB QUAL_CSZ character slice w#125 (interp.rs:957 catch-all),
-    // the same DSUB-subscript family as h3b_charsub — not BFNC.
+    "matrix_col_assign", "matvec",
+    // reformat_csz: BFNC 40 (sw-164) + QUAL_CSZ bounds (sw-166) landed;
+    // remaining sw-168 residual blockers named in h3b_engine DEFERRED.
     "reformat_csz",
     "unit_vcrs_fpu_leak", "vec", "vsum",
 ];

@@ -1,0 +1,131 @@
+[h_bit_order] rc=101 (test) tests=31
+[h_bit_wide] rc=101 (test) tests=31
+[h_bit_grp3] rc=101 (test) tests=31
+[h_bit_grp8] rc=101 (test) tests=31
+[h_bit_lastspace] rc=101 (test) tests=31
+[h_bit_flip] rc=101 (test) tests=31
+[h_cap_tag3] rc=0 (test) tests=124
+[h_cap_tag3] expected-equivalent survivor (see NOTES.md)
+[h_vecmat_sym2] rc=101 (test) tests=31
+[h_mmwsnp_off] rc=101 (test) tests=31
+[h_mmwsnp_all] rc=101 (test) tests=31
+[h_rows_nonvec] rc=0 (test) tests=124
+[h_rows_nonvec] expected-equivalent survivor (see NOTES.md)
+[h_align_offby] SKIP (pattern count=2)
+[h_align_none] SKIP (pattern count=2)
+[h_firstbreak] rc=101 (test) tests=31
+[h_intwidth] rc=0 (test) tests=124
+[h_intwidth] retired-superseded: reach10 DEAD (0 hits). INTEGER WRITE width/align/format family; no green fixture emits a non-default INTEGER vecmat write (capture-only; unit_vcrs_fpu_leak deferred)
+[h_intleft] rc=0 (test) tests=124
+[h_intleft] retired-superseded: reach10 DEAD (0 hits). INTEGER WRITE width/align/format family; no green fixture emits a non-default INTEGER vecmat write (capture-only; unit_vcrs_fpu_leak deferred)
+[h_inttoflt] rc=0 (test) tests=124
+[h_inttoflt] retired-superseded: reach10 DEAD (0 hits). INTEGER WRITE width/align/format family; no green fixture emits a non-default INTEGER vecmat write (capture-only; unit_vcrs_fpu_leak deferred)
+[h_majormin] rc=101 (test) tests=31
+[h_colsmin] rc=101 (test) tests=31
+[h_rddest_ok] rc=0 (test) tests=124
+[h_rddest_ok] retired-superseded: reach10 DEAD (0 hits). READ destination check; deferred (read_structure/read_tab BFNC selector shapes)
+[h_para_smrk] rc=0 (test) tests=124
+[h_para_smrk] expected-equivalent survivor (see NOTES.md)
+[h_para_notrail] rc=0 (test) tests=124
+[h_para_notrail] retired-superseded: reach10 DEAD (0 hits). paragraph trailing-register trim; deferred with BFNC selector family
+[h_para_imd16] rc=0 (test) tests=124
+[h_para_imd16] expected-equivalent survivor (see NOTES.md)
+[h_para_nochain] rc=0 (test) tests=124
+[h_para_nochain] expected-equivalent survivor (see NOTES.md)
+[h_para_allext] rc=0 (test) tests=124
+[h_para_allext] expected-equivalent survivor (see NOTES.md)
+[h_para_prevsfar] rc=0 (test) tests=124
+[h_para_prevsfar] expected-equivalent survivor (see NOTES.md)
+[h_para_noreg] rc=0 (test) tests=124
+[h_para_noreg] expected-equivalent survivor (see NOTES.md)
+[h_para_count0] rc=0 (test) tests=124
+[h_para_count0] expected-equivalent survivor (see NOTES.md)
+[h_slri_imdswap] rc=0 (test) tests=124
+[h_slri_imdswap] retired-superseded: reach10 DEAD (0 hits). SLRI immediate/unit decode inside the pre-h3int side-store path (superseded by sw-154-h3int rework (870cbd7)); scalar write-through via init_container_elem
+[h_slri_noterm] rc=0 (test) tests=124
+[h_slri_noterm] retired-superseded: reach10 DEAD (0 hits). SLRI immediate/unit decode inside the pre-h3int side-store path (superseded by sw-154-h3int rework (870cbd7)); scalar write-through via init_container_elem
+[h_slri_unitneg] rc=0 (test) tests=124
+[h_slri_unitneg] retired-superseded: reach10 DEAD (0 hits). SLRI immediate/unit decode inside the pre-h3int side-store path (superseded by sw-154-h3int rework (870cbd7)); scalar write-through via init_container_elem
+[h_run_nohook] rc=0 (test) tests=124
+[h_run_nohook] retired-superseded: reach10 DEAD (0 hits). pre-mount run() loop hook/index; replaced by the h3int Execute wiring (main.rs:19-34)
+[h_run_idxout] rc=0 (test) tests=124
+[h_run_idxout] retired-superseded: reach10 DEAD (0 hits). pre-mount run() loop hook/index; replaced by the h3int Execute wiring (main.rs:19-34)
+[h_rep_halt] rc=0 (test) tests=124
+[h_rep_halt] retired-superseded: reach10 DEAD (0 hits). pre-mount run()-loop replay index/restore paths; execution now goes through the h3int CLI Execute wiring (main.rs Interp + h3c scheduler) — behavior carried by h3c-table mutants (h3c_run_once/h3c_close_*/h3c_schd_*)
+[h_rep_unitoff] rc=0 (test) tests=124
+[h_rep_unitoff] retired-superseded: reach10 DEAD (0 hits). pre-mount run()-loop replay index/restore paths; execution now goes through the h3int CLI Execute wiring (main.rs Interp + h3c scheduler) — behavior carried by h3c-table mutants (h3c_run_once/h3c_close_*/h3c_schd_*)
+[h_rep_flatidx] rc=0 (test) tests=124
+[h_rep_flatidx] retired-superseded: reach10 DEAD (0 hits). pre-mount run()-loop replay index/restore paths; execution now goes through the h3int CLI Execute wiring (main.rs Interp + h3c scheduler) — behavior carried by h3c-table mutants (h3c_run_once/h3c_close_*/h3c_schd_*)
+[h_rep_nestedall] rc=0 (test) tests=124
+[h_rep_nestedall] retired-superseded: reach10 DEAD (0 hits). pre-mount run()-loop replay index/restore paths; execution now goes through the h3int CLI Execute wiring (main.rs Interp + h3c scheduler) — behavior carried by h3c-table mutants (h3c_run_once/h3c_close_*/h3c_schd_*)
+[h_rep_startreg] rc=0 (test) tests=124
+[h_rep_startreg] retired-superseded: reach10 DEAD (0 hits). pre-mount run()-loop replay index/restore paths; execution now goes through the h3int CLI Execute wiring (main.rs Interp + h3c scheduler) — behavior carried by h3c-table mutants (h3c_run_once/h3c_close_*/h3c_schd_*)
+[h_rep_idxouter] rc=0 (test) tests=124
+[h_rep_idxouter] retired-superseded: reach10 DEAD (0 hits). pre-mount run()-loop replay index/restore paths; execution now goes through the h3int CLI Execute wiring (main.rs Interp + h3c scheduler) — behavior carried by h3c-table mutants (h3c_run_once/h3c_close_*/h3c_schd_*)
+[h_rep_restore] rc=0 (test) tests=124
+[h_rep_restore] retired-superseded: reach10 DEAD (0 hits). pre-mount run()-loop replay index/restore paths; execution now goes through the h3int CLI Execute wiring (main.rs Interp + h3c scheduler) — behavior carried by h3c-table mutants (h3c_run_once/h3c_close_*/h3c_schd_*)
+[h_rep_pcstart] rc=0 (test) tests=124
+[h_rep_pcstart] retired-superseded: reach10 DEAD (0 hits). pre-mount run()-loop replay index/restore paths; execution now goes through the h3int CLI Execute wiring (main.rs Interp + h3c scheduler) — behavior carried by h3c-table mutants (h3c_run_once/h3c_close_*/h3c_schd_*)
+[h_bint_anykind] rc=0 (test) tests=124
+[h_bint_anykind] retired-superseded: reach10 DEAD (0 hits). BINT/SINT kind/qual/store branch inside the pre-h3int INITIAL side-store; replaced by ensure_container 2-D rows/cols + Interp::init_container_elem write-through (stock interp.c 1766/7782)
+[h_bint_noqual] rc=0 (test) tests=124
+[h_bint_noqual] retired-superseded: reach10 DEAD (0 hits). BINT/SINT kind/qual/store branch inside the pre-h3int INITIAL side-store; replaced by ensure_container 2-D rows/cols + Interp::init_container_elem write-through (stock interp.c 1766/7782)
+[h_scale_never] rc=0 (test) tests=124
+[h_scale_never] expected-equivalent survivor (see NOTES.md)
+[h_scale_always] rc=0 (test) tests=124
+[h_scale_always] expected-equivalent survivor (see NOTES.md)
+[h_mtov_twoops] rc=101 (test) tests=31
+[h_xadd_swap] rc=0 (test) tests=124
+[h_xadd_swap] retired-superseded: reach10 DEAD (0 hits). xADD VAC shape branch; replaced by XXAR whole-VAC-container WRITE capture (stock whole_vac_container, interp.c 11647); distinguishing shapes deferred: matvec (tests/h3b_engine.rs DEFERRED)
+[h_xadd_shapeeq] rc=0 (test) tests=124
+[h_xadd_shapeeq] retired-superseded: reach10 DEAD (0 hits). xADD VAC shape branch; replaced by XXAR whole-VAC-container WRITE capture (stock whole_vac_container, interp.c 11647); distinguishing shapes deferred: matvec (tests/h3b_engine.rs DEFERRED)
+[h_madd_storepc] SKIP (pattern count=2)
+[h_scale_store] rc=101 (test) tests=31
+[h_cost_efor] rc=0 (test) tests=124
+[h_cost_efor] retired-superseded: reach10 DEAD (0 hits). private h3c scheduler cost evaluator (deleted by the q10 reroute); carried by h3c table h3c_cost_*
+[h_cost_sasn] rc=101 (test) tests=17
+[h_cost_iasn] rc=0 (test) tests=124
+[h_cost_iasn] retired-superseded: reach10 DEAD (0 hits). private h3c scheduler cost evaluator (deleted by the q10 reroute); carried by h3c table h3c_cost_*
+[h_cost_4] rc=101 (test) tests=17
+[h_rdal_notchar] rc=101 (test) tests=31
+[h_rdal_cap254] rc=0 (test) tests=124
+[h_rdal_cap254] expected-equivalent survivor (see NOTES.md)
+[h_rdal_wmax] rc=0 (test) tests=124
+[h_rdal_wmax] expected-equivalent survivor (see NOTES.md)
+[h_rdal_eofempty] rc=101 (test) tests=31
+[h_para_dlnz] rc=0 (test) tests=124
+[h_para_dlnz] expected-equivalent survivor (see NOTES.md)
+[h_para_dup2] rc=0 (test) tests=124
+[h_para_dup2] retired-superseded: reach10 DEAD (0 hits). duplicate paragraph registration guard; deferred (outer164/read_skip_column BFNC selector dispatch)
+[h_slri_imdq] rc=0 (test) tests=124
+[h_slri_imdq] retired-superseded: reach10 DEAD (0 hits). SLRI immediate/unit decode inside the pre-h3int side-store path (superseded by sw-154-h3int rework (870cbd7)); scalar write-through via init_container_elem
+[h_rep_execpc] rc=0 (test) tests=124
+[h_rep_execpc] retired-superseded: reach10 DEAD (0 hits). pre-mount run()-loop replay index/restore paths; execution now goes through the h3int CLI Execute wiring (main.rs Interp + h3c scheduler) — behavior carried by h3c-table mutants (h3c_run_once/h3c_close_*/h3c_schd_*)
+[h_rdal_nonl] rc=0 (test) tests=124
+[h_rdal_nonl] retired-superseded: reach10 DEAD (0 hits). READ array-line nonl variant; deferred (read_array ADLP whole-array capture)
+[h_lf_noexp] rc=0 (test) tests=124
+[h_lf_noexp] retired-superseded: reach10 DEAD (0 hits). READ line-format digit path; deferred with the READ separator/fan-out family
+[h_lf_nodig] rc=0 (test) tests=124
+[h_lf_nodig] retired-superseded: reach10 DEAD (0 hits). READ line-format digit path; deferred with the READ separator/fan-out family
+[h_sep_nocomma] rc=101 (test) tests=31
+[h_sep_nocomma] WARN retired-but-killed: site still LIVE (retire note stale — see NOTES) → counted as kill
+[h_sep_semino] rc=101 (test) tests=31
+[h_sep_semino] WARN retired-but-killed: site still LIVE (retire note stale — see NOTES) → counted as kill
+[h_sep_nullno] rc=101 (test) tests=31
+[h_sep_nullno] WARN retired-but-killed: site still LIVE (retire note stale — see NOTES) → counted as kill
+[h_raf_recsize] rc=101 (test) tests=17
+[h_read_bitsint] rc=0 (test) tests=124
+[h_read_bitsint] retired-superseded: reach10 DEAD (0 hits). READ BIT subscript / fan-out jump; pins deferred: bit_index, read_vecmat (fan-out + ADLP replay)
+[h_read_fanlast] rc=0 (test) tests=124
+[h_read_fanlast] retired-superseded: reach10 DEAD (0 hits). READ BIT subscript / fan-out jump; pins deferred: bit_index, read_vecmat (fan-out + ADLP replay)
+[h_read_fanjump] rc=0 (test) tests=124
+[h_read_fanjump] retired-superseded: reach10 DEAD (0 hits). READ BIT subscript / fan-out jump; pins deferred: bit_index, read_vecmat (fan-out + ADLP replay)
+[h_cap_inactive] rc=0 (test) tests=124
+[h_cap_inactive] retired-superseded: reach10 DEAD (0 hits). capture inactive-gate; deferred (read_vecmat/read_vecmat_edge)
+[h_bint_store] rc=0 (test) tests=124
+[h_bint_store] retired-superseded: reach10 DEAD (0 hits). BINT/SINT kind/qual/store branch inside the pre-h3int INITIAL side-store; replaced by ensure_container 2-D rows/cols + Interp::init_container_elem write-through (stock interp.c 1766/7782)
+[h_ld_exp] rc=0 (test) tests=124
+[h_ld_exp] retired-superseded: reach10 DEAD (0 hits). LID exponent decode; deferred (bit_index family)
+[h_cost_rows1] rc=0 (test) tests=124
+[h_cost_rows1] retired-superseded: reach10 DEAD (0 hits). private h3c scheduler cost evaluator (deleted by the q10 reroute); carried by h3c table h3c_cost_*
+KILLED=22/73 PROVEN=14 RETIRED=37 UNEXPLAINED=0 DONE

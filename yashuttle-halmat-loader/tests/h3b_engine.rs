@@ -60,34 +60,36 @@ fn replay(case: &str, stdin_file: &str, argv: &str) -> (Vec<u8>, Vec<u8>, i32) {
 }
 
 /// Deferred ledger: (case, reason). Reasons name the unported mechanism.
+/// All 25 re-probed still-red on 6e35c6f (post sw-161) by sw-162; reasons
+/// carry the exact current engine error + HALMAT word # (see NOTES sw-162).
 const DEFERRED: &[(&str, &str)] = &[
-    ("add154", "ADLP whole-array SYT element capture"),
-    ("array_of_vector", "arrayed element write into AOV container"),
-    ("bit_index", "READ BIT subscript + BITINDEX"),
-    ("read_array", "ADLP whole-array READ element capture (arrayed-paragraph replay)"),
-    ("bit_index__b", "READ BIT subscript + BITINDEX (boundary stdin)"),
-    ("bitconcat257", "BIT CONCAT > 36-bit path"),
-    ("char_subscript", "CHAR subscript operand (qual 0)"),
-    ("ctoi_invalid_digit", "struct/subscript operand (qual 0)"),
-    ("ctoi_invalid_digit__b", "struct/subscript operand (qual 0) (boundary stdin)"),
-    ("errfix_matrix", "ERON/fixup subsystem + ERSE"),
-    ("ext04c_products", "matrix product precision fixups"),
+    ("add154", "ADLP whole-array SYT capture: 'H3a: SYT index 3 is a whole ARRAY/VECTOR/MATRIX' w#11"),
+    ("array_of_vector", "AOV container element write: 'cannot assign container of wrong shape' w#72"),
+    ("bit_index", "READ BIT subscript + BITINDEX: silent — rc=0, zero stdout (BIT branch never fires)"),
+    ("read_array", "ADLP whole-array READ element capture: 'H3a: SYT index 3 is a whole ARRAY/VECTOR/MATRIX' w#11"),
+    ("bit_index__b", "READ BIT subscript + BITINDEX (boundary stdin): silent — rc=0, zero stdout"),
+    ("bitconcat257", "BIT CONCAT >36-bit path; now fails earlier: 'H3a: SYT index 2 is a whole ARRAY/VECTOR/MATRIX' w#6"),
+    ("char_subscript", "CHAR subscript operand (qual 0): 'H3lite: DSUB 2-subscript form not ported for SYT 2' w#21"),
+    ("ctoi_invalid_digit", "struct/subscript operand (qual 0): 'H3lite: DSUB 2-subscript form not ported for SYT 2' w#21"),
+    ("ctoi_invalid_digit__b", "struct/subscript operand (qual 0) (boundary stdin): 'H3lite: DSUB 2-subscript form not ported for SYT 2' w#21"),
+    ("errfix_matrix", "ERON/fixup subsystem + ERSE: 'BFNC: selector 49 (UNIT/INVERSE/TRANSPOSE) not ported' w#33"),
+    ("ext04c_products", "matrix product precision fixups: 'MTRA: expected 2 operands' w#59"),
     // stock baseline is a FAIL rc=1 (PMHD/PMAR/PMIN pre-compiled PROGRAM-MAP
     // pseudo-ops); pinned as a capture-only golden per H3-PLAN section 4.
-    ("ext10_percent", "PMHD/PMAR/PMIN capture-only (stock baseline FAIL rc=1)"),
-    ("matrix_col_assign", "MASN column-destination qualifier 0"),
-    ("matvec", "xADD VAC result + matrix/vector mixed shapes"),
-    ("outer164", "BFNC built-in selector dispatch"),
-    ("outer170_vecinit", "EXTN/structure external ops"),
-    ("outer_struct", "EXTN/structure external ops"),
-    ("read_skip_column", "BFNC built-in selector dispatch"),
-    ("read_structure", "EXTN/structure external ops"),
-    ("read_tab", "BFNC built-in selector dispatch"),
-    ("reformat_csz", "BFNC built-in selector dispatch"),
-    ("tasn_array_terminal", "EXTN/structure external ops"),
-    ("unit_vcrs_fpu_leak", "VCRS single-precision FPU rounding path"),
-    ("vec", "VCRS 2-op VAC result"),
-    ("vsum", "container element indexing for vector sums"),
+    ("ext10_percent", "PMHD/PMAR/PMIN capture-only (stock baseline FAIL rc=1); engine stops at 'PROGRAM-MAP pseudo-op is not executable' w#16"),
+    ("matrix_col_assign", "MASN column-destination qualifier 0: 'container operand expected (not a plain value)' w#38"),
+    ("matvec", "xADD VAC result + matrix/vector mixed shapes: 'MMPR: expected 3 operands' w#167"),
+    ("outer164", "BFNC built-in selector dispatch: 'BFNC: selector 26 not ported' w#46"),
+    ("outer170_vecinit", "EXTN/structure external ops: 'container operand expected (not a plain value)' w#95"),
+    ("outer_struct", "EXTN/structure external ops: 'READ: XPT operand does not reference an EXTN result' w#45"),
+    ("read_skip_column", "BFNC built-in selector dispatch: 'BFNC: selector 26 not ported' w#30"),
+    ("read_structure", "EXTN/structure external ops: 'READ: XPT operand does not reference an EXTN result' w#16"),
+    ("read_tab", "BFNC built-in selector dispatch: 'BFNC: selector 26 not ported' w#42"),
+    ("reformat_csz", "BFNC built-in selector dispatch: 'BFNC: selector 40 not ported' w#96"),
+    ("tasn_array_terminal", "EXTN/structure external ops: 'READ: XPT operand does not reference an EXTN result' w#18"),
+    ("unit_vcrs_fpu_leak", "VCRS single-precision FPU rounding path: 'MVPR: expected 3 operands' w#41"),
+    ("vec", "VCRS 2-op VAC result: 'VCRS: expected 3 operands' w#80"),
+    ("vsum", "container element indexing for vector sums: 'call: argument shape does not match parameter 4' w#80"),
 ];
 
 fn is_deferred(case: &str) -> Option<&'static str> {

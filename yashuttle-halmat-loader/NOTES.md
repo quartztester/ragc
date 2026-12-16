@@ -1324,3 +1324,22 @@ Gates on this tree after the change: cargo test -j2 --test-threads=1
 28/28 MATCH rc=0 (PORTED_CLI literal-abs release path). Anchor
 re-verification (count==1 on THIS tree): poison_h3c.py --check 75/0 bad
 incl. the para_off extra anchor; poison_h3lite.py MUTATIONS 31/0 bad.
+
+## sw-170-silent-reds (branch sw-170-silent-reds off b2d2a14, 2026-12-16) — three silent-red h3b decks un-deferred + silent-zero armed
+
+Per Q15-SILENT-REDS-DIAGNOSIS (probe-verified on b2d2a14). Four commits, each
+stock-cited, guard-directed un-defer, build-gated poison mutant (anchor
+count==1 verified on THIS tree: h3lite 35/0 bad, h3b 92/0, h3ops 81/0):
+
+| deck | stock cite (interp.c) | port seam | mutant (kill owner) |
+|---|---|---|---|
+| bit_index / bit_index__b | 7557-7577 single-index BIT gate (254-TEST2.hal `IF B$(1)/B$(#) THEN`), 1002-1045 bitpart read, 7566-7568 loud out-of-range | h3lite dsub() new arm before the num==1 El arm emits the EXISTING VacSlot::BRef(syt,pos,1,-1); bitpart_raw reads the scalar raw for offset -1 (never ensure_container's zero-filled bit_els[0] shadowing bit_value) | h3l_bitpart_scalar_off, h_bitpart_arrgate_off (bit_index + bit_index__b goldens) |
+| mismatch_array | 1052-1099 is_container resolve (container[arrayed_index % count], loud 1084-1087 outside replay), 6887-6907 row copy | h3lite read_ref resolves DsubRef::Row to base + arrayed_index % count during replay | h3l_rowreplay_head (mismatch_array, full 4x4 comparison set) |
+| array_of_vector | 1707-1739 AOV ensure (flat n,m on the entry), case 28 10870+ ABVAL "must not shortcut through libm sqrt" (id 67), zero-domain bypass 10918-10924 | h3lite ensure() registers (rows,cols) from the populated entry (fallback arm) so the (I,*) row branch fires; BFNC sel 28 on the vendored hmatrix::sqrt_single (sw-168's sel-27 pattern; hmatrix hunk patch-identical to sw-168 59dbff6 — restack drops it cleanly) | h3l_aov_shape_off, h_o2_abval_libm (array_of_vector lsb `.0488089`/`.3851652`) |
+| silent-zero class (phantom VAC) | 1072-1083 comment: the silent stale-integer fallback is the bug ("no error at all") | resolve_operand QUAL_VAC None arm fails loudly (lost store) — no green deck reaches it (loader suite + h5 deck_parity both green with it armed) | h3l_hook_phantom_silent (unit pin h3ops2::tests::phantom_vac_read_fails_loud) |
+
+Promotions: h3b_engine DEFERRED −bit_index −bit_index__b −array_of_vector
+(45 green byte-exact / 11 deferred); interp_hal H3B_DEFERRED
+−mismatch_array −array_of_vector. h3lite poison harness now honors
+Q10_SHARED_TARGET (queue10 shared-target pattern, mirrors poison_h3b.py;
+no payload semantics change).

@@ -244,9 +244,67 @@ MUTATIONS = [
     # RTRN routing seam (H3LITE WIRING): without the yield, an RTRN made
     # below h3lite (inline IDEF body / CALL-bracket call_stack) dies in
     # the h3lite arm (kill: idef + return_on_error decks)
+    # ---- sw-164 BFNC selector ports ----
+    # TRIM scans back over tabs instead of blanks (kill: outer164/
+    # read_skip_column/read_tab — VNAME never matches 'PHI' etc.)
+    ("h_o2_trim_char", "src/h3ops2/mod.rs",
+     "            while len > 0 && s[len - 1] == b' ' {",
+     "            while len > 0 && s[len - 1] == b'\\t' {"),
+    # TRIM strips one char too many (kill: same three decks)
+    ("h_o2_trim_off", "src/h3ops2/mod.rs",
+     "            while len > 0 && s[len - 1] == b' ' {",
+     "            while len > 1 && s[len - 2] == b' ' {"),
+    # LENGTH off-by-one (kill: reformat_csz — ZEROS pad width wrong)
+    ("h_o2_len_off", "src/h3ops2/mod.rs",
+     "            it.vac.insert(ins.index, VacSlot::Int(s.len() as i32));",
+     "            it.vac.insert(ins.index, VacSlot::Int(s.len() as i32 - 1));"),
+    # LENGTH clamped to 4 chars (kill: reformat_csz — DECIMALS pad logic)
+    ("h_o2_len_cap", "src/h3ops2/mod.rs",
+     "            it.vac.insert(ins.index, VacSlot::Int(s.len() as i32));",
+     "            it.vac.insert(ins.index, VacSlot::Int(s.len().min(4) as i32));"),
     ("h_o3_rtrn_route", "src/interp.rs",
      "if (h3lite::handles(op) && !(op == OP_RTRN && !self.h3l.in_call()))\n                    || (op == OP_CLOS && self.h3l.in_call())",
      "if h3lite::handles(op) || (op == OP_CLOS && self.h3l.in_call())"),
+    # TRANSPOSE writes (r,c) instead of (c,r) — identity instead of flip
+    # (kill: h3b_matops VAL = C(1,2) prints 2.0 not 3.0)
+    ("h_o2_transpose_id", "src/h3ops2/mod.rs",
+     "                    out[c * rows as usize + r] = els[r * cols as usize + c];",
+     "                    out[r * cols as usize + c] = els[r * cols as usize + c];"),
+    # TRANSPOSE element lands outside the flip (kill: h3b_matops)
+    ("h_o2_transpose_dim", "src/h3ops2/mod.rs",
+     "                    out[c * rows as usize + r] = els[r * cols as usize + c];",
+     "                    out[r * rows as usize + c] = els[r * cols as usize + c];"),
+    # INVERSE singular fixup returns the INPUT instead of the identity
+    # (kill: errfix_matrix INVERSE(SNG)/SNG**(-1) rows)
+    ("h_o2_inverse_id", "src/h3ops2/mod.rs",
+     "                    crate::hmatrix::fill_identity(&els, n)",
+     "                    els.clone()"),
+    # MM14SN N==2 singular check disabled (kill: errfix_matrix — SNG
+    # inverts with a zero-det divide instead of the App. C 27 fixup)
+    ("h_o2_inv2_det", "src/hmatrix.rs",
+     "        let det = det_ext.msw;\n        if det == 0 {\n            return None;",
+     "        let det = det_ext.msw;\n        if det == 0 && false {\n            return None;"),
+    # UNIT error-28 fixup value corrupted: input pass-through replaced
+    # by ones (kill: errfix_matrix UNIT(VZ) row). NOTE: skipping the
+    # mag==0 branch outright is EQUIVALENT (from_double(0.0/0.0)=NaN
+    # normalizes to zero — scalar.rs from_double's frac==0 exit), which
+    # is why this value-mutant, not the branch-mutant, carries the pin.
+    ("h_o2_unit_fixval", "src/h3ops2/mod.rs",
+     "                out.copy_from_slice(&els);",
+     "                out.iter_mut().for_each(|o| *o = Scalar::from_double(1.0, false));"),
+    # MINV negative exponent never inverts (kill: errfix_matrix M2**(-1))
+    ("h_o2_minv_negbase", "src/interp.rs",
+     "                let base = if exponent < 0 {",
+     "                let base = if false {"),
+    # MINV result lands one VAC slot late (kill: errfix_matrix M2**2)
+    ("h_o2_minv_storepc", "src/interp.rs",
+     "                // errfix_matrix deck (its only user) died at w#55.\n                self.store_container_result(ins.index, els, ra, ca);",
+     "                // errfix_matrix deck (its only user) died at w#55.\n                self.store_container_result(ins.index + 1, els, ra, ca);"),
+    # VAC matrix WRITE prints flat instead of row-per-line (kill:
+    # errfix_matrix all six matrix rows)
+    ("h_o2_vacvec_off", "src/interp.rs",
+     "                                vecmat: rows > 1 && cols > 1,",
+     "                                vecmat: false,"),
 ]
 
 # Mutants proven SEMANTICALLY EQUIVALENT (each names its live-site proof).

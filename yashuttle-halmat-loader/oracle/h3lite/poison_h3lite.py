@@ -26,8 +26,19 @@ array, distinct per-cell values, off-diagonal + row-slice reads).
 
 sw-161 adds 8 last-mile mutants (31 total): nested-XXST frame push, XXND
 IND-alias resolve, struct-field BIT kind stamp, container bind/capture/
-writeback, 1-D `,*` element — all KILLED by the sw-161 un-deferred h3c
-goldens (h3c table +5 scheduler mutants too: swap/gate/acquire/release).
+writeback, 1-D `,*` — all KILLED by the sw-161 un-deferred h3c goldens
+(h3c table +5 scheduler mutants too: swap/gate/acquire/release).
+
+sw-166 adds 6 CHARACTER-subscript mutants (37 total):
+h3l_ctp_gate_off / h3l_ctp_offby1 / h3l_ctp_width / h3l_csidx_offby1 /
+h3l_csidx_gate_off are KILLED by the newly promoted char_subscript,
+ctoi_invalid_digit(__b) and h3b_charsub decks; h3l_csz_sign_swap is a
+documented expected survivor (its only distinguishing deck, reformat_csz,
+stays DEFERRED — same "proven survivor citing a deferred pin" convention
+as the h3b table).
+This run also adopts the h3b harness's build-gate (a mutant that does not
+COMPILE is a SKIP, not a kill), the Q10_SHARED_TARGET opt-in and the
+non-vacuity test-count gate.
 
 sw-158 adds 3 clamp-direction mutants (23 total): each drops the per-dim
 below-extent clamp introduced by the stock-faithful clamp fix at one
@@ -44,6 +55,7 @@ Log: ~/.hermes/cache/scratch/logs/sw155_poison_halmat_loader_h3lite.log
 """
 import glob
 import os
+import re
 import shutil
 import signal
 import subprocess
@@ -168,12 +180,40 @@ MUTATIONS = [
     ("h3l_vaccont_capt_off", H3L,
      "if let Some((els, rows, cols, is_int)) = vac_container(it, op) {",
      "if false {"),
+    # --- sw-166 CHARACTER DSUB (to-partition + single-index).
+    # Killers: char_subscript, ctoi_invalid_digit(__b), h3b_charsub
+    # (all promoted this seam). ---
+    ("h3l_ctp_gate_off", H3L,
+     "if ins.tag == 2 && cnt >= 3 && ins.operands[1].tag1 == 2 {",
+     "if false {"),
+    ("h3l_ctp_offby1", H3L,
+     "src.get((start - 1) as usize..(start - 1) as usize + width)",
+     "src.get(start as usize..start as usize + width)"),
+    ("h3l_ctp_width", H3L,
+     "let width = (end - start + 1).max(0) as usize;",
+     "let width = (end - start).max(0) as usize;"),
+    ("h3l_csidx_offby1", H3L,
+     "vec![src[idx as usize - 1]]",
+     "if idx as usize < src.len() { vec![src[idx as usize]] } else { Vec::new() }"),
+    ("h3l_csidx_gate_off", H3L,
+     "if cnt == 2 && ins.tag == 2 && ins.operands[1].tag1 == 1 {",
+     "if false {"),
+    # CSZ `#`-relative bound arithmetic: only reformat_csz's `C(1 TO
+    # #-DECIMALS)` reaches it and that deck stays DEFERRED (BFNC 40).
+    ("h3l_csz_sign_swap", H3L,
+     "1 => Ok(len + adj),\n            2 => Ok(len - adj),",
+     "1 => Ok(len - adj),\n            2 => Ok(len + adj),"),
 ]
 
 # sw-161: handles_nodsub is NO LONGER equivalent — the sw-161 goldens
 # (bit_array_dsub 1-D `,*`) distinguish h3lite dsub from h3int inline
 # dispatch; the sweep at 8bccf4f shows rc=101 (KILLED).
-EXPECTED_SURVIVORS: set[str] = set()
+# sw-166 expected survivors (proven-equivalent on every GREEN deck; each
+# names the deferred deck that is its only kill owner):
+#  h3l_csz_sign_swap — flips `#+k`/`#-k` CSZ bound arithmetic; the only
+#    CSZ operand in the corpus is reformat_csz's `C(1 TO #-DECIMALS)`
+#    (tests/h3b_engine.rs DEFERRED: BFNC selector 40 lands first at #96).
+EXPECTED_SURVIVORS = {"h3l_csz_sign_swap"}
 # h3l_dsub_clamp_r / h3l_dsub_clamp_c / h3l_dsub_clamp1d (sw-158) — KILLED.
 # clamp_r/clamp_c by the negwrap golden (2-D below-extent reads land wrong);
 # clamp1d by the negwrap1d golden (1-D ARRAY(3) INITIAL(101,102,103), variable
@@ -224,33 +264,63 @@ def run_mutant(name, rel, old, new, logf):
         shutil.rmtree(scratch, ignore_errors=True)
         return None
     open(path, "w").write(src.replace(old, new, 1))
-    env = dict(os.environ, CARGO_TARGET_DIR=os.path.join(scratch, "target"),
+    # Shared target dir (opt-in, serial matrices only; h3b-harness parity):
+    # the crate has zero deps, so per-mutant rebuild is one crate. NEVER
+    # share across CONCURRENT lanes.
+    shared = os.environ.get("Q10_SHARED_TARGET")
+    env = dict(os.environ,
+               CARGO_TARGET_DIR=shared or os.path.join(scratch, "target"),
                RUST_TEST_THREADS="1")
+    # Build gate (h3b-harness parity): a mutant that does not COMPILE was
+    # previously counted as a kill (cargo test rc=101 covers compile
+    # errors too). A non-compiling mutant tests nothing — SKIP it.
+    with open(os.path.join(scratch, "build.err"), "wb") as berr:
+        b = subprocess.run(["cargo", "build", "--tests", "-j2"], cwd=crate,
+                           env=env, stdout=subprocess.DEVNULL, stderr=berr,
+                           start_new_session=True, timeout=BUDGET_S)
+    if b.returncode != 0:
+        line = f"[{name}] SKIP (build-fail; mutant does not compile)"
+        print(line); logf.write(line + "\n"); logf.flush()
+        sweep_orphans(scratch)
+        shutil.rmtree(scratch, ignore_errors=True)
+        return None
+    out_path = os.path.join(scratch, "cargo-test.out")
     sweep_orphans(scratch)
-    proc = subprocess.Popen(
-        ["cargo", "test", "-j2", "--", "--test-threads=1"],
-        cwd=crate, env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
-        start_new_session=True)
-    kind = "test"
-    try:
-        rc = proc.wait(timeout=BUDGET_S)
-    except subprocess.TimeoutExpired:
-        kind = "timeout"
+    with open(out_path, "wb") as outf:
+        proc = subprocess.Popen(
+            ["cargo", "test", "-j2", "--", "--test-threads=1"],
+            cwd=crate, env=env, stdout=outf, stderr=subprocess.STDOUT,
+            start_new_session=True)
+        kind = "test"
         try:
-            os.killpg(os.getpgid(proc.pid), signal.SIGKILL)
-        except OSError:
-            pass
-        proc.wait()
-        rc = -9
+            rc = proc.wait(timeout=BUDGET_S)
+        except subprocess.TimeoutExpired:
+            kind = "timeout"
+            try:
+                os.killpg(os.getpgid(proc.pid), signal.SIGKILL)
+            except OSError:
+                pass
+            proc.wait()
+            rc = -9
+    # Non-vacuity gate (q10 parity): a verdict from zero executed tests
+    # is not a verdict.
+    try:
+        tout = open(out_path, errors="replace").read()
+    except OSError:
+        tout = ""
+    n_tests = sum(int(m_) for m_ in re.findall(r"test result: \w+\. (\d+) passed", tout)) \
+        + sum(int(m_) for m_ in re.findall(r"(\d+) failed", tout))
+    if n_tests == 0 and rc == 0:
+        kind = "VACUOUS-zero-tests"
     sweep_orphans(scratch)
     shutil.rmtree(scratch, ignore_errors=True)
-    line = f"[{name}] rc={rc} ({kind})"
+    line = f"[{name}] rc={rc} ({kind}) tests={n_tests}"
     print(line); logf.write(line + "\n"); logf.flush()
     return rc
 
 
 def main():
-    killed = total = 0
+    killed = total = proven = 0
     with open(LOG, "w") as logf:
         survivors = []
         for name, rel, old, new in MUTATIONS:
@@ -264,13 +334,14 @@ def main():
             if rc != 0:
                 killed += 1
             elif name in EXPECTED_SURVIVORS:
+                proven += 1
                 logf.write(f"[{name}] expected-equivalent survivor (see NOTES)\n")
             else:
                 survivors.append(name)
-        logf.write(f"KILLED={killed}/{total} DONE\n")
+        logf.write(f"KILLED={killed}/{total} PROVEN={proven} UNEXPLAINED={len(survivors)} DONE\n")
         if survivors:
             logf.write(f"SURVIVORS: {' '.join(survivors)}\n")
-    print(f"KILLED={killed}/{total}")
+    print(f"KILLED={killed}/{total} PROVEN={proven} UNEXPLAINED={len(survivors)}")
     if survivors:
         print("SURVIVORS:", " ".join(survivors))
         sys.exit(1)

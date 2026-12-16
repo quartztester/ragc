@@ -76,7 +76,6 @@ const DEFERRED: &[(&str, &str)] = &[
     // pseudo-ops); pinned as a capture-only golden per H3-PLAN section 4.
     ("ext10_percent", "PMHD/PMAR/PMIN capture-only (stock baseline FAIL rc=1)"),
     ("matrix_col_assign", "MASN column-destination qualifier 0"),
-    ("matvec", "xADD VAC result + matrix/vector mixed shapes"),
     ("outer164", "BFNC built-in selector dispatch"),
     ("outer170_vecinit", "EXTN/structure external ops"),
     ("outer_struct", "EXTN/structure external ops"),

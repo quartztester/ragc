@@ -4273,7 +4273,17 @@ impl<'a> Interp<'a> {
                 }
             }
             OP_MMPR => {
-                need_cnt!(3, "MMPR");
+                // stock interp.c 8186-8219: TWO operands (MMPR A,B); the
+                // rows_a x cols_b product goes to the VAC slot at the
+                // instruction's own index (consumed later by MASN, e.g.
+                // matvec w#167 -> MASN VAC#167). mm6sn_display_multiply_-
+                // residual_source_unidentified: the whole dot product
+                // accumulates in a genuine EXTENDED register pair (AEDR),
+                // truncating to single ONCE at the end — hrfp_addE is
+                // hrfp_addsub (hal_random.c 189), modeled by Scalar::add
+                // on a double-precision (extended) accumulator; result
+                // is {single, sum.msw, 0} even from DOUBLE inputs.
+                need_cnt!(2, "MMPR");
                 let (a, ra, ca, _) = match self.resolve_container(&o[0], ins) {
                     Ok(v) => v,
                     Err(()) => {
@@ -4288,28 +4298,28 @@ impl<'a> Interp<'a> {
                         return false;
                     }
                 };
-                if ca as usize != a.len() / ra.max(1) as usize || ca != rb {
-                    self.fail(ins, "MMPR: operand shape mismatch".into());
+                if ra <= 0 || ca <= 0 || rb <= 0 || cb <= 0 {
+                    self.fail(ins, "MMPR: operands must be MATRIX (unknown shape)".into());
                     self.pc = pc0 + 1;
                     return false;
                 }
-                let dbl = a.iter().any(|e| e.double_precision)
-                    || b.iter().any(|e| e.double_precision);
-                let mut els = vec![Scalar::zero(dbl); (ra as usize) * (cb as usize)];
+                if ca != rb {
+                    self.fail(ins, format!("MMPR: dimension mismatch ({ra}x{ca} times {rb}x{cb})"));
+                    self.pc = pc0 + 1;
+                    return false;
+                }
+                let mut els = vec![Scalar::zero(false); (ra as usize) * (cb as usize)];
                 for i in 0..ra as usize {
                     for j in 0..cb as usize {
-                        let mut sum = 0.0f64;
+                        let mut sum = Scalar::zero(true);
                         for k in 0..ca as usize {
                             let prod = Scalar::multiply(a[i * ca as usize + k], b[k * cb as usize + j]);
-                            sum += Scalar::to_double(prod);
+                            sum = Scalar::add(sum, prod);
                         }
-                        els[i * cb as usize + j] = Scalar::from_double(sum, dbl);
+                        els[i * cb as usize + j] = Scalar::from_ibm_words(sum.msw, 0, false);
                     }
                 }
-                if !self.store_container_dest(&o[2], els, ra, cb, ins) {
-                    self.pc = pc0 + 1;
-                    return false;
-                }
+                self.store_container_result(ins.index, els, ra, cb);
             }
             OP_MVPR => {
                 need_cnt!(3, "MVPR");

@@ -116,7 +116,7 @@ const H3B_DEFERRED: &[&str] = &[
     "mismatch_array",
     "array_of_matrix_write", "array_of_vector",
     "bitconcat257", "demo_users_manual", "errfix_matrix",
-    "h3b_charsub", "h3b_matops", "matrix_col_assign", "matvec",
+    "h3b_charsub", "h3b_matops", "matrix_col_assign",
     "read_skip_column", "reformat_csz",
     "unit_vcrs_fpu_leak", "vec", "vsum",
 ];

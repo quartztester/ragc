@@ -4425,7 +4425,10 @@ impl<'a> Interp<'a> {
                 }
             }
             OP_MTRA => {
-                need_cnt!(2, "MTRA");
+                // stock interp.c 8115-8127: ONE operand; the transpose
+                // goes to the VAC at the instruction's own index
+                // (ext04c_products w#59 -> MASN VAC#59).
+                need_cnt!(1, "MTRA");
                 let (a, ra, ca, _) = match self.resolve_container(&o[0], ins) {
                     Ok(v) => v,
                     Err(()) => {
@@ -4434,7 +4437,7 @@ impl<'a> Interp<'a> {
                     }
                 };
                 if ra <= 0 || ca <= 0 {
-                    self.fail(ins, "MTRA: operand is not a MATRIX".into());
+                    self.fail(ins, "MTRA: operand is not a MATRIX (unknown shape)".into());
                     self.pc = pc0 + 1;
                     return false;
                 }
@@ -4444,10 +4447,7 @@ impl<'a> Interp<'a> {
                         els[j * ra as usize + i] = a[i * ca as usize + j];
                     }
                 }
-                if !self.store_container_dest(&o[1], els, ca, ra, ins) {
-                    self.pc = pc0 + 1;
-                    return false;
-                }
+                self.store_container_result(ins.index, els, ca, ra);
             }
             OP_VDOT => {
                 need_cnt!(2, "VDOT");

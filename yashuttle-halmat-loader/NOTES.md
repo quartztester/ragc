@@ -891,3 +891,53 @@ oracle/h3lite/poison-run-20261216.log KILLED=30/30 EXIT=0, all 31
 executed rc!=0 — h3l_handles_nodsub turned KILLED too (the new bit_array_
 dsub golden separates h3lite dsub from h3int inline dispatch), so
 EXPECTED_SURVIVORS is now empty. UNEXPLAINED=0 on both tables.
+
+## sw-164-bfnc-selectors: BFNC selector families 26/40/49(+27)/56 (#48, sw-164)
+
+Four BFNC selector families blocking six deferred decks (classification
+per sw-162 probe on 6e35c6f; selector values per the repo's own
+class-0/BFNC.md BI_NAME selector table; stock sites interp.c 10979-11029).
+
+Per-selector verdicts:
+- 26 = TRIM (interp.c 10985): ported. Promoted outer164 (w#46),
+  read_skip_column (w#30, both tables), read_tab (w#42). 3 decks green.
+- 40 = LENGTH (interp.c 10979): ported + unit-pinned
+  (h3ops2::tests::bfnc_trim_and_length). DEAD-END: reformat_csz cleared
+  LENGTH at w#96 but stops one mechanism later at w#125 'operand
+  qualifier 8 not yet implemented in this context' — DSUB QUAL_CSZ
+  character slice (the h3b_charsub DSUB-subscript family, interp.rs
+  resolve_operand catch-all), not BFNC. Deck stays DEFERRED, reason
+  updated in both tables. 0 decks freed.
+- 56 = TRANSPOSE (interp.c 11017): ported. Promoted h3b_matops
+  (interp_hal, w#165): VAL = TRANSPOSE(A)(1,2) prints 3.0E+00. 1 deck.
+- 49 = INVERSE (interp.c 10998) + the 27 = UNIT companion (10936):
+  ported with the matrix inversion RTL — src/hmatrix.rs vendors the
+  verified yashuttle-halmat-math MM14SN/S3/DN/D3 port + value.c hrfp_*
+  primitives + hal_fpu FpuState verbatim (vendoring, not a path dep:
+  the poison harnesses copy this crate standalone; a cross-crate dep
+  would SKIP every mutant at the build gate). FpuState persists in
+  Ops2 (stock state->fpu F1 companion leak, hal_fpu.h; MM14 N==2).
+  App. C 27 (singular) -> identity via the ERON choke point (never
+  GOTOs, id 46); App. C 28 (UNIT null) -> input pass-through. Promoted
+  errfix_matrix (h3b_engine w#33 + interp_hal). 1 deck.
+  Shared seams the deck's stock goldens pinned: MINV negative exponent
+  (interp.c 8160) now uses the same matrix_invert + fixup, and the
+  port's MINV stored through store_container_dest(&o[1]) — operand[1]
+  is the EXPONENT LITERAL (class-3/MINV.md / 029-DATATYPES.hal);
+  fixed to store_container_result(ins->index) per stock 8182. VAC
+  whole-container WRITE capture: vecmat = rows>1 && cols>1 (stock
+  prints VAC matrices row-per-line; 1-row slices stay flat —
+  h3b_readvec unchanged, full suite green).
+- 27 was listed in the same need() arm; no other deck exercises it —
+  it landed only because errfix_matrix's UNIT(VZ) golden demands it.
+
+Deck counts after sw-164 (guard-directed promotions only): h3b_engine
+37 green + 20 deferred of 57; interp_hal 25 green + 13 deferred of 39.
+Net: +5 of the six targeted decks freed; reformat_csz stays behind the
+CSZ wall.
+
+Poison (oracle/h3ops/poison_h3ops.py, +12): h_o2_trim_char/trim_off,
+h_o2_len_off/len_cap, h_o2_transpose_id/transpose_dim,
+h_o2_inverse_id/inv2_det/unit_nullbranch/minv_negbase/minv_storepc/
+vacvec_off. Full-table serial run: see this section's tail for the
+KILLED/UNEXPLAINED tally (fill on push).

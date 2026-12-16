@@ -14,11 +14,14 @@ pub(crate) fn current_copy_index(it: &Interp) -> i32 {
 
 /// find_or_create_struct_field (interp.c 559-597) on the shared
 /// Interp::struct_fields store (single stock state->struct_fields since
-/// the ops1/ops2 fold; key (base, field, copy) per the h3c scheme — the
-/// mid-path multi-hop form is rejected upstream in h3ops2::op_extn, so
-/// every reachable slot has an empty mid_path and the key is faithful).
+/// the ops1/ops2 fold; key (base, field, copy, mid) per stock
+/// find_or_create_struct_field_path — mid is empty here because the
+/// T-family reaches fields only through the direct (mid-less) EXTN(2)
+/// form; mid-path slots are keyed with their hops by EXTN/XPT itself).
 fn field_slot(it: &mut Interp, base: usize, field: usize, copy: i32) {
-    it.struct_fields.entry((base, field, copy)).or_default();
+    it.struct_fields
+        .entry(crate::interp::field_key(base, field, copy))
+        .or_default();
 }
 
 /// OP_TSUB (interp.c 5654-5726): single-copy-select form only; range
@@ -121,12 +124,15 @@ pub(super) fn op_tasn(it: &mut Interp, ins: &HalmatInstr) -> bool {
     let src_fields: Vec<(usize, SytEntry, Vec<Scalar>, i32)> = it
         .struct_fields
         .iter()
-        .filter(|((b, _, c), _)| *b == src_base && *c == src_copy)
-        .map(|((_, f, _), v)| (*f, v.entry.clone(), v.elements.clone(), v.cols))
+        .filter(|((b, _, c, _), _)| *b == src_base && *c == src_copy)
+        .map(|((_, f, _, _), v)| (*f, v.entry.clone(), v.elements.clone(), v.cols))
         .collect();
     for (field, entry, elements, cols) in src_fields {
         field_slot(it, dst_base, field, dst_copy);
-        let d = it.struct_fields.get_mut(&(dst_base, field, dst_copy)).unwrap();
+        let d = it
+            .struct_fields
+            .get_mut(&crate::interp::field_key(dst_base, field, dst_copy))
+            .unwrap();
         d.entry = entry;
         d.elements = elements;
         d.cols = cols;
@@ -179,7 +185,12 @@ pub(super) fn op_tequality(it: &mut Interp, ins: &HalmatInstr) -> bool {
     // keys snapshotted: the field_slot calls below can insert (stock 6170,
     // same reasoning as TASN); the AND over the field union is
     // order-independent, so map order cannot change the verdict.
-    let keys: Vec<(usize, usize, i32)> = it.struct_fields.keys().copied().collect();
+    let keys: Vec<(usize, usize, i32)> = it
+        .struct_fields
+        .keys()
+        .filter(|(_, _, _, mid)| mid.is_empty()) // T-family compares direct terminals only
+        .map(|(b, f, c, _)| (*b, *f, *c))
+        .collect();
     for (base, field, copy) in keys {
         if !all_equal {
             break;
@@ -193,8 +204,8 @@ pub(super) fn op_tequality(it: &mut Interp, ins: &HalmatInstr) -> bool {
         }
         field_slot(it, lhs_base, field, lhs_copy);
         field_slot(it, rhs_base, field, rhs_copy);
-        let lv = Interp::read_syt(&it.struct_fields[&(lhs_base, field, lhs_copy)].entry);
-        let rv = Interp::read_syt(&it.struct_fields[&(rhs_base, field, rhs_copy)].entry);
+        let lv = Interp::read_syt(&it.struct_fields[&(lhs_base, field, lhs_copy, Vec::new())].entry);
+        let rv = Interp::read_syt(&it.struct_fields[&(rhs_base, field, rhs_copy, Vec::new())].entry);
         all_equal = match (&lv, &rv) {
             (Value::Str(a), Value::Str(b)) => a == b,
             (Value::Str(_), _) | (_, Value::Str(_)) => false,

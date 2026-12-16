@@ -278,7 +278,16 @@ pub(crate) fn xxar(it: &mut Interp, ins: &HalmatInstr) -> bool {
         // (hal_class 0x3E) is a whole-structure argument, not a scalar.
         let mut sref = None;
         if op.tag1 == 0x0A && op.qual == QUAL_XPT {
-            if let Some((base, field, copy)) = super::h3ops2::xpt_slot(it, op) {
+            if it.arrayed_index > 0 {
+                // stock net-effect: the ADLP replay re-executes this
+                // XXAR once per copy (interp.c 2628-2651 +
+                // item_is_struct_replay_continuation folds passes 2+
+                // back into ONE positional slot); this tier captures
+                // ALL copies in the pass-0 arg via `expand` below, so
+                // replay passes 2+ append nothing (same net binding).
+                return true;
+            }
+            if let Some((base, field, copy, _)) = super::h3ops2::xpt_slot(it, op) {
                 if it.sym_of(field).map_or(false, |e| e.hal_class == 0x3E) {
                     let expand = matches!(
                         it.vac.get(&(op.data as usize)),
@@ -354,6 +363,12 @@ pub(crate) fn xxar(it: &mut Interp, ins: &HalmatInstr) -> bool {
             Some(DsubRef::Row { syt, base, count }) => (*syt, *base, *count),
             _ => return false,
         };
+        // stock's idempotence skip (interp.c 11646-11649): a container-
+        // result VAC arg captured on replay pass 0 is skipped on passes
+        // 2+ so the paragraph flushes it exactly once.
+        if it.arrayed_index > 0 {
+            return true;
+        }
         let (syt, base, count) = row;
         let mut items = Vec::with_capacity(count);
         for i in 0..count {
@@ -493,26 +508,63 @@ impl Lite {
 
 // ---- DSUB (deck subset of the stock inline subscript engine) ----
 
+/// DSUB container bases (stock interp.c 6754-6777): a plain SYT or a
+/// qualified-structure-field shadow terminal reached through EXTN.
+enum DsubBase {
+    Syt(usize),
+    Shadow(FieldKey),
+}
+
+fn base_els(it: &Interp, base: &DsubBase, st: usize, en: usize) -> Vec<Scalar> {
+    match base {
+        DsubBase::Syt(s) => it.syt[*s].els[st..en].to_vec(),
+        DsubBase::Shadow(k) => it.struct_fields[k].elements[st..en].to_vec(),
+    }
+}
+
 fn dsub(it: &mut Interp, ins: &HalmatInstr) {
     let pc0 = it.pc;
     let cnt = ins.operand_count as usize;
-    if cnt < 2 || ins.operands[0].qual != QUAL_SYT {
-        it.fail(ins, "H3lite: DSUB expects an SYT base with >= 1 subscript".into());
+    if cnt < 2 {
+        it.fail(ins, "H3lite: DSUB expects a base with >= 1 subscript".into());
         it.pc = pc0 + 1;
         return;
     }
+    let num = cnt - 1;
+    let mut ast_axis: Option<usize> = None;
+    for i in 0..num {
+        if ins.operands[1 + i].qual == QUAL_AST {
+            ast_axis = Some(i);
+            break; // stock 6796: the FIRST asterisk fixes ast_axis
+        }
+    }
+    let base = if ins.operands[0].qual == QUAL_XPT {
+        match it.xpt_shadow(&ins.operands[0], ins) {
+            Some(k) => DsubBase::Shadow(k),
+            None => {
+                it.pc = pc0 + 1;
+                return; // fail already recorded by xpt_shadow
+            }
+        }
+    } else if ins.operands[0].qual == QUAL_SYT && (ins.operands[0].data as usize) < HALMAT_SYT_MAX {
+        let s = ins.operands[0].data as usize;
+        ensure(it, s);
+        DsubBase::Syt(s)
+    } else {
+        it.fail(ins, "DSUB: reference must be SYT or XPT".into());
+        it.pc = pc0 + 1;
+        return;
+    };
     // Resolve subscripts first (borrow-safe: results are owned Values).
-    let mut subs: [Option<i32>; 2] = [None, None];
-    let mut ast_axis = None;
-    for i in 0..cnt - 1 {
+    let mut subs: [Option<i32>; 4] = [None, None, None, None];
+    for i in 0..num {
         let op = &ins.operands[1 + i];
         if op.qual == QUAL_AST {
-            ast_axis = Some(i);
             continue;
         }
         match it.resolve_operand(op, ins) {
             Ok(v) => {
-                if i < 2 {
+                if i < 4 {
                     subs[i] = Some(to_int(&v));
                 }
             }
@@ -522,20 +574,37 @@ fn dsub(it: &mut Interp, ins: &HalmatInstr) {
             }
         }
     }
-    let base_syt = ins.operands[0].data as usize;
-    ensure(it, base_syt);
-    let count = it.syt[base_syt].el_count;
-    let rc = it.h3l.shape.get(&base_syt).copied().unwrap_or((0, 0));
-    let num = cnt - 1;
+    let base_syt = match &base {
+        DsubBase::Syt(s) => *s,
+        DsubBase::Shadow(_) => usize::MAX,
+    };
+    let (aom, array_len, srows, scols, count) = match &base {
+        DsubBase::Syt(s) => {
+            let e = &it.syt[*s];
+            (e.aom, e.array_len, e.rows, e.cols, e.el_count)
+        }
+        DsubBase::Shadow(k) => {
+            let sh = &it.struct_fields[k];
+            (
+                sh.entry.aom,
+                sh.entry.array_len,
+                sh.entry.rows,
+                sh.entry.cols,
+                sh.entry.el_count,
+            )
+        }
+    };
+    let rc = if base_syt != usize::MAX {
+        it.h3l.shape.get(&base_syt).copied().unwrap_or((0, 0))
+    } else {
+        (0, 0)
+    };
 
     if let Some(axis) = ast_axis {
-        // shortcut: '*' partitions are limited to whole-array (num==1) and
-        // one-fixed-index slices of a declared 2-D shape; other asterisk
-        // forms are unported (loud fail below).
         let fixed = if num == 2 { subs[1 - axis] } else { None };
-        if num == 1 {
+        if num == 1 && base_syt != usize::MAX {
             it.h3l.refs.insert(ins.index, DsubRef::Row { syt: base_syt, base: 0, count });
-        } else if num == 2 && rc.0 > 0 && rc.1 > 0 && fixed.is_some() {
+        } else if num == 2 && base_syt != usize::MAX && rc.0 > 0 && rc.1 > 0 && fixed.is_some() {
             let n = fixed.unwrap();
             if axis == 1 {
                 // fixed row index: contiguous slice row*cols..row*cols+cols
@@ -556,17 +625,78 @@ fn dsub(it: &mut Interp, ins: &HalmatInstr) {
                 it.h3l.els.insert(key, col);
                 it.h3l.refs.insert(ins.index, DsubRef::Row { syt: key, base: 0, count: rc.0 as usize });
             }
-        } else if num == 2 && rc.1 <= 1 && fixed.is_some() {
+        } else if num == 2 && base_syt != usize::MAX && rc.1 <= 1 && fixed.is_some() {
             // stock M$(i,*) on a 1-D ARRAY base treats it as (rows x 1)
             // (interp.c 6890-6898: cols=1), i.e. the row IS element i
             // (r = n % rows, n clamped at 0).
             let n = fixed.unwrap().max(1) - 1;
             let idx = (n as i64).rem_euclid(count.max(1) as i64) as usize;
             it.h3l.refs.insert(ins.index, DsubRef::El(base_syt, idx));
+        } else if num == 4
+            && axis == 2
+            && subs[0].is_some()
+            && subs[1].is_some()
+            && aom
+            && array_len > 0
+            && ins.operands[1].tag1 == 6
+            && ins.operands[2].tag1 == 6
+        {
+            // `K$(2 TO 5:)` / `EE$(2;2 TO 4:)` (interp.c 6987-7045): an
+            // ARRAY-dimension to-partition (alpha=6/6) with full component
+            // wildcards on both matrix axes selects a contiguous run of
+            // whole MATRIX elements — array_of_matrix storage makes that
+            // one flat run, presented as (sel_len*rows) x cols.
+            let (a, b) = (subs[0].unwrap(), subs[1].unwrap());
+            let mut start = a - 1;
+            let mut end = b - 1;
+            if start < 0 {
+                start = 0;
+            }
+            if end >= array_len {
+                end = array_len - 1;
+            }
+            if end < start {
+                it.fail(ins, "DSUB: array to-partition range is empty/reversed".into());
+                it.pc = pc0 + 1;
+                return;
+            }
+            let per = (srows.max(0) * scols.max(0)) as usize;
+            let st = start as usize * per;
+            let en = (end as usize + 1) * per;
+            let els = base_els(it, &base, st, en);
+            let sel = (end - start + 1) * srows;
+            it.vac.insert(ins.index, VacSlot::Cont { els, rows: sel, cols: scols, is_int: false });
+        } else if num == 3
+            && axis == 2
+            && subs[0].is_some()
+            && subs[1].is_some()
+            && srows > 0
+            && scols > 0
+            && !aom
+            && ins.operands[1].tag1 == 2
+            && ins.operands[2].tag1 == 2
+        {
+            // `CC$(3;1 TO 3,*)` (interp.c 7179-7211): MATRIX-axis
+            // to-partition on rows (alpha=2/2) + full column wildcard —
+            // a contiguous row-run, sel_rows x cols.
+            let (a, b) = (subs[0].unwrap(), subs[1].unwrap());
+            let rs = (a - 1).max(0);
+            let mut re = (b - 1).max(0);
+            if re >= srows {
+                re = srows - 1;
+            }
+            if re < rs {
+                it.fail(ins, "DSUB: component to-partition range is empty/reversed".into());
+                it.pc = pc0 + 1;
+                return;
+            }
+            let sel = (re - rs + 1) as usize;
+            let els = base_els(it, &base, rs as usize * scols as usize, (rs as usize + sel) * scols as usize);
+            it.vac.insert(ins.index, VacSlot::Cont { els, rows: sel as i32, cols: scols, is_int: false });
         } else {
             it.fail(ins, "H3lite: DSUB '*' subscript form not ported".into());
         }
-    } else if num == 1 && subs[0].is_some() {
+    } else if num == 1 && base_syt != usize::MAX && subs[0].is_some() {
         // stock (interp.c 7796-7797, 7802) clamps a below-extent subscript
         // to 0 BEFORE the flat offset; only the flat offset wraps (MOD
         // element-count. rem_euclid on the raw value wrapped below-extent.
@@ -574,7 +704,7 @@ fn dsub(it: &mut Interp, ins: &HalmatInstr) {
         let lin = (subs[0].unwrap() - 1).max(0) as i64;
         let idx = if count > 0 { lin.rem_euclid(count as i64) as usize } else { 0 };
         it.h3l.refs.insert(ins.index, DsubRef::El(base_syt, idx));
-    } else if num == 2 && rc.0 > 0 && rc.1 > 0 && subs[0].is_some() && subs[1].is_some() {
+    } else if num == 2 && base_syt != usize::MAX && rc.0 > 0 && rc.1 > 0 && subs[0].is_some() && subs[1].is_some() {
         // stock (interp.c 7787-7790) clamps EACH dim below-extent to 0 before
         // the row-major r*cols+c flatten; the flat offset then alone wraps via
         // MOD element-count (7802: test_arr2d_wrap above-extent, test_negwrap
@@ -583,6 +713,18 @@ fn dsub(it: &mut Interp, ins: &HalmatInstr) {
         let c = (subs[1].unwrap() - 1).max(0);
         let lin = r as i64 * rc.1 as i64 + c as i64;
         let idx = if count > 0 { lin.rem_euclid(count as i64) as usize } else { 0 };
+        it.h3l.refs.insert(ins.index, DsubRef::El(base_syt, idx));
+    } else if num >= 3 && subs[..num].iter().all(|s| s.is_some()) {
+        // stock generic multi-index placeholder-stride loop (interp.c
+        // 7792-7802): offset = offset*16 + (idx-1) per dimension (HAL/S
+        // 1-indexed), then one MOD element_count wrap — `K$(C:2,3)` on an
+        // ARRAY(5) MATRIX(3,4) resolves to ((C-1)*16+1)*16+2 mod 60, the
+        // exact walk the live stock binary reproduces.
+        let mut offset: usize = 0;
+        for i in 0..num {
+            offset = offset * 16 + (subs[i].unwrap() - 1).max(0) as usize;
+        }
+        let idx = if count > 0 { offset % count } else { 0 };
         it.h3l.refs.insert(ins.index, DsubRef::El(base_syt, idx));
     } else {
         it.fail(ins, format!("H3lite: DSUB {num}-subscript form not ported for SYT {base_syt}"));
@@ -888,10 +1030,13 @@ fn copy_struct_fields(
         let Some(fsym) = it.sym_of(f).cloned() else { break };
         let src = it
             .struct_fields
-            .get(&(src_base, f, src_copy))
+            .get(&(src_base, f, src_copy, Vec::new()))
             .cloned()
             .unwrap_or_default();
-        let dst = it.struct_fields.entry((dst_base, f, dst_copy)).or_default();
+        let dst = it
+            .struct_fields
+            .entry((dst_base, f, dst_copy, Vec::new()))
+            .or_default();
         match fsym.hal_class {
             4 if fsym.cols > 0 => {
                 let c = fsym.cols as usize;

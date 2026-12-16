@@ -106,19 +106,28 @@ const H3B_DECKS: &[&str] = &[
 // tests/h3b_engine.rs DEFERRED: each must STILL fail; delete a line to
 // promote once the mechanism lands). Reasons in oracle/h3b NOTES ledger.
 const H3B_DEFERRED: &[&str] = &[
-    // assign_array: PROMOTED by sw-165 (was: found RED by the sw-154 per-
-    // deck loop fix; needed H3a arrayed-paragraph replay — landed with the
-    // exec_one interp_step hook + ARRAY(n) VECTOR(m) container; sw-162 had
-    // re-probed it red at 'H3a: SYT index 5 is a whole ARRAY/VECTOR/MATRIX'
-    // w#18). Lives in H3B_DECKS green list now.
+    // assign_array PROMOTED by sw-165 (exec_one interp_step hook +
+    // ARRAY(n) VECTOR(m) container; sw-162 re-probe had it red at
+    // 'H3a: SYT index 5 is a whole ARRAY/VECTOR/MATRIX' w#18); sw-163's
+    // tier-correct sched_step arrayed-paragraph replay lands the same
+    // "#48 H3a row" mechanism — single promotion, both lanes credited.
     // mismatch_array (sw-154 stock fixture): sw-162 re-probe on 6e35c6f —
     // blocker MOVED: post sw-161 container-in-scalar the port no longer
     // errors at w#56 'container operand in scalar context'; it now runs
     // rc=0 but silently writes zeros (golden mismatch: row-compare /
     // double-dest M-S forms produce no results). Still red, not promotable.
     "mismatch_array",
-    "array_of_matrix_write", "array_of_vector",
-    "bitconcat257", "demo_users_manual",
+    // array_of_matrix_write PROMOTED by sw-163: the tier-correct
+    // sched_step paragraph replay + stock-faithful replay_container_row
+    // XXAR guard (aom||aov per interp.c 11703-11712) make the AOM
+    // whole-array write byte-exact.
+    "array_of_vector",
+    "bitconcat257",
+    // demo_users_manual PROMOTED by sw-163: the four seams (mid-path
+    // EXTN keying, MATRIX slice ranges, AOM row views, INITIAL
+    // materialization) + tier-correct sched_step paragraph replay close
+    // it byte-exact; the h3b run() path reaches it through the same
+    // sched3c loop.
     "h3b_charsub", "matrix_col_assign",
     // reformat_csz: sw-164 ported BFNC 40 (LENGTH); the deck now stops
     // at DSUB QUAL_CSZ character slice w#125 (interp.rs:957 catch-all),

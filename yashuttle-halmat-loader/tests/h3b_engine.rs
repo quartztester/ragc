@@ -63,13 +63,18 @@ fn replay(case: &str, stdin_file: &str, argv: &str) -> (Vec<u8>, Vec<u8>, i32) {
 /// sw-162 re-probed all 25 still-red on 6e35c6f (post sw-161); sw-164
 /// promoted outer164, read_skip_column, read_tab, errfix_matrix (BFNC
 /// 26/40/49); sw-165 promoted matvec, vec, ext04c_products, read_structure,
-/// tasn_array_terminal (container ops) — 16 remain; reasons carry the exact
-/// current engine error + HALMAT word # (see NOTES sw-162/164/165).
+/// tasn_array_terminal (container ops); sw-163 promoted read_array,
+/// add154 (arrayed-paragraph replay) — 14 remain; reasons carry the exact
+/// current engine error + HALMAT word # (see NOTES sw-162/163/164/165).
 const DEFERRED: &[(&str, &str)] = &[
-    ("add154", "ADLP whole-array SYT capture: 'H3a: SYT index 3 is a whole ARRAY/VECTOR/MATRIX' w#11"),
+    // add154 PROMOTED by sw-163: ADLP whole-array SYT element capture
+    // replays byte-exact via the paragraph hook in sched_step + stock's
+    // arrayed per-element write path (interp.c 1367-1370, 14602-14617).
     ("array_of_vector", "ADLP replay + AOV container/slice landed sw-165; residual h3lite dsub AOV (rows,cols) shape map w#110 (I,*) slice + BFNC VNM sqrt lsb w#83"),
     ("bit_index", "READ BIT subscript + BITINDEX: silent — rc=0, zero stdout (BIT branch never fires)"),
-    ("read_array", "ADLP whole-array READ element capture: 'H3a: SYT index 3 is a whole ARRAY/VECTOR/MATRIX' w#11"),
+    // read_array PROMOTED by sw-163: the arrayed-paragraph replay wiring
+    // in sched_step (stock interp_step hook, interp.c 14602-14617) made
+    // its whole-array READ element capture replay byte-exact.
     ("bit_index__b", "READ BIT subscript + BITINDEX (boundary stdin): silent — rc=0, zero stdout"),
     ("bitconcat257", "BIT CONCAT >36-bit path; now fails earlier: 'H3a: SYT index 2 is a whole ARRAY/VECTOR/MATRIX' w#6"),
     ("char_subscript", "CHAR subscript operand (qual 0): 'H3lite: DSUB 2-subscript form not ported for SYT 2' w#21"),

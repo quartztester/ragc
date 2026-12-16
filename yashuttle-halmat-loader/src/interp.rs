@@ -275,6 +275,20 @@ pub struct StructShadow {
     pub cols: i32,
 }
 
+/// Shadow-field storage key (stock find_or_create_struct_field_path,
+/// interp.c 559-597): (base_syt, field_syt, copy_index, mid_path). The
+/// mid_path component disambiguates named-sub-template hops — field_syt
+/// alone cannot tell `A%B%X` from `A%C%X` when X is one shared field
+/// symbol (stock state.h struct_mid_path comment; sw-163 seam 1).
+pub(crate) type FieldKey = (usize, usize, i32, Vec<usize>);
+
+/// Key for the ordinary, mid-path-free (2-operand EXTN) case: empty
+/// mid_path, identical key/behavior to the pre-sw-163 scheme (stock
+/// find_or_create_struct_field's NULL/0 delegation, interp.c 595-597).
+pub(crate) fn field_key(base: usize, field: usize, copy: i32) -> FieldKey {
+    (base, field, copy, Vec::new())
+}
+
 /// halmat_vac_slot_t: plain values plus the DSUB reference family.
 /// Cont carries a container copy; CRef adds the writable (syt, offset,
 /// stride) writeback ref (stock is_container_ref); Ref is a scalar-element
@@ -288,9 +302,16 @@ enum VacSlot {
     Bi(u32, i32), // bits, declared width
     Ref(usize, usize),
     BRef(usize, i32, i32, i32),
-    /// EXTN result (stock vac slot is_struct_ref trio): qualified-name
-    /// reference consumed by QUAL_XPT operands (copy <0 = ambient).
-    StructRef { base: usize, field: usize, copy: i32 },
+    /// EXTN result (stock vac slot is_struct_ref trio + struct_mid_path,
+    /// interp.c 5566): qualified-name reference consumed by QUAL_XPT
+    /// operands (copy <0 = ambient). mid lists every operand strictly
+    /// between base and final field (multi-hop `A%B%C` references).
+    StructRef {
+        base: usize,
+        field: usize,
+        copy: i32,
+        mid: Vec<usize>,
+    },
     Cont {
         els: Vec<Scalar>,
         rows: i32,
@@ -472,7 +493,7 @@ pub struct Interp<'a> {
     // state->struct_fields) moved up from Sched3c at sw-155-ops2 so
     // EXTN/XPT, TINT and the h3ops T-family share one store.
     pub ops2: h3ops2::Ops2,
-    struct_fields: std::collections::HashMap<(usize, usize, i32), StructShadow>,
+    struct_fields: std::collections::HashMap<FieldKey, StructShadow>,
     // set by exec_data_op/exec_h3b arms that branch (exec_one then skips pc+1)
     branched: bool,
     // H3b: precompute_arrayed_paragraphs (ADLP/IDLP- and SLRI-led groups).
@@ -894,7 +915,7 @@ impl<'a> Interp<'a> {
                 // the value lives in the field's shadow slot. shortcut:
                 // subscripted qualified reads are needed by no flipped deck;
                 // upgrade with a fixture that subscripts a qualified name.
-                let (base, field, copy) = match h3ops2::xpt_slot(self, op) {
+                let (base, field, copy, mid) = match h3ops2::xpt_slot(self, op) {
                     Some(t) => t,
                     None => {
                         self.fail(ins, "H3a: XPT/structure operand resolution not ported".into());
@@ -903,7 +924,7 @@ impl<'a> Interp<'a> {
                 };
                 let entry = self
                     .struct_fields
-                    .get(&(base, field, copy))
+                    .get(&(base, field, copy, mid))
                     .map(|f| f.entry.clone())
                     .unwrap_or_default();
                 Ok(Self::read_syt(&entry))
@@ -1023,15 +1044,63 @@ impl<'a> Interp<'a> {
                 return false;
             }
             if self.is_array_shaped(syt) {
-                if self.arrayed_index >= 0 {
-                    let idx = self.arrayed_index as usize;
-                    self.write_container_element(syt, idx, val, ins);
-                    return !self.halted;
+                // stock write_destination QUAL_SYT arrayed arms
+                // (interp.c 1287-1370).
+                let is_zero = matches!(val, Value::Int(0))
+                    || matches!(val, Value::Sc(s) if Scalar::to_double(*s) == 0.0);
+                if self.arrayed_index < 0 {
+                    // USA003087 Sec. 8.2 rule 3 null-VECTOR/MATRIX idiom
+                    // (stock 1288-1320): `M = 0;` zeros every element;
+                    // ARRAY has no documented equivalent and still fails.
+                    let vm = matches!(
+                        self.sym_of(syt).map(|s| s.shape),
+                        Some(crate::symtab::SymShape::Matrix)
+                            | Some(crate::symtab::SymShape::Vector)
+                    );
+                    if is_zero && vm {
+                        self.ensure_container(syt);
+                        let e = &mut self.syt[syt];
+                        for el in e.els.iter_mut() {
+                            *el = Scalar::zero(el.double_precision);
+                        }
+                        return true;
+                    }
+                    self.fail(ins, format!(
+                        "SYT index {syt} is a whole ARRAY/VECTOR/MATRIX referenced outside an arrayed-paragraph replay"
+                    ));
+                    return false;
                 }
-                self.fail(ins, format!(
-                    "H3a: SYT index {syt} is a whole ARRAY/VECTOR/MATRIX (arrayed-paragraph replay not ported)"
-                ));
-                return false;
+                self.ensure_container(syt);
+                let (aom, aov, array_len, rows, cols) = {
+                    let e = &self.syt[syt];
+                    (e.aom, e.aov, e.array_len, e.rows, e.cols)
+                };
+                // `K=0;` on an ARRAY-of-MATRIX replays ADLP(5)/DLPE and
+                // zeros the FULL rows*cols block per pass (stock
+                // 1341-1353); non-zero per-element replayed writes are not
+                // valid HAL/S and fall through to the ordinary write.
+                if is_zero && aom && array_len > 0 {
+                    let block = (rows.max(0) * cols.max(0)) as usize;
+                    let i = (self.arrayed_index as usize) % array_len as usize;
+                    let e = &mut self.syt[syt];
+                    for k in 0..block {
+                        e.els[i * block + k] = Scalar::zero(e.els[i * block + k].double_precision);
+                    }
+                    return true;
+                }
+                if is_zero && aov && rows > 0 {
+                    let i = (self.arrayed_index as usize) % rows as usize;
+                    let e = &mut self.syt[syt];
+                    for k in 0..cols.max(0) as usize {
+                        let s = &mut e.els[i * cols as usize + k];
+                        *s = Scalar::zero(s.double_precision);
+                    }
+                    return true;
+                }
+                let idx = (self.arrayed_index as usize)
+                    % self.syt[syt].el_count.max(1);
+                self.write_container_element(syt, idx, val, ins);
+                return !self.halted;
             }
             let mut e = self.syt[syt].clone();
             let ok = self.write_syt_entry(syt, &mut e, val);
@@ -1092,15 +1161,15 @@ impl<'a> Interp<'a> {
         if op.qual == QUAL_XPT {
             // Qualified-name assignment: store through the field's shadow
             // slot (same scaling/width path as a plain SYT destination).
-            let (base, field, copy) = match h3ops2::xpt_slot(self, op) {
+            let (base, field, copy, mid) = match h3ops2::xpt_slot(self, op) {
                 Some(t) => t,
                 None => {
                     self.fail(ins, "assignment to a qualified name with no EXTN slot".into());
                     return false;
                 }
             };
-            let key = (base, field, copy);
-            self.struct_fields.entry(key).or_default();
+            let key = (base, field, copy, mid);
+            self.struct_fields.entry(key.clone()).or_default();
             let mut e = self.struct_fields[&key].entry.clone();
             let ok = self.write_syt_entry(field, &mut e, val);
             self.struct_fields.get_mut(&key).unwrap().entry = e;
@@ -1438,7 +1507,7 @@ impl<'a> Interp<'a> {
                 field = fsym.struct_next_field;
                 continue;
             }
-            let sh = self.struct_fields.entry((base, f, copy)).or_default().clone();
+            let sh = self.struct_fields.entry(field_key(base, f, copy)).or_default().clone();
             if fsym.hal_class == 4 && fsym.cols > 0 {
                 for k in 0..fsym.cols {
                     let v = sh.elements.get(k as usize).copied().unwrap_or(Scalar::zero(false));
@@ -1539,15 +1608,15 @@ impl<'a> Interp<'a> {
                     && self.prog.instrs[i - 1].opcode == OP_SFAR
                     && self.prog.instrs[i - 1].operand_count == 1
                     && self.prog.instrs[i - 1].operands[0].qual == QUAL_SYT;
-                // An XXAR-led ADLP/DLPE group is an I/O statement whose
-                // arrayed arguments my whole-container XXAR capture flushes
-                // in one pass (stock emits one field per replay iteration;
-                // replaying would print the container count times). Skip
-                // registration for that shape.
-                let prev_is_io_arg = i > 0 && self.prog.instrs[i - 1].opcode == OP_XXAR;
+                // (An earlier sw revision also skipped XXAR-led groups;
+                // stock has no such skip — interp.c 1560-1595 keeps the
+                // item's own XXAR at i-1 INSIDE its replay (a whole ARRAY/
+                // structure-copy WRITE argument "must stay included";
+                // test_tsub/test_structcopy_init regression note). Duplicate
+                // capture on replay passes 2+ is prevented downstream by
+                // stock's own guards, not here.)
                 if j < n && self.prog.instrs[j].opcode == OP_DLPE && count > 0 && i > 0
                     && !prev_is_whole_array_sfar
-                    && !prev_is_io_arg
                 {
                     let mut start = i - 1;
                     let scan_end = i - 1;
@@ -2464,8 +2533,10 @@ impl<'a> Interp<'a> {
                                 rows: e.rows,
                                 cols: e.cols,
                                 is_int: cls == 6,
-                                vecmat: matches!(self.sym_of(o[0].data as usize).map(|s| s.shape),
-                                    Some(SymShape::Matrix) | Some(SymShape::Vector)),
+                                // stock 11871: container_is_vecmat is the
+                                // capture operand's TAG1 class, never the
+                                // shape (ARRAY-of-MATRIX carries TAG1=3 too).
+                                vecmat: cls == 3 || cls == 4,
                             },
                         }
                     } else {
@@ -2544,7 +2615,7 @@ impl<'a> Interp<'a> {
                             return false;
                         }
                         let sr = match self.vac.get(&idx) {
-                            Some(VacSlot::StructRef { base, field, copy }) => (*base, *field, *copy),
+                            Some(VacSlot::StructRef { base, field, copy, .. }) => (*base, *field, *copy),
                             _ => {
                                 self.fail(ins, "READ: XPT operand does not reference an EXTN result".into());
                                 self.pc = pc0 + 1;
@@ -2598,7 +2669,7 @@ impl<'a> Interp<'a> {
                         return false;
                     }
                     let sr = match self.vac.get(&idx) {
-                        Some(VacSlot::StructRef { base, field, copy }) => (*base, *field, *copy),
+                        Some(VacSlot::StructRef { base, field, copy, .. }) => (*base, *field, *copy),
                         _ => {
                             self.fail(ins, "WRITE/CALL: XPT operand does not reference an EXTN result".into());
                             self.pc = pc0 + 1;
@@ -2634,10 +2705,11 @@ impl<'a> Interp<'a> {
                                 rows,
                                 cols,
                                 is_int: o[0].tag1 == 6,
-                                // stock prints VAC MATRIXes row-per-line
-                                // (errfix_matrix M2**2/-1 goldens); flat
-                                // 1-row slices stay one line (h3b_readvec).
-                                vecmat: rows > 1 && cols > 1,
+                                // stock 11871 keys vecmat on the operand
+                                // tag (VECTOR/MATRIX), not the shape;
+                                // merged q14 (sw-163 replay rework owns
+                                // this capture site).
+                                vecmat: o[0].tag1 == 3 || o[0].tag1 == 4,
                             });
                         }
                         self.pc = pc0 + 1;
@@ -2647,31 +2719,64 @@ impl<'a> Interp<'a> {
                 if o[0].qual == QUAL_SYT
                     && (1..=6).contains(&o[0].tag1)
                     && self.is_array_shaped(o[0].data as usize)
+                    && (self.arrayed_index < 0
+                        || ((o[0].tag1 == 3 || o[0].tag1 == 4)
+                            && {
+                                // stock replay_container_row: only an
+                                // ARRAY-of-MATRIX/OF-VECTOR terminal
+                                // replays through the container branch;
+                                // a plain MATRIX never sits in a replay,
+                                // and if one did it takes the ordinary
+                                // per-element path (interp.c 11703-11712).
+                                let s = o[0].data as usize;
+                                self.ensure_container(s);
+                                self.syt[s].aom || self.syt[s].aov
+                            }))
                 {
                     // Whole-container WRITE argument (stock XXAR capture:
                     // is_container / is_bit_array / is_char_array items).
+                    // Stock whole_syt (interp.c 11703-11730): during an
+                    // arrayed replay only the VECTOR/MATRIX-tagged (3/4)
+                    // args — the array_of_matrix/array_of_vector row
+                    // replay, bug id 59 — take the container branch, one
+                    // element block per pass via resolve_container's
+                    // arrayed slice (interp.c 2124-2161); plain/BIT/CHAR
+                    // arrays fall through to the per-element path.
                     let syt = o[0].data as usize;
                     self.ensure_container(syt);
-                    let vecmat = matches!(self.sym_of(syt).map(|s| s.shape),
-                        Some(SymShape::Matrix) | Some(SymShape::Vector));
-                    let e = &self.syt[syt];
+                    let vecmat = o[0].tag1 == 3 || o[0].tag1 == 4; // stock 11871
                     let item = match o[0].tag1 {
-                        1 => IoItem::BitArr {
-                            els: e.bit_els.clone(),
-                            width: self
-                                .sym_of(syt)
-                                .map(|s| s.bit_width)
-                                .filter(|w| *w > 0)
-                                .unwrap_or(1),
-                        },
-                        2 => IoItem::ChrArr { els: e.char_els.clone() },
-                        _ => IoItem::Cont {
-                            els: e.els.clone(),
-                            rows: e.rows,
-                            cols: e.cols,
-                            is_int: o[0].tag1 == 6,
-                            vecmat,
-                        },
+                        1 => {
+                            let e = &self.syt[syt];
+                            IoItem::BitArr {
+                                els: e.bit_els.clone(),
+                                width: self
+                                    .sym_of(syt)
+                                    .map(|s| s.bit_width)
+                                    .filter(|w| *w > 0)
+                                    .unwrap_or(1),
+                            }
+                        }
+                        2 => {
+                            let e = &self.syt[syt];
+                            IoItem::ChrArr { els: e.char_els.clone() }
+                        }
+                        _ => {
+                            let (els, rows, cols, _) = match self.resolve_container(&o[0], ins) {
+                                Ok(t) => t,
+                                Err(()) => {
+                                    self.pc = pc0 + 1;
+                                    return false;
+                                }
+                            };
+                            IoItem::Cont {
+                                els,
+                                rows,
+                                cols,
+                                is_int: o[0].tag1 == 6,
+                                vecmat,
+                            }
+                        }
                     };
                     self.io_pending.items.push(item);
                     self.pc = pc0 + 1;
@@ -2800,7 +2905,7 @@ impl<'a> Interp<'a> {
                 } else if op.qual == QUAL_XPT {
                     // Qualified-name item: declared width of the FIELD symbol
                     // (tint_null_terminal STATUS BIT(16) golden).
-                    if let Some((_, field, _)) = h3ops2::xpt_slot(self, op) {
+                    if let Some((_, field, _, _)) = h3ops2::xpt_slot(self, op) {
                         if let Some(sym) = self.sym_of(field) {
                             if sym.bit_width > 0 {
                                 width = sym.bit_width;
@@ -2958,6 +3063,22 @@ impl<'a> Interp<'a> {
                         e.rows = rows;
                         e.cols = cols;
                         let n = (rows.max(0) * cols.max(0)) as usize;
+                        e.els = vec![Scalar::zero(false); n];
+                        e.el_count = n;
+                    }
+                    SymShape::Array if dimc == 1 && dims[0] > 0 && rows > 0 && cols > 0 => {
+                        // ARRAY(n) MATRIX(r,c) — the shape this symtab format
+                        // actually encodes (outer length in EXT_ARRAY, the
+                        // element MATRIX's own r,c in SYM_LENGTH, matching
+                        // stock symtab.c's packing): stock ensure_container's
+                        // ARRAY-of-MATRIX arm (interp.c 1736-1767), which
+                        // keeps rows/cols at their per-element MATRIX meaning
+                        // and threads the outer length via array_len.
+                        e.aom = true;
+                        e.array_len = dims[0];
+                        e.rows = rows;
+                        e.cols = cols;
+                        let n = (dims[0] * rows * cols).max(0) as usize;
                         e.els = vec![Scalar::zero(false); n];
                         e.el_count = n;
                     }
@@ -3218,6 +3339,24 @@ impl<'a> Interp<'a> {
                 return Ok((vec![to_scalar(&v)], 0, 1, false));
             }
             self.ensure_container(syt);
+            // resolve_container QUAL_SYT arrayed replay, AOM branch
+            // (sw-163, interp.c 2124-2161): mid ADLP/DLPE replay an
+            // ARRAY-of-MATRIX operand resolves to just the ONE matrix
+            // block at the current arrayed_index, not the whole flat
+            // container (aov branch below is sw-165's is_int form).
+            if self.arrayed_index >= 0 {
+                let (aom, rows, cols, array_len) = {
+                    let e = &self.syt[syt];
+                    (e.aom, e.rows, e.cols, e.array_len)
+                };
+                if aom && array_len > 0 {
+                    let block = (rows.max(0) * cols.max(0)) as usize;
+                    let i = (self.arrayed_index as usize) % array_len as usize;
+                    let e = &self.syt[syt];
+                    let s = e.els[i * block..(i + 1) * block].to_vec();
+                    return Ok((s, rows, cols, false));
+                }
+            }
             let is_int = self.sym_of(syt).map(|s| s.hal_class == 6).unwrap_or(false);
             if self.syt[syt].aov && self.arrayed_index >= 0 && self.syt[syt].rows > 0 {
                 // Stock 2122-2138: an ARRAY-of-VECTOR operand mid
@@ -3232,6 +3371,17 @@ impl<'a> Interp<'a> {
             }
             let e = &self.syt[syt];
             Ok((e.els.clone(), e.rows, e.cols, is_int))
+        } else if op.qual == QUAL_XPT {
+            // resolve_container QUAL_XPT (interp.c 2172-2190): a qualified
+            // structure-field reference whose terminal is itself
+            // VECTOR/MATRIX-shaped resolves to that field's own shadow
+            // entry with the ordinary elements/rows/cols shape.
+            let Some(k) = self.xpt_shadow(op, ins) else {
+                return Err(());
+            };
+            let is_int = self.sym_of(k.1).map(|s| s.hal_class == 6).unwrap_or(false);
+            let sh = &self.struct_fields[&k];
+            Ok((sh.elements.clone(), sh.entry.rows, sh.entry.cols, is_int))
         } else if op.qual == QUAL_VAC {
             match self.vac.get(&(op.data as usize)) {
                 Some(VacSlot::Cont { els, rows, cols, is_int })
@@ -3252,6 +3402,69 @@ impl<'a> Interp<'a> {
             self.fail(ins, "H3b: container operand qualifier not ported".into());
             Err(())
         }
+    }
+
+    /// resolve_xpt_field (interp.c 787-866) on the port's shadow store:
+    /// key from the EXTN slot (mid-path included, seam 1), lazily shape-
+    /// allocating an untouched terminal from its symtab entry — VECTOR
+    /// (813-822), plain MATRIX (823-835) and ARRAY-of-MATRIX (836-855)
+    /// terminals, exactly stock's three branches.
+    pub(crate) fn xpt_shadow(&mut self, op: &HalmatOperand, ins: &HalmatInstr) -> Option<FieldKey> {
+        let (base, field, copy, mid) = match h3ops2::xpt_slot(self, op) {
+            Some(t) => t,
+            None => {
+                self.fail(ins, "XPT operand does not reference an EXTN result".into());
+                return None;
+            }
+        };
+        let key = (base, field, copy, mid);
+        let fsym = self.sym_of(field).cloned();
+        let sh = self.struct_fields.entry(key.clone()).or_default();
+        if sh.elements.is_empty() {
+            if let Some(fsym) = fsym.as_ref() {
+                let (rows, cols, dimc, dims, class, shape) = (
+                    fsym.rows,
+                    fsym.cols,
+                    fsym.array_dim_count,
+                    fsym.array_dims,
+                    fsym.hal_class,
+                    fsym.shape,
+                );
+                use crate::symtab::SymShape;
+                if class == 4 && cols > 0 {
+                    sh.elements = vec![Scalar::zero(false); cols as usize];
+                    sh.cols = cols;
+                    sh.entry.rows = 0;
+                    sh.entry.cols = cols;
+                    sh.entry.el_count = cols as usize;
+                } else if class == 3 && matches!(shape, SymShape::Matrix) && rows > 0 && cols > 0 {
+                    let n = (rows * cols) as usize;
+                    sh.elements = vec![Scalar::zero(false); n];
+                    sh.cols = cols;
+                    sh.entry.rows = rows;
+                    sh.entry.cols = cols;
+                    sh.entry.el_count = n;
+                } else if class == 3
+                    && matches!(shape, SymShape::Array)
+                    && dimc == 1
+                    && rows > 0
+                    && cols > 0
+                    && dims[0] > 0
+                {
+                    // ARRAY(n) MATRIX(r,c) terminal: array_len separate
+                    // from rows/cols (state.h array_of_matrix comment).
+                    let n = (dims[0] * rows * cols) as usize;
+                    sh.elements = vec![Scalar::zero(false); n];
+                    sh.cols = cols;
+                    sh.entry.aom = true;
+                    sh.entry.array_len = dims[0];
+                    sh.entry.rows = rows;
+                    sh.entry.cols = cols;
+                    sh.entry.el_count = n;
+                }
+            }
+        }
+        Some(key)
     }
 
     fn store_container_result(&mut self, vac_index: usize, els: Vec<Scalar>, rows: i32, cols: i32) {
@@ -3292,6 +3505,31 @@ impl<'a> Interp<'a> {
                 return true;
             }
             self.store_container_result(slot, els, rows, cols);
+            return true;
+        }
+        if op.qual == QUAL_XPT {
+            // MASNP/VASNOP qualified structure-field receiver (interp.c
+            // 7900-7955): write the source container straight into the ONE
+            // target field's shadow storage; an ARRAY-of-MATRIX terminal's
+            // declared shape is fixed and must not be clobbered by the
+            // source's own rows/cols metadata (7926-7949).
+            let Some(k) = self.xpt_shadow(op, ins) else {
+                return false;
+            };
+            let n_src = els.len();
+            let sh = self.struct_fields.get_mut(&k).unwrap();
+            if sh.elements.len() != n_src {
+                sh.elements = vec![Scalar::zero(false); n_src];
+                sh.entry.el_count = n_src;
+            }
+            for (d, s) in sh.elements.iter_mut().zip(els.iter()) {
+                *d = *s;
+            }
+            if !sh.entry.aom {
+                sh.entry.rows = rows;
+                sh.entry.cols = cols;
+                sh.cols = cols;
+            }
             return true;
         }
         if op.qual == QUAL_SYT {
@@ -4968,7 +5206,7 @@ impl<'a> Interp<'a> {
                         let Some(fsym) = self.sym_of(f).cloned() else { break };
                         if fsym.hal_class == 4 && fsym.cols > 0 {
                             {
-                                let sh = self.struct_fields.entry((base, f, copy)).or_default();
+                                let sh = self.struct_fields.entry(field_key(base, f, copy)).or_default();
                                 if sh.elements.is_empty() {
                                     sh.elements = vec![Scalar::zero(false); fsym.cols as usize];
                                     sh.cols = fsym.cols;
@@ -4986,7 +5224,7 @@ impl<'a> Interp<'a> {
                                 }
                                 match self.stdin_fscanf_lf() {
                                     Some(v) => {
-                                        self.struct_fields.get_mut(&(base, f, copy)).unwrap().elements[k] =
+                                        self.struct_fields.get_mut(&field_key(base, f, copy)).unwrap().elements[k] =
                                             Scalar::from_double(v, false);
                                     }
                                     None => {
@@ -5010,7 +5248,7 @@ impl<'a> Interp<'a> {
                             if fld != 2 {
                                 match self.stdin_fscanf_lf() {
                                     Some(v) => {
-                                        let sh = self.struct_fields.entry((base, f, copy)).or_default();
+                                        let sh = self.struct_fields.entry(field_key(base, f, copy)).or_default();
                                         // stock stamps the terminal's type
                                         // every read (interp.c 12529-12536).
                                         if fsym.hal_class == 6 {

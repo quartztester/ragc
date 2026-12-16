@@ -445,6 +445,7 @@ pub struct Interp<'a> {
     // END H3LITE WIRING
     // H3b: arrayed-paragraph replay + call machinery + subprogram map
     arrayed_index: i32,
+    in_para_replay: bool,
     stri_target_syt: usize,
     symbol_def_pos: Vec<usize>,
     def_clos_target: Vec<usize>,
@@ -540,6 +541,7 @@ impl<'a> Interp<'a> {
             auto_saved: Vec::new(),
             // END H3LITE WIRING
             arrayed_index: -1,
+            in_para_replay: false,
             stri_target_syt: NO_TARGET,
             ops2: h3ops2::Ops2::default(),
             struct_fields: std::collections::HashMap::new(),
@@ -1616,6 +1618,8 @@ impl<'a> Interp<'a> {
         unit_size: i32,
         outer_base: i32,
     ) {
+        let saved_flag = self.in_para_replay;
+        self.in_para_replay = true;
         for idx in 0..count {
             if self.halted {
                 break;
@@ -1642,6 +1646,7 @@ impl<'a> Interp<'a> {
                 }
             }
         }
+        self.in_para_replay = saved_flag;
     }
 
     /// Stock `interp_run`: run to halt, return the process exit code.
@@ -1699,6 +1704,28 @@ impl<'a> Interp<'a> {
     }
 
     fn exec_one(&mut self, ins: &HalmatInstr) {
+        // Arrayed-paragraph replay hook (stock interp_step): a
+        // registered paragraph at pc replays N times instead of
+        // executing once. Lives here, not in run(), because the live
+        // h3c scheduler loop (h3c::run -> sched_step) calls exec_one
+        // directly per instruction — without this the pre-registered
+        // ADLP compute paragraphs never replay under the scheduler
+        // (h3lite models only XXAR-led I/O-arg ADLPs). Guarded so
+        // exec_one calls made *inside* run_arrayed_paragraph don't
+        // re-trigger it on the paragraph's own start instruction.
+        if !self.in_para_replay {
+            let para_e = self.para_end.get(self.pc).copied().unwrap_or(NO_TARGET);
+            if para_e != NO_TARGET {
+                let start = self.pc;
+                let (count, unit) = (self.para_count[start], self.para_unit[start]);
+                self.run_arrayed_paragraph(start, para_e, count, unit, 0);
+                self.arrayed_index = -1;
+                if !self.halted {
+                    self.pc = para_e;
+                }
+                return;
+            }
+        }
         let pc0 = self.pc;
         let mut branched = false;
         let op = ins.opcode;
@@ -2973,6 +3000,21 @@ impl<'a> Interp<'a> {
                         e.els = vec![Scalar::zero(false); n];
                         e.el_count = n;
                     }
+                    SymShape::Array if dimc == 1 && cols > 0 && dims[0] > 0 => {
+                        // ARRAY(n) VECTOR(m) (stock 1707-1739): stored
+                        // row-major n*m, rows=n/cols=m so DSUB's rows>0
+                        // logic and the ADLP-replay slice in
+                        // resolve_container/store_container_dest apply.
+                        // The old fall-through sized it dims[0] only,
+                        // discarding the vector's m components (3x
+                        // undersize, stock's exact prior-bug comment).
+                        e.aov = true;
+                        e.rows = dims[0];
+                        e.cols = cols;
+                        let n = (dims[0] * cols).max(0) as usize;
+                        e.els = vec![Scalar::zero(false); n];
+                        e.el_count = n;
+                    }
                     _ => {
                         let n = Self::prod_count(dimc, &dims, cols.max(1) as usize);
                         e.els = vec![Scalar::zero(false); n];
@@ -3181,8 +3223,19 @@ impl<'a> Interp<'a> {
                 return Ok((vec![to_scalar(&v)], 0, 1, false));
             }
             self.ensure_container(syt);
-            let e = &self.syt[syt];
             let is_int = self.sym_of(syt).map(|s| s.hal_class == 6).unwrap_or(false);
+            if self.syt[syt].aov && self.arrayed_index >= 0 && self.syt[syt].rows > 0 {
+                // Stock 2122-2138: an ARRAY-of-VECTOR operand mid
+                // ADLP/DLPE replay resolves to just the VECTOR at the
+                // current arrayed_index, not the whole container.
+                let e = &self.syt[syt];
+                let i = (self.arrayed_index as usize) % (e.rows.max(1) as usize);
+                let c = e.cols.max(0) as usize;
+                let lo = (i * c).min(e.els.len());
+                let hi = (lo + c).min(e.els.len());
+                return Ok((e.els[lo..hi].to_vec(), 0, e.cols, is_int));
+            }
+            let e = &self.syt[syt];
             Ok((e.els.clone(), e.rows, e.cols, is_int))
         } else if op.qual == QUAL_VAC {
             match self.vac.get(&(op.data as usize)) {
@@ -3251,6 +3304,25 @@ impl<'a> Interp<'a> {
             self.ensure_container(syt);
             let flags = self.sym_of(syt).map(|s| s.flags).unwrap_or(0);
             let e = &mut self.syt[syt];
+            if e.aov && self.arrayed_index >= 0 && e.rows > 0 {
+                // Stock MASN/VASN AOV destination mid ADLP/DLPE replay
+                // (interp.c 7961-7980): write just the current
+                // arrayed_index' own VECTOR(cols); plain memcpy, no
+                // precision scaling (stock breaks before that block).
+                if els.len() != e.cols as usize {
+                    self.fail(ins, "cannot assign container of wrong shape".into());
+                    return false;
+                }
+                let i = (self.arrayed_index as usize) % (e.rows.max(1) as usize);
+                let c = e.cols as usize;
+                for k in 0..els.len() {
+                    let at = i * c + k;
+                    if at < e.els.len() {
+                        e.els[at] = els[k];
+                    }
+                }
+                return true;
+            }
             if e.els.len() != els.len() {
                 self.fail(ins, "cannot assign container of wrong shape".into());
                 return false;

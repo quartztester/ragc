@@ -1,0 +1,39 @@
+# GeminiCatchUp .obc evidence manifest (ragc #48, q12 L4).
+# stock virtualagc @ f5e749fa9e5b7b9ca65a859f8b4f1e7794107ad4; probe = verbatim yaASM.c (sha256 33522f25cca7a64b56b5819908105afc499f612b0dd8b2fa306cf18bc8b7298e), gcc -O2 -w -Dmain=stock_main + probe.c
+# regenerate: GEMINI_SRC=... YAASM_ORACLE=... python3 oracle/gen_gemini_obc.py
+# tests/gemini_obc.rs guards this manifest; see NOTES.md for the per-program verdicts.
+file	status	bytes	src_sha256	rc	bin_produced	n_error_lines	first_error
+AGE.f	evidence-skip	756	a6aa72963e7b540a6eaddc49619b71799d227c960e2b8656f44acdfa29246d53	1	none	15	AGE.f:1: error: Unrecognized operator COPYRIGHT.
+ALIGNP.f	evidence-skip	1109	b09912ad7b11951dde17d480464e0ebd7691b4ef49208b713a330898de7dc467	1	none	22	ALIGNP.f:1: error: Unrecognized operator COPYRIGHT.
+ASCENT.f	evidence-skip	894	e39e4ef4a36625f3f4363af28df704fb1b686c13f095a49536ebe186dffa3afe	1	none	16	ASCENT.f:1: error: Unrecognized operator COPYRIGHT.
+ASM.c	evidence-skip	1145	051ee4e5b90d472f2df033780588e8170e10d36a9cb2959d7c7e0c3569985d1b	1	none	26	ASM.c:2: error: Unrecognized operator Copyright:.
+BENCH7.f	evidence-skip	13280	119a3726a0952b258798954f56e06e608513cd5675574934ce241139c37c4fdd	1	none	324	BENCH7.f:1: error: Unrecognized operator COPYRIGHT.
+DSBENB.s	evidence-skip	985	368c1222fa6ce71b79fc4a3b9ca7e92e836e7940385ce730ec27c988cfba3312	1	none	19	DSBENB.s:1: error: Unrecognized operator COPYRIGHT.
+ERRANG.f	evidence-skip	1387	e6a1660c5f56ad990a10d7664232e1b6bcc7e512d958bded57b0386dd04a6ba3	1	none	37	ERRANG.f:1: error: Unrecognized operator COPYRIGHT.
+GANG.f	evidence-skip	1854	daad725a63e291a17e806a75128e563b65a98fca49e671b54a121b5e0c49e202	1	none	52	GANG.f:1: error: Unrecognized operator COPYRIGHT.
+GEXEC.f	evidence-skip	4212	6530c8141a40607127ed1a7091ce6675fb4218fcf47371dde6541138cb990c7c	1	none	88	GEXEC.f:1: error: Unrecognized operator COPYRIGHT.
+GEXECB.f	evidence-skip	4129	0a1249212df1b13f873b1aac93ff48f0e4625bdb57838ee0dc5e15b6effb9ad9	1	none	79	GEXECB.f:1: error: Unrecognized operator COPYRIGHT.
+GONOGO.f	evidence-skip	765	9cc776dfccc913576d99f02d3de52672433745d77ec06f6681579746ccf89523	1	none	15	GONOGO.f:1: error: Unrecognized operator COPYRIGHT.
+HDA7.s	evidence-skip	838	c6d9c8d64a18df08ea4b8f3d7837acc94f22a029320df73c6bc50e8a3e8d1c5c	1	none	15	HDA7.s:1: error: Unrecognized operator COPYRIGHT.
+HDA9.s	evidence-skip	838	16c46fc94a3efab578df2ab781b763f0ef6b61075952b20aa1b068b7295a836d	1	none	15	HDA9.s:1: error: Unrecognized operator COPYRIGHT.
+IDS.f	evidence-skip	1638	f7b2a75c57a43d46968d2bbe0576799b31010f98112de9b617bf53e4e931b93d	1	none	53	IDS.f:1: error: Unrecognized operator COPYRIGHT.
+INSERT.f	evidence-skip	914	609d1de5857053b1e19668026dba0476fd4b9d2359edc2a31f145b283a59e1c6	1	none	17	INSERT.f:1: error: Unrecognized operator COPYRIGHT.
+INTRINSIC.f	evidence-skip	1675	b622d15f6da8ecbc39a7d525f7e2d4b077599ff2ee2d3d9c14754cd23605a695	1	none	37	INTRINSIC.f:1: error: Unrecognized operator COPYRIGHT:.
+ISZS.f	evidence-skip	1265	5999b8afaddc72485582d12e369957b556d66646d435b7bc841a579ff72a5a8f	1	none	36	ISZS.f:1: error: Unrecognized operator COPYRIGHT.
+KEYCN.s	evidence-skip	861	8db45e1d0e0affc8e124146facc81f84fa5c0364c14fa47320c49d4d52d8d8df	1	none	16	KEYCN.s:1: error: Unrecognized operator COPYRIGHT.
+KEYS.s	evidence-skip	1022	73870d05a123220070e53ef991b91dfd7812975fed2ff607d48a6b1bdbc92329	1	none	23	KEYS.s:1: error: Unrecognized operator COPYRIGHT.
+LDB6.s	evidence-skip	839	4af85a84a0c45292414aac184341a1036c58bf111af59ca3f25eb74ae6ba6f77	1	none	15	LDB6.s:1: error: Unrecognized operator COPYRIGHT.
+MAIN7.f	evidence-skip	38458	70cf4ed9b6ab84e4d7a98896fe3312f2eebebd9b68440d8dfcea81ae62dfb5c4	1	none	1051	MAIN7.f:1: error: Unrecognized operator COPYRIGHT.
+MEDP3.c	evidence-skip	13248	fe12c11a81c9d7e36894c6fd752bdddab6acf47088a98e4e072b11c61761f730	1	none	383	MEDP3.c:2: error: Unrecognized operator Copyright:.
+MEDP3.s	evidence-skip	2980	4f875e5939b59698221ab559e833b64323c8afb7df6a923ca8f705addab5e745	1	none	81	MEDP3.s:1: error: Unrecognized operator COPYRIGHT.
+QUANT.f	evidence-skip	968	a316d49a9b274fdac969912c41ad435db4bc8898b756b1d41fc491715741809a	1	none	23	QUANT.f:1: error: Unrecognized operator COPYRIGHT.
+REENT.f	evidence-skip	892	c4ad9ab758278315bb1efb576f52ff9dfb5567fdb0343784af698cc512013cd0	1	none	16	REENT.f:1: error: Unrecognized operator COPYRIGHT.
+RNDZ.f	evidence-skip	12210	1b5ad5af6b5d0601b7f6a99079ebc615b3f5efa7125394a4df0b032756a859dc	1	none	398	RNDZ.f:1: error: Unrecognized operator COPYRIGHT.
+SELFLD.s	evidence-skip	8486	57dda14f5ecfa508fbf98b499390b3d12926098948b099aca2edb10c3ce4ec2d	1	none	219	SELFLD.s:1: error: Unrecognized operator COPYRIGHT.
+SENSE.c	evidence-skip	2189	03bf75411325a0698085e58c729ccd4f5dfd139a8ace4b0439002a42a954df6b	1	none	40	SENSE.c:2: error: Unrecognized operator Copyright:.
+SKIPN.s	evidence-skip	1415	c3bbcbbfe86bf6c75bb06f641848f39d2418bc5a8f35616986276887675bd983	1	none	40	SKIPN.s:1: error: Unrecognized operator COPYRIGHT.
+STATE.f	evidence-skip	2750	33fb178e19f0303bda9591a5f9900c8de634e1d77f4265bed6cce27549fdefde	1	none	75	STATE.f:1: error: Unrecognized operator COPYRIGHT.
+TCTRL.c	evidence-skip	1582	fdfde0d05f270cfc18ac07ce945d8c2db5594509c0ff4dd02d2105fce6a878e6	1	none	27	TCTRL.c:2: error: Unrecognized operator Copyright:.
+TCTRL.s	evidence-skip	3420	5bdb6344898990fe8d99a7067b406b798adc0de9a25413466380b47264534e2d	1	none	84	TCTRL.s:1: error: Unrecognized operator COPYRIGHT.
+TDPRED.f	evidence-skip	894	918dc22d27c60bba7f336d092bc1d0a93f49f06a425f96a3b7c1aac044daf78a	1	none	16	TDPRED.f:1: error: Unrecognized operator COPYRIGHT.
+WAIT5.f	evidence-skip	762	560a4e1956b80270e6ed145e44aa691189cdcd6a01db378e2798f61a5cd759ed	1	none	15	WAIT5.f:1: error: Unrecognized operator COPYRIGHT.

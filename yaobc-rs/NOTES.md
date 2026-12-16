@@ -153,5 +153,81 @@ normalized), enforced by `tests/goldens.rs` deck-count guard (n=14):
 Per the L4 instruction ("if already covered there, count as covered,
 don't duplicate"), the DATA-row completion closes with **0 new
 fixtures**; gemini-audit/NOTES.md §4 row wording remains the #48
-disposition for the folder. Docs-only change; no code, tests, or
-fixture touched.
+disposition for the folder. (Docs-only at sw-152; sw-171 below adds the
+machine-guarded full sweep — fixture count still 0.)
+
+### 3. Full per-program sweep, machine-guarded (sw-171, q12 L4 completion)
+
+The §1 bullets spot-checked 4 files with error counts that do not
+reproduce; this completes the L4 rule ("per-program documented
+evidence-skip, assembler error verbatim, never a silent hole") for all
+34 sources and makes the evidence machine-checked.
+
+- `/tmp/halmat2-oracle` has **no** GeminiCatchUp dir
+  (`find /tmp/halmat2-oracle -iname '*catchup*'` → empty; tree top =
+  `ported/`, `Source Code/`, `XCOM-I/`, `yaGpcIntegration/`, `yaHALMAT2/`).
+  Sources used: stock virtualagc checkout @ f5e749fa9e5b
+  (`GeminiCatchUpandRendezvousProgram/`, the same commit gemini-audit audited).
+- Oracle: stock yaASM, gcc per the `yaasm-rs/oracle/build.sh` precedent
+  (vendored `yaASM.c` sha256 33522f25cca7a64b… == stock tree, verbatim).
+  Sweep script: `oracle/gen_gemini_obc.py` — env `GEMINI_SRC` +
+  `YAASM_ORACLE` (both documented in-script); exits nonzero on ANY FATAL,
+  timeout, or ledger deviation **before** writing the manifest; `cargo
+  test` needs neither env (committed-manifest tier, goldens-free like
+  yaasm-rs/tests/goldens.rs).
+- Result: **34/34 program sources (every file except `Makefile`) fail to
+  assemble** — rc=1, zero `.obc`/tape output ⇒ **0 new .obc fixtures**,
+  confirming the verdict above. Per-program verbatim evidence is committed
+  in `tests/fixtures/gemini_obc_manifest.tsv` (source sha256s cross-verify
+  gemini-audit §1 exactly; count metric pinned = lines containing
+  `: error:` over stdout+stderr — the §1 bullet's 335/125/126/1366 figures
+  are not reproducible under any stated metric; this column is, by
+  rerunning the generator).
+- Guards (`tests/gemini_obc.rs`): `gemini_manifest_no_silent_holes` =
+  34-row count assertion + every evidence-skip row must have rc≠0,
+  bin=none, verbatim `first_error`; every fixture row must sha256-pin its
+  committed tape (`yashuttle_passdata::sha256_hex`, deck_hashes.rs
+  precedent). `gemini_fixture_roundtrip` = re-assembly through the stock
+  oracle ($YAASM_ORACLE + $GEMINI_SRC, skipped per-case when unset, never
+  hard-asserted); the yaobc-decode leg stays document-skipped — `Obc` has
+  no program-deck loader (Verdicts table). Vacuously green at 0 fixtures;
+  becomes the live byte-exact round-trip the moment the generator's ledger
+  check lets a clean assembly through.
+
+| program source | bytes | src sha256 (12…) | rc | bin | : error: lines | first error (verbatim) |
+|---|---|---|---|---|---|---|
+| AGE.f | 756 | a6aa72963e7b… | 1 | none | 15 | `AGE.f:1: error: Unrecognized operator COPYRIGHT.` |
+| ALIGNP.f | 1109 | b09912ad7b11… | 1 | none | 22 | `ALIGNP.f:1: error: Unrecognized operator COPYRIGHT.` |
+| ASCENT.f | 894 | e39e4ef4a366… | 1 | none | 16 | `ASCENT.f:1: error: Unrecognized operator COPYRIGHT.` |
+| ASM.c | 1145 | 051ee4e5b90d… | 1 | none | 26 | `ASM.c:2: error: Unrecognized operator Copyright:.` |
+| BENCH7.f | 13280 | 119a3726a095… | 1 | none | 324 | `BENCH7.f:1: error: Unrecognized operator COPYRIGHT.` |
+| DSBENB.s | 985 | 368c1222fa6c… | 1 | none | 19 | `DSBENB.s:1: error: Unrecognized operator COPYRIGHT.` |
+| ERRANG.f | 1387 | e6a1660c5f56… | 1 | none | 37 | `ERRANG.f:1: error: Unrecognized operator COPYRIGHT.` |
+| GANG.f | 1854 | daad725a63e2… | 1 | none | 52 | `GANG.f:1: error: Unrecognized operator COPYRIGHT.` |
+| GEXEC.f | 4212 | 6530c8141a40… | 1 | none | 88 | `GEXEC.f:1: error: Unrecognized operator COPYRIGHT.` |
+| GEXECB.f | 4129 | 0a1249212df1… | 1 | none | 79 | `GEXECB.f:1: error: Unrecognized operator COPYRIGHT.` |
+| GONOGO.f | 765 | 9cc776dfccc9… | 1 | none | 15 | `GONOGO.f:1: error: Unrecognized operator COPYRIGHT.` |
+| HDA7.s | 838 | c6d9c8d64a18… | 1 | none | 15 | `HDA7.s:1: error: Unrecognized operator COPYRIGHT.` |
+| HDA9.s | 838 | 16c46fc94a3e… | 1 | none | 15 | `HDA9.s:1: error: Unrecognized operator COPYRIGHT.` |
+| IDS.f | 1638 | f7b2a75c57a4… | 1 | none | 53 | `IDS.f:1: error: Unrecognized operator COPYRIGHT.` |
+| INSERT.f | 914 | 609d1de58570… | 1 | none | 17 | `INSERT.f:1: error: Unrecognized operator COPYRIGHT.` |
+| INTRINSIC.f | 1675 | b622d15f6da8… | 1 | none | 37 | `INTRINSIC.f:1: error: Unrecognized operator COPYRIGHT:.` |
+| ISZS.f | 1265 | 5999b8afaddc… | 1 | none | 36 | `ISZS.f:1: error: Unrecognized operator COPYRIGHT.` |
+| KEYCN.s | 861 | 8db45e1d0e0a… | 1 | none | 16 | `KEYCN.s:1: error: Unrecognized operator COPYRIGHT.` |
+| KEYS.s | 1022 | 73870d05a123… | 1 | none | 23 | `KEYS.s:1: error: Unrecognized operator COPYRIGHT.` |
+| LDB6.s | 839 | 4af85a84a0c4… | 1 | none | 15 | `LDB6.s:1: error: Unrecognized operator COPYRIGHT.` |
+| MAIN7.f | 38458 | 70cf4ed9b6ab… | 1 | none | 1051 | `MAIN7.f:1: error: Unrecognized operator COPYRIGHT.` |
+| MEDP3.c | 13248 | fe12c11a81c9… | 1 | none | 383 | `MEDP3.c:2: error: Unrecognized operator Copyright:.` |
+| MEDP3.s | 2980 | 4f875e5939b5… | 1 | none | 81 | `MEDP3.s:1: error: Unrecognized operator COPYRIGHT.` |
+| QUANT.f | 968 | a316d49a9b27… | 1 | none | 23 | `QUANT.f:1: error: Unrecognized operator COPYRIGHT.` |
+| REENT.f | 892 | c4ad9ab75827… | 1 | none | 16 | `REENT.f:1: error: Unrecognized operator COPYRIGHT.` |
+| RNDZ.f | 12210 | 1b5ad5af6b5d… | 1 | none | 398 | `RNDZ.f:1: error: Unrecognized operator COPYRIGHT.` |
+| SELFLD.s | 8486 | 57dda14f5ecf… | 1 | none | 219 | `SELFLD.s:1: error: Unrecognized operator COPYRIGHT.` |
+| SENSE.c | 2189 | 03bf75411325… | 1 | none | 40 | `SENSE.c:2: error: Unrecognized operator Copyright:.` |
+| SKIPN.s | 1415 | c3bbcbbfe86b… | 1 | none | 40 | `SKIPN.s:1: error: Unrecognized operator COPYRIGHT.` |
+| STATE.f | 2750 | 33fb178e19f0… | 1 | none | 75 | `STATE.f:1: error: Unrecognized operator COPYRIGHT.` |
+| TCTRL.c | 1582 | fdfde0d05f27… | 1 | none | 27 | `TCTRL.c:2: error: Unrecognized operator Copyright:.` |
+| TCTRL.s | 3420 | 5bdb63448989… | 1 | none | 84 | `TCTRL.s:1: error: Unrecognized operator COPYRIGHT.` |
+| TDPRED.f | 894 | 918dc22d27c6… | 1 | none | 16 | `TDPRED.f:1: error: Unrecognized operator COPYRIGHT.` |
+| WAIT5.f | 762 | 560a4e1956b8… | 1 | none | 15 | `WAIT5.f:1: error: Unrecognized operator COPYRIGHT.` |
+

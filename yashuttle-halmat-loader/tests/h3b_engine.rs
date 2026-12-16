@@ -71,11 +71,14 @@ const DEFERRED: &[(&str, &str)] = &[
     // replays byte-exact via the paragraph hook in sched_step + stock's
     // arrayed per-element write path (interp.c 1367-1370, 14602-14617).
     ("array_of_vector", "ADLP replay + AOV container/slice landed sw-165; residual h3lite dsub AOV (rows,cols) shape map w#110 (I,*) slice + BFNC VNM sqrt lsb w#83"),
-    ("bit_index", "READ BIT subscript + BITINDEX: silent — rc=0, zero stdout (BIT branch never fires)"),
+    // bit_index PROMOTED by sw-170: h3lite dsub gained the stock
+    // single-index BIT gate (interp.c 7557-7577) emitting VacSlot::BRef;
+    // bitpart_raw honors the -1 scalar offset (interp.c 1016-1032).
     // read_array PROMOTED by sw-163: the arrayed-paragraph replay wiring
     // in sched_step (stock interp_step hook, interp.c 14602-14617) made
     // its whole-array READ element capture replay byte-exact.
-    ("bit_index__b", "READ BIT subscript + BITINDEX (boundary stdin): silent — rc=0, zero stdout"),
+    // bit_index__b PROMOTED by sw-170: same single fix as bit_index
+    // (boundary stdin runs through the same stock-gated BRef arm).
     ("bitconcat257", "BIT CONCAT >36-bit path; now fails earlier: 'H3a: SYT index 2 is a whole ARRAY/VECTOR/MATRIX' w#6"),
     ("char_subscript", "CHAR subscript operand (qual 0): 'H3lite: DSUB 2-subscript form not ported for SYT 2' w#21"),
     ("ctoi_invalid_digit", "struct/subscript operand (qual 0): 'H3lite: DSUB 2-subscript form not ported for SYT 2' w#21"),

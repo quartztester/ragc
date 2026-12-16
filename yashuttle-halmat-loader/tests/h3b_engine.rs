@@ -71,7 +71,6 @@ const DEFERRED: &[(&str, &str)] = &[
     ("ctoi_invalid_digit", "struct/subscript operand (qual 0)"),
     ("ctoi_invalid_digit__b", "struct/subscript operand (qual 0) (boundary stdin)"),
     ("errfix_matrix", "ERON/fixup subsystem + ERSE"),
-    ("ext04c_products", "matrix product precision fixups"),
     // stock baseline is a FAIL rc=1 (PMHD/PMAR/PMIN pre-compiled PROGRAM-MAP
     // pseudo-ops); pinned as a capture-only golden per H3-PLAN section 4.
     ("ext10_percent", "PMHD/PMAR/PMIN capture-only (stock baseline FAIL rc=1)"),

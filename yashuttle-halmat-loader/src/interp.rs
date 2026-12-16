@@ -4245,8 +4245,11 @@ impl<'a> Interp<'a> {
                 self.store_container_result(ins.index, els, ra, ca);
             }
             OP_VVPR => {
-                need_cnt!(3, "VVPR");
-                let (ea, ra, ca, _) = match self.resolve_container(&o[0], ins) {
+                // stock interp.c 8380-8395: TWO operands (VVPR A,B); the
+                // count_a x count_b outer product goes to the VAC at
+                // ins.index (ext04c_products w#134 -> MASN VAC#134).
+                need_cnt!(2, "VVPR");
+                let (ea, _, _, _) = match self.resolve_container(&o[0], ins) {
                     Ok(v) => v,
                     Err(()) => {
                         self.pc = pc0 + 1;
@@ -4260,17 +4263,13 @@ impl<'a> Interp<'a> {
                         return false;
                     }
                 };
-                if ea.len() != eb.len() {
-                    self.fail(ins, "VVPR: operand shape mismatch".into());
-                    self.pc = pc0 + 1;
-                    return false;
+                let mut els = Vec::with_capacity(ea.len() * eb.len());
+                for x in ea.iter() {
+                    for y in eb.iter() {
+                        els.push(Scalar::multiply(*x, *y));
+                    }
                 }
-                let els: Vec<Scalar> =
-                    ea.iter().zip(eb.iter()).map(|(x, y)| Scalar::multiply(*x, *y)).collect();
-                if !self.store_container_dest(&o[2], els, ra, ca, ins) {
-                    self.pc = pc0 + 1;
-                    return false;
-                }
+                self.store_container_result(ins.index, els, ea.len() as i32, eb.len() as i32);
             }
             OP_MMPR => {
                 // stock interp.c 8186-8219: TWO operands (MMPR A,B); the
@@ -4364,7 +4363,12 @@ impl<'a> Interp<'a> {
                 self.store_container_result(ins.index, els, 0, rm);
             }
             OP_VMPR => {
-                need_cnt!(3, "VMPR");
+                // stock interp.c 8250-8275: TWO operands (VMPR V,M); the
+                // cols_b-element VECTOR result goes to the VAC at
+                // ins.index (ext04c_products w#115 -> VASN VAC#115).
+                // VM6SN: same extended-accumulate, single once-at-end
+                // rule as MMPR/MVPR above.
+                need_cnt!(2, "VMPR");
                 let (v, _, _, _) = match self.resolve_container(&o[0], ins) {
                     Ok(v) => v,
                     Err(()) => {
@@ -4372,7 +4376,7 @@ impl<'a> Interp<'a> {
                         return false;
                     }
                 };
-                let (m, _rm, cm, _) = match self.resolve_container(&o[1], ins) {
+                let (m, rm, cm, _) = match self.resolve_container(&o[1], ins) {
                     Ok(v) => v,
                     Err(()) => {
                         self.pc = pc0 + 1;
@@ -4380,25 +4384,26 @@ impl<'a> Interp<'a> {
                     }
                 };
                 let nrow = v.len();
-                if nrow == 0 || cm as usize * nrow > m.len() {
-                    self.fail(ins, "VMPR: operand shape mismatch".into());
+                if rm <= 0 || cm <= 0 {
+                    self.fail(ins, "VMPR: second operand must be MATRIX".into());
                     self.pc = pc0 + 1;
                     return false;
                 }
-                let dbl = m.iter().any(|e| e.double_precision) || v.iter().any(|e| e.double_precision);
-                let mut els = vec![Scalar::zero(dbl); cm as usize];
+                if nrow != rm as usize {
+                    self.fail(ins, "VMPR: dimension mismatch".into());
+                    self.pc = pc0 + 1;
+                    return false;
+                }
+                let mut els = vec![Scalar::zero(false); cm as usize];
                 for j in 0..cm as usize {
-                    let mut sum = 0.0f64;
+                    let mut sum = Scalar::zero(true);
                     for k in 0..nrow {
                         let prod = Scalar::multiply(v[k], m[k * cm as usize + j]);
-                        sum += Scalar::to_double(prod);
+                        sum = Scalar::add(sum, prod);
                     }
-                    els[j] = Scalar::from_double(sum, dbl);
+                    els[j] = Scalar::from_ibm_words(sum.msw, 0, false);
                 }
-                if !self.store_container_dest(&o[2], els, 0, cm, ins) {
-                    self.pc = pc0 + 1;
-                    return false;
-                }
+                self.store_container_result(ins.index, els, 0, cm);
             }
             OP_VCRS => {
                 // stock interp.c 8277-8351: TWO operands (VCRS A,B);

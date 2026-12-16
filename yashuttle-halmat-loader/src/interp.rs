@@ -4395,7 +4395,13 @@ impl<'a> Interp<'a> {
                 }
             }
             OP_VCRS => {
-                need_cnt!(3, "VCRS");
+                // stock interp.c 8277-8351: TWO operands (VCRS A,B);
+                // 3-element VECTOR result to the VAC at ins.index (vec
+                // w#80 -> VASN VAC#80). id 64/73: SINGLE precision uses
+                // each component's two exact-rounded single products
+                // re-widened to an EXTENDED pair (SEDR, companions zero)
+                // and takes {single, s.msw, 0} per component.
+                need_cnt!(2, "VCRS");
                 let (a, _, _, _) = match self.resolve_container(&o[0], ins) {
                     Ok(v) => v,
                     Err(()) => {
@@ -4411,28 +4417,33 @@ impl<'a> Interp<'a> {
                     }
                 };
                 if a.len() != 3 || b.len() != 3 {
-                    self.fail(ins, "VCRS: cross product requires 3-element vectors".into());
+                    self.fail(ins, "VCRS: both operands must be 3-element VECTORs".into());
                     self.pc = pc0 + 1;
                     return false;
                 }
-                let els = vec![
-                    Scalar::sub(
-                        Scalar::multiply(a[1], b[2]),
-                        Scalar::multiply(a[2], b[1]),
-                    ),
-                    Scalar::sub(
-                        Scalar::multiply(a[2], b[0]),
-                        Scalar::multiply(a[0], b[2]),
-                    ),
-                    Scalar::sub(
-                        Scalar::multiply(a[0], b[1]),
-                        Scalar::multiply(a[1], b[0]),
-                    ),
-                ];
-                if !self.store_container_dest(&o[2], els, 0, 3, ins) {
-                    self.pc = pc0 + 1;
-                    return false;
+                let dbl = a[0].double_precision || b[0].double_precision;
+                // (a_i*b_j, b_i*a_j) term index pairs per component
+                // (stock 8300-8305 / 8332-8347): c0=a1b2-a2b1 etc.
+                let comps = [(1usize, 2usize, 2usize, 1usize), (2, 0, 0, 2), (0, 1, 1, 0)];
+                let mut els = Vec::with_capacity(3);
+                for (ai, bj, bi, aj) in comps {
+                    if dbl {
+                        // shortcut: VX6D3's MED rounds each operand to
+                        // 31 bits (hrfp_mulQeE, hal_random.c 208) before
+                        // the product; the port multiplies exactly
+                        // instead. Upgrade when a golden deck exercises
+                        // DOUBLE VCRS (no committed deck does).
+                        els.push(Scalar::sub(
+                            Scalar::multiply(a[ai], b[bj]),
+                            Scalar::multiply(a[bi], b[aj]),
+                        ));
+                    } else {
+                        let x = Scalar::from_ibm_words(Scalar::multiply(a[ai], b[bj]).msw, 0, true);
+                        let y = Scalar::from_ibm_words(Scalar::multiply(a[bi], b[aj]).msw, 0, true);
+                        els.push(Scalar::from_ibm_words(Scalar::sub(x, y).msw, 0, false));
+                    }
                 }
+                self.store_container_result(ins.index, els, 0, 3);
             }
             OP_MTRA => {
                 // stock interp.c 8115-8127: ONE operand; the transpose

@@ -4322,7 +4322,12 @@ impl<'a> Interp<'a> {
                 self.store_container_result(ins.index, els, ra, cb);
             }
             OP_MVPR => {
-                need_cnt!(3, "MVPR");
+                // stock interp.c 8221-8248: TWO operands (MMPR A,V);
+                // rows_a-element VECTOR result to the VAC at ins.index
+                // (VASN consumes it; unit_vcrs_fpu_leak w#41 -> VAC#41).
+                // mv6sn accumulator: same extended-accumulate, single
+                // once-at-end rule as MMPR above.
+                need_cnt!(2, "MVPR");
                 let (m, rm, cm, _) = match self.resolve_container(&o[0], ins) {
                     Ok(v) => v,
                     Err(()) => {
@@ -4337,25 +4342,26 @@ impl<'a> Interp<'a> {
                         return false;
                     }
                 };
-                if cm as usize != v.len() {
-                    self.fail(ins, "MVPR: operand shape mismatch".into());
+                if rm <= 0 || cm <= 0 {
+                    self.fail(ins, "MVPR: first operand must be MATRIX".into());
                     self.pc = pc0 + 1;
                     return false;
                 }
-                let dbl = m.iter().any(|e| e.double_precision) || v.iter().any(|e| e.double_precision);
-                let mut els = vec![Scalar::zero(dbl); rm as usize];
+                if cm as usize != v.len() {
+                    self.fail(ins, "MVPR: dimension mismatch".into());
+                    self.pc = pc0 + 1;
+                    return false;
+                }
+                let mut els = vec![Scalar::zero(false); rm as usize];
                 for i in 0..rm as usize {
-                    let mut sum = 0.0f64;
+                    let mut sum = Scalar::zero(true);
                     for k in 0..cm as usize {
                         let prod = Scalar::multiply(m[i * cm as usize + k], v[k]);
-                        sum += Scalar::to_double(prod);
+                        sum = Scalar::add(sum, prod);
                     }
-                    els[i] = Scalar::from_double(sum, dbl);
+                    els[i] = Scalar::from_ibm_words(sum.msw, 0, false);
                 }
-                if !self.store_container_dest(&o[2], els, 0, rm, ins) {
-                    self.pc = pc0 + 1;
-                    return false;
-                }
+                self.store_container_result(ins.index, els, 0, rm);
             }
             OP_VMPR => {
                 need_cnt!(3, "VMPR");

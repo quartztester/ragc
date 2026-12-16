@@ -84,7 +84,7 @@ const DEFERRED: &[(&str, &str)] = &[
     ("read_tab", "BFNC built-in selector dispatch"),
     ("reformat_csz", "BFNC built-in selector dispatch"),
     ("tasn_array_terminal", "EXTN/structure external ops"),
-    ("unit_vcrs_fpu_leak", "VCRS single-precision FPU rounding path"),
+    ("unit_vcrs_fpu_leak", "BFNC selector 27 (UNIT/INVERSE/TRANSPOSE) — MVPR 2-operand landed sw-165, deck now blocks at w#49 BFNC"),
     ("vsum", "container element indexing for vector sums"),
 ];
 

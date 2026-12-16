@@ -58,7 +58,7 @@ fn check(name: &str) {
 // fixture is NOT pinned: it prints DATE()/CLOCKTIME() wall-clock values
 // that differ every run (byte-stable goldens impossible; co-run-only per
 // H3-PLAN §4).
-const RUNNABLE: [&str; 63] = [
+const RUNNABLE: [&str; 66] = [
     "canc", "canc_control", "cancel_dormant", "cancel_named_list", "countup2",
     "nested_task_schedule", "prio", "sched_after", "sched_at", "sched_every",
     "sched_every_wait", "sched_high", "sched_in", "sched_low", "sched_on",
@@ -83,19 +83,27 @@ const RUNNABLE: [&str; 63] = [
     // swap; whole-structure call args; container call args + 1-D `,*`):
     "exclusive_cutoff", "exclusive_serialized", "reentrant_automatic",
     "examplen180", "bit_array_dsub",
+    // sw-163 seam 1: multi-hop (mid-path) EXTN qualified references —
+    // sibling named-sub-template paths sharing one terminal field symbol
+    // (stock struct_mid_path keying, interp.c 571-597 + 5583-5650).
+    "midpath_extn",
+    // sw-163 seams 2-4: the users-manual demo deck — MATRIX slice ranges
+    // in qualified refs (DSUB XPT-base arms, interp.c 6987-7045 +
+    // 7179-7211), ARRAY-OF-MATRIX row views (aom decode + arrayed-
+    // paragraph replay + K=0 block broadcast, interp.c 1736-1767 /
+    // 2124-2161 / 1341-1353 / 11703-11730) and INITIAL materialization
+    // on those container kinds. Byte-exact vs the pinned golden, both
+    // runs, rc=0.
+    "demo_users_manual",
+    // sw-163 seams 2-3 sub-case: MATRIX row-range slices (SYT and XPT
+    // bases), AOM whole-element run, ADLP-replayed AOM row view,
+    // placeholder-stride scalar subscript, AOM INITIAL materialization.
+    "aom_slices",
 ];
 
-// One deck stays DEFERRED at e59f9b1+sw-161 (re-measured on this branch,
-// 2026-12-15):
-//   demo_users_manual: rc=1 — EXTN multi-hop mid_path reference (word
-//     #112). Closing it needs FOUR seams, not one: mid-path shadow
-//     keying (stock struct_mid_path, interp.c 5566+), MATRIX slice
-//     ranges (a TO b / a TO b:c forms, DSUB 7700+), ARRAY-OF-MATRIX
-//     row views (K$()), and INITIAL-value materialization for scalars/
-//     vectors/arrays. Loud fail kept; scope noted in NOTES.md.
-const DEFERRED: [(&str, &str); 1] = [
-    ("demo_users_manual", "post-sw-161 remeasure: EXTN multi-hop mid_path chain (word #112) + MATRIX slice ranges + ARRAY-OF-MATRIX row views + INITIAL materialization — four seams, kept DEFERRED by scope decision"),
-];
+// Deck deferred-rows: none remaining as of sw-163 (demo_users_manual
+// closed the last one; per-seam citations in NOTES.md and above).
+const DEFERRED: [(&str, &str); 0] = [];
 
 macro_rules! h3c_golden {
     ($name:ident) => {
@@ -180,6 +188,9 @@ h3c_golden!(exclusive_serialized);
 h3c_golden!(reentrant_automatic);
 h3c_golden!(examplen180);
 h3c_golden!(bit_array_dsub);
+h3c_golden!(midpath_extn);
+h3c_golden!(demo_users_manual);
+h3c_golden!(aom_slices);
 
 /// Every pinned golden (deferred fixtures included: the pins gate the
 /// parent merge regression even while the on-branch engine cannot execute

@@ -129,8 +129,8 @@ MUTATIONS = [
      "            if it.arrayed_index >= 0 { it.arrayed_index + 1 } else { 1 }",
      "            if it.arrayed_index >= 0 { it.arrayed_index + 1 } else { 2 }"),
     ("h_o1_tasn_copy_mis", "src/h3ops/structs.rs",
-     "        .filter(|((b, _, c), _)| *b == src_base && *c == src_copy)",
-     "        .filter(|((b, _, c), _)| *b == src_base && *c == src_copy + 1)"),
+     "        .filter(|((b, _, c, _), _)| *b == src_base && *c == src_copy)",
+     "        .filter(|((b, _, c, _), _)| *b == src_base && *c == src_copy + 1)"),
     ("h_o1_tasn_default", "src/h3ops/structs.rs",
      "(*f, v.entry.clone(), v.elements.clone(), v.cols)",
      "(*f, SytEntry::default(), v.elements.clone(), v.cols)"),
@@ -239,8 +239,8 @@ MUTATIONS = [
     # whole-STRUCTURE WRITE template marker check (kill: tsub deck — a
     # non-0x3E field symbol aborts the capture)
     ("h_o3_sw_tmpl_off", "src/interp.rs",
-     "if !self.sym_of(sr.1).map(|s| s.hal_class == 0x3E).unwrap_or(false) {",
-     "if !self.sym_of(sr.1).map(|s| s.hal_class == 0x0A).unwrap_or(false) {"),
+     "if !self.sym_of(sr.1).map(|s| s.hal_class == 0x3E).unwrap_or(false) {\n                        self.fail(ins, \"WRITE/CALL: structure argument must be a whole (unqualified) structure reference\".into());",
+     "if !self.sym_of(sr.1).map(|s| s.hal_class == 0x0A).unwrap_or(false) {\n                        self.fail(ins, \"WRITE/CALL: structure argument must be a whole (unqualified) structure reference\".into());"),
     # RTRN routing seam (H3LITE WIRING): without the yield, an RTRN made
     # below h3lite (inline IDEF body / CALL-bracket call_stack) dies in
     # the h3lite arm (kill: idef + return_on_error decks)
@@ -302,8 +302,8 @@ MUTATIONS = [
      "                // errfix_matrix deck (its only user) died at w#55.\n                self.store_container_result(ins.index + 1, els, ra, ca);"),
     # VAC matrix WRITE prints flat instead of row-per-line (kill:
     # errfix_matrix all six matrix rows)
-    ("h_o2_vacvec_off", "src/interp.rs",
-     "                                vecmat: rows > 1 && cols > 1,",
+    ("h_o2_vacvec_off", "src/interp.rs", # q14: site is sw-163 stock-11871 tag form
+     "                                vecmat: o[0].tag1 == 3 || o[0].tag1 == 4,",
      "                                vecmat: false,"),
 ]
 

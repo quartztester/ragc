@@ -144,8 +144,8 @@ MUTATIONS = [
      "if let Some(v) = h3lite::read_ref(self, slot) {",
      "if let Some(v) = Option::<Value>::None {"),
     ("h3l_hook_clos_off", INT,
-     "if h3lite::handles(op) || (op == OP_CLOS && self.h3l.in_call()) {",
-     "if h3lite::handles(op) {"),
+     "|| (op == OP_CLOS && self.h3l.in_call())",
+     "|| (op == OP_CLOS && false)"),
     ("h3l_hook_xxnd_off", INT,
      "if h3lite::xxnd(self, ins) {",
      "if false && h3lite::xxnd(self, ins) {"),
@@ -170,7 +170,7 @@ MUTATIONS = [
      "                dst.entry.bit_value = src.entry.bit_value;"),
     ("h3l_cont_bind_off", H3L,
      "if let Some(ca) = &arg.cont {",
-     "if false {"),
+     "if let Some(ca) = arg.cont.as_ref().filter(|_| false) {"),
     ("h3l_cont_wb_off", H3L,
      "if arg.dest.qual == QUAL_SYT\n                && it.is_array_shaped(arg.dest.data as usize)\n                && it.is_array_shaped(param)",
      "if false && arg.dest.qual == QUAL_SYT\n                && it.is_array_shaped(arg.dest.data as usize)\n                && it.is_array_shaped(param)"),
@@ -182,7 +182,7 @@ MUTATIONS = [
      "if false {"),
     ("h3l_vaccont_capt_off", H3L,
      "if let Some((els, rows, cols, is_int)) = vac_container(it, op) {",
-     "if false {"),
+     "if let Some((els, rows, cols, is_int)) = vac_container(it, op).filter(|_| false) {"),
     # --- sw-166 CHARACTER DSUB (to-partition + single-index).
     # Killers: char_subscript, ctoi_invalid_digit(__b), h3b_charsub
     # (all promoted this seam). ---
@@ -197,7 +197,7 @@ MUTATIONS = [
      "let width = (end - start).max(0) as usize;"),
     ("h3l_csidx_offby1", H3L,
      "vec![src[idx as usize - 1]]",
-     "if idx as usize < src.len() { vec![src[idx as usize]] } else { Vec::new() }"),
+     "if idx < src.len() as i32 { vec![src[idx as usize]] } else { Vec::new() }"),
     ("h3l_csidx_gate_off", H3L,
      "if cnt == 2 && ins.tag == 2 && ins.operands[1].tag1 == 1 {",
      "if false {"),

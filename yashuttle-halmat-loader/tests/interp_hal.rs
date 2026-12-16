@@ -120,7 +120,9 @@ const H3B_DEFERRED: &[&str] = &[
     // sched_step paragraph replay + stock-faithful replay_container_row
     // XXAR guard (aom||aov per interp.c 11703-11712) make the AOM
     // whole-array write byte-exact.
-    "array_of_vector",
+    // array_of_vector PROMOTED by sw-170 (see h3b_engine.rs): AOV shape
+    // map in h3lite ensure() + ABVAL sel 28 on the vendored
+    // hal_sqrt_single — byte-exact on both harnesses.
     "bitconcat257",
     // demo_users_manual PROMOTED by sw-163: the four seams (mid-path
     // EXTN keying, MATRIX slice ranges, AOM row views, INITIAL

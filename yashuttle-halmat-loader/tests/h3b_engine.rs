@@ -70,7 +70,11 @@ const DEFERRED: &[(&str, &str)] = &[
     // add154 PROMOTED by sw-163: ADLP whole-array SYT element capture
     // replays byte-exact via the paragraph hook in sched_step + stock's
     // arrayed per-element write path (interp.c 1367-1370, 14602-14617).
-    ("array_of_vector", "ADLP replay + AOV container/slice landed sw-165; residual h3lite dsub AOV (rows,cols) shape map w#110 (I,*) slice + BFNC VNM sqrt lsb w#83"),
+    // array_of_vector PROMOTED by sw-170: h3lite ensure() registers the
+    // AOV (rows,cols) from the populated container entry (stock
+    // ensure_container AOV arm, interp.c 1707-1739) so the (I,*) slices
+    // take the row branch, and BFNC 28 ABVAL uses the vendored
+    // hal_sqrt_single AP-101S port (stock case 28, interp.c 10870+).
     // bit_index PROMOTED by sw-170: h3lite dsub gained the stock
     // single-index BIT gate (interp.c 7557-7577) emitting VacSlot::BRef;
     // bitpart_raw honors the -1 scalar offset (interp.c 1016-1032).

@@ -195,7 +195,20 @@ fn ensure(it: &mut Interp, syt: usize) {
         {
             (sym.array_dims[0], sym.array_dims[1])
         }
-        _ => return,
+        _ => {
+            // ARRAY(n) VECTOR(m): the symtab is 1-D, but stock
+            // ensure_container's AOV arm (interp.c 1707-1739, port
+            // class-4 dimc==1 branch) materializes the flat (n, m)
+            // shape on the entry — register it so a DSUB `(i,*)` row
+            // slice takes the row branch (interp.c 6887-6907) instead
+            // of the flat "row == element i" fallback.
+            let e = &it.syt[syt];
+            if e.rows > 0 && e.cols > 0 {
+                (e.rows, e.cols)
+            } else {
+                return;
+            }
+        }
     };
     it.h3l.shape.insert(syt, rc);
 }

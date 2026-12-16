@@ -96,7 +96,7 @@ const H3B_DECKS: &[&str] = &[
     "reformat_csz", "bit", "demo_users_manual", "char_conv", "bitconcat257", "bit_conv",
     "vec", "array_of_vector", "errfix_matrix", "matvec", "vsum", "matrix_col_assign",
     "scalar_exp", "mtom", "unit_vcrs_fpu_leak", "subbit", "vtov", "stos", "int_arith2",
-    "array2d", "array_of_matrix_write", "bit_array_dsub",
+    "array2d", "array_of_matrix_write", "bit_array_dsub", "assign_array",
     "mismatch_array", "arr2d_ops", "proc_valname", "arr2d_wrap", "char_ops", "arrinit_types",
     "fcal_scalar_return", "read_skip_column", "readall_fixed_width", "read_vecmat",
     "read_semicolon", "h3b_matops", "h3b_readvec", "h3b_charsub", "h3b_arith", "h3b_bitops",
@@ -106,10 +106,10 @@ const H3B_DECKS: &[&str] = &[
 // tests/h3b_engine.rs DEFERRED: each must STILL fail; delete a line to
 // promote once the mechanism lands). Reasons in oracle/h3b NOTES ledger.
 const H3B_DEFERRED: &[&str] = &[
-    // assign_array: found RED by the sw-154 per-deck loop fix (the old
-    // aggregating loop masked it upstream too — verified red at 59f2ec8).
-    // Needs H3a arrayed-paragraph (whole-ARRAY SYT arg) replay: #48 H3a row.
-    "assign_array",
+    // assign_array: PROMOTED by sw-165 (was: found RED by the sw-154 per-
+    // deck loop fix; needed H3a arrayed-paragraph replay — landed with the
+    // exec_one interp_step hook + ARRAY(n) VECTOR(m) container). Lives in
+    // H3B_DECKS green list now.
     // mismatch_array (sw-154 stock fixture): port fails at word #56
     // "container operand in scalar context" (row-compare/double-dest M-S
     // forms); golden kept for future promotion.

@@ -43,8 +43,8 @@ MUTATIONS = [
     ("h_mmwsnp_off",    "src/interp.rs", "if *vecmat && self.mech[device].col != 1 {", "if false && *vecmat && self.mech[device].col != 1 {"),
     ("h_mmwsnp_all",    "src/interp.rs", "if *vecmat && self.mech[device].col != 1 {", "if *vecmat {"),
     ("h_rows_nonvec",   "src/interp.rs", "if *rows > 0 && *vecmat {", "if *rows > 0 {"),
-    ("h_align_offby",   "src/interp.rs", "align_col = self.mech[device].col - blen;", "align_col = self.mech[device].col - blen - 1;"),
-    ("h_align_none",    "src/interp.rs", "align_col = self.mech[device].col - blen;", "align_col = 1;"),
+    ("h_align_offby",   "src/interp.rs", "                        if r == 0 && c == 0 {\n                            align_col = self.mech[device].col - blen;", "                        if r == 0 && c == 0 {\n                            align_col = self.mech[device].col - blen - 1;"),
+    ("h_align_none",    "src/interp.rs", "                        if r == 0 && c == 0 {\n                            align_col = self.mech[device].col - blen;", "                        if r == 0 && c == 0 {\n                            align_col = 1;"),
     ("h_firstbreak",    "src/interp.rs", "                            if r > 0 {", "                            if r > 1 {"),
     ("h_intwidth",      "src/interp.rs", 'format!("{:>11}", Scalar::to_integer(*el))', 'format!("{:>10}", Scalar::to_integer(*el))'),
     ("h_intleft",       "src/interp.rs", 'format!("{:>11}", Scalar::to_integer(*el))', 'format!("{:<11}", Scalar::to_integer(*el))'),
@@ -87,7 +87,7 @@ MUTATIONS = [
     ("h_mtov_twoops",   "src/interp.rs", 'need_cnt!(1, "MTOM/VTOV");', 'need_cnt!(2, "MTOM/VTOV");'),
     ("h_xadd_swap",     "src/interp.rs", "if op == OP_MADD || op == OP_VADD {\n                            Scalar::add(*x, *y)", "if op == OP_MADD || op == OP_VADD {\n                            Scalar::sub(*y, *x)"),
     ("h_xadd_shapeeq",  "src/interp.rs", "if ea.len() != eb.len() {\n                    self.fail(ins, \"xADD/xSUB: operand shape mismatch\".into());", "if ea.len() > eb.len() + 4 {\n                    self.fail(ins, \"xADD/xSUB: operand shape mismatch\".into());"),
-    ("h_madd_storepc",  "src/interp.rs", "                self.store_container_result(ins.index, els, ra, ca);", "                self.store_container_result(ins.index + 1, els, ra, ca);"),
+    ("h_madd_storepc",  "src/interp.rs", "                    })\n                    .collect();\n                self.store_container_result(ins.index, els, ra, ca);", "                    })\n                    .collect();\n                self.store_container_result(ins.index + 1, els, ra, ca);"),
     ("h_scale_store",   "src/interp.rs", "                self.store_container_result(ins.index, els, rows, cols);\n            }\n            OP_MNEG | OP_VNEG => {", "                self.store_container_result(ins.index + 1, els, rows, cols);\n            }\n            OP_MNEG | OP_VNEG => {"),
     # ---- taskctx cost table (H3b shared helper) ----
     ("h_cost_efor",     "src/taskctx.rs", "0x011 => 1, // EFOR", "0x011 => 2, // EFOR"),
@@ -102,7 +102,7 @@ MUTATIONS = [
     ("h_para_dlnz",     "src/interp.rs", "if j < n && self.prog.instrs[j].opcode == OP_DLPE && count > 0 && i > 0", "if j < n && self.prog.instrs[j].opcode == OP_DLPE && count > 0 && i >= 0"),
     ("h_para_dup2",     "src/interp.rs", "self.para_unit[i + 1] = unit_size;", "self.para_unit[i + 1] = unit_size + 1;"),
     ("h_slri_imdq",     "src/interp.rs", "slri.operands[0].qual == QUAL_IMD", "slri.operands[0].qual == QUAL_SYT"),
-    ("h_rep_execpc",    "src/interp.rs", "                } else {\n                    let ins = &self.prog.instrs[self.pc];\n                    self.exec_one(ins);\n                }\n            }\n        }\n    }", "                } else {\n                    self.pc += 1;\n                }\n            }\n        }\n    }"),
+    ("h_rep_execpc",    "src/interp.rs", "                } else {\n                    let ins = &self.prog.instrs[self.pc];\n                    self.exec_one(ins);\n                }\n            }\n        }\n        self.in_para_replay = saved_flag;\n    }", "                } else {\n                    self.pc += 1;\n                }\n            }\n        }\n        self.in_para_replay = saved_flag;\n    }"),
     ("h_rdal_nonl",     "src/interp.rs", "Some(b'\\n') => {\n                            line_consumed = true;\n                            break;\n                        }\n                        Some(c) => buf.push(c),", "Some(b'\\n') => { break; }\n                        Some(c) => buf.push(c),"),
     # ---- fscanf family / separators ----
     ("h_lf_noexp",      "src/interp.rs", "if matches!(self.stdin_peek(), Some(b'E') | Some(b'e')) {\n            let save = self.stdin_pos;", "if false {\n            let save = self.stdin_pos;"),
@@ -169,11 +169,13 @@ MUTATIONS = [
 # and the deferred fixture that would distinguish
 # (tests/h3b_engine.rs DEFERRED). See NOTES 'q10 survivor disposition'.
 EXPECTED_SURVIVORS = {
-    "h_para_exec_hook",  # disabling the exec_one paragraph-replay hook is green-suite byte-identical: no GREEN fixture replays a compute-shape ADLP paragraph (I/O-arg ADLPs go through the h3lite XXAR flush, not the hook; compute-shape paragraphs exist only in array_of_vector/vsum, both DEFERRED). Kill-owner: array_of_vector.
-    "h_aov_gate",  # ARRAY(n) VECTOR(m) ensure_container gate (dimc==1 class-4 ARRAY, cols>0): only array_of_vector reaches it; green-corpus full-suite mutant run byte-identical (array_of_vector DEFERRED: h3lite dsub AOV shape map + BFNC VNM lsb).
-    "h_aov_storeidx",  # AOV replay row write (i*c+k vs k): only array_of_vector replays a class-4 AOV destination; full-suite mutant run green-identical (distinguishing fixture DEFERRED).
+    "h_align_offby",  # sw-165 re-pin (scalar-write align site; was ambiguous count=2): align_col-1 proven survivor on the FULL suite at this branch — no green deck consumes the align_col set for a subsequent line after a single-value write; same deferred vecmat-edge family as h_align_none.
+    "h_aov_gate",  # ARRAY(n) VECTOR(m) ensure_container gate (dimc==1 class-4 ARRAY, cols>0): only array_of_vector reaches it; green-corpus full-suite mutant run byte-identical array_of_vector DEFERRED: h3lite dsub AOV shape map + BFNC VNM lsb. Proven again at final tree with assign_array genuinely in the green list).
+    "h_aov_storeidx",  # AOV replay row write (i*c+k vs k): only array_of_vector replays a class-4 AOV destination; full-suite mutant run green-identical (distinguishing fixture DEFERRED; proven again at final tree with assign_array green and passing).
     "h_aov_readidx",  # AOV replay row read slice (arrayed_index % rows vs row 0): same family; no green deck replays a dimc==1 class-4 ARRAY (full-suite mutant run green-identical; array_of_vector DEFERRED).
-    "h_arrsize_alloc",  # assumed-size ARRAY(*) unallocated early-return: only vsum's VSUM param carries the negative-dim sentinel and that deck halts earlier in the h3lite-lane FCAL bind (vsum DEFERRED, h3lite/mod.rs:745).
+    "h_arrsize_alloc",  # assumed-size ARRAY(*) unallocated early-return: only vsum's VSUM param carries the negative-dim sentinel and that deck halts earlier in the h3lite-lane FCAL bind (vsum DEFERRED, h3lite/mod.rs:745. Proven again at final tree).
+    "h_run_idxout",  # arrayed_index=-1 reset after exec_one hook replay: proven survivor at final tree (full suite green under mutant) — no green deck reads arrayed_index between replays; kill-owner array_of_vector (DEFERRED).
+    "h_rep_execpc",  # replay else-branch pc+=1 skip: proven survivor at final tree (full suite green under mutant) — assign_array's replayed paragraph is all IO-arg branch; kill-owner array_of_vector (DEFERRED).
     "h_align_none",  # `align_col = col - blen` vs `= 1`: all green-deck writes have col - blen == 1, so the assigned value is identical at every hit (reach10 live); distinguishing writes are the deferred vecmat-edge family.
     "h_cap_tag3",  # capture-tag range 1..=6 vs 1..=5 differ only at tag==6; tag-6 vecmat capture exists only in deferred read_vecmat/read_vecmat_edge (h3b_engine DEFERRED). Site live (reach10 230 hits); every executed input in tag 1..5 gives both versions the same verdict.
     "h_mmwsnp_all",  # gate `vecmat && col!=1` vs `vecmat`: differ only for vecmat writes at mech col != 1; no green deck emits one (vecmat capture family deferred: read_vecmat_edge).
@@ -220,7 +222,7 @@ RETIRED_SUPERSEDED = {
     "h_read_bitsint": "reach10 DEAD (0 hits). READ BIT subscript / fan-out jump; pins deferred: bit_index, read_vecmat (fan-out + ADLP replay)",
     "h_read_fanjump": "reach10 DEAD (0 hits). READ BIT subscript / fan-out jump; pins deferred: bit_index, read_vecmat (fan-out + ADLP replay)",
     "h_read_fanlast": "reach10 DEAD (0 hits). READ BIT subscript / fan-out jump; pins deferred: bit_index, read_vecmat (fan-out + ADLP replay)",
-    "h_rep_execpc": "reach10 DEAD (0 hits). pre-mount run()-loop replay index/restore paths; execution now goes through the h3int CLI Execute wiring (main.rs Interp + h3c scheduler) — behavior carried by h3c-table mutants (h3c_run_once/h3c_close_*/h3c_schd_*)",
+    # h_rep_execpc UN-RETIRED sw-165: anchor re-pinned to the live run_arrayed_paragraph tail; proven-equivalent survivor (see EXPECTED_SURVIVORS).
     "h_rep_flatidx": "reach10 DEAD (0 hits). pre-mount run()-loop replay index/restore paths; execution now goes through the h3int CLI Execute wiring (main.rs Interp + h3c scheduler) — behavior carried by h3c-table mutants (h3c_run_once/h3c_close_*/h3c_schd_*)",
     "h_rep_halt": "reach10 DEAD (0 hits). pre-mount run()-loop replay index/restore paths; execution now goes through the h3int CLI Execute wiring (main.rs Interp + h3c scheduler) — behavior carried by h3c-table mutants (h3c_run_once/h3c_close_*/h3c_schd_*)",
     "h_rep_idxouter": "reach10 DEAD (0 hits). pre-mount run()-loop replay index/restore paths; execution now goes through the h3int CLI Execute wiring (main.rs Interp + h3c scheduler) — behavior carried by h3c-table mutants (h3c_run_once/h3c_close_*/h3c_schd_*)",
@@ -229,8 +231,8 @@ RETIRED_SUPERSEDED = {
     "h_rep_restore": "reach10 DEAD (0 hits). pre-mount run()-loop replay index/restore paths; execution now goes through the h3int CLI Execute wiring (main.rs Interp + h3c scheduler) — behavior carried by h3c-table mutants (h3c_run_once/h3c_close_*/h3c_schd_*)",
     "h_rep_startreg": "reach10 DEAD (0 hits). pre-mount run()-loop replay index/restore paths; execution now goes through the h3int CLI Execute wiring (main.rs Interp + h3c scheduler) — behavior carried by h3c-table mutants (h3c_run_once/h3c_close_*/h3c_schd_*)",
     "h_rep_unitoff": "reach10 DEAD (0 hits). pre-mount run()-loop replay index/restore paths; execution now goes through the h3int CLI Execute wiring (main.rs Interp + h3c scheduler) — behavior carried by h3c-table mutants (h3c_run_once/h3c_close_*/h3c_schd_*)",
-    "h_run_idxout": "reach10 DEAD (0 hits). pre-mount run() loop hook/index; replaced by the h3int Execute wiring (main.rs:19-34)",
-    "h_run_nohook": "reach10 DEAD (0 hits). pre-mount run() loop hook/index; replaced by the h3int Execute wiring (main.rs:19-34)",
+    # h_run_idxout UN-RETIRED sw-165: anchor now unique at the live exec_one hook tail; proven-equivalent survivor (see EXPECTED_SURVIVORS).
+    # h_run_nohook UN-RETIRED sw-165: dead run() hook removed; the anchor is the LIVE exec_one hook and the mutant is KILLED by assign_array (green list).
     "h_sep_nocomma": "reach10 DEAD (0 hits). READ separator/fan-out; detector pins deferred: read_comma/read_leading_comma/read_semicolon/read_semicolon_loop/read_write (READ separator/fan-out semantics, h3b_engine DEFERRED)",
     "h_sep_nullno": "reach10 DEAD (0 hits). READ separator/fan-out; detector pins deferred: read_comma/read_leading_comma/read_semicolon/read_semicolon_loop/read_write (READ separator/fan-out semantics, h3b_engine DEFERRED)",
     "h_sep_semino": "reach10 DEAD (0 hits). READ separator/fan-out; detector pins deferred: read_comma/read_leading_comma/read_semicolon/read_semicolon_loop/read_write (READ separator/fan-out semantics, h3b_engine DEFERRED)",

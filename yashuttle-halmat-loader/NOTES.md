@@ -1237,3 +1237,48 @@ loader+goldens all ok), q14-gate-build.log + q14-gate-parity.log
 (28/28 MATCH rc=0, PORTED_CLI=<q14-target>/release/yaHALMAT2),
 q14-gate-poison-{h3b,h3ops,h3c,h3lite}.log — full serial sweeps,
 no trust-retire env, 14400 s caps.
+
+### q14 poison triage addendum (post-sweep, 2026-12-16)
+
+Merged-tree serial sweep, four tables, no trust-retire, 14400 s caps
+(committed receipts: oracle/q14-gate-poison-{h3b,h3ops,h3c,h3lite}.log):
+h3b KILLED=40/91 PROVEN=20 RETIRED=31 UNEXPLAINED=0 EXIT=0 (zero SKIPs;
+h_run_nohook + h_para_exec_hook live re-verified as retired-superseded,
+see section above). h3ops KILLED=79/80 PROVEN=1 UNEXPLAINED=0 EXIT=0
+(same shape as the sw-164 lane receipt). h3c KILLED=61/73 + 2 SKIP
+(build-fail) EXIT=1. h3lite KILLED=30/31 EXIT=1.
+
+Single-mutant triage on the ISOLATED sw-163 tip (714a419 clean checkout,
+committed receipt oracle/q14-triage-sw163.log) attributes every h3c/
+h3lite anomaly to the sw-163 branch itself, NOT to the q14 merge:
+- h3c_clos_pc + h3c_clos_skip SURVIVE on 714a419 too (killed in the
+  committed master baseline oracle/h3c/poison-run-20261215.log).
+  sw-163's h3lite/h3lite-guard remount routed the CLOS-return corpus
+  through the h3l.in_call() early-return (src/h3c/mod.rs CLOS arm), so
+  the call_stack branch (line ~692) is no longer reached by the corpus;
+  the table was never swept on that tip (sw-163 NOTES: '--check ...
+  full serial sweep runs at merge time').
+- h3c_vacguard_always (one of the 16 never-swept sw-163 mutants) also
+  survives on 714a419: the arrayed_index<0 vacguard it weakens is
+  shadowed by the mid-replay resolve_container handling for every
+  corpus deck.
+- h3l_nest_push_off survives on 714a419 too (killed in the master h3lite
+  baseline): the nested-CALL frame push it drops is not exercised by
+  any corpus deck post sw-163's h3lite remount.
+- h3c_sytguard_noreplay + h3c_xptsrc_resoff do not COMPILE on 714a419
+  either (tag1 is u8: literal 999 out of range; and the let-None else
+  form makes the binding 'k' unused) — broken mutants from sw-163's
+  unswept batch, SKIPped by the build-gate on both trees.
+- h3c_para_off is the ONLY merge-created survivor: killing the sched_step
+  replay hook lets sw-165's exec_one arrayed-paragraph hook take the
+  replay (sched_step single-steps the paragraph start into exec_one ->
+  hook fires run_arrayed_paragraph), byte-identical corpus verdicts.
+  Dual-hook redundancy exists only post-merge; mirror image of
+  h_run_nohook/h_para_exec_hook above. NOT allowlisted in the h3c table
+  (that table has no retired ledger); reported instead.
+
+Per the q14 brief these five non-merge items are STOP-and-report, not
+allowlist: the merged tree is functionally green (full loader+goldens
+suite + 28/28 deck parity), but the h3c/h3lite tables as shipped by
+sw-163 cannot sweep EXIT=0 without sw-163 re-justifying/re-pinning
+those six entries first.

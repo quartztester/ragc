@@ -1495,16 +1495,28 @@ also re-sweeps the src/h3lite/mod.rs seam it never touched).
 Receipts (this push): loader+goldens suite green, serial, EXIT=0
 (18/13/1/68/3/10/9/2/6/0 all bins); deck_parity.sh 28/28 MATCH rc=0
 (PORTED_CLI sw169-cli-target/release/yaHALMAT2, HALMAT2_ORACLE literal).
-h3lite table serial re-run box-queued behind the sw-168 chain
-($SCRATCH_ROOT/sw169-poison-chain.sh, nohup, timeout -s KILL 7200,
-START/FINAL markers in $SCRATCH_ROOT/sw169-poison-h3lite.log); receipt
-lands on this branch as oracle/h3lite/poison-run-<date>-sw169.log ONLY
-when the FINAL line shows UNEXPLAINED=0 + EXIT=0. Known pending
-disposition: h3l_rowmat_empty_guard_off survived the sw-168 tip's own
-sweep (their FINAL KILLED=39/41 UNEXPLAINED=1, 2026-12-16 15:59Z) — the
-mutated raw-index arm is unreachable on every green deck (their tip
-0b07095 note had already predicted "stands as a proven survivor, table
-verdict decides"); if this re-run reproduces rc=0 it gets the
-EXPECTED_SURVIVORS PROVEN disposition with the two-sweep live-site
-proof, kill owner = deferred matrix_col_assign WRITE side (sw-168
-residual 3).
+INCIDENT 2026-12-16: cgroup-OOM from concurrent sweeps voided ALL
+pre-lock poison runs fleet-wide (pgrep drain gates don't serialize);
+pre-lock re-runs (16:03Z/16:30Z/16:34Z on this lane) are NOT citable.
+h3lite table re-run re-queued through the global lock per the new
+FLEET-ENV rule: flock $SCRATCH_ROOT/POISON.lock -c "timeout -s KILL
+7200 ..." ($SCRATCH_ROOT/sw169-poison-chain.sh, nohup; queues behind
+q15's four-table gate). Receipt lands on this branch as
+oracle/h3lite/poison-run-<date>-sw169.log ONLY when the post-START
+FINAL line shows UNEXPLAINED=0 + EXIT=0 (copy the chain log once
+FINAL exists — the internal ~/.hermes sweep log is shared-name and gets
+truncated by any later h3lite lane).
+Table deltas this lane: 41->46 mutants — +1 h3l_rtrn_xpt_off (payload
+|| false;: the XPT group is paren-neutral, `);`/`|| false);` payloads
+build-fail as SKIP, proven by the void 16:30Z run); h3l_ctp_offby1 and
+h3l_ctp_width re-pinned (anchor count=2 since sw-168's LIT-base twin
+duplicated the slice lines — their void table SKIPped both) as
+_sym/_lit block-span mutants. Disposition landed:
+h3l_rowmat_empty_guard_off -> EXPECTED_SURVIVORS PROVEN — the mutated
+raw index differs from the Option-guarded read only when the composite
+column entry is MISSING; that path is red-deck-only (loud BOUNDS fails
+the deferred case either way, catch_unwound), so no green golden can
+observe the flip. If the lock-queued re-run shows it KILLED (a green
+deck newly reaches the missing-entry path), remove the registry entry
+and re-pin — its kill owner is the deferred matrix_col_assign WRITE
+side (write_vac DsubRef::Row strided arm, sw-168 residual 3).

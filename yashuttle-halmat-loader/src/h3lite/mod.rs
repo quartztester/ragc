@@ -835,7 +835,20 @@ pub(crate) fn exec(it: &mut Interp, ins: &HalmatInstr) {
                         .as_ref()
                         .map_or_else(|| ca.chars.as_ref().map_or(ca.els.len(), |v| v.len()), |v| v.len());
                     let pc = it.syt[param].el_count;
-                    if pc != n {
+                    // stock's `!pe->elements` arm (interp.c 2435-2455):
+                    // an unallocated entry or an ARRAY(*) assumed-size
+                    // parameter (negative-dim sentinel, vsum's V) has no
+                    // declared shape — it is SIZED FROM THE ARGUMENT, no
+                    // conformance check. The `assumed` disjunct stands in
+                    // for el_count==0 on trees whose ensure_container
+                    // still prod_count's the sentinel to 1 (fixed in the
+                    // h3b lane's ensure_container, interp.c 1819-1835).
+                    let assumed = it.sym_of(param).map_or(false, |s| {
+                        s.shape == SymShape::Array
+                            && s.array_dim_count >= 1
+                            && s.array_dims[0] < 0
+                    });
+                    if pc != n && pc != 0 && !assumed {
                         it.fail(ins, format!(
                             "procedure/function call: MATRIX/VECTOR/ARRAY argument shape does not match parameter {param}"));
                         bad = true;
@@ -858,6 +871,9 @@ pub(crate) fn exec(it: &mut Interp, ins: &HalmatInstr) {
                     }
                     pe.rows = ca.rows;
                     pe.cols = ca.cols;
+                    if pc == 0 || assumed {
+                        pe.el_count = n; // stock sized-from-argument arm
+                    }
                     continue;
                 }
                 if let Some(sr) = arg.sref {

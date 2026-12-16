@@ -11,6 +11,7 @@
 pub mod container;
 pub mod disasm;
 pub mod ebcdic;
+mod hmatrix;
 pub mod halmat;
 pub mod interp;
 pub mod literal;

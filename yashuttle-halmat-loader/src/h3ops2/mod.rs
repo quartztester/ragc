@@ -41,6 +41,7 @@ const ERR_ARCSIN_ARCCOS_DOMAIN: i32 = 10;
 const ERR_TAN_OVERFLOW: i32 = 11;
 const ERR_TAN_SINGULARITY: i32 = 12;
 const ERR_INVERSE_SINGULAR: i32 = 27;
+const ERR_UNIT_NULL: i32 = 28;
 const ERR_ARCCOSH_DOMAIN: i32 = 59;
 const ERR_ARCTANH_DOMAIN: i32 = 60;
 const MAX_REPRESENTABLE: f64 = 7.2370051459731155e75;
@@ -84,6 +85,9 @@ pub struct Ops2 {
     pub cur_task: i32,
     pub cur_prio: i32,
     pub rt_clock: i64,
+    // stock state->fpu: the odd F-register companions leak across RTL
+    // calls (hal_fpu.h); MM14's N==2 branch reads/writes f1 (id 51/72).
+    pub fpu: crate::hmatrix::FpuState,
 }
 
 impl Ops2 {
@@ -982,13 +986,114 @@ fn op_bfnc(it: &mut Interp, ins: &HalmatInstr) -> bool {
             it.vac.insert(ins.index, VacSlot::Sc(sum));
             true
         }
-        27 | 49 | 56 => need(
-            it,
-            ins,
-            format!(
-                "BFNC: selector {sel} (UNIT/INVERSE/TRANSPOSE) not ported — shares the matrix RTL gap already noted at OP_MINV (matrix inversion library not ported)"
-            ),
-        ),
+        40 => {
+            // LENGTH: CHARACTER length -> INTEGER (stock interp.c 10979:
+            // strlen of the RV_STRING, stored in the VAC integer slot).
+            let Value::Str(s) = &a else {
+                return need(it, ins, "LENGTH: operand is not CHARACTER".into());
+            };
+            it.vac.insert(ins.index, VacSlot::Int(s.len() as i32));
+            true
+        }
+        26 => {
+            // TRIM: strip trailing blanks -> CHARACTER (stock interp.c
+            // 10985: strlen scan back over b' ', malloc+memcpy prefix).
+            let Value::Str(s) = &a else {
+                return need(it, ins, "TRIM: operand is not CHARACTER".into());
+            };
+            let mut len = s.len();
+            while len > 0 && s[len - 1] == b' ' {
+                len -= 1;
+            }
+            it.vac.insert(ins.index, VacSlot::St(s[..len].to_vec()));
+            true
+        }
+        27 => {
+            // UNIT: normalize -> VECTOR (stock interp.c 10936). Dot sum +
+            // sqrt exactly as ABVAL (same hal_sqrt_single AP-101S port;
+            // shortcut: libm sqrt — same documented gap as sel 24/28).
+            // Error 28 (null vector): fixup is the input passed through
+            // (every component already zero), not an abort.
+            let (els, rows, cols, _is_int) = match it.resolve_container(&ins.operands[0], ins) {
+                Ok(v) => v,
+                Err(()) => {
+                    it.pc = it.pc + 1;
+                    return false;
+                }
+            };
+            let mut sum = Scalar::zero(false);
+            for e in &els {
+                sum = Scalar::add(sum, Scalar::multiply(*e, *e));
+            }
+            let s = Scalar::to_double(sum);
+            let mag = if s == 0.0 { 0.0 } else { s.sqrt() };
+            let mut out = vec![els[0]; els.len()];
+            if mag == 0.0 {
+                if !arithmetic_fixup(it, ERR_UNIT_NULL) {
+                    return true; // GOTO handler redirected; no result
+                }
+                out.copy_from_slice(&els);
+            } else {
+                for (o, e) in out.iter_mut().zip(&els) {
+                    *o = Scalar::from_double(Scalar::to_double(*e) / mag, false);
+                }
+            }
+            it.vac.insert(ins.index, VacSlot::Cont { els: out, rows, cols, is_int: false });
+            true
+        }
+        49 => {
+            // INVERSE: matrix inverse, same algorithm as MINV's M**(-1)
+            // (stock interp.c 10998: matrix_invert = vendored
+            // RUNASM/MM14SN/S3/DN/D3 port, hmatrix.rs). Singular matrix:
+            // App. C error 27 — standard fixup is the IDENTITY matrix
+            // (fill_identity_matrix), execution continues unless a GOTO
+            // handler is registered (and per id 46 error 27 never GOTOs).
+            let (els, rows, cols, _is_int) = match it.resolve_container(&ins.operands[0], ins) {
+                Ok(v) => v,
+                Err(()) => {
+                    it.pc = it.pc + 1;
+                    return false;
+                }
+            };
+            if rows <= 0 || cols <= 0 || rows != cols {
+                return need(it, ins, "INVERSE: operand is not a square MATRIX".into());
+            }
+            let n = rows as usize;
+            let out = match crate::hmatrix::matrix_invert(&els, n, &mut it.ops2.fpu) {
+                Some(v) => v,
+                None => {
+                    if !arithmetic_fixup(it, ERR_INVERSE_SINGULAR) {
+                        return true;
+                    }
+                    crate::hmatrix::fill_identity(&els, n)
+                }
+            };
+            it.vac.insert(ins.index, VacSlot::Cont { els: out, rows, cols, is_int: false });
+            true
+        }
+        56 => {
+            // TRANSPOSE: matrix transpose -> MATRIX (stock interp.c
+            // 11017: result[c*rows + r] = ca[r*cols + c], stored as
+            // (cols x rows)).
+            let (els, rows, cols, is_int) = match it.resolve_container(&ins.operands[0], ins) {
+                Ok(v) => v,
+                Err(()) => {
+                    it.pc = it.pc + 1;
+                    return false;
+                }
+            };
+            if rows <= 0 || cols <= 0 {
+                return need(it, ins, "TRANSPOSE: operand is not a MATRIX".into());
+            }
+            let mut out = vec![els[0]; (rows * cols) as usize];
+            for r in 0..rows as usize {
+                for c in 0..cols as usize {
+                    out[c * rows as usize + r] = els[r * cols as usize + c];
+                }
+            }
+            it.vac.insert(ins.index, VacSlot::Cont { els: out, rows: cols, cols: rows, is_int });
+            true
+        }
         t => need(it, ins, format!("BFNC: selector {t} not ported (class-0/BFNC.md selector table; sw-155-ops2 covers the scalar/niladic families)")),
     }
 }
@@ -1094,6 +1199,32 @@ mod tests {
         let mut it2 = fresh();
         it2.vac.insert(3, VacSlot::Int(5));
         assert!(!exec(&mut it2, &ins(OP_EXTN, 0, &[(QUAL_VAC, 3), (QUAL_SYT, 6)])));
+    }
+
+    #[test]
+    fn bfnc_trim_and_length() {
+        // BFNC 26=TRIM / 40=LENGTH (class-0/BFNC.md; stock interp.c
+        // 10979/10985). Deck kill is reformat_csz's job only once the
+        // DSUB-QUAL_CSZ wall lands; this pin keeps both arms live today
+        // (and kills the h_o2_trim_* / h_o2_len_* mutants regardless).
+        let mut it = fresh();
+        it.vac.insert(3, VacSlot::St(b"PHI    ".to_vec()));
+        assert!(exec(&mut it, &ins(OP_BFNC, 40, &[(QUAL_VAC, 3)])), "LENGTH arm");
+        assert!(matches!(it.vac.get(&0), Some(VacSlot::Int(7))),
+                "LENGTH must be strlen, got {:?}", it.vac.get(&0));
+        assert!(exec(&mut it, &ins(OP_BFNC, 26, &[(QUAL_VAC, 3)])), "TRIM arm");
+        assert!(matches!(it.vac.get(&0), Some(VacSlot::St(s)) if s == b"PHI"),
+                "TRIM must strip trailing blanks, got {:?}", it.vac.get(&0));
+        it.vac.insert(3, VacSlot::St(b"   ".to_vec()));
+        assert!(exec(&mut it, &ins(OP_BFNC, 26, &[(QUAL_VAC, 3)])));
+        assert!(matches!(it.vac.get(&0), Some(VacSlot::St(s)) if s.is_empty()),
+                "all-blank TRIM must be empty, got {:?}", it.vac.get(&0));
+        // Non-CHARACTER operand fails loudly (stock fail(), interp.c 10980/10986).
+        let mut it2 = fresh();
+        it2.vac.insert(3, VacSlot::Int(5));
+        assert!(!exec(&mut it2, &ins(OP_BFNC, 26, &[(QUAL_VAC, 3)])), "TRIM non-CHAR");
+        it2.stderr_bytes.clear();
+        assert!(!exec(&mut it2, &ins(OP_BFNC, 40, &[(QUAL_VAC, 3)])), "LENGTH non-CHAR");
     }
 
     #[test]

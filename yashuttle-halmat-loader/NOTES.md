@@ -1160,3 +1160,80 @@ merge time per the standing convention (tables are fresh per lane).
 Dead-ends: none kept — no seam needed cutting back; the whole 64+2 h3c
 corpus and the 36-case h3b ledger are green on this tip.
 (#48, sw-163)
+
+## batch-merge-queue14: sw-162 + sw-164 + sw-165 + sw-163 merged on 6e35c6f (#48, q14)
+
+Merge order (each --no-ff, all four lanes off master 6e35c6f):
+sw-162-h3bdefer-probe 631e350, sw-164-bfnc-selectors d0722e2,
+sw-165-container-ops bb5625e, sw-163-midpathextn 714a419.
+
+Ledger conflicts (tests/h3b_engine.rs, tests/interp_hal.rs): union of
+guard-directed promotions — a deck promoted by ANY lane stays promoted,
+blocker comments carry the surviving list with each lane's refreshed
+error + word #. h3b_engine DEFERRED: 25 -> 14 (163: read_array, add154;
+164: outer164, read_skip_column, read_tab, errfix_matrix; 165: matvec,
+vec, ext04c_products, read_structure, tasn_array_terminal). Deck run:
+43 green byte-exact + 14 deferred of 57. interp_hal H3B_DEFERRED:
+16 -> 8 (164: read_skip_column, h3b_matops, errfix_matrix; 165:
+assign_array, matvec, vec; 163: array_of_matrix_write,
+demo_users_manual; assign_array single-promoted, both lanes credited
+in one comment). 31 green + 8 deferred of 39. No double-listing
+(promote-assert + goldens_complete/no_orphan green in the suite).
+
+Semantic merge fixes (src, not ledger):
+- Double arrayed-paragraph replay: sw-165's hook lives in Interp::exec_one
+  (interp.rs exec_one entry); sw-163 moved the live hook into the h3c
+  scheduler tier (sched_step replay_paragraph, interp.c 14602-14617).
+  Merged, sched_step's replay passes stepped through exec_one_h3c back
+  INTO the 165 hook and replayed again (write_bit_array/h3b_bitarr12
+  doubled output; read_array stdin-EOF rc=1; add154 wrong sum). Fix:
+  replay_paragraph sets it.in_para_replay around the pass (h3c/mod.rs),
+  exactly what run_arrayed_paragraph already did — 165's hook becomes a
+  no-op under the scheduler, kept for the legacy non-scheduler path.
+  All h3b/h3c/interp_hal decks green after (release suite + parity).
+- h3ops StructR/StructRef sites (sw-165) adapted to sw-163's 4-tuple
+  FieldKey (base, field, copy, mid) via the field_key() helper
+  (mid = empty path; StructRef pattern matched with ..).
+- resolve_container QUAL_SYT arrayed replay unified: kept sw-165's aov
+  branch (is_int-stamped, clamped) + grafted sw-163's aom branch
+  (interp.c 2124-2161) verbatim; dropped sw-163's duplicate aov arm
+  (is_int=false hardcode) — sw-163's promoted decks replay green
+  through the 165 aov form.
+- VAC whole-container WRITE vecmat flag: kept sw-163's stock-cited
+  tag form (o.tag1 VECTOR/MATRIX, stock interp.c 11871) over sw-164's
+  shape form (rows>1 && cols>1); errfix_matrix/h3b_readvec/h3b_matops
+  goldens all green on the tag form in the merged deck.
+
+Poison-anchor re-pins forced by the merge (patterns now unique on the
+merged tree, semantics unchanged; all four tables anchor-verified
+277/277 before the sweep):
+- h3b h_sr_vecalloc: sw-163 added a second `if sh.elements.is_empty()`;
+  anchor now carries the StructR-flush indentation.
+- h3b h_vecmat_sym2 + h3ops h_o2_vacvec_off: vecmat sites became the
+  stock-11871 tag form (above).
+- h3ops h_o1_tasn_copy_mis: structs.rs FieldKey is 4-tuple (mid).
+- h3ops h_o3_sw_tmpl_off: sw-165 added the READ-side twin; anchor now
+  includes the WRITE/CALL fail line.
+- h3lite h3l_hook_clos_off + h3l_dsub_star1d_off: anchors moved to
+  sw-163's struct-CALL-guard hook form and base_syt-guarded DSUB arm.
+
+Retired-superseded survivors (q14, live re-verified, NOT allowlisted):
+- h_run_nohook + h_para_exec_hook (h3b table): both mutate sw-165's
+  exec_one arrayed-paragraph hook (interp.rs exec_one entry,
+  `if !self.in_para_replay` / `if para_e != NO_TARGET`). Under q14 every
+  h3b deck runs through h3c::run; sw-163's sched_step replay hook
+  (src/h3c/mod.rs, stock interp.c 14602-14617) owns paragraph replay at
+  the scheduler tier, and the q14 in_para_replay guard makes the exec_one
+  hook unreachable during replay — the mutated sites are dead code for
+  the corpus, so the mutants legitimately survive. Reclassified in
+  RETIRED_SUPERSEDED (harness live-re-verifies retired entries when
+  Q10_TRUST_RETIRE is unset). This is the dead-path-created-by-
+  another-lane-mount case the q14 brief anticipates ("165 site
+  superseded by 163 replay rework"); sw-165's own receipt had
+  UN-RETIRED h_run_nohook when the same site was live pre-163.
+
+Gate receipts (this branch, committed): q14-gate-test.log (release
+loader+goldens all ok), q14-gate-build.log + q14-gate-parity.log
+(28/28 MATCH rc=0, PORTED_CLI=<q14-target>/release/yaHALMAT2),
+q14-gate-poison-{h3b,h3ops,h3c,h3lite}.log — full serial sweeps,
+no trust-retire env, 14400 s caps.

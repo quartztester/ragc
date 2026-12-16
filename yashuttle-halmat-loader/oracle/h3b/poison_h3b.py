@@ -38,7 +38,7 @@ MUTATIONS = [
     ("h_bit_flip",      "src/interp.rs", "& 1u32 != 0 { b'1' } else { b'0' }", "& 1u32 != 0 { b'0' } else { b'1' }"),
     # ---- container WRITE capture (classes 1..6 args) ----
     ("h_cap_tag3",      "src/interp.rs", "1..=6", "1..=5"),
-    ("h_vecmat_sym2",   "src/interp.rs", "let vecmat = matches!(self.sym_of(syt).map(|s| s.shape),", "let vecmat = !matches!(self.sym_of(syt).map(|s| s.shape),"),
+    ("h_vecmat_sym2",   "src/interp.rs", "let vecmat = o[0].tag1 == 3 || o[0].tag1 == 4; // stock 11871", "let vecmat = o[0].tag1 != 3 && o[0].tag1 != 4;"), # q14: site is sw-163 stock-11871 tag form
     # ---- flush_write container layout ----
     ("h_mmwsnp_off",    "src/interp.rs", "if *vecmat && self.mech[device].col != 1 {", "if false && *vecmat && self.mech[device].col != 1 {"),
     ("h_mmwsnp_all",    "src/interp.rs", "if *vecmat && self.mech[device].col != 1 {", "if *vecmat {"),
@@ -130,7 +130,7 @@ MUTATIONS = [
     ("h_mtra_swap",     "src/interp.rs", "els[j * ra as usize + i] = a[i * ca as usize + j];", "els[j * ra as usize + i] = a[j * ca as usize + i];"),
     ("h_sr_tmplflip",   "src/interp.rs", "self.fail(ins, \"READ: XPT operand does not reference an EXTN result\".into());\n                                self.pc = pc0 + 1;\n                                return false;\n                            }\n                        };\n                        if !self.sym_of(sr.1)", "self.fail(ins, \"READ: XPT operand does not reference an EXTN result\".into());\n                                self.pc = pc0 + 1;\n                                return false;\n                            }\n                        };\n                        if self.sym_of(sr.1)"),
     ("h_sr_kindbit",    "src/interp.rs", "sh.entry.kind = SytKind::Sc;", "sh.entry.kind = SytKind::Bit;"),
-    ("h_sr_vecalloc",   "src/interp.rs", "if sh.elements.is_empty() {", "if false {"),
+    ("h_sr_vecalloc",   "src/interp.rs", "                                if sh.elements.is_empty() {", "                                if false {"),
     ("h_sr_bitlsb",     "src/interp.rs", "sh.entry.bit_value = (v as i32) as u32;", "sh.entry.bit_value = (v as i32) as u32 + 1;"),
     ("h_para_exec_hook","src/interp.rs", "        if !self.in_para_replay {", "        if false {"),
     ("h_aov_gate",      "src/interp.rs", "SymShape::Array if dimc == 1 && cols > 0 && dims[0] > 0 =>", "SymShape::Array if false =>"),
@@ -217,6 +217,14 @@ RETIRED_SUPERSEDED = {
     "h_lf_noexp": "reach10 DEAD (0 hits). READ line-format digit path; deferred with the READ separator/fan-out family",
     "h_para_dup2": "reach10 DEAD (0 hits). duplicate paragraph registration guard; deferred (outer164/read_skip_column BFNC selector dispatch)",
     "h_para_notrail": "reach10 DEAD (0 hits). paragraph trailing-register trim; deferred with BFNC selector family",
+    # q14 merge: sw-163's sched_step replay hook (src/h3c/mod.rs, stock
+    # interp.c 14602-14617) now replays every registered paragraph at the
+    # scheduler tier; the q14 in_para_replay guard in replay_paragraph
+    # makes sw-165's exec_one hook (src/interp.rs, exec_one entry) a no-op
+    # for all h3b decks (run() -> h3c::run always). Both mutants disable
+    # that now-dead hook and legitimately survive. See NOTES q14 section.
+    "h_run_nohook": "q14 DEAD (superseded by sw-163): anchor is sw-165's exec_one arrayed-paragraph hook; sw-163's tier-correct sched_step replay hook (src/h3c/mod.rs) + the q14 in_para_replay guard in replay_paragraph now own every replay the h3b corpus performs",
+    "h_para_exec_hook": "q14 DEAD (superseded by sw-163): same site as h_run_nohook — sw-165's exec_one hook 'if !self.in_para_replay' gate; the sched_step replay in src/h3c/mod.rs is the live path for every h3b deck",
     "h_rdal_nonl": "reach10 DEAD (0 hits). READ array-line nonl variant; deferred (read_array ADLP whole-array capture)",
     "h_rddest_ok": "reach10 DEAD (0 hits). READ destination check; deferred (read_structure/read_tab BFNC selector shapes)",
     "h_read_bitsint": "reach10 DEAD (0 hits). READ BIT subscript / fan-out jump; pins deferred: bit_index, read_vecmat (fan-out + ADLP replay)",

@@ -133,12 +133,10 @@ const H3B_DEFERRED: &[&str] = &[
     // reformat_csz PROMOTED by sw-168: DSUB LIT-base to-partition
     // (h3lite) + BFNC 31/32 (LJUST/RJUST) close it byte-exact on both
     // harnesses (CSZ bounds sw-166, BFNC 40 sw-164).
-    // unit_vcrs_fpu_leak: h3b DECK promoted sw-168 (byte-exact vs stock
-    // goldens via run()); still red on this sched3c-replay harness's
-    // goldens — reason carries the replay-path gap.
+    // unit_vcrs_fpu_leak PROMOTED by sw-168: hal_sqrt_single UNIT closes
+    // it on both harnesses (h3b deck + sched3c replay).
     // vsum PROMOTED by sw-168: AOV row-slice container + RTRN container
     // store close it on both harnesses.
-    "unit_vcrs_fpu_leak",
 ];
 
 #[test]

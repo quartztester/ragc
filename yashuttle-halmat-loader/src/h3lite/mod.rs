@@ -108,7 +108,7 @@ struct CallFrame {
 
 /// H3-lite session state, owned by `Interp::h3l`.
 pub struct Lite {
-    els: HashMap<usize, Vec<Value>>,
+    pub(crate) els: HashMap<usize, Vec<Value>>,
     shape: HashMap<usize, (i32, i32)>, // (rows, cols) for 2-D flatten
     pub(crate) refs: HashMap<usize, DsubRef>,
     stri_target: Option<usize>,

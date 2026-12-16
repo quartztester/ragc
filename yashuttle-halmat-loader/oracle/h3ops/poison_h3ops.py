@@ -254,6 +254,17 @@ MUTATIONS = [
     ("h_o2_trim_off", "src/h3ops2/mod.rs",
      "            while len > 0 && s[len - 1] == b' ' {",
      "            while len > 1 && s[len - 2] == b' ' {"),
+    # ---- sw-168 BFNC residual tier ----
+    # LJUST/RJUST justify direction flipped (kill: reformat_csz —
+    # RJUST(S||...,WIDTH) right-justification drives the whole format).
+    ("h_o2_rjust_swap", "src/h3ops2/mod.rs",
+     "            if sel == 31 {",
+     "            if sel != 31 {"),
+    # UNIT magnitude via libm sqrt instead of the AP-101S port (kill:
+    # unit_vcrs_fpu_leak — DB id 71/73 single-precision digits).
+    ("h_o2_unit_sqrt_libm", "src/h3ops2/mod.rs",
+     "Scalar::to_double(crate::hmatrix::sqrt_single(sum, &mut it.ops2.fpu))",
+     "Scalar::to_double(sum).sqrt()"),
     # LENGTH off-by-one (kill: reformat_csz — ZEROS pad width wrong)
     ("h_o2_len_off", "src/h3ops2/mod.rs",
      "            it.vac.insert(ins.index, VacSlot::Int(s.len() as i32));",

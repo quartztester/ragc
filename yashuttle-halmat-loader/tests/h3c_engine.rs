@@ -58,7 +58,7 @@ fn check(name: &str) {
 // fixture is NOT pinned: it prints DATE()/CLOCKTIME() wall-clock values
 // that differ every run (byte-stable goldens impossible; co-run-only per
 // H3-PLAN §4).
-const RUNNABLE: [&str; 58] = [
+const RUNNABLE: [&str; 63] = [
     "canc", "canc_control", "cancel_dormant", "cancel_named_list", "countup2",
     "nested_task_schedule", "prio", "sched_after", "sched_at", "sched_every",
     "sched_every_wait", "sched_high", "sched_in", "sched_low", "sched_on",
@@ -79,37 +79,22 @@ const RUNNABLE: [&str; 58] = [
     "matrix_identity_init", "integer_wrap",
     // sw-155-ops2 (h3ops2 family): ERON/BFNC/SFST-SET/EXTN un-defers.
     "eron_event", "on_error_scope_task", "runtime", "tint_null_terminal",
+    // sw-161 last-mile (nested CALL brackets + EXCLUSIVE gate + AUTOMATIC
+    // swap; whole-structure call args; container call args + 1-D `,*`):
+    "exclusive_cutoff", "exclusive_serialized", "reentrant_automatic",
+    "examplen180", "bit_array_dsub",
 ];
 
-// Stale-DEFERRED replay vs committed goldens at 0b5548e (sw-155): the 10
-// below are still red — per-case reason (probe: full-file replay, one test
-// per case, 9 passed / 10 failed):
-//   eron_event: rc=1 — opcode 0x03C (ERON) not ported (HALMAT word #24).
-//   on_error_scope_task: rc=1 — opcode 0x03C (ERON) not ported (word #21).
-//   runtime: rc=1 — opcode 0x04A (BFNC) not ported (word #9).
-//   exclusive_cutoff: rc=0 but stdout diff — port re-enters P while stock
-//     blocks the second call ("IN P" printed twice vs golden once).
-//   exclusive_serialized: rc=0 but stdout diff — port interleaves B's
-//     ENTER/LEAVE P where stock serializes (missing B TRY/LEAVE ordering).
-//   reentrant_automatic: rc=0 but stdout diff — RA=1.0E+01/RB=2.0E+01 vs
-//     golden RA=2.0E+01/RB=0.0 (AUTOMATIC frame swap not applied).
-//   bit_array_dsub: rc=1 — opcode 0x045 (SFST) not ported (word #210).
-//   tint_null_terminal: rc=1 — opcode 0x001 (EXTN) not ported (word #8).
-//   demo_users_manual: rc=1 — opcode 0x01B (TSUB) not ported
-//     (word #109).
-//   examplen180: rc=1 — opcode 0x01B (TSUB) not ported (word #26).
-// sw-155-ops2 un-defers eron_event/on_error_scope_task (ERON 0x03C),
-// runtime (BFNC 0x04A RUNTIME) and tint_null_terminal (EXTN 0x001 + XPT):
-// byte-exact against the committed goldens, per-opcode notes in NOTES.md
-// (h3ops2 section). bit_array_dsub got past SFST/SFND/SFAR (0x045-0x047,
-// now ported) but is still blocked on the sibling branch's VSHP (0x042).
-const DEFERRED: [(&str, &str); 6] = [
-    ("bit_array_dsub", "post-q12-L2 remeasure: row-slice/row-view of the VSHP-shaped container (h3a SASN-stream row quirk, same family as h3ops shaping); VSHP/SFST/SFND/EXTN themselves all run now (word #222)"),
-    ("exclusive_cutoff", "PCAL/FCAL + EXCLUSIVE blocking (H3b); still red: stdout diff — port re-enters P instead of blocking second call"),
-    ("exclusive_serialized", "PCAL/FCAL + EXCLUSIVE blocking (H3b); still red: stdout diff — port interleaves B's ENTER/LEAVE P instead of serializing"),
-    ("reentrant_automatic", "PCAL/FCAL + AUTOMATIC swap (H3b); still red: RA=1.0E+01/RB=2.0E+01 vs golden RA=2.0E+01/RB=0.0 (frame swap missing)"),
-    ("demo_users_manual", "post-q12-L2 remeasure: EXTN multi-hop mid_path reference (word #112) — the ONE corpus deck with a real mid-path qualified chain; single-hop EXTN/TSUB/struct-WRITE all run now"),
-    ("examplen180", "post-q12-L2 remeasure: BEQU/BNEQ BIT-operand comparison (word #129); TSUB path from the old reason runs"),
+// One deck stays DEFERRED at e59f9b1+sw-161 (re-measured on this branch,
+// 2026-12-15):
+//   demo_users_manual: rc=1 — EXTN multi-hop mid_path reference (word
+//     #112). Closing it needs FOUR seams, not one: mid-path shadow
+//     keying (stock struct_mid_path, interp.c 5566+), MATRIX slice
+//     ranges (a TO b / a TO b:c forms, DSUB 7700+), ARRAY-OF-MATRIX
+//     row views (K$()), and INITIAL-value materialization for scalars/
+//     vectors/arrays. Loud fail kept; scope noted in NOTES.md.
+const DEFERRED: [(&str, &str); 1] = [
+    ("demo_users_manual", "post-sw-161 remeasure: EXTN multi-hop mid_path chain (word #112) + MATRIX slice ranges + ARRAY-OF-MATRIX row views + INITIAL materialization — four seams, kept DEFERRED by scope decision"),
 ];
 
 macro_rules! h3c_golden {
@@ -190,6 +175,11 @@ h3c_golden!(eron_event);
 h3c_golden!(on_error_scope_task);
 h3c_golden!(runtime);
 h3c_golden!(tint_null_terminal);
+h3c_golden!(exclusive_cutoff);
+h3c_golden!(exclusive_serialized);
+h3c_golden!(reentrant_automatic);
+h3c_golden!(examplen180);
+h3c_golden!(bit_array_dsub);
 
 /// Every pinned golden (deferred fixtures included: the pins gate the
 /// parent merge regression even while the on-branch engine cannot execute
@@ -250,3 +240,9 @@ fn h3a_regression_under_scheduler() {
         assert_eq!(want, it.out, "{name}: H3a golden changed under sched3c_run");
     }
 }
+
+
+
+
+
+

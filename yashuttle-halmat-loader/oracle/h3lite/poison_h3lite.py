@@ -24,6 +24,11 @@ unreachable, so a run would only measure dead code):
 decks (h3l_dsub_flatten killed by tests/fixtures/test_arr2d_nonsq: 2x3
 array, distinct per-cell values, off-diagonal + row-slice reads).
 
+sw-161 adds 8 last-mile mutants (31 total): nested-XXST frame push, XXND
+IND-alias resolve, struct-field BIT kind stamp, container bind/capture/
+writeback, 1-D `,*` element — all KILLED by the sw-161 un-deferred h3c
+goldens (h3c table +5 scheduler mutants too: swap/gate/acquire/release).
+
 sw-158 adds 3 clamp-direction mutants (23 total): each drops the per-dim
 below-extent clamp introduced by the stock-faithful clamp fix at one
 changed site in dsub(), restoring the pre-fix rem_euclid wrap. All three
@@ -135,9 +140,40 @@ MUTATIONS = [
     ("h3l_hook_xxst_off", INT,
      "if h3lite::xxst(self, ins) {",
      "if false && h3lite::xxst(self, ins) {"),
+    # --- sw-161 last-mile: nested brackets, whole-struct/container call
+    # args, 1-D `,*`. All KILLED by the newly un-deferred h3c goldens
+    # (exclusive_cutoff / exclusive_serialized / reentrant_automatic /
+    # examplen180 / bit_array_dsub). ---
+    ("h3l_nest_push_off", H3L,
+     "            let prev = it.h3l.pending.take();\n            it.h3l.suspended.push(prev);",
+     "            // mutant: enclosing frame dropped (nested CALL lost)"),
+    ("h3l_xxnd_ind_off", H3L,
+     "let target = resolve_call_target(it, p.target);",
+     "let target = p.target;"),
+    ("h3l_csfield_bit_off", H3L,
+     "                dst.entry.kind = SytKind::Bit;\n                dst.entry.bit_value = src.entry.bit_value;",
+     "                dst.entry.bit_value = src.entry.bit_value;"),
+    ("h3l_cont_bind_off", H3L,
+     "if let Some(ca) = &arg.cont {",
+     "if false {"),
+    ("h3l_cont_wb_off", H3L,
+     "if arg.dest.qual == QUAL_SYT\n                && it.is_array_shaped(arg.dest.data as usize)\n                && it.is_array_shaped(param)",
+     "if false && arg.dest.qual == QUAL_SYT\n                && it.is_array_shaped(arg.dest.data as usize)\n                && it.is_array_shaped(param)"),
+    ("h3l_dsub_star1d_off", H3L,
+     "} else if num == 2 && rc.1 <= 1 && fixed.is_some() {",
+     "} else if false {"),
+    ("h3l_cont_capt_off", H3L,
+     "if op.qual == QUAL_SYT && (1..=6).contains(&op.tag1) && it.is_array_shaped(op.data as usize) {",
+     "if false {"),
+    ("h3l_vaccont_capt_off", H3L,
+     "if let Some((els, rows, cols, is_int)) = vac_container(it, op) {",
+     "if false {"),
 ]
 
-EXPECTED_SURVIVORS: set[str] = {"h3l_handles_nodsub"}
+# sw-161: handles_nodsub is NO LONGER equivalent — the sw-161 goldens
+# (bit_array_dsub 1-D `,*`) distinguish h3lite dsub from h3int inline
+# dispatch; the sweep at 8bccf4f shows rc=101 (KILLED).
+EXPECTED_SURVIVORS: set[str] = set()
 # h3l_dsub_clamp_r / h3l_dsub_clamp_c / h3l_dsub_clamp1d (sw-158) — KILLED.
 # clamp_r/clamp_c by the negwrap golden (2-D below-extent reads land wrong);
 # clamp1d by the negwrap1d golden (1-D ARRAY(3) INITIAL(101,102,103), variable

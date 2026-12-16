@@ -43,10 +43,10 @@ pub mod scheduler;
 use compare::{op_container_eq, op_logical};
 use init_bits::{op_bint, op_mint_vint, op_nint, op_stri, op_tint, xint_offset_run};
 use scheduler::{
-    close_current_process, op_canc, op_prio, op_schd, op_sgnl, op_term, op_wait,
-    sched_advance_to_next_wake, sched_cancel_dormant_on_events, sched_pick_next,
-    sched_wake_dependents, sched_wake_on_events, sched_wake_exclusive,
-    sched_wake_waiting, swap_task_context,
+    close_current_process, exclusive_release_returned, op_canc, op_prio, op_schd, op_sgnl,
+    op_term, op_wait, pcal_fcal_exclusive_acquire, sched_advance_to_next_wake,
+    sched_cancel_dormant_on_events, sched_pick_next, sched_wake_dependents, sched_wake_on_events,
+    sched_wake_exclusive, sched_wake_waiting, swap_task_context, xxst_exclusive_blocked,
 };
 
 /// fail() at the instruction the scheduler loop is currently executing
@@ -167,9 +167,8 @@ pub struct Task3c {
     has_on_event: bool,
     on_event_op: HalmatOperand,
     exclusive_wait_sym: u16,
-    // H3b procedure seam (exclusive-CALL bookkeeping): not read until
-    // PCAL/FCAL blocking lands — see H3b-reroute NOTES at module head.
-    #[allow(dead_code)]
+    // EXCLUSIVE reservations held by this task: (callee SYT, call depth
+    // at acquire) — stock halmat_task_t.excl_held (USA003087 Sec. 27.2).
     excl_held: Vec<(u16, u16)>,
     #[allow(dead_code)] // H3b procedure seam, as excl_held
     call_depth: i32,
@@ -429,7 +428,15 @@ fn sched_step(it: &mut Interp, sc: &mut Sched3c) -> bool {
     it.ops2.cur_task = next as i32;
     it.ops2.cur_prio = sc.tasks[next].priority;
     it.ops2.rt_clock = sc.virtual_time;
-    exec_one_h3c(it, sc, &ins);
+    let pc0 = it.pc;
+    if xxst_exclusive_blocked(it, sc, &ins, next) {
+        // gated (stock OP_XXST 11294): pc stays on this XXST; the task
+        // re-runs it once sched_wake_exclusive frees the reservation.
+    } else {
+        exec_one_h3c(it, sc, &ins);
+        pcal_fcal_exclusive_acquire(it, sc, &ins, next, pc0);
+    }
+    exclusive_release_returned(sc, next, it.h3l.frame_depth());
     sc.tasks[next].saved_pc = it.pc;
     false
 }

@@ -942,10 +942,28 @@ src/interp.c (read-only $SCRATCH_ROOT/virtualagc copy).
 Poison delta: oracle/h3lite/poison_h3lite.py +7 (h3l_ctp_gate_off,
 h3l_ctp_offby1, h3l_ctp_width, h3l_csidx_offby1, h3l_csidx_gate_off —
 KILLED by the three promoted char decks; h3l_csz_sign_swap,
-h3l_assumed_bind_off — EXPECTED_SURVIVORS, kill owners reformat_csz and
-vsum named above; 38 total, all anchors AST-grepped count==1 on the
-final tree). The h3lite harness adopts the h3b harness's build-gate,
-Q10_SHARED_TARGET and non-vacuity test-count gates this run.
+h3l_assumed_bind_off — proven-equivalent survivors citing the
+reformat_csz / vsum deferred pins; 38 total, all anchors AST-grepped
+count==1 on the final tree). The h3lite harness adopts the h3b
+harness's build-gate, Q10_SHARED_TARGET and non-vacuity test-count
+gates this run.
+
+h3l_nest_push_off disposition (sw-166, replaces an earlier inadmissible
+"expected survivor" note): DEAD-PATH on green decks, by reach-probe.
+Method: file-append counter instrumented on the exact mutated branch
+(xxst nested-CALL frame push, the mutant's count==1 anchor), full
+`cargo test -- --test-threads=1` with NESTPUSH_PROBE=<file>, then
+per-suite re-runs and a per-case marker (NESTPUSH_CASE set in
+h3b_engine before replay) to attribute. Result: 1 execution suite-wide,
+pc=40, case=outer170_vecinit; 0 executions in every green deck
+(h3c_engine 0, interp_hal 0, hal_engine 0; h3b_engine 1 = the deferred
+case only). outer170_vecinit is red regardless (DEFERRED: FCAL VECTOR
+return residual, seam 2), so the mutant can only be killed when that
+deck is promoted — it is carried as the outer170_vecinit-pinned
+proven-equivalent, not a coverage gap. It survived the sw-161 tree's
+table (killed there by that fold's h3c goldens) because the current
+master goldens exercise the branch only in the deferred deck.
+
 Receipts: oracle/h3lite/poison-run-20261216-sw166.log + committed
 gate logs (loader suite green, deck_parity 28/28 rc=0, both tables
 serial UNEXPLAINED=0, no trust-retire).

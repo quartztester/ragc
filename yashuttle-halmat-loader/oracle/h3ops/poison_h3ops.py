@@ -284,11 +284,14 @@ MUTATIONS = [
     ("h_o2_inv2_det", "src/hmatrix.rs",
      "        let det = det_ext.msw;\n        if det == 0 {\n            return None;",
      "        let det = det_ext.msw;\n        if det == 0 && false {\n            return None;"),
-    # UNIT null-vector branch (error 28 fixup) skipped (kill:
-    # errfix_matrix UNIT(VZ) row — 0/0 via from_double prints garbage)
-    ("h_o2_unit_nullbranch", "src/h3ops2/mod.rs",
-     "            if mag == 0.0 {",
-     "            if false {"),
+    # UNIT error-28 fixup value corrupted: input pass-through replaced
+    # by ones (kill: errfix_matrix UNIT(VZ) row). NOTE: skipping the
+    # mag==0 branch outright is EQUIVALENT (from_double(0.0/0.0)=NaN
+    # normalizes to zero — scalar.rs from_double's frac==0 exit), which
+    # is why this value-mutant, not the branch-mutant, carries the pin.
+    ("h_o2_unit_fixval", "src/h3ops2/mod.rs",
+     "                out.copy_from_slice(&els);",
+     "                out.iter_mut().for_each(|o| *o = Scalar::from_double(1.0, false));"),
     # MINV negative exponent never inverts (kill: errfix_matrix M2**(-1))
     ("h_o2_minv_negbase", "src/interp.rs",
      "                let base = if exponent < 0 {",

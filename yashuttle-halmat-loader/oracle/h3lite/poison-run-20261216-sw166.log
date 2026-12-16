@@ -1,0 +1,4 @@
+PORTED NOTE: receipt generated on sw-166-h3litedsub @ 157eb3f (see commit msg);
+ported to batch-merge-queue14 by sw-167 as the h3l_nest_push_off
+dead-path register evidence (kill owner = deferred outer170_vecinit).
+

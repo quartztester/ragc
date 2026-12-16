@@ -24,6 +24,11 @@ unreachable, so a run would only measure dead code):
 decks (h3l_dsub_flatten killed by tests/fixtures/test_arr2d_nonsq: 2x3
 array, distinct per-cell values, off-diagonal + row-slice reads).
 
+sw-161 adds 8 last-mile mutants (31 total): nested-XXST frame push, XXND
+IND-alias resolve, struct-field BIT kind stamp, container bind/capture/
+writeback, 1-D `,*` element — all KILLED by the sw-161 un-deferred h3c
+goldens (h3c table +5 scheduler mutants too: swap/gate/acquire/release).
+
 sw-158 adds 3 clamp-direction mutants (23 total): each drops the per-dim
 below-extent clamp introduced by the stock-faithful clamp fix at one
 changed site in dsub(), restoring the pre-fix rem_euclid wrap. All three
@@ -165,7 +170,10 @@ MUTATIONS = [
      "if false {"),
 ]
 
-EXPECTED_SURVIVORS: set[str] = {"h3l_handles_nodsub"}
+# sw-161: handles_nodsub is NO LONGER equivalent — the sw-161 goldens
+# (bit_array_dsub 1-D `,*`) distinguish h3lite dsub from h3int inline
+# dispatch; the sweep at 8bccf4f shows rc=101 (KILLED).
+EXPECTED_SURVIVORS: set[str] = set()
 # h3l_dsub_clamp_r / h3l_dsub_clamp_c / h3l_dsub_clamp1d (sw-158) — KILLED.
 # clamp_r/clamp_c by the negwrap golden (2-D below-extent reads land wrong);
 # clamp1d by the negwrap1d golden (1-D ARRAY(3) INITIAL(101,102,103), variable

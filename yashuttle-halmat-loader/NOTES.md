@@ -882,5 +882,12 @@ h3c_swap_autos_off, h3c_excl_gate_off, h3c_excl_acquire_off,
 h3c_excl_release_off — 60 total); oracle/h3lite/poison_h3lite.py +8
 (h3l_nest_push_off, h3l_xxnd_ind_off, h3l_csfield_bit_off,
 h3l_cont_bind_off, h3l_cont_wb_off, h3l_dsub_star1d_off,
-h3l_cont_capt_off, h3l_vaccont_capt_off — 31 total). Sweep receipts: see
-commit message.
+h3l_cont_capt_off, h3l_vaccont_capt_off — 31 total). Full serial sweep
+receipts at 8bccf4f (committed logs): h3c
+oracle/h3c/poison-run-20261215.log KILLED=60/60 EXIT=0 (h3c_pc_double /
+h3c_cost_neg / h3c_preempt hang-killed at budget, same as baseline —
+fleet convention counts hang == detected); h3lite
+oracle/h3lite/poison-run-20261216.log KILLED=30/30 EXIT=0, all 31
+executed rc!=0 — h3l_handles_nodsub turned KILLED too (the new bit_array_
+dsub golden separates h3lite dsub from h3int inline dispatch), so
+EXPECTED_SURVIVORS is now empty. UNEXPLAINED=0 on both tables.

@@ -1355,3 +1355,15 @@ end-to-end by the golden, exactly as sw-171's fold note required.
 Mutants h3l_bitpart_axis_elem_off / h3l_bitpart_elemidx_off (h3lite 37/0),
 h_bcat_bitpartw_off (h3b 93/0), all anchored count==1, kill owner
 bitconcat257. Deck count now 46 green byte-exact / 10 deferred.
+
+sw-170c (same branch, sw-172 fold recipe): matrix_col_assign PROMOTED.
+dsub()'s AST column branch now emits the writable VacSlot::CRef twin
+(wref=(base,c,cols), stock interp.c 6886-6910/7831-7897) beside the
+snapshot DsubRef::Row (kept for the xxar row-capture consumers); VSPR
+and the MASN/VASN strided scatter consult self.vac and are now reached.
+Recipe item (b) needed NO new code — M's MASN'd runtime shape already
+lands through ensure()'s SytEntry fallback (the sw-170a AOV patch).
+Mutant h3l_colwref_stride_off (h3lite 38/0 anchors), kill owner
+matrix_col_assign. Deck count now 47 green byte-exact / 9 deferred.
+Corrected the stale "exec_dsub is LIVE" claim in H3LITEADJ-NOTES.md
+(unreachable from the main loop since the sw-155-h3lite DSUB claim landed).

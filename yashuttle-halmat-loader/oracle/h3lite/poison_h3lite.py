@@ -290,10 +290,11 @@ EXPECTED_SURVIVORS = {"h3l_nest_push_off", "h3l_rowmat_empty_guard_off"}
 # read ONLY when the composite column entry is missing, and no green
 # deck reaches a missing entry (loud BOUNDS fail there is a red-deck
 # path; the h3b harness catch_unwinds it to the same deferred-red).
-# Live-site proof: two serial full-suite sweeps rc=0 with the mutant
-# live, every green golden byte-identical (sw-168 tip table
-# 2026-12-16 15:59Z; sw-169 re-run 16:30Z, oracle/h3lite/
-# poison-run-20261216-sw169.log). Kill owner: deferred
+# Live-site proof: serial full-suite sweep rc=0 with the mutant live
+# under the global POISON.lock, every green golden byte-identical
+# (receipt oracle/h3lite/poison-run-20261216-sw169.log; pre-lock runs
+# 2026-12-16 are VOID per the OOM incident rule, not cited). Kill
+# owner: deferred
 # matrix_col_assign WRITE side (write_vac DsubRef::Row strided arm,
 # sw-168 residual 3). Remove this entry when matrix_col_assign is
 # promoted.

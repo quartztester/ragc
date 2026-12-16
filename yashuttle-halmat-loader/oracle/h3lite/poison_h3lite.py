@@ -29,13 +29,13 @@ IND-alias resolve, struct-field BIT kind stamp, container bind/capture/
 writeback, 1-D `,*` — all KILLED by the sw-161 un-deferred h3c goldens
 (h3c table +5 scheduler mutants too: swap/gate/acquire/release).
 
-sw-166 adds 6 CHARACTER-subscript mutants (37 total):
+sw-166 adds 7 CHARACTER-subscript / assumed-size-bind mutants (38 total):
 h3l_ctp_gate_off / h3l_ctp_offby1 / h3l_ctp_width / h3l_csidx_offby1 /
 h3l_csidx_gate_off are KILLED by the newly promoted char_subscript,
-ctoi_invalid_digit(__b) and h3b_charsub decks; h3l_csz_sign_swap is a
-documented expected survivor (its only distinguishing deck, reformat_csz,
-stays DEFERRED — same "proven survivor citing a deferred pin" convention
-as the h3b table).
+ctoi_invalid_digit(__b) and h3b_charsub decks; h3l_csz_sign_swap and
+h3l_assumed_bind_off are documented expected survivors (their only
+distinguishing decks, reformat_csz and vsum, stay DEFERRED — same
+"proven survivor citing a deferred pin" convention as the h3b table).
 This run also adopts the h3b harness's build-gate (a mutant that does not
 COMPILE is a SKIP, not a kill), the Q10_SHARED_TARGET opt-in and the
 non-vacuity test-count gate.
@@ -203,6 +203,11 @@ MUTATIONS = [
     ("h3l_csz_sign_swap", H3L,
      "1 => Ok(len + adj),\n            2 => Ok(len - adj),",
      "1 => Ok(len - adj),\n            2 => Ok(len + adj),"),
+    # Assumed-size (ARRAY(*)) sized-from-argument arm: vsum's VSUM(V) is
+    # the only negative-dim-sentinel binding in the corpus.
+    ("h3l_assumed_bind_off", H3L,
+     "if pc != n && pc != 0 && !assumed {",
+     "if pc != n {"),
 ]
 
 # sw-161: handles_nodsub is NO LONGER equivalent — the sw-161 goldens
@@ -213,7 +218,12 @@ MUTATIONS = [
 #  h3l_csz_sign_swap — flips `#+k`/`#-k` CSZ bound arithmetic; the only
 #    CSZ operand in the corpus is reformat_csz's `C(1 TO #-DECIMALS)`
 #    (tests/h3b_engine.rs DEFERRED: BFNC selector 40 lands first at #96).
-EXPECTED_SURVIVORS = {"h3l_csz_sign_swap"}
+#  h3l_assumed_bind_off — restores the shape-conformance check for
+#    unallocated/assumed-size parameters; the only negative-dim-sentinel
+#    binding is vsum's VSUM(V) (tests/h3b_engine.rs DEFERRED: stalls at
+#    #49 "container operand expected", the AOV row-slice/FCAL-VECTOR
+#    return residual).
+EXPECTED_SURVIVORS = {"h3l_csz_sign_swap", "h3l_assumed_bind_off"}
 # h3l_dsub_clamp_r / h3l_dsub_clamp_c / h3l_dsub_clamp1d (sw-158) — KILLED.
 # clamp_r/clamp_c by the negwrap golden (2-D below-extent reads land wrong);
 # clamp1d by the negwrap1d golden (1-D ARRAY(3) INITIAL(101,102,103), variable

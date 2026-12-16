@@ -84,7 +84,7 @@ const DEFERRED: &[(&str, &str)] = &[
     ("tasn_array_terminal", "EXTN/structure external ops"),
     ("unit_vcrs_fpu_leak", "VCRS single-precision FPU rounding path"),
     ("vec", "VCRS 2-op VAC result"),
-    ("vsum", "container element indexing for vector sums"),
+    ("vsum", "DSUB AOV row-slice as container + FCAL VECTOR return @#49 (assumed-size bind arm landed sw-166)"),
 ];
 
 fn is_deferred(case: &str) -> Option<&'static str> {

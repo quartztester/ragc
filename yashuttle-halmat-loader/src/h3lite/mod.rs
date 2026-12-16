@@ -650,6 +650,14 @@ fn dsub(it: &mut Interp, ins: &HalmatInstr) {
                 // synthetic storage key: refs/els keys above HALMAT_SYT_MAX
                 // are only reachable through refs this module created.
                 let key = HALMAT_SYT_MAX + ins.index + 1;
+                // live writable-ref twin (sw-172 fold recipe): VSPR reads
+                // and MASN/VASN strided scatters consult self.vac only —
+                // the column must carry wref (base, c, cols) exactly like
+                // stock's is_container_ref (interp.c 6886-6910, 7831-7897).
+                it.vac.insert(
+                    ins.index,
+                    VacSlot::CRef { els: col.iter().map(to_scalar).collect(), rows: rc.0, cols: 1, is_int: false, wref: (base_syt, c as usize, rc.1 as usize) },
+                );
                 it.h3l.els.insert(key, col);
                 it.h3l.refs.insert(ins.index, DsubRef::Row { syt: key, base: 0, count: rc.0 as usize });
             }

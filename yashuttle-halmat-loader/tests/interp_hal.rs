@@ -130,7 +130,7 @@ const H3B_DEFERRED: &[&str] = &[
     // materialization) + tier-correct sched_step paragraph replay close
     // it byte-exact; the h3b run() path reaches it through the same
     // sched3c loop.
-    "h3b_charsub", "matrix_col_assign",
+    "h3b_charsub",
     // reformat_csz: sw-164 ported BFNC 40 (LENGTH); the deck now stops
     // at DSUB QUAL_CSZ character slice w#125 (interp.rs:957 catch-all),
     // the same DSUB-subscript family as h3b_charsub — not BFNC.

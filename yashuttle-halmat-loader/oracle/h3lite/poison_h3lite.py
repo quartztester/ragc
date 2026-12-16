@@ -195,6 +195,12 @@ MUTATIONS = [
     ("h3l_bitpart_elemidx_off", H3L,
      "it.vac.insert(ins.index, VacSlot::BRef(base_syt, position, 1, elem as i32));",
      "it.vac.insert(ins.index, VacSlot::BRef(base_syt, position, 1, 0));"),
+    # sw-170c: dsub column slice loses its writable stride — the VASN
+    # scatter becomes contiguous (matrix_col_assign writes wrong cells).
+    # Kill: matrix_col_assign (stdout diff).
+    ("h3l_colwref_stride_off", H3L,
+     "wref: (base_syt, c as usize, rc.1 as usize) },",
+     "wref: (base_syt, c as usize, 1) },"),
 ]
 
 # sw-161: handles_nodsub is NO LONGER equivalent — the sw-161 goldens

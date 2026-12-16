@@ -95,7 +95,12 @@ const DEFERRED: &[(&str, &str)] = &[
     // stock baseline is a FAIL rc=1 (PMHD/PMAR/PMIN pre-compiled PROGRAM-MAP
     // pseudo-ops); pinned as a capture-only golden per H3-PLAN section 4.
     ("ext10_percent", "PMHD/PMAR/PMIN capture-only (stock baseline FAIL rc=1); engine stops at 'PROGRAM-MAP pseudo-op is not executable' w#16"),
-    ("matrix_col_assign", "MASN column-destination qualifier 0: residual h3lite DSUB AST column slice (not interp.rs) w#38"),
+    // matrix_col_assign PROMOTED by sw-170c (sw-172 fold recipe): dsub's
+    // AST column branch now emits the writable VacSlot::CRef twin
+    // (wref=(base,c,cols), stock interp.c 6886-6910/7831-7897) beside the
+    // snapshot DsubRef::Row; M's MASN'd runtime shape already lands via
+    // ensure()'s SytEntry fallback (sw-170a). VSPR read + strided VASN
+    // scatter byte-exact; (b) of the recipe needed no new code.
     ("outer170_vecinit", "h3lite FCAL VECTOR return: VAC92 holds Sc not container w#95"),
     ("outer_struct", "READ-XPT landed sw-165; residual h3lite FCAL VECTOR return + per-copy struct READ w#45"),
     ("reformat_csz", "DSUB QUAL_CSZ character slice: 'operand qualifier 8 not yet implemented in this context' w#125 (BFNC 40 ported sw-164; was selector 40 w#96)"),

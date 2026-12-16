@@ -106,12 +106,11 @@ const H3B_DECKS: &[&str] = &[
 // tests/h3b_engine.rs DEFERRED: each must STILL fail; delete a line to
 // promote once the mechanism lands). Reasons in oracle/h3b NOTES ledger.
 const H3B_DEFERRED: &[&str] = &[
-    // assign_array: found RED by the sw-154 per-deck loop fix (the old
-    // aggregating loop masked it upstream too — verified red at 59f2ec8).
-    // Needs H3a arrayed-paragraph (whole-ARRAY SYT arg) replay: #48 H3a row.
-    // sw-162 re-probe on 6e35c6f: 'H3a: SYT index 5 is a whole
-    // ARRAY/VECTOR/MATRIX (arrayed-paragraph replay not ported)' w#18.
-    "assign_array",
+    // assign_array: PROMOTED by sw-165 (was: found RED by the sw-154 per-
+    // deck loop fix; needed H3a arrayed-paragraph replay — landed with the
+    // exec_one interp_step hook + ARRAY(n) VECTOR(m) container; sw-162 had
+    // re-probed it red at 'H3a: SYT index 5 is a whole ARRAY/VECTOR/MATRIX'
+    // w#18). Lives in H3B_DECKS green list now.
     // mismatch_array (sw-154 stock fixture): sw-162 re-probe on 6e35c6f —
     // blocker MOVED: post sw-161 container-in-scalar the port no longer
     // errors at w#56 'container operand in scalar context'; it now runs
@@ -120,12 +119,12 @@ const H3B_DEFERRED: &[&str] = &[
     "mismatch_array",
     "array_of_matrix_write", "array_of_vector",
     "bitconcat257", "demo_users_manual",
-    "h3b_charsub", "matrix_col_assign", "matvec",
+    "h3b_charsub", "matrix_col_assign",
     // reformat_csz: sw-164 ported BFNC 40 (LENGTH); the deck now stops
     // at DSUB QUAL_CSZ character slice w#125 (interp.rs:957 catch-all),
     // the same DSUB-subscript family as h3b_charsub — not BFNC.
     "reformat_csz",
-    "unit_vcrs_fpu_leak", "vec", "vsum",
+    "unit_vcrs_fpu_leak", "vsum",
 ];
 
 #[test]

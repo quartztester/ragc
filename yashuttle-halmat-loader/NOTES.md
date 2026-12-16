@@ -997,3 +997,105 @@ Gate: cargo test -p yashuttle-halmat-loader -p yashuttle-goldens
 RUST_TEST_THREADS=1 all ok; deck_parity.sh 28/28 MATCH rc=0
 (PORTED_CLI=<target>/release/yaHALMAT2). Deck counts verified by run:
 h3b deck: 36 green byte-exact, 21 deferred.
+
+## sw-165-container-ops (2026-12-16) — container-operand / product-opcode batch
+
+Base 6e35c6f, branch sw-165-container-ops. Re-probe diff of sw-162 @631e350
+was the work list. Per-op commits, stock-cited:
+
+1. MTRA one-operand VAC-dest form (interp.c 8115-8127); HALSFC never emits
+   an explicit-destination MTRA — the result lands in the VAC slot at the
+   instruction's own index and is consumed by the following MASN/VASN
+   (ext04c_products w#59 kill-pin).
+2. MMPR two-operand VAC-dest (8186-8219) with mm6sn extended-accumulate +
+   single once-at-end truncation {single, sum.msw, 0}; stock dim-mismatch
+   message. Un-defers matvec.
+3. VCRS two-operand VAC-dest (8277-8351): per-component term-pair table
+   (ai,bj,bi,aj); SINGLE path re-widens each single-rounded product to a
+   zero-companion EXTENDED pair (id 73). Un-defers vec.
+4. MVPR two-operand VAC-dest (8221-8248). unit_vcrs_fpu_leak un-sticks at
+   w#41 and now blocks on BFNC selector 27 (another lane) — stays DEFERRED.
+5. VMPR (8250-8275) + VVPR outer product count_a x count_b (8380-8395; the
+   port had an invented elementwise 3-operand zip). Un-defers
+   ext04c_products (chain MTRA->MVPR->VMPR->VVPR all four landed).
+6. Whole-structure READ destination (XXAR 11465-11500, flush 12451-12547):
+   StructR item captures the EXTN StructRef slot (template must be raw
+   SYM_TYPE 0x3E, ambient copy resolved eagerly like StructW); flush walks
+   the template field chain, VECTOR terminals read one %lf per component,
+   SCALAR/INTEGER/BIT read one %lf each (stock uses %lf for ALL THREE and
+   stamps entry kind every read — the missing kind stamp was the
+   silent-zero, read_syt branches on entry.kind). Un-defers read_structure
+   + tasn_array_terminal. outer_struct's w#45 clears but stays DEFERRED
+   (residual = h3lite FCAL VECTOR return + per-copy struct READ).
+7. Assumed-size ARRAY(*) parameter (negative array_dims sentinel) stays
+   entirely unallocated in ensure_container (1819-1835) instead of
+   prod_count's bogus 1*cols; vsum deck itself still DEFERRED — its FCAL
+   runs through the h3lite lane's bind (h3lite/mod.rs:745) which lacks the
+   !elements size-from-argument branch (parallel lane).
+8. Live arrayed-paragraph replay + ARRAY(n) VECTOR(m): the stock
+   interp_step replay hook existed only in the dead pre-wiring H3a run()
+   loop; moved into Interp::exec_one (guarded by in_para_replay) so the
+   live h3c scheduler loop replays compute-shape ADLP paragraphs.
+   ensure_container AOV branch (rows=n, cols=m, n*m, flag; stock
+   1707-1739), resolve_container replay row-slice (2122-2138),
+   store_container_dest row write (7961-7980, no precision scaling —
+   stock breaks before that block). Un-defers assign_array (interp_hal
+   ledger). array_of_vector runs rc=0 but stays DEFERRED — residual
+   h3lite dsub AOV (rows,cols) shape map (w#110) + BFNC VNM sqrt lsb
+   (w#83), both other lanes'.
+
+Deck counts: h3b_engine 32 green/25 deferred -> 37/20 (matvec, vec,
+ext04c_products, read_structure, tasn_array_terminal promoted);
+interp_hal assign_array promoted. Gate: loader+goldens suites green
+(14 groups, 0 failed, incl. no_orphan_goldens), deck_parity 28/28 MATCH
+rc=0 (PORTED_CLI=release yaHALMAT2 @ sw165-release-target).
+
+Cut-backs (reasons in tests/h3b_engine.rs DEFERRED): matrix_col_assign
+(h3lite DSUB AST column slice), outer170_vecinit + outer_struct (h3lite
+FCAL VECTOR return / per-copy struct machinery), vsum (h3lite FCAL bind
+branch), array_of_vector (h3lite dsub shape map + BFNC VNM lsb). None of
+these sites is in this lane's files (h3lite/mod.rs, BFNC selector table).
+
+Poison delta oracle/h3b/poison_h3b.py +15 (h_mmpr_idxswap, h_mvpr_seed,
+h_vmpr_rev, h_vvpr_dup, h_vcrs_pair, h_mtra_swap, h_sr_tmplflip,
+h_sr_kindbit, h_sr_vecalloc, h_sr_bitlsb, h_para_exec_hook, h_aov_gate,
+h_aov_storeidx, h_aov_readidx, h_arrsize_alloc; 91 total, ALL anchors
+AST-audited count==1 at the final tree). Push-bar addendum follow-ups
+(commit 458d896): (a) the first assign_array "promotion" sed hit the
+H3B_DECKS RUN list instead of H3B_DEFERRED — the deck never ran and the
+interim survivor claims were vacuous; fixed, deck runs byte-exact now,
+and with it h_para_exec_hook became KILLED (left EXPECTED_SURVIVORS).
+(b) five anchors my edits made ambiguous/dead were re-pinned with
+context: h_align_offby/h_align_none/h_madd_storepc (count=2 SKIPs in
+the first 2026-12-16 run) and h_run_nohook/h_run_idxout/h_rep_execpc
+(dead run() hook duplicated my exec_one hook — the dead para_e block
+was then DELETED from run(), run() returns h3c::run() first). Re-pin
+dispositions proven on the final tree: h_run_nohook + h_madd_storepc
+KILLED (h_run_nohook un-retired — anchor is the live exec_one hook),
+h_align_offby proven-algebraic survivor (full suite green under
+mutant; no green deck consumes a single-value write's align_col),
+h_run_idxout/h_rep_execpc un-retired as proven-equivalent survivors
+(kill-owner array_of_vector).
+Dispositions of the 15 sw-165 mutants (own entries, not inherited):
+KILLED by green decks = h_mmpr_idxswap, h_mvpr_seed, h_vmpr_rev,
+h_vvpr_dup, h_vcrs_pair, h_mtra_swap, h_sr_tmplflip, h_sr_kindbit,
+h_sr_vecalloc, h_sr_bitlsb (matvec/vec/ext04c_products/read_structure/
+tasn_array_terminal/assign_array), h_para_exec_hook (assign_array).
+Proven survivors, each only reachable-distinguishable from DEFERRED
+decks named: h_aov_gate/h_aov_storeidx/h_aov_readidx — the only
+fixture that replays a class-4 ARRAY(n) VECTOR(m) container is
+array_of_vector (DEFERRED: h3lite dsub shape map w#110 + BFNC VNM lsb
+w#83); h_arrsize_alloc — the only negative-dim-sentinel parameter is
+vsum's VSUM(V), that deck halts earlier in the h3lite FCAL bind
+(DEFERRED, h3lite/mod.rs:745). Full-suite mutant runs green-identical
+for all five. First two passes of h_mvpr_rev/h_mtra_swap were
+semantically equivalent on the ext04c deck (palindromic accumulation /
+square-matrix index identity) — replaced by seed/read-flip variants,
+proven killed.
+POISON-RUN RECEIPT (final tree 458d896+this, serial, Q10_TRUST_RETIRE=1,
+shared target, TMPDIR under SCRATCH_ROOT): KILLED=32/91 PROVEN=22
+RETIRED=37 UNEXPLAINED=0 DONE, exit 0, ZERO pattern-count SKIPs. Full log
+committed: oracle/h3b/poison-run-2026-12-16-sw165.log. Every sw-165 mutant
+carries its own disposition above; h_para_exec/h_sr_*/h_mmpr/h_mvpr/h_vmpr/
+h_vvpr/h_vcrs/h_mtra rows all rc=101 KILLED in-run; aov trio +
+h_arrsize_alloc rc=0 proven survivors citing array_of_vector/vsum by name.

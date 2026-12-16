@@ -341,6 +341,14 @@ enum IoItem {
         template: usize,
         copy: i32,
     },
+    // Whole STRUCTURE READ destination (stock XXAR dest_is_structure,
+    // interp.c 11465-11500, flush 12451-12547): template field chain,
+    // one data field per terminal, written straight into each shadow slot.
+    StructR {
+        base: usize,
+        template: usize,
+        copy: i32,
+    },
     RdDest {
         op: HalmatOperand,
         class: u8,
@@ -437,6 +445,7 @@ pub struct Interp<'a> {
     // END H3LITE WIRING
     // H3b: arrayed-paragraph replay + call machinery + subprogram map
     arrayed_index: i32,
+    in_para_replay: bool,
     stri_target_syt: usize,
     symbol_def_pos: Vec<usize>,
     def_clos_target: Vec<usize>,
@@ -532,6 +541,7 @@ impl<'a> Interp<'a> {
             auto_saved: Vec::new(),
             // END H3LITE WIRING
             arrayed_index: -1,
+            in_para_replay: false,
             stri_target_syt: NO_TARGET,
             ops2: h3ops2::Ops2::default(),
             struct_fields: std::collections::HashMap::new(),
@@ -1379,7 +1389,7 @@ impl<'a> Interp<'a> {
                 IoItem::StructW { base, template, copy } => {
                     self.write_structure_fields(device, *base, *template, *copy, ins, &mut need_sep);
                 }
-                IoItem::RdDest { .. } => {
+                IoItem::RdDest { .. } | IoItem::StructR { .. } => {
                     self.fail(ins, "H3b: WRITE reached a READ destination item".into());
                     self.io_pending.items = items;
                     return;
@@ -1608,6 +1618,8 @@ impl<'a> Interp<'a> {
         unit_size: i32,
         outer_base: i32,
     ) {
+        let saved_flag = self.in_para_replay;
+        self.in_para_replay = true;
         for idx in 0..count {
             if self.halted {
                 break;
@@ -1634,6 +1646,7 @@ impl<'a> Interp<'a> {
                 }
             }
         }
+        self.in_para_replay = saved_flag;
     }
 
     /// Stock `interp_run`: run to halt, return the process exit code.
@@ -1665,18 +1678,10 @@ impl<'a> Interp<'a> {
                 self.fail(&ins, "instruction stream ended without a CLOS".into());
                 break;
             }
-            // Arrayed-paragraph replay hook (interp_step): a registered
-            // paragraph at pc replays N times instead of executing once.
-            let para_e = self.para_end.get(self.pc).copied().unwrap_or(NO_TARGET);
-            if para_e != NO_TARGET {
-                let start = self.pc;
-                let (count, unit) = (self.para_count[start], self.para_unit[start]);
-                self.run_arrayed_paragraph(start, para_e, count, unit, 0);
-                self.arrayed_index = -1;
-                if !self.halted {
-                    self.pc = para_e;
-                }
-            } else {
+            // Arrayed-paragraph replay hook lives in exec_one itself now
+            // (sw-165: the live h3c scheduler calls exec_one per
+            // instruction, so a hook here could never fire).
+            {
                 let ins = &self.prog.instrs[self.pc];
                 self.exec_one(ins);
             }
@@ -1691,6 +1696,28 @@ impl<'a> Interp<'a> {
     }
 
     fn exec_one(&mut self, ins: &HalmatInstr) {
+        // Arrayed-paragraph replay hook (stock interp_step): a
+        // registered paragraph at pc replays N times instead of
+        // executing once. Lives here, not in run(), because the live
+        // h3c scheduler loop (h3c::run -> sched_step) calls exec_one
+        // directly per instruction — without this the pre-registered
+        // ADLP compute paragraphs never replay under the scheduler
+        // (h3lite models only XXAR-led I/O-arg ADLPs). Guarded so
+        // exec_one calls made *inside* run_arrayed_paragraph don't
+        // re-trigger it on the paragraph's own start instruction.
+        if !self.in_para_replay {
+            let para_e = self.para_end.get(self.pc).copied().unwrap_or(NO_TARGET);
+            if para_e != NO_TARGET {
+                let start = self.pc;
+                let (count, unit) = (self.para_count[start], self.para_unit[start]);
+                self.run_arrayed_paragraph(start, para_e, count, unit, 0);
+                self.arrayed_index = -1;
+                if !self.halted {
+                    self.pc = para_e;
+                }
+                return;
+            }
+        }
         let pc0 = self.pc;
         let mut branched = false;
         let op = ins.opcode;
@@ -2504,9 +2531,35 @@ impl<'a> Interp<'a> {
                         return true;
                     }
                     if cls == 10 && o[0].qual == QUAL_XPT {
-                        self.fail(ins, "READ: XPT operand does not reference an EXTN result".into());
+                        // Stock whole-structure READ destination: the XPT
+                        // operand names EXTN's own VAC slot, validated as
+                        // a bare struct_ref whose field slot IS the
+                        // template (raw SYM_TYPE 0x3E); copy resolved
+                        // eagerly, mirroring the WRITE-side StructW capture
+                        // (stock interp.c 11465-11500).
+                        let idx = o[0].data as usize;
+                        if idx >= crate::interp::h3ops::HALMAT_VAC_MAX {
+                            self.fail(ins, "READ: XPT stream position out of range".into());
+                            self.pc = pc0 + 1;
+                            return false;
+                        }
+                        let sr = match self.vac.get(&idx) {
+                            Some(VacSlot::StructRef { base, field, copy }) => (*base, *field, *copy),
+                            _ => {
+                                self.fail(ins, "READ: XPT operand does not reference an EXTN result".into());
+                                self.pc = pc0 + 1;
+                                return false;
+                            }
+                        };
+                        if !self.sym_of(sr.1).map(|s| s.hal_class == 0x3E).unwrap_or(false) {
+                            self.fail(ins, "READ: structure argument must be a whole (unqualified) structure reference".into());
+                            self.pc = pc0 + 1;
+                            return false;
+                        }
+                        let copy = if sr.2 >= 0 { sr.2 } else { h3ops::structs::current_copy_index(self) };
+                        self.io_pending.items.push(IoItem::StructR { base: sr.0, template: sr.1, copy });
                         self.pc = pc0 + 1;
-                        return false;
+                        return true;
                     }
                     if cls != 1 && cls != 2 && cls != 5 && cls != 6 {
                         self.fail(ins, format!("READ: only BIT/CHARACTER/SCALAR/INTEGER arguments are implemented (got HALMAT class {cls})"));
@@ -2860,6 +2913,16 @@ impl<'a> Interp<'a> {
             sym.bit_width,
         );
         let e = &mut self.syt[syt];
+        // Stock ensure_container (interp.c 1819-1835): an `ARRAY(*)`
+        // assumed-size parameter (negative dim sentinel, e.g. vsum's
+        // VSUM param V dims=[-4]) has NO size of its own — left entirely
+        // unallocated; bind_call_argument sizes it from the caller's
+        // actual argument (interp.c 2439-2456). prod_count's `> 0`
+        // filter would otherwise allocate 1*cols elements and the bind
+        // then fails on the bogus shape mismatch.
+        if shape == SymShape::Array && dimc >= 1 && dims[0] < 0 {
+            return;
+        }
         match class {
             1 => {
                 // ensure_container class-1 (stock): element count is the
@@ -2929,6 +2992,21 @@ impl<'a> Interp<'a> {
                         e.array_len = dims[0];
                         e.cols = dims[1];
                         let n = (dims[0] * dims[1]).max(0) as usize;
+                        e.els = vec![Scalar::zero(false); n];
+                        e.el_count = n;
+                    }
+                    SymShape::Array if dimc == 1 && cols > 0 && dims[0] > 0 => {
+                        // ARRAY(n) VECTOR(m) (stock 1707-1739): stored
+                        // row-major n*m, rows=n/cols=m so DSUB's rows>0
+                        // logic and the ADLP-replay slice in
+                        // resolve_container/store_container_dest apply.
+                        // The old fall-through sized it dims[0] only,
+                        // discarding the vector's m components (3x
+                        // undersize, stock's exact prior-bug comment).
+                        e.aov = true;
+                        e.rows = dims[0];
+                        e.cols = cols;
+                        let n = (dims[0] * cols).max(0) as usize;
                         e.els = vec![Scalar::zero(false); n];
                         e.el_count = n;
                     }
@@ -3140,8 +3218,19 @@ impl<'a> Interp<'a> {
                 return Ok((vec![to_scalar(&v)], 0, 1, false));
             }
             self.ensure_container(syt);
-            let e = &self.syt[syt];
             let is_int = self.sym_of(syt).map(|s| s.hal_class == 6).unwrap_or(false);
+            if self.syt[syt].aov && self.arrayed_index >= 0 && self.syt[syt].rows > 0 {
+                // Stock 2122-2138: an ARRAY-of-VECTOR operand mid
+                // ADLP/DLPE replay resolves to just the VECTOR at the
+                // current arrayed_index, not the whole container.
+                let e = &self.syt[syt];
+                let i = (self.arrayed_index as usize) % (e.rows.max(1) as usize);
+                let c = e.cols.max(0) as usize;
+                let lo = (i * c).min(e.els.len());
+                let hi = (lo + c).min(e.els.len());
+                return Ok((e.els[lo..hi].to_vec(), 0, e.cols, is_int));
+            }
+            let e = &self.syt[syt];
             Ok((e.els.clone(), e.rows, e.cols, is_int))
         } else if op.qual == QUAL_VAC {
             match self.vac.get(&(op.data as usize)) {
@@ -3210,6 +3299,25 @@ impl<'a> Interp<'a> {
             self.ensure_container(syt);
             let flags = self.sym_of(syt).map(|s| s.flags).unwrap_or(0);
             let e = &mut self.syt[syt];
+            if e.aov && self.arrayed_index >= 0 && e.rows > 0 {
+                // Stock MASN/VASN AOV destination mid ADLP/DLPE replay
+                // (interp.c 7961-7980): write just the current
+                // arrayed_index' own VECTOR(cols); plain memcpy, no
+                // precision scaling (stock breaks before that block).
+                if els.len() != e.cols as usize {
+                    self.fail(ins, "cannot assign container of wrong shape".into());
+                    return false;
+                }
+                let i = (self.arrayed_index as usize) % (e.rows.max(1) as usize);
+                let c = e.cols as usize;
+                for k in 0..els.len() {
+                    let at = i * c + k;
+                    if at < e.els.len() {
+                        e.els[at] = els[k];
+                    }
+                }
+                return true;
+            }
             if e.els.len() != els.len() {
                 self.fail(ins, "cannot assign container of wrong shape".into());
                 return false;
@@ -4248,8 +4356,11 @@ impl<'a> Interp<'a> {
                 self.store_container_result(ins.index, els, ra, ca);
             }
             OP_VVPR => {
-                need_cnt!(3, "VVPR");
-                let (ea, ra, ca, _) = match self.resolve_container(&o[0], ins) {
+                // stock interp.c 8380-8395: TWO operands (VVPR A,B); the
+                // count_a x count_b outer product goes to the VAC at
+                // ins.index (ext04c_products w#134 -> MASN VAC#134).
+                need_cnt!(2, "VVPR");
+                let (ea, _, _, _) = match self.resolve_container(&o[0], ins) {
                     Ok(v) => v,
                     Err(()) => {
                         self.pc = pc0 + 1;
@@ -4263,20 +4374,26 @@ impl<'a> Interp<'a> {
                         return false;
                     }
                 };
-                if ea.len() != eb.len() {
-                    self.fail(ins, "VVPR: operand shape mismatch".into());
-                    self.pc = pc0 + 1;
-                    return false;
+                let mut els = Vec::with_capacity(ea.len() * eb.len());
+                for x in ea.iter() {
+                    for y in eb.iter() {
+                        els.push(Scalar::multiply(*x, *y));
+                    }
                 }
-                let els: Vec<Scalar> =
-                    ea.iter().zip(eb.iter()).map(|(x, y)| Scalar::multiply(*x, *y)).collect();
-                if !self.store_container_dest(&o[2], els, ra, ca, ins) {
-                    self.pc = pc0 + 1;
-                    return false;
-                }
+                self.store_container_result(ins.index, els, ea.len() as i32, eb.len() as i32);
             }
             OP_MMPR => {
-                need_cnt!(3, "MMPR");
+                // stock interp.c 8186-8219: TWO operands (MMPR A,B); the
+                // rows_a x cols_b product goes to the VAC slot at the
+                // instruction's own index (consumed later by MASN, e.g.
+                // matvec w#167 -> MASN VAC#167). mm6sn_display_multiply_-
+                // residual_source_unidentified: the whole dot product
+                // accumulates in a genuine EXTENDED register pair (AEDR),
+                // truncating to single ONCE at the end — hrfp_addE is
+                // hrfp_addsub (hal_random.c 189), modeled by Scalar::add
+                // on a double-precision (extended) accumulator; result
+                // is {single, sum.msw, 0} even from DOUBLE inputs.
+                need_cnt!(2, "MMPR");
                 let (a, ra, ca, _) = match self.resolve_container(&o[0], ins) {
                     Ok(v) => v,
                     Err(()) => {
@@ -4291,31 +4408,36 @@ impl<'a> Interp<'a> {
                         return false;
                     }
                 };
-                if ca as usize != a.len() / ra.max(1) as usize || ca != rb {
-                    self.fail(ins, "MMPR: operand shape mismatch".into());
+                if ra <= 0 || ca <= 0 || rb <= 0 || cb <= 0 {
+                    self.fail(ins, "MMPR: operands must be MATRIX (unknown shape)".into());
                     self.pc = pc0 + 1;
                     return false;
                 }
-                let dbl = a.iter().any(|e| e.double_precision)
-                    || b.iter().any(|e| e.double_precision);
-                let mut els = vec![Scalar::zero(dbl); (ra as usize) * (cb as usize)];
+                if ca != rb {
+                    self.fail(ins, format!("MMPR: dimension mismatch ({ra}x{ca} times {rb}x{cb})"));
+                    self.pc = pc0 + 1;
+                    return false;
+                }
+                let mut els = vec![Scalar::zero(false); (ra as usize) * (cb as usize)];
                 for i in 0..ra as usize {
                     for j in 0..cb as usize {
-                        let mut sum = 0.0f64;
+                        let mut sum = Scalar::zero(true);
                         for k in 0..ca as usize {
                             let prod = Scalar::multiply(a[i * ca as usize + k], b[k * cb as usize + j]);
-                            sum += Scalar::to_double(prod);
+                            sum = Scalar::add(sum, prod);
                         }
-                        els[i * cb as usize + j] = Scalar::from_double(sum, dbl);
+                        els[i * cb as usize + j] = Scalar::from_ibm_words(sum.msw, 0, false);
                     }
                 }
-                if !self.store_container_dest(&o[2], els, ra, cb, ins) {
-                    self.pc = pc0 + 1;
-                    return false;
-                }
+                self.store_container_result(ins.index, els, ra, cb);
             }
             OP_MVPR => {
-                need_cnt!(3, "MVPR");
+                // stock interp.c 8221-8248: TWO operands (MMPR A,V);
+                // rows_a-element VECTOR result to the VAC at ins.index
+                // (VASN consumes it; unit_vcrs_fpu_leak w#41 -> VAC#41).
+                // mv6sn accumulator: same extended-accumulate, single
+                // once-at-end rule as MMPR above.
+                need_cnt!(2, "MVPR");
                 let (m, rm, cm, _) = match self.resolve_container(&o[0], ins) {
                     Ok(v) => v,
                     Err(()) => {
@@ -4330,28 +4452,34 @@ impl<'a> Interp<'a> {
                         return false;
                     }
                 };
-                if cm as usize != v.len() {
-                    self.fail(ins, "MVPR: operand shape mismatch".into());
+                if rm <= 0 || cm <= 0 {
+                    self.fail(ins, "MVPR: first operand must be MATRIX".into());
                     self.pc = pc0 + 1;
                     return false;
                 }
-                let dbl = m.iter().any(|e| e.double_precision) || v.iter().any(|e| e.double_precision);
-                let mut els = vec![Scalar::zero(dbl); rm as usize];
+                if cm as usize != v.len() {
+                    self.fail(ins, "MVPR: dimension mismatch".into());
+                    self.pc = pc0 + 1;
+                    return false;
+                }
+                let mut els = vec![Scalar::zero(false); rm as usize];
                 for i in 0..rm as usize {
-                    let mut sum = 0.0f64;
+                    let mut sum = Scalar::zero(true);
                     for k in 0..cm as usize {
                         let prod = Scalar::multiply(m[i * cm as usize + k], v[k]);
-                        sum += Scalar::to_double(prod);
+                        sum = Scalar::add(sum, prod);
                     }
-                    els[i] = Scalar::from_double(sum, dbl);
+                    els[i] = Scalar::from_ibm_words(sum.msw, 0, false);
                 }
-                if !self.store_container_dest(&o[2], els, 0, rm, ins) {
-                    self.pc = pc0 + 1;
-                    return false;
-                }
+                self.store_container_result(ins.index, els, 0, rm);
             }
             OP_VMPR => {
-                need_cnt!(3, "VMPR");
+                // stock interp.c 8250-8275: TWO operands (VMPR V,M); the
+                // cols_b-element VECTOR result goes to the VAC at
+                // ins.index (ext04c_products w#115 -> VASN VAC#115).
+                // VM6SN: same extended-accumulate, single once-at-end
+                // rule as MMPR/MVPR above.
+                need_cnt!(2, "VMPR");
                 let (v, _, _, _) = match self.resolve_container(&o[0], ins) {
                     Ok(v) => v,
                     Err(()) => {
@@ -4359,7 +4487,7 @@ impl<'a> Interp<'a> {
                         return false;
                     }
                 };
-                let (m, _rm, cm, _) = match self.resolve_container(&o[1], ins) {
+                let (m, rm, cm, _) = match self.resolve_container(&o[1], ins) {
                     Ok(v) => v,
                     Err(()) => {
                         self.pc = pc0 + 1;
@@ -4367,28 +4495,35 @@ impl<'a> Interp<'a> {
                     }
                 };
                 let nrow = v.len();
-                if nrow == 0 || cm as usize * nrow > m.len() {
-                    self.fail(ins, "VMPR: operand shape mismatch".into());
+                if rm <= 0 || cm <= 0 {
+                    self.fail(ins, "VMPR: second operand must be MATRIX".into());
                     self.pc = pc0 + 1;
                     return false;
                 }
-                let dbl = m.iter().any(|e| e.double_precision) || v.iter().any(|e| e.double_precision);
-                let mut els = vec![Scalar::zero(dbl); cm as usize];
+                if nrow != rm as usize {
+                    self.fail(ins, "VMPR: dimension mismatch".into());
+                    self.pc = pc0 + 1;
+                    return false;
+                }
+                let mut els = vec![Scalar::zero(false); cm as usize];
                 for j in 0..cm as usize {
-                    let mut sum = 0.0f64;
+                    let mut sum = Scalar::zero(true);
                     for k in 0..nrow {
                         let prod = Scalar::multiply(v[k], m[k * cm as usize + j]);
-                        sum += Scalar::to_double(prod);
+                        sum = Scalar::add(sum, prod);
                     }
-                    els[j] = Scalar::from_double(sum, dbl);
+                    els[j] = Scalar::from_ibm_words(sum.msw, 0, false);
                 }
-                if !self.store_container_dest(&o[2], els, 0, cm, ins) {
-                    self.pc = pc0 + 1;
-                    return false;
-                }
+                self.store_container_result(ins.index, els, 0, cm);
             }
             OP_VCRS => {
-                need_cnt!(3, "VCRS");
+                // stock interp.c 8277-8351: TWO operands (VCRS A,B);
+                // 3-element VECTOR result to the VAC at ins.index (vec
+                // w#80 -> VASN VAC#80). id 64/73: SINGLE precision uses
+                // each component's two exact-rounded single products
+                // re-widened to an EXTENDED pair (SEDR, companions zero)
+                // and takes {single, s.msw, 0} per component.
+                need_cnt!(2, "VCRS");
                 let (a, _, _, _) = match self.resolve_container(&o[0], ins) {
                     Ok(v) => v,
                     Err(()) => {
@@ -4404,31 +4539,39 @@ impl<'a> Interp<'a> {
                     }
                 };
                 if a.len() != 3 || b.len() != 3 {
-                    self.fail(ins, "VCRS: cross product requires 3-element vectors".into());
+                    self.fail(ins, "VCRS: both operands must be 3-element VECTORs".into());
                     self.pc = pc0 + 1;
                     return false;
                 }
-                let els = vec![
-                    Scalar::sub(
-                        Scalar::multiply(a[1], b[2]),
-                        Scalar::multiply(a[2], b[1]),
-                    ),
-                    Scalar::sub(
-                        Scalar::multiply(a[2], b[0]),
-                        Scalar::multiply(a[0], b[2]),
-                    ),
-                    Scalar::sub(
-                        Scalar::multiply(a[0], b[1]),
-                        Scalar::multiply(a[1], b[0]),
-                    ),
-                ];
-                if !self.store_container_dest(&o[2], els, 0, 3, ins) {
-                    self.pc = pc0 + 1;
-                    return false;
+                let dbl = a[0].double_precision || b[0].double_precision;
+                // (a_i*b_j, b_i*a_j) term index pairs per component
+                // (stock 8300-8305 / 8332-8347): c0=a1b2-a2b1 etc.
+                let comps = [(1usize, 2usize, 2usize, 1usize), (2, 0, 0, 2), (0, 1, 1, 0)];
+                let mut els = Vec::with_capacity(3);
+                for (ai, bj, bi, aj) in comps {
+                    if dbl {
+                        // shortcut: VX6D3's MED rounds each operand to
+                        // 31 bits (hrfp_mulQeE, hal_random.c 208) before
+                        // the product; the port multiplies exactly
+                        // instead. Upgrade when a golden deck exercises
+                        // DOUBLE VCRS (no committed deck does).
+                        els.push(Scalar::sub(
+                            Scalar::multiply(a[ai], b[bj]),
+                            Scalar::multiply(a[bi], b[aj]),
+                        ));
+                    } else {
+                        let x = Scalar::from_ibm_words(Scalar::multiply(a[ai], b[bj]).msw, 0, true);
+                        let y = Scalar::from_ibm_words(Scalar::multiply(a[bi], b[aj]).msw, 0, true);
+                        els.push(Scalar::from_ibm_words(Scalar::sub(x, y).msw, 0, false));
+                    }
                 }
+                self.store_container_result(ins.index, els, 0, 3);
             }
             OP_MTRA => {
-                need_cnt!(2, "MTRA");
+                // stock interp.c 8115-8127: ONE operand; the transpose
+                // goes to the VAC at the instruction's own index
+                // (ext04c_products w#59 -> MASN VAC#59).
+                need_cnt!(1, "MTRA");
                 let (a, ra, ca, _) = match self.resolve_container(&o[0], ins) {
                     Ok(v) => v,
                     Err(()) => {
@@ -4437,7 +4580,7 @@ impl<'a> Interp<'a> {
                     }
                 };
                 if ra <= 0 || ca <= 0 {
-                    self.fail(ins, "MTRA: operand is not a MATRIX".into());
+                    self.fail(ins, "MTRA: operand is not a MATRIX (unknown shape)".into());
                     self.pc = pc0 + 1;
                     return false;
                 }
@@ -4447,10 +4590,7 @@ impl<'a> Interp<'a> {
                         els[j * ra as usize + i] = a[i * ca as usize + j];
                     }
                 }
-                if !self.store_container_dest(&o[1], els, ca, ra, ins) {
-                    self.pc = pc0 + 1;
-                    return false;
-                }
+                self.store_container_result(ins.index, els, ca, ra);
             }
             OP_VDOT => {
                 need_cnt!(2, "VDOT");
@@ -4814,6 +4954,106 @@ impl<'a> Interp<'a> {
             let mut last_rv = Value::Int(0);
             let n = items.len();
             for i in 0..n {
+                if let IoItem::StructR { base, template, copy } = &items[i] {
+                    // stock READ whole-structure destination flush
+                    // (interp.c 12451-12547): one data field per template
+                    // terminal in declaration order, read with %lf even
+                    // for INTEGER/BIT terminals, written straight into
+                    // each (base, field, copy) shadow slot.
+                    let (base, template, copy) = (*base, *template, *copy);
+                    let mut field = self.sym_of(template).map(|t| t.struct_first_field).unwrap_or(-1);
+                    let mut stop = false;
+                    while !stop && field >= 0 {
+                        let f = field as usize;
+                        let Some(fsym) = self.sym_of(f).cloned() else { break };
+                        if fsym.hal_class == 4 && fsym.cols > 0 {
+                            {
+                                let sh = self.struct_fields.entry((base, f, copy)).or_default();
+                                if sh.elements.is_empty() {
+                                    sh.elements = vec![Scalar::zero(false); fsym.cols as usize];
+                                    sh.cols = fsym.cols;
+                                }
+                            }
+                            for k in 0..fsym.cols as usize {
+                                let fld = self.read_skip_separator(any_field_read);
+                                any_field_read = true;
+                                if fld == 1 {
+                                    stop = true;
+                                    break;
+                                }
+                                if fld == 2 {
+                                    continue;
+                                }
+                                match self.stdin_fscanf_lf() {
+                                    Some(v) => {
+                                        self.struct_fields.get_mut(&(base, f, copy)).unwrap().elements[k] =
+                                            Scalar::from_double(v, false);
+                                    }
+                                    None => {
+                                        if h3ops2::io_error_redirect_on_eof(self) {
+                                            return false;
+                                        }
+                                        self.fail(ins, format!("READ({device}): end of input or malformed SCALAR"));
+                                        stop = true;
+                                        ok = false;
+                                        break;
+                                    }
+                                }
+                            }
+                        } else if fsym.hal_class == 5 || fsym.hal_class == 6 || fsym.hal_class == 1 {
+                            let fld = self.read_skip_separator(any_field_read);
+                            any_field_read = true;
+                            if fld == 1 {
+                                stop = true;
+                                break;
+                            }
+                            if fld != 2 {
+                                match self.stdin_fscanf_lf() {
+                                    Some(v) => {
+                                        let sh = self.struct_fields.entry((base, f, copy)).or_default();
+                                        // stock stamps the terminal's type
+                                        // every read (interp.c 12529-12536).
+                                        if fsym.hal_class == 6 {
+                                            sh.entry.kind = SytKind::Int;
+                                            sh.entry.value = v as i32;
+                                        } else if fsym.hal_class == 1 {
+                                            sh.entry.kind = SytKind::Bit;
+                                            sh.entry.bit_value = (v as i32) as u32;
+                                        } else {
+                                            sh.entry.kind = SytKind::Sc;
+                                            sh.entry.scalar = Scalar::from_double(v, false);
+                                        }
+                                    }
+                                    None => {
+                                        if h3ops2::io_error_redirect_on_eof(self) {
+                                            return false;
+                                        }
+                                        self.fail(ins, format!("READ({device}): end of input or malformed SCALAR"));
+                                        stop = true;
+                                        ok = false;
+                                        break;
+                                    }
+                                }
+                            }
+                        } else {
+                            self.fail(
+                                ins,
+                                format!(
+                                    "READ: structure terminal '{}' has an unsupported type for whole-structure READ",
+                                    String::from_utf8_lossy(&fsym.name)
+                                ),
+                            );
+                            stop = true;
+                            ok = false;
+                            break;
+                        }
+                        field = fsym.struct_next_field;
+                    }
+                    if stop {
+                        break;
+                    }
+                    continue;
+                }
                 let (op0, class, is_container) = match &items[i] {
                     IoItem::RdDest { op, class, is_container } => (op.clone(), *class, *is_container),
                     _ => continue,

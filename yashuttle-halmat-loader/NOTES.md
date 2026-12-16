@@ -892,6 +892,50 @@ executed rc!=0 — h3l_handles_nodsub turned KILLED too (the new bit_array_
 dsub golden separates h3lite dsub from h3int inline dispatch), so
 EXPECTED_SURVIVORS is now empty. UNEXPLAINED=0 on both tables.
 
+## sw-162-h3bdefer-probe: re-probe of both h3b deferred tables on 6e35c6f (#48, sw-162)
+
+First re-probe of H3b_DEFERRED (tests/interp_hal.rs) and DEFERRED
+(tests/h3b_engine.rs) since sw-161 landed container-in-scalar,
+whole-structure args, nested CALL and the queue-13 gates. Method: guard
+revert — both tables emptied (interp loop wrapped in catch_unwind), every
+deferred deck replayed against its committed golden, guards restored.
+
+Verdict: 0 of 41 deferred decks pass. No promotions; deck counts unchanged:
+h3b_engine 32 green + 25 deferred of 57; interp_hal 23 green + 16 deferred
+of 39. (bit_array_dsub's silent pass at q13 was the last one; the guard
+asserts now hold for all rows.)
+
+Blockers MOVED for these decks (old reasons stale; fresh exact error +
+word # now in the table tuples):
+- mismatch_array (interp_hal): was hard error w#56 'container operand in
+  scalar context'; post sw-161 the deck runs rc=0 and silently writes
+  zeros — a SILENT-wrong deck now, still red via golden.
+- bit_index / bit_index__b (h3b_engine): was READ BIT/BITINDEX error; now
+  rc=0 with zero stdout (BIT branch never fires) — silent family too.
+- bitconcat257: BIT CONCAT >36-bit wall now shadowed by earlier 'H3a: SYT
+  index 2 is a whole ARRAY/VECTOR/MATRIX' w#6.
+- char_subscript, ctoi_invalid_digit(__b), h3b_charsub: all now stop at
+  'H3lite: DSUB 2-subscript form not ported for SYT 2' (w#21/#21/#21/#16).
+- array_of_vector: 'cannot assign container of wrong shape' w#72 (was
+  arrayed-element-write framing).
+- errfix_matrix, h3b_matops: 'BFNC: selector 49/56 (UNIT/INVERSE/
+  TRANSPOSE) not ported' w#33/w#165 — matrix RTL gap, not ERON/ERSE.
+- ext04c_products 'MTRA: expected 2 operands' w#59; matvec 'MMPR:
+  expected 3 operands' w#167; unit_vcrs_fpu_leak 'MVPR: expected 3
+  operands' w#41; vec 'VCRS: expected 3 operands' w#80; vsum 'call:
+  argument shape does not match parameter 4' w#80; matrix_col_assign
+  'container operand expected (not a plain value)' w#38.
+- outer170_vecinit 'container operand expected' w#95; outer_struct/
+  read_structure/tasn_array_terminal 'READ: XPT operand does not
+  reference an EXTN result' w#45/w#16/w#18; outer164/read_skip_column/
+  read_tab 'BFNC: selector 26 not ported' w#46/w#30/w#42; reformat_csz
+  'BFNC: selector 40 not ported' w#96; assign_array/array_of_matrix_write
+  'H3a: whole ARRAY/VECTOR/MATRIX arg' w#18/w#27; demo_users_manual
+  unchanged mid-path EXTN w#112.
+
+Gate on this branch: cargo test -p yashuttle-halmat-loader
+-p yashuttle-goldens RUST_TEST_THREADS=1 all 'result: ok' 0 failed (incl.
+no_orphan_goldens); deck_parity.sh rc=0.
 
 ## sw-164-bfnc-selectors: BFNC selector families 26/40/49(+27)/56 (#48, sw-164)
 
@@ -953,6 +997,291 @@ Gate: cargo test -p yashuttle-halmat-loader -p yashuttle-goldens
 RUST_TEST_THREADS=1 all ok; deck_parity.sh 28/28 MATCH rc=0
 (PORTED_CLI=<target>/release/yaHALMAT2). Deck counts verified by run:
 h3b deck: 36 green byte-exact, 21 deferred.
+
+## sw-165-container-ops (2026-12-16) — container-operand / product-opcode batch
+
+Base 6e35c6f, branch sw-165-container-ops. Re-probe diff of sw-162 @631e350
+was the work list. Per-op commits, stock-cited:
+
+1. MTRA one-operand VAC-dest form (interp.c 8115-8127); HALSFC never emits
+   an explicit-destination MTRA — the result lands in the VAC slot at the
+   instruction's own index and is consumed by the following MASN/VASN
+   (ext04c_products w#59 kill-pin).
+2. MMPR two-operand VAC-dest (8186-8219) with mm6sn extended-accumulate +
+   single once-at-end truncation {single, sum.msw, 0}; stock dim-mismatch
+   message. Un-defers matvec.
+3. VCRS two-operand VAC-dest (8277-8351): per-component term-pair table
+   (ai,bj,bi,aj); SINGLE path re-widens each single-rounded product to a
+   zero-companion EXTENDED pair (id 73). Un-defers vec.
+4. MVPR two-operand VAC-dest (8221-8248). unit_vcrs_fpu_leak un-sticks at
+   w#41 and now blocks on BFNC selector 27 (another lane) — stays DEFERRED.
+5. VMPR (8250-8275) + VVPR outer product count_a x count_b (8380-8395; the
+   port had an invented elementwise 3-operand zip). Un-defers
+   ext04c_products (chain MTRA->MVPR->VMPR->VVPR all four landed).
+6. Whole-structure READ destination (XXAR 11465-11500, flush 12451-12547):
+   StructR item captures the EXTN StructRef slot (template must be raw
+   SYM_TYPE 0x3E, ambient copy resolved eagerly like StructW); flush walks
+   the template field chain, VECTOR terminals read one %lf per component,
+   SCALAR/INTEGER/BIT read one %lf each (stock uses %lf for ALL THREE and
+   stamps entry kind every read — the missing kind stamp was the
+   silent-zero, read_syt branches on entry.kind). Un-defers read_structure
+   + tasn_array_terminal. outer_struct's w#45 clears but stays DEFERRED
+   (residual = h3lite FCAL VECTOR return + per-copy struct READ).
+7. Assumed-size ARRAY(*) parameter (negative array_dims sentinel) stays
+   entirely unallocated in ensure_container (1819-1835) instead of
+   prod_count's bogus 1*cols; vsum deck itself still DEFERRED — its FCAL
+   runs through the h3lite lane's bind (h3lite/mod.rs:745) which lacks the
+   !elements size-from-argument branch (parallel lane).
+8. Live arrayed-paragraph replay + ARRAY(n) VECTOR(m): the stock
+   interp_step replay hook existed only in the dead pre-wiring H3a run()
+   loop; moved into Interp::exec_one (guarded by in_para_replay) so the
+   live h3c scheduler loop replays compute-shape ADLP paragraphs.
+   ensure_container AOV branch (rows=n, cols=m, n*m, flag; stock
+   1707-1739), resolve_container replay row-slice (2122-2138),
+   store_container_dest row write (7961-7980, no precision scaling —
+   stock breaks before that block). Un-defers assign_array (interp_hal
+   ledger). array_of_vector runs rc=0 but stays DEFERRED — residual
+   h3lite dsub AOV (rows,cols) shape map (w#110) + BFNC VNM sqrt lsb
+   (w#83), both other lanes'.
+
+Deck counts: h3b_engine 32 green/25 deferred -> 37/20 (matvec, vec,
+ext04c_products, read_structure, tasn_array_terminal promoted);
+interp_hal assign_array promoted. Gate: loader+goldens suites green
+(14 groups, 0 failed, incl. no_orphan_goldens), deck_parity 28/28 MATCH
+rc=0 (PORTED_CLI=release yaHALMAT2 @ sw165-release-target).
+
+Cut-backs (reasons in tests/h3b_engine.rs DEFERRED): matrix_col_assign
+(h3lite DSUB AST column slice), outer170_vecinit + outer_struct (h3lite
+FCAL VECTOR return / per-copy struct machinery), vsum (h3lite FCAL bind
+branch), array_of_vector (h3lite dsub shape map + BFNC VNM lsb). None of
+these sites is in this lane's files (h3lite/mod.rs, BFNC selector table).
+
+Poison delta oracle/h3b/poison_h3b.py +15 (h_mmpr_idxswap, h_mvpr_seed,
+h_vmpr_rev, h_vvpr_dup, h_vcrs_pair, h_mtra_swap, h_sr_tmplflip,
+h_sr_kindbit, h_sr_vecalloc, h_sr_bitlsb, h_para_exec_hook, h_aov_gate,
+h_aov_storeidx, h_aov_readidx, h_arrsize_alloc; 91 total, ALL anchors
+AST-audited count==1 at the final tree). Push-bar addendum follow-ups
+(commit 458d896): (a) the first assign_array "promotion" sed hit the
+H3B_DECKS RUN list instead of H3B_DEFERRED — the deck never ran and the
+interim survivor claims were vacuous; fixed, deck runs byte-exact now,
+and with it h_para_exec_hook became KILLED (left EXPECTED_SURVIVORS).
+(b) five anchors my edits made ambiguous/dead were re-pinned with
+context: h_align_offby/h_align_none/h_madd_storepc (count=2 SKIPs in
+the first 2026-12-16 run) and h_run_nohook/h_run_idxout/h_rep_execpc
+(dead run() hook duplicated my exec_one hook — the dead para_e block
+was then DELETED from run(), run() returns h3c::run() first). Re-pin
+dispositions proven on the final tree: h_run_nohook + h_madd_storepc
+KILLED (h_run_nohook un-retired — anchor is the live exec_one hook),
+h_align_offby proven-algebraic survivor (full suite green under
+mutant; no green deck consumes a single-value write's align_col),
+h_run_idxout/h_rep_execpc un-retired as proven-equivalent survivors
+(kill-owner array_of_vector).
+Dispositions of the 15 sw-165 mutants (own entries, not inherited):
+KILLED by green decks = h_mmpr_idxswap, h_mvpr_seed, h_vmpr_rev,
+h_vvpr_dup, h_vcrs_pair, h_mtra_swap, h_sr_tmplflip, h_sr_kindbit,
+h_sr_vecalloc, h_sr_bitlsb (matvec/vec/ext04c_products/read_structure/
+tasn_array_terminal/assign_array), h_para_exec_hook (assign_array).
+Proven survivors, each only reachable-distinguishable from DEFERRED
+decks named: h_aov_gate/h_aov_storeidx/h_aov_readidx — the only
+fixture that replays a class-4 ARRAY(n) VECTOR(m) container is
+array_of_vector (DEFERRED: h3lite dsub shape map w#110 + BFNC VNM lsb
+w#83); h_arrsize_alloc — the only negative-dim-sentinel parameter is
+vsum's VSUM(V), that deck halts earlier in the h3lite FCAL bind
+(DEFERRED, h3lite/mod.rs:745). Full-suite mutant runs green-identical
+for all five. First two passes of h_mvpr_rev/h_mtra_swap were
+semantically equivalent on the ext04c deck (palindromic accumulation /
+square-matrix index identity) — replaced by seed/read-flip variants,
+proven killed.
+POISON-RUN RECEIPT (final tree 458d896+this, serial, Q10_TRUST_RETIRE=1,
+shared target, TMPDIR under SCRATCH_ROOT): KILLED=32/91 PROVEN=22
+RETIRED=37 UNEXPLAINED=0 DONE, exit 0, ZERO pattern-count SKIPs. Full log
+committed: oracle/h3b/poison-run-2026-12-16-sw165.log. Every sw-165 mutant
+carries its own disposition above; h_para_exec/h_sr_*/h_mmpr/h_mvpr/h_vmpr/
+h_vvpr/h_vcrs/h_mtra rows all rc=101 KILLED in-run; aov trio +
+h_arrsize_alloc rc=0 proven survivors citing array_of_vector/vsum by name.
+
+## sw-163 mid-path EXTN / demo_users_manual close-out (branch sw-163-midpathextn, 2026-12-16)
+
+Seam 1 (mid-path EXTN multi-hop shadow keying, stock struct_mid_path
+find_or_create_struct_field_path interp.c 571-597 + EXTN 5583-5650)
+landed at bc9c14f with the test_midpath_extn sub-case deck. This
+continuation closes seams 2-4 and the mechanism they all ride on:
+
+5. Tier-correct arrayed-paragraph replay in sched_step (the load-bearing
+   piece): the ADLP-trailed / SLRI-led paragraph hook existed only in the
+   unreachable legacy run() loop, so h3c never replayed (the prior sw
+   revision additionally skipped XXAR-led registration — stock has no
+   such skip: interp.c 2757-2790 keeps the item's own XXAR at i-1 inside
+   its replay, test_tsub/test_structcopy_init regression note). Replaying
+   through the legacy Interp::exec_one then broke matrix_identity_init
+   (class-8 init_bits arms read Sched3c-side stri_target_syt the legacy
+   arms never see), so sched_step drives replay through its own step
+   (step_instr + replay_paragraph): exec_one_h3c dispatch, per-instruction
+   op_cost charge (stock moved the charge into exec_one for exactly this
+   reason, interp.c 5550-5560), nested-registration recursion with stock's
+   pc==start self-exclusion, and a gated-step bailout that leaves saved_pc
+   on a blocked XXST instead of skipping past it.
+6. Seam 2/3 sub-case deck test_aom_slices (MATRIX row-range slices on
+   SYT and XPT bases DSUB interp.c 7179-7211 / 6987-7045 XPT-base arms,
+   AOM whole-element run, ADLP-replayed AOM row view, placeholder-stride
+   scalar subscript) plus demo_users_manual close-out: xpt_shadow
+   (resolve_xpt_field 787-866 three shape branches), QUAL_XPT container
+   resolve/bind (2172-2190, 7900-7955), resolve_container arrayed
+   array_of_vector/array_of_matrix slices (2124-2161), K=0 block
+   broadcast (1341-1353), ARRAY(n) MATRIX(r,c) ensure_container arm with
+   array_len separate from rows/cols (1736-1767), and the whole-container
+   WRITE-argument guard made stock-exact: during replay only tag1 3/4
+   args that ARE array_of_matrix/array_of_vector take the container
+   branch (replay_container_row, interp.c 11703-11712) — a plain MATRIX
+   in a replay takes the ordinary per-element path.
+7. examplen180 struct-CALL replay dedup: stock replays the bare
+   whole-STRUCTURE CALL argument XXAR once per copy and folds passes 2+
+   back into one positional parameter slot
+   (item_is_struct_replay_continuation, interp.c 2628-2651 + 12711/
+   12898/12991). The h3lite tier instead binds ALL copies from the single
+   pass-0 capture via `expand`, so replay passes 2+ now append nothing —
+   identical net binding, no duplicate positional args.
+
+Promotions this wave (each guard-directed, verified byte-exact):
+h3b_engine ledger read_array + add154; interp_hal H3B_DEFERRED
+demo_users_manual + array_of_matrix_write + assign_array; h3ops_engine
+shaping (its "ADLP element row-slice" blocker was this replay). h3c
+DEFERRED 1 -> 0 (demo_users_manual; RUNNABLE 64 -> 66 with aom_slices).
+Deck goldens untouched this wave: matrix_identity_init / examplen180 /
+all prior green decks replay green through the new hook (68/68 h3c).
+
+Poison table: oracle/poison_h3c.py +16 mutants (h3c_midpath_depth,
+h3c_midpath_zero, h3c_dsub_xpt_off, h3c_ensure_aom1, h3c_reslice_block,
+h3c_bcast_aom_off, h3c_sytguard_noreplay, h3c_xptdst_shapeclobber,
+h3c_xptshape_off, h3c_xptsrc_resoff, h3c_para_off, h3c_ph_stride8,
+h3c_aomrun_tag, h3c_rr_start1, h3c_vacguard_always — 76 total).
+--check pattern-uniqueness passes on this tip; full serial sweep runs at
+merge time per the standing convention (tables are fresh per lane).
+Dead-ends: none kept — no seam needed cutting back; the whole 64+2 h3c
+corpus and the 36-case h3b ledger are green on this tip.
+(#48, sw-163)
+
+## batch-merge-queue14: sw-162 + sw-164 + sw-165 + sw-163 merged on 6e35c6f (#48, q14)
+
+Merge order (each --no-ff, all four lanes off master 6e35c6f):
+sw-162-h3bdefer-probe 631e350, sw-164-bfnc-selectors d0722e2,
+sw-165-container-ops bb5625e, sw-163-midpathextn 714a419.
+
+Ledger conflicts (tests/h3b_engine.rs, tests/interp_hal.rs): union of
+guard-directed promotions — a deck promoted by ANY lane stays promoted,
+blocker comments carry the surviving list with each lane's refreshed
+error + word #. h3b_engine DEFERRED: 25 -> 14 (163: read_array, add154;
+164: outer164, read_skip_column, read_tab, errfix_matrix; 165: matvec,
+vec, ext04c_products, read_structure, tasn_array_terminal). Deck run:
+43 green byte-exact + 14 deferred of 57. interp_hal H3B_DEFERRED:
+16 -> 8 (164: read_skip_column, h3b_matops, errfix_matrix; 165:
+assign_array, matvec, vec; 163: array_of_matrix_write,
+demo_users_manual; assign_array single-promoted, both lanes credited
+in one comment). 31 green + 8 deferred of 39. No double-listing
+(promote-assert + goldens_complete/no_orphan green in the suite).
+
+Semantic merge fixes (src, not ledger):
+- Double arrayed-paragraph replay: sw-165's hook lives in Interp::exec_one
+  (interp.rs exec_one entry); sw-163 moved the live hook into the h3c
+  scheduler tier (sched_step replay_paragraph, interp.c 14602-14617).
+  Merged, sched_step's replay passes stepped through exec_one_h3c back
+  INTO the 165 hook and replayed again (write_bit_array/h3b_bitarr12
+  doubled output; read_array stdin-EOF rc=1; add154 wrong sum). Fix:
+  replay_paragraph sets it.in_para_replay around the pass (h3c/mod.rs),
+  exactly what run_arrayed_paragraph already did — 165's hook becomes a
+  no-op under the scheduler, kept for the legacy non-scheduler path.
+  All h3b/h3c/interp_hal decks green after (release suite + parity).
+- h3ops StructR/StructRef sites (sw-165) adapted to sw-163's 4-tuple
+  FieldKey (base, field, copy, mid) via the field_key() helper
+  (mid = empty path; StructRef pattern matched with ..).
+- resolve_container QUAL_SYT arrayed replay unified: kept sw-165's aov
+  branch (is_int-stamped, clamped) + grafted sw-163's aom branch
+  (interp.c 2124-2161) verbatim; dropped sw-163's duplicate aov arm
+  (is_int=false hardcode) — sw-163's promoted decks replay green
+  through the 165 aov form.
+- VAC whole-container WRITE vecmat flag: kept sw-163's stock-cited
+  tag form (o.tag1 VECTOR/MATRIX, stock interp.c 11871) over sw-164's
+  shape form (rows>1 && cols>1); errfix_matrix/h3b_readvec/h3b_matops
+  goldens all green on the tag form in the merged deck.
+
+Poison-anchor re-pins forced by the merge (patterns now unique on the
+merged tree, semantics unchanged; all four tables anchor-verified
+277/277 before the sweep):
+- h3b h_sr_vecalloc: sw-163 added a second `if sh.elements.is_empty()`;
+  anchor now carries the StructR-flush indentation.
+- h3b h_vecmat_sym2 + h3ops h_o2_vacvec_off: vecmat sites became the
+  stock-11871 tag form (above).
+- h3ops h_o1_tasn_copy_mis: structs.rs FieldKey is 4-tuple (mid).
+- h3ops h_o3_sw_tmpl_off: sw-165 added the READ-side twin; anchor now
+  includes the WRITE/CALL fail line.
+- h3lite h3l_hook_clos_off + h3l_dsub_star1d_off: anchors moved to
+  sw-163's struct-CALL-guard hook form and base_syt-guarded DSUB arm.
+
+Retired-superseded survivors (q14, live re-verified, NOT allowlisted):
+- h_run_nohook + h_para_exec_hook (h3b table): both mutate sw-165's
+  exec_one arrayed-paragraph hook (interp.rs exec_one entry,
+  `if !self.in_para_replay` / `if para_e != NO_TARGET`). Under q14 every
+  h3b deck runs through h3c::run; sw-163's sched_step replay hook
+  (src/h3c/mod.rs, stock interp.c 14602-14617) owns paragraph replay at
+  the scheduler tier, and the q14 in_para_replay guard makes the exec_one
+  hook unreachable during replay — the mutated sites are dead code for
+  the corpus, so the mutants legitimately survive. Reclassified in
+  RETIRED_SUPERSEDED (harness live-re-verifies retired entries when
+  Q10_TRUST_RETIRE is unset). This is the dead-path-created-by-
+  another-lane-mount case the q14 brief anticipates ("165 site
+  superseded by 163 replay rework"); sw-165's own receipt had
+  UN-RETIRED h_run_nohook when the same site was live pre-163.
+
+Gate receipts (this branch, committed): q14-gate-test.log (release
+loader+goldens all ok), q14-gate-build.log + q14-gate-parity.log
+(28/28 MATCH rc=0, PORTED_CLI=<q14-target>/release/yaHALMAT2),
+q14-gate-poison-{h3b,h3ops,h3c,h3lite}.log — full serial sweeps,
+no trust-retire env, 14400 s caps.
+
+### q14 poison triage addendum (post-sweep, 2026-12-16)
+
+Merged-tree serial sweep, four tables, no trust-retire, 14400 s caps
+(committed receipts: oracle/q14-gate-poison-{h3b,h3ops,h3c,h3lite}.log):
+h3b KILLED=40/91 PROVEN=20 RETIRED=31 UNEXPLAINED=0 EXIT=0 (zero SKIPs;
+h_run_nohook + h_para_exec_hook live re-verified as retired-superseded,
+see section above). h3ops KILLED=79/80 PROVEN=1 UNEXPLAINED=0 EXIT=0
+(same shape as the sw-164 lane receipt). h3c KILLED=61/73 + 2 SKIP
+(build-fail) EXIT=1. h3lite KILLED=30/31 EXIT=1.
+
+Single-mutant triage on the ISOLATED sw-163 tip (714a419 clean checkout,
+committed receipt oracle/q14-triage-sw163.log) attributes every h3c/
+h3lite anomaly to the sw-163 branch itself, NOT to the q14 merge:
+- h3c_clos_pc + h3c_clos_skip SURVIVE on 714a419 too (killed in the
+  committed master baseline oracle/h3c/poison-run-20261215.log).
+  sw-163's h3lite/h3lite-guard remount routed the CLOS-return corpus
+  through the h3l.in_call() early-return (src/h3c/mod.rs CLOS arm), so
+  the call_stack branch (line ~692) is no longer reached by the corpus;
+  the table was never swept on that tip (sw-163 NOTES: '--check ...
+  full serial sweep runs at merge time').
+- h3c_vacguard_always (one of the 16 never-swept sw-163 mutants) also
+  survives on 714a419: the arrayed_index<0 vacguard it weakens is
+  shadowed by the mid-replay resolve_container handling for every
+  corpus deck.
+- h3l_nest_push_off survives on 714a419 too (killed in the master h3lite
+  baseline): the nested-CALL frame push it drops is not exercised by
+  any corpus deck post sw-163's h3lite remount.
+- h3c_sytguard_noreplay + h3c_xptsrc_resoff do not COMPILE on 714a419
+  either (tag1 is u8: literal 999 out of range; and the let-None else
+  form makes the binding 'k' unused) — broken mutants from sw-163's
+  unswept batch, SKIPped by the build-gate on both trees.
+- h3c_para_off is the ONLY merge-created survivor: killing the sched_step
+  replay hook lets sw-165's exec_one arrayed-paragraph hook take the
+  replay (sched_step single-steps the paragraph start into exec_one ->
+  hook fires run_arrayed_paragraph), byte-identical corpus verdicts.
+  Dual-hook redundancy exists only post-merge; mirror image of
+  h_run_nohook/h_para_exec_hook above. NOT allowlisted in the h3c table
+  (that table has no retired ledger); reported instead.
+
+Per the q14 brief these five non-merge items are STOP-and-report, not
+allowlist: the merged tree is functionally green (full loader+goldens
+suite + 28/28 deck parity), but the h3c/h3lite tables as shipped by
+sw-163 cannot sweep EXIT=0 without sw-163 re-justifying/re-pinning
+those six entries first.
 
 ## sw-166-h3litedsub (2026-12-16, branch off master 6e35c6f) — DSUB CHARACTER subscripts + assumed-size bind
 

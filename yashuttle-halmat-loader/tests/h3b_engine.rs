@@ -60,29 +60,34 @@ fn replay(case: &str, stdin_file: &str, argv: &str) -> (Vec<u8>, Vec<u8>, i32) {
 }
 
 /// Deferred ledger: (case, reason). Reasons name the unported mechanism.
+/// sw-162 re-probed all 25 still-red on 6e35c6f (post sw-161); sw-164
+/// promoted outer164, read_skip_column, read_tab, errfix_matrix (BFNC
+/// 26/40/49); sw-165 promoted matvec, vec, ext04c_products, read_structure,
+/// tasn_array_terminal (container ops); sw-163 promoted read_array,
+/// add154 (arrayed-paragraph replay) — 14 remain; reasons carry the exact
+/// current engine error + HALMAT word # (see NOTES sw-162/163/164/165).
 const DEFERRED: &[(&str, &str)] = &[
-    ("add154", "ADLP whole-array SYT element capture"),
-    ("array_of_vector", "arrayed element write into AOV container"),
-    ("bit_index", "READ BIT subscript + BITINDEX"),
-    ("read_array", "ADLP whole-array READ element capture (arrayed-paragraph replay)"),
-    ("bit_index__b", "READ BIT subscript + BITINDEX (boundary stdin)"),
-    ("bitconcat257", "BIT CONCAT > 36-bit path"),
-    ("ext04c_products", "matrix product precision fixups"),
+    // add154 PROMOTED by sw-163: ADLP whole-array SYT element capture
+    // replays byte-exact via the paragraph hook in sched_step + stock's
+    // arrayed per-element write path (interp.c 1367-1370, 14602-14617).
+    ("array_of_vector", "ADLP replay + AOV container/slice landed sw-165; residual h3lite dsub AOV (rows,cols) shape map w#110 (I,*) slice + BFNC VNM sqrt lsb w#83"),
+    ("bit_index", "READ BIT subscript + BITINDEX: silent — rc=0, zero stdout (BIT branch never fires)"),
+    // read_array PROMOTED by sw-163: the arrayed-paragraph replay wiring
+    // in sched_step (stock interp_step hook, interp.c 14602-14617) made
+    // its whole-array READ element capture replay byte-exact.
+    ("bit_index__b", "READ BIT subscript + BITINDEX (boundary stdin): silent — rc=0, zero stdout"),
+    ("bitconcat257", "BIT CONCAT >36-bit path; now fails earlier: 'H3a: SYT index 2 is a whole ARRAY/VECTOR/MATRIX' w#6"),
+    // char_subscript / ctoi_invalid_digit / ctoi_invalid_digit__b
+    // PROMOTED by sw-166: h3lite DSUB CHARACTER to-partition + C$(n).
     // stock baseline is a FAIL rc=1 (PMHD/PMAR/PMIN pre-compiled PROGRAM-MAP
     // pseudo-ops); pinned as a capture-only golden per H3-PLAN section 4.
-    ("ext10_percent", "PMHD/PMAR/PMIN capture-only (stock baseline FAIL rc=1)"),
-    ("matrix_col_assign", "MASN column-destination qualifier 0"),
-    ("matvec", "xADD VAC result + matrix/vector mixed shapes"),
-    ("outer170_vecinit", "EXTN/structure external ops"),
-    ("outer_struct", "EXTN/structure external ops"),
-    ("read_structure", "EXTN/structure external ops"),
-    // fold(164+166): BFNC 40 (LENGTH) and DSUB QUAL_CSZ bounds both
-    // landed; remaining blockers measured on this tree by sw-168.
-    ("reformat_csz", "DSUB LIT-base to-partition @#111 (BFNC 40 landed sw-164, CSZ bounds sw-166)"),
-    ("tasn_array_terminal", "EXTN/structure external ops"),
-    ("unit_vcrs_fpu_leak", "VCRS single-precision FPU rounding path"),
-    ("vec", "VCRS 2-op VAC result"),
-    ("vsum", "DSUB AOV row-slice as container + FCAL VECTOR return @#49 (assumed-size bind arm landed sw-166)"),
+    ("ext10_percent", "PMHD/PMAR/PMIN capture-only (stock baseline FAIL rc=1); engine stops at 'PROGRAM-MAP pseudo-op is not executable' w#16"),
+    ("matrix_col_assign", "MASN column-destination qualifier 0: residual h3lite DSUB AST column slice (not interp.rs) w#38"),
+    ("outer170_vecinit", "h3lite FCAL VECTOR return: VAC92 holds Sc not container w#95"),
+    ("outer_struct", "READ-XPT landed sw-165; residual h3lite FCAL VECTOR return + per-copy struct READ w#45"),
+    ("reformat_csz", "DSUB LIT-base to-partition w#111 (LIT base rejected by DSUB base resolve); past it, BFNC selector 32 (RJUST) w#147 — CSZ bounds landed sw-166, BFNC 40 sw-164"),
+    ("unit_vcrs_fpu_leak", "MVPR 2-operand landed sw-165; deck now blocks at w#49 BFNC selector 27 (UNIT/INVERSE/TRANSPOSE)"),
+    ("vsum", "assumed-size ARRAY(*) alloc landed sw-165 (ensure_container); residual h3lite FCAL bind lacks !elements size-from-argument branch (h3lite/mod.rs:745) w#80"),
 ];
 
 fn is_deferred(case: &str) -> Option<&'static str> {

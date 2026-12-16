@@ -106,21 +106,35 @@ const H3B_DECKS: &[&str] = &[
 // tests/h3b_engine.rs DEFERRED: each must STILL fail; delete a line to
 // promote once the mechanism lands). Reasons in oracle/h3b NOTES ledger.
 const H3B_DEFERRED: &[&str] = &[
-    // assign_array: found RED by the sw-154 per-deck loop fix (the old
-    // aggregating loop masked it upstream too — verified red at 59f2ec8).
-    // Needs H3a arrayed-paragraph (whole-ARRAY SYT arg) replay: #48 H3a row.
-    "assign_array",
-    // mismatch_array (sw-154 stock fixture): port fails at word #56
-    // "container operand in scalar context" (row-compare/double-dest M-S
-    // forms); golden kept for future promotion.
+    // assign_array PROMOTED by sw-165 (exec_one interp_step hook +
+    // ARRAY(n) VECTOR(m) container; sw-162 re-probe had it red at
+    // 'H3a: SYT index 5 is a whole ARRAY/VECTOR/MATRIX' w#18); sw-163's
+    // tier-correct sched_step arrayed-paragraph replay lands the same
+    // "#48 H3a row" mechanism — single promotion, both lanes credited.
+    // mismatch_array (sw-154 stock fixture): sw-162 re-probe on 6e35c6f —
+    // blocker MOVED: post sw-161 container-in-scalar the port no longer
+    // errors at w#56 'container operand in scalar context'; it now runs
+    // rc=0 but silently writes zeros (golden mismatch: row-compare /
+    // double-dest M-S forms produce no results). Still red, not promotable.
     "mismatch_array",
-    "array_of_matrix_write", "array_of_vector",
-    "bitconcat257", "demo_users_manual",
-    "matrix_col_assign", "matvec",
-    // reformat_csz: BFNC 40 (sw-164) + QUAL_CSZ bounds (sw-166) landed;
-    // remaining sw-168 residual blockers named in h3b_engine DEFERRED.
+    // array_of_matrix_write PROMOTED by sw-163: the tier-correct
+    // sched_step paragraph replay + stock-faithful replay_container_row
+    // XXAR guard (aom||aov per interp.c 11703-11712) make the AOM
+    // whole-array write byte-exact.
+    "array_of_vector",
+    "bitconcat257",
+    // demo_users_manual PROMOTED by sw-163: the four seams (mid-path
+    // EXTN keying, MATRIX slice ranges, AOM row views, INITIAL
+    // materialization) + tier-correct sched_step paragraph replay close
+    // it byte-exact; the h3b run() path reaches it through the same
+    // sched3c loop.
+    // h3b_charsub PROMOTED by sw-166: DSUB CHARACTER ctp + C$(n).
+    "matrix_col_assign",
+    // reformat_csz: CSZ bounds (sw-166) + BFNC 40 (sw-164) landed;
+    // residual DSUB LIT-base to-partition w#111, then BFNC 32 (RJUST)
+    // w#147 (sw-168 owns the LIT-base arm).
     "reformat_csz",
-    "unit_vcrs_fpu_leak", "vec", "vsum",
+    "unit_vcrs_fpu_leak", "vsum",
 ];
 
 #[test]

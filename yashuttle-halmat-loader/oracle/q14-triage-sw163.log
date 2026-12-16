@@ -1,0 +1,9 @@
+h3c_clos_pc: rc=0 build=ok redtests=0
+h3c_clos_skip: rc=0 build=ok redtests=0
+h3c_para_off: rc=101 build=ok redtests=1
+h3c_vacguard_always: rc=0 build=ok redtests=0
+h3l_nest_push_off: rc=0 build=ok redtests=0
+h3c_sytguard_noreplay: rc=101 build=ok redtests=0
+  (compile error?) ['error: literal out of range for `u8`', 'error: literal out of range for `u8`', 'error: could not compile `yashuttle-halmat-loader` (lib) due to 2 previous errors; 4 warnings emitted']
+h3c_xptsrc_resoff: rc=101 build=ok redtests=0
+  (compile error?) ['error[E0425]: cannot find value `k` in this scope', 'error[E0425]: cannot find value `k` in this scope', 'error: could not compile `yashuttle-halmat-loader` (lib) due to 2 previous errors']

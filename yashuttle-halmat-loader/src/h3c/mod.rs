@@ -416,8 +416,42 @@ fn sched_step(it: &mut Interp, sc: &mut Sched3c) -> bool {
         it.fail(&ins, "instruction stream ended without a CLOS".into());
         return true;
     }
+    // Arrayed-paragraph replay hook (stock interp_step, interp.c
+    // 14602-14617 + run_arrayed_paragraph): a registered ADLP-trailed /
+    // SLRI-led paragraph at pc replays count times. Tier-correct: each
+    // pass steps through exec_one_h3c (NOT the legacy Interp::exec_one —
+    // class-8/init_bits arms read Sched3c-side state like
+    // stri_target_syt that the legacy arms never see) and charges
+    // op_cost per instruction, per stock's exec_one-side tick charge
+    // (interp.c 5550-5560: "moved here from interp_step so an
+    // arrayed-paragraph replay correctly accumulates per ACTUAL
+    // instruction executed").
+    let para_e = it.para_end.get(it.pc).copied().unwrap_or(NO_TARGET);
+    if para_e != NO_TARGET {
+        let start = it.pc;
+        let (count, unit) = (it.para_count[start], it.para_unit[start]);
+        let completed = replay_paragraph(it, sc, next, start, para_e, count, unit, 0);
+        it.arrayed_index = -1;
+        if !it.halted {
+            if completed {
+                it.pc = para_e;
+            }
+            sc.tasks[next].saved_pc = it.pc;
+        }
+        return false;
+    }
     let ins = it.prog.instrs[it.pc].clone();
-    let cost = op_cost_h3c(it, &ins);
+    step_instr(it, sc, next, &ins);
+    false
+}
+
+/// One instruction's full sched_step context for task `next`: charge
+/// op_cost BEFORE dispatch (stock exec_one side, interp.c 5561), set the
+/// ops2 task view, gate a blocked XXST, execute through the tier's own
+/// dispatch, and write saved_pc back. Shared by the ordinary single-step
+/// path and every arrayed-paragraph replay pass.
+fn step_instr(it: &mut Interp, sc: &mut Sched3c, next: usize, ins: &HalmatInstr) {
+    let cost = op_cost_h3c(it, ins);
     // sw-155-ops2: stock exec_one charges op_cost_ticks BEFORE the
     // dispatch switch (interp.c 5561, "moved here from interp_step"), so
     // WAIT/SCHD-AT deadline reads at execution time include the current
@@ -429,16 +463,88 @@ fn sched_step(it: &mut Interp, sc: &mut Sched3c) -> bool {
     it.ops2.cur_prio = sc.tasks[next].priority;
     it.ops2.rt_clock = sc.virtual_time;
     let pc0 = it.pc;
-    if xxst_exclusive_blocked(it, sc, &ins, next) {
+    if xxst_exclusive_blocked(it, sc, ins, next) {
         // gated (stock OP_XXST 11294): pc stays on this XXST; the task
         // re-runs it once sched_wake_exclusive frees the reservation.
     } else {
-        exec_one_h3c(it, sc, &ins);
-        pcal_fcal_exclusive_acquire(it, sc, &ins, next, pc0);
+        exec_one_h3c(it, sc, ins);
+        pcal_fcal_exclusive_acquire(it, sc, ins, next, pc0);
     }
     exclusive_release_returned(sc, next, it.h3l.frame_depth());
     sc.tasks[next].saved_pc = it.pc;
-    false
+}
+
+/// run_arrayed_paragraph (interp.c)'s tier-correct twin: replay
+/// [start,end) `count` times through step_instr, recursing on nested
+/// registrations exactly like stock (the pc==start self-exclusion is
+/// stock's own segfault guard). Returns false only when a step made no
+/// pc progress (a gated XXST): the caller must then leave saved_pc on
+/// that instruction and let the scheduler retry it, instead of skipping
+/// to the paragraph end.
+fn replay_paragraph(
+    it: &mut Interp,
+    sc: &mut Sched3c,
+    next: usize,
+    start: usize,
+    end: usize,
+    count: i32,
+    unit_size: i32,
+    outer_base: i32,
+) -> bool {
+    // q14 merge: the legacy Interp::exec_one still carries sw-165's
+    // arrayed-paragraph hook (fired via exec_one_h3c); this tier-correct
+    // replay supersedes it, so mark the pass in_para_replay or the inner
+    // exec_one re-triggers the paragraph (double replay). 165's hook +
+    // run_arrayed_paragraph stay for the non-scheduler legacy path.
+    let saved_flag = it.in_para_replay;
+    it.in_para_replay = true;
+    let done = replay_paragraph_inner(it, sc, next, start, end, count, unit_size, outer_base);
+    it.in_para_replay = saved_flag;
+    done
+}
+
+fn replay_paragraph_inner(
+    it: &mut Interp,
+    sc: &mut Sched3c,
+    next: usize,
+    start: usize,
+    end: usize,
+    count: i32,
+    unit_size: i32,
+    outer_base: i32,
+) -> bool {
+    for idx in 0..count.max(0) {
+        if it.halted {
+            break;
+        }
+        let level_base = if unit_size > 0 { outer_base + idx * unit_size } else { idx };
+        it.arrayed_index = level_base;
+        it.pc = start;
+        while it.pc < end && !it.halted {
+            let nested_end = if it.pc == start {
+                NO_TARGET
+            } else {
+                it.para_end.get(it.pc).copied().unwrap_or(NO_TARGET)
+            };
+            if nested_end != NO_TARGET && nested_end <= end {
+                let (nc, nu) = (it.para_count[it.pc], it.para_unit[it.pc]);
+                let p = it.pc;
+                if !replay_paragraph(it, sc, next, p, nested_end, nc, nu, level_base) {
+                    return false;
+                }
+                it.pc = nested_end;
+                it.arrayed_index = level_base; // restore: nested left its own pass index
+            } else {
+                let pc_before = it.pc;
+                let ins = it.prog.instrs[it.pc].clone();
+                step_instr(it, sc, next, &ins);
+                if it.pc == pc_before && !it.halted {
+                    return false; // gated step: hand control back to the scheduler
+                }
+            }
+        }
+    }
+    true
 }
 
 fn dummy_ins(idx: usize) -> HalmatInstr {

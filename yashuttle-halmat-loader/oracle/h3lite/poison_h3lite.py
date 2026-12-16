@@ -144,8 +144,8 @@ MUTATIONS = [
      "if let Some(v) = h3lite::read_ref(self, slot) {",
      "if let Some(v) = Option::<Value>::None {"),
     ("h3l_hook_clos_off", INT,
-     "|| (op == OP_CLOS && self.h3l.in_call())",
-     "|| (op == OP_CLOS && false)"),
+     "if (h3lite::handles(op) && !(op == OP_RTRN && !self.h3l.in_call()))\n                    || (op == OP_CLOS && self.h3l.in_call())", # q14: sw-163 struct-CALL guard hook form
+     "if h3lite::handles(op) && !(op == OP_RTRN && !self.h3l.in_call())"),
     ("h3l_hook_xxnd_off", INT,
      "if h3lite::xxnd(self, ins) {",
      "if false && h3lite::xxnd(self, ins) {"),
@@ -175,7 +175,7 @@ MUTATIONS = [
      "if arg.dest.qual == QUAL_SYT\n                && it.is_array_shaped(arg.dest.data as usize)\n                && it.is_array_shaped(param)",
      "if false && arg.dest.qual == QUAL_SYT\n                && it.is_array_shaped(arg.dest.data as usize)\n                && it.is_array_shaped(param)"),
     ("h3l_dsub_star1d_off", H3L,
-     "} else if num == 2 && rc.1 <= 1 && fixed.is_some() {",
+     "} else if num == 2 && base_syt != usize::MAX && rc.1 <= 1 && fixed.is_some() {", # q14: sw-163 added base_syt guard
      "} else if false {"),
     ("h3l_cont_capt_off", H3L,
      "if op.qual == QUAL_SYT && (1..=6).contains(&op.tag1) && it.is_array_shaped(op.data as usize) {",

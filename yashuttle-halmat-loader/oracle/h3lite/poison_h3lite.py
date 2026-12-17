@@ -187,14 +187,26 @@ MUTATIONS = [
     ("h3l_hook_phantom_silent", INT,
      'self.fail(ins, format!("VAC slot {slot} read before any assignment (lost store?)"));',
      "return Ok(Value::Int(0));"),
-    # sw-170b (bitconcat257 scope): the two array-BIT bitpart arms. Kills:
-    # bitconcat257 (SUM products / DATA$(i:16) differ per array element).
+    # sw-170b (bitconcat257 scope): the two array-BIT bitpart arms. Both
+    # element-SELECT payloads (elem→const/-1/permute) are DATA-EQUIVALENT on
+    # this deck, PROVEN (see oracle/h3lite/poison-run-20261217-sw170.log):
+    #  (1) `INITIAL(HEX'3BE2')` broadcasts one word to all 3 elements, so any
+    #      element select reads the same 0x3BE2;
+    #  (2) the stock golden is `AVERAGE= 0000...0` — the BIT$(5 AT #-4)(...)
+    #      placements truncate to zero inside BIT(16) REGARDLESS of the SUM
+    #      input (probe: reads returning 0x3BE2 and reads returning 0 both
+    #      match byte-exact), so the axis arm's value channel is unobservable.
+    # The axis arm's ONLY observable channel is its range guard, so that is
+    # what its payload flips (valid 5-bit ranges abort => deck rc 1 vs golden
+    # rc 0). elemidx keeps a value mutation (its AND-chain term DOES survive
+    # truncation): width 1→2 makes DATA$(i:16)=2 instead of 0.
+    # Kills (single-mutant isolation, rc=101): bitconcat257 in h3b_engine.
     ("h3l_bitpart_axis_elem_off", H3L,
-     "it.vac.insert(ins.index, VacSlot::BRef(base_syt, position, width, elem as i32));",
-     "it.vac.insert(ins.index, VacSlot::BRef(base_syt, position, width, 0));"),
+     "if width < 0 || width > 32 || position < 1 || position + width - 1 > decl {",
+     "if width < 0 || width > 4 || position < 1 || position + width - 1 > decl {"),
     ("h3l_bitpart_elemidx_off", H3L,
      "it.vac.insert(ins.index, VacSlot::BRef(base_syt, position, 1, elem as i32));",
-     "it.vac.insert(ins.index, VacSlot::BRef(base_syt, position, 1, 0));"),
+     "it.vac.insert(ins.index, VacSlot::BRef(base_syt, position, 2, elem as i32));"),
     # sw-170c: dsub column slice loses its writable stride — the VASN
     # scatter becomes contiguous (matrix_col_assign writes wrong cells).
     # Kill: matrix_col_assign (stdout diff).

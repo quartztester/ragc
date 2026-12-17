@@ -1367,3 +1367,17 @@ Mutant h3l_colwref_stride_off (h3lite 38/0 anchors), kill owner
 matrix_col_assign. Deck count now 47 green byte-exact / 9 deferred.
 Corrected the stale "exec_dsub is LIVE" claim in H3LITEADJ-NOTES.md
 (unreachable from the main loop since the sw-155-h3lite DSUB claim landed).
+
+sw-170d (same branch, poison-survivor disposition): the two sw-170b survivors
+are replaced-then-KILLED, single-mutant isolation. Both arms are LIVE (probe:
+elem genuinely walks 0,1,2) but the old elem→0 payloads were DATA-EQUIVALENT:
+DATA's INITIAL(HEX'3BE2') broadcasts one word to all 3 elements, and the
+stock golden `AVERAGE= 0000...0` proves the axis arm's value channel is
+crushed by the BIT$(5 AT #-4)(...) truncation into BIT(16) (reads returning
+0x3BE2 and reads returning 0 both match byte-exact). New payloads:
+h3l_bitpart_axis_elem_off flips the arm's range guard (width>32→4; kill =
+stderr abort w#19 + rc 1 vs golden 0 — the arm's only observable channel);
+h3l_bitpart_elemidx_off sets the BRef width 1→2 (silent kill, AVERAGE=
+...0010 vs ...0000 — its AND-chain term survives the truncation).
+Receipt oracle/h3lite/poison-run-20261217-sw170.log (isolation rcs + probe
+evidence + kill signatures); EXPECTED_SURVIVORS unchanged.

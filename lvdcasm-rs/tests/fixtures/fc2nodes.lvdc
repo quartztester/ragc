@@ -1,0 +1,9 @@
+*      NODE DUMP CHART                                                J
+N1     HOP     STARTA                                                 S
+       TNZ     ACC1  IF IT IS LONG ENOUGH TO WRAP                     Q
+       TMI     E1                                                     Y
+       CLA     ACC1                                                   N
+       STO     ACC2  READ INPUT                                       I
+       HOP     SUB1  CALL SUB                                         P
+       HOP     777  THRU FINAL                                        X
+*      END NODE DUMP                                                  H

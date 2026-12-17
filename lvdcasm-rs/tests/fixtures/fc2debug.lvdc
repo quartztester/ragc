@@ -1,0 +1,11 @@
+*      DEBUGGED FLOWCHART                                             J
+FLOW ,,CLA,ACC9,READ,,,                                                
+       CLA     ACC1                                                    
+       TRA     *+2                                                     
+LAB5   CLA     ACC2                                                    
+LAB6   CLA     ACC3                                                    
+FLOW ,,,,STAR,,,                                                       
+       CLA     ACC4                                                    
+FLOW ,,,,NODE,,,                                                       
+NODEME CLA     ACC5                                                    
+*      END DEBUG                                                      H

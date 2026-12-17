@@ -1,0 +1,9 @@
+Flowchart creator for properly marked-up LVDC source code.
+Usage:
+	yaASMflowchart [OPTIONS] <SOURCE.lvdc
+The output is a set of DOT (graphviz) source files, which can
+be converted into images of flowcharts using graphviz's `dot`
+program.  The available options are:
+--no-sdl       Indicates that so-called SDL shapes should not be used.
+--simplified   Selects simplified visuals for the flowchart.
+--print-nodes  Enables a debugging mode in which graph nodes are printed.

@@ -1,0 +1,168 @@
+
+3way : False
+col71 : J
+comment : *      NODE DUMP CHART
+commentMiddle : NODE DUMP CHART
+commentPrefix : 
+fallthrough : 0
+fullComment : True
+fullCommentFront : 
+ignore : False
+index : 0
+key : n000001
+lhs : 
+lineNumber : 1
+next : None
+no : False
+opcode : 
+operand : 
+raw : *      NODE DUMP CHART                                                J
+targeted : 0
+yes : False
+
+3way : False
+col71 : S
+comment : 
+commentMiddle : 
+commentPrefix : 
+fallthrough : 0
+fullComment : False
+fullCommentFront : 
+ignore : False
+index : 1
+key : n000002
+lhs : N1
+lineNumber : 2
+next : None
+no : False
+opcode : HOP
+operand : STARTA
+raw : N1     HOP     STARTA                                                 S
+targeted : 0
+yes : False
+
+3way : False
+col71 : Q
+comment : IF IT IS LONG ENOUGH TO WRAP
+commentMiddle : IF IT IS LONG ENOUGH TO WRAP
+commentPrefix : 
+fallthrough : 1
+fullComment : False
+fullCommentFront : 
+ignore : False
+index : 2
+key : n000003
+lhs : 
+lineNumber : 3
+next : None
+no : True
+opcode : TNZ
+operand : ACC1
+raw :        TNZ     ACC1  IF IT IS LONG ENOUGH TO WRAP                     Q
+targeted : 0
+yes : True
+
+3way : False
+col71 : Y
+comment : 
+commentMiddle : 
+commentPrefix : 
+fallthrough : 0
+fullComment : False
+fullCommentFront : 
+ignore : False
+index : 3
+key : n000004
+lhs : 
+lineNumber : 4
+next : None
+no : False
+opcode : TMI
+operand : E1
+raw :        TMI     E1                                                     Y
+targeted : 1
+yes : False
+
+3way : False
+col71 : N
+comment : 
+commentMiddle : 
+commentPrefix : 
+fallthrough : 0
+fullComment : False
+fullCommentFront : 
+ignore : False
+index : 4
+key : n000005
+lhs : 
+lineNumber : 5
+next : None
+no : False
+opcode : CLA
+operand : ACC1
+raw :        CLA     ACC1                                                   N
+targeted : 1
+yes : False
+
+3way : False
+col71 : S
+comment : READ INPUT
+commentMiddle : READ INPUT
+commentPrefix : 
+fallthrough : 0
+fullComment : False
+fullCommentFront : 
+ignore : False
+index : 5
+key : n000006
+lhs : 
+lineNumber : 6
+next : {'ignore': False, 'lineNumber': 6, 'raw': '       STO     ACC2  READ INPUT                                       I', 'col71': 'I', 'fullComment': False, 'comment': 'READ INPUT', 'lhs': '', 'opcode': 'STO', 'operand': 'ACC2', 'fullCommentFront': '', 'commentPrefix': '', 'commentMiddle': 'READ INPUT', 'next': None, 'targeted': 0, 'fallthrough': 0, 'key': 'n000006A', 'yes': False, 'no': False, '3way': False, 'index': 5}
+no : False
+opcode : STO
+operand : ACC2
+raw :        STO     ACC2  READ INPUT                                       I
+targeted : 0
+yes : False
+
+3way : False
+col71 : P
+comment : CALL SUB
+commentMiddle : CALL SUB
+commentPrefix : 
+fallthrough : 1
+fullComment : False
+fullCommentFront : 
+ignore : False
+index : 6
+key : n000007
+lhs : 
+lineNumber : 7
+next : None
+no : False
+opcode : HOP
+operand : SUB1
+raw :        HOP     SUB1  CALL SUB                                         P
+targeted : 0
+yes : False
+
+3way : False
+col71 : X
+comment : THRU FINAL
+commentMiddle : THRU FINAL
+commentPrefix : 
+fallthrough : 1
+fullComment : False
+fullCommentFront : 
+ignore : False
+index : 7
+key : n000008
+lhs : 
+lineNumber : 8
+next : None
+no : False
+opcode : HOP
+operand : 777
+raw :        HOP     777  THRU FINAL                                        X
+targeted : 0
+yes : False

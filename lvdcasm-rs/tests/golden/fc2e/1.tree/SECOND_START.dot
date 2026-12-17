@@ -1,0 +1,13 @@
+digraph {
+	label = "SECOND START
+ "
+	labelloc = t
+	fontsize = 20
+	fontcolor = blue
+	node [shape=rect fontsize=12 margin=0.2]
+
+	n000006 [shape=sdl_start peripheries=0 label="E2"]
+
+	n000005A -> n000005 []
+	n000005 -> n000006 []
+}

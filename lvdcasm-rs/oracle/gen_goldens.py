@@ -55,26 +55,66 @@ CASES = [
     ("arithibm",   ["--test"], "arith.in", []),
     ("arithibm360",["--system=360", "--test"], "arith.in", []),
     ("arithcheck", ["--check"], "arithcheck.lst", []),
+    # wave-4: flowchart generators (yaASMflowchart.py / yaASMflowchart2.py).
+    # Both are stdin-driven and write *.dot files into the cwd; the whole
+    # emitted .dot set rides the 1.tree/ byte-compare (including the empty
+    # title file literally named ".dot" in fc2e).  Stock emits python-version
+    # SyntaxWarnings on fc2 (invalid escapes at :187-189), so fc2 cases run
+    # under -W ignore (nowarn flag in TOOLS).
+    ("fc1k",    [], "fckitchen.lvdc", []),
+    ("fc1sdl",  ["--sdl"], "fckitchen.lvdc", []),
+    ("fc1lj",   ["--left-justify"], "fckitchen.lvdc", []),
+    ("fc1ljc",  ["--left-justify", "--inconsolata"], "fckitchen.lvdc", []),
+    ("fc1jb",   [], "fcjblank.lvdc", []),
+    ("fc1fx",   [], "fx-flowchart.lvdc", []),
+    ("fc1je",   [], "fcjempty.lvdc", []),
+    ("fc2k",    [], "fckitchen2.lvdc", []),
+    ("fc2ns",   ["--no-sdl"], "fckitchen2.lvdc", []),
+    ("fc2sim",  ["--simplified"], "fckitchen2.lvdc", []),
+    ("fc2n",    ["--print-nodes"], "fc2nodes.lvdc", []),
+    ("fc2d",    [], "fc2debug.lvdc", []),
+    ("fc2e",    [], "fc2err.lvdc", []),
+    ("fc2j",    [], "fc2jonly.lvdc", []),
+    ("fc2fx",   [], "fx-flowchart.lvdc", []),
+    ("fc2help", ["--help"], None, []),
 ]
 
 # tool cases: name -> (rust bin, stock script, run through eof_exit shim,
-# tb).  tb=True means stock dies with a traceback whose text embeds the
-# script path (unportable byte-for-byte); the golden then pins rc=1 and an
-# empty stderr, and the Rust port exits 1 silently.
+# tb, nowarn).  tb=True means stock dies with a traceback whose text embeds
+# the script path (unportable byte-for-byte); the golden then pins rc=1 and an
+# empty stderr, and the Rust port exits 1 silently.  nowarn=True prepends
+# -W ignore (stock flowchart2 has invalid escape sequences whose SyntaxWarning
+# text embeds the script path).
 TOOLS = {
-    "unop":        ("unOP", "unOP.py", False, False),
-    "unhop":       ("unHOP", "unHOP.py", False, True),
-    "checkdup":    ("checkDuplex", "checkDuplex.py", False, False),
-    "checkdupbad": ("checkDuplex", "checkDuplex.py", False, False),
-    "checkdupaddr":("checkDuplex", "checkDuplex.py", False, False),
-    "leftseq":     ("leftSequence", "leftSequence.py", False, False),
-    "leftseqbad":  ("leftSequence", "leftSequence.py", False, True),
-    "lvdcmult":    ("lvdcMultiply", "lvdcMultiply.py", True, False),
-    "replexpr":    ("yaASMexpression", "yaASMexpression.py", True, False),
-    "arith360":    ("arithmetic360", "arithmetic360.py", True, True),
-    "arithibm":    ("arithmeticIBM", "arithmeticIBM.py", True, True),
-    "arithibm360": ("arithmeticIBM", "arithmeticIBM.py", True, True),
-    "arithcheck":  ("arithmeticIBM", "arithmeticIBM.py", False, False),
+    "unop":        ("unOP", "unOP.py", False, False, False),
+    "unhop":       ("unHOP", "unHOP.py", False, True, False),
+    "checkdup":    ("checkDuplex", "checkDuplex.py", False, False, False),
+    "checkdupbad": ("checkDuplex", "checkDuplex.py", False, False, False),
+    "checkdupaddr":("checkDuplex", "checkDuplex.py", False, False, False),
+    "leftseq":     ("leftSequence", "leftSequence.py", False, False, False),
+    "leftseqbad":  ("leftSequence", "leftSequence.py", False, True, False),
+    "lvdcmult":    ("lvdcMultiply", "lvdcMultiply.py", True, False, False),
+    "replexpr":    ("yaASMexpression", "yaASMexpression.py", True, False, False),
+    "arith360":    ("arithmetic360", "arithmetic360.py", True, True, False),
+    "arithibm":    ("arithmeticIBM", "arithmeticIBM.py", True, True, False),
+    "arithibm360": ("arithmeticIBM", "arithmeticIBM.py", True, True, False),
+    "arithcheck":  ("arithmeticIBM", "arithmeticIBM.py", False, False, False),
+    "fc1k":        ("yaASMflowchart", "yaASMflowchart.py", False, False, False),
+    "fc1sdl":      ("yaASMflowchart", "yaASMflowchart.py", False, False, False),
+    "fc1lj":       ("yaASMflowchart", "yaASMflowchart.py", False, False, False),
+    "fc1ljc":      ("yaASMflowchart", "yaASMflowchart.py", False, False, False),
+    "fc1jb":       ("yaASMflowchart", "yaASMflowchart.py", False, False, False),
+    "fc1fx":       ("yaASMflowchart", "yaASMflowchart.py", False, False, False),
+    "fc1je":       ("yaASMflowchart", "yaASMflowchart.py", False, True, False),
+    "fc2k":        ("yaASMflowchart2", "yaASMflowchart2.py", False, False, True),
+    "fc2ns":       ("yaASMflowchart2", "yaASMflowchart2.py", False, False, True),
+    "fc2sim":      ("yaASMflowchart2", "yaASMflowchart2.py", False, False, True),
+    "fc2n":        ("yaASMflowchart2", "yaASMflowchart2.py", False, False, True),
+    "fc2d":        ("yaASMflowchart2", "yaASMflowchart2.py", False, False, True),
+    "fc2e":        ("yaASMflowchart2", "yaASMflowchart2.py", False, False, True),
+    "fc2j":        ("yaASMflowchart2", "yaASMflowchart2.py", False, True, True),
+    "fc2fx":       ("yaASMflowchart2", "yaASMflowchart2.py", False, False, True),
+    "fc2help":     ("yaASMflowchart2", "yaASMflowchart2.py", False, False, True),
 }
 
 def run(case):
@@ -84,12 +124,13 @@ def run(case):
         shutil.copy(os.path.join(FIX, e), os.path.join(d, e))
     si = subprocess.DEVNULL if stdin is None else open(os.path.join(FIX, stdin), "rb")
     if name in TOOLS:
-        _, script, shim, _tb = TOOLS[name]
+        _, script, shim, _tb, nowarn = TOOLS[name]
         script = os.path.join(HERE, script)
+        pre = ["-W", "ignore"] if nowarn else []
         if shim:
-            cmd = [sys.executable, os.path.join(HERE, "eof_exit.py"), script] + argv
+            cmd = [sys.executable] + pre + [os.path.join(HERE, "eof_exit.py"), script] + argv
         else:
-            cmd = [sys.executable, script] + argv
+            cmd = [sys.executable] + pre + [script] + argv
     else:
         cmd = [sys.executable, STOCK] + argv
     p = subprocess.run(cmd, stdin=si, cwd=d,

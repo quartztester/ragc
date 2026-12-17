@@ -1671,3 +1671,36 @@ counts). Logs $SCRATCH_ROOT/sw171-poison-<table>.log — QUEUED marks lock
 wait, START lock-held marks the real start, trust only FINAL lines; chain
 queues behind the q15 builder's four-table gate (correct per rule, not
 bypassed). Receipt appended by the fold once FINAL lines report.
+
+
+## sw-173 close-out: demo_users_manual re-verification (branch sw-173-demo-manual, base b75812c)
+
+The sw-173 dispatch assumed demo_users_manual was STILL h3c DEFERRED
+("last engine gap, 4 seams: mid-path EXTN keying, MATRIX slices,
+array-of-matrix views, INITIAL"). Premise stale as of master b75812c:
+sw-163 landed all four seams (bc9c14f mid-path EXTN keying — stock
+struct_mid_path shadow key (base, field, copy, mid), interp.c 571-597 +
+5583-5650; 714a419 tier-correct sched_step paragraph replay + MATRIX
+slice DSUB XPT-base arms interp.c 6987-7045/7179-7211 + AOM row views
+interp.c 1736-1767/2124-2161/1341-1353/11703-11730 + INITIAL materialized
+on the now-live SLRI replay), merged at q14 (a14c30d + resolution 0bb0c01).
+Guards on this base are already promoted: h3c_engine DEFERRED length 0
+(RUNNABLE 66 incl. demo_users_manual + aom_slices), interp_hal
+H3B_DEFERRED empty, h3b_engine DEFERRED empty (57/57 green); the q1516
+fold receipt b75812c re-measured loader+goldens EXIT=0 + parity 28/28 rc=0
+on this exact tree.
+
+sw-173 therefore carries NO engine diff: README status row corrected
+(queue-13 "64 = 63 runnable + 1 deferred demo_users_manual" -> measured
+66 = 66 + 0, sw-163 seams cited) + fresh lane receipts on b75812c:
+- oracle/gate-20261217-sw173-loader-goldens.log: cargo test -j2
+  --no-fail-fast -p yashuttle-halmat-loader -p yashuttle-goldens,
+  RUST_TEST_THREADS=1, SUITE_EXIT=0 (h3c harness incl. the
+  demo_users_manual golden byte-exact; interp_hal + h3lite + goldens ok).
+- oracle/gate-20261217-sw173-parity.log: release build BUILD_EXIT=0 +
+  deck_parity.sh 28/28 MATCH PARITY_RC=0
+  (PORTED_CLI=/tmp/opencode/scratch/77f5f0edf799/fleet/sw173-target/release/yaHALMAT2).
+No poison tables re-swept per the bar: git diff b75812c..sw-173-demo-manual
+touches README.md + NOTES.md + oracle/*.log receipts only — zero engine
+paths, no anchors moved.
+(#48, sw-173)

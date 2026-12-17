@@ -919,9 +919,11 @@ fn op_bfnc(it: &mut Interp, ins: &HalmatInstr) -> bool {
             put_sc!(x.atanh());
         }
         28 => {
-            // ABVAL: inlined dot product + sqrt (stock id 67 — must not
-            // shortcut through libm sqrt for bit-exactness; same
-            // shortcut note as selector 24 above).
+            // ABVAL: inlined dot product + the hal_sqrt_single AP-101S
+            // port (vendored hmatrix.rs; stock case 28 interp.c 10870+
+            // — "must not shortcut through libm sqrt", id 67 lsb reds;
+            // fpu companions leak per id 71). Exact-zero sum bypasses
+            // the call: stock 10918-10924 — SQRT.asm's assumed domain.
             let (els, _rows, _cols, _is_int) = match it.resolve_container(&ins.operands[0], ins) {
                 Ok(v) => v,
                 Err(()) => {
@@ -933,8 +935,12 @@ fn op_bfnc(it: &mut Interp, ins: &HalmatInstr) -> bool {
             for e in &els {
                 sum = Scalar::add(sum, Scalar::multiply(*e, *e));
             }
-            let s = Scalar::to_double(sum);
-            it.vac.insert(ins.index, VacSlot::Sc(Scalar::from_double(s.sqrt(), false)));
+            let mag = if Scalar::to_double(sum) == 0.0 {
+                sum
+            } else {
+                crate::hmatrix::sqrt_single(sum, &mut it.ops2.fpu)
+            };
+            it.vac.insert(ins.index, VacSlot::Sc(mag));
             true
         }
         3 => {
@@ -1384,5 +1390,19 @@ fn file_seek_is_record_num_times_record_size() {
         assert_eq!(std::fs::metadata(&path).unwrap().len(), 4 * 2 + 4, "record 2 @ recsize 4 must land at byte 8");
         let _ = std::fs::remove_dir_all(&dir);
         let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn phantom_vac_read_fails_loud() {
+        // resolve_operand's QUAL_VAC None arm is a lost-store guard
+        // (sw-170), not a silent zero: stock's is_container arm calls the
+        // silent-zero fallback the bug class ("silently reading whatever
+        // stale ... integer happened to hold ... no error at all",
+        // interp.c 1072-1083). Kill owner of mutant h3l_hook_phantom_silent.
+        let mut it = fresh();
+        let op = HalmatOperand { qual: QUAL_VAC, tag1: 0, tag2: 0, data: 9 };
+        let r = it.resolve_operand(&op, &ins(OP_NOP, 0, &[]));
+        assert!(r.is_err(), "phantom VAC read must fail, not guess 0");
+        assert!(!it.stderr_bytes.is_empty(), "phantom VAC fail must be recorded");
     }
 }

@@ -981,7 +981,16 @@ impl<'a> Interp<'a> {
                             Err(())
                         }
                     }
-                    None => Ok(Value::Int(0)),
+                    None => {
+                        // Phantom VAC read: the port has no slot here, so
+                        // some earlier store was lost — the exact silent-
+                        // red class stock's is_container arm calls out
+                        // ("silently reading whatever stale ... integer
+                        // happened to hold ... no error at all", interp.c
+                        // 1072-1083). Fail loudly instead of guessing 0.
+                        self.fail(ins, format!("VAC slot {slot} read before any assignment (lost store?)"));
+                        Err(())
+                    }
                 }
             }
             q => {
@@ -3289,7 +3298,11 @@ impl<'a> Interp<'a> {
     fn bitpart_raw(&self, syt: usize, arr: i32) -> (u32, i32) {
         let e = &self.syt[syt];
         let decl = self.sym_of(syt).map(|s| s.bit_width).unwrap_or(0);
-        if !e.bit_els.is_empty() {
+        // stock bitpart read (interp.c 1016-1032): only a NON-negative
+        // array offset reads a bit element; -1 (scalar base) reads the
+        // target's current scalar raw — never ensure_container's
+        // zero-filled bit_els[0], which shadows a scalar bit_value.
+        if arr >= 0 && !e.bit_els.is_empty() {
             let i = (arr.max(0) as usize) % e.bit_els.len();
             return (e.bit_els[i], if decl > 0 { decl } else { 32 });
         }
@@ -4091,10 +4104,19 @@ impl<'a> Interp<'a> {
                             }
                         }
                     } else if o[1].qual == QUAL_VAC {
-                        if let Some(VacSlot::Bi(_, w)) = self.vac.get(&(o[1].data as usize)) {
-                            if *w > 0 {
-                                w2 = *w;
+                        // stock 9355-9359: a bitpart_ref (BIT-partition DSUB
+                        // extraction) contributes its own bitpart_width;
+                        // then an explicit-width Bi slot.
+                        match self.vac.get(&(o[1].data as usize)) {
+                            Some(VacSlot::BRef(_, _, width, _)) => {
+                                w2 = *width;
                             }
+                            Some(VacSlot::Bi(_, w)) => {
+                                if *w > 0 {
+                                    w2 = *w;
+                                }
+                            }
+                            _ => {}
                         }
                     } else if o[1].qual == QUAL_LIT {
                         if let Some(lit) = self.lits.and_then(|l| l.entries.get(o[1].data as usize))

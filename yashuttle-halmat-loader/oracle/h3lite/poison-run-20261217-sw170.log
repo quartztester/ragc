@@ -1,0 +1,69 @@
+PORTED NOTE: sw-170 h3lite poison survivors disposed on sw-170-silent-reds @
+0abfa11 (receipt generated 2026-12-17, fresh clone $SCRATCH_ROOT/sw170c, own
+Q10_SHARED_TARGET sw170c-target + TMPDIR sw170c-tmp; scope note 2026-12-17:
+single-mutant isolation runs coexist with the locked q15 builder sweep by
+design — separate target dirs, no binary co-mingling; full-table re-run on
+0abfa11 CANCELLED, the queue-16 fold builder sweeps the merged tree).
+
+CONTEXT — chain receipt (fleet sw170sr-poison-h3lite.log, 2026-12-16 21:31):
+  KILLED=35/38; SURVIVORS: h3l_bitpart_axis_elem_off h3l_bitpart_elemidx_off
+  FINAL table=h3lite rc=1 EXIT=1
+
+ROUND 1 — single-mutant isolation of the ORIGINAL payloads (fleet
+sw170c-iso.log, tree 0abfa11, harness per-mutant, cargo test rc):
+  [h3l_bitpart_axis_elem_off] rc=0 (test)   (2026-12-17 00:57:03)
+  [h3l_bitpart_elemidx_off]   rc=0 (test)   (2026-12-17 00:58:28)
+=> genuine survivors under isolation; not chain cross-talk.
+
+LIVENESS + EQUIVALENCE PROBE (unmutated arms, eprintln at both insert sites
+and bitpart_raw, cold build, `cargo test --test h3b_engine h3b_deck_all`
+rc=0, fleet sw170c-probe.log):
+  PROBE axis_elem elem=0/1/2 count=3 bit_els=[15330,15330,15330]   (9 fires)
+  PROBE elemidx subs=1/2/3 count=3 elem=0/1/2 bit_els=[15330,15330,15330] (3)
+  PROBE raw syt=2 arr=0/1/2 kind=Unknown bit_els=[15330,15330,15330] bit_value=0
+Both arms are LIVE (element select genuinely walks elem=0,1,2). Two algebraic
+facts make EVERY element-offset payload (elem->0, elem->-1, any permutation)
+data-equivalent on the kill-owner deck (257-TEST4.hal):
+  (1) `DECLARE DATA ARRAY(3) BIT(16) INITIAL(HEX'3BE2')` broadcasts the one
+      initial word to all 3 elements -> every element reads 0x3BE2;
+  (2) the stock golden is `AVERAGE=     0000 0000 0000 0000` (rc 0): the
+      BIT$(5 AT #-4)(...) placements truncate to zero inside BIT(16)
+      regardless of the SUM input. Probe-verified: with the axis payload
+      elem->-1 all 9 DATA reads return raw 0 and the deck STILL matches
+      the golden byte-exact (goldens/test_bitconcat257.out, h3b_engine).
+The elemidx arm's AND-chain term (`DATA$(1:16) AND DATA$(2:16) & DATA$(3:16)`
+= bit16 of 0x3BE2 = 0 for every element) is likewise elem-blind; its only
+observable channel is the partition WIDTH (it survives the BIT(16)
+truncation as the chain's last bits).
+
+DISPOSITION — payloads replaced with must-kill equivalents of the SAME arms:
+  h3l_bitpart_axis_elem_off: value channel unobservable by construction, so
+    the payload flips the arm's range guard instead (`width > 32` ->
+    `width > 4`): the deck's valid 5/6-bit DATA$(*:a TO b)/(a AT p) ranges
+    abort loudly -> deck rc 1 vs golden rc 0.
+  h3l_bitpart_elemidx_off: BRef width 1 -> 2: DATA$(i:16) becomes a 2-bit
+    partition (0x3BE2 & 3 = 2 instead of 0) in the surviving AND-chain bits.
+
+ROUND 2 — single-mutant isolation, first replacement pass (fleet
+sw170c-iso2.log):
+  [h3l_bitpart_elemidx_off] rc=101 (test) KILLED (01:02:50) — final payload,
+  [h3l_bitpart_axis_elem_off] rc=0 (test) (01:02:21) — intermediate
+    elem->-1 payload; kept as EQUIVALENCE EVIDENCE for fact (2): all 9 axis
+    reads return raw 0 and the golden still matches byte-exact.
+
+ROUND 3/4 — final table, single-mutant isolation (fleet sw170c-iso3.log,
+sw170c-iso4.log):
+  [h3l_bitpart_axis_elem_off] rc=101 (test) KILLED=1/1 (01:05:47, 01:06:30)
+  [h3l_bitpart_elemidx_off]   rc=101 (test) KILLED=1/1 (01:06:59)
+
+KILL SIGNATURES (mutants replayed through h3b_deck_all, cargo test FAILED):
+  axis:    stderr "yaHALMAT2: DSUB: BIT array element to-partition subscript
+           out of range (at HALMAT word #19)" vs "" ; rc 1 vs 0
+  elemidx: stdout "AVERAGE=     0000 0000 0000 0010" vs
+           "AVERAGE=     0000 0000 0000 0000" (silent value kill, @ byte 30)
+
+VERDICT: both survivors disposed — replaced-then-KILLED under single-mutant
+isolation. Table in this commit carries the new payloads (anchors count==1
+verified by the harness runs above). EXPECTED_SURVIVORS unchanged
+({h3l_nest_push_off}); full-table EXIT=0 proof moves to the queue-16 fold
+receipt on the merged tree (scope note 2026-12-17).

@@ -72,19 +72,35 @@ const DEFERRED: &[(&str, &str)] = &[
     // add154 PROMOTED by sw-163: ADLP whole-array SYT element capture
     // replays byte-exact via the paragraph hook in sched_step + stock's
     // arrayed per-element write path (interp.c 1367-1370, 14602-14617).
-    ("array_of_vector", "ADLP replay + AOV container/slice landed sw-165; residual h3lite dsub AOV (rows,cols) shape map w#110 (I,*) slice + BFNC VNM sqrt lsb w#83"),
-    ("bit_index", "READ BIT subscript + BITINDEX: silent — rc=0, zero stdout (BIT branch never fires)"),
+    // array_of_vector PROMOTED by sw-170: h3lite ensure() registers the
+    // AOV (rows,cols) from the populated container entry (stock
+    // ensure_container AOV arm, interp.c 1707-1739) so the (I,*) slices
+    // take the row branch, and BFNC 28 ABVAL uses the vendored
+    // hal_sqrt_single AP-101S port (stock case 28, interp.c 10870+).
+    // bit_index PROMOTED by sw-170: h3lite dsub gained the stock
+    // single-index BIT gate (interp.c 7557-7577) emitting VacSlot::BRef;
+    // bitpart_raw honors the -1 scalar offset (interp.c 1016-1032).
     // read_array PROMOTED by sw-163: the arrayed-paragraph replay wiring
     // in sched_step (stock interp_step hook, interp.c 14602-14617) made
     // its whole-array READ element capture replay byte-exact.
-    ("bit_index__b", "READ BIT subscript + BITINDEX (boundary stdin): silent — rc=0, zero stdout"),
-    ("bitconcat257", "BIT CONCAT >36-bit path; now fails earlier: 'H3a: SYT index 2 is a whole ARRAY/VECTOR/MATRIX' w#6"),
+    // bit_index / bit_index__b PROMOTED by sw-170: single fix in the
+    // stock-gated BRef arm (boundary stdin runs through the same arm).
+    // bitconcat257 PROMOTED by sw-170 (sw-171 re-probe scope): the two
+    // stock bitpart-ref arms landed in h3lite dsub() — DATA$(*:a TO b)/
+    // (*:w AT p) array-element select (interp.c 6910-6985) and DATA$(i:j)
+    // element-plus-bit-sub-index (7706-7731) — plus BCAT's bitpart_ref
+    // width arm (9355-9359). The >36-bit concat chain is now validated
+    // end-to-end by this golden (AVERAGE= truncation included).
     // char_subscript / ctoi_invalid_digit / ctoi_invalid_digit__b
     // PROMOTED by sw-166: h3lite DSUB CHARACTER to-partition + C$(n).
+    // matrix_col_assign PROMOTED by sw-170c (sw-172 fold recipe): dsub's
+    // AST column branch now emits the writable VacSlot::CRef twin
+    // (wref=(base,c,cols), stock interp.c 6886-6910/7831-7897) beside the
+    // snapshot DsubRef::Row; M's MASN'd runtime shape lands via ensure()'s
+    // SytEntry fallback (sw-170a). VSPR read + strided VASN scatter byte-exact.
     // stock baseline is a FAIL rc=1 (PMHD/PMAR/PMIN pre-compiled PROGRAM-MAP
     // pseudo-ops); pinned as a capture-only golden per H3-PLAN section 4.
     ("ext10_percent", "PMHD/PMAR/PMIN capture-only (stock baseline FAIL rc=1); engine stops at 'PROGRAM-MAP pseudo-op is not executable' w#16"),
-    ("matrix_col_assign", "MASN column-destination qualifier 0: read-side composite column materialization landed sw-168 (resolve_container); residual is the WRITE side through the synthesized-column ref (write_vac has no DsubRef::Row strided-write arm) w#38"),
     // outer170_vecinit PROMOTED by sw-169: same ret_whole_xpt disjunct —
     // its w#95 RETURN operand is a qualified struct-field reference whose
     // VAC slot held the Sc because the XPT container path was missing.

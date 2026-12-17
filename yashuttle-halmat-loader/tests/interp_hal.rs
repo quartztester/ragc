@@ -111,25 +111,26 @@ const H3B_DEFERRED: &[&str] = &[
     // 'H3a: SYT index 5 is a whole ARRAY/VECTOR/MATRIX' w#18); sw-163's
     // tier-correct sched_step arrayed-paragraph replay lands the same
     // "#48 H3a row" mechanism — single promotion, both lanes credited.
-    // mismatch_array (sw-154 stock fixture): sw-162 re-probe on 6e35c6f —
-    // blocker MOVED: post sw-161 container-in-scalar the port no longer
-    // errors at w#56 'container operand in scalar context'; it now runs
-    // rc=0 but silently writes zeros (golden mismatch: row-compare /
-    // double-dest M-S forms produce no results). Still red, not promotable.
-    "mismatch_array",
+    // mismatch_array PROMOTED by sw-170: h3lite read_ref resolves a
+    // DsubRef::Row slice to base + arrayed_index % count per stock's
+    // is_container arm (interp.c 1052-1099), so the ADLP-replayed SNEQ
+    // reads real row elements instead of falling through to the phantom
+    // None=>Int(0) zero (all 4x4 comparison pairs byte-exact).
     // array_of_matrix_write PROMOTED by sw-163: the tier-correct
     // sched_step paragraph replay + stock-faithful replay_container_row
     // XXAR guard (aom||aov per interp.c 11703-11712) make the AOM
     // whole-array write byte-exact.
-    "array_of_vector",
-    "bitconcat257",
+    // array_of_vector PROMOTED by sw-170 (see h3b_engine.rs): AOV shape
+    // map in h3lite ensure() + ABVAL sel 28 on the vendored
+    // hal_sqrt_single — byte-exact on both harnesses.
+    // bitconcat257 PROMOTED by sw-170 (see h3b_engine.rs): the three
+    // stock-cited bitpart arms (interp.c 6910-6985, 7706-7731, 9355-9359).
     // demo_users_manual PROMOTED by sw-163: the four seams (mid-path
     // EXTN keying, MATRIX slice ranges, AOM row views, INITIAL
     // materialization) + tier-correct sched_step paragraph replay close
     // it byte-exact; the h3b run() path reaches it through the same
     // sched3c loop.
     // h3b_charsub PROMOTED by sw-166: DSUB CHARACTER ctp + C$(n).
-    "matrix_col_assign",
     // reformat_csz PROMOTED by sw-168: DSUB LIT-base to-partition
     // (h3lite) + BFNC 31/32 (LJUST/RJUST) close it byte-exact on both
     // harnesses (CSZ bounds sw-166, BFNC 40 sw-164).

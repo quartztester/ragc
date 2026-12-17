@@ -31,7 +31,13 @@ H3LITE-NOTES.md merge-resolution section).
 
 Master `exec_dsub` has the exact logic the two survivor-triage mutants
 targeted, and it is LIVE (deck fixtures test_h3b_bit_array_dsub,
-test_arr2d_ops, test_matrix_col_assign etc. already replay through it):
+test_arr2d_ops, test_matrix_col_assign etc. already replay through it)
+  — STALE claim, corrected by sw-170c (sw-172 re-probe): sched_step
+  claims DSUB unconditionally via h3lite::handles(op) (interp.rs:2099 ∋
+  OP_DSUB, h3lite/mod.rs:172), so exec_dsub (exec_h3b fallback) is
+  UNREACHABLE from the main loop; these decks run through h3lite dsub().
+  The CRef/stride logic below was ported INTO h3lite dsub() per the
+  sw-172 fold recipe (matrix_col_assign promoted sw-170c):
 
 - flatten (h3l_dsub_flatten equivalent): interp.rs:4710-4723
   `if rows > 0 && num == 2 { … let off = (r * cols + c) as usize % ec; }`

@@ -319,9 +319,12 @@ MUTATIONS = [
     # sw-170: ABVAL sel 28 regressed to the libm sqrt shortcut (stock case
     # 28, interp.c 10870+: "must not shortcut through libm sqrt", id 67
     # lsb reds). Kill: array_of_vector goldens (1.0488089 / 5.3851652 lsb).
+    # q1516 re-pin: sw-170's UNIT path adds a second sqrt_single call; the
+    # line-start-anchored pattern keeps count==1 (ABVAL arm, kill owner
+    # array_of_vector ABVAL sel 28).
     ("h_o2_abval_libm", "src/h3ops2/mod.rs",
-     "crate::hmatrix::sqrt_single(sum, &mut it.ops2.fpu)",
-     "Scalar::from_double(Scalar::to_double(sum).sqrt(), false)"),
+     "\n                crate::hmatrix::sqrt_single(sum, &mut it.ops2.fpu)\n",
+     "\n                Scalar::from_double(Scalar::to_double(sum).sqrt(), false)\n"),
 ]
 
 # Mutants proven SEMANTICALLY EQUIVALENT (each names its live-site proof).

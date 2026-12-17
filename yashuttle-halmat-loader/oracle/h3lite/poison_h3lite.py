@@ -322,7 +322,26 @@ MUTATIONS = [
 # sw-168: h3l_csz_sign_swap and h3l_assumed_bind_off LEFT the set —
 # their named kill owners reformat_csz and vsum were promoted byte-exact
 # (sw-168), and the sweep confirms both flip those decks red.
-EXPECTED_SURVIVORS = {"h3l_nest_push_off", "h3l_rowmat_empty_guard_off"}
+EXPECTED_SURVIVORS = {"h3l_nest_push_off", "h3l_rowmat_empty_guard_off",
+                      "h3l_ctp_offby1_lit", "h3l_aov_seed_off",
+                      "h3l_aov_shape_off"}
+# q1516-fold additions (reach-probes q1516-probe.py / q1516-probe2.py,
+# unmutated + mutated scratch builds, full loader suite serial):
+# h3l_ctp_offby1_lit — PROVEN data-equivalence: the LIT ctp slice site
+#   executes exactly 2x suite-wide, both h3b/interp reformat_csz, site
+#   vals=(len=20, start=1, width=2, uniform=true): off-by-one shifts to
+#   get(1..3) inside a uniform 20-char ZEROS run -> byte-identical slice.
+# h3l_aov_seed_off — DEAD-PATH on the folded tree: sw-168's SytEntry
+#   fallback branch (h3lite/mod.rs:785, `!aom && rows>0 && cols>1`)
+#   executes 0x across the whole suite (probe 1: SEED206 15 hits,
+#   FALLBACK785 0 hits) — sw-170's ensure() shape seed already covers
+#   every deck that reached it on the sw-168 base.
+# h3l_aov_shape_off — PROVEN redundancy (the fold's "guards must not
+#   double-count" case): with seeding gated off, FALLBACK785 fires for
+#   the SAME decks (array_of_vector/vsum, probe 2) carrying the SAME
+#   (rows,cols)=(3,3) values SEED206 logged on the unmutated tree;
+#   suite stays green because the two arms are one logical recipe.
+#   When a deck needs a shape NEITHER arm covers, both mutants go red.
 # h3l_nest_push_off — DEAD-PATH on every green deck (sw-166 reach-probe,
 # NOTES "h3l_nest_push_off disposition"): the mutated nested-CALL frame
 # push executes 0 times across all green decks in every suite; its ONE

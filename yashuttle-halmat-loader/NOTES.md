@@ -1490,3 +1490,74 @@ markers); receipts land on this branch as
 oracle/*/poison-run-20261216-sw168.log ONLY when a table's post-START
 FINAL shows UNEXPLAINED=0 + EXIT=0 — red/absent tables stay unclaimed
 (marker file per fleet receipt rule).
+
+## sw-169 — RTRN into the template SYT: stock ret_whole_xpt (active-copy
+## XPT shadow) — outer_struct + outer170_vecinit PROMOTED
+
+Mechanism (the sw-168 wall, one disjunct): stock's same-unit RTRN
+container store (interp.c 13259-13298) gates a qualified structure-field
+RETURN `RETURN X.V;` with `ret_whole_xpt`: operand QUAL_XPT, EXTN slot
+is_struct_ref, field symbol hal_class==4 && cols>0; then
+resolve_container()/store_container_result() into the FCAL result VAC.
+resolve_container's QUAL_XPT arm (interp.c 2172-2190 ->
+resolve_xpt_field 787-866) reads the field's per-copy shadow entry at
+copy = slot->struct_copy_index >= 0 ? slot : current_copy_index(state) —
+the active copy, the same live-copy-selection family as the
+swap_task_context AUTOMATIC 3-way move (interp.c 14515-14528): the value
+READ(5)/bind wrote lives in the shadow for the ACTIVE copy, never in the
+field's template SYT slot. The port already had every consumer:
+xpt_slot (StructRef slot -> (base, field, copy<0=ambient 0), the
+current_copy_index equivalent outside any ADLP replay —
+h3ops::structs::current_copy_index), xpt_shadow (find_or_create_struct_
+field_path lazy shape), resolve_container QUAL_XPT. Only the RTRN gate
+disjunct was missing; added verbatim under stock's own gate (h3lite
+OP_RTRN, third disjunct of `whole`), citing interp.c 13274-13292.
+
+shortcut: ambient XPT copy stays 0 outside ADLP replay (xpt_slot); stock
+would resolve current_copy_index mid-replay — no corpus RETURN-XPT lands
+inside an arrayed paragraph; upgrade xpt_slot's fallback if one ever
+does.
+
+outer_struct AND outer170_vecinit (whose w#95 RETURN operand is the same
+qualified struct-field shape, VAC92-held-Sc) both went byte-exact on the
+first try; the deck's silent-fix drift guard caught outer170_vecinit,
+both DEFERRED lines deleted (h3b_engine.rs), promoted in the ledger.
+No interp_hal H3B_DEFERRED entries for either (both were h3b-deck-only).
+
+Deck deltas vs sw-168 tip: h3b deck 49->51 green /8->6 deferred (57
+fixtures). Poison: +1 mutant h3l_rtrn_xpt_off in the h3lite table
+(kill owner: outer_struct — gate off degrades `RETURN X.V` to the
+scalar path, reviving the w#61 zeros). poison_h3c.py: h3c_xptsrc_resoff
+carried-comment — its q14-fix "QUAL_XPT resolve arm runs 0 times
+suite-wide" dead-path note is superseded (outer_struct RTRN executes
+that arm now; the mutant should kill there on the next h3c sweep, which
+also re-sweeps the src/h3lite/mod.rs seam it never touched).
+
+Receipts (this push): loader+goldens suite green, serial, EXIT=0
+(18/13/1/68/3/10/9/2/6/0 all bins); deck_parity.sh 28/28 MATCH rc=0
+(PORTED_CLI sw169-cli-target/release/yaHALMAT2, HALMAT2_ORACLE literal).
+INCIDENT 2026-12-16: cgroup-OOM from concurrent sweeps voided ALL
+pre-lock poison runs fleet-wide (pgrep drain gates don't serialize);
+pre-lock re-runs (16:03Z/16:30Z/16:34Z on this lane) are NOT citable.
+h3lite table re-run re-queued through the global lock per the new
+FLEET-ENV rule: flock $SCRATCH_ROOT/POISON.lock -c "timeout -s KILL
+7200 ..." ($SCRATCH_ROOT/sw169-poison-chain.sh, nohup; queues behind
+q15's four-table gate). Receipt lands on this branch as
+oracle/h3lite/poison-run-<date>-sw169.log ONLY when the post-START
+FINAL line shows UNEXPLAINED=0 + EXIT=0 (copy the chain log once
+FINAL exists — the internal ~/.hermes sweep log is shared-name and gets
+truncated by any later h3lite lane).
+Table deltas this lane: 41->46 mutants — +1 h3l_rtrn_xpt_off (payload
+|| false;: the XPT group is paren-neutral, `);`/`|| false);` payloads
+build-fail as SKIP, proven by the void 16:30Z run); h3l_ctp_offby1 and
+h3l_ctp_width re-pinned (anchor count=2 since sw-168's LIT-base twin
+duplicated the slice lines — their void table SKIPped both) as
+_sym/_lit block-span mutants. Disposition landed:
+h3l_rowmat_empty_guard_off -> EXPECTED_SURVIVORS PROVEN — the mutated
+raw index differs from the Option-guarded read only when the composite
+column entry is MISSING; that path is red-deck-only (loud BOUNDS fails
+the deferred case either way, catch_unwound), so no green golden can
+observe the flip. If the lock-queued re-run shows it KILLED (a green
+deck newly reaches the missing-entry path), remove the registry entry
+and re-pin — its kill owner is the deferred matrix_col_assign WRITE
+side (write_vac DsubRef::Row strided arm, sw-168 residual 3).

@@ -259,6 +259,51 @@ MUTATIONS = [
     ("h3l_rtrn_xpt_off", H3L,
      "|| (o[0].qual == QUAL_XPT\n                            && super::h3ops2::xpt_slot(it, &o[0]).map_or(false, |(_, f, _, _)| {\n                                it.sym_of(f).map_or(false, |s| s.hal_class == 4 && s.cols > 0)\n                            }));",
      "|| false;"),
+    # --- sw-170 silent-red arming, one per fix; kill owners: bit_index /
+    # bit_index__b (bitpart scalar offset -1 per stock interp.c 1016-1032,
+    # 7557-7577), mismatch_array (Row replay resolve = container
+    # [arrayed_index % count], stock 1052-1099), array_of_vector (AOV
+    # (rows,cols) shape from the entry, stock 1707-1739), and
+    # h3ops2::tests::phantom_vac_read_fails_loud (lost-store guard, stock
+    # 1072-1083 silent-zero-is-a-bug comment). ---
+    ("h3l_bitpart_scalar_off", H3L,
+     "it.vac.insert(ins.index, VacSlot::BRef(base_syt, position, 1, -1));",
+     "it.vac.insert(ins.index, VacSlot::BRef(base_syt, position, 1, 0));"),
+    ("h3l_rowreplay_head", H3L,
+     "let idx = *base + (it.arrayed_index as usize) % *count;",
+     "let idx = *base;"),
+    ("h3l_aov_shape_off", H3L,
+     "if e.rows > 0 && e.cols > 0 {",
+     "if false {"),
+    ("h3l_hook_phantom_silent", INT,
+     'self.fail(ins, format!("VAC slot {slot} read before any assignment (lost store?)"));',
+     "return Ok(Value::Int(0));"),
+    # sw-170b (bitconcat257 scope): the two array-BIT bitpart arms. Both
+    # element-SELECT payloads (elem→const/-1/permute) are DATA-EQUIVALENT on
+    # this deck, PROVEN (see oracle/h3lite/poison-run-20261217-sw170.log):
+    #  (1) `INITIAL(HEX'3BE2')` broadcasts one word to all 3 elements, so any
+    #      element select reads the same 0x3BE2;
+    #  (2) the stock golden is `AVERAGE= 0000...0` — the BIT$(5 AT #-4)(...)
+    #      placements truncate to zero inside BIT(16) REGARDLESS of the SUM
+    #      input (probe: reads returning 0x3BE2 and reads returning 0 both
+    #      match byte-exact), so the axis arm's value channel is unobservable.
+    # The axis arm's ONLY observable channel is its range guard, so that is
+    # what its payload flips (valid 5-bit ranges abort => deck rc 1 vs golden
+    # rc 0). elemidx keeps a value mutation (its AND-chain term DOES survive
+    # truncation): width 1→2 makes DATA$(i:16)=2 instead of 0.
+    # Kills (single-mutant isolation, rc=101): bitconcat257 in h3b_engine.
+    ("h3l_bitpart_axis_elem_off", H3L,
+     "if width < 0 || width > 32 || position < 1 || position + width - 1 > decl {",
+     "if width < 0 || width > 4 || position < 1 || position + width - 1 > decl {"),
+    ("h3l_bitpart_elemidx_off", H3L,
+     "it.vac.insert(ins.index, VacSlot::BRef(base_syt, position, 1, elem as i32));",
+     "it.vac.insert(ins.index, VacSlot::BRef(base_syt, position, 2, elem as i32));"),
+    # sw-170c: dsub column slice loses its writable stride — the VASN
+    # scatter becomes contiguous (matrix_col_assign writes wrong cells).
+    # Kill: matrix_col_assign (stdout diff).
+    ("h3l_colwref_stride_off", H3L,
+     "wref: (base_syt, c as usize, rc.1 as usize) },",
+     "wref: (base_syt, c as usize, 1) },"),
 ]
 
 # sw-161: handles_nodsub is NO LONGER equivalent — the sw-161 goldens

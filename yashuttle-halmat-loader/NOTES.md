@@ -1561,3 +1561,60 @@ observe the flip. If the lock-queued re-run shows it KILLED (a green
 deck newly reaches the missing-entry path), remove the registry entry
 and re-pin — its kill owner is the deferred matrix_col_assign WRITE
 side (write_vac DsubRef::Row strided arm, sw-168 residual 3).
+
+## sw-170-silent-reds (branch sw-170-silent-reds off b2d2a14, 2026-12-16) — three silent-red h3b decks un-deferred + silent-zero armed
+
+Per Q15-SILENT-REDS-DIAGNOSIS (probe-verified on b2d2a14). Four commits, each
+stock-cited, guard-directed un-defer, build-gated poison mutant (anchor
+count==1 verified on THIS tree: h3lite 35/0 bad, h3b 92/0, h3ops 81/0):
+
+| deck | stock cite (interp.c) | port seam | mutant (kill owner) |
+|---|---|---|---|
+| bit_index / bit_index__b | 7557-7577 single-index BIT gate (254-TEST2.hal `IF B$(1)/B$(#) THEN`), 1002-1045 bitpart read, 7566-7568 loud out-of-range | h3lite dsub() new arm before the num==1 El arm emits the EXISTING VacSlot::BRef(syt,pos,1,-1); bitpart_raw reads the scalar raw for offset -1 (never ensure_container's zero-filled bit_els[0] shadowing bit_value) | h3l_bitpart_scalar_off, h_bitpart_arrgate_off (bit_index + bit_index__b goldens) |
+| mismatch_array | 1052-1099 is_container resolve (container[arrayed_index % count], loud 1084-1087 outside replay), 6887-6907 row copy | h3lite read_ref resolves DsubRef::Row to base + arrayed_index % count during replay | h3l_rowreplay_head (mismatch_array, full 4x4 comparison set) |
+| array_of_vector | 1707-1739 AOV ensure (flat n,m on the entry), case 28 10870+ ABVAL "must not shortcut through libm sqrt" (id 67), zero-domain bypass 10918-10924 | h3lite ensure() registers (rows,cols) from the populated entry (fallback arm) so the (I,*) row branch fires; BFNC sel 28 on the vendored hmatrix::sqrt_single (sw-168's sel-27 pattern; hmatrix hunk patch-identical to sw-168 59dbff6 — restack drops it cleanly) | h3l_aov_shape_off, h_o2_abval_libm (array_of_vector lsb `.0488089`/`.3851652`) |
+| silent-zero class (phantom VAC) | 1072-1083 comment: the silent stale-integer fallback is the bug ("no error at all") | resolve_operand QUAL_VAC None arm fails loudly (lost store) — no green deck reaches it (loader suite + h5 deck_parity both green with it armed) | h3l_hook_phantom_silent (unit pin h3ops2::tests::phantom_vac_read_fails_loud) |
+
+Promotions: h3b_engine DEFERRED −bit_index −bit_index__b −array_of_vector
+(45 green byte-exact / 11 deferred); interp_hal H3B_DEFERRED
+−mismatch_array −array_of_vector. h3lite poison harness now honors
+Q10_SHARED_TARGET (queue10 shared-target pattern, mirrors poison_h3b.py;
+no payload semantics change).
+
+sw-170b (same branch, per sw-171 re-probe scope): bitconcat257 PROMOTED.
+Its w#19 ast catch-all was the (I,*)-chain missing the two stock array-BIT
+bitpart arms — h3lite dsub() now has DATA$(*:1 TO 5)/(*:5 AT 6)
+(interp.c 6910-6985, BRef array_offset = arrayed_index % element_count)
+and DATA$(i:j) element-plus-bit-sub-index (7706-7731), plus BCAT's
+bitpart_ref width source (9355-9359) in interp.rs. The >36-bit concat
+chain (4-way ||, BIT(16)-truncation into AVERAGE) is now validated
+end-to-end by the golden, exactly as sw-171's fold note required.
+Mutants h3l_bitpart_axis_elem_off / h3l_bitpart_elemidx_off (h3lite 37/0),
+h_bcat_bitpartw_off (h3b 93/0), all anchored count==1, kill owner
+bitconcat257. Deck count now 46 green byte-exact / 10 deferred.
+
+sw-170c (same branch, sw-172 fold recipe): matrix_col_assign PROMOTED.
+dsub()'s AST column branch now emits the writable VacSlot::CRef twin
+(wref=(base,c,cols), stock interp.c 6886-6910/7831-7897) beside the
+snapshot DsubRef::Row (kept for the xxar row-capture consumers); VSPR
+and the MASN/VASN strided scatter consult self.vac and are now reached.
+Recipe item (b) needed NO new code — M's MASN'd runtime shape already
+lands through ensure()'s SytEntry fallback (the sw-170a AOV patch).
+Mutant h3l_colwref_stride_off (h3lite 38/0 anchors), kill owner
+matrix_col_assign. Deck count now 47 green byte-exact / 9 deferred.
+Corrected the stale "exec_dsub is LIVE" claim in H3LITEADJ-NOTES.md
+(unreachable from the main loop since the sw-155-h3lite DSUB claim landed).
+
+sw-170d (same branch, poison-survivor disposition): the two sw-170b survivors
+are replaced-then-KILLED, single-mutant isolation. Both arms are LIVE (probe:
+elem genuinely walks 0,1,2) but the old elem→0 payloads were DATA-EQUIVALENT:
+DATA's INITIAL(HEX'3BE2') broadcasts one word to all 3 elements, and the
+stock golden `AVERAGE= 0000...0` proves the axis arm's value channel is
+crushed by the BIT$(5 AT #-4)(...) truncation into BIT(16) (reads returning
+0x3BE2 and reads returning 0 both match byte-exact). New payloads:
+h3l_bitpart_axis_elem_off flips the arm's range guard (width>32→4; kill =
+stderr abort w#19 + rc 1 vs golden 0 — the arm's only observable channel);
+h3l_bitpart_elemidx_off sets the BRef width 1→2 (silent kill, AVERAGE=
+...0010 vs ...0000 — its AND-chain term survives the truncation).
+Receipt oracle/h3lite/poison-run-20261217-sw170.log (isolation rcs + probe
+evidence + kill signatures); EXPECTED_SURVIVORS unchanged.

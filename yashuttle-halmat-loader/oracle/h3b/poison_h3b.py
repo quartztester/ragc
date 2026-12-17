@@ -137,6 +137,20 @@ MUTATIONS = [
     ("h_aov_storeidx",  "src/interp.rs", "let at = i * c + k;", "let at = k;"),
     ("h_aov_readidx",   "src/interp.rs", "let i = (self.arrayed_index as usize) % (e.rows.max(1) as usize);\n                let c = e.cols.max(0) as usize;", "let i = 0;\n                let c = e.cols.max(0) as usize;"),
     ("h_arrsize_alloc", "src/interp.rs", "if shape == SymShape::Array && dimc >= 1 && dims[0] < 0 {", "if false {"),
+    # sw-170: bitpart_raw must honor the scalar offset (stock interp.c
+    # 1016-1032: only arr>=0 reads a bit element; -1 reads the scalar raw).
+    # Reverting the gate re-shadows bit_value with ensure_container's
+    # zero-filled bit_els[0] — the exact bit_index silent red.
+    # Kill: bit_index + bit_index__b goldens (tests/h3b_engine.rs).
+    ("h_bitpart_arrgate_off", "src/interp.rs",
+     "if arr >= 0 && !e.bit_els.is_empty() {",
+     "if !e.bit_els.is_empty() {"),
+    # sw-170b: BCAT loses the stock bitpart_ref width source (interp.c
+    # 9355-9359) — the 257 concat chain cannot size its shift.
+    # Kill: bitconcat257 (BCAT fails loudly at w#111, rc=1).
+    ("h_bcat_bitpartw_off", "src/interp.rs",
+     "                            Some(VacSlot::BRef(_, _, width, _)) => {\n                                w2 = *width;\n                            }",
+     "                            Some(VacSlot::BRef(..)) => {}"),
 ]
 
 # sw-165 survivors (proven, full-suite mutant runs at this branch:

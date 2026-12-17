@@ -195,7 +195,20 @@ fn ensure(it: &mut Interp, syt: usize) {
         {
             (sym.array_dims[0], sym.array_dims[1])
         }
-        _ => return,
+        _ => {
+            // ARRAY(n) VECTOR(m): the symtab is 1-D, but stock
+            // ensure_container's AOV arm (interp.c 1707-1739, port
+            // class-4 dimc==1 branch) materializes the flat (n, m)
+            // shape on the entry — register it so a DSUB `(i,*)` row
+            // slice takes the row branch (interp.c 6887-6907) instead
+            // of the flat "row == element i" fallback.
+            let e = &it.syt[syt];
+            if e.rows > 0 && e.cols > 0 {
+                (e.rows, e.cols)
+            } else {
+                return;
+            }
+        }
     };
     it.h3l.shape.insert(syt, rc);
 }
@@ -206,7 +219,22 @@ fn ensure(it: &mut Interp, syt: usize) {
 pub(crate) fn read_ref(it: &Interp, slot: usize) -> Option<Value> {
     match it.h3l.refs.get(&slot)? {
         DsubRef::El(syt, idx) => Some(it.read_container_elem(*syt, *idx)),
-        DsubRef::Row { .. } => None, // consumed by the xxar row-capture hook
+        // Stock is_container resolve arm (interp.c 1052-1099): a whole
+        // row-slice VAC (DSUB `(i,*)` row copy, 6887-6907) reads
+        // element `arrayed_index % container_count` on each
+        // arrayed-paragraph replay. The port keeps the row as base/count
+        // into the SYT container, so base + arrayed_index % count is the
+        // identical element. Outside a replay there is no way to choose
+        // an element — stock fails loudly (1084-1087); until that fail
+        // lands, keep leaving it unresolved (the XXAR row-capture hook
+        // remains the non-replay consumer).
+        DsubRef::Row { syt, base, count } => {
+            if it.arrayed_index < 0 || *count == 0 {
+                return None;
+            }
+            let idx = *base + (it.arrayed_index as usize) % *count;
+            Some(it.read_container_elem(*syt, idx))
+        }
     }
 }
 
@@ -786,6 +814,14 @@ fn dsub(it: &mut Interp, ins: &HalmatInstr) {
                 // synthetic storage key: refs/els keys above HALMAT_SYT_MAX
                 // are only reachable through refs this module created.
                 let key = HALMAT_SYT_MAX + ins.index + 1;
+                // live writable-ref twin (sw-172 fold recipe): VSPR reads
+                // and MASN/VASN strided scatters consult self.vac only —
+                // the column must carry wref (base, c, cols) exactly like
+                // stock's is_container_ref (interp.c 6886-6910, 7831-7897).
+                it.vac.insert(
+                    ins.index,
+                    VacSlot::CRef { els: col.iter().map(to_scalar).collect(), rows: rc.0, cols: 1, is_int: false, wref: (base_syt, c as usize, rc.1 as usize) },
+                );
                 it.h3l.els.insert(key, col);
                 it.h3l.refs.insert(ins.index, DsubRef::Row { syt: key, base: 0, count: rc.0 as usize });
             }
@@ -796,6 +832,36 @@ fn dsub(it: &mut Interp, ins: &HalmatInstr) {
             let n = fixed.unwrap().max(1) - 1;
             let idx = (n as i64).rem_euclid(count.max(1) as i64) as usize;
             it.h3l.refs.insert(ins.index, DsubRef::El(base_syt, idx));
+        } else if num == 3 && axis == 0 && base_syt != usize::MAX
+            && !it.syt[base_syt].bit_els.is_empty()
+            && ((ins.operands[2].tag1 == 2 && ins.operands[3].tag1 == 2)
+                || (ins.operands[2].tag1 == 3 && ins.operands[3].tag1 == 3))
+            && subs[1].is_some()
+            && subs[2].is_some()
+        {
+            // stock DATA$(*:1 TO 5) / DATA$(*:5 AT 6) (interp.c 6910-6985,
+            // 257-TEST4.hal SUM-products, DATA an ARRAY BIT(16)): the
+            // asterisk is an ARRAY-ELEMENT select — whichever element the
+            // arrayed-paragraph replay is on (arrayed_index % element_count,
+            // stock 6972-6973) — with a BIT range applied to that element.
+            // Deferred BRef {syt, position, width, array_offset}, resolved
+            // by the QUAL_VAC bitpart read/write (interp.c 1002-1045).
+            let (position, width) = if ins.operands[2].tag1 == 3 {
+                (subs[2].unwrap(), subs[1].unwrap())
+            } else {
+                (subs[1].unwrap(), subs[2].unwrap() - subs[1].unwrap() + 1)
+            };
+            let decl = it.sym_of(base_syt).map(|s| s.bit_width).unwrap_or(0);
+            let decl = if decl > 0 { decl } else { 32 };
+            if width < 0 || width > 32 || position < 1 || position + width - 1 > decl {
+                it.fail(ins, "DSUB: BIT array element to-partition subscript out of range".into());
+                it.pc = pc0 + 1;
+                return;
+            }
+            let count = it.syt[base_syt].el_count.max(1);
+            let elem = if it.arrayed_index >= 0 { it.arrayed_index as usize } else { 0 };
+            let elem = elem % count;
+            it.vac.insert(ins.index, VacSlot::BRef(base_syt, position, width, elem as i32));
         } else if num == 4
             && axis == 2
             && subs[0].is_some()
@@ -860,6 +926,25 @@ fn dsub(it: &mut Interp, ins: &HalmatInstr) {
         } else {
             it.fail(ins, "H3lite: DSUB '*' subscript form not ported".into());
         }
+    } else if num == 1 && ins.tag == 1 && ins.operands[1].tag1 == 1
+        && base_syt != usize::MAX
+        && subs[0].is_some()
+    {
+        // stock single-index BIT subscript gate (interp.c 7557-7577,
+        // 254-TEST2.hal `IF B$(1)/B$(#) THEN`): a width-1 bitpart ref
+        // {target SYT, position, width=1, array offset=-1}, read lazily
+        // by the consumer with the MSB-first shift+mask over the target's
+        // CURRENT raw value (interp.c 1002-1045); an out-of-range
+        // subscript fails loudly (7566-7568), never wraps into elements.
+        let position = subs[0].unwrap();
+        let decl = it.sym_of(base_syt).map(|s| s.bit_width).unwrap_or(0);
+        let decl = if decl > 0 { decl } else { 32 };
+        if position < 1 || position > decl {
+            it.fail(ins, "DSUB: BIT index subscript out of range".into());
+            it.pc = pc0 + 1;
+            return;
+        }
+        it.vac.insert(ins.index, VacSlot::BRef(base_syt, position, 1, -1));
     } else if num == 1 && base_syt != usize::MAX && subs[0].is_some() {
         // stock (interp.c 7796-7797, 7802) clamps a below-extent subscript
         // to 0 BEFORE the flat offset; only the flat offset wraps (MOD
@@ -868,6 +953,28 @@ fn dsub(it: &mut Interp, ins: &HalmatInstr) {
         let lin = (subs[0].unwrap() - 1).max(0) as i64;
         let idx = if count > 0 { lin.rem_euclid(count as i64) as usize } else { 0 };
         it.h3l.refs.insert(ins.index, DsubRef::El(base_syt, idx));
+    } else if num == 2 && ins.tag == 1 && ins.operands[2].tag1 == 1
+        && base_syt != usize::MAX
+        && it.syt[base_syt].rows == 0
+        && subs[0].is_some()
+        && subs[1].is_some()
+    {
+        // stock ARRAY(n) BIT(w) element-index-plus-bit-sub-index
+        // (interp.c 7706-7731, 253-TEST0.hal `INFO(WORD+1):BITNUM+1`,
+        // same shape as this deck's `DATA$(I:16)`): ONE DSUB selects the
+        // element (clamped low, MOD element_count) AND a 1-based MSB-first
+        // bit position within it; deferred BRef with array_offset=elem.
+        let count = it.syt[base_syt].el_count.max(1);
+        let elem = (subs[0].unwrap() - 1).max(0) as usize % count;
+        let position = subs[1].unwrap();
+        let decl = it.sym_of(base_syt).map(|s| s.bit_width).unwrap_or(0);
+        let decl = if decl > 0 { decl } else { 32 };
+        if position < 1 || position > decl {
+            it.fail(ins, "DSUB: BIT array element sub-index out of range".into());
+            it.pc = pc0 + 1;
+            return;
+        }
+        it.vac.insert(ins.index, VacSlot::BRef(base_syt, position, 1, elem as i32));
     } else if num == 2 && base_syt != usize::MAX && rc.0 > 0 && rc.1 > 0 && subs[0].is_some() && subs[1].is_some() {
         // stock (interp.c 7787-7790) clamps EACH dim below-extent to 0 before
         // the row-major r*cols+c flatten; the flat offset then alone wraps via

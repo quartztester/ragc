@@ -155,3 +155,22 @@ don't duplicate"), the DATA-row completion closes with **0 new
 fixtures**; gemini-audit/NOTES.md §4 row wording remains the #48
 disposition for the folder. Docs-only change; no code, tests, or
 fixture touched.
+
+## GeminiCatchUp program corpus pin (sw-176, #48 DATA row)
+
+Pinned the stock `GeminiCatchUpandRendezvousProgram/` folder verbatim into
+`testdata/geminicatchup/` (35 files: 20 `.f` FORTRAN IV + 10 `.s` IBM
+7090/7094 BAL + 4 `.c` + Makefile; 134,923 B, 3,868 code LoC) with a
+`provenance.tsv` sha256 ledger (path/bytes/sha256/upstream/loc/what_it_is,
+ragc-ropes `lm131r1` pattern). All 35 sha256s match the gemini-audit/NOTES.md
+table (stock @ f5e749fa9e5b) byte-for-byte; `tests/gemini_corpus.rs`
+recomputes every hash + size + line count on `cargo test` (dependency-free,
+same as ragc-ropes/tests/rope_dump_corpus.rs).
+
+Provenance-only pin per gemini-audit (this is the "provenance-only pin
+available on request" of yashuttle-RECON/LEDGER-PASS.md §3a): the corpus is
+the 1965 Gemini 7/6 ground simulation for the IBM 7090/7094 — the yaobc-rs
+OBC runtime consumes none of it and no `.obc` is derivable (the `.s` files
+are IBM BAL, not OBC asm). The Gemini-OBC pair-fixture tier therefore stays
+as documented above: `yaasm-rs/tests/decks/GEMINI_EXECUTOR_and_REENTRY_CODE-original.obc`
++ stock-gcc goldens; 0 new yaasm fixtures added here (L4: don't duplicate).

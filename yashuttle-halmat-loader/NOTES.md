@@ -1618,3 +1618,56 @@ h3l_bitpart_elemidx_off sets the BRef width 1→2 (silent kill, AVERAGE=
 ...0010 vs ...0000 — its AND-chain term survives the truncation).
 Receipt oracle/h3lite/poison-run-20261217-sw170.log (isolation rcs + probe
 evidence + kill signatures); EXPECTED_SURVIVORS unchanged.
+
+## sw-171-ext10-bitconcat: PROGRAM-MAP stock message + bitconcat257 re-probe (#48, sw-171)
+
+Base master b2d2a14. Two documented h3b deferred walls, attacked one at a
+time, stock-cited.
+
+ext10_percent — PROMOTED. Stock needs no loader work: interp.c
+14086-14110 (OP_PMHD/OP_PMAR/OP_PMIN case in interp_step) *fails loud* —
+%macro invocations (%SVC etc.) compile to raw AP-101S machine instructions
+with no portable HALMAT-level semantics (HALMAT_HALT_REASON_INVALID_OPCODE,
+rc=1), which is exactly what the committed golden captured (stdout
+"BEFORE", stderr that message at HALMAT word #16, rc=1). The ported engine
+already stopped at the same word with a different message; the arm in
+src/interp.rs now emits the stock message verbatim (opcode hex + PMHD/PMAR/
+PMIN mnemonic) via the existing fail(). h3b_engine DEFERRED line deleted;
+deck guard flipped: 44 green byte-exact + 13 deferred (was 43/14) of 57.
+
+bitconcat257 — re-probed, wall MOVED, stays DEFERRED (both tables, reasons
+refreshed). The sw-162 reason ('H3a: SYT index 2 is a whole ARRAY/VECTOR/
+MATRIX' w#6, "arrayed-paragraph replay not ported") was stale: sw-163/165
+arrayed-paragraph replay cleared w#6. Exact current stop: 'H3lite: DSUB
+'*' subscript form not ported' at HALMAT word #19 — the catch-all of
+src/h3lite/mod.rs dsub()'s ast_axis chain (line ~697). Missing mechanism:
+stock interp.c 6910-6985, the num_indices==3 / ast_axis==0 / bit_elements
+arm for DATA$(*:1 TO 5) / DATA$(*:5 AT 6) on ARRAY BIT(16): installs a
+deferred bitpart ref (vac is_bitpart_ref + bitpart_target/position/width/
+array_offset=arrayed_index%len, resolved later in resolve_operand's
+QUAL_VAC bitpart case — the port's twin already exists at interp.rs
+956/1127 bitpart_read/write). Root cause sits in dsub() — sw-170's LIVE
+h3lite-dsub-bitpart seam — so per fleet rule this lane diagnosed only and
+left the deck deferred for the fold. NOTE FOR FOLD: after sw-170's bitpart
+arm lands, re-probe before promoting — the deck's downstream chain (three
+BIT$(5 AT #-4) SUM products, 4-way || concat, BIT(16)-truncation into
+AVERAGE) was pinned red at w#19 only; the original ">36-bit BIT CONCAT"
+wall was never re-tested end-to-end since w#6 shadowed it.
+
+Gates on this tree (post-change): h3b_engine + interp_hal ok (guards hold
+both ways); cargo test -p yashuttle-halmat-loader -p yashuttle-goldens
+RUST_TEST_THREADS=1 all 'result: ok' SUITE_EXIT=0; deck_parity.sh 28/28
+MATCH rc=0 (PORTED_CLI literal-abs release yaHALMAT2). Poison sweep
+anchors: no table mutation anchors the edited PMHD arm region or the old
+message string (grep PROGRAM-MAP/PMHD/PMAR/PMIN across all five tables:
+0 hits) — no re-pins needed. Extended-tables serial receipt (h3b h3ops h3c
+h3lite, Q10_TRUST_RETIRE=1, own shared target + TMPDIR): wrapper
+$SCRATCH_ROOT/sw171-poison-chain.sh runs each table under the GLOBAL
+POISON.lock per the 2026-12-16 FLEET-ENV serialization rule (flock
+POISON.lock -c "timeout -s KILL 7200 <sweep>"; the first launch used the
+now-banned pgrep drain gate, ran concurrent with two foreign sweeps, was
+terminated by the parent and never produced a table log — nothing of it
+counts). Logs $SCRATCH_ROOT/sw171-poison-<table>.log — QUEUED marks lock
+wait, START lock-held marks the real start, trust only FINAL lines; chain
+queues behind the q15 builder's four-table gate (correct per rule, not
+bypassed). Receipt appended by the fold once FINAL lines report.

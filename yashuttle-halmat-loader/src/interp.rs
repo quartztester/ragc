@@ -5128,7 +5128,20 @@ impl<'a> Interp<'a> {
 
             // ---- documented stock fail-loud / not-yet-ported family ----
             OP_PMHD | OP_PMAR | OP_PMIN => {
-                self.fail(ins, "PROGRAM-MAP pseudo-op is not executable".into());
+                // stock interp.c 14086-14110: %macro invocations (PMHD/
+                // PMAR/PMIN, e.g. %SVC) compile to raw AP-101S machine
+                // instructions, no portable HALMAT semantics -- stock
+                // fails loud with this exact INVALID_OPCODE message;
+                // ext10_percent golden pins it byte-exact.
+                let mnem = if op == OP_PMHD { "PMHD" } else if op == OP_PMAR { "PMAR" } else { "PMIN" };
+                self.fail(
+                    ins,
+                    format!(
+                        "opcode 0x{op:03X} ({mnem}): %macro invocations (%SVC etc.) compile to raw \
+                         AP-101S machine instructions with no portable HALMAT-level semantics -- \
+                         out of scope for this interpreter"
+                    ),
+                );
                 self.pc = pc0 + 1;
                 return false;
             }

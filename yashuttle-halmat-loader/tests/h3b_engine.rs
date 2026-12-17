@@ -5,8 +5,9 @@
 //! machine-checkable reason: the case must still FAIL the byte-exact check
 //! (drift guard both ways: an accidental behavior change AND a silent fix
 //! that should promote the case are both detected). Deleting a DEFERRED
-//! line is how a case gets promoted. ext10_percent is capture-only: the
-//! stock baseline itself fails (PMHD/PMAR/PMIN capture, H3-PLAN section 4).
+//! line is how a case gets promoted. ext10_percent replays the stock
+//! baseline's own PMHD fail-loud byte-exact (stock FAIL rc=1, PMHD/PMAR/
+//! PMIN, H3-PLAN section 4; promoted by sw-171).
 #![allow(dead_code, unused_imports)]
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -66,8 +67,11 @@ fn replay(case: &str, stdin_file: &str, argv: &str) -> (Vec<u8>, Vec<u8>, i32) {
 /// tasn_array_terminal (container ops); sw-163 promoted read_array,
 /// add154 (arrayed-paragraph replay); sw-168 promoted reformat_csz (DSUB
 /// LIT-base ctp + BFNC 31/32), unit_vcrs_fpu_leak (hal_sqrt_single UNIT),
-/// vsum (AOV row-slice container) — 8 remain; reasons carry the exact
-/// current engine error + HALMAT word # (see NOTES sw-162/163/164/165/168).
+/// vsum (AOV row-slice container) — sw-169/170/171 completed the ledger
+/// (outer170_vecinit/outer_struct copyswap; bit_index(__b)/bitconcat257/
+/// matrix_col_assign silent-red fixes; ext10_percent PMHD message):
+/// 0 remain, all 57 h3b fixtures replay green. Reasons carry the exact
+/// historical engine error + HALMAT word # (see NOTES sw-162..sw-171).
 const DEFERRED: &[(&str, &str)] = &[
     // add154 PROMOTED by sw-163: ADLP whole-array SYT element capture
     // replays byte-exact via the paragraph hook in sched_step + stock's
@@ -98,9 +102,10 @@ const DEFERRED: &[(&str, &str)] = &[
     // (wref=(base,c,cols), stock interp.c 6886-6910/7831-7897) beside the
     // snapshot DsubRef::Row; M's MASN'd runtime shape lands via ensure()'s
     // SytEntry fallback (sw-170a). VSPR read + strided VASN scatter byte-exact.
-    // stock baseline is a FAIL rc=1 (PMHD/PMAR/PMIN pre-compiled PROGRAM-MAP
-    // pseudo-ops); pinned as a capture-only golden per H3-PLAN section 4.
-    ("ext10_percent", "PMHD/PMAR/PMIN capture-only (stock baseline FAIL rc=1); engine stops at 'PROGRAM-MAP pseudo-op is not executable' w#16"),
+    // ext10_percent PROMOTED by sw-171: stock interp.c 14086-14110 fails
+    // the PMHD word with the verbatim %macro-invocation INVALID_OPCODE
+    // message; the engine now emits it byte-exact (stdout "BEFORE", rc=1),
+    // capture-only golden per H3-PLAN section 4 now replays green.
     // outer170_vecinit PROMOTED by sw-169: same ret_whole_xpt disjunct —
     // its w#95 RETURN operand is a qualified struct-field reference whose
     // VAC slot held the Sc because the XPT container path was missing.

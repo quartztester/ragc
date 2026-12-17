@@ -1,0 +1,6 @@
+Could not find arrow target YES1
+Could not find arrow target NO1
+Could not find arrow target YES2
+Could not find arrow target NO2
+Unnamed entry point: {'col71': 'S', 'comment': 'NO LABEL HERE', 'label': '', 'labelFrom': 'Nowhere', 'lhs': '', 'opcode': 'CLA', 'operand': 'ACC1', 'lineNumber': 32, 'lineNumberCount': 0, 'line': '       CLA     ACC1  NO LABEL HERE', 'heading': ''}
+Could not find arrow target OUT2

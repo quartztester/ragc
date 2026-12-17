@@ -323,3 +323,46 @@ sweep rc=0, all KILLED, control SURVIVED (log:
 $SCRATCH_ROOT/lvdcasm3b-poison-full.log). Html tier complete per scope
 checklist: all H1-H25 sites ported; only `--flowcharts` graphics stay
 excluded (EVIDENCE-SKIP, scope §"Not ported").
+
+## Wave-4 record (this batch) — flowchart generators (yaASMflowchart/2)
+
+Stock `yaASM.py` only injects the flowchart *link* (`--flowcharts=D`,
+yaASM.py:2320-2343, ported in wave-3 `emit.rs`); the graph *generators* are
+the two standalone scripts, now ported as `src/bin/yaASMflowchart.rs` +
+`src/bin/yaASMflowchart2.rs`. Both read stdin, are pure-stdlib deterministic,
+and write one `.dot` file per J..H chart into the cwd — the whole emitted
+file set rides the `1.tree/` byte-compare.
+
+Stock quirks pinned (mutants `fc1-*`/`fc2-*`): duplicated-Y prints
+"Duplicated N" (fc1 508-519); an unrecognized node type prints with the
+*previous* node's attribute string (stale `attributes` leak; first-node =
+NameError); `startLine = lineNumber` at a duplicated J reads the global the
+previous chart's `printFlowchart` advanced (fc2err `.dot`/SECOND_START
+chain); `lhs[:0] == "("` (upstream typo) disables FLOW-label uniquification;
+empty chart title writes a file literally named ".dot"; `nodes[1]` IndexError
+when a chart accumulates <2 nodes (tb-pinned rc=1); `--help` exits 1.
+fc1's textwrap subset (hyphen/em-dash chunking, break_long_words=False) and
+fc2's custom uniform-line wrap are ported verbatim; fc2 stock's three
+SyntaxWarnings (invalid escapes :187-189) embed the script path, so all fc2
+cases run under `-W ignore` (gen_goldens `nowarn` flag).
+
+Goldens: +16 = 49 (fc1 kitchen --sdl/--left-justify/--inconsolata, J-blank,
+fx-flowchart, empty-J traceback; fc2 kitchen --no-sdl/--simplified,
+--print-nodes, FLOW READ/STAR/NODE debug deck, error deck, J-only traceback,
+--help). Fixtures are synthetic (`tests/fixtures/fc*.lvdc`, all lines
+exactly 71 chars so col-71 marks land where stock reads them) — no stock
+deck carries flowchart markup except the 4-line fx-flowchart.lvdc.
+2-run stable vs live stock oracle (oracle/yaASMflowchart*.py vendored).
+
+EVIDENCE-SKIP (graphics half): the graphviz render chain
+(`dot -Tps -l sdl.ps` -> ps2png, `flowchart.png` asset) is external-binary
+territory — deterministic .dot emission is the portable surface and is
+fully ported; sdl.ps is a graphviz library asset, not code.
+
+Poison: +19 flowchart mutants (shape tables, node-id format, message texts,
+`:s`/`:n` ports, hyphen-wrap step, Q width, font swap, startLine leak,
+THRU prefix, "A"-suffix split, <2-node guard, fallthrough=1, self-loop
+swap, --help text) = 68 + control; full sweep rc=0, all 68 KILLED, control
+SURVIVED (log: $SCRATCH_ROOT/lvdcasm4-poison-full.log). yaASM.py package
+half complete: every stock module now has a ported surface except the
+graphviz render chain (EVIDENCE-SKIP above).

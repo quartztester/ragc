@@ -1,0 +1,26 @@
+*      MAIN ROUTINE DEMO                                              J
+S1     HOP     START1                                                 S
+       TNZ     ACC1  BRANCH CHECK                                     Q
+       TMI     LATER                                                  Y
+       TNZ     ACC2                                                    
+       TMI     ACC3  YES                                               
+STEP1  CLA     ACC1  (PREFIX) INIT STEP                                
+LATER  TRA     STEP1                                                   
+       HOP     777  RETURN                                             
+       NOOP                                                            
+FLOW -,(JOINONE),,,,                                                   
+       CLA     ACC2                                                    
+FLOW -,(JOINTWO),,,,                                                   
+       CLA     ACC3                                                    
+       CLA     ACC2                                                    
+       TNZ     *+3  CHECK CROSS REFERENCE                              
+       CLA     ACC5                                                    
+       CLA     ACC6                                                    
+       STO     ACC7                                                    
+       HOP     *                                                       
+HANG1  TRA     HANG1                                                   
+       HOP     DONE1  RETURN                                          X
+       CLA     ACC8                                                   ?
+       HOP     DONE2  THRU TWO WORDS                                  X
+       TNZ     ACC9  THIS DECISION BODY IS QUITE LONG INDEED          Q
+*      END OF DEMO                                                    H

@@ -1,0 +1,45 @@
+digraph {
+	label = "MAIN ROUTINE DEMO
+ "
+	labelloc = t
+	fontsize = 20
+	fontcolor = blue
+	node [shape=rect fontsize=12 margin=0.2]
+
+	n000002 [shape=sdl_start peripheries=0 label="S1"]
+	n000003 [shape=diamond height=1 margin=0 label="  BRANCH CHECK  "]
+	n000005 [shape=diamond height=.67 margin=0 label="Line 5"]
+	n000006 [shape=diamond height=.67 margin=0 label="Line 6"]
+	n000007 [shape=sdl_start peripheries=0 label="STEP1"]
+	n000008 [shape=sdl_start peripheries=0 label="LATER"]
+	n000009 [shape=sdl_start peripheries=0 label="RETURN"]
+	n000012 [style=invis height=0 width=0 margin=0 label=""]
+	n000014 [style=invis height=0 width=0 margin=0 label=""]
+	n000016 [shape=diamond height=1 margin=0 label="  CHECK CROSS  
+  REFERENCE  "]
+	n000019 [shape=sdl_start peripheries=0 label="Line 19"]
+	n000021 [shape=sdl_start peripheries=0 label="HANG1"]
+	n000022 [shape=sdl_start peripheries=0 label="RETURN"]
+	n000022A [shape=sdl_start peripheries=0 label="RETURN"]
+	n000023 [shape=diamond height=.67 margin=0 label="Line 23"]
+	n000025A [shape=diamond height=1.33 margin=0.1 label="THIS DECISION BODY IS
+QUITE LONG INDEED"]
+
+	n000003 -> n000008 [ label="YES"]
+	n000016 -> n000019 []
+	n000002 -> n000003 []
+	n000003 -> n000005 [ label="NO"]
+	n000005 -> n000006 []
+	n000006 -> n000007 [ label="NO"]
+	n000007 -> n000008 []
+	n000008 -> n000009 []
+	n000012 -> n000014 [arrowhead=none]
+	n000014 -> n000016 []
+	n000016 -> n000019 []
+	n000019 -> n000021 []
+	n000021 -> n000021 []
+	n000022 -> n000022A []
+	n000022A -> n000023 []
+	n000023 -> n000024 []
+	n000025 -> n000025A []
+}

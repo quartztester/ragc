@@ -1,0 +1,67 @@
+START 2026-12-17T01:55:35Z q1516 parity
+warning: virtual workspace defaulting to `resolver = "1"` despite one or more workspace members being on edition 2021 which implies `resolver = "2"`
+  |
+  = note: to keep the current resolver, specify `workspace.resolver = "1"` in the workspace root's manifest
+  = note: to use the edition 2021 resolver, specify `workspace.resolver = "2"` in the workspace root's manifest
+  = note: for more details see https://doc.rust-lang.org/cargo/reference/resolver.html#resolver-versions
+   Compiling yashuttle-halmat-loader v0.1.0 (/tmp/opencode/scratch/77f5f0edf799/fleet/q15build/yashuttle-halmat-loader)
+warning: type `interp::SytEntry` is more private than the item `StructShadow::entry`
+   --> yashuttle-halmat-loader/src/interp.rs:273:5
+    |
+273 |     pub entry: SytEntry,
+    |     ^^^^^^^^^^^^^^^^^^^ field `StructShadow::entry` is reachable at visibility `pub`
+    |
+note: but type `interp::SytEntry` is only usable at visibility `pub(self)`
+   --> yashuttle-halmat-loader/src/interp.rs:227:1
+    |
+227 | struct SytEntry {
+    | ^^^^^^^^^^^^^^^
+    = note: `#[warn(private_interfaces)]` on by default
+
+warning: fields `raf_open` and `raf_pos` are never read
+   --> yashuttle-halmat-loader/src/interp.rs:482:5
+    |
+417 | pub struct Interp<'a> {
+    |            ------ fields in this struct
+...
+482 |     raf_open: bool,
+    |     ^^^^^^^^
+483 |     raf_pos: usize,
+    |     ^^^^^^^
+    |
+    = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+   Compiling yashuttle-halmat-cli v0.1.0 (/tmp/opencode/scratch/77f5f0edf799/fleet/q15build/yashuttle-halmat-cli)
+warning: `yashuttle-halmat-loader` (lib) generated 2 warnings
+    Finished `release` profile [optimized] target(s) in 6.41s
+BUILD_EXIT=0
+MATCH: simple_do
+MATCH: ifelse
+MATCH: while
+MATCH: discrete_for
+MATCH: case
+MATCH: nested
+MATCH: proc
+MATCH: array
+MATCH: matrix
+MATCH: proc_valname
+MATCH: arr2d_ops
+MATCH: char_ops
+MATCH: goto_if
+MATCH: arith_edge
+MATCH: exit_label
+MATCH: arr2d_nonsq
+MATCH: dsub_flat
+MATCH: negwrap
+MATCH: negwrap1d
+MATCH: char
+MATCH: init8
+MATCH: integer_wrap
+MATCH: matrix_identity_init
+MATCH: arrinit_types
+MATCH: sched_on_compound
+MATCH: sched_on_compound_or
+MATCH: sched_until_compound
+MATCH: wait_for_compound
+diffs: /tmp/opencode/scratch/77f5f0edf799/fleet/q15build-tmp/tmp.XvEyNrj8Xl
+PARITY_RC=0

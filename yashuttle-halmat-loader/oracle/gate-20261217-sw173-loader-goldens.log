@@ -1,0 +1,272 @@
+START 2026-12-17T06:44:10Z sw173 loader+goldens
+warning: virtual workspace defaulting to `resolver = "1"` despite one or more workspace members being on edition 2021 which implies `resolver = "2"`
+  |
+  = note: to keep the current resolver, specify `workspace.resolver = "1"` in the workspace root's manifest
+  = note: to use the edition 2021 resolver, specify `workspace.resolver = "2"` in the workspace root's manifest
+  = note: for more details see https://doc.rust-lang.org/cargo/reference/resolver.html#resolver-versions
+   Compiling yashuttle-halmat-loader v0.1.0 (/tmp/opencode/scratch/77f5f0edf799/fleet/sw173/yashuttle-halmat-loader)
+   Compiling yashuttle-passdata v0.1.0 (/tmp/opencode/scratch/77f5f0edf799/fleet/sw173/yashuttle-passdata)
+   Compiling yashuttle-goldens v0.1.0 (/tmp/opencode/scratch/77f5f0edf799/fleet/sw173/yashuttle-goldens)
+warning: type `interp::SytEntry` is more private than the item `StructShadow::entry`
+   --> yashuttle-halmat-loader/src/interp.rs:273:5
+    |
+273 |     pub entry: SytEntry,
+    |     ^^^^^^^^^^^^^^^^^^^ field `StructShadow::entry` is reachable at visibility `pub`
+    |
+note: but type `interp::SytEntry` is only usable at visibility `pub(self)`
+   --> yashuttle-halmat-loader/src/interp.rs:227:1
+    |
+227 | struct SytEntry {
+    | ^^^^^^^^^^^^^^^
+    = note: `#[warn(private_interfaces)]` on by default
+
+warning: fields `raf_open` and `raf_pos` are never read
+   --> yashuttle-halmat-loader/src/interp.rs:482:5
+    |
+417 | pub struct Interp<'a> {
+    |            ------ fields in this struct
+...
+482 |     raf_open: bool,
+    |     ^^^^^^^^
+483 |     raf_pos: usize,
+    |     ^^^^^^^
+    |
+    = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: `yashuttle-halmat-loader` (lib) generated 2 warnings
+warning: type `interp::SytEntry` is more private than the item `interp::StructShadow::entry`
+   --> yashuttle-halmat-loader/src/interp.rs:273:5
+    |
+273 |     pub entry: SytEntry,
+    |     ^^^^^^^^^^^^^^^^^^^ field `interp::StructShadow::entry` is reachable at visibility `pub`
+    |
+note: but type `interp::SytEntry` is only usable at visibility `pub(self)`
+   --> yashuttle-halmat-loader/src/interp.rs:227:1
+    |
+227 | struct SytEntry {
+    | ^^^^^^^^^^^^^^^
+    = note: `#[warn(private_interfaces)]` on by default
+
+warning: `yashuttle-halmat-loader` (lib test) generated 2 warnings (1 duplicate)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 7.11s
+     Running unittests src/lib.rs (/tmp/opencode/scratch/77f5f0edf799/fleet/sw173-target/debug/build/yashuttle-goldens/a020b2726b9ac329/out/yashuttle_goldens-a020b2726b9ac329)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/corpus.rs (/tmp/opencode/scratch/77f5f0edf799/fleet/sw173-target/debug/build/yashuttle-goldens/af5cc31647d9d603/out/corpus-af5cc31647d9d603)
+
+running 1 test
+test corpus_byte_goldens ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 12.36s
+
+     Running tests/deck_hashes.rs (/tmp/opencode/scratch/77f5f0edf799/fleet/sw173-target/debug/build/yashuttle-goldens/288c69fda343fca5/out/deck_hashes-288c69fda343fca5)
+
+running 4 tests
+test deck_golden_hashes_match_manifest ... ok
+test deck_stdout_matches_expected_stdout ... ok
+test h5_corpus_provenance ... ok
+test no_orphan_goldens ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running unittests src/lib.rs (/tmp/opencode/scratch/77f5f0edf799/fleet/sw173-target/debug/build/yashuttle-halmat-loader/44bd4e364253d963/out/yashuttle_halmat_loader-44bd4e364253d963)
+
+running 19 tests
+test interp::h3ops2::tests::bfnc_trim_and_length ... ok
+test interp::h3ops2::tests::dispatch_owns_every_arm ... ok
+test interp::h3ops2::tests::eron_goto_body_starts_at_next_instruction ... ok
+test interp::h3ops2::tests::extn_consumes_tsub_copyref ... ok
+test interp::h3ops2::tests::file_seek_is_record_num_times_record_size ... ok
+test interp::h3ops2::tests::find_respects_task_scope ... ok
+test interp::h3ops2::tests::inline_rtrn_stores_into_idef_vac ... ok
+test interp::h3ops2::tests::interp_union_routes_every_arm ... ok
+test interp::h3ops2::tests::phantom_vac_read_fails_loud ... ok
+test interp::h3ops::tests::dispatch_table_covers_every_arm ... ok
+test interp::h3ops::tests::mshp_decodes_byte_packed_dims ... ok
+test interp::h3ops::tests::nasn_nequ_nneq ... ok
+test interp::h3ops::tests::qcvt_tag0_raw_bits ... ok
+test interp::h3ops::tests::qcvt_tag1_then_basn_write ... ok
+test interp::h3ops::tests::sfar_outside_bracket_fails ... ok
+test interp::h3ops::tests::tasn_deep_copies_src_fields ... ok
+test interp::h3ops::tests::tequ_tneq_polarity_and_union ... ok
+test interp::h3ops::tests::tsub_forms ... ok
+test taskctx::tests::cost_table_basics ... ok
+
+test result: ok. 19 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s
+
+     Running tests/golden.rs (/tmp/opencode/scratch/77f5f0edf799/fleet/sw173-target/debug/build/yashuttle-halmat-loader/4a91a01b7084bc57/out/golden-4a91a01b7084bc57)
+
+running 13 tests
+test g_container_c_cread ... ok
+test g_container_ql_cread ... ok
+test g_container_r_cread ... ok
+test g_container_write_sniff ... ok
+test g_disasm ... ok
+test g_errors_container ... ok
+test g_errors_load ... ok
+test g_literals ... ok
+test g_literals_blob ... ok
+test g_opcodes ... ok
+test g_qual ... ok
+test g_srcmap ... ok
+test g_symtab ... ok
+
+test result: ok. 13 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.94s
+
+     Running tests/h3b_engine.rs (/tmp/opencode/scratch/77f5f0edf799/fleet/sw173-target/debug/build/yashuttle-halmat-loader/176725666ab4cf30/out/h3b_engine-176725666ab4cf30)
+
+running 1 test
+test h3b_deck_all ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 21.75s
+
+     Running tests/h3c_engine.rs (/tmp/opencode/scratch/77f5f0edf799/fleet/sw173-target/debug/build/yashuttle-halmat-loader/8815ed3af1489fac/out/h3c_engine-8815ed3af1489fac)
+
+running 68 tests
+test aom_slices ... ok
+test arrinit_types ... ok
+test at_every_phase ... ok
+test bare_repeat ... ok
+test better222 ... ok
+test bit_array_dsub ... ok
+test canc ... ok
+test canc_control ... ok
+test cancel_dormant ... ok
+test cancel_named_list ... ok
+test char ... ok
+test clos_drift ... ok
+test cost_grid ... ok
+test cost_wake_boundary ... ok
+test countup2 ... ok
+test demo_users_manual ... ok
+test dep_gate ... ok
+test dependent_parent ... ok
+test eint ... ok
+test eron_event ... ok
+test examplen180 ... ok
+test exclusive_cutoff ... ok
+test exclusive_serialized ... ok
+test goldens_complete ... ok
+test h3a_regression_under_scheduler ... ok
+test init8 ... ok
+test integer_wrap ... ok
+test matrix_identity_init ... ok
+test midpath_extn ... ok
+test nested_task_schedule ... ok
+test on_error_scope_task ... ok
+test on_reentry ... ok
+test on_selfrearm ... ok
+test prio ... ok
+test ready_order ... ok
+test realtime_wait ... ok
+test rearm_entry ... ok
+test reentrant_automatic ... ok
+test repeat_after_until ... ok
+test runtime ... ok
+test scalar_cmp ... ok
+test sched_after ... ok
+test sched_at ... ok
+test sched_every ... ok
+test sched_every_wait ... ok
+test sched_high ... ok
+test sched_in ... ok
+test sched_low ... ok
+test sched_on ... ok
+test sched_on_compound ... ok
+test sched_on_compound_or ... ok
+test sched_self_on ... ok
+test sched_stopping_only ... ok
+test sched_until_compound ... ok
+test sched_until_event_between ... ok
+test sched_while ... ok
+test sched_while_reset ... ok
+test self_cancel ... ok
+test sgnl ... ok
+test staggered_in ... ok
+test term_ghost ... ok
+test tint_null_terminal ... ok
+test until_absolute ... ok
+test until_boundary ... ok
+test wait_dependent ... ok
+test wait_for_compound ... ok
+test wait_for_event ... ok
+test wait_until ... ok
+
+test result: ok. 68 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 28.41s
+
+     Running tests/h3ops_engine.rs (/tmp/opencode/scratch/77f5f0edf799/fleet/sw173-target/debug/build/yashuttle-halmat-loader/f427b145f8511378/out/h3ops_engine-f427b145f8511378)
+
+running 3 tests
+test h3ops_deck ... ok
+test h3ops_deferred_ledger_all_exist ... ok
+test h3ops_fixture_count_matches_manifest ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.18s
+
+     Running tests/interp_h3lite.rs (/tmp/opencode/scratch/77f5f0edf799/fleet/sw173-target/debug/build/yashuttle-halmat-loader/088e3aefe1e6b2fe/out/interp_h3lite-088e3aefe1e6b2fe)
+
+running 10 tests
+test interp_arith_edge ... ok
+test interp_arr2d_nonsq ... ok
+test interp_arr2d_ops ... ok
+test interp_array ... ok
+test interp_char_ops ... ok
+test interp_matrix ... ok
+test interp_negwrap ... ok
+test interp_negwrap1d ... ok
+test interp_proc ... ok
+test interp_proc_valname ... ok
+
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.86s
+
+     Running tests/interp_hal.rs (/tmp/opencode/scratch/77f5f0edf799/fleet/sw173-target/debug/build/yashuttle-halmat-loader/6b99b7bb90997971/out/interp_hal-6b99b7bb90997971)
+
+running 9 tests
+test interp_case_else ... ok
+test interp_cfor ... ok
+test interp_dfor_until_posttest ... ok
+test interp_dfor_zero ... ok
+test interp_dsub_flat ... ok
+test interp_for_list ... ok
+test interp_h3b_all ... ok
+test interp_if_wrap ... ok
+test interp_repeat ... ok
+
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 17.99s
+
+     Running tests/sw165_probe.rs (/tmp/opencode/scratch/77f5f0edf799/fleet/sw173-target/debug/build/yashuttle-halmat-loader/e21a42d9fc9622a2/out/sw165_probe-e21a42d9fc9622a2)
+
+running 2 tests
+test probe ... ok
+test syms ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 4.22s
+
+     Running tests/unit.rs (/tmp/opencode/scratch/77f5f0edf799/fleet/sw173-target/debug/build/yashuttle-halmat-loader/8078c4e7ca8ca213/out/unit-8078c4e7ca8ca213)
+
+running 6 tests
+test container_roundtrip_rust_to_rust ... ok
+test gzip_decompress_small_vector ... ok
+test ibm_float_known_values ... ok
+test opcode_table_is_sorted_and_complete ... ok
+test qual_names_match_stock_table ... ok
+test zlib_roundtrip_stored ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+
+   Doc-tests yashuttle_goldens
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests yashuttle_halmat_loader
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+SUITE_EXIT=0

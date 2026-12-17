@@ -1,0 +1,37 @@
+digraph {
+	label = "ABSOLUTE/COMMAND FREEZE UTILITY (FR)
+ "
+	labelloc = t
+	fontsize = 20
+	fontcolor = blue
+	node [shape=rect]
+
+	n00000003_000 [shape=sdl_start peripheries=0 label="START
+"]
+	n00000004_000 [shape=diamond height=1 label="CHECK
+ACCUMULATOR"]
+	n00000008_000 [shape=sdl_start peripheries=0 label="LABEL2"]
+	n00000009_000 [label="INITIALIZE THE WORKING
+AREA"]
+	n00000010_000 [shape=sdl_save peripheries=0 label="WRITE OUT RESULTS VIA
+I/O"]
+	n00000011_000 [label="LOOKUP TABLE BASE"]
+	n00000012_000 [shape=sdl_start peripheries=0 label="DECREMENT COUNT"]
+	n00000013_000 [label="INCREMENT THE COUNTER"]
+	n00000014_000 [shape=sdl_call peripheries=0 label="(SUBSTEP)
+ PERFORM SUBROUTINE CALL"]
+	n00000016_000 [shape=sdl_start peripheries=0 label="RETURN
+"]
+	n00000017_000 [shape=sdl_start peripheries=0 label="RETURN
+"]
+	n00000023_000 [shape=diamond height=1 label="IS SET CHECK"]
+
+	n00000003_000 -> n00000004_000:n
+	n00000008_000:s -> n00000009_000:n
+	n00000009_000:s -> n00000010_000:n
+	n00000010_000:s -> n00000011_000:n
+	n00000011_000:s -> n00000012_000
+	n00000012_000 -> n00000013_000:n
+	n00000013_000:s -> n00000014_000:n
+	n00000014_000:s -> n00000016_000
+}

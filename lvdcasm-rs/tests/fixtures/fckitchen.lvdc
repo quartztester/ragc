@@ -1,0 +1,37 @@
+*      STRAY MARK BEFORE ANY CHART                                    H
+*      ABSOLUTE/COMMAND FREEZE UTILITY (FR)                           J
+START  HOP*    ENTRY1                                                 S
+       TNZ     ACC1  CHECK ACCUMULATOR                                Q
+       TMI     YES1                                                   Y
+       TMI     NO1                                                    N
+LOOP1  HOP     START                                                   
+LABEL2 HOP     START  (TRANSFER CONTROL)                               
+       CLA     ACC1  INITIALIZE THE WORKING AREA                      B
+       STO     OUT1  WRITE OUT RESULTS VIA I/O                        I
+       MPY     TAB1  LOOKUP TABLE BASE                                L
+       SUB     ONE1  DECREMENT COUNT                                  D
+       ADD     ONE1  INCREMENT THE COUNTER                            M
+*      (SUBSTEP) PERFORM SUBROUTINE CALL                              P
+$      DOLLAR COMMENT LINE                                             
+       HOP     777  RETURN                                            X
+       TRA     DONE                                                   C
+DONE   HOP     777                                                     
+       NOOP    ZMARKER                                                Z
+       NOOP    ETBD1  SECOND TBD MARKER                               E
+       NOOP    ETBD2  DUPLICATE TBD MARKER                            E
+       CLA     ACC2  GOTO MARKER NOT USED                             G
+       TMI     FLAG  IS SET CHECK                                     Q
+       CLA     ACC2                                                   Y
+       TMI     YES2                                                   Y
+       CLA     ACC2                                                   Y
+       HOP     NO2                                                    N
+*      STAR MARKED FULL COMMENT                                       *
+       NOOP    DOLLARMARK                                             $
+*      END OF FIRST FLOWCHART                                         H
+*      SECOND CHART WITHOUT END MARKER                                J
+       CLA     ACC1  NO LABEL HERE                                    S
+S2     HOP     X2                                                     S
+       CLA     ACC1                                                   Y
+       TMI     OUT2                                                   Y
+       CLA     ACC9  AAAAAAAAA-BBBBBBBBBBBBBBBBBBBB CCC               B
+       CLA     ACC8  AAAAAAAAAAAA--BBBBBBBBBBBB                       M

@@ -1,0 +1,20 @@
+digraph {
+	label = "SECOND CHART WITHOUT END MARKER
+ "
+	labelloc = t
+	fontsize = 20
+	fontcolor = blue
+	node [shape=rect fontname="courier" fontsize=12]
+
+	n00000033_000 [style=rounded label="S2
+"]
+	n00000034_000 [shape=diamond height=1 label=""]
+	n00000036_000 [label="AAAAAAAAA-              
+BBBBBBBBBBBBBBBBBBBB CCC"]
+	n00000037_000 [label="AAAAAAAAAAAA--          
+BBBBBBBBBBBB            "]
+
+	n00000033_000 -> n00000034_000:n
+	n00000034_000 -> n00000036_000:n [label="NO"]
+	n00000036_000:s -> n00000037_000:n
+}

@@ -1,0 +1,10 @@
+digraph {
+	label = "JNOTE
+ "
+	labelloc = t
+	fontsize = 20
+	fontcolor = blue
+	node [shape=rect]
+
+
+}

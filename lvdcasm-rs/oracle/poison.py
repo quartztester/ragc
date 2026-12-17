@@ -71,6 +71,28 @@ MUTANTS = [
     ("html-ma-symbol", "src/html.rs", "if let Some(a) = ctx.mac_anchor.get(op) {", "if let Some(a) = ctx.form_anchor.get(op) {"),
     ("html-mac-lhs", "src/html.rs", "else if opcode_s == \"MACRO\" {", "else if opcode_s == \"MACROZ\" {"),
     ("html-mac-op", "src/html.rs", "|| ctx.mac_anchor.contains_key(&opcode_s)", "|| false"),
+    # ---- wave-4: flowchart generators (yaASMflowchart / flowchart2) ----
+    ("fc1-shape-def", "src/bin/yaASMflowchart.rs", "(\"style=rounded\", \"\", \"shape=diamond height=1\", \"shape=parallelogram height=1\")", "(\"style=box\", \"\", \"shape=diamond height=1\", \"shape=parallelogram height=1\")"),
+    ("fc1-idfmt",  "src/bin/yaASMflowchart.rs", "\"\\tn{:08}_{:03} [{}]\\n\"", "\"\\tn{:07}_{:02} [{}]\\n\""),
+    ("fc1-yesno-msg", "src/bin/yaASMflowchart.rs", "\"Yes/No at line {} is not TMI/TNZ: {}\"", "\"Yes/No line {} is not TMI/TNZ: {}\""),
+    # pins the stock quirk: duplicated-Y prints "Duplicated N"
+    ("fc1-dupn-msg", "src/bin/yaASMflowchart.rs", "\"Duplicated N at line {} for Query\"", "\"Duplicated Y at line {} for Query2\""),
+    ("fc1-unknown-msg", "src/bin/yaASMflowchart.rs", "Unknown directive {} in line \\\"{}\\\"", "Unknown directive {} in line {}"),
+    ("fc1-port-s", "src/bin/yaASMflowchart.rs", "id0.push_str(\":s\");", "id0.push_str(\":s2\");"),
+    ("fc1-hyphen", "src/bin/yaASMflowchart.rs", "i += 2; // hyphen stays in this chunk; break after it", "i += 1; // hyphen stays in this chunk; break after it"),
+    ("fc1-font",   "src/bin/yaASMflowchart.rs", "{ \"inconsolata\" } else { \"courier\" }", "{ \"courier\" } else { \"inconsolata\" }"),
+    ("fc1-qwidth", "src/bin/yaASMflowchart.rs", "format_text(n.text.as_deref().unwrap_or(\"\"), &n.heading, 12, self.left_justify)", "format_text(n.text.as_deref().unwrap_or(\"\"), &n.heading, 11, self.left_justify)"),
+    # the duplicated-J startLine leak from printFlowchart's global lineNumber
+    ("fc2-startline-leak", "src/bin/yaASMflowchart2.rs", "start_line = app.line_number;", "start_line = line_number;"),
+    ("fc2-sdl-shape", "src/bin/yaASMflowchart2.rs", "\"shape=sdl_start peripheries=0\", \"shape=sdl_call peripheries=0\",", "\"shape=sdl_start2 peripheries=0\", \"shape=sdl_call peripheries=0\","),
+    ("fc2-dec2",   "src/bin/yaASMflowchart2.rs", "decision_shape2: \"shape=diamond height=1.33 margin=0.1\",", "decision_shape2: \"shape=diamond height=1.5 margin=0.1\","),
+    ("fc2-thru",   "src/bin/yaASMflowchart2.rs", "if heading.starts_with(\"THRU \") {", "if heading.starts_with(\"THRUZ \") {"),
+    ("fc2-suffixA", "src/bin/yaASMflowchart2.rs", "prior.borrow_mut().key = Some(format!(\"{}A\", oldkey));", "prior.borrow_mut().key = Some(format!(\"{}B\", oldkey));"),
+    ("fc2-nodeguard", "src/bin/yaASMflowchart2.rs", "if nodes.len() < 2 {", "if nodes.len() < 3 {"),
+    ("fc2-fallthrough-one", "src/bin/yaASMflowchart2.rs", "node.borrow_mut().fallthrough = 1;", "node.borrow_mut().fallthrough = 2;"),
+    ("fc2-selfloop-swap", "src/bin/yaASMflowchart2.rs", "if a0 == a1 {", "if false {"),
+    ("fc2-err71-msg", "src/bin/yaASMflowchart2.rs", "\"Cannot interpret {} notation\"", "\"Cannot parse {} notation\""),
+    ("fc2-help-text", "src/bin/yaASMflowchart2.rs", "Flowchart creator for properly marked-up LVDC source code.", "Flowchart creator for mark'd-up LVDC source code."),
     # known-equivalent control: a comment-only edit must SURVIVE (proves the
     # sweep reports survivors honestly)
     ("equiv-control", "src/emit.rs", "//! Pass 4: assembly + listing", "//! Pass 4: assembly & listing"),

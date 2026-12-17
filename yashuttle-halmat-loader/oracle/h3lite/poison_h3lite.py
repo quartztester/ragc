@@ -189,94 +189,24 @@ MUTATIONS = [
     ("h3l_ctp_gate_off", H3L,
      "if ins.operands[0].qual == QUAL_SYT && ins.tag == 2 && cnt >= 3 && ins.operands[1].tag1 == 2 {",
      "if false {"),
-    # q15 re-pin: sw-168's LIT-base arm duplicates the SYT arm's slice
-    # tail from `let len` down, so the old one-line anchors went count=2
-    # on the merged tree; pinned into the SYT arm (kill-owner decks
-    # char_subscript, ctoi_invalid_digit(__b), h3b_charsub).
-    ("h3l_ctp_offby1", H3L,
-     "        let src = it.syt[cbase].char_value.clone();\n"
-     "        let len = src.len() as i32;\n"
-     "        let mut oi = 1usize;\n"
-     "        let start = match to_partition_bound(it, ins, &mut oi, len) {\n"
-     "            Ok(v) => v,\n"
-     "            Err(()) => {\n"
-     "                it.pc = pc0 + 1;\n"
-     "                return;\n"
-     "            }\n"
-     "        };\n"
-     "        let end = match to_partition_bound(it, ins, &mut oi, len) {\n"
-     "            Ok(v) => v,\n"
-     "            Err(()) => {\n"
-     "                it.pc = pc0 + 1;\n"
-     "                return;\n"
-     "            }\n"
-     "        };\n"
-     "        let start = start.max(1);\n"
-     "        let end = end.min(len);\n"
-     "        let width = (end - start + 1).max(0) as usize;\n"
-     "        let sub = src.get((start - 1) as usize..(start - 1) as usize + width).unwrap_or(&[]).to_vec();",
-     "        let src = it.syt[cbase].char_value.clone();\n"
-     "        let len = src.len() as i32;\n"
-     "        let mut oi = 1usize;\n"
-     "        let start = match to_partition_bound(it, ins, &mut oi, len) {\n"
-     "            Ok(v) => v,\n"
-     "            Err(()) => {\n"
-     "                it.pc = pc0 + 1;\n"
-     "                return;\n"
-     "            }\n"
-     "        };\n"
-     "        let end = match to_partition_bound(it, ins, &mut oi, len) {\n"
-     "            Ok(v) => v,\n"
-     "            Err(()) => {\n"
-     "                it.pc = pc0 + 1;\n"
-     "                return;\n"
-     "            }\n"
-     "        };\n"
-     "        let start = start.max(1);\n"
-     "        let end = end.min(len);\n"
-     "        let width = (end - start + 1).max(0) as usize;\n"
-     "        let sub = src.get(start as usize..start as usize + width).unwrap_or(&[]).to_vec();"),
-    ("h3l_ctp_width", H3L,
-     "        let src = it.syt[cbase].char_value.clone();\n"
-     "        let len = src.len() as i32;\n"
-     "        let mut oi = 1usize;\n"
-     "        let start = match to_partition_bound(it, ins, &mut oi, len) {\n"
-     "            Ok(v) => v,\n"
-     "            Err(()) => {\n"
-     "                it.pc = pc0 + 1;\n"
-     "                return;\n"
-     "            }\n"
-     "        };\n"
-     "        let end = match to_partition_bound(it, ins, &mut oi, len) {\n"
-     "            Ok(v) => v,\n"
-     "            Err(()) => {\n"
-     "                it.pc = pc0 + 1;\n"
-     "                return;\n"
-     "            }\n"
-     "        };\n"
-     "        let start = start.max(1);\n"
-     "        let end = end.min(len);\n"
-     "        let width = (end - start + 1).max(0) as usize;",
-     "        let src = it.syt[cbase].char_value.clone();\n"
-     "        let len = src.len() as i32;\n"
-     "        let mut oi = 1usize;\n"
-     "        let start = match to_partition_bound(it, ins, &mut oi, len) {\n"
-     "            Ok(v) => v,\n"
-     "            Err(()) => {\n"
-     "                it.pc = pc0 + 1;\n"
-     "                return;\n"
-     "            }\n"
-     "        };\n"
-     "        let end = match to_partition_bound(it, ins, &mut oi, len) {\n"
-     "            Ok(v) => v,\n"
-     "            Err(()) => {\n"
-     "                it.pc = pc0 + 1;\n"
-     "                return;\n"
-     "            }\n"
-     "        };\n"
-     "        let start = start.max(1);\n"
-     "        let end = end.min(len);\n"
-     "        let width = (end - start).max(0) as usize;"),
+    # sw-169 re-pin (anchor count=2 after sw-168's
+    # LIT-base twin): SYT-base block span (gate -> slice line).
+    ("h3l_ctp_offby1_sym", H3L,
+     'if ins.operands[0].qual == QUAL_SYT && ins.tag == 2 && cnt >= 3 && ins.operands[1].tag1 == 2 {\n        let cbase = ins.operands[0].data as usize;\n        ensure(it, cbase);\n        let src = it.syt[cbase].char_value.clone();\n        let len = src.len() as i32;\n        let mut oi = 1usize;\n        let start = match to_partition_bound(it, ins, &mut oi, len) {\n            Ok(v) => v,\n            Err(()) => {\n                it.pc = pc0 + 1;\n                return;\n            }\n        };\n        let end = match to_partition_bound(it, ins, &mut oi, len) {\n            Ok(v) => v,\n            Err(()) => {\n                it.pc = pc0 + 1;\n                return;\n            }\n        };\n        let start = start.max(1);\n        let end = end.min(len);\n        let width = (end - start + 1).max(0) as usize;\n        let sub = src.get((start - 1) as usize..(start - 1) as usize + width).unwrap_or(&[]).to_vec();',
+     'if ins.operands[0].qual == QUAL_SYT && ins.tag == 2 && cnt >= 3 && ins.operands[1].tag1 == 2 {\n        let cbase = ins.operands[0].data as usize;\n        ensure(it, cbase);\n        let src = it.syt[cbase].char_value.clone();\n        let len = src.len() as i32;\n        let mut oi = 1usize;\n        let start = match to_partition_bound(it, ins, &mut oi, len) {\n            Ok(v) => v,\n            Err(()) => {\n                it.pc = pc0 + 1;\n                return;\n            }\n        };\n        let end = match to_partition_bound(it, ins, &mut oi, len) {\n            Ok(v) => v,\n            Err(()) => {\n                it.pc = pc0 + 1;\n                return;\n            }\n        };\n        let start = start.max(1);\n        let end = end.min(len);\n        let width = (end - start + 1).max(0) as usize;\n        let sub = src.get(start as usize..start as usize + width).unwrap_or(&[]).to_vec();'),
+    # kill owner reformat_csz (LIT base).
+    # sw-169 re-pin: LIT-base block span (gate -> slice line).
+    ("h3l_ctp_offby1_lit", H3L,
+     'if ins.operands[0].qual == QUAL_LIT {\n        if ins.tag != 2 || cnt < 3 || ins.operands[1].tag1 != 2 {\n            it.fail(ins, "DSUB: unsupported subscript shape on a literal/CONSTANT base".into());\n            it.pc = pc0 + 1;\n            return;\n        }\n        let basev = match it.resolve_operand(&ins.operands[0], ins) {\n            Ok(v) => v,\n            Err(()) => {\n                it.pc = pc0 + 1;\n                return;\n            }\n        };\n        let src = match &basev {\n            Value::Str(s) => s.clone(),\n            _ => {\n                it.fail(ins, "DSUB: literal base is not a CHARACTER constant".into());\n                it.pc = pc0 + 1;\n                return;\n            }\n        };\n        let len = src.len() as i32;\n        let mut oi = 1usize;\n        let start = match to_partition_bound(it, ins, &mut oi, len) {\n            Ok(v) => v,\n            Err(()) => {\n                it.pc = pc0 + 1;\n                return;\n            }\n        };\n        let end = match to_partition_bound(it, ins, &mut oi, len) {\n            Ok(v) => v,\n            Err(()) => {\n                it.pc = pc0 + 1;\n                return;\n            }\n        };\n        let start = start.max(1);\n        let end = end.min(len);\n        let width = (end - start + 1).max(0) as usize;\n        let sub = src.get((start - 1) as usize..(start - 1) as usize + width).unwrap_or(&[]).to_vec();',
+     'if ins.operands[0].qual == QUAL_LIT {\n        if ins.tag != 2 || cnt < 3 || ins.operands[1].tag1 != 2 {\n            it.fail(ins, "DSUB: unsupported subscript shape on a literal/CONSTANT base".into());\n            it.pc = pc0 + 1;\n            return;\n        }\n        let basev = match it.resolve_operand(&ins.operands[0], ins) {\n            Ok(v) => v,\n            Err(()) => {\n                it.pc = pc0 + 1;\n                return;\n            }\n        };\n        let src = match &basev {\n            Value::Str(s) => s.clone(),\n            _ => {\n                it.fail(ins, "DSUB: literal base is not a CHARACTER constant".into());\n                it.pc = pc0 + 1;\n                return;\n            }\n        };\n        let len = src.len() as i32;\n        let mut oi = 1usize;\n        let start = match to_partition_bound(it, ins, &mut oi, len) {\n            Ok(v) => v,\n            Err(()) => {\n                it.pc = pc0 + 1;\n                return;\n            }\n        };\n        let end = match to_partition_bound(it, ins, &mut oi, len) {\n            Ok(v) => v,\n            Err(()) => {\n                it.pc = pc0 + 1;\n                return;\n            }\n        };\n        let start = start.max(1);\n        let end = end.min(len);\n        let width = (end - start + 1).max(0) as usize;\n        let sub = src.get(start as usize..start as usize + width).unwrap_or(&[]).to_vec();'),
+    # sw-169 re-pin: SYT-base block span (gate -> width line).
+    ("h3l_ctp_width_sym", H3L,
+     'if ins.operands[0].qual == QUAL_SYT && ins.tag == 2 && cnt >= 3 && ins.operands[1].tag1 == 2 {\n        let cbase = ins.operands[0].data as usize;\n        ensure(it, cbase);\n        let src = it.syt[cbase].char_value.clone();\n        let len = src.len() as i32;\n        let mut oi = 1usize;\n        let start = match to_partition_bound(it, ins, &mut oi, len) {\n            Ok(v) => v,\n            Err(()) => {\n                it.pc = pc0 + 1;\n                return;\n            }\n        };\n        let end = match to_partition_bound(it, ins, &mut oi, len) {\n            Ok(v) => v,\n            Err(()) => {\n                it.pc = pc0 + 1;\n                return;\n            }\n        };\n        let start = start.max(1);\n        let end = end.min(len);\n        let width = (end - start + 1).max(0) as usize;\n        let sub = src.get((start - 1) as usize..(start - 1) as usize + width).unwrap_or(&[]).to_vec();',
+     'if ins.operands[0].qual == QUAL_SYT && ins.tag == 2 && cnt >= 3 && ins.operands[1].tag1 == 2 {\n        let cbase = ins.operands[0].data as usize;\n        ensure(it, cbase);\n        let src = it.syt[cbase].char_value.clone();\n        let len = src.len() as i32;\n        let mut oi = 1usize;\n        let start = match to_partition_bound(it, ins, &mut oi, len) {\n            Ok(v) => v,\n            Err(()) => {\n                it.pc = pc0 + 1;\n                return;\n            }\n        };\n        let end = match to_partition_bound(it, ins, &mut oi, len) {\n            Ok(v) => v,\n            Err(()) => {\n                it.pc = pc0 + 1;\n                return;\n            }\n        };\n        let start = start.max(1);\n        let end = end.min(len);\n        let width = (end - start).max(0) as usize;\n        let sub = src.get((start - 1) as usize..(start - 1) as usize + width).unwrap_or(&[]).to_vec();'),
+    # sw-169 re-pin: LIT-base block span (gate -> width line).
+    ("h3l_ctp_width_lit", H3L,
+     'if ins.operands[0].qual == QUAL_LIT {\n        if ins.tag != 2 || cnt < 3 || ins.operands[1].tag1 != 2 {\n            it.fail(ins, "DSUB: unsupported subscript shape on a literal/CONSTANT base".into());\n            it.pc = pc0 + 1;\n            return;\n        }\n        let basev = match it.resolve_operand(&ins.operands[0], ins) {\n            Ok(v) => v,\n            Err(()) => {\n                it.pc = pc0 + 1;\n                return;\n            }\n        };\n        let src = match &basev {\n            Value::Str(s) => s.clone(),\n            _ => {\n                it.fail(ins, "DSUB: literal base is not a CHARACTER constant".into());\n                it.pc = pc0 + 1;\n                return;\n            }\n        };\n        let len = src.len() as i32;\n        let mut oi = 1usize;\n        let start = match to_partition_bound(it, ins, &mut oi, len) {\n            Ok(v) => v,\n            Err(()) => {\n                it.pc = pc0 + 1;\n                return;\n            }\n        };\n        let end = match to_partition_bound(it, ins, &mut oi, len) {\n            Ok(v) => v,\n            Err(()) => {\n                it.pc = pc0 + 1;\n                return;\n            }\n        };\n        let start = start.max(1);\n        let end = end.min(len);\n        let width = (end - start + 1).max(0) as usize;\n        let sub = src.get((start - 1) as usize..(start - 1) as usize + width).unwrap_or(&[]).to_vec();',
+     'if ins.operands[0].qual == QUAL_LIT {\n        if ins.tag != 2 || cnt < 3 || ins.operands[1].tag1 != 2 {\n            it.fail(ins, "DSUB: unsupported subscript shape on a literal/CONSTANT base".into());\n            it.pc = pc0 + 1;\n            return;\n        }\n        let basev = match it.resolve_operand(&ins.operands[0], ins) {\n            Ok(v) => v,\n            Err(()) => {\n                it.pc = pc0 + 1;\n                return;\n            }\n        };\n        let src = match &basev {\n            Value::Str(s) => s.clone(),\n            _ => {\n                it.fail(ins, "DSUB: literal base is not a CHARACTER constant".into());\n                it.pc = pc0 + 1;\n                return;\n            }\n        };\n        let len = src.len() as i32;\n        let mut oi = 1usize;\n        let start = match to_partition_bound(it, ins, &mut oi, len) {\n            Ok(v) => v,\n            Err(()) => {\n                it.pc = pc0 + 1;\n                return;\n            }\n        };\n        let end = match to_partition_bound(it, ins, &mut oi, len) {\n            Ok(v) => v,\n            Err(()) => {\n                it.pc = pc0 + 1;\n                return;\n            }\n        };\n        let start = start.max(1);\n        let end = end.min(len);\n        let width = (end - start).max(0) as usize;\n        let sub = src.get((start - 1) as usize..(start - 1) as usize + width).unwrap_or(&[]).to_vec();'),
     ("h3l_csidx_offby1", H3L,
      "vec![src[idx as usize - 1]]",
      "if idx < src.len() as i32 { vec![src[idx as usize]] } else { Vec::new() }"),
@@ -323,6 +253,12 @@ MUTATIONS = [
     ("h3l_rowmat_empty_guard_off", INT,
      "                        match self.h3l.els.get(&syt).and_then(|e| e.get(base + i)) {",
      "                        match Some(&self.h3l.els[&syt][base + i]) {"),
+    # --- sw-169: RTRN ret_whole_xpt disjunct (interp.c 13274-13292).
+    # Kill owner: outer_struct (promoted sw-169) — gate off degrades
+    # `RETURN X.V` to the scalar path, reviving the w#61 zeros.
+    ("h3l_rtrn_xpt_off", H3L,
+     "|| (o[0].qual == QUAL_XPT\n                            && super::h3ops2::xpt_slot(it, &o[0]).map_or(false, |(_, f, _, _)| {\n                                it.sym_of(f).map_or(false, |s| s.hal_class == 4 && s.cols > 0)\n                            }));",
+     "|| false;"),
 ]
 
 # sw-161: handles_nodsub is NO LONGER equivalent — the sw-161 goldens
@@ -341,7 +277,7 @@ MUTATIONS = [
 # sw-168: h3l_csz_sign_swap and h3l_assumed_bind_off LEFT the set —
 # their named kill owners reformat_csz and vsum were promoted byte-exact
 # (sw-168), and the sweep confirms both flip those decks red.
-EXPECTED_SURVIVORS = {"h3l_nest_push_off"}
+EXPECTED_SURVIVORS = {"h3l_nest_push_off", "h3l_rowmat_empty_guard_off"}
 # h3l_nest_push_off — DEAD-PATH on every green deck (sw-166 reach-probe,
 # NOTES "h3l_nest_push_off disposition"): the mutated nested-CALL frame
 # push executes 0 times across all green decks in every suite; its ONE
@@ -349,6 +285,19 @@ EXPECTED_SURVIVORS = {"h3l_nest_push_off"}
 # red regardless — its kill owner is the outer170_vecinit DEFERRED pin
 # (FCAL VECTOR return residual, NOTES seam 2). Remove this entry when
 # outer170_vecinit is promoted.
+# h3l_rowmat_empty_guard_off (sw-169 disposition) — PROVEN-equivalent
+# (q10 bucket): the mutated raw index differs from the Option-guarded
+# read ONLY when the composite column entry is missing, and no green
+# deck reaches a missing entry (loud BOUNDS fail there is a red-deck
+# path; the h3b harness catch_unwinds it to the same deferred-red).
+# Live-site proof: serial full-suite sweep rc=0 with the mutant live
+# under the global POISON.lock, every green golden byte-identical
+# (receipt oracle/h3lite/poison-run-20261216-sw169.log; pre-lock runs
+# 2026-12-16 are VOID per the OOM incident rule, not cited). Kill
+# owner: deferred
+# matrix_col_assign WRITE side (write_vac DsubRef::Row strided arm,
+# sw-168 residual 3). Remove this entry when matrix_col_assign is
+# promoted.
 # h3l_dsub_clamp_r / h3l_dsub_clamp_c / h3l_dsub_clamp1d (sw-158) — KILLED.
 # clamp_r/clamp_c by the negwrap golden (2-D below-extent reads land wrong);
 # clamp1d by the negwrap1d golden (1-D ARRAY(3) INITIAL(101,102,103), variable

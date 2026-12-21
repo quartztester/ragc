@@ -104,6 +104,8 @@ jobs:
   windows-x86_64:
     runs-on: windows-latest
     steps:
+      - name: Allow reserved-name fixtures on NTFS checkout
+        run: git config --global core.protectNTFS false
       - uses: actions/checkout@v4
       - uses: Swatinem/rust-cache@v2
       - uses: dtolnay/rust-toolchain@stable
@@ -160,4 +162,4 @@ jobs:
       - name: Attach to release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: gh release upload "${GITHUB_REF_NAME}" sha256sums.txt --clobber
+        run: gh release upload "${GITHUB_REF_NAME}" sha256sums.txt --clobber -R "${GITHUB_REPOSITORY}"

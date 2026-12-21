@@ -68,6 +68,15 @@ h1{font-size:11px;letter-spacing:3px;color:var(--lbl);text-align:center;margin-b
 font:11px Menlo,Consolas,monospace;padding:4px 6px}
 #status{text-align:center;margin-top:10px;font-size:10px;color:var(--lbl)}
 #status.bad{color:#ff5040}
+/* launch-sim bar (#59): only visible when the engine reports launch_sim */
+#launchbar{display:none;align-items:center;gap:8px;justify-content:center;margin-bottom:12px}
+#launchbar.on{display:flex}
+#launchbar button{background:#26282d;border:1px solid #000;border-radius:4px;
+color:#d7d9dd;font:700 10px "Arial Narrow",system-ui,sans-serif;letter-spacing:1px;
+padding:5px 10px;cursor:pointer}
+#launchbar button:disabled{opacity:.4;cursor:default}
+#launchbar button.done{background:#3a5a1e;color:#eaf6d2}
+#met{font:700 13px Menlo,Consolas,monospace;color:#ffd23f;letter-spacing:1px}
 #attrib{text-align:center;margin-top:10px;font-size:9.5px;color:#6d7076;line-height:1.6}
 /* checklist tab (#58) */
 #ckwrap{display:none;background:#17181b;border:2px solid #000;border-radius:8px;padding:16px}
@@ -93,6 +102,7 @@ font:700 11px Menlo,Consolas,monospace;padding:3px 8px;margin:0 4px 4px 0;cursor
   <h1>APOLLO DSKY &middot; RAGC WEB</h1>
   <div id="tabs"><button id="tab-DSKY" class="on">DSKY</button><button id="tab-CK">CHECKLISTS</button></div>
   <div id="progbar"><label for="prog">PROGRAM</label><select id="prog"></select></div>
+  <div id="launchbar"><button id="imuBtn">ENABLE IMU</button><button id="launchBtn">LAUNCH</button><span id="met">T+000:00</span></div>
   <div id="dsky">
    <div id="face">
     <div id="top">
@@ -237,7 +247,24 @@ function render(s){
   ann.prog.classList.toggle("on",on.has("PROG"));
   ann.verb.classList.toggle("on",!!s.flash);
   ann.noun.classList.toggle("on",!!s.flash);
+  launchUi(s);
 }
+// ---- launch-sim bar (#59): visible only when the engine reports it.
+const launchbar=document.getElementById("launchbar"),
+      imuBtn=document.getElementById("imuBtn"),
+      launchBtn=document.getElementById("launchBtn"),
+      metEl=document.getElementById("met");
+function launchUi(s){
+  launchbar.classList.toggle("on",!!s.launch_sim);
+  if(!s.launch_sim)return;
+  const t=Math.max(0,Math.floor(s.met||0));
+  metEl.textContent="T+"+String(Math.floor(t/60)).padStart(3,"0")+":"+String(t%60).padStart(2,"0");
+  imuBtn.disabled=!!s.imu_on; imuBtn.classList.toggle("done",!!s.imu_on);
+  launchBtn.disabled=!s.imu_on||!!s.launched; launchBtn.classList.toggle("done",!!s.launched);
+}
+function simCmd(p){fetch(p,{method:"POST"}).catch(()=>{});}
+imuBtn.addEventListener("click",()=>simCmd("/launchsim/enable-imu"));
+launchBtn.addEventListener("click",()=>simCmd("/launchsim/launch"));
 addEventListener("keydown",e=>{
   const k=KMAP[e.key];
   if(k&&!e.repeat){e.preventDefault();send(k);}

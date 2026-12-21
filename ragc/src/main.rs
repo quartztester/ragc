@@ -9,6 +9,7 @@ use ragc_core::{cpu, mem};
 use ragc_ropes;
 use ragc_periph;
 
+mod launchsim;
 mod webdsky;
 
 pub const ROM_BANKS_NUM: usize = 36;
@@ -44,6 +45,19 @@ fn fetch_config<'a>() -> clap::ArgMatches<'a> {
             .default_value("127.0.0.1")
             .help("Bind address for the web DSKY panel (use 0.0.0.0 inside containers)")
             .global(true))
+        .arg(clap::Arg::with_name("launch-sim")
+            .long("launch-sim")
+            .value_name("MODEL")
+            .min_values(0)
+            .require_equals(true)
+            .global(true)
+            .help("Enable the AGCNET-style launch environment (issue #59): TCP state-injection server on --launch-sim-port. Bare flag = external simulator only; --launch-sim=sv5 also runs the built-in scripted Saturn V ascent model feeding the Enable IMU / Launch buttons"))
+        .arg(clap::Arg::with_name("launch-sim-port")
+            .long("launch-sim-port")
+            .value_name("PORT")
+            .default_value("19638")
+            .help("TCP port for the launch-sim JSON state stream (0 = ephemeral, printed on stdout); implies --launch-sim")
+            .global(true))
         .subcommand(
             clap::SubCommand::with_name("retread50")
                 .help("Run AGC with RETREAD50 ROM and Configuration")
@@ -55,6 +69,10 @@ fn fetch_config<'a>() -> clap::ArgMatches<'a> {
         .subcommand(
             clap::SubCommand::with_name("luminary131")
                 .help("Run AGC with LUMINARY131 ROM and Configuration")
+        )
+        .subcommand(
+            clap::SubCommand::with_name("comanche055")
+                .help("Run AGC with COMANCHE055 (Colossus 2A, CM) ROM and Configuration")
         )
         .subcommand(
             clap::SubCommand::with_name("file")
@@ -116,7 +134,8 @@ pub type RomBanks = [[u16; ROM_BANK_NUM_WORDS]; ROM_BANKS_NUM];
 fn builtin_programs() -> Vec<(String, String)> {
     vec![
         ("validation".to_string(), "MIT Validation ROM".to_string()),
-        ("luminary131".to_string(), "Luminary 131 (CM)".to_string()),
+        ("luminary131".to_string(), "Luminary 131 (LM)".to_string()),
+        ("comanche055".to_string(), "Comanche 055 / Colossus 2A (CM)".to_string()),
         ("retread50".to_string(), "Retread 50 (Skylab)".to_string()),
     ]
 }
@@ -127,6 +146,7 @@ fn builtin_rope(name: &str) -> Option<&'static RomBanks> {
     match name {
         "validation" => Some(ragc_ropes::VALIDATION_ROPE),
         "luminary131" => Some(ragc_ropes::LUMINARY131_ROPE),
+        "comanche055" => Some(ragc_ropes::COMANCHE055_ROPE),
         "retread50" => Some(ragc_ropes::RETREAD50_ROPE),
         _ => None,
     }
@@ -163,6 +183,7 @@ fn main() {
     let (program, rope): (String, &'static RomBanks) = match matches.subcommand_name() {
         Some("retread50") => ("retread50".to_string(), ragc_ropes::RETREAD50_ROPE),
         Some("luminary131") => ("luminary131".to_string(), ragc_ropes::LUMINARY131_ROPE),
+        Some("comanche055") => ("comanche055".to_string(), ragc_ropes::COMANCHE055_ROPE),
         Some("validation") => ("validation".to_string(), ragc_ropes::VALIDATION_ROPE),
         Some("file") => {
             let sub_matches = matches.subcommand_matches("file").unwrap();
@@ -210,6 +231,46 @@ fn main() {
     // CPU loop below; without `--dsky-web` the sender is dropped here and
     // the loop's try_recv() is a permanent no-op.
     let (switch_tx, switch_rx) = crossbeam_channel::unbounded::<String>();
+    // Launch environment (issue #59): off unless --launch-sim[=MODEL] or
+    // --launch-sim-port != 19638. The model lives on this (engine) thread;
+    // the web server only holds the command-channel handle.
+    let mut sim: Option<launchsim::LaunchSim> = None;
+    let sim_handle = if matches.is_present("launch-sim")
+        || matches.value_of("launch-sim-port") != Some("19638")
+    {
+        let (s, h) = launchsim::make_handle();
+        let sport: u16 = match matches.value_of("launch-sim-port").unwrap().parse() {
+            Ok(p) => p,
+            Err(_) => {
+                error!("Invalid launch-sim port: {:?}", matches.value_of("launch-sim-port"));
+                return;
+            }
+        };
+        match launchsim::spawn_server(sport, h.cmd_tx.clone()) {
+            Ok(p) => {
+                println!("Launch sim listening on tcp://127.0.0.1:{}", p);
+            }
+            Err(e) => {
+                error!("Launch sim: unable to bind port {} ({})", sport, e);
+                return;
+            }
+        }
+        let model = matches.value_of("launch-sim").unwrap_or("");
+        if model == "sv5" {
+            let mut s = s;
+            s.model = Some(launchsim::sv5::AscentModel::new());
+            sim = Some(s);
+            info!("Launch sim: built-in sv5 Saturn V ascent model armed");
+        } else if !model.is_empty() {
+            error!("Unknown launch-sim model {:?} (supported: sv5)", model);
+            return;
+        } else {
+            sim = Some(s);
+        }
+        Some(h)
+    } else {
+        None
+    };
     let web = if matches.is_present("dsky-web")
         || matches.value_of("dsky-web-port") != Some("8080")
     {
@@ -227,6 +288,7 @@ fn main() {
             builtin_programs(),
             &program,
             switch_tx,
+            sim_handle.clone(),
         ) {
             Ok(w) => {
                 // println!, not log::info!: it must be visible without
@@ -248,6 +310,7 @@ fn main() {
 
     _cpu.reset();
     let mut last_timestamp = std::time::Instant::now();
+    let mut sim_last_mct: i64 = 0;
     let mut total_cycles: i64 = 0;
     let mut last_logged: i64 = 0;
     // RAGC_TURBO=1 runs the CPU as fast as the host allows (useful for
@@ -311,6 +374,12 @@ fn main() {
             cycle_counter += _cpu.step() as i64;
         }
         total_cycles += cycle_counter;
+        // Launch environment pump (issue #59): consumes sim commands,
+        // advances the ascent model with consumed MCTs and writes the
+        // era/PIPA cells on the 2 s cadence. Zero cost when disabled.
+        if let Some(s) = &mut sim {
+            s.pump(&mut _cpu, total_cycles, &mut sim_last_mct);
+        }
         // Log the program counter periodically so runs can be observed
         // (and regression-checked) without per-instruction tracing.
         if total_cycles - last_logged >= 4096 {

@@ -1,1 +1,0 @@
-LABEL  LA  A,R1 ^ X

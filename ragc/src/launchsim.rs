@@ -77,7 +77,7 @@ use log::{info, warn};
 use ragc_core::cpu::AgcCpu;
 use std::io::{BufRead, BufReader};
 use std::net::{TcpListener, TcpStream};
-use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU64, AtomicU8, Ordering};
 use std::sync::{Arc, Mutex};
 
 /// Nominal AGC cycle rate: 1.024 MHz / 12 = 85,470 MCT/s.
@@ -123,6 +123,13 @@ pub enum SimMsg {
     Met(f64),
     EnableImu,
     Launch,
+    /// Panel "Shut down": stops the sim clock and the ascent model.
+    /// Terminal — later commands are ignored until restart.
+    Shutdown,
+    /// Panel "Restart": resets the launch environment to its initial
+    /// state. Server-side sim reset ONLY — the AGC engine thread keeps
+    /// running and the ROM is not reloaded.
+    Restart,
 }
 
 /// Handle shared with the web server and the engine loop. Cheap to clone.
@@ -139,18 +146,52 @@ pub struct LaunchSimHandle {
     pub cells: Arc<Mutex<[u16; 6]>>,
     pub sim_t_ms: Arc<AtomicU64>,
     pub imu_on: Arc<AtomicBool>,
+    /// Latest published panel telemetry:
+    /// `[pitch, roll, yaw, oga, iga, mga]` in degrees.
+    /// CDU-counter mapping convention (real Block II platform gimbal
+    /// hierarchy, outer to inner): CDU-Z -> OGA (output gimbal),
+    /// CDU-Y -> IGA (input gimbal), CDU-X -> MGA (mechanism gimbal).
+    /// ROLL/PITCH/YAW: while the sv5 ascent model is flying these are
+    /// the model's flight-path angle and launch azimuth (the vehicle
+    /// attitude the sim actually has); otherwise they are the platform
+    /// CDU angles under the ingest convention
+    /// `attitude{pitch,roll,yaw} -> CDU[x,y,z]` used by `apply`.
+    pub att: Arc<Mutex<[f64; 6]>>,
+    /// Flight stage code: 0 = OFF (not flying), 1 = S-IC, 2 = S-II,
+    /// 3 = S-IVB. Published with `att`.
+    pub stage: Arc<AtomicU8>,
+    /// Panel "Shut down" observed (issue #62): clock + ascent frozen.
+    pub shut_down: Arc<AtomicBool>,
 }
 
+/// `stage` snapshot strings, indexed by the handle stage code.
+pub const STAGE_NAMES: [&str; 4] = ["OFF", "S-IC", "S-II", "S-IVB"];
+
 /// Snapshot fields appended to the WS JSON when the launch sim is live.
-/// Additive only (issue #59): absent entirely when the sim is off, so
-/// every existing snapshot consumer sees byte-identical frames.
+/// Additive only (issue #59, extended by #62): absent entirely when the
+/// sim is off, so every existing snapshot consumer sees byte-identical
+/// frames.
+///
+/// `st` ("shot time"): this environment keeps no stored pre-launch
+/// countdown, so ST is defined as T-0 at sim start — `st` is seconds
+/// since the launch-sim was armed (`sim_t`), counted up, and the panel
+/// renders it as h:mm:ss. MET stays 0 until the launch event, matching
+/// the checklist semantics (MET starts on launch).
 pub fn snapshot_suffix(h: &LaunchSimHandle) -> String {
     let met_s = h.met_ms.load(Ordering::Relaxed) as f64 / 1000.0;
+    let st_s = h.sim_t_ms.load(Ordering::Relaxed) as f64 / 1000.0;
+    let att = h.att.lock().unwrap();
+    let stage = STAGE_NAMES[h.stage.load(Ordering::Relaxed).min(3) as usize];
     format!(
-        ",\"launch_sim\":true,\"met\":{:.1},\"launched\":{},\"imu_on\":{}",
+        ",\"launch_sim\":true,\"met\":{:.1},\"launched\":{},\"imu_on\":{},\"st\":{:.1},\"oga\":{:.2},\"iga\":{:.2},\"mga\":{:.2},\"pitch\":{:.2},\"roll\":{:.2},\"yaw\":{:.2},\"stage\":\"{}\",\"shut_down\":{}",
         met_s,
         h.launched.load(Ordering::Relaxed),
-        h.imu_on.load(Ordering::Relaxed)
+        h.imu_on.load(Ordering::Relaxed),
+        st_s,
+        att[3], att[4], att[5],
+        att[0], att[1], att[2],
+        stage,
+        h.shut_down.load(Ordering::Relaxed),
     )
 }
 
@@ -235,6 +276,12 @@ pub fn parse_msg(line: &str) -> Result<Option<SimMsg>, String> {
     if name == "launch" {
         return Ok(Some(SimMsg::Launch));
     }
+    if name == "shutdown" || name == "shut-down" {
+        return Ok(Some(SimMsg::Shutdown));
+    }
+    if name == "restart" {
+        return Ok(Some(SimMsg::Restart));
+    }
     if name == "attitude" {
         // Issue #59 set: attitude pitch/roll/yaw in degrees.
         let p = parse_number(body, "pitch").ok_or("attitude: pitch")?;
@@ -271,6 +318,12 @@ pub struct LaunchSim {
     cmd_rx: crossbeam_channel::Receiver<SimMsg>,
     pub imu_on: bool,
     pub launched: bool,
+    /// "Shut down" observed: pump stops advancing clock and ascent.
+    pub shut: bool,
+    /// Restart requested; executed in `pump` (needs the CPU to zero the
+    /// injected era cells). Server-side sim reset only — no engine
+    /// restart, no ROM reload.
+    pending_reset: bool,
     /// Seconds of mission time consumed since IMU enable.
     pub sim_t: f64,
     /// MET: starts at launch (checklist step 7: MET starts on launch).
@@ -303,6 +356,8 @@ impl LaunchSim {
             cmd_rx,
             imu_on: false,
             launched: false,
+            shut: false,
+            pending_reset: false,
             sim_t: 0.0,
             met: 0.0,
             platform_deg: [0.0; 3],
@@ -332,11 +387,13 @@ impl LaunchSim {
                     if let Some(md) = &mut self.model {
                         md.launch(self.sim_t);
                     }
+                    self.publish_attitude();
                 }
             }
             SimMsg::Attitude { p, r, y } => {
                 // External simulator owns the platform attitude outright.
                 self.platform_deg = [p, r, y];
+                self.publish_attitude();
             }
             SimMsg::State { pos, vel } => {
                 if pos != [0.0; 3] {
@@ -353,7 +410,79 @@ impl LaunchSim {
                 self.pipa_push(&dv);
             }
             SimMsg::Met(t) => self.met = t,
+            SimMsg::Shutdown => {
+                if !self.shut {
+                    info!("launch-sim: shut down (clock + ascent frozen)");
+                    self.shut = true;
+                    self.handle.shut_down.store(true, Ordering::Relaxed);
+                    self.publish_attitude();
+                }
+            }
+            SimMsg::Restart => {
+                // Server-side sim reset only: the AGC engine thread and
+                // ROM are untouched. Actual reset runs in pump() so the
+                // injected era cells can be zeroed with CPU access.
+                info!("launch-sim: restart requested (sim reset, engine untouched)");
+                self.pending_reset = true;
+            }
         }
+    }
+
+    /// Return the launch environment to its initial state (issue #62
+    /// Restart button). Clears clocks, flags, platform, ascent model,
+    /// published telemetry and the injected era/PIPA cells.
+    fn reset(&mut self, cpu: &mut AgcCpu) {
+        self.pending_reset = false;
+        self.imu_on = false;
+        self.launched = false;
+        self.shut = false;
+        self.sim_t = 0.0;
+        self.met = 0.0;
+        self.platform_deg = [0.0; 3];
+        self.ext_pos = [0.0; 3];
+        self.ext_vel = [0.0; 3];
+        self.pipa_frac = [0.0; 3];
+        self.push_acc = 0.0;
+        if self.model.is_some() {
+            self.model = Some(sv5::AscentModel::new());
+        }
+        for c in ERA_CELLS.iter().chain(PIPA_CELLS.iter()).chain(CDU_CMD_CELLS.iter()) {
+            cpu.write(*c, 0);
+        }
+        *self.handle.cells.lock().unwrap() = [0; 6];
+        self.handle.met_ms.store(0, Ordering::Relaxed);
+        self.handle.sim_t_ms.store(0, Ordering::Relaxed);
+        self.handle.imu_on.store(false, Ordering::Relaxed);
+        self.handle.launched.store(false, Ordering::Relaxed);
+        self.handle.shut_down.store(false, Ordering::Relaxed);
+        *self.handle.att.lock().unwrap() = [0.0; 6];
+        self.handle.stage.store(0, Ordering::Relaxed);
+    }
+
+    /// Publish panel telemetry (issue #62): gimbal angles from the CDU
+    /// counters, vehicle attitude (ascent model while flying, else the
+    /// platform/ingest angles), and the sv5 stage. No synthesis: every
+    /// value is model or platform state that already exists.
+    fn publish_attitude(&self) {
+        let [x, y, z] = self.platform_deg;
+        let (pitch, roll, yaw) = match &self.model {
+            Some(md) if self.launched => (md.pitch_deg(), 0.0, md.azimuth_deg),
+            _ => (x, y, z), // ingest convention: attitude p/r/y -> CDU x/y/z
+        };
+        let stage = match &self.model {
+            Some(md) if self.launched && md.t >= 0.0 => {
+                if md.t < sv5::STAGING_IC_S {
+                    1
+                } else if md.t < sv5::STAGING_II_S {
+                    2
+                } else {
+                    3
+                }
+            }
+            _ => 0,
+        };
+        *self.handle.att.lock().unwrap() = [pitch, roll, yaw, z, y, x];
+        self.handle.stage.store(stage, Ordering::Relaxed);
     }
 
     /// Add delta-v [ft/s, platform coords] to the PIPA accumulators,
@@ -372,6 +501,18 @@ impl LaunchSim {
         while let Ok(m) = self.cmd_rx.try_recv() {
             self.apply(m);
         }
+        if self.pending_reset {
+            // Before the shut gate: Restart also revives a shut-down sim.
+            self.reset(cpu);
+            *last_mct = mct_now;
+            return;
+        }
+        if self.shut {
+            // Terminal (issue #62): sim clock and ascent stop dead;
+            // published telemetry just stays frozen for the panel.
+            *last_mct = mct_now;
+            return;
+        }
         if !self.imu_on {
             *last_mct = mct_now;
             return;
@@ -385,6 +526,11 @@ impl LaunchSim {
         if self.launched {
             self.met += dt;
         }
+        // Publish the clocks every tick: they are cheap atomic stores,
+        // the bridge dedupes frames, and the panel's 1 Hz MET tick then
+        // sees fresh MET even between the 2 s state pushes.
+        self.handle.met_ms.store((self.met * 1000.0) as u64, Ordering::Relaxed);
+        self.handle.sim_t_ms.store((self.sim_t * 1000.0) as u64, Ordering::Relaxed);
         self.push_acc += dt;
         if self.push_acc < PUSH_PERIOD_S {
             return;
@@ -436,8 +582,7 @@ impl LaunchSim {
                 cpu.write(PIPA_CELLS[i], c15(s16(cur) as f64 + whole));
             }
         }
-        self.handle.met_ms.store((self.met * 1000.0) as u64, Ordering::Relaxed);
-        self.handle.sim_t_ms.store((self.sim_t * 1000.0) as u64, Ordering::Relaxed);
+        self.publish_attitude();
         // Publish what we injected for the /launchsim/state endpoint.
         let mut cells = [0u16; 6];
         for i in 0..3 {
@@ -589,6 +734,12 @@ pub mod sv5 {
         pub fn launch(&mut self, _sim_t: f64) {
             self.t = 0.0;
         }
+        /// Vehicle pitch for the panel readout: the pitch-program angle
+        /// above the local horizon (the ascent model points the vehicle
+        /// along the flight path).
+        pub fn pitch_deg(&self) -> f64 {
+            table_pitch(self.t)
+        }
         /// Advance the scripted flight by dt model-seconds (2 s ticks).
         pub fn advance(&mut self, dt: f64) {
             let dt = dt.min(4.0); // clamp: giant skipped intervals stay stable
@@ -699,6 +850,7 @@ mod tests {
             Some(SimMsg::EnableImu)
         );
         assert_eq!(parse_msg(r#"{"msg":"launch"}"#).unwrap(), Some(SimMsg::Launch));
+        assert_eq!(parse_msg(r#"{"msg":"shutdown"}"#).unwrap(), Some(SimMsg::Shutdown));
         assert_eq!(
             parse_msg(r#"{ "msg" : "attitude", "pitch": 1.5, "roll":-2.25, "yaw":90 }"#).unwrap(),
             Some(SimMsg::Attitude { p: 1.5, r: -2.25, y: 90.0 })
@@ -755,6 +907,9 @@ pub fn make_handle() -> (LaunchSim, LaunchSimHandle) {
         cells: Arc::new(Mutex::new([0; 6])),
         sim_t_ms: Arc::new(AtomicU64::new(0)),
         imu_on: Arc::new(AtomicBool::new(false)),
+        att: Arc::new(Mutex::new([0.0; 6])),
+        stage: Arc::new(AtomicU8::new(0)),
+        shut_down: Arc::new(AtomicBool::new(false)),
     };
     let scale = std::env::var("RAGC_SIM_TIME_SCALE")
         .ok()

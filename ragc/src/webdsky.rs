@@ -477,10 +477,14 @@ fn engine_thread(
                     }
                 }
                 Err(ref e) if e.kind() == ErrorKind::WouldBlock || e.kind() == ErrorKind::TimedOut => {
-                    // Idle poll: MET advance check (see above).
+                    // Idle poll: MET advance check (see above). map_or(true)
+                    // arms the baseline here too: on a quiet ROM (no
+                    // display packets while the CPU is starved) the Ok
+                    // branch may never run, and a None baseline would
+                    // suppress every panel frame forever.
                     if let Some(h) = sim {
                         let met = h.met_ms.load(Ordering::Relaxed);
-                        if last_met_ms.map_or(false, |m| met / 1000 != m / 1000) {
+                        if last_met_ms.map_or(true, |m| met / 1000 != m / 1000) {
                             last_met_ms = Some(met);
                             let json = snapshot_json(
                                 &dsky.lock().unwrap(),
@@ -650,15 +654,19 @@ fn handle_conn(mut stream: TcpStream, st: WebDsky, up_tx: Sender<Vec<u8>>) {
         ("GET", "/launchsim/state") => match &st.sim {
             Some(h) => {
                 let cells = h.cells.lock().unwrap().clone();
+                let att = h.att.lock().unwrap().clone();
                 http_response(
                     &mut stream,
                     "application/json",
                     &format!(
-                        "{{\"imu_on\":{},\"launched\":{},\"met\":{:.3},\"sim_t\":{:.3},\"era_cdu\":[{},{},{}],\"pipa\":[{},{},{}]}}",
+                        "{{\"imu_on\":{},\"launched\":{},\"shut_down\":{},\"stage\":\"{}\",\"met\":{:.3},\"sim_t\":{:.3},\"att\":[{:.2},{:.2},{:.2},{:.2},{:.2},{:.2}],\"era_cdu\":[{},{},{}],\"pipa\":[{},{},{}]}}",
                         h.imu_on.load(Ordering::Relaxed),
                         h.launched.load(Ordering::Relaxed),
+                        h.shut_down.load(Ordering::Relaxed),
+                        launchsim::STAGE_NAMES[h.stage.load(Ordering::Relaxed).min(3) as usize],
                         h.met_ms.load(Ordering::Relaxed) as f64 / 1000.0,
                         h.sim_t_ms.load(Ordering::Relaxed) as f64 / 1000.0,
+                        att[0], att[1], att[2], att[3], att[4], att[5],
                         cells[0], cells[1], cells[2],
                         cells[3], cells[4], cells[5],
                     ),
@@ -671,11 +679,18 @@ fn handle_conn(mut stream: TcpStream, st: WebDsky, up_tx: Sender<Vec<u8>>) {
                 "{\"error\":\"launch-sim not enabled\"}",
             ),
         },
-        // Launch-sim commands (issue #59): same plumbing as /switch —
-        // the request becomes a channel message the engine loop applies
-        // on the CPU. 400 unless --launch-sim is live.
-        ("POST", "/launchsim/enable-imu") | ("POST", "/launchsim/launch") => {
-            let cmd = if path.ends_with("launch") {
+        // Launch-sim commands (issue #59, extended by #62): same plumbing
+        // as /switch — the request becomes a channel message the engine
+        // loop applies on the CPU. 400 unless --launch-sim is live.
+        ("POST", "/launchsim/enable-imu")
+        | ("POST", "/launchsim/launch")
+        | ("POST", "/launchsim/shutdown")
+        | ("POST", "/launchsim/restart") => {
+            let cmd = if path.ends_with("/shutdown") {
+                launchsim::SimMsg::Shutdown
+            } else if path.ends_with("/restart") {
+                launchsim::SimMsg::Restart
+            } else if path.ends_with("/launch") {
                 launchsim::SimMsg::Launch
             } else {
                 launchsim::SimMsg::EnableImu
@@ -891,6 +906,17 @@ mod tests {
         assert!(j.contains("\"met\":0.0"), "{}", j);
         assert!(j.contains("\"launched\":false"), "{}", j);
         assert!(j.contains("\"imu_on\":false"), "{}", j);
+        // issue #62: panel telemetry fields ride the same additive suffix.
+        for k in ["\"st\":", "\"oga\":", "\"iga\":", "\"mga\":", "\"pitch\":",
+                  "\"roll\":", "\"yaw\":", "\"stage\":\"OFF\"", "\"shut_down\":false"] {
+            assert!(j.contains(k), "suffix missing {}: {}", k, j);
+        }
+        *h.att.lock().unwrap() = [1.5, -2.25, 74.05, 10.0, 20.0, 30.0];
+        h.stage.store(1, std::sync::atomic::Ordering::Relaxed);
+        let j = snapshot_json(&d, "comanche055", Some(&h));
+        assert!(j.contains("\"mga\":30.00"), "{}", j);
+        assert!(j.contains("\"pitch\":1.50"), "{}", j);
+        assert!(j.contains("\"stage\":\"S-IC\""), "{}", j);
         h.met_ms.store(64_000, Ordering::Relaxed);
         let j = snapshot_json(&d, "comanche055", Some(&h));
         assert!(j.contains("\"met\":64.0"), "MET must track the model: {}", j);

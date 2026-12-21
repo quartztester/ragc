@@ -1,0 +1,18 @@
+version: 2
+updates:
+  - package-ecosystem: cargo
+    directory: /
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 5
+
+  - package-ecosystem: github-actions
+    directory: /.github/workflows
+    schedule:
+      interval: weekly
+
+  # Dockerfile lives at repo root (used by docker.yml build-push job)
+  - package-ecosystem: docker
+    directory: /
+    schedule:
+      interval: weekly

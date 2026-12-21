@@ -21,40 +21,40 @@ mkdir -p "$OUT"
 UTIL="$STOCK/yaAGC/agc_utilities.c"
 
 # --- yaACA3 ----------------------------------------------------------
-gcc -O0 -c -o "$OUT/aca3_stock.o" -Iinclude -I"$STOCK/yaAGC" \
+gcc -O0 -c -o "$OUT/aca3_stock.o" -I"../../oracle-include" -Iinclude -I"$STOCK/yaAGC" \
     -Dmain=stock_main -Dnanosleep=shim_nanosleep -Dsend=shim_send \
     -Drecv=shim_recv -DCallSocket=shim_CallSocket \
     "$STOCK/yaACA3/yaACA3.c"
-gcc -O0 -c -o "$OUT/aca3_probe.o" -Iinclude -I"$STOCK/yaAGC" aca3_probe.c
+gcc -O0 -c -o "$OUT/aca3_probe.o" -I"../../oracle-include" -Iinclude -I"$STOCK/yaAGC" aca3_probe.c
 gcc -O0 -c -o "$OUT/agc_utilities.o" -I"$STOCK/yaAGC" "$UTIL"
 gcc -O0 -o "$OUT/aca3_oracle" "$OUT/aca3_stock.o" "$OUT/aca3_probe.o" "$OUT/agc_utilities.o"
 
 # --- yaUplinkBlock1 ----------------------------------------------------
-gcc -O0 -c -o "$OUT/uplink_stock.o" -Iinclude -I"$STOCK/yaAGC" -I"$STOCK/yaAGCb1" \
+gcc -O0 -c -o "$OUT/uplink_stock.o" -I"../../oracle-include" -Iinclude -I"$STOCK/yaAGC" -I"$STOCK/yaAGCb1" \
     -Dmain=stock_main -Dsend=shim_send -Dusleep=shim_usleep \
     -DCallSocket=shim_CallSocket \
     "$STOCK/yaUplinkBlock1/yaUplinkBlock1.c"
-gcc -O0 -c -o "$OUT/uplink_probe.o" -Iinclude -I"$STOCK/yaAGC" uplink_b1_probe.c
+gcc -O0 -c -o "$OUT/uplink_probe.o" -I"../../oracle-include" -Iinclude -I"$STOCK/yaAGC" uplink_b1_probe.c
 gcc -O0 -o "$OUT/uplink_b1_oracle" "$OUT/uplink_stock.o" "$OUT/uplink_probe.o" "$OUT/agc_utilities.o"
 
 # --- yaDEDA ------------------------------------------------------------
-gcc -O0 -c -o "$OUT/deda_callbacks.o" -Iinclude -I"$STOCK/yaAGC" -I"$STOCK/yaDEDA/src" \
+gcc -O0 -c -o "$OUT/deda_callbacks.o" -I"../../oracle-include" -Iinclude -I"$STOCK/yaAGC" -I"$STOCK/yaDEDA/src" \
     -DPACKAGE='"yaDEDA"' -DPACKAGE_DATA_DIR='"/usr/local/share"' \
     -D'times(t)=shim_times(t)' -Dsysconf=shim_sysconf -Dsend=shim_send \
     "$STOCK/yaDEDA/src/callbacks.c"
-gcc -O0 -c -o "$OUT/deda_probe.o" -Iinclude -I"$STOCK/yaAGC" deda_probe.c
+gcc -O0 -c -o "$OUT/deda_probe.o" -I"../../oracle-include" -Iinclude -I"$STOCK/yaAGC" deda_probe.c
 gcc -O0 -o "$OUT/deda_oracle" "$OUT/deda_callbacks.o" "$OUT/deda_probe.o" "$OUT/agc_utilities.o" -lm
 
 # --- yaACA (sw-140) ------------------------------------------------------
 # Stock yaACA.c VERBATIM; fake allegro.h (Allegro dev headers absent),
 # main/nanosleep/send/recv/CallSocket renamed via -D; probe scripts
 # joy[].pos per tick and pre-stages yaACA-0.cfg (run from a scratch CWD).
-gcc -O0 -c -o "$OUT/aca1_stock.o" -Iinclude -I"$STOCK/yaAGC" \
+gcc -O0 -c -o "$OUT/aca1_stock.o" -I"../../oracle-include" -Iinclude -I"$STOCK/yaAGC" \
     -DNVER='"20250102"' \
     -Dmain=stock_main -Dnanosleep=shim_nanosleep -Dsend=shim_send \
     -Drecv=shim_recv -DCallSocket=shim_CallSocket \
     "$STOCK/yaACA/yaACA.c"
-gcc -O0 -c -o "$OUT/aca1_probe.o" -Iinclude -I"$STOCK/yaAGC" aca1_probe.c
+gcc -O0 -c -o "$OUT/aca1_probe.o" -I"../../oracle-include" -Iinclude -I"$STOCK/yaAGC" aca1_probe.c
 gcc -O0 -o "$OUT/aca1_oracle" "$OUT/aca1_stock.o" "$OUT/aca1_probe.o" "$OUT/agc_utilities.o"
 
 # --- yaTelemetry framing oracle (sw-140) ---------------------------------
@@ -70,10 +70,10 @@ gcc -O0 -o "$OUT/telem_oracle" "$OUT/telem_probe.o" "$OUT/agc_utilities.o"
 # renamed via -D (applies to the glibc/yaAGC declarations too, hence the
 # probes shims are extern "C").  Probe drives OnInit + per-tick Notify via
 # the fake wxTimer::Fire virtual hook.
-g++ -O0 -c -o "$OUT/aca2_stock.o" -Iinclude -I"$STOCK/yaAGC" -I"$STOCK/yaACA2" \
+g++ -O0 -c -o "$OUT/aca2_stock.o" -I"../../oracle-include" -Iinclude -I"$STOCK/yaAGC" -I"$STOCK/yaACA2" \
     -DNVER=20250102 -Dsend=shim_send -DCallSocket=shim_CallSocket \
     "$STOCK/yaACA2/yaACA2.cpp"
-g++ -O0 -c -o "$OUT/aca2_probe.o" -Iinclude -I"$STOCK/yaAGC" -I"$STOCK/yaACA2" a2_probe.cpp
+g++ -O0 -c -o "$OUT/aca2_probe.o" -I"../../oracle-include" -Iinclude -I"$STOCK/yaAGC" -I"$STOCK/yaACA2" a2_probe.cpp
 g++ -O0 -o "$OUT/aca2_oracle" "$OUT/aca2_stock.o" "$OUT/aca2_probe.o" "$OUT/agc_utilities.o"
 
 echo "oracles: $OUT/aca3_oracle $OUT/uplink_b1_oracle $OUT/deda_oracle $OUT/aca1_oracle $OUT/aca2_oracle $OUT/telem_oracle"

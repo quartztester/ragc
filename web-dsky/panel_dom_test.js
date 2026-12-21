@@ -6,7 +6,9 @@ const js = html.match(/<script>([\s\S]*)<\/script>/)[1];
 
 function El(id) {
   const e = { id, innerHTML: "", textContent: "", className: "", dataset: {}, style: {},
+           get options() { return this.children; }, // <select> stub
            children: [], appendChild(c){ this.children.push(c); },
+           removeChild(c){ const i = this.children.indexOf(c); if (i >= 0) this.children.splice(i,1); },
            addEventListener(ev, f){ this["on_"+ev] = f; },
            // Canvas stub for the #62 gyro widget: every method/property
            // access is a no-op (the dom test never renders a launch_sim
@@ -28,6 +30,18 @@ const created = [];
 global.document = {
   getElementById: (id) => els[id] || (els[id] = El(id)),
   createElement: (t) => { const e = El("dyn"); e.tag = t; created.push(e); return e; },
+  querySelector: (s) => els[s] || (els[s] = El(s)),
+};
+// Stub fetch so the checklist/programs wiring is exercised synchronously
+// through microtasks (issue #63 item B) instead of hitting real HTTP.
+global.fetch = (url) => {
+  const j = (data) => Promise.resolve({ json: () => Promise.resolve(data) });
+  if (String(url).endsWith("/checklists.json"))
+    return j([{ program: "luminary131", title: "Launch", steps: [{ text: "s" }] }]);
+  if (String(url).endsWith("/programs"))
+    return j([{ name: "luminary131", label: "Luminary 131 (LM)" },
+              { name: "validation", label: "MIT Validation ROM" }]);
+  return { then() { return this; }, catch() { return this; } }; // /switch etc.
 };
 global.addEventListener = (ev, f) => { global["win_" + ev] = f; };
 let sent = [];
@@ -104,3 +118,29 @@ sent = [];
 const verbBtn = els.keys.children.find(c => c.dataset.k === "verb");
 verbBtn.on_mousedown({ preventDefault(){} });
 console.log("click sends:", JSON.stringify(sent));
+
+// ---- Issue #63 item B: checklist required program + one-click switch.
+// The stubbed fetch feeds renderChecks through microtasks; setImmediate
+// runs after they flush.
+setImmediate(() => {
+  const need = els.ckwrap.children.find(c => (c.className||"").includes("ckneed"));
+  if (!need) throw new Error("CHECKLISTS tab lost the required-program row");
+  if (!need.textContent.includes("Luminary 131 (LM)"))
+    throw new Error("required program must use the switcher label: " + need.textContent);
+  // Engine on a different ROM -> mismatch + Switch button.
+  global._ws.onmessage({ data: JSON.stringify({ program: "validation",
+    r: ["      ","      ","      "], verb: "  ", noun: "  ", opcode: "  ",
+    flash: false, comp: false, lamps: [] }) });
+  const btn = need.children.find(c => c.tag === "button");
+  if (!btn || !btn.textContent.startsWith("Switch to Luminary 131 (LM)"))
+    throw new Error("missing Switch button on program mismatch");
+  if (!(need.className||"").includes("mismatch"))
+    throw new Error("mismatch class not set");
+  // Engine reaches the required ROM -> button gone.
+  global._ws.onmessage({ data: JSON.stringify({ program: "luminary131",
+    r: ["      ","      ","      "], verb: "  ", noun: "  ", opcode: "  ",
+    flash: false, comp: false, lamps: [] }) });
+  if (need.children.some(c => c.tag === "button"))
+    throw new Error("Switch button must disappear when the program matches");
+  console.log("checklist required-program switch: ok");
+});

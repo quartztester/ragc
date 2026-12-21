@@ -107,7 +107,11 @@ box-shadow:0 0 8px 1px rgba(140,200,90,.5)}
 .romtag,.uncited{display:inline-block;font-size:9px;letter-spacing:1px;border-radius:3px;
 padding:2px 6px;margin-right:6px}
 .romtag{background:#2b2f22;color:#cddc39;border:1px solid #454a33}
-.uncited{background:#4a1616;color:#ff5040}
+.uncited{background:#4a1616;color:#ff5040;border:1px solid #6b2020}
+.ckneed{font-size:10px;color:#7d838c;margin-bottom:6px}
+.ckneed.mismatch{color:#ffb060}
+.ckneed button{margin-left:8px;background:#26282d;border:1px solid #000;border-radius:4px;
+color:#d7d9dd;font:700 10px Menlo,Consolas,monospace;padding:2px 8px;cursor:pointer}
 #ckwrap ol{margin:4px 0 0 22px}
 #ckwrap li{margin-bottom:10px;font-size:12px;color:#c8ccd2}
 #ckwrap .src{display:block;font-size:10px;color:#7d838c;margin-top:2px}
@@ -258,6 +262,7 @@ function setProgramUI(p){
   const sel=document.getElementById("prog");
   for(const o of sel.options) o.textContent=o.dataset.label+(o.value===p?" \u25c0":"");
   if([...sel.options].some(o=>o.value===p)) sel.value=p;
+  refreshCkNeeds(); // checklist "required program" rows follow the engine
 }
 // Populate the program dropdown from GET /programs (built-ins only).
 fetch("/programs").then(r=>r.json()).then(list=>{
@@ -389,6 +394,31 @@ addEventListener("keyup",e=>{
   if(e.key==="Enter")send("prorel");
 });
 // ---- Checklists tab (#58): GET /checklists.json (curated, cited steps).
+// Each checklist may name the program it must run on ("program"); when
+// the engine runs something else we offer a one-click Switch (POST
+// /switch — with issue #63 the launch sim resets automatically too).
+const ckNeeds=[]; // {need, el, btn} for every checklist with a program
+function ckLabel(name){
+  for(const o of document.getElementById("prog").options)
+    if(o.value===name) return o.dataset.label||name;
+  return name;
+}
+function refreshCkNeeds(){
+  for(const n of ckNeeds){
+    n.el.textContent="required program: "+ckLabel(n.need);
+    const mismatch=!!curProgram&&curProgram!==n.need;
+    n.el.classList.toggle("mismatch",mismatch);
+    if(mismatch&&!n.btn){
+      const b=document.createElement("button");
+      b.textContent="Switch to "+ckLabel(n.need);
+      b.addEventListener("click",()=>{
+        fetch("/switch",{method:"POST",headers:{"Content-Type":"application/json"},
+          body:JSON.stringify({program:n.need})}).catch(()=>{});
+        document.getElementById("prog").value=n.need;});
+      n.btn=b; n.el.appendChild(b);
+    }else if(!mismatch&&n.btn){ n.el.removeChild(n.btn); n.btn=null; }
+  }
+}
 const tabs={DSKY:document.getElementById("tab-DSKY"),CK:document.getElementById("tab-CK")};
 const face=document.getElementById("dsky"), cols=document.getElementById("cols"),
       ckwrap=document.getElementById("ckwrap");
@@ -404,12 +434,18 @@ tabs.DSKY.addEventListener("click",()=>showTab("DSKY"));
 tabs.CK.addEventListener("click",()=>showTab("CK"));
 function renderChecks(list){
   ckwrap.innerHTML="";
+  ckNeeds.length=0;
   for(const cl of list){
     const h=document.createElement("h2"); h.textContent=cl.title; ckwrap.appendChild(h);
     const rd=document.createElement("div"); rd.className="roms";
     for(const r of (cl.rom||[])){const s=document.createElement("span");
       s.className="romtag"; s.textContent=r; rd.appendChild(s);}
     ckwrap.appendChild(rd);
+    if(cl.program){ // required-program line (issue #63 follow-up, item B)
+      const need=document.createElement("div"); need.className="ckneed";
+      ckwrap.appendChild(need);
+      ckNeeds.push({need:cl.program, el:need, btn:null});
+    }
     const ol=document.createElement("ol");
     for(const stp of (cl.steps||[])){
       const li=document.createElement("li");
@@ -433,6 +469,7 @@ function renderChecks(list){
     }
     ckwrap.appendChild(ol);
   }
+  refreshCkNeeds();
 }
 fetch("/checklists.json").then(r=>r.json()).then(renderChecks)
   .catch(()=>{ckwrap.innerHTML="<p>checklists unavailable</p>";});

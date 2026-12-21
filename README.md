@@ -61,6 +61,12 @@ the default; `--dsky-web-host 0.0.0.0` for containers; `GET /status`
 returns JSON counters plus an ASCII display dump. The DSKY socket is
 single-client — run the panel *or* desktop yaDSKY, not both.
 
+> Interface inspired by siravan/moonjs (GPL-2.0); DSKY artwork original,
+> drawn from VirtualAGC yaDSKY sources. NASA imagery public domain.
+> Checklist steps (CHECKLISTS tab, `GET /checklists.json`) cite
+> svtsim.com/moonjs/checklist.html (CC-BY, siravan/moonjs) and the in-repo
+> PTC-ADAPT goldens NOTES.
+
 ### Docker
 
 ```bash

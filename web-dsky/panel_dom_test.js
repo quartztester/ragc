@@ -5,7 +5,7 @@ const html = fs.readFileSync(process.argv[2], "utf8");
 const js = html.match(/<script>([\s\S]*)<\/script>/)[1];
 
 function El(id) {
-  const e = { id, innerHTML: "", textContent: "", className: "", dataset: {},
+  const e = { id, innerHTML: "", textContent: "", className: "", dataset: {}, style: {},
            children: [], appendChild(c){ this.children.push(c); },
            addEventListener(ev, f){ this["on_"+ev] = f; } };
   e.classList = {
@@ -15,7 +15,9 @@ function El(id) {
   return e;
 }
 const els = {};
-for (const id of ["lamps","verb","noun","opcode","s0","s1","s2","r0","r1","r2","keys","status"])
+for (const id of ["verb","noun","opcode","s0","s1","s2","r0","r1","r2","keys","status",
+                  "lampgrid","ann-comp","ann-verb","ann-noun","ann-prog",
+                  "tab-DSKY","tab-CK","dsky","ckwrap"])
   els[id] = El(id);
 const created = [];
 global.document = {
@@ -34,7 +36,7 @@ global.setTimeout = (f, ms) => null;
 
 eval(js);
 
-console.log("lamps built:", els.lamps.children.length);
+console.log("lamps built:", els.lampgrid.children.length);
 console.log("keys built:", els.keys.children.length);
 
 // Simulate a telemetry snapshot.
@@ -43,13 +45,18 @@ global._ws.onmessage({ data: JSON.stringify({
   flash: false, comp: false, lamps: ["OPER ERR", "PROG"] }) });
 console.log("verb glyphs svg:", els.verb.innerHTML.includes("<svg") && els.verb.innerHTML.includes("on"));
 console.log("R1 sign:", els.s0.textContent, "R2 sign:", els.s1.textContent);
-console.log("lamp OPER ERR on:", els.lamps.children.find(c=>c.textContent==="OPER ERR").className.includes("on"));
-console.log("lamp PROG on:", els.lamps.children.find(c=>c.textContent==="PROG").className.includes("on"));
-console.log("lamp STBY exists:", !!els.lamps.children.find(c=>c.textContent==="STBY"));
+const lamp = (n) => els.lampgrid.children.find(c => c.dataset.l === n);
+console.log("lamp OPER ERR on:", lamp("OPER ERR").className.includes("on"));
+console.log("lamp PROG on:", lamp("PROG").className.includes("on"));
+console.log("lamp STBY exists:", !!lamp("STBY"));
+console.log("physical legend OPR ERR:", els.lampgrid.children.some(c =>
+  c.children.some(t => t.textContent === "OPR ERR")));
+console.log("ann-prog on:", els["ann-prog"].className.includes("on"));
 global._ws.onmessage({ data: JSON.stringify({
   r: ["      ","      ","      "], verb: "  ", noun: "  ", opcode: "  ",
-  flash: true, comp: false, lamps: [] }) });
-console.log("VERB lamp flashes:", els.lamps.children.find(c=>c.textContent==="VERB").className.includes("on"));
+  flash: true, comp: true, lamps: [] }) });
+console.log("VERB annunciator flashes:", els["ann-verb"].className.includes("on"));
+console.log("COMP ACTY annunciator on:", els["ann-comp"].className.includes("on"));
 
 // Keyboard mapping + PRO release.
 sent = [];

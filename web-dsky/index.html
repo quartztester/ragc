@@ -5,57 +5,115 @@
 <title>RAGC Web DSKY</title>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <style>
-:root{--bg:#0c0d0f;--panel:#1b1d21;--bez:#26282d;--grn:#2f8f2f;--grndim:#123a12;
---amb:#d9a13a;--amdim:#4a3a14;--red:#c03434;--key:#3a3d44;--keytxt:#d7d9dd;--lbl:#9aa0aa}
+:root{--bg:#0c0d0f;--face:#c9c5b8;--face2:#b7b3a6;--ink:#2b2a26;
+--dig:#cddc39;--digdim:#25301c;--amb:#ffd400;--grn:#e8ff5a;
+--lampoff:#8f8c82;--cap:#d9d6cc;--captxt:#23221f;--lbl:#9aa0aa}
 *{box-sizing:border-box;margin:0;padding:0}
-body{background:var(--bg);color:var(--keytxt);font:13px/1.3 Menlo,Consolas,monospace;
+body{background:var(--bg);color:#d7d9dd;font:13px/1.3 Menlo,Consolas,monospace;
 display:flex;justify-content:center;padding:24px}
-#dsky{background:var(--panel);border:2px solid #000;border-radius:10px;padding:18px;width:560px;
-box-shadow:0 0 40px #000 inset,0 6px 20px #000}
-#lamps{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:14px}
-.lamp{text-align:center;font-size:10px;letter-spacing:1px;padding:5px 2px;border-radius:3px;
-background:var(--bez);color:#565b64}
-.lamp.on{background:var(--amdim);color:var(--amb);text-shadow:0 0 6px var(--amb)}
-.lamp.on.red{background:#4a1616;color:var(--red);text-shadow:0 0 6px var(--red)}
-#disp{background:#0a0f0a;border:2px solid #000;border-radius:6px;padding:10px;margin-bottom:14px}
-.fld{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}
-.fld .t,.row .t{color:#3f7a3f;font-size:10px;width:52px}
+.stencil{font-family:"Arial Narrow","Helvetica Neue Condensed",Oswald,system-ui,sans-serif;
+text-transform:uppercase;letter-spacing:.09em;font-weight:700}
+#wrap{width:640px}
+#tabs{display:flex;gap:4px;margin:8px 0 12px}
+#tabs button{flex:0 0 auto;background:#1d1e21;border:1px solid #000;color:#9aa0aa;
+font:700 11px Menlo,Consolas,monospace;letter-spacing:2px;padding:6px 16px;cursor:pointer;border-radius:4px}
+#tabs button.on{background:var(--face);color:#2b2a26}
+/* dark instrument bezel around an off-white panel face */
+#dsky{background:linear-gradient(#232320,#101010);border:2px solid #000;border-radius:8px;
+padding:14px;box-shadow:0 0 40px #000 inset,0 6px 20px #000}
+#face{background:linear-gradient(var(--face),var(--face2));border:3px solid #060606;
+border-radius:4px;padding:14px;color:var(--ink)}
+#top{display:flex;gap:10px}
+/* annunciator field: 7 rows x 2 cols, left column lamps 11..17, right 21..27.
+   Legends/order: yaDSKY2/CM.ini IND lines (CSM) + built-in Inds[14] defaults
+   in yaDSKY2.cpp for slots 16/17/26/27; grid order per MainFrame::do_layout. */
+#lampgrid{display:grid;grid-template-columns:104px 104px;grid-auto-rows:1fr;gap:4px 8px;
+padding:6px;background:#a9a59a;border:2px solid #060606;border-radius:3px}
+.lamp{display:flex;align-items:center;gap:6px;font-size:9.5px;line-height:1;
+color:var(--lampoff)}
+.lamp i{flex:0 0 9px;width:9px;height:9px;border-radius:50%;background:#807d73;
+box-shadow:0 0 0 1px #6b685f inset}
+.lamp.on{color:#fff}
+.lamp.on i{background:#fff;box-shadow:0 0 7px 2px rgba(255,255,255,.85)}
+.lamp.amb.on{color:#7a6200;text-shadow:0 0 4px rgba(255,212,0,.65)}
+.lamp.amb.on i{background:var(--amb);box-shadow:0 0 8px 3px rgba(255,212,0,.8)}
+/* display block: dark inset windows (PROG / VERB / NOUN + R1-R3) */
+#disp{flex:1;background:#141710;border:3px solid #060606;border-radius:3px;padding:8px;
+display:flex;flex-direction:column;justify-content:space-between}
+.fld{display:flex;align-items:center;gap:6px}
+.ann{font-size:9px;line-height:1;width:52px;text-align:right;color:#3c4034}
+.ann.on{color:var(--grn);text-shadow:0 0 6px rgba(221,240,60,.8)}
+.fld .dig,.row .dig{display:flex;gap:2px}
 .glyph{display:inline-block}
 .glyph svg{display:block}
-.seg{fill:var(--grndim)}
-.seg.on{fill:var(--grn);filter:drop-shadow(0 0 2px var(--grn))}
-.row{display:flex;align-items:center;margin-top:4px}
-.sig{width:14px;color:var(--grn);font-size:18px;text-align:center}
-#keys{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
-button.key{background:linear-gradient(#454952,var(--key));border:1px solid #000;border-radius:6px;
-color:var(--keytxt);font:600 12px Menlo,Consolas,monospace;padding:14px 4px;cursor:pointer;
-box-shadow:0 3px 0 #14161a;text-transform:uppercase}
-button.key:active{transform:translateY(2px);box-shadow:0 1px 0 #14161a}
-button.key.wide{grid-column:span 1;font-size:10px}
-#status{text-align:center;margin-top:12px;font-size:10px;color:var(--lbl)}
-#status.bad{color:var(--red)}
+.seg{fill:var(--digdim)}
+.seg.on{fill:var(--dig);filter:drop-shadow(0 0 3px rgba(205,220,57,.9))}
+.sep{border-top:2px solid #2b2f22;margin:6px 0}
+.row{display:flex;align-items:center;gap:6px}
+.sig{width:14px;color:var(--dig);font-size:20px;font-weight:700;text-align:center;
+text-shadow:0 0 5px rgba(205,220,57,.8)}
+/* keypad: authentic Block II key grid. Positions from yaDSKY2.cpp
+   MainFrame::do_layout column sizers KeypadLeft..KeypadRight. */
+#keys{display:grid;grid-template-columns:repeat(7,1fr);grid-auto-rows:52px;gap:8px;margin-top:14px}
+button.key{background:linear-gradient(#eeece4,var(--cap));border:2px solid #3c3b36;
+border-radius:6px;color:var(--captxt);cursor:pointer;box-shadow:0 4px 0 #55534b,0 6px 8px rgba(0,0,0,.4);
+font-family:"Arial Narrow","Helvetica Neue Condensed",Oswald,system-ui,sans-serif;
+text-transform:uppercase;letter-spacing:.06em;font-weight:700;font-size:13px}
+button.key:active{transform:translateY(3px);box-shadow:0 1px 0 #55534b}
+button.key.f{font-size:11px}
+h1{font-size:11px;letter-spacing:3px;color:var(--lbl);text-align:center;margin-bottom:6px}
 #progbar{display:flex;align-items:center;gap:8px;justify-content:center;margin-bottom:12px}
 #progbar label{font-size:10px;letter-spacing:1px;color:var(--lbl)}
-#prog{background:var(--bez);color:var(--keytxt);border:1px solid #000;border-radius:4px;
+#prog{background:#26282d;color:#d7d9dd;border:1px solid #000;border-radius:4px;
 font:11px Menlo,Consolas,monospace;padding:4px 6px}
-h1{font-size:11px;letter-spacing:3px;color:var(--lbl);text-align:center;margin-bottom:10px}
+#status{text-align:center;margin-top:10px;font-size:10px;color:var(--lbl)}
+#status.bad{color:#ff5040}
+#attrib{text-align:center;margin-top:10px;font-size:9.5px;color:#6d7076;line-height:1.6}
+/* checklist tab (#58) */
+#ckwrap{display:none;background:#17181b;border:2px solid #000;border-radius:8px;padding:16px}
+#ckwrap.on{display:block}
+#ckwrap h2{font-size:12px;letter-spacing:1px;color:#e6e3d8;margin:14px 0 4px}
+#ckwrap .roms{margin-bottom:6px}
+.romtag,.uncited{display:inline-block;font-size:9px;letter-spacing:1px;border-radius:3px;
+padding:2px 6px;margin-right:6px}
+.romtag{background:#2b2f22;color:#cddc39;border:1px solid #454a33}
+.uncited{background:#4a1616;color:#ff5040}
+#ckwrap ol{margin:4px 0 0 22px}
+#ckwrap li{margin-bottom:10px;font-size:12px;color:#c8ccd2}
+#ckwrap .src{display:block;font-size:10px;color:#7d838c;margin-top:2px}
+#ckwrap .exp{display:block;font-size:10.5px;color:#9fb56a;margin-top:2px}
+.keychips{display:block;margin-top:4px}
+.keychips button{background:#26282d;border:1px solid #000;border-radius:4px;color:#d7d9dd;
+font:700 11px Menlo,Consolas,monospace;padding:3px 8px;margin:0 4px 4px 0;cursor:pointer}
+.keychips .run{background:#3a5a1e;color:#eaf6d2}
 </style>
 </head>
 <body>
-<div id="dsky">
-  <h1>APOLLO DSKY · RAGC WEB</h1>
+<div id="wrap">
+  <h1>APOLLO DSKY &middot; RAGC WEB</h1>
+  <div id="tabs"><button id="tab-DSKY" class="on">DSKY</button><button id="tab-CK">CHECKLISTS</button></div>
   <div id="progbar"><label for="prog">PROGRAM</label><select id="prog"></select></div>
-  <div id="lamps"></div>
-  <div id="disp">
-    <div class="fld"><span class="t">VERB</span><span id="verb"></span></div>
-    <div class="fld"><span class="t">NOUN</span><span id="noun"></span></div>
-    <div class="fld"><span class="t">OPTR</span><span id="opcode"></span></div>
-    <div class="row"><span class="t">R1</span><span class="sig" id="s0"></span><span id="r0"></span></div>
-    <div class="row"><span class="t">R2</span><span class="sig" id="s1"></span><span id="r1"></span></div>
-    <div class="row"><span class="t">R3</span><span class="sig" id="s2"></span><span id="r2"></span></div>
+  <div id="dsky">
+   <div id="face">
+    <div id="top">
+     <div id="lampgrid" class="stencil"></div>
+     <div id="disp">
+      <div class="fld"><span class="ann stencil" id="ann-comp">COMP ACTY</span><span class="ann stencil" id="ann-prog">PROG</span><span class="dig" id="opcode"></span></div>
+      <div class="fld"><span class="ann stencil" id="ann-verb">VERB</span><span class="dig" id="verb"></span><span class="ann stencil" id="ann-noun">NOUN</span><span class="dig" id="noun"></span></div>
+      <div class="sep"></div>
+      <div class="row"><span class="sig" id="s0"></span><span class="dig" id="r0"></span></div>
+      <div class="sep"></div>
+      <div class="row"><span class="sig" id="s1"></span><span class="dig" id="r1"></span></div>
+      <div class="sep"></div>
+      <div class="row"><span class="sig" id="s2"></span><span class="dig" id="r2"></span></div>
+     </div>
+    </div>
+    <div id="keys"></div>
+   </div>
   </div>
-  <div id="keys"></div>
-  <div id="status">connecting…</div>
+  <div id="ckwrap"></div>
+  <div id="status">connecting&hellip;</div>
+  <div id="attrib">Interface inspired by siravan/moonjs (GPL-2.0); DSKY artwork original, drawn from VirtualAGC yaDSKY sources. NASA imagery public domain.<br>Checklist steps cite svtsim.com/moonjs/checklist.html (CC-BY, siravan/moonjs) and the in-repo PTC-ADAPT goldens NOTES.</div>
 </div>
 <script>
 "use strict";
@@ -66,9 +124,28 @@ const SEGS = {
  "0":"abcdef","1":"bc","2":"abged","3":"abgcd","4":"fgbc","5":"afgcd",
  "6":"afgedc","7":"abc","8":"abcdefg","9":"abcfgd","-":"g"," ":"",
  "+":"g"," ":""};
-const LAMPS = ["TRACKER","NO ATT","GIMBAL LOCK","PROG","TEMP","UPLINK ACTY","KEY REL",
-               "VERB","NOUN","OPER ERR","PRIO","NO DAP","ALT","VEL","RESTART","STBY","COMP ACTY"];
-const RED = new Set(["OPER ERR","RESTART"]);
+// The 14 annunciator lamps in their physical 7x2 grid, interleaved
+// left,right per row exactly as yaDSKY2 MainFrame::do_layout fills the
+// AnnunciatorGrid. [wire name (dsky-rs lit_lamps), printed legend, color]:
+// 11-15/21-25 + grid order from yaDSKY2/CM.ini (CSM table; note physical
+// legend "OPR ERR"); slots 16/17/26/27 from the built-in Inds[14] defaults
+// in yaDSKY2.cpp. Colors sampled from the *On.jpg bitmaps: left column
+// white (255,255,255), right column amber (255,~210,0).
+const LAMPS = [
+ ["UPLINK ACTY","UPLINK ACTY",""],["TEMP","TEMP","amb"],
+ ["NO ATT","NO ATT",""],["GIMBAL LOCK","GIMBAL LOCK","amb"],
+ ["STBY","STBY",""],["PROG","PROG","amb"],
+ ["KEY REL","KEY REL",""],["RESTART","RESTART","amb"],
+ ["OPER ERR","OPR ERR",""],["TRACKER","TRACKER","amb"],
+ ["PRIO","PRIO DISP",""],["ALT","ALT","amb"],
+ ["NO DAP","NO DAP",""],["VEL","VEL","amb"]];
+// Key caps: labels from the yaDSKY2 *Up.jpg key art, [row,col] from the
+// KeypadLeft..KeypadRight column sizers in MainFrame::do_layout
+// (VERB/NOUN stacked left; + - 0 | 7 4 1 | 8 5 2 | 9 6 3 | CLR PRO KEY REL;
+// ENTR/RSET stacked right). name = protocol key sent to the bridge.
+const KEYS=[["verb","VERB",1,1],["plus","+",1,2],["seven","7",1,3],["eight","8",1,4],["nine","9",1,5],["clr","CLR",1,6],["entr","ENTR",1,7],
+ ["noun","NOUN",2,1],["minus","−",2,2],["four","4",2,3],["five","5",2,4],["six","6",2,5],["pro","PRO",2,6],
+ ["zero","0",3,2],["one","1",3,3],["two","2",3,4],["three","3",3,5],["keyrel","KEY REL",3,6],["rset","RSET",3,7]];
 function segGlyph(ch){
   const on = new Set(SEGS[ch]||"");
   const P = { // polygon points for each segment in a 20x34 cell
@@ -80,24 +157,31 @@ function segGlyph(ch){
   return s+'</svg>';
 }
 function put(el,text){el.innerHTML=[...text].map(segGlyph).join("");}
-// Build lamp cells.
+// Build lamp tiles (lens dot + legend) in grid order.
 const lampEls={};
-for(const L of LAMPS){
+for(const [name,label,cls] of LAMPS){
   const d=document.createElement("div");
-  d.className="lamp"+(RED.has(L)?" red":"");
-  d.textContent=L; document.getElementById("lamps").appendChild(d);
-  lampEls[L]=d;
+  d.className="lamp stencil"+(cls?" "+cls:"");
+  d.dataset.l=name;
+  const i=document.createElement("i");
+  const t=document.createElement("span"); t.textContent=label;
+  d.appendChild(i); d.appendChild(t);
+  document.getElementById("lampgrid").appendChild(d);
+  lampEls[name]=d;
 }
+// Annunciators living on the display block itself (yaDSKY2 places
+// CompActyAnnunciator and the PROG mode window inside panel_1).
+const ann = {comp:document.getElementById("ann-comp"),
+             verb:document.getElementById("ann-verb"),
+             noun:document.getElementById("ann-noun"),
+             prog:document.getElementById("ann-prog")};
 // Build keys. name = protocol key sent to the bridge.
-const KEYS=[["verb","VERB"],["noun","NOUN"],["pro","PRO"],["keyrel","KEY REL"],
- ["one","1"],["two","2"],["three","3"],["plus","+"],
- ["minus","–"],["four","4"],["five","5"],["six","6"],
- ["entr","ENTR"],["seven","7"],["eight","8"],["nine","9"],
- ["clr","CLR"],["zero","0"],["rset","RESET"],["clr","COMP"]];
 const keysEl=document.getElementById("keys");
-for(const [name,label] of KEYS){
+for(const [name,label,r,c] of KEYS){
   const b=document.createElement("button");
-  b.className="key"; b.textContent=label; b.dataset.k=name;
+  b.className="key"+(label.length>3?" f":"");
+  b.textContent=label; b.dataset.k=name;
+  b.style.gridRow=r; b.style.gridColumn=c;
   b.addEventListener("mousedown",e=>{e.preventDefault();send(name);});
   keysEl.appendChild(b);
 }
@@ -148,8 +232,11 @@ function render(s){
     put(document.getElementById("r"+i),s.r[i].slice(1));
   }
   const on=new Set(s.lamps);
-  for(const L of LAMPS) lampEls[L].classList.toggle("on",
-      on.has(L)||(L==="COMP ACTY"&&s.comp)||(s.flash&&(L==="VERB"||L==="NOUN")));
+  for(const [name] of LAMPS) lampEls[name].classList.toggle("on",on.has(name));
+  ann.comp.classList.toggle("on",!!s.comp);
+  ann.prog.classList.toggle("on",on.has("PROG"));
+  ann.verb.classList.toggle("on",!!s.flash);
+  ann.noun.classList.toggle("on",!!s.flash);
 }
 addEventListener("keydown",e=>{
   const k=KMAP[e.key];
@@ -158,6 +245,52 @@ addEventListener("keydown",e=>{
 addEventListener("keyup",e=>{
   if(e.key==="Enter")send("prorel");
 });
+// ---- Checklists tab (#58): GET /checklists.json (curated, cited steps).
+const tabs={DSKY:document.getElementById("tab-DSKY"),CK:document.getElementById("tab-CK")};
+const face=document.getElementById("dsky"), ckwrap=document.getElementById("ckwrap");
+function showTab(t){
+  const ck=(t==="CK");
+  face.style.display=ck?"none":"";
+  ckwrap.classList.toggle("on",ck);
+  tabs.DSKY.classList.toggle("on",!ck);
+  tabs.CK.classList.toggle("on",ck);
+}
+tabs.DSKY.addEventListener("click",()=>showTab("DSKY"));
+tabs.CK.addEventListener("click",()=>showTab("CK"));
+function renderChecks(list){
+  ckwrap.innerHTML="";
+  for(const cl of list){
+    const h=document.createElement("h2"); h.textContent=cl.title; ckwrap.appendChild(h);
+    const rd=document.createElement("div"); rd.className="roms";
+    for(const r of (cl.rom||[])){const s=document.createElement("span");
+      s.className="romtag"; s.textContent=r; rd.appendChild(s);}
+    ckwrap.appendChild(rd);
+    const ol=document.createElement("ol");
+    for(const stp of (cl.steps||[])){
+      const li=document.createElement("li");
+      li.textContent=stp.text||"";
+      if(stp.expect){const e=document.createElement("span");
+        e.className="exp"; e.textContent="expect: "+stp.expect; li.appendChild(e);}
+      if(stp.keys&&stp.keys.length){
+        const kd=document.createElement("span"); kd.className="keychips";
+        for(const k of stp.keys){const b=document.createElement("button");
+          b.textContent=k.toUpperCase();
+          b.addEventListener("click",()=>send(k)); kd.appendChild(b);}
+        const run=document.createElement("button"); run.className="run";
+        run.textContent="SEND SEQUENCE";
+        run.addEventListener("click",()=>{for(const k of stp.keys)send(k);});
+        kd.appendChild(run); li.appendChild(kd);
+      }
+      const src=document.createElement("span");
+      if(stp.source){src.className="src"; src.textContent="source: "+stp.source;}
+      else{src.className="uncited"; src.textContent="uncited";}
+      li.appendChild(src); ol.appendChild(li);
+    }
+    ckwrap.appendChild(ol);
+  }
+}
+fetch("/checklists.json").then(r=>r.json()).then(renderChecks)
+  .catch(()=>{ckwrap.innerHTML="<p>checklists unavailable</p>";});
 connect();
 </script>
 </body>

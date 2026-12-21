@@ -374,9 +374,17 @@ fn launch_sim_end_to_end() {
     //     the flight path so yaw is the LC-39 launch azimuth and pitch is
     //     the descending pitch program, stage is a flying stage, ST and
     //     MET advance, nothing was shut down.
+    // ST counts continuously from sim arm (#63), so the old fixed
+    // floors raced the new fast start: the first flying frame can be
+    // emitted while MET is still 0.0x and ST has not crossed 2 s yet.
+    // Both are monotonic wall clocks now — wait for the thresholds
+    // instead of assuming the (cycle-speed) sim had already crossed
+    // them.
     let f = ws.wait_for(
-        |f| f.contains("\"launched\":true") && f.contains("\"stage\":\"S"),
-        "launched + flying-stage frame",
+        |f| f.contains("\"launched\":true") && f.contains("\"stage\":\"S")
+            && scalar(f, "st") >= 2.0
+            && scalar(f, "met") > 0.0,
+        "launched frame: flying stage, ST >= 2s, MET > 0",
     );
     // Exact stage equality, not an "S-" prefix: a mangled stage name must
     // fail here even if the flight races S-IC -> S-II under turbo+scale.

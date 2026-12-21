@@ -14,8 +14,9 @@
 //!
 //! HTTP/1.1 + RFC 6455 are hand-rolled (see NOTES.md "Why no dependencies"):
 //! GET / (panel), GET /status (JSON counters + dump), GET /ws (upgrade),
-//! GET /programs (built-in ROM list as JSON), POST /switch (hot program
-//! switch, `{"program":"<name>"}`).
+//! GET /programs (built-in ROM list as JSON), GET /checklists.json (static
+//! curated checklists embedded at build time, issue #58), POST /switch (hot
+//! program switch, `{"program":"<name>"}`).
 //!
 //! Multi-client (issue #56): any number of browser panels may hold /ws
 //! open at once; every snapshot is fanned out to all of them. Keystrokes
@@ -37,6 +38,9 @@ use dsky_rs::dsky2::key_by_name;
 use dsky_rs::keys::pro_frames;
 
 const HTML: &str = include_str!("../../web-dsky/index.html");
+/// Curated starter checklists (issue #58), served verbatim at
+/// GET /checklists.json. Static route: one embedded file, no runtime IO.
+const CHECKLISTS: &str = include_str!("../../web-dsky/checklists.json");
 const WS_GUID: &str = "258EAFA5-E914-47DA-95CA-C5AB0DC85B11";
 /// The DSKY socket `DskyDisplay` binds (hardcoded there, issue #16 fallback).
 pub const DSKY_SOCK_ADDR: &str = "127.0.0.1:19697";
@@ -550,6 +554,9 @@ fn handle_conn(mut stream: TcpStream, st: WebDsky, up_tx: Sender<Vec<u8>>) {
         ),
         ("GET", "/programs") => {
             http_response(&mut stream, "application/json", &st.programs_json())
+        }
+        ("GET", "/checklists.json") => {
+            http_response(&mut stream, "application/json", CHECKLISTS)
         }
         ("POST", "/switch") => {
             let body = read_body(&mut stream, &headers);

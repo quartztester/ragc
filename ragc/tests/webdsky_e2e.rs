@@ -143,6 +143,143 @@ fn status_u64(port: u16, field: &str) -> u64 {
         .unwrap()
 }
 
+/// Minimal strict JSON validator (no serde in this workspace, by design):
+/// recursive-descent over the value grammar, RFC 8259 structure only.
+/// Enough to prove /checklists.json parses; values are skipped, not kept.
+fn json_valid(s: &str) -> bool {
+    let b = s.as_bytes();
+    let mut i = 0usize;
+    fn ws(b: &[u8], i: &mut usize) {
+        while *i < b.len() && (b[*i] as char).is_ascii_whitespace() {
+            *i += 1;
+        }
+    }
+    fn string(b: &[u8], i: &mut usize) -> bool {
+        if *i >= b.len() || b[*i] != b'"' {
+            return false;
+        }
+        *i += 1;
+        while *i < b.len() {
+            match b[*i] {
+                b'"' => {
+                    *i += 1;
+                    return true;
+                }
+                b'\\' => *i += 1,
+                _ => {}
+            }
+            *i += 1;
+        }
+        false
+    }
+    fn value(b: &[u8], i: &mut usize) -> bool {
+        ws(b, i);
+        if *i >= b.len() {
+            return false;
+        }
+        match b[*i] {
+            b'{' => {
+                *i += 1;
+                ws(b, i);
+                if b[*i] == b'}' {
+                    *i += 1;
+                    return true;
+                }
+                loop {
+                    ws(b, i);
+                    if !string(b, i) {
+                        return false;
+                    }
+                    ws(b, i);
+                    if *i >= b.len() || b[*i] != b':' {
+                        return false;
+                    }
+                    *i += 1;
+                    if !value(b, i) {
+                        return false;
+                    }
+                    ws(b, i);
+                    match b.get(*i) {
+                        Some(b',') => *i += 1,
+                        Some(b'}') => {
+                            *i += 1;
+                            return true;
+                        }
+                        _ => return false,
+                    }
+                }
+            }
+            b'[' => {
+                *i += 1;
+                ws(b, i);
+                if b[*i] == b']' {
+                    *i += 1;
+                    return true;
+                }
+                loop {
+                    if !value(b, i) {
+                        return false;
+                    }
+                    ws(b, i);
+                    match b.get(*i) {
+                        Some(b',') => *i += 1,
+                        Some(b']') => {
+                            *i += 1;
+                            return true;
+                        }
+                        _ => return false,
+                    }
+                }
+            }
+            b'"' => string(b, i),
+            b't' | b'f' | b'n' => {
+                let lit: &[u8] = match b[*i] {
+                    b't' => b"true",
+                    b'f' => b"false",
+                    _ => b"null",
+                };
+                if b[*i..].starts_with(lit) {
+                    *i += lit.len();
+                    true
+                } else {
+                    false
+                }
+            }
+            b'-' | b'0'..=b'9' => {
+                if b[*i] == b'-' {
+                    *i += 1;
+                }
+                let start = *i;
+                while *i < b.len() && (b[*i] as char).is_ascii_digit() {
+                    *i += 1;
+                }
+                if *i == start {
+                    return false;
+                }
+                if *i < b.len() && (b[*i] == b'.' || b[*i] == b'e' || b[*i] == b'E') {
+                    *i += 1;
+                    if *i < b.len() && (b[*i] == b'+' || b[*i] == b'-') {
+                        *i += 1;
+                    }
+                    let s2 = *i;
+                    while *i < b.len() && (b[*i] as char).is_ascii_digit() {
+                        *i += 1;
+                    }
+                    if *i == s2 {
+                        return false;
+                    }
+                }
+                true
+            }
+            _ => false,
+        }
+    }
+    value(b, &mut i) && {
+        ws(b, &mut i);
+        i == b.len()
+    }
+}
+
 #[test]
 #[cfg_attr(
     debug_assertions,
@@ -223,6 +360,29 @@ fn web_dsky_end_to_end() {
     assert!(page.contains("<!DOCTYPE html"));
     assert!(page.contains("APOLLO DSKY"));
     assert!(page.contains("/ws"), "panel must open the bridge");
+    assert!(
+        page.contains("siravan/moonjs"),
+        "panel must carry the moonjs/yaDSKY attribution footer"
+    );
+    assert!(
+        page.contains("/checklists.json"),
+        "panel must wire the checklist tab"
+    );
+
+    // 1b) GET /checklists.json serves the embedded curated checklists
+    //     (issue #58) and the body is valid JSON with cited steps.
+    let ck = get(port, "/checklists.json");
+    assert!(ck.starts_with("HTTP/1.1 200 OK"), "checklists route: {}", &ck[..40.min(ck.len())]);
+    assert!(ck.contains("Content-Type: application/json"));
+    let ck_body = ck.splitn(2, "\r\n\r\n").nth(1).expect("checklists body");
+    assert!(json_valid(ck_body), "checklists.json must parse as JSON");
+    assert!(ck_body.contains("V37E01"), "V37E01 prelaunch checklist missing");
+    assert!(ck_body.contains("PTC-ADAPT"), "PTC-ADAPT self-test checklist missing");
+    assert!(ck_body.contains("svtsim.com/moonjs/checklist.html"), "svtsim citation missing");
+    assert!(
+        ck_body.matches("\"text\":").count() == ck_body.matches("\"source\":").count(),
+        "every checklist step must carry a source"
+    );
 
     // 2) Raw RFC 6455 handshake on /ws (fixed key, §1.3 expected accept).
     let (mut ws, hs) = ws_client(port, "dGhlIHNhbXBsZSBub25jZQ==");

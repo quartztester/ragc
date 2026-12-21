@@ -1,0 +1,55 @@
+[
+  {
+    "rom": ["luminary131"],
+    "title": "Prelaunch / Initialization — major mode 01 via V37E01 (Luminary-1A; ragc ships Luminary 131)",
+    "steps": [
+      {
+        "text": "Enter V37 E 01 E to initiate major mode 01 (Prelaunch or Service Initialization).",
+        "keys": ["verb", "3", "7", "entr", "0", "1", "entr"],
+        "expect": "PROG should read 01; if not, try again in a few seconds.",
+        "source": "https://svtsim.com/moonjs/checklist.html step 3 (CC-BY, siravan/moonjs)"
+      },
+      {
+        "text": "Major mode 02 (Prelaunch or Service Gyrocompassing) starts automatically a few seconds later and PROG shows 02. REQUIRES THE LAUNCH ENVIRONMENT (issue #59) — not runnable on a standalone ROM, listed here for context only.",
+        "expect": "PROG shows 02 (launch environment only).",
+        "source": "https://svtsim.com/moonjs/checklist.html step 5 (CC-BY, siravan/moonjs)"
+      },
+      {
+        "text": "Enter V82 E to monitor orbit parameters at any time after launch. The keystroke sequence is runnable on any Luminary; meaningful values require the launch environment (issue #59).",
+        "keys": ["verb", "8", "2", "entr"],
+        "expect": "R1 = apocenter altitude (XXXX.X nmi), R2 = pericenter altitude (XXXX.X nmi), R3 = time to free fall (XX XX min:sec).",
+        "source": "https://svtsim.com/moonjs/checklist.html step 11 (CC-BY, siravan/moonjs)"
+      },
+      {
+        "text": "Press PRO to return to the major mode 11 display. Meaningful only after the launch event (issue #59).",
+        "keys": ["pro", "prorel"],
+        "source": "https://svtsim.com/moonjs/checklist.html step 13 (CC-BY, siravan/moonjs)"
+      },
+      {
+        "text": "Enter V06 N32 E to display time from perigee. The keystroke sequence is runnable on any Luminary; meaningful values require orbit (issue #59).",
+        "keys": ["verb", "0", "6", "entr", "3", "2", "entr"],
+        "expect": "R1 = 00XXX. hours, R2 = 000XX. minutes, R3 = 0XX.XX seconds.",
+        "source": "https://svtsim.com/moonjs/checklist.html step 14 (CC-BY, siravan/moonjs)"
+      }
+    ]
+  },
+  {
+    "rom": [],
+    "title": "PTC-ADAPT Self-Test entry (LVDC/PTC ground equipment — emulator procedure, not a DSKY program; no DSKY keypresses are cited by the source)",
+    "steps": [
+      {
+        "text": "Assemble the self-test program with the modern LVDC assembler: `yaASM.py --ptc PTC-ADAPT-Self-Test-Program.tsv < PTC-ADAPT-Self-Test-Program.lvdc8 > listing.txt`. The --ptc switch is required or the assembler targets LVDC instead of PTC and fails.",
+        "expect": "listing.txt plus yaASM.tsv/.src/.sym inputs for the emulator; ragc's lvdcasm-rs reproduces these goldens.",
+        "source": "agc-tools-virtualagc PTC-ADAPT-Self-Test-Program/README.md, section 'Assembly Using the Modern LVDC Assembler (yaASM.py)'; ragc in-repo golden NOTES: lvdcasm-rs/NOTES.md ('PTC-ADAPT-Self-Test-Program.lvdc8 --ptc with its .tsv cross-check')"
+      },
+      {
+        "text": "Start the emulator: from the yaLVDC folder run `./yaLVDC --ptc --cold-start --assembly=yaASM`.",
+        "source": "agc-tools-virtualagc PTC-ADAPT-Self-Test-Program/README.md, section 'Emulation, Using PTC/LVDC Emulator Software'; ragc engine co-run golden: yalvdc-rs/NOTES.md ('engine golden co-run on PAST, PTC mode')"
+      },
+      {
+        "text": "Run the test procedures worth running in the emulator: PTC documentation Chapter V, Figure 7-9 (Central Processor Manual Checks), Figure 7-10 (Central Processor Memory Automatic Checks), Figure 7-11 (Self-Test Program Checks).",
+        "source": "agc-tools-virtualagc PTC-ADAPT-Self-Test-Program/README.md, section 'Running the Tests in the Emulator'"
+      }
+    ]
+  }
+]

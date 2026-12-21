@@ -1,4 +1,6 @@
-# ragc — a Rust Apollo Guidance Computer emulator
+# ragc
+
+Live demo (Validation ROM + browser DSKY): https://ragc.scrubbed.com/ — a Rust Apollo Guidance Computer emulator
 
 `ragc` emulates the Apollo Guidance Computer (AGC) Block II — the machine
 that flew Apollo 11 to Splashdown and, upgraded, the three Skylab missions.

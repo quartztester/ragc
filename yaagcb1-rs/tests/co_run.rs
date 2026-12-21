@@ -143,6 +143,14 @@ macro_rules! difftest {
 
 const TEST_ROM: &[u8] = include_bytes!("../fixtures/test.agc.bin");
 const VAL_ROM: &[u8] = include_bytes!("../fixtures/Validation-Block1.bin");
+// sw-178: TRIVIUM-repaired (upstream TRIVIUM-repaired/, stock
+// `yaYUL --unpound-page --block1 --honeywell --no-checksums MAIN.agc`;
+// --no-checksums because the stock Makefile.inc never assembles BASENAME
+// =TRIVIUM and bank 02 is full, so automatic bugger-word insertion is a
+// stock fatal — see NOTES.md).  Entry = WERNER = 05510 (listing symbol).
+// Program: count 1-bits of HUNTSVIL (era cell 15) into HOUSTON (ch 14
+// write CH14=...) then fall off the end into the zero NOOP spin.
+const TRIV_ROM: &[u8] = include_bytes!("../fixtures/TRIVIUM-repaired.bin");
 const DECK: &[u8] = include_bytes!("../fixtures/decks/deck.bin");
 const CCSFIX: &[u8] = include_bytes!("../fixtures/decks/ccsfix.bin");
 const HALTTS: &[u8] = include_bytes!("../fixtures/decks/haltts.bin");
@@ -192,6 +200,16 @@ difftest!(
     validation_s32000,
     "validation_s32000.out",
     run(VAL_ROM, None, false, 0o2030, 32000, true, None)
+);
+difftest!(
+    trivium_repaired_s200,
+    "trivium_repaired_s200.out",
+    run(TRIV_ROM, None, false, 0o5510, 200, false, None)
+);
+difftest!(
+    trivium_repaired_uninit_s400,
+    "trivium_repaired_uninit_s400.out",
+    run(TRIV_ROM, None, true, 0o5510, 400, false, None)
 );
 difftest!(
     validation_uninit_s2000,

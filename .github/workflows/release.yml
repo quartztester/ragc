@@ -105,6 +105,13 @@ jobs:
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          # 'nul.xpl' is a fixture but also a reserved Windows device name;
+          # git checkout fails without sparse exclusion. Not needed to build.
+          sparse-checkout: |
+            /*
+            !/asm101s-rs/tests/fixtures/a2e_in/nul.xpl
+          sparse-checkout-cone-mode: false
       - uses: Swatinem/rust-cache@v2
       - uses: dtolnay/rust-toolchain@stable
       - name: Build

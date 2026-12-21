@@ -25,6 +25,14 @@ MUTANTS = [
     ("la-brg-sigma",    "landaids.rs", 'YAGPC_TACAN_BRG_SIGMA_DEG", 0.3', 'YAGPC_TACAN_BRG_SIGMA_DEG", 0.35'),
     ("la-hemi-belly",   "landaids.rs", "!upper && bz < -0.17", "!upper && bz < -0.45"),
     ("la-dme-flag",     "landaids.rs", 't.dme = f.get(9).is_some_and(|s| *s == "DME");', "t.dme = false;"),
+    ("la-pass-a",       "landaids.rs", "const PASS_A_FT: f64 = 20925741.4698;", "const PASS_A_FT: f64 = 20925646.3255;"),
+    ("la-tacan-nearest","landaids.rs", "if dd < best {", "if dd > best {"),
+    ("la-brg-dme-gate", "landaids.rs", "elev <= 70.0 && !dme", "elev <= 70.0 && true"),
+    ("la-rw-blend-r",   "landaids.rs", "const RW_BLEND_FT: f64 = 40000.0;", "const RW_BLEND_FT: f64 = 5000.0;"),
+    ("la-rw-blend-w",   "landaids.rs", "let w = (if d2 > 1.0 { 1.0 / d2 } else { 1.0 }) - 1.0 / (RW_BLEND_FT * RW_BLEND_FT);", "let w = if d2 > 1.0 { 1.0 / d2 } else { 1.0 };"),
+    ("la-rw-near-fb",   "landaids.rs", "if sw > 0.0 { sa / sw } else { near_alt }", "if sw > 0.0 { sa / sw } else { dflt }"),
+    ("la-ra-ground",    "landaids.rs", "let ground = if self.n_rw > 0 { self.runway_ground_ft(&r, 0.0) } else { 0.0 };", "let ground = 0.0;"),
+    ("la-gnd-provider", "landaids.rs", "self.ground_provider_registered = self.n_rw > 0;", "self.ground_provider_registered = false;"),
     ("la-chan-word",    "landaids.rs", "let a = (v + 6 * (v / 10)) as u32;", "let a = (v + 7 * (v / 10)) as u32;"),
     ("ra-max-ft",       "landaids.rs", "const RA_MAX_FT: f64 = 5000.0;", "const RA_MAX_FT: f64 = 2500.0;"),
     ("st-rate-lose",    "startrk.rs", "const RATE_LOSE_DEGS: f64 = 0.5;", "const RATE_LOSE_DEGS: f64 = 0.7;"),
@@ -59,7 +67,10 @@ def main():
         print(out[-2000:] if "test result: ok. 3 passed" not in out else "test result: ok. 3 passed")
         return 0 if rc == 0 else 1
     rows = []
+    filt = sys.argv[1] if len(sys.argv) > 1 else ""
     for name, fname, old, new in MUTANTS:
+        if filt and filt not in name:
+            continue
         scratch = tempfile.mkdtemp(prefix="sensors-poison-")
         dst = os.path.join(scratch, "crate")
         shutil.copytree(CRATE, dst, ignore=shutil.ignore_patterns("target", "oracle/probe", "oracle/probe_err.tmp"))

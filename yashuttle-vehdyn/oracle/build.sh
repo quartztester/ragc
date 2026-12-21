@@ -11,7 +11,7 @@ $GCC -O1 -std=c11 -D_POSIX_C_SOURCE=200809L -w -Istock \
     stock/envcache.c stock/eiumodel.c stock/mecmodel.c -lm
 G=../tests/golden
 mkdir -p "$G"
-for sc in coast jets oms ascent entry; do
+for sc in coast jets oms ascent entry land geoid taxi; do
     ./probe "$sc" 2>/dev/null > "$G/$sc.out"
     echo "wrote $G/$sc.out ($(wc -l < "$G/$sc.out") lines)"
 done

@@ -13,7 +13,9 @@
 //! and keeps running alongside.
 //!
 //! HTTP/1.1 + RFC 6455 are hand-rolled (see NOTES.md "Why no dependencies"):
-//! GET / (panel), GET /status (JSON counters + dump), GET /ws (upgrade).
+//! GET / (panel), GET /status (JSON counters + dump), GET /ws (upgrade),
+//! GET /programs (built-in ROM list as JSON), POST /switch (hot program
+//! switch, `{"program":"<name>"}`).
 //!
 //! Multi-client (issue #56): any number of browser panels may hold /ws
 //! open at once; every snapshot is fanned out to all of them. Keystrokes
@@ -191,11 +193,12 @@ fn vn(d: &Dsky, pair: &[u8; 2]) -> String {
 
 /// Snapshot of the display state machine for the browser, as JSON. All
 /// strings come from the fixed glyph/lamp tables (plain ASCII), no escaping
-/// needed.
-fn snapshot_json(d: &Dsky) -> String {
+/// needed. `program` is the currently running ROM name (issue #56): the
+/// panel shows it and tests key off it after a hot switch.
+fn snapshot_json(d: &Dsky, program: &str) -> String {
     let lamps: Vec<&str> = d.lit_lamps();
     format!(
-        "{{\"r\":[\"{}{}\",\"{}{}\",\"{}{}\"],\"verb\":\"{}\",\"noun\":\"{}\",\"opcode\":\"{}\",\"flash\":{},\"comp\":{},\"lamps\":[{}]}}",
+        "{{\"r\":[\"{}{}\",\"{}{}\",\"{}{}\"],\"verb\":\"{}\",\"noun\":\"{}\",\"opcode\":\"{}\",\"flash\":{},\"comp\":{},\"lamps\":[{}],\"program\":\"{}\"}}",
         d.sign_char(0), glyph_row(d, 0),
         d.sign_char(1), glyph_row(d, 1),
         d.sign_char(2), glyph_row(d, 2),
@@ -204,6 +207,7 @@ fn snapshot_json(d: &Dsky) -> String {
         d.vn_flash,
         d.comp_acty,
         lamps.iter().map(|l| format!("\"{}\"", l)).collect::<Vec<_>>().join(","),
+        program,
     )
 }
 
@@ -229,15 +233,38 @@ pub struct WebDsky {
     dsky: Arc<Mutex<Dsky>>,
     /// Every live WS panel: (unique id, snapshot sink). Fan-out target.
     peers: Arc<Mutex<Vec<(u64, UnboundedSenderTask)>>>,
+    /// Built-in programs offered by the switcher: (name, human label).
+    /// File mode is deliberately NOT listed — the web UI exposes
+    /// built-ins only; arbitrary ROM upload stays a CLI feature.
+    programs: Vec<(String, String)>,
+    /// Name of the ROM the engine is currently running.
+    program: Arc<Mutex<String>>,
+    /// Program-switch requests -> the engine (main) thread.
+    switch_tx: Sender<String>,
+    /// Direct access to the fan-out channel for forced broadcasts.
+    bcast_tx: Sender<String>,
 }
 
 type UnboundedSenderTask = Sender<String>;
 
 /// Start the web DSKY server bound to `host:port` (0 = ephemeral),
 /// bridged to the engine's DSKY socket at `engine_addr`.
-pub fn serve(engine_addr: &str, port: u16, host: &str) -> std::io::Result<WebDsky> {
+///
+/// `programs` is the built-in switcher list; `initial_program` must be
+/// the name of the ROM main is booting (may be outside the built-in set,
+/// e.g. a file upload — it is shown but not switchable to). `switch_tx`
+/// receives hot-switch requests for main's CPU loop to service.
+pub fn serve(
+    engine_addr: &str,
+    port: u16,
+    host: &str,
+    programs: Vec<(String, String)>,
+    initial_program: &str,
+    switch_tx: Sender<String>,
+) -> std::io::Result<WebDsky> {
     let listener = TcpListener::bind((host, port))?;
     let addr = listener.local_addr()?;
+    let (bcast_tx, bcast_rx) = unbounded::<String>();
     let w = WebDsky {
         addr,
         downlink_packets: Arc::new(AtomicU64::new(0)),
@@ -246,18 +273,22 @@ pub fn serve(engine_addr: &str, port: u16, host: &str) -> std::io::Result<WebDsk
         clients: Arc::new(AtomicUsize::new(0)),
         dsky: Arc::new(Mutex::new(Dsky::new())),
         peers: Arc::new(Mutex::new(Vec::new())),
+        programs,
+        program: Arc::new(Mutex::new(initial_program.to_string())),
+        switch_tx,
+        bcast_tx: bcast_tx.clone(),
     };
 
     let (up_tx, up_rx) = unbounded::<Vec<u8>>();
-    let (bcast_tx, bcast_rx) = unbounded::<String>();
 
     let dsky = w.dsky.clone();
     let dl = w.downlink_packets.clone();
     let dp = w.display_packets.clone();
     let ul = w.uplink_frames.clone();
     let peers = w.peers.clone();
+    let program = w.program.clone();
     let engine = engine_addr.to_string();
-    std::thread::spawn(move || engine_thread(&engine, &dsky, &dl, &dp, &ul, up_rx, bcast_tx));
+    std::thread::spawn(move || engine_thread(&engine, &dsky, &program, &dl, &dp, &ul, up_rx, bcast_tx));
     std::thread::spawn(move || bcast_thread(bcast_rx, peers));
     let state = w.clone();
     std::thread::spawn(move || {
@@ -282,6 +313,10 @@ impl Clone for WebDsky {
             clients: self.clients.clone(),
             dsky: self.dsky.clone(),
             peers: self.peers.clone(),
+            programs: self.programs.clone(),
+            program: self.program.clone(),
+            switch_tx: self.switch_tx.clone(),
+            bcast_tx: self.bcast_tx.clone(),
         }
     }
 }
@@ -290,13 +325,49 @@ impl WebDsky {
     fn broadcast_status_json(&self) -> String {
         let dump = self.dsky.lock().map(|d| dsky_rs::render::dump(&d)).unwrap_or_default();
         format!(
-            "{{\"downlink_packets\":{},\"display_packets\":{},\"uplink_frames\":{},\"clients\":{},\"dump\":\"{}\"}}",
+            "{{\"downlink_packets\":{},\"display_packets\":{},\"uplink_frames\":{},\"clients\":{},\"program\":\"{}\",\"dump\":\"{}\"}}",
             self.downlink_packets.load(Ordering::Relaxed),
             self.display_packets.load(Ordering::Relaxed),
             self.uplink_frames.load(Ordering::Relaxed),
             self.clients.load(Ordering::Relaxed),
+            self.program.lock().unwrap().clone(),
             dump.replace('\n', "\\n"),
         )
+    }
+
+    /// Set the current program name after a hot switch (main calls this
+    /// once the engine thread has reloaded the ROM).
+    pub fn set_program(&self, name: &str) {
+        *self.program.lock().unwrap() = name.to_string();
+    }
+
+    /// Reset the display state machine (fresh power-on look, no stale
+    /// lamps from the previous ROM) and force a snapshot broadcast so
+    /// every connected panel learns about the switch immediately, even
+    /// if the new ROM's first display write is slow.
+    pub fn restart_display(&self) {
+        let json = {
+            *self.dsky.lock().unwrap() = Dsky::new();
+            snapshot_json(&self.dsky.lock().unwrap(), &self.program.lock().unwrap().clone())
+        };
+        let _ = self.bcast_tx.send(json);
+    }
+
+    /// JSON body for GET /programs. Names/labels are our own table
+    /// (plain identifiers), no escaping needed. `"file_mode":false` is
+    /// per-entry to document that file upload is not exposed here.
+    fn programs_json(&self) -> String {
+        let items: Vec<String> = self
+            .programs
+            .iter()
+            .map(|(n, l)| format!("{{\"name\":\"{}\",\"label\":\"{}\",\"file_mode\":false}}", n, l))
+            .collect();
+        format!("[{}]", items.join(","))
+    }
+
+    /// True if `name` is one of the built-in switchable programs.
+    fn is_builtin(&self, name: &str) -> bool {
+        self.programs.iter().any(|(n, _)| n == name)
     }
 }
 
@@ -305,6 +376,7 @@ impl WebDsky {
 fn engine_thread(
     engine_addr: &str,
     dsky: &Mutex<Dsky>,
+    program: &Mutex<String>,
     dl: &AtomicU64,
     dp: &AtomicU64,
     ul: &AtomicUsize,
@@ -359,7 +431,10 @@ fn engine_thread(
                         buf.drain(..used);
                     }
                     if changed {
-                        let json = snapshot_json(&dsky.lock().unwrap());
+                        let json = snapshot_json(
+                            &dsky.lock().unwrap(),
+                            &program.lock().unwrap().clone(),
+                        );
                         if json != last_json {
                             last_json = json.clone();
                             let _ = bcast.send(json);
@@ -386,7 +461,9 @@ fn bcast_thread(
     }
 }
 
-fn read_http_request(stream: &mut TcpStream) -> Option<(String, std::collections::HashMap<String, String>)> {
+fn read_http_request(
+    stream: &mut TcpStream,
+) -> Option<(String, String, std::collections::HashMap<String, String>)> {
     let mut buf = Vec::new();
     let mut byte = [0u8; 1];
     while !buf.ends_with(b"\r\n\r\n") {
@@ -401,7 +478,9 @@ fn read_http_request(stream: &mut TcpStream) -> Option<(String, std::collections
     let text = String::from_utf8_lossy(&buf).into_owned();
     let mut lines = text.lines();
     let request_line = lines.next()?;
-    let path = request_line.split_whitespace().nth(1)?.to_string();
+    let mut rl = request_line.split_whitespace();
+    let method = rl.next()?.to_string();
+    let path = rl.next()?.to_string();
     let mut headers = std::collections::HashMap::new();
     for line in lines {
         if line.is_empty() {
@@ -411,12 +490,42 @@ fn read_http_request(stream: &mut TcpStream) -> Option<(String, std::collections
             headers.insert(k.trim().to_ascii_lowercase(), v.trim().to_string());
         }
     }
-    Some((path, headers))
+    Some((method, path, headers))
+}
+
+/// Read a `Content-Length`-delimited request body (POST /switch).
+fn read_body(stream: &mut TcpStream, headers: &std::collections::HashMap<String, String>) -> String {
+    let n: usize = headers
+        .get("content-length")
+        .and_then(|v| v.trim().parse().ok())
+        .unwrap_or(0)
+        .min(4096); // switch bodies are tiny; cap like the header wall
+    let mut body = vec![0u8; n];
+    if stream.read_exact(&mut body).is_err() {
+        return String::new();
+    }
+    String::from_utf8_lossy(&body).into_owned()
+}
+
+/// Pull the value of a flat `"key":"value"` JSON field (our switch body
+/// is one tiny flat object; no JSON dependency for one field). Tolerates
+/// whitespace between `"key"`, `:` and `"value"`.
+fn json_string_field(body: &str, key: &str) -> Option<String> {
+    let i = body.find(&format!("\"{}\"", key))? + key.len() + 2;
+    let rest = body[i..].trim_start();
+    let rest = rest.strip_prefix(':')?.trim_start();
+    let rest = rest.strip_prefix('"')?;
+    Some(rest[..rest.find('"')?].to_string())
 }
 
 fn http_response(stream: &mut TcpStream, ctype: &str, body: &str) {
+    http_response_code(stream, "200 OK", ctype, body)
+}
+
+fn http_response_code(stream: &mut TcpStream, code: &str, ctype: &str, body: &str) {
     let resp = format!(
-        "HTTP/1.1 200 OK\r\nContent-Type: {}\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{}",
+        "HTTP/1.1 {}\r\nContent-Type: {}\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{}",
+        code,
         ctype,
         body.len(),
         body
@@ -426,18 +535,60 @@ fn http_response(stream: &mut TcpStream, ctype: &str, body: &str) {
 
 fn handle_conn(mut stream: TcpStream, st: WebDsky, up_tx: Sender<Vec<u8>>) {
     let _ = stream.set_nodelay(true);
-    let (path, headers) = match read_http_request(&mut stream) {
+    let (method, path, headers) = match read_http_request(&mut stream) {
         Some(x) => x,
         None => return,
     };
-    match path.as_str() {
-        "/" | "/index.html" => http_response(&mut stream, "text/html; charset=utf-8", HTML),
-        "/status" => http_response(
+    match (method.as_str(), path.as_str()) {
+        ("GET", "/") | ("GET", "/index.html") => {
+            http_response(&mut stream, "text/html; charset=utf-8", HTML)
+        }
+        ("GET", "/status") => http_response(
             &mut stream,
             "application/json",
             &st.broadcast_status_json(),
         ),
-        "/ws" => {
+        ("GET", "/programs") => {
+            http_response(&mut stream, "application/json", &st.programs_json())
+        }
+        ("POST", "/switch") => {
+            let body = read_body(&mut stream, &headers);
+            match json_string_field(&body, "program") {
+                Some(name) if st.is_builtin(&name) => {
+                    info!("Web DSKY: program switch requested -> {}", name);
+                    // The engine (main) loop reloads the ROM; panels stay
+                    // connected and learn via the snapshot `program` field.
+                    let ok = st.switch_tx.send(name.clone()).is_ok();
+                    if ok {
+                        http_response(
+                            &mut stream,
+                            "application/json",
+                            &format!("{{\"ok\":true,\"program\":\"{}\"}}", name),
+                        )
+                    } else {
+                        http_response_code(
+                            &mut stream,
+                            "500 Internal Server Error",
+                            "application/json",
+                            "{\"ok\":false,\"error\":\"engine loop gone\"}",
+                        )
+                    }
+                }
+                Some(name) => http_response_code(
+                    &mut stream,
+                    "400 Bad Request",
+                    "application/json",
+                    &format!("{{\"ok\":false,\"error\":\"unknown program {}\"}}", name),
+                ),
+                None => http_response_code(
+                    &mut stream,
+                    "400 Bad Request",
+                    "application/json",
+                    "{\"ok\":false,\"error\":\"missing program field\"}",
+                ),
+            }
+        }
+        (_, "/ws") => {
             let key = match headers.get("sec-websocket-key") {
                 Some(k) => k.clone(),
                 None => return,
@@ -450,12 +601,15 @@ fn handle_conn(mut stream: TcpStream, st: WebDsky, up_tx: Sender<Vec<u8>>) {
             if stream.write_all(resp.as_bytes()).is_err() {
                 return;
             }
-            // Per-connection writer: registry channel -> socket.
             let id = st.clients.fetch_add(1, Ordering::Relaxed) as u64 + 1;
+            // Per-connection writer: registry channel -> socket.
             let (tx, rx) = unbounded::<String>();
             st.peers.lock().unwrap().push((id, tx));
             let mut writer = stream.try_clone().expect("clone socket");
-            let snapshot = snapshot_json(&st.dsky.lock().unwrap());
+            let snapshot = snapshot_json(
+                &st.dsky.lock().unwrap(),
+                &st.program.lock().unwrap().clone(),
+            );
             let _ = write_ws_frame(&mut stream, 0x1, snapshot.as_bytes());
             std::thread::spawn(move || {
                 while let Ok(json) = rx.recv() {
@@ -587,16 +741,31 @@ mod tests {
         let mut d = Dsky::new();
         d.feed(&dsky_rs::wire::form_io_packet(0o10, 0o54000 | (21 << 5) | 21).unwrap()); // MD '00'
         d.feed(&dsky_rs::wire::form_io_packet(0o10, 0o50000 | (3 << 5) | 3).unwrap()); // VD '11'
-        let j = snapshot_json(&d);
+        let j = snapshot_json(&d, "validation");
         assert!(j.starts_with("{\"r\":["));
         assert!(j.contains("\"opcode\":\"00\""), "{}", j);
         assert!(j.contains("\"verb\":\"11\""), "{}", j);
         assert!(j.contains("\"comp\":false"));
         assert!(j.contains("\"flash\":false"));
+        assert!(j.contains("\"program\":\"validation\""), "snapshot must name the ROM: {}", j);
         d.feed(&dsky_rs::wire::form_io_packet(0o163, 0o40).unwrap()); // VN flash
-        let j = snapshot_json(&d);
+        let j = snapshot_json(&d, "validation");
         assert!(j.contains("\"flash\":true"), "{}", j);
         assert!(j.contains("\"verb\":\"  \""), "flash must blank V/N: {}", j);
         assert!(j.contains("\"lamps\":[]"));
+    }
+
+    #[test]
+    fn json_string_field_switch_body() {
+        assert_eq!(
+            json_string_field("{\"program\":\"luminary131\"}", "program").as_deref(),
+            Some("luminary131")
+        );
+        // Spaces around punctuation (hand-typed POST bodies) still parse.
+        assert_eq!(
+            json_string_field("{ \"program\" : \"retread50\" }", "program").as_deref(),
+            Some("retread50")
+        );
+        assert_eq!(json_string_field("{}", "program"), None);
     }
 }

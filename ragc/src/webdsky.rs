@@ -33,6 +33,7 @@ use std::net::{SocketAddr, TcpListener, TcpStream};
 use std::sync::atomic::{AtomicU64, AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex};
 
+use crate::launchsim::{self, LaunchSimHandle};
 use dsky_rs::display::Dsky;
 use dsky_rs::dsky2::key_by_name;
 use dsky_rs::keys::pro_frames;
@@ -198,11 +199,14 @@ fn vn(d: &Dsky, pair: &[u8; 2]) -> String {
 /// Snapshot of the display state machine for the browser, as JSON. All
 /// strings come from the fixed glyph/lamp tables (plain ASCII), no escaping
 /// needed. `program` is the currently running ROM name (issue #56): the
-/// panel shows it and tests key off it after a hot switch.
-fn snapshot_json(d: &Dsky, program: &str) -> String {
+/// panel shows it and tests key off it after a hot switch. `sim` (issue
+/// #59) appends the additive launch-sim fields (`launch_sim`, `met`,
+/// `launched`) when the launch environment is live; None (the default,
+/// launch-sim off) leaves the snapshot byte-identical to pre-#59.
+fn snapshot_json(d: &Dsky, program: &str, sim: Option<&LaunchSimHandle>) -> String {
     let lamps: Vec<&str> = d.lit_lamps();
     format!(
-        "{{\"r\":[\"{}{}\",\"{}{}\",\"{}{}\"],\"verb\":\"{}\",\"noun\":\"{}\",\"opcode\":\"{}\",\"flash\":{},\"comp\":{},\"lamps\":[{}],\"program\":\"{}\"}}",
+        "{{\"r\":[\"{}{}\",\"{}{}\",\"{}{}\"],\"verb\":\"{}\",\"noun\":\"{}\",\"opcode\":\"{}\",\"flash\":{},\"comp\":{},\"lamps\":[{}],\"program\":\"{}\"{}}}",
         d.sign_char(0), glyph_row(d, 0),
         d.sign_char(1), glyph_row(d, 1),
         d.sign_char(2), glyph_row(d, 2),
@@ -212,6 +216,7 @@ fn snapshot_json(d: &Dsky, program: &str) -> String {
         d.comp_acty,
         lamps.iter().map(|l| format!("\"{}\"", l)).collect::<Vec<_>>().join(","),
         program,
+        sim.map(launchsim::snapshot_suffix).unwrap_or_default(),
     )
 }
 
@@ -247,6 +252,9 @@ pub struct WebDsky {
     switch_tx: Sender<String>,
     /// Direct access to the fan-out channel for forced broadcasts.
     bcast_tx: Sender<String>,
+    /// Launch environment handle (issue #59). None when --launch-sim is
+    /// off: snapshots stay byte-identical and the /launchsim routes 400.
+    sim: Option<LaunchSimHandle>,
 }
 
 type UnboundedSenderTask = Sender<String>;
@@ -265,6 +273,7 @@ pub fn serve(
     programs: Vec<(String, String)>,
     initial_program: &str,
     switch_tx: Sender<String>,
+    sim: Option<LaunchSimHandle>,
 ) -> std::io::Result<WebDsky> {
     let listener = TcpListener::bind((host, port))?;
     let addr = listener.local_addr()?;
@@ -281,6 +290,7 @@ pub fn serve(
         program: Arc::new(Mutex::new(initial_program.to_string())),
         switch_tx,
         bcast_tx: bcast_tx.clone(),
+        sim: sim.clone(),
     };
 
     let (up_tx, up_rx) = unbounded::<Vec<u8>>();
@@ -292,7 +302,7 @@ pub fn serve(
     let peers = w.peers.clone();
     let program = w.program.clone();
     let engine = engine_addr.to_string();
-    std::thread::spawn(move || engine_thread(&engine, &dsky, &program, &dl, &dp, &ul, up_rx, bcast_tx));
+    std::thread::spawn(move || engine_thread(&engine, &dsky, &program, &dl, &dp, &ul, up_rx, bcast_tx, sim.as_ref()));
     std::thread::spawn(move || bcast_thread(bcast_rx, peers));
     let state = w.clone();
     std::thread::spawn(move || {
@@ -321,6 +331,7 @@ impl Clone for WebDsky {
             program: self.program.clone(),
             switch_tx: self.switch_tx.clone(),
             bcast_tx: self.bcast_tx.clone(),
+            sim: self.sim.clone(),
         }
     }
 }
@@ -329,13 +340,16 @@ impl WebDsky {
     fn broadcast_status_json(&self) -> String {
         let dump = self.dsky.lock().map(|d| dsky_rs::render::dump(&d)).unwrap_or_default();
         format!(
-            "{{\"downlink_packets\":{},\"display_packets\":{},\"uplink_frames\":{},\"clients\":{},\"program\":\"{}\",\"dump\":\"{}\"}}",
+            "{{\"downlink_packets\":{},\"display_packets\":{},\"uplink_frames\":{},\"clients\":{},\"program\":\"{}\",\"dump\":\"{}\"{}}}",
             self.downlink_packets.load(Ordering::Relaxed),
             self.display_packets.load(Ordering::Relaxed),
             self.uplink_frames.load(Ordering::Relaxed),
             self.clients.load(Ordering::Relaxed),
             self.program.lock().unwrap().clone(),
             dump.replace('\n', "\\n"),
+            // Additive while the launch sim is live (issue #59); absent
+            // otherwise, so existing /status consumers are untouched.
+            self.sim.as_ref().map(launchsim::snapshot_suffix).unwrap_or_default(),
         )
     }
 
@@ -352,7 +366,11 @@ impl WebDsky {
     pub fn restart_display(&self) {
         let json = {
             *self.dsky.lock().unwrap() = Dsky::new();
-            snapshot_json(&self.dsky.lock().unwrap(), &self.program.lock().unwrap().clone())
+            snapshot_json(
+                &self.dsky.lock().unwrap(),
+                &self.program.lock().unwrap().clone(),
+                self.sim.as_ref(),
+            )
         };
         let _ = self.bcast_tx.send(json);
     }
@@ -386,9 +404,11 @@ fn engine_thread(
     ul: &AtomicUsize,
     up_rx: crossbeam_channel::Receiver<Vec<u8>>,
     bcast: Sender<String>,
+    sim: Option<&LaunchSimHandle>,
 ) {
     let mut buf: Vec<u8> = Vec::with_capacity(4096);
     let mut last_json = String::new();
+    let mut last_met_ms: Option<u64> = None;
     loop {
         let mut sock = match TcpStream::connect(engine_addr) {
             Ok(s) => s,
@@ -434,10 +454,21 @@ fn engine_thread(
                         }
                         buf.drain(..used);
                     }
+                    // Launch-sim MET ticks on their own cadence (issue
+                    // #59): advance the panel at ~1 Hz even when the ROM
+                    // is not pushing display packets.
+                    if let Some(h) = sim {
+                        let met = h.met_ms.load(Ordering::Relaxed);
+                        if last_met_ms.map_or(true, |m| met / 1000 != m / 1000) {
+                            last_met_ms = Some(met);
+                            changed = true;
+                        }
+                    }
                     if changed {
                         let json = snapshot_json(
                             &dsky.lock().unwrap(),
                             &program.lock().unwrap().clone(),
+                            sim,
                         );
                         if json != last_json {
                             last_json = json.clone();
@@ -445,7 +476,24 @@ fn engine_thread(
                         }
                     }
                 }
-                Err(ref e) if e.kind() == ErrorKind::WouldBlock || e.kind() == ErrorKind::TimedOut => {}
+                Err(ref e) if e.kind() == ErrorKind::WouldBlock || e.kind() == ErrorKind::TimedOut => {
+                    // Idle poll: MET advance check (see above).
+                    if let Some(h) = sim {
+                        let met = h.met_ms.load(Ordering::Relaxed);
+                        if last_met_ms.map_or(false, |m| met / 1000 != m / 1000) {
+                            last_met_ms = Some(met);
+                            let json = snapshot_json(
+                                &dsky.lock().unwrap(),
+                                &program.lock().unwrap().clone(),
+                                sim,
+                            );
+                            if json != last_json {
+                                last_json = json.clone();
+                                let _ = bcast.send(json);
+                            }
+                        }
+                    }
+                }
                 Err(_) => break,
             }
         }
@@ -595,6 +643,66 @@ fn handle_conn(mut stream: TcpStream, st: WebDsky, up_tx: Sender<Vec<u8>>) {
                 ),
             }
         }
+        // Read-only view of what the launch environment has injected
+        // (issue #59): era/PIPA cells are invisible to the DSKY bridge,
+        // so this is the outside-world observability for the injection
+        // path (and the e2e test's assertion surface).
+        ("GET", "/launchsim/state") => match &st.sim {
+            Some(h) => {
+                let cells = h.cells.lock().unwrap().clone();
+                http_response(
+                    &mut stream,
+                    "application/json",
+                    &format!(
+                        "{{\"imu_on\":{},\"launched\":{},\"met\":{:.3},\"sim_t\":{:.3},\"era_cdu\":[{},{},{}],\"pipa\":[{},{},{}]}}",
+                        h.imu_on.load(Ordering::Relaxed),
+                        h.launched.load(Ordering::Relaxed),
+                        h.met_ms.load(Ordering::Relaxed) as f64 / 1000.0,
+                        h.sim_t_ms.load(Ordering::Relaxed) as f64 / 1000.0,
+                        cells[0], cells[1], cells[2],
+                        cells[3], cells[4], cells[5],
+                    ),
+                )
+            }
+            None => http_response_code(
+                &mut stream,
+                "400 Bad Request",
+                "application/json",
+                "{\"error\":\"launch-sim not enabled\"}",
+            ),
+        },
+        // Launch-sim commands (issue #59): same plumbing as /switch —
+        // the request becomes a channel message the engine loop applies
+        // on the CPU. 400 unless --launch-sim is live.
+        ("POST", "/launchsim/enable-imu") | ("POST", "/launchsim/launch") => {
+            let cmd = if path.ends_with("launch") {
+                launchsim::SimMsg::Launch
+            } else {
+                launchsim::SimMsg::EnableImu
+            };
+            match &st.sim {
+                Some(h) if h.cmd_tx.send(cmd.clone()).is_ok() => {
+                    info!("Web DSKY: launch-sim command {}", path);
+                    http_response(
+                        &mut stream,
+                        "application/json",
+                        &format!("{{\"ok\":true,\"cmd\":\"{}\"}}", path),
+                    )
+                }
+                Some(_) => http_response_code(
+                    &mut stream,
+                    "500 Internal Server Error",
+                    "application/json",
+                    "{\"ok\":false,\"error\":\"engine loop gone\"}",
+                ),
+                None => http_response_code(
+                    &mut stream,
+                    "400 Bad Request",
+                    "application/json",
+                    "{\"ok\":false,\"error\":\"launch-sim not enabled\"}",
+                ),
+            }
+        }
         (_, "/ws") => {
             let key = match headers.get("sec-websocket-key") {
                 Some(k) => k.clone(),
@@ -616,6 +724,7 @@ fn handle_conn(mut stream: TcpStream, st: WebDsky, up_tx: Sender<Vec<u8>>) {
             let snapshot = snapshot_json(
                 &st.dsky.lock().unwrap(),
                 &st.program.lock().unwrap().clone(),
+                st.sim.as_ref(),
             );
             let _ = write_ws_frame(&mut stream, 0x1, snapshot.as_bytes());
             std::thread::spawn(move || {
@@ -748,18 +857,43 @@ mod tests {
         let mut d = Dsky::new();
         d.feed(&dsky_rs::wire::form_io_packet(0o10, 0o54000 | (21 << 5) | 21).unwrap()); // MD '00'
         d.feed(&dsky_rs::wire::form_io_packet(0o10, 0o50000 | (3 << 5) | 3).unwrap()); // VD '11'
-        let j = snapshot_json(&d, "validation");
+        let j = snapshot_json(&d, "validation", None);
         assert!(j.starts_with("{\"r\":["));
         assert!(j.contains("\"opcode\":\"00\""), "{}", j);
         assert!(j.contains("\"verb\":\"11\""), "{}", j);
         assert!(j.contains("\"comp\":false"));
         assert!(j.contains("\"flash\":false"));
         assert!(j.contains("\"program\":\"validation\""), "snapshot must name the ROM: {}", j);
+        assert!(
+            !j.contains("launch_sim"),
+            "launch-sim fields must be absent when the sim is off: {}",
+            j
+        );
         d.feed(&dsky_rs::wire::form_io_packet(0o163, 0o40).unwrap()); // VN flash
-        let j = snapshot_json(&d, "validation");
+        let j = snapshot_json(&d, "validation", None);
         assert!(j.contains("\"flash\":true"), "{}", j);
         assert!(j.contains("\"verb\":\"  \""), "flash must blank V/N: {}", j);
         assert!(j.contains("\"lamps\":[]"));
+    }
+
+    #[test]
+    fn snapshot_json_launch_sim_suffix_is_additive() {
+        // issue #59: with the sim live the frame gains exactly the
+        // launch_sim/met/launched fields; everything before is unchanged.
+        use crate::launchsim;
+        let d = Dsky::new();
+        let base = snapshot_json(&d, "comanche055", None);
+        let (sim, h) = launchsim::make_handle();
+        drop(sim); // engine side gone; handle still reads its atomics
+        let j = snapshot_json(&d, "comanche055", Some(&h));
+        assert!(j.starts_with(base.trim_end_matches('}')), "{} must extend {}", j, base);
+        assert!(j.contains("\"launch_sim\":true"), "{}", j);
+        assert!(j.contains("\"met\":0.0"), "{}", j);
+        assert!(j.contains("\"launched\":false"), "{}", j);
+        assert!(j.contains("\"imu_on\":false"), "{}", j);
+        h.met_ms.store(64_000, Ordering::Relaxed);
+        let j = snapshot_json(&d, "comanche055", Some(&h));
+        assert!(j.contains("\"met\":64.0"), "MET must track the model: {}", j);
     }
 
     #[test]

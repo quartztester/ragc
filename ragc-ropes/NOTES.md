@@ -54,3 +54,15 @@ B22).
 3. Per `yashuttle-RECON/NEXT-BATCH.md` §1 row I these dumps are the intended
    **yaagcb1-rs/ropes poison corpus** (drop-in corrupt-ROM cases); the
    mutation harness itself belongs on that side, not in this crate.
+
+## res/TICTACTOE.ROM (sw-178)
+
+Stock-yaYUL output for upstream `TicTacToe/MAIN.agc` (virtualagc
+357ffb6), assembled `yaYUL --unpound-page MAIN.agc`, sha256
+75ac8b91d75fe6536327c905942fceaba2bdc79130c7f9113df0938c3bb5ec2e,
+73,728 B.  Word format: yul-native 2-byte BE words, lsb = parity,
+banks in file order 2,3,0,1,4.. — same lineage as
+COMANCHE055/LUMINARY099/LUMINARY116 (15-bit + parity lsb, `from_be >>1`
+in ragc-core rom.rs; the "mixed format" caveat above applies only to
+RETREAD50/LUMINARY131).  Static: `TICTACTOE_ROPE`.  Consumed by
+ragc-core `tests/ttt_oracle_dump.rs` (sw-178 demo tier).

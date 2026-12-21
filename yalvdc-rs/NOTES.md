@@ -287,3 +287,29 @@ session), virtual-wire co-sim zero-diff; ~63 mutation kills on disk
 across sw135/136/137/138 logs; CI green. Dropped-with-rationale:
 wall-clock/panel/free-run tier (above). #47 yaLVDC box ticked.
 
+
+## sw-178 audit: PTC-ADAPT-Self-Test-Program coverage verdict
+
+Re-verified the task-4 question ("does the PTC self-test run headless vs
+yalvdc-rs?"): YES, already fully golden since increment 1 — no
+EVIDENCE-SKIP needed and no missing modified-LVDC feature surfaced.
+- Fixture `fixtures/PAST.tsv` is the PTC ADAPT Self-Test program octal
+  listing in the pattern format stock `readAssemblies.c` consumes
+  (upstream `PTC-ADAPT-Self-Test-Program.tsv`: 197 `#` comment/header
+  lines stripped, 1056 body lines 1:1 with fields re-packed from the
+  V(4)Y(0) machine layout into the interleaved pattern fields
+  readAssemblies parses — content equality is pinned not by string
+  identity but by the co-run itself: stock reader+engine and Rust
+  agree byte-for-byte across the whole run).  `PAST.sym`/`PAST.src`
+  companions.
+- `tests/golden/past_ptc_s92.txt`: 92 steps, runs to the stock
+  empty-fetch HALT at 5-10-214 = natural program termination, stock-C
+  probe vs Rust byte-exact (probe links stock reader+engine verbatim),
+  rerun-deterministic.  Every opcode/IO the program exercises is
+  therefore exercised: HOP/TRA/TNZ/TMI/STO/ADD/CLA/SHF/CDS/CIO arms +
+  CIO-154 PTC interrupt entry (micro_ptc windows) — listing.txt holds
+  no engine feature outside the ported decode table that this program
+  reaches.
+- Stock-flow note: upstream README's own flow assembles the .lvdc8 with
+  stock `yaASM.py --ptc`; the ragc-side lvdcasm-rs wave tracks that
+  assembler separately (out of this crate).

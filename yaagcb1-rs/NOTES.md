@@ -118,3 +118,41 @@ yaAGCb1 engine core + YUL/pads loaders: **DONE** — byte-exact co-run
 vs stock C across instruction exerciser, 3 interrupt decks, 3
 error-path decks, and the Block-1 validation suite window + endpoint.
 yaYUL Block-1 assembly: not in this crate (gap documented).
+
+## sw-178 demo-program tier: TRIVIUM-repaired
+
+- ROM: upstream `TRIVIUM-repaired/` assembled with the stock C yaYUL at
+  commit 357ffb6 via
+  `yaYUL --unpound-page --block1 --honeywell --no-checksums MAIN.agc`
+  -> `fixtures/TRIVIUM-repaired.bin` (57,344 B, sha256
+  f2b0f4bec4bb1cc1844fd702f31b69cbc2292f193fa548d6bd6526770a22fa6f,
+  pinned in fixtures/SHA256SUMS).
+- Stock-flow deviation (named, forced): the stock `Makefile.inc` never
+  invokes yaYUL at all when `BASENAME=TRIVIUM` (both the broken
+  `TRIVIUM/` and `TRIVIUM-repaired/` Makefiles set BASENAME=TRIVIUM, so
+  `make` in the repaired dir only echoes "TRIVIUM contains intentional
+  errors and will not be assembled").  Assembling the repaired sources
+  directly hits a stock fatal — the listing is clean (0 errors, 0
+  warnings) but bank 02 is full at offset 7776, so automatic bugger-word
+  insertion cannot fit; the tool's own remedy flag `--no-checksums`
+  (stock yaYUL, checksum emission only, zero effect on instruction
+  words) produces the image.  `--honeywell` is symtab-collation-only
+  (help text), does not affect the bin.
+- Entry: WERNER = 05510 (listing symbol; `SETLOC 2888D` decimal).
+  Canonical "count the ones in HUNTSVIL" demo (CAF ONE / EXTEND MP /
+  AD / TS loop).
+- Endpoint: channel-14 write (`CH14=000000` on both goldens, captured
+  in-stream by the probe's ChannelOutput print), then fall-off into the
+  zero-region NOOP spin.  Note: this crate's pre-existing finding
+  applies — yaYUL block1 encodes `MP` as CS|EC, so the demo's MP-based
+  count loop executes as CS (dead MP arm) and the store lands 0; the
+  goldens pin that exact stock behaviour, bug-for-bug.
+- Goldens (probe = same `oracle/b1_probe` build):
+  `trivium_repaired_s200.out` (--go=5510 --steps=200),
+  `trivium_repaired_uninit_s400.out` (--go=5510 --steps=400 --uninit,
+  erasable preset 166666 — different fold/register path).  Both
+  byte-exact vs the Rust engine first run; determinism by probe rerun
+  cmp.
+- Poison (sw-178 matrix, new-glue scope only — engine arms unchanged):
+  `triv_entry` (go 5510->5512) rc=101, `triv_uninit` (uninit flipped
+  off) rc=101.  Log tail in sw178_poison.log.

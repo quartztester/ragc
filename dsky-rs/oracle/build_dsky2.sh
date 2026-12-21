@@ -15,7 +15,7 @@ STOCK=${STOCK:-/home/erik/workspace/agc-tools-virtualagc}
 cd "$(dirname "$0")"
 OUT=${OUT:-bin}
 mkdir -p "$OUT"
-INC="-Iinclude -I$STOCK/yaAGC -I$STOCK/yaDSKY2"
+INC="-I../../oracle-include -Iinclude -I$STOCK/yaAGC -I$STOCK/yaDSKY2"
 
 g++ -O0 -c -o "$OUT/dsky2_stock.o" $INC \
     -D__DATE__='"det"' -D__TIME__='"det"' \

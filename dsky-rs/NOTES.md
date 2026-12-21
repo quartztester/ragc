@@ -105,7 +105,9 @@ tag-level literal port of `TimerClass::ActOnIncomingIO` + `Notify` byte
 framing (00-prefix resync) + the PRO `ProceedPressed` latch.
 
 Golden tier (stock has no headless mode; fake wx shim per sw-140 scar,
-extended in `oracle/include/wx/` — same family as dskyb1-rs/oracle):
+extended in `oracle/include/wx/` (variant `_shim.h`; shared one-line
+stubs now live in repo-top `oracle-include/`) — same family as
+dskyb1-rs/oracle):
 - `oracle/build_dsky2.sh` links stock `yaDSKY2.cpp` **VERBATIM** +
   stock `yaAGC/agc_utilities.c` + `rfopen.c`; `-Dsend/-Drecv/-Dclose/
   -DCallSocket` rename only the yaDSKY2 TU. `CmOrLm/Portnum/DebugMode`

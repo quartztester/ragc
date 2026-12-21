@@ -19,7 +19,7 @@ STOCK=${STOCK:-/home/erik/workspace/agc-tools-virtualagc}
 cd "$(dirname "$0")"
 OUT=${OUT:-bin}
 mkdir -p "$OUT"
-INC="-Iinclude -I$STOCK/yaAGCb1 -I$STOCK/yaDSKYb1"
+INC="-I../../oracle-include -Iinclude -I$STOCK/yaAGCb1 -I$STOCK/yaDSKYb1"
 
 g++ -O0 -c -o "$OUT/dskyb1_core.o" $INC \
     -DAPP_CATALOG='"yaDSKYb1"' \

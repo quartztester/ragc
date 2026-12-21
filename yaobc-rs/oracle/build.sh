@@ -12,8 +12,8 @@
 #               always-NULL `host` global is never dereferenced.
 #               pthread-linked; HalSock/debugger threads never start.
 # panel_oracle: stock yaPanel.cpp VERBATIM against the fake wxWidgets
-#               shim (ragc-periph/oracle/include/wx, sw-144 groundwork
-#               + sw-145 scripted hooks) + REAL vendored libenet on
+#               shim (oracle-include/wx stubs + ragc-periph/oracle/include/wx
+#               variant, sw-144 groundwork + sw-145 scripted hooks) + REAL vendored libenet on
 #               loopback (the probe plays yaOBC's server side).
 set -e
 STOCK=${STOCK:-/home/erik/workspace/agc-tools-virtualagc}
@@ -48,10 +48,10 @@ gcc -O0 -pthread -o "$OUT/obc_oracle" "$OUT/obc_stock.o" \
 
 # --- yaPanel -------------------------------------------------------------
 g++ -O0 -c -o "$OUT/panel_stock.o" \
-    -I"$PERIPH/include" -I"$STOCK/enet/include" \
+    -I"../../oracle-include" -I"$PERIPH/include" -I"$STOCK/enet/include" \
     "$STOCK/yaPanel/yaPanel.cpp"
 g++ -O0 -c -o "$OUT/panel_probe.o" \
-    -I"$PERIPH/include" -I"$STOCK/enet/include" \
+    -I"../../oracle-include" -I"$PERIPH/include" -I"$STOCK/enet/include" \
     panel_probe.cpp
 g++ -O0 -o "$OUT/panel_oracle" "$OUT/panel_stock.o" \
     "$OUT/panel_probe.o" $ENET_OBJS -lpthread -lm

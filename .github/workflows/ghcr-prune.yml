@@ -1,0 +1,58 @@
+name: ghcr-prune
+
+# docker.yml pushes per-platform child manifests that show up as UNTAGGED
+# versions on ghcr, plus superseded manifest lists. After each successful
+# publish, delete untagged versions beyond the 15 newest. Tagged versions
+# (latest, semver, raw) are never touched; the API also refuses deletes of
+# versions still referenced by a tagged manifest list (409 -> skipped).
+
+on:
+  workflow_run:
+    workflows: [docker]
+    types: [completed]
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  prune:
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Prune untagged ghcr versions (keep newest 15)
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          DRY_RUN: "false"
+        run: |
+          python3 - <<'PY'
+          import json, os, subprocess
+
+          OWNER, PKG, KEEP = "quartztester", "ragc", 15
+          DRY = os.environ.get("DRY_RUN", "true").strip().lower() != "false"
+
+          api = f"/users/{OWNER}/packages/container/{PKG}/versions"
+          vs = json.loads(subprocess.check_output(
+              ["gh", "api", "--paginate", f"{api}?per_page=100"], text=True))
+
+          def tags(v):
+              return (v.get("metadata") or {}).get("container", {}).get("tags") or []
+
+          untagged = sorted((v for v in vs if not tags(v)),
+                            key=lambda v: v["created_at"], reverse=True)
+          victims = untagged[KEEP:]
+          print(f"{len(vs)} versions, {len(untagged)} untagged, "
+                f"keep newest {KEEP}, {len(victims)} to delete")
+          for v in victims:
+              print("DRY-RUN would delete" if DRY else "deleting",
+                    v["id"], v["created_at"], v.get("name"))
+              if not DRY:
+                  r = subprocess.run(
+                      ["gh", "api", "-X", "DELETE", f"{api}/{v['id']}"],
+                      capture_output=True, text=True)
+                  print("  ok" if r.returncode == 0
+                        else f"  skipped (referenced?): {r.stderr.strip()}")
+          PY

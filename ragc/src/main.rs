@@ -105,6 +105,33 @@ fn load_agcbin_file(filename: &str) -> Option<[[u16; ROM_BANK_NUM_WORDS]; ROM_BA
     Some(banks)
 }
 
+/// One full AGC ROM image (36 banks x 1024 words), the shape
+/// `AgcMemoryMap::new` consumes.
+pub type RomBanks = [[u16; ROM_BANK_NUM_WORDS]; ROM_BANKS_NUM];
+
+/// The built-in programs the web DSKY switcher (issue #56) offers. Single
+/// source of truth: the CLI subcommands and the browser dropdown go
+/// through this table. File mode (agcbin upload) is deliberately CLI-only
+/// and never appears in the web UI.
+fn builtin_programs() -> Vec<(String, String)> {
+    vec![
+        ("validation".to_string(), "MIT Validation ROM".to_string()),
+        ("luminary131".to_string(), "Luminary 131 (CM)".to_string()),
+        ("retread50".to_string(), "Retread 50 (Skylab)".to_string()),
+    ]
+}
+
+/// Built-in ROM lookup for hot switches (issue #56). A match on the name
+/// is enough: there are three and they are all `static`.
+fn builtin_rope(name: &str) -> Option<&'static RomBanks> {
+    match name {
+        "validation" => Some(ragc_ropes::VALIDATION_ROPE),
+        "luminary131" => Some(ragc_ropes::LUMINARY131_ROPE),
+        "retread50" => Some(ragc_ropes::RETREAD50_ROPE),
+        _ => None,
+    }
+}
+
 fn main() {
     env_logger::init();
 
@@ -128,20 +155,20 @@ fn main() {
     }
 
     let matches = fetch_config();
-    let rope = match matches.subcommand_name() {
-        Some("retread50") => {
-            *ragc_ropes::RETREAD50_ROPE
-        }
-        Some("luminary131") => {
-            *ragc_ropes::LUMINARY131_ROPE
-        }
-        Some("validation") => {
-            *ragc_ropes::VALIDATION_ROPE
-        }
+    // Initial program from the subcommand (behaviour unchanged since
+    // before issue #56). ROMs are referenced, not copied: built-ins are
+    // `static`, and the file-mode agcbin is leaked to `'static` so the
+    // CPU can later be rebuilt onto a different ROM by the web switcher
+    // without fighting lifetimes (issue #56).
+    let (program, rope): (String, &'static RomBanks) = match matches.subcommand_name() {
+        Some("retread50") => ("retread50".to_string(), ragc_ropes::RETREAD50_ROPE),
+        Some("luminary131") => ("luminary131".to_string(), ragc_ropes::LUMINARY131_ROPE),
+        Some("validation") => ("validation".to_string(), ragc_ropes::VALIDATION_ROPE),
         Some("file") => {
             let sub_matches = matches.subcommand_matches("file").unwrap();
             let filename = sub_matches.value_of("filename").unwrap();
-            load_agcbin_file(&filename).unwrap()
+            let rope: &'static RomBanks = Box::leak(Box::new(load_agcbin_file(&filename).unwrap()));
+            (format!("file:{}", filename), rope)
         }
         _ => {
             error!("Invalid subcommand. Exiting");
@@ -174,12 +201,18 @@ fn main() {
         None => {}
     }
 
-    let mm = mem::AgcMemoryMap::new(&rope, &mut downrupt, &mut dsky, rupt_tx);
+    let mm = mem::AgcMemoryMap::new(rope, &mut downrupt, &mut dsky, rupt_tx);
 
     // Web DSKY (issue sw-179): opt-in browser panel served by an embedded
     // HTTP+WebSocket bridge to the DSKY socket. Headless sockets keep
     // working unchanged; both may run together.
-    if matches.is_present("dsky-web") || matches.value_of("dsky-web-port") != Some("8080") {
+    // `switch_rx` carries program-switch requests from the panel to the
+    // CPU loop below; without `--dsky-web` the sender is dropped here and
+    // the loop's try_recv() is a permanent no-op.
+    let (switch_tx, switch_rx) = crossbeam_channel::unbounded::<String>();
+    let web = if matches.is_present("dsky-web")
+        || matches.value_of("dsky-web-port") != Some("8080")
+    {
         let wport: u16 = match matches.value_of("dsky-web-port").unwrap().parse() {
             Ok(p) => p,
             Err(_) => {
@@ -187,16 +220,29 @@ fn main() {
                 return;
             }
         };
-        match webdsky::serve(webdsky::DSKY_SOCK_ADDR, wport, matches.value_of("dsky-web-host").unwrap()) {
+        match webdsky::serve(
+            webdsky::DSKY_SOCK_ADDR,
+            wport,
+            matches.value_of("dsky-web-host").unwrap(),
+            builtin_programs(),
+            &program,
+            switch_tx,
+        ) {
             Ok(w) => {
                 // println!, not log::info!: it must be visible without
                 // RUST_LOG tuning (tests and scripts parse it for the
                 // ephemeral port).
                 println!("Web DSKY listening on http://{}", w.addr);
+                Some(w)
             }
-            Err(e) => error!("Web DSKY: unable to bind port {} ({})", wport, e),
+            Err(e) => {
+                error!("Web DSKY: unable to bind port {} ({})", wport, e);
+                None
+            }
         }
-    }
+    } else {
+        None
+    };
 
     let mut _cpu = cpu::AgcCpu::new(mm);
 
@@ -213,6 +259,41 @@ fn main() {
         // exit out of the loop and exit the application.
         if ctrlc_rx.len() > 0 {
             break;
+        }
+
+        // Program hot-switch (issue #56 web panel): rebuild the memory
+        // map and CPU with the requested built-in ROM. Dropping the old
+        // CPU ends its mutable borrow of the DSKY/DOWNRUPT peripherals;
+        // both objects stay alive, so their sockets never close and web
+        // / telemetry clients stay connected. Keystrokes sent during the
+        // rebuild queue on the DSKY channel and replay into the new ROM.
+        if let Ok(mut name) = switch_rx.try_recv() {
+            // Drain: last-writer-wins, same policy as multi-client
+            // keystrokes in the web bridge.
+            while let Ok(n) = switch_rx.try_recv() {
+                name = n;
+            }
+            if let Some(new_rope) = builtin_rope(&name) {
+                drop(_cpu);
+                // Fresh rupture queue per rebuild. Leaking the tiny queue
+                // (and forgetting its never-read consumer, exactly like the
+                // startup queue above) makes the Producer 'static and side-
+                // steps the self-referential borrow a Queue-in-a-loop needs
+                // otherwise. A handful of bytes per click; never unloads.
+                let q: &'static mut heapless::spsc::Queue<u8, 8> =
+                    Box::leak(Box::new(heapless::spsc::Queue::new()));
+                let (rupt_tx, rupt_rx) = q.split();
+                std::mem::forget(rupt_rx);
+                let mm = mem::AgcMemoryMap::new(new_rope, &mut downrupt, &mut dsky, rupt_tx);
+                _cpu = cpu::AgcCpu::new(mm); // AgcCpu::new resets (PC = 0x800)
+                info!("Switched to program {}", name);
+                if let Some(w) = &web {
+                    w.set_program(&name);
+                    // Blank stale lamps and push the new program name to
+                    // every connected panel right away.
+                    w.restart_display();
+                }
+            }
         }
 
         if !turbo && last_timestamp.elapsed().as_millis() == 0 {

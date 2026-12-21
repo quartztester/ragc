@@ -15,7 +15,7 @@
 use std::io::{BufRead, BufReader, Read, Write};
 use std::net::TcpStream;
 use std::process::{Child, Command, Stdio};
-use std::sync::atomic::{AtomicBool, AtomicU16, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU16, AtomicU64, Ordering};
 use std::time::{Duration, Instant};
 
 struct Kill(Child);
@@ -49,6 +49,23 @@ fn try_get(port: u16, path: &str) -> std::io::Result<String> {
     Ok(body)
 }
 
+fn try_post(port: u16, path: &str, body: &str) -> std::io::Result<String> {
+    let mut s = TcpStream::connect(("127.0.0.1", port))?;
+    s.set_read_timeout(Some(Duration::from_secs(30))).unwrap();
+    s.write_all(
+        format!(
+            "POST {} HTTP/1.1\r\nHost: x\r\nContent-Type: application/json\r\nContent-Length: {}\r\n\r\n{}",
+            path,
+            body.len(),
+            body
+        )
+        .as_bytes(),
+    )?;
+    let mut resp = String::new();
+    s.read_to_string(&mut resp)?;
+    Ok(resp)
+}
+
 /// Read one unmasked server text frame.
 fn ws_read(s: &mut TcpStream) -> Vec<u8> {
     let mut h = [0u8; 2];
@@ -72,6 +89,46 @@ fn ws_send(s: &mut TcpStream, text: &str) {
     out.extend_from_slice(&mask);
     out.extend(text.as_bytes().iter().enumerate().map(|(i, b)| b ^ mask[i % 4]));
     s.write_all(&out).unwrap();
+}
+
+/// Open a raw RFC 6455 client handshake on /ws, return the upgraded socket
+/// plus the response headers (for accept-key assertions).
+fn ws_client(port: u16, nonce: &str) -> (TcpStream, String) {
+    let mut ws = TcpStream::connect(("127.0.0.1", port)).unwrap();
+    ws.set_read_timeout(Some(Duration::from_secs(30))).unwrap();
+    ws.write_all(
+        format!(
+            "GET /ws HTTP/1.1\r\nHost: x\r\nUpgrade: websocket\r\nConnection: Upgrade\r\n\
+             Sec-WebSocket-Key: {}\r\nSec-WebSocket-Version: 13\r\n\r\n",
+            nonce
+        )
+        .as_bytes(),
+    )
+    .unwrap();
+    // Read headers one byte at a time so no frame bytes are swallowed.
+    let mut hs = String::new();
+    {
+        let mut b = [0u8; 1];
+        while !hs.ends_with("\r\n\r\n") {
+            ws.read_exact(&mut b).unwrap();
+            hs.push(b[0] as char);
+            assert!(hs.len() < 4096, "handshake header overflow");
+        }
+    }
+    assert!(hs.starts_with("HTTP/1.1 101"), "{}", hs);
+    (ws, hs)
+}
+
+/// Read frames until one contains `needle` (or panic at deadline).
+fn ws_read_until(ws: &mut TcpStream, needle: &str, what: &str) -> String {
+    let deadline = Instant::now() + Duration::from_secs(30);
+    loop {
+        assert!(Instant::now() < deadline, "no frame containing {:?} on {} in 30s", needle, what);
+        let f = String::from_utf8(ws_read(ws)).unwrap();
+        if f.contains(needle) {
+            return f;
+        }
+    }
 }
 
 fn status_u64(port: u16, field: &str) -> u64 {
@@ -112,6 +169,7 @@ fn web_dsky_end_to_end() {
     use std::sync::Arc;
     let port = Arc::new(AtomicU16::new(0));
     let keypress = Arc::new(AtomicBool::new(false));
+    let keypress_count = Arc::new(AtomicU64::new(0));
     let panicked = Arc::new(AtomicBool::new(false));
     {
         // stdout: the println! listening line (port). stderr: engine logs.
@@ -131,13 +189,15 @@ fn web_dsky_end_to_end() {
             }
         });
         let rd = child.stderr.take().unwrap();
-        let (keypress, panicked) = (keypress.clone(), panicked.clone());
+        let (keypress, keypress_count, panicked) =
+            (keypress.clone(), keypress_count.clone(), panicked.clone());
         std::thread::spawn(move || {
             let mut reader = BufReader::new(rd);
             let mut line = String::new();
             while reader.read_line(&mut line).unwrap() > 0 {
                 if line.contains("Keypress: 21") {
                     keypress.store(true, Ordering::SeqCst);
+                    keypress_count.fetch_add(1, Ordering::SeqCst);
                 }
                 if line.contains("panicked") {
                     panicked.store(true, Ordering::SeqCst);
@@ -165,24 +225,7 @@ fn web_dsky_end_to_end() {
     assert!(page.contains("/ws"), "panel must open the bridge");
 
     // 2) Raw RFC 6455 handshake on /ws (fixed key, §1.3 expected accept).
-    let mut ws = TcpStream::connect(("127.0.0.1", port)).unwrap();
-    ws.set_read_timeout(Some(Duration::from_secs(30))).unwrap();
-    ws.write_all(
-        b"GET /ws HTTP/1.1\r\nHost: x\r\nUpgrade: websocket\r\nConnection: Upgrade\r\n\
-          Sec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==\r\nSec-WebSocket-Version: 13\r\n\r\n",
-    )
-    .unwrap();
-    // Read headers one byte at a time so no frame bytes are swallowed.
-    let mut hs = String::new();
-    {
-        let mut b = [0u8; 1];
-        while !hs.ends_with("\r\n\r\n") {
-            ws.read_exact(&mut b).unwrap();
-            hs.push(b[0] as char);
-            assert!(hs.len() < 4096, "handshake header overflow");
-        }
-    }
-    assert!(hs.starts_with("HTTP/1.1 101"), "{}", hs);
+    let (mut ws, hs) = ws_client(port, "dGhlIHNhbXBsZSBub25jZQ==");
     assert!(
         hs.contains("Sec-WebSocket-Accept: s3pPLMBiTxaQ9kYGzzhZRbK+xOo="),
         "handshake accept mismatch: {}",
@@ -219,4 +262,68 @@ fn web_dsky_end_to_end() {
     // 6) WS is still streaming post-keypress.
     let f = String::from_utf8(ws_read(&mut ws)).unwrap();
     assert!(f.contains("\"lamps\""));
+
+    // 7) MULTI-CLIENT (issue #56): a second concurrent WS client gets
+    //    snapshots too — both sockets must stream independent copies.
+    let (mut ws2, hs2) = ws_client(port, "s3BsZSBub25jYWxkZSB0d28=");
+    assert!(hs2.starts_with("HTTP/1.1 101"), "second handshake: {}", hs2);
+    for _ in 0..3 {
+        let t1 = String::from_utf8(ws_read(&mut ws)).unwrap();
+        let t2 = String::from_utf8(ws_read(&mut ws2)).unwrap();
+        assert!(t1.starts_with("{\"r\":["), "client1 frame: {}", t1);
+        assert!(t2.starts_with("{\"r\":["), "client2 frame: {}", t2);
+    }
+    assert!(
+        status_u64(port, "clients") >= 2,
+        "server must report both WS clients"
+    );
+
+    // 8) GET /programs lists the built-in switcher set. File mode is
+    //    built-in-only here: every entry carries "file_mode":false.
+    let progs = get(port, "/programs");
+    assert!(progs.starts_with("HTTP/1.1 200 OK"), "{}", &progs[..40.min(progs.len())]);
+    for name in ["validation", "luminary131", "retread50"] {
+        assert!(
+            progs.contains(&format!("\"name\":\"{}\"", name)),
+            "programs list missing {}: {}",
+            name,
+            progs
+        );
+    }
+    assert!(progs.contains("\"label\":\""), "programs must carry human labels");
+    assert!(progs.contains("\"file_mode\":false"));
+
+    // 9) HOT SWITCH (issue #56): POST /switch to another built-in. All
+    //    WS clients stay connected and see the new program in their
+    //    snapshots (both sockets, no re-handshake).
+    let resp = try_post(port, "/switch", "{\"program\":\"luminary131\"}").unwrap();
+    assert!(resp.contains("200 OK"), "switch response: {}", resp);
+    assert!(resp.contains("\"ok\":true"), "switch response: {}", resp);
+    let f1 = ws_read_until(&mut ws, "\"program\":\"luminary131\"", "client 1");
+    ws_read_until(&mut ws2, "\"program\":\"luminary131\"", "client 2");
+    assert!(f1.starts_with("{\"r\":["), "post-switch frame: {}", f1);
+    assert!(
+        get(port, "/status").contains("\"program\":\"luminary131\""),
+        "status must follow the switch"
+    );
+
+    // 10) Post-switch keypress still round-trips: send VERB/PRO from the
+    //     SECOND client (multi-client uplink), and count a fresh engine-
+    //     side keypress beyond the one from step 5.
+    let kp_before = keypress_count.load(Ordering::SeqCst);
+    let ul_before = status_u64(port, "uplink_frames");
+    ws_send(&mut ws2, "verb");
+    ws_send(&mut ws2, "pro");
+    ws_send(&mut ws2, "prorel");
+    let deadline = Instant::now() + Duration::from_secs(30);
+    while keypress_count.load(Ordering::SeqCst) <= kp_before
+        || status_u64(port, "uplink_frames") < ul_before + 3
+    {
+        assert!(!panicked.load(Ordering::SeqCst), "ragc panicked after switch");
+        assert!(
+            Instant::now() < deadline,
+            "post-switch VERB keystroke never reached the engine keypress path"
+        );
+        std::thread::sleep(Duration::from_millis(100));
+    }
 }

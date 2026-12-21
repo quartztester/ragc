@@ -34,12 +34,17 @@ button.key:active{transform:translateY(2px);box-shadow:0 1px 0 #14161a}
 button.key.wide{grid-column:span 1;font-size:10px}
 #status{text-align:center;margin-top:12px;font-size:10px;color:var(--lbl)}
 #status.bad{color:var(--red)}
+#progbar{display:flex;align-items:center;gap:8px;justify-content:center;margin-bottom:12px}
+#progbar label{font-size:10px;letter-spacing:1px;color:var(--lbl)}
+#prog{background:var(--bez);color:var(--keytxt);border:1px solid #000;border-radius:4px;
+font:11px Menlo,Consolas,monospace;padding:4px 6px}
 h1{font-size:11px;letter-spacing:3px;color:var(--lbl);text-align:center;margin-bottom:10px}
 </style>
 </head>
 <body>
 <div id="dsky">
   <h1>APOLLO DSKY · RAGC WEB</h1>
+  <div id="progbar"><label for="prog">PROGRAM</label><select id="prog"></select></div>
   <div id="lamps"></div>
   <div id="disp">
     <div class="fld"><span class="t">VERB</span><span id="verb"></span></div>
@@ -109,7 +114,32 @@ function connect(){
 }
 function st(t){const e=document.getElementById("status");e.textContent=t;
   e.className=t==="connected"?"":"bad";}
+let curProgram=null;
+function setProgramUI(p){
+  curProgram=p;
+  // Show current program in the title line and the dropdown (◀ marks current).
+  document.querySelector("h1").textContent="APOLLO DSKY \u00b7 "+p.toUpperCase();
+  const sel=document.getElementById("prog");
+  for(const o of sel.options) o.textContent=o.dataset.label+(o.value===p?" \u25c0":"");
+  if([...sel.options].some(o=>o.value===p)) sel.value=p;
+}
+// Populate the program dropdown from GET /programs (built-ins only).
+fetch("/programs").then(r=>r.json()).then(list=>{
+  const sel=document.getElementById("prog");
+  for(const pr of list){
+    const o=document.createElement("option");
+    o.value=pr.name; o.dataset.label=pr.label; o.textContent=pr.label;
+    sel.appendChild(o);
+  }
+  if(curProgram) setProgramUI(curProgram); // mark current once options exist
+}).catch(()=>{});
+document.getElementById("prog").addEventListener("change",e=>{
+  fetch("/switch",{method:"POST",headers:{"Content-Type":"application/json"},
+    body:JSON.stringify({program:e.target.value})})
+    .then(r=>r.json()).then(j=>{if(!j.ok)st("switch failed: "+(j.error||"?"));});
+});
 function render(s){
+  if(s.program) setProgramUI(s.program);
   put(document.getElementById("verb"),s.verb);
   put(document.getElementById("noun"),s.noun);
   put(document.getElementById("opcode"),s.opcode);

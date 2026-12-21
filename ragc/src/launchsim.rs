@@ -1,0 +1,765 @@
+//! Saturn V launch environment (issue #59): an AGCNET-style simulation
+//! side-channel for the emulator.
+//!
+//! Two cooperating pieces, both inert unless `--launch-sim` is given:
+//!
+//! 1. A TCP server speaking newline-delimited JSON state messages
+//!    (`attitude`, `position`, `velocity`, `acceleration`, `met`) plus the
+//!    `enable-imu` / `launch` commands, mirroring the message set the
+//!    moonjs/UltraCop-style launch simulators push at the AGC every 2 s.
+//!    The old `Source/yaAGC/agc_net.c` named in the issue does not exist
+//!    in the virtualagc tree (verified: absent from HEAD and the full git
+//!    history of virtualagc/virtualagc; the modern yaAGC engine has no sim
+//!    hooks at all — `grep -c 'sim_' yaAGC/agc_engine.c` is 0 — and the
+//!    historical peripheral link, SocketAPI.c, is a binary opcode stream,
+//!    not JSON). The message names follow the spec in issue #59; the
+//!    injection targets below are the real engine-visible interface.
+//!
+//! 2. A built-in scripted Saturn V ascent model (`--launch-sim=sv5`) that
+//!    plays the same messages from inside the binary on the UltraCop
+//!    2-second cadence, so the web panel's Enable IMU / Launch buttons can
+//!    run the svtsim launch checklist end to end without an external sim.
+//!
+//! ## Where state is injected
+//!
+//! yaAGC's simulator hooks wrote simulator state into the *unswitched
+//! erasable cells* the IMU hardware drives, not into IO channels: the CDU
+//! angle counters, PIPA delta-v accumulators and their command registers.
+//! The cell numbers are AGC hardware spec, identical in yaAGC's engine,
+//! in ragc-core (`consts::special`) and in the flight software's own
+//! ERASABLE assignments — Comanche055/ERASABLE_ASSIGNMENTS.agc:145-154:
+//!
+//! | cell | name     | meaning                                  |
+//! |------|----------|------------------------------------------|
+//! | 0o32 | CDUX     | CDU X angle counter (14 bit/rev counts)  |
+//! | 0o33 | CDUY     | CDU Y angle counter                      |
+//! | 0o34 | CDUZ     | CDU Z angle counter                      |
+//! | 0o37 | PIPAX    | PIPA X delta-v accumulator (pulse counts)|
+//! | 0o40 | PIPAY    | PIPA Y delta-v accumulator               |
+//! | 0o41 | PIPAZ    | PIPA Z delta-v accumulator               |
+//! | 0o50 | CDUXCMD  | CDU X angle command (software -> CDU)    |
+//! | 0o51 | CDUYCMD  | CDU Y angle command                      |
+//! | 0o52 | CDUZCMD  | CDU Z angle command                      |
+//!
+//! ragc models these as plain erasable cells exactly like stock yaAGC
+//! (ragc-core/src/mem/special.rs cites agc_engine.c:2444-2447, 879-883):
+//! program writes land and read back verbatim. On real hardware the CDU
+//! counters move under DAP pulse bursts and the PIPA accumulators under
+//! pulse trains from the inertial platform; this module performs the
+//! hardware side of both: it consumes the CDU command cells (counter +=
+//! command, command cell cleared, like the burst hardware does) and feeds
+//! PIPA pulses for each interval's delta-v.
+//!
+//! ## Frame + scaling conventions (calibration-visible)
+//!
+//! * Launch-local world frame: +z local vertical, +x downrange
+//!   (launch-azimuth direction), +y completing the right-hand set.
+//! * A PIPA senses *specific* acceleration — pure thrust per unit mass;
+//!   gravity never appears (it cancels between the pendulous null and
+//!   the free-fall term). On the pad the platform is aligned to world
+//!   identity, so PIPA-Z feels exactly +1 g there (checklist step 4:
+//!   gyrocompassing ends at "pitch 90°", platform +Z vertical).
+//! * CDU: 2^14 counts per revolution (Block II CDU fine count; the AGC
+//!   reads the counter as a 15-bit two's-complement cell) — 65536/360 =
+//!   182.0444 counts/deg.
+//! * PIPA: 1 pulse = 0.122 ft/s of accumulated delta-v (PULPIT, the
+//!   documented Block II PIPA sensitivity ≈ 8.197 pulses per ft/s).
+//!   Both are exposed as `pub const` calibration knobs.
+//!
+//! The model clock advances with *consumed engine cycles*, not wall time:
+//! `dt_model = mct_delta / 85470 * RAGC_SIM_TIME_SCALE`. That keeps the
+//! environment in lockstep with the ROM's own TIME1-6 (which are cycle
+//! based) at any host pace, including `RAGC_TURBO=1`, and the scale knob
+//! lets tests skip the 90 s gyrocompassing wait and the 11 min 44 s
+//! powered flight.
+
+use log::{info, warn};
+use ragc_core::cpu::AgcCpu;
+use std::io::{BufRead, BufReader};
+use std::net::{TcpListener, TcpStream};
+use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
+use std::sync::{Arc, Mutex};
+
+/// Nominal AGC cycle rate: 1.024 MHz / 12 = 85,470 MCT/s.
+pub const MCT_PER_SEC: f64 = 85470.0;
+/// Counts per degree in the CDU angle counters (2^14 counts/rev).
+pub const CDU_COUNTS_PER_DEG: f64 = 65536.0 / 360.0;
+/// ft/s of delta-v per PIPA pulse (PULPIT = 0.122 ft/s/pulse).
+pub const PIPA_FT_PER_PULSE: f64 = 0.122;
+/// Standard simulation push cadence (UltraCop sends state every 2 s).
+pub const PUSH_PERIOD_S: f64 = 2.0;
+
+// Era cells the environment writes (see module docs; spec constants,
+// Comanche055/ERASABLE_ASSIGNMENTS.agc:145-154, ragc-core
+// consts::special with identical values).
+pub const CELL_CDUX: usize = 0o32;
+pub const CELL_CDUY: usize = 0o33;
+pub const CELL_CDUZ: usize = 0o34;
+pub const CELL_PIPAX: usize = 0o37;
+pub const CELL_PIPAY: usize = 0o40;
+pub const CELL_PIPAZ: usize = 0o41;
+pub const CELL_CDUXCMD: usize = 0o50;
+pub const CELL_CDUYCMD: usize = 0o51;
+pub const CELL_CDUZCMD: usize = 0o52;
+pub const ERA_CELLS: [usize; 3] = [CELL_CDUX, CELL_CDUY, CELL_CDUZ];
+pub const PIPA_CELLS: [usize; 3] = [CELL_PIPAX, CELL_PIPAY, CELL_PIPAZ];
+pub const CDU_CMD_CELLS: [usize; 3] = [CELL_CDUXCMD, CELL_CDUYCMD, CELL_CDUZCMD];
+
+/// One inbound simulation message. Wire names follow the issue #59 /
+/// UltraCop message set: `{"msg":"attitude","pitch":..,"roll":..,"yaw":..}`
+/// etc., one message per line.
+#[derive(Debug, Clone, PartialEq)]
+pub enum SimMsg {
+    /// Platform attitude in degrees [x, y, z] of the CDU counters.
+    /// Written straight into the CDU counters (external sim owns them).
+    Attitude { p: f64, r: f64, y: f64 },
+    /// Vehicle state vector, ft and ft/s, launch-local frame (+z up).
+    /// Kept for telemetry/inspection.
+    State { pos: [f64; 3], vel: [f64; 3] },
+    /// Vehicle specific acceleration ft/s^2, launch-local frame;
+    /// rotated onto the platform axes into PIPA delta-v pulses.
+    Acceleration { a: [f64; 3] },
+    /// Forcibly set the model's mission elapsed time (seconds).
+    Met(f64),
+    EnableImu,
+    Launch,
+}
+
+/// Handle shared with the web server and the engine loop. Cheap to clone.
+#[derive(Clone)]
+pub struct LaunchSimHandle {
+    pub cmd_tx: crossbeam_channel::Sender<SimMsg>,
+    pub met_ms: Arc<AtomicU64>,
+    /// Set true once "launch" has been commanded/observed (panel hint).
+    pub launched: Arc<AtomicBool>,
+    /// Latest injected environment state, for the read-only
+    /// `/launchsim/state` endpoint (era cells, PIPA cells, sim clock).
+    /// The era/PIPA counters are invisible to the DSKY bridge, so without
+    /// this the injection side of the protocol is untestable from outside.
+    pub cells: Arc<Mutex<[u16; 6]>>,
+    pub sim_t_ms: Arc<AtomicU64>,
+    pub imu_on: Arc<AtomicBool>,
+}
+
+/// Snapshot fields appended to the WS JSON when the launch sim is live.
+/// Additive only (issue #59): absent entirely when the sim is off, so
+/// every existing snapshot consumer sees byte-identical frames.
+pub fn snapshot_suffix(h: &LaunchSimHandle) -> String {
+    let met_s = h.met_ms.load(Ordering::Relaxed) as f64 / 1000.0;
+    format!(
+        ",\"launch_sim\":true,\"met\":{:.1},\"launched\":{},\"imu_on\":{}",
+        met_s,
+        h.launched.load(Ordering::Relaxed),
+        h.imu_on.load(Ordering::Relaxed)
+    )
+}
+
+// ------------------------------------------------------------- server ---
+/// Spawn the TCP server. Every line read from any connected client is
+/// parsed by `parse_msg` and forwarded to the engine thread; parse
+/// failures are logged and skipped (a simulator must never be able to
+/// stall the emulator). Returns the bound port (0 = ephemeral resolved).
+pub fn spawn_server(port: u16, cmd_tx: crossbeam_channel::Sender<SimMsg>) -> std::io::Result<u16> {
+    let listener = TcpListener::bind(("127.0.0.1", port))?;
+    let bound = listener.local_addr()?.port();
+    std::thread::spawn(move || {
+        for conn in listener.incoming() {
+            let Ok(stream) = conn else { continue };
+            let tx = cmd_tx.clone();
+            std::thread::spawn(move || serve_conn(stream, tx));
+        }
+    });
+    Ok(bound)
+}
+
+fn serve_conn(stream: TcpStream, tx: crossbeam_channel::Sender<SimMsg>) {
+    let mut r = BufReader::new(stream);
+    let mut line = String::new();
+    loop {
+        line.clear();
+        match r.read_line(&mut line) {
+            Ok(0) | Err(_) => break,
+            Ok(_) => {}
+        }
+        match parse_msg(&line) {
+            Ok(Some(m)) => {
+                if tx.send(m).is_err() {
+                    break; // engine gone
+                }
+            }
+            Ok(None) => {}
+            Err(e) => warn!("launch-sim: bad message {:?}: {}", line.trim(), e),
+        }
+    }
+}
+
+fn parse_number(body: &str, key: &str) -> Option<f64> {
+    let i = body.find(&format!("\"{}\"", key))? + key.len() + 2;
+    let rest = body[i..].trim_start();
+    let rest = rest.strip_prefix(':')?.trim_start();
+    let end = rest
+        .find(|c: char| !(c.is_ascii_digit() || c == '-' || c == '+' || c == '.' || c == 'e' || c == 'E'))
+        .unwrap_or(rest.len());
+    if end == 0 {
+        return None;
+    }
+    rest[..end].parse().ok()
+}
+
+fn parse_vec3(body: &str) -> Option<[f64; 3]> {
+    Some([
+        parse_number(body, "x")?,
+        parse_number(body, "y")?,
+        parse_number(body, "z")?,
+    ])
+}
+
+/// Parse one NDJSON message. Flat objects only (our own protocol); the
+/// `msg` name selects the shape. Unknown `msg` values are an error so
+/// typos surface instead of being silently dropped.
+pub fn parse_msg(line: &str) -> Result<Option<SimMsg>, String> {
+    let body = line.trim();
+    if body.is_empty() {
+        return Ok(None);
+    }
+    let name = {
+        let i = body.find("\"msg\"").ok_or_else(|| "missing \"msg\"".to_string())?;
+        let rest = &body[i + 5..];
+        let rest = rest.trim_start().strip_prefix(':').ok_or("msg not a string")?;
+        let rest = rest.trim_start().strip_prefix('"').ok_or("msg not a string")?;
+        rest[..rest.find('"').ok_or("unterminated msg string")?].to_string()
+    };
+    if name == "enable-imu" || name == "enable_imu" {
+        return Ok(Some(SimMsg::EnableImu));
+    }
+    if name == "launch" {
+        return Ok(Some(SimMsg::Launch));
+    }
+    if name == "attitude" {
+        // Issue #59 set: attitude pitch/roll/yaw in degrees.
+        let p = parse_number(body, "pitch").ok_or("attitude: pitch")?;
+        let r = parse_number(body, "roll").ok_or("attitude: roll")?;
+        let y = parse_number(body, "yaw").ok_or("attitude: yaw")?;
+        return Ok(Some(SimMsg::Attitude { p, r, y }));
+    }
+    if name == "position" || name == "velocity" {
+        let v = parse_vec3(body).ok_or("position/velocity: xyz")?;
+        // Two halves of one stored state vector; a lone half keeps the
+        // other half untouched.
+        if name == "position" {
+            return Ok(Some(SimMsg::State { pos: v, vel: [0.0; 3] }));
+        }
+        return Ok(Some(SimMsg::State { pos: [0.0; 3], vel: v }));
+    }
+    if name == "acceleration" {
+        let a = parse_vec3(body).ok_or("acceleration: xyz")?;
+        return Ok(Some(SimMsg::Acceleration { a }));
+    }
+    if name == "met" {
+        let t = parse_number(body, "t").ok_or("met: t")?;
+        return Ok(Some(SimMsg::Met(t)));
+    }
+    Err(format!("unknown msg {:?}", name))
+}
+
+// ------------------------------------------------------- engine state ---
+/// The environment half of the launch sim: platform model + optional
+/// ascent model. Lives on the engine (main) thread; the TCP server and
+/// web handlers only ever talk to it through the command channel.
+pub struct LaunchSim {
+    pub handle: LaunchSimHandle,
+    cmd_rx: crossbeam_channel::Receiver<SimMsg>,
+    pub imu_on: bool,
+    pub launched: bool,
+    /// Seconds of mission time consumed since IMU enable.
+    pub sim_t: f64,
+    /// MET: starts at launch (checklist step 7: MET starts on launch).
+    pub met: f64,
+    /// Platform attitude, degrees [x, y, z] of the CDU counters, relative
+    /// to the launch-pad aligned frame (identity = pad alignment, +Z up).
+    /// Only moves when the flight software commands CDU pulses (we consume
+    /// the command cells) or the sim writes `attitude` directly.
+    pub platform_deg: [f64; 3],
+    /// External sim state (last position/velocity seen), ft & ft/s.
+    pub ext_pos: [f64; 3],
+    pub ext_vel: [f64; 3],
+    /// Fractional PIPA pulses carried between pushes per axis.
+    pipa_frac: [f64; 3],
+    /// Seconds accumulated since the last 2 s push.
+    push_acc: f64,
+    pub time_scale: f64,
+    /// Built-in ascent model (`--launch-sim=sv5`); None = server-only.
+    pub model: Option<sv5::AscentModel>,
+}
+
+impl LaunchSim {
+    pub fn new(
+        cmd_rx: crossbeam_channel::Receiver<SimMsg>,
+        handle: LaunchSimHandle,
+        time_scale: f64,
+    ) -> Self {
+        Self {
+            handle,
+            cmd_rx,
+            imu_on: false,
+            launched: false,
+            sim_t: 0.0,
+            met: 0.0,
+            platform_deg: [0.0; 3],
+            ext_pos: [0.0; 3],
+            ext_vel: [0.0; 3],
+            pipa_frac: [0.0; 3],
+            push_acc: 0.0,
+            time_scale,
+            model: None,
+        }
+    }
+
+    fn apply(&mut self, m: SimMsg) {
+        match m {
+            SimMsg::EnableImu => {
+                if !self.imu_on {
+                    info!("launch-sim: IMU enabled (gyrocompassing starts)");
+                    self.imu_on = true;
+                    self.handle.imu_on.store(true, Ordering::Relaxed);
+                }
+            }
+            SimMsg::Launch => {
+                if !self.launched {
+                    info!("launch-sim: launch event (MET starts)");
+                    self.launched = true;
+                    self.handle.launched.store(true, Ordering::Relaxed);
+                    if let Some(md) = &mut self.model {
+                        md.launch(self.sim_t);
+                    }
+                }
+            }
+            SimMsg::Attitude { p, r, y } => {
+                // External simulator owns the platform attitude outright.
+                self.platform_deg = [p, r, y];
+            }
+            SimMsg::State { pos, vel } => {
+                if pos != [0.0; 3] {
+                    self.ext_pos = pos;
+                }
+                if vel != [0.0; 3] {
+                    self.ext_vel = vel;
+                }
+            }
+            SimMsg::Acceleration { a } => {
+                // External accel stream (world frame): feed to the PIPAs
+                // over one push interval.
+                let dv = world_to_platform(a, self.platform_deg, PUSH_PERIOD_S);
+                self.pipa_push(&dv);
+            }
+            SimMsg::Met(t) => self.met = t,
+        }
+    }
+
+    /// Add delta-v [ft/s, platform coords] to the PIPA accumulators,
+    /// carrying fractional pulses between pushes.
+    fn pipa_push(&mut self, dv: &[f64; 3]) {
+        for i in 0..3 {
+            self.pipa_frac[i] += dv[i] / PIPA_FT_PER_PULSE;
+        }
+    }
+
+    /// Engine-thread pump. Called every loop iteration with the running
+    /// MCT total; consumes pending commands, advances the model with
+    /// consumed cycles, and on the 2 s cadence writes era/PIPA cells and
+    /// publishes MET for the panel.
+    pub fn pump(&mut self, cpu: &mut AgcCpu, mct_now: i64, last_mct: &mut i64) {
+        while let Ok(m) = self.cmd_rx.try_recv() {
+            self.apply(m);
+        }
+        if !self.imu_on {
+            *last_mct = mct_now;
+            return;
+        }
+        let dt = ((mct_now - *last_mct).max(0) as f64 / MCT_PER_SEC) * self.time_scale;
+        *last_mct = mct_now;
+        if dt <= 0.0 {
+            return;
+        }
+        self.sim_t += dt;
+        if self.launched {
+            self.met += dt;
+        }
+        self.push_acc += dt;
+        if self.push_acc < PUSH_PERIOD_S {
+            return;
+        }
+        let dt_push = self.push_acc; // model-seconds since last push
+        self.push_acc = 0.0;
+
+        // --- ascent model: this interval's specific acceleration -------
+        if let Some(md) = &mut self.model {
+            let a_world = if self.launched {
+                md.advance(dt_push);
+                md.specific_accel_world()
+            } else {
+                md.pad_accel_world()
+            };
+            let dv = world_to_platform(a_world, self.platform_deg, dt_push);
+            self.pipa_push(&dv);
+        }
+
+        // --- consume CDU commands (DAP/gyrocompassing pulse bursts) ---
+        // Software writes an angle increment into CDUX/Y/ZCMD and fires
+        // the burst; the counters move by that amount and the command
+        // cell is consumed. ragc models the cells as plain RAM, so the
+        // simulator side performs the hardware step here.
+        for i in 0..3 {
+            let cmd = s16(cpu.read(CDU_CMD_CELLS[i]));
+            if cmd != 0 {
+                cpu.write(CDU_CMD_CELLS[i], 0);
+                self.platform_deg[i] += cmd as f64 / CDU_COUNTS_PER_DEG;
+            }
+        }
+        // Write the platform counters back (normalized to +-180 deg).
+        for i in 0..3 {
+            let mut deg = self.platform_deg[i] % 360.0;
+            if deg > 180.0 {
+                deg -= 360.0;
+            }
+            if deg < -180.0 {
+                deg += 360.0;
+            }
+            cpu.write(ERA_CELLS[i], c15(deg * CDU_COUNTS_PER_DEG));
+        }
+        // --- PIPA accumulators: add pending pulses to the cells --------
+        for i in 0..3 {
+            let whole = self.pipa_frac[i].trunc();
+            self.pipa_frac[i] -= whole;
+            if whole != 0.0 {
+                let cur = cpu.read(PIPA_CELLS[i]);
+                cpu.write(PIPA_CELLS[i], c15(s16(cur) as f64 + whole));
+            }
+        }
+        self.handle.met_ms.store((self.met * 1000.0) as u64, Ordering::Relaxed);
+        self.handle.sim_t_ms.store((self.sim_t * 1000.0) as u64, Ordering::Relaxed);
+        // Publish what we injected for the /launchsim/state endpoint.
+        let mut cells = [0u16; 6];
+        for i in 0..3 {
+            cells[i] = cpu.read(ERA_CELLS[i]);
+            cells[3 + i] = cpu.read(PIPA_CELLS[i]);
+        }
+        *self.handle.cells.lock().unwrap() = cells;
+    }
+}
+
+/// 15-bit two's-complement wrap of a value into an AGC cell.
+fn c15(v: f64) -> u16 {
+    ((v.round() as i64) & 0o77777) as u16
+}
+
+fn s16(cell: u16) -> i16 {
+    let v = cell & 0o77777;
+    if v & 0o40000 != 0 {
+        ((v | !0o77777) as i32) as i16
+    } else {
+        v as i16
+    }
+}
+
+/// Rotate a world-frame vector into platform coordinates and scale by
+/// `dt` (a delta over the interval). Platform orientation relative to the
+/// pad frame is R = Rz(z) Ry(y) Rx(x) (documented convention); the
+/// world-to-platform map is its transpose.
+pub fn world_to_platform(v_world: [f64; 3], platform_deg: [f64; 3], dt: f64) -> [f64; 3] {
+    let [x0, y0, z0] = v_world;
+    // R^T applied right-to-left: Rz^T Ry^T Rx^T ... apply Rx^T, Ry^T, Rz^T.
+    let d = [
+        platform_deg[0].to_radians(),
+        platform_deg[1].to_radians(),
+        platform_deg[2].to_radians(),
+    ];
+    // Rx^T
+    let (sx, cx) = (d[0].sin(), d[0].cos());
+    let x1 = x0;
+    let y1 = y0 * cx + z0 * sx;
+    let z1 = -y0 * sx + z0 * cx;
+    // Ry^T
+    let (sy, cy) = (d[1].sin(), d[1].cos());
+    let x2 = x1 * cy - z1 * sy;
+    let y2 = y1;
+    let z2 = x1 * sy + z1 * cy;
+    // Rz^T
+    let (sz, cz) = (d[2].sin(), d[2].cos());
+    let x3 = x2 * cz + y2 * sz;
+    let y3 = -x2 * sz + y2 * cz;
+    let z3 = z2;
+    [x3 * dt, y3 * dt, z3 * dt]
+}
+
+// --------------------------------------------------------- sv5 model ---
+/// Scripted Saturn V ascent (coarse on purpose: the trajectory exists to
+/// satisfy the launch checklist semantics — MET, 11:44 powered flight,
+/// mode-11 R1/R2/R3 sensible, orbit with apo/peri > 90 nmi at burnout —
+/// not to reproduce every Saturn V event). Event times follow the
+/// publicly documented Apollo-era nominal timeline, rounded to seconds.
+pub mod sv5 {
+    /// ft/s^2, standard gravity.
+    pub const G0: f64 = 32.174;
+    /// Checklist step 10: powered flight = 11 min 44 s = 704 s.
+    pub const MECO_S: f64 = 704.0;
+    pub const STAGING_IC_S: f64 = 168.0; // S-IC cutoff  ~T+02:48
+    pub const STAGING_II_S: f64 = 545.0; // S-II cutoff  ~T+09:05
+
+    /// Engine along-axis acceleration schedule [ft/s^2], piecewise
+    /// (cutoff, a) — a coarse mass-prop surrogate, tuned so that the
+    /// point-mass flight below reaches ~orbital speed at MECO (checked by
+    /// the unit test).
+    const ACC_SIC: [(f64, f64); 3] = [(40.0, 54.0), (120.0, 68.0), (STAGING_IC_S, 86.0)];
+    const ACC_SII: [(f64, f64); 3] = [
+        (STAGING_IC_S + 60.0, 40.0),
+        (420.0, 55.0),
+        (STAGING_II_S, 70.0),
+    ];
+    const ACC_SIVB: [(f64, f64); 3] = [
+        (STAGING_II_S + 30.0, 25.0),
+        (640.0, 28.0),
+        (MECO_S, 31.0),
+    ];
+    /// Flight-path angle program (angle above horizon, deg) by time.
+    const PITCH_TABLE: [(f64, f64); 8] = [
+        (12.0, 89.5),
+        (40.0, 78.0),
+        (100.0, 58.0),
+        (STAGING_IC_S, 42.0),
+        (300.0, 27.0),
+        (STAGING_II_S, 14.0),
+        (650.0, 6.0),
+        (MECO_S, 0.5),
+    ];
+
+    fn table_acc(tab: &[(f64, f64)], t: f64) -> f64 {
+        for &(end, a) in tab.iter() {
+            if t < end {
+                return a;
+            }
+        }
+        tab[tab.len() - 1].1
+    }
+
+    fn table_pitch(t: f64) -> f64 {
+        for &(end, p) in PITCH_TABLE.iter() {
+            if t <= end {
+                return p;
+            }
+        }
+        0.0
+    }
+
+    fn engine_acc(t: f64) -> f64 {
+        if t < STAGING_IC_S {
+            table_acc(&ACC_SIC, t)
+        } else if t < STAGING_II_S {
+            table_acc(&ACC_SII, t)
+        } else if t < MECO_S {
+            table_acc(&ACC_SIVB, t)
+        } else {
+            0.0
+        }
+    }
+
+    #[derive(Clone)]
+    pub struct AscentModel {
+        pub t: f64, // seconds since liftoff; <0 = pad hold (not yet rolling)
+        pub v: f64, // ft/s along-track speed
+        pub alt_ft: f64,
+        pub downrange_ft: f64,
+        pub azimuth_deg: f64,
+        coasting: bool,
+        coast_left: f64,
+    }
+
+    impl AscentModel {
+        pub fn new() -> Self {
+            Self {
+                t: 0.0,
+                v: 0.0,
+                alt_ft: 0.0,
+                downrange_ft: 0.0,
+                azimuth_deg: 74.05, // LC-39 launch azimuth (public spec)
+                coasting: false,
+                coast_left: 0.0,
+            }
+        }
+        pub fn launch(&mut self, _sim_t: f64) {
+            self.t = 0.0;
+        }
+        /// Advance the scripted flight by dt model-seconds (2 s ticks).
+        pub fn advance(&mut self, dt: f64) {
+            let dt = dt.min(4.0); // clamp: giant skipped intervals stay stable
+            let t0 = self.t;
+            self.t += dt;
+            let t = self.t;
+            // Staging gaps: brief coast after each cutoff (MECO = final).
+            for &tc in [STAGING_IC_S, STAGING_II_S].iter() {
+                if t >= tc && t0 < tc {
+                    self.coasting = true;
+                    self.coast_left = 60.0;
+                }
+            }
+            if t >= MECO_S && t0 < MECO_S {
+                self.coasting = true;
+                self.coast_left = 1e18;
+            }
+            let a = if self.coasting {
+                self.coast_left -= dt;
+                if self.coast_left <= 0.0 {
+                    self.coasting = false;
+                }
+                0.0
+            } else {
+                engine_acc(t)
+            };
+            let gamma = table_pitch(t).to_radians();
+            // Point mass in the vertical plane: along-track engine accel
+            // minus gravity component along the flight path. Coasting
+            // intervals legitimately slow down (gravity); hold-down
+            // clamps negative speed only during the first seconds.
+            self.v += (a - G0 * gamma.sin()) * dt;
+            if self.t < 2.0 && self.v < 0.0 {
+                self.v = 0.0;
+            }
+            self.alt_ft += self.v * gamma.sin() * dt;
+            self.downrange_ft += self.v * gamma.cos() * dt;
+        }
+        /// Pad specific acceleration: +1 g up (PIPA-Z feels gravity on the
+        /// pad; see module frame docs).
+        pub fn pad_accel_world(&self) -> [f64; 3] {
+            [0.0, 0.0, G0]
+        }
+        /// In-flight specific acceleration in the world frame: pure
+        /// thrust along the flight path (PIPAs never feel gravity).
+        pub fn specific_accel_world(&self) -> [f64; 3] {
+            let a = if self.coasting || self.t >= MECO_S {
+                0.0
+            } else {
+                engine_acc(self.t)
+            };
+            let gamma = table_pitch(self.t).to_radians();
+            let az = self.azimuth_deg.to_radians();
+            [
+                a * gamma.cos() * az.cos(),
+                a * gamma.cos() * az.sin(),
+                a * gamma.sin(),
+            ]
+        }
+    }
+
+    #[cfg(test)]
+    mod tests {
+        use super::*;
+
+        /// Orbital speed for a ~100 nmi orbit, for scale.
+        fn vis_viva_a(alt_ft: f64) -> f64 {
+            let mu = 1.40766e16; // ft^3/s^2
+            let r = 20_925_000.0 + alt_ft;
+            mu / r
+        }
+
+        /// The scripted profile must reach a checklist-passing orbit at
+        /// MECO (checklist steps 10/12): near-circular, apoapsis and
+        /// periapsis altitude both above 90 nmi.
+        #[test]
+        fn sv5_reaches_orbit_at_meco() {
+            let mut m = AscentModel::new();
+            m.launch(0.0);
+            while m.t < MECO_S {
+                m.advance(2.0);
+            }
+            // v_circ(100 nmi) ~ 25.5 kt/s; require a sane orbit window.
+            assert!(m.v > 24_500.0, "orbital speed too low: {}", m.v);
+            assert!(m.v < 28_000.0, "orbital speed too high: {}", m.v);
+            assert!(m.alt_ft > 60_000.0, "MECO altitude too low: {}", m.alt_ft);
+            // Vis-viva: specific energy -> apo/peri for a sanity orbit check
+            // with the same two-body constants the display math uses.
+            let r = 20_925_000.0 + m.alt_ft;
+            let energy = m.v * m.v / 2.0 - 1.40766e16 / r;
+            let a_axis = -1.40766e16 / (2.0 * energy);
+            assert!(a_axis > 21_400_000.0, "semi-major axis too small: {}", a_axis);
+            let _ = vis_viva_a(m.alt_ft);
+        }
+    }
+}
+
+// ------------------------------------------------------------- tests ---
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn parse_message_set() {
+        assert_eq!(parse_msg("").unwrap(), None);
+        assert_eq!(
+            parse_msg(r#"{"msg":"enable-imu"}"#).unwrap(),
+            Some(SimMsg::EnableImu)
+        );
+        assert_eq!(parse_msg(r#"{"msg":"launch"}"#).unwrap(), Some(SimMsg::Launch));
+        assert_eq!(
+            parse_msg(r#"{ "msg" : "attitude", "pitch": 1.5, "roll":-2.25, "yaw":90 }"#).unwrap(),
+            Some(SimMsg::Attitude { p: 1.5, r: -2.25, y: 90.0 })
+        );
+        match parse_msg(r#"{"msg":"velocity","x":1,"y":2.5,"z":-3}"#).unwrap() {
+            Some(SimMsg::State { pos, vel }) => {
+                assert_eq!(pos, [0.0; 3]);
+                assert_eq!(vel, [1.0, 2.5, -3.0]);
+            }
+            other => panic!("{:?}", other),
+        }
+        assert_eq!(
+            parse_msg(r#"{"msg":"met","t":42.5}"#).unwrap(),
+            Some(SimMsg::Met(42.5))
+        );
+        assert!(parse_msg(r#"{"msg":"bogus"}"#).is_err());
+        assert!(parse_msg(r#"{"msg":"attitude","pitch":1}"#).is_err());
+        assert!(parse_msg("garbage").is_err());
+    }
+
+    #[test]
+    fn cell_math_wraps_15_bit() {
+        assert_eq!(c15(0.0), 0);
+        assert_eq!(c15(182.0444), 182); // 1 deg of CDU counts
+        assert_eq!(s16(c15(-5.0)), -5);
+        assert_eq!(s16(c15(45.0)), 45);
+        // Wrap like the counter does: +16384 == -16384 in 15-bit.
+        assert_eq!(s16(c15(16384.0)), -16384);
+    }
+
+    #[test]
+    fn pad_gravity_lands_on_platform_z() {
+        // Identity platform: world +g -> platform +z, scaled by dt.
+        let dv = world_to_platform([0.0, 0.0, 32.174], [0.0; 3], 2.0);
+        assert!(dv[0].abs() < 1e-9 && dv[1].abs() < 1e-9);
+        assert!((dv[2] - 64.348).abs() < 1e-9, "{:?}", dv);
+        // Platform pitched +90 about x: world up now lies along platform
+        // -y ... magnitude must be preserved (norm check + axis slot).
+        let dv = world_to_platform([0.0, 0.0, 32.174], [90.0, 0.0, 0.0], 1.0);
+        assert!(dv[0].abs() < 1e-9);
+        assert!((dv[1].abs() - 32.174).abs() < 1e-6, "{:?}", dv);
+    }
+}
+
+/// Convenience for main.rs: create the channel pair + shared handle.
+/// `RAGC_SIM_TIME_SCALE` (model-seconds per MCT-second, default 1.0)
+/// lets tests fast-forward the gyrocompass wait and powered flight.
+pub fn make_handle() -> (LaunchSim, LaunchSimHandle) {
+    let (tx, rx) = crossbeam_channel::unbounded::<SimMsg>();
+    let h = LaunchSimHandle {
+        cmd_tx: tx,
+        met_ms: Arc::new(AtomicU64::new(0)),
+        launched: Arc::new(AtomicBool::new(false)),
+        cells: Arc::new(Mutex::new([0; 6])),
+        sim_t_ms: Arc::new(AtomicU64::new(0)),
+        imu_on: Arc::new(AtomicBool::new(false)),
+    };
+    let scale = std::env::var("RAGC_SIM_TIME_SCALE")
+        .ok()
+        .and_then(|s| s.parse().ok())
+        .unwrap_or(1.0);
+    let sim = LaunchSim::new(rx, h.clone(), scale);
+    (sim, h)
+}

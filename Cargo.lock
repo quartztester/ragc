@@ -323,6 +323,7 @@ dependencies = [
  "clap",
  "crossbeam-channel",
  "ctrlc",
+ "dsky-rs",
  "env_logger",
  "heapless",
  "log",

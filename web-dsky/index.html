@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>RAGC Web DSKY</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+:root{--bg:#0c0d0f;--panel:#1b1d21;--bez:#26282d;--grn:#2f8f2f;--grndim:#123a12;
+--amb:#d9a13a;--amdim:#4a3a14;--red:#c03434;--key:#3a3d44;--keytxt:#d7d9dd;--lbl:#9aa0aa}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--keytxt);font:13px/1.3 Menlo,Consolas,monospace;
+display:flex;justify-content:center;padding:24px}
+#dsky{background:var(--panel);border:2px solid #000;border-radius:10px;padding:18px;width:560px;
+box-shadow:0 0 40px #000 inset,0 6px 20px #000}
+#lamps{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:14px}
+.lamp{text-align:center;font-size:10px;letter-spacing:1px;padding:5px 2px;border-radius:3px;
+background:var(--bez);color:#565b64}
+.lamp.on{background:var(--amdim);color:var(--amb);text-shadow:0 0 6px var(--amb)}
+.lamp.on.red{background:#4a1616;color:var(--red);text-shadow:0 0 6px var(--red)}
+#disp{background:#0a0f0a;border:2px solid #000;border-radius:6px;padding:10px;margin-bottom:14px}
+.fld{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}
+.fld .t,.row .t{color:#3f7a3f;font-size:10px;width:52px}
+.glyph{display:inline-block}
+.glyph svg{display:block}
+.seg{fill:var(--grndim)}
+.seg.on{fill:var(--grn);filter:drop-shadow(0 0 2px var(--grn))}
+.row{display:flex;align-items:center;margin-top:4px}
+.sig{width:14px;color:var(--grn);font-size:18px;text-align:center}
+#keys{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+button.key{background:linear-gradient(#454952,var(--key));border:1px solid #000;border-radius:6px;
+color:var(--keytxt);font:600 12px Menlo,Consolas,monospace;padding:14px 4px;cursor:pointer;
+box-shadow:0 3px 0 #14161a;text-transform:uppercase}
+button.key:active{transform:translateY(2px);box-shadow:0 1px 0 #14161a}
+button.key.wide{grid-column:span 1;font-size:10px}
+#status{text-align:center;margin-top:12px;font-size:10px;color:var(--lbl)}
+#status.bad{color:var(--red)}
+h1{font-size:11px;letter-spacing:3px;color:var(--lbl);text-align:center;margin-bottom:10px}
+</style>
+</head>
+<body>
+<div id="dsky">
+  <h1>APOLLO DSKY · RAGC WEB</h1>
+  <div id="lamps"></div>
+  <div id="disp">
+    <div class="fld"><span class="t">VERB</span><span id="verb"></span></div>
+    <div class="fld"><span class="t">NOUN</span><span id="noun"></span></div>
+    <div class="fld"><span class="t">OPTR</span><span id="opcode"></span></div>
+    <div class="row"><span class="t">R1</span><span class="sig" id="s0"></span><span id="r0"></span></div>
+    <div class="row"><span class="t">R2</span><span class="sig" id="s1"></span><span id="r1"></span></div>
+    <div class="row"><span class="t">R3</span><span class="sig" id="s2"></span><span id="r2"></span></div>
+  </div>
+  <div id="keys"></div>
+  <div id="status">connecting…</div>
+</div>
+<script>
+"use strict";
+// Segment layout:      a
+//                   f   g   b      digit order per DSKY: a top, b/c right,
+//                   e   d   c      d bottom, e/f left, g middle.
+const SEGS = {
+ "0":"abcdef","1":"bc","2":"abged","3":"abgcd","4":"fgbc","5":"afgcd",
+ "6":"afgedc","7":"abc","8":"abcdefg","9":"abcfgd","-":"g"," ":"",
+ "+":"g"," ":""};
+const LAMPS = ["TRACKER","NO ATT","GIMBAL LOCK","PROG","TEMP","UPLINK ACTY","KEY REL",
+               "VERB","NOUN","OPER ERR","PRIO","NO DAP","ALT","VEL","RESTART","COMP ACTY"];
+const RED = new Set(["OPER ERR","RESTART"]);
+function segGlyph(ch){
+  const on = new Set(SEGS[ch]||"");
+  const P = { // polygon points for each segment in a 20x34 cell
+    a:"4,2 16,2 13,5 7,5", b:"17,4 17,15 14,12 14,7", c:"17,19 17,30 14,27 14,22",
+    d:"7,29 13,29 16,32 4,32", e:"3,19 3,30 6,27 6,22", f:"3,4 3,15 6,12 6,7",
+    g:"4,17 7,14 13,14 16,17 13,20 7,20"};
+  let s='<svg width="20" height="34" viewBox="0 0 20 34">';
+  for(const k in P) s+='<polygon class="seg'+(on.has(k)?" on":"")+'" points="'+P[k]+'"/>';
+  return s+'</svg>';
+}
+function put(el,text){el.innerHTML=[...text].map(segGlyph).join("");}
+// Build lamp cells.
+const lampEls={};
+for(const L of LAMPS){
+  const d=document.createElement("div");
+  d.className="lamp"+(RED.has(L)?" red":"");
+  d.textContent=L; document.getElementById("lamps").appendChild(d);
+  lampEls[L]=d;
+}
+// Build keys. name = protocol key sent to the bridge.
+const KEYS=[["verb","VERB"],["noun","NOUN"],["pro","PRO"],["keyrel","KEY REL"],
+ ["one","1"],["two","2"],["three","3"],["plus","+"],
+ ["minus","–"],["four","4"],["five","5"],["six","6"],
+ ["entr","ENTR"],["seven","7"],["eight","8"],["nine","9"],
+ ["clr","CLR"],["zero","0"],["rset","RESET"],["clr","COMP"]];
+const keysEl=document.getElementById("keys");
+for(const [name,label] of KEYS){
+  const b=document.createElement("button");
+  b.className="key"; b.textContent=label; b.dataset.k=name;
+  b.addEventListener("mousedown",e=>{e.preventDefault();send(name);});
+  keysEl.appendChild(b);
+}
+const KMAP={"0":"zero","1":"one","2":"two","3":"three","4":"four","5":"five","6":"six",
+ "7":"seven","8":"eight","9":"nine","v":"verb","n":"noun","e":"entr","k":"keyrel",
+ "r":"rset","c":"clr","+":"plus","-":"minus","Enter":"pro","Backspace":"clr"};
+let ws=null;
+function send(k){if(ws&&ws.readyState===1)ws.send(k);}
+function connect(){
+  ws=new WebSocket((location.protocol==="https:"?"wss://":"ws://")+location.host+"/ws");
+  ws.onopen=()=>{st("connected");};
+  ws.onclose=()=>{st("disconnected — retrying");setTimeout(connect,1000);};
+  ws.onmessage=m=>render(JSON.parse(m.data));
+}
+function st(t){const e=document.getElementById("status");e.textContent=t;
+  e.className=t==="connected"?"":"bad";}
+function render(s){
+  put(document.getElementById("verb"),s.verb);
+  put(document.getElementById("noun"),s.noun);
+  put(document.getElementById("opcode"),s.opcode);
+  for(let i=0;i<3;i++){
+    document.getElementById("s"+i).textContent=s.r[i][0]==="+"||s.r[i][0]==="-"?s.r[i][0]:" ";
+    put(document.getElementById("r"+i),s.r[i].slice(1));
+  }
+  const on=new Set(s.lamps);
+  for(const L of LAMPS) lampEls[L].classList.toggle("on",on.has(L)||(L==="COMP ACTY"&&s.comp));
+}
+addEventListener("keydown",e=>{
+  const k=KMAP[e.key];
+  if(k&&!e.repeat){e.preventDefault();send(k);}
+});
+addEventListener("keyup",e=>{
+  if(e.key==="Enter")send("prorel");
+});
+connect();
+</script>
+</body>
+</html>

@@ -191,9 +191,13 @@ fn main() {
             let rope: &'static RomBanks = Box::leak(Box::new(load_agcbin_file(&filename).unwrap()));
             (format!("file:{}", filename), rope)
         }
+        // No subcommand: default to Luminary 131, the Lunar Module
+        // operational ROM — the program the launch panel runs (issue
+        // #63 follow-up). Explicit subcommands are unchanged; unknown
+        // ones are rejected by clap before we ever get here.
         _ => {
-            error!("Invalid subcommand. Exiting");
-            return
+            info!("No subcommand given: defaulting to Luminary 131 (LM)");
+            ("luminary131".to_string(), ragc_ropes::LUMINARY131_ROPE)
         }
     };
 

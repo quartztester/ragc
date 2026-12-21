@@ -383,7 +383,6 @@ fn web_dsky_end_to_end() {
         ck_body.matches("\"text\":").count() == ck_body.matches("\"source\":").count(),
         "every checklist step must carry a source"
     );
-
     // 2) Raw RFC 6455 handshake on /ws (fixed key, §1.3 expected accept).
     let (mut ws, hs) = ws_client(port, "dGhlIHNhbXBsZSBub25jZQ==");
     assert!(
@@ -486,4 +485,36 @@ fn web_dsky_end_to_end() {
         );
         std::thread::sleep(Duration::from_millis(100));
     }
+}
+
+/// Issue #63 follow-up A: with no subcommand ragc boots Luminary 131
+/// (LM) — the program the panel's launch checklist requires. Explicit
+/// subcommands are unchanged (`validation` etc. tested everywhere else).
+#[test]
+fn no_subcommand_defaults_to_luminary131() {
+    let mut child = Command::new(env!("CARGO_BIN_EXE_ragc"))
+        .args(["--dsky-web", "--dsky-web-port", "0"])
+        .env("RAGC_TURBO", "1")
+        .env("RAGC_DOWNRUPT_PORT", "0")
+        .env("RUST_LOG", "warn")
+        .stdout(Stdio::piped())
+        .stderr(Stdio::null())
+        .spawn()
+        .unwrap();
+    let mut guard = Kill(child);
+    let child = &mut guard.0;
+    let mut port = 0u16;
+    for line in BufReader::new(child.stdout.take().unwrap()).lines().take(5) {
+        if let Some(p) = line.unwrap().strip_prefix("Web DSKY listening on http://127.0.0.1:") {
+            port = p.trim().parse().unwrap();
+            break;
+        }
+    }
+    assert_ne!(port, 0, "no web listener marker on bare-flag run");
+    let st = get(port, "/status");
+    assert!(
+        st.contains("\"program\":\"luminary131\""),
+        "bare ragc must default to Luminary 131: {}",
+        &st[..st.len().min(200)]
+    );
 }

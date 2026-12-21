@@ -42,7 +42,9 @@ RUST_LOG=info RAGC_TURBO=1 ./target/release/ragc validation
 Log lines show `MCT: <cycles> Z: <octal PC>`. A successful Validation run
 parks `Z` oscillating in `07474`–`07501` (the suite's "done, awaiting PRO"
 loop) with no `Unknown IO Channel` spam. Subcommands: `validation`,
-`luminary131`, `retread50`, `file <agcbin>`. Without `RAGC_TURBO` the CPU
+`luminary131`, `retread50`, `file <agcbin>`; with no subcommand ragc boots
+Luminary 131 (LM), the program the web panel's launch checklist runs on.
+Without `RAGC_TURBO` the CPU
 paces at the real 85,470 MCT/s; `RUST_LOG=debug` adds per-instruction
 traces.
 

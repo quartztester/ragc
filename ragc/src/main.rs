@@ -310,7 +310,6 @@ fn main() {
 
     _cpu.reset();
     let mut last_timestamp = std::time::Instant::now();
-    let mut sim_last_mct: i64 = 0;
     let mut total_cycles: i64 = 0;
     let mut last_logged: i64 = 0;
     // RAGC_TURBO=1 runs the CPU as fast as the host allows (useful for
@@ -374,11 +373,12 @@ fn main() {
             cycle_counter += _cpu.step() as i64;
         }
         total_cycles += cycle_counter;
-        // Launch environment pump (issue #59): consumes sim commands,
-        // advances the ascent model with consumed MCTs and writes the
-        // era/PIPA cells on the 2 s cadence. Zero cost when disabled.
+        // Launch environment pump (issue #59, clock now wall-based #63):
+        // consumes sim commands, advances the model clock with wall time
+        // and writes the era/PIPA cells on the 2 s cadence. Zero cost
+        // when disabled.
         if let Some(s) = &mut sim {
-            s.pump(&mut _cpu, total_cycles, &mut sim_last_mct);
+            s.pump(&mut _cpu);
         }
         // Log the program counter periodically so runs can be observed
         // (and regression-checked) without per-instruction tracing.

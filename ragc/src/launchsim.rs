@@ -66,12 +66,15 @@
 //!   documented Block II PIPA sensitivity ≈ 8.197 pulses per ft/s).
 //!   Both are exposed as `pub const` calibration knobs.
 //!
-//! The model clock advances with *consumed engine cycles*, not wall time:
-//! `dt_model = mct_delta / 85470 * RAGC_SIM_TIME_SCALE`. That keeps the
-//! environment in lockstep with the ROM's own TIME1-6 (which are cycle
-//! based) at any host pace, including `RAGC_TURBO=1`, and the scale knob
-//! lets tests skip the 90 s gyrocompassing wait and the 11 min 44 s
-//! powered flight.
+//! The model clock advances with *wall time*, not consumed machine
+//! cycles: `dt_model = wall_dt * RAGC_SIM_TIME_SCALE` (issue #63). The
+//! panel's ST/MET therefore track real seconds exactly like
+//! svtsim.com/moonjs, at any host pace — including `RAGC_TURBO=1`, where
+//! a cycle-derived clock spun the panel clocks ~100x fast (or froze them
+//! while the IMU was off). The ROM's own TIME1-6 stay cycle based; the
+//! environment clock deliberately diverges from them under turbo. The
+//! scale knob still lets tests skip the 90 s gyrocompassing wait and the
+//! 11 min 44 s powered flight.
 
 use log::{info, warn};
 use ragc_core::cpu::AgcCpu;
@@ -80,7 +83,9 @@ use std::net::{TcpListener, TcpStream};
 use std::sync::atomic::{AtomicBool, AtomicU64, AtomicU8, Ordering};
 use std::sync::{Arc, Mutex};
 
-/// Nominal AGC cycle rate: 1.024 MHz / 12 = 85,470 MCT/s.
+/// Nominal AGC cycle rate: 1.024 MHz / 12 = 85,470 MCT/s. Kept as a
+/// documented hardware constant; no longer drives the sim clock (#63).
+#[allow(dead_code)]
 pub const MCT_PER_SEC: f64 = 85470.0;
 /// Counts per degree in the CDU angle counters (2^14 counts/rev).
 pub const CDU_COUNTS_PER_DEG: f64 = 65536.0 / 360.0;
@@ -340,6 +345,9 @@ pub struct LaunchSim {
     pipa_frac: [f64; 3],
     /// Seconds accumulated since the last 2 s push.
     push_acc: f64,
+    /// Wall instant of the previous `pump` call: the model clock derives
+    /// `dt` from real elapsed time, not consumed machine cycles (#63).
+    wall_last: std::time::Instant,
     pub time_scale: f64,
     /// Built-in ascent model (`--launch-sim=sv5`); None = server-only.
     pub model: Option<sv5::AscentModel>,
@@ -365,6 +373,7 @@ impl LaunchSim {
             ext_vel: [0.0; 3],
             pipa_frac: [0.0; 3],
             push_acc: 0.0,
+            wall_last: std::time::Instant::now(),
             time_scale,
             model: None,
         }
@@ -443,6 +452,7 @@ impl LaunchSim {
         self.ext_vel = [0.0; 3];
         self.pipa_frac = [0.0; 3];
         self.push_acc = 0.0;
+        self.wall_last = std::time::Instant::now();
         if self.model.is_some() {
             self.model = Some(sv5::AscentModel::new());
         }
@@ -493,32 +503,34 @@ impl LaunchSim {
         }
     }
 
-    /// Engine-thread pump. Called every loop iteration with the running
-    /// MCT total; consumes pending commands, advances the model with
-    /// consumed cycles, and on the 2 s cadence writes era/PIPA cells and
-    /// publishes MET for the panel.
-    pub fn pump(&mut self, cpu: &mut AgcCpu, mct_now: i64, last_mct: &mut i64) {
+    /// Engine-thread pump. Called every loop iteration: consumes pending
+    /// commands, advances the model clock from *wall time* (issue #63 —
+    /// ST counts from sim arm even before Enable IMU; only the era/PIPA
+    /// writes and the ascent model stay IMU-gated), and on the 2 s
+    /// cadence writes era/PIPA cells and publishes MET for the panel.
+    pub fn pump(&mut self, cpu: &mut AgcCpu) {
         while let Ok(m) = self.cmd_rx.try_recv() {
             self.apply(m);
         }
+        let now = std::time::Instant::now();
         if self.pending_reset {
             // Before the shut gate: Restart also revives a shut-down sim.
             self.reset(cpu);
-            *last_mct = mct_now;
+            self.wall_last = now;
             return;
         }
         if self.shut {
             // Terminal (issue #62): sim clock and ascent stop dead;
             // published telemetry just stays frozen for the panel.
-            *last_mct = mct_now;
+            self.wall_last = now;
             return;
         }
-        if !self.imu_on {
-            *last_mct = mct_now;
-            return;
-        }
-        let dt = ((mct_now - *last_mct).max(0) as f64 / MCT_PER_SEC) * self.time_scale;
-        *last_mct = mct_now;
+        // Wall-clock model time (issue #63): ST/MET advance in real
+        // seconds x RAGC_SIM_TIME_SCALE, like moonjs — consumed machine
+        // cycles would run the panel clocks at engine speed (turbo) or
+        // freeze them while the IMU is off.
+        let dt = now.duration_since(self.wall_last).as_secs_f64() * self.time_scale;
+        self.wall_last = now;
         if dt <= 0.0 {
             return;
         }
@@ -531,6 +543,9 @@ impl LaunchSim {
         // sees fresh MET even between the 2 s state pushes.
         self.handle.met_ms.store((self.met * 1000.0) as u64, Ordering::Relaxed);
         self.handle.sim_t_ms.store((self.sim_t * 1000.0) as u64, Ordering::Relaxed);
+        if !self.imu_on {
+            return;
+        }
         self.push_acc += dt;
         if self.push_acc < PUSH_PERIOD_S {
             return;

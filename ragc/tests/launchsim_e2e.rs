@@ -440,3 +440,35 @@ fn launch_sim_http_panel_paths() {
     // MET running shows up on /status for the panel clock.
     poll_get(web, "/status", "\"launched\":true", 30);
 }
+
+/// Issue #63: ST is wall-clock. Under `RAGC_TURBO` the engine burns
+/// machine cycles ~100x faster than real time, so a cycle-derived sim
+/// clock would blow the wall-clock bound here instantly. ST must also
+/// run with `imu_on=false` (counts from sim arm, moonjs-style); MET
+/// still waits for the launch event.
+#[test]
+fn st_advances_on_wall_clock_without_imu() {
+    let (_k, web, _sim) = spawn(
+        &["validation", "--dsky-web", "--dsky-web-port", "0", "--launch-sim", "--launch-sim-port", "0"],
+        &[("RAGC_TURBO", "1"), ("RAGC_SIM_TIME_SCALE", "1")],
+    );
+    let b0 = get(web, "/launchsim/state");
+    assert!(b0.contains("\"imu_on\":false"), "IMU must stay off here: {}", b0);
+    let t0 = Instant::now();
+    let s0 = scalar(&b0, "sim_t");
+    std::thread::sleep(Duration::from_secs(4));
+    let b1 = get(web, "/launchsim/state");
+    let wall = t0.elapsed().as_secs_f64();
+    let d = scalar(&b1, "sim_t") - s0;
+    // 5 % of the interval, plus slack for the two HTTP round-trips that
+    // bracket the measurement.
+    let tol = 0.05 * wall + 0.1;
+    assert!(
+        (d - wall).abs() <= tol,
+        "ST must track wall clock at scale 1: sim advanced {:.2}s in {:.2}s wall",
+        d,
+        wall
+    );
+    assert!(b1.contains("\"imu_on\":false"), "{}", b1);
+    assert_eq!(scalar(&b1, "met"), 0.0, "MET stays 0 until launch: {}", b1);
+}

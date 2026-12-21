@@ -83,3 +83,46 @@ each re-verified against the three existing goldens:
    only. ragc dropped writes to them and returned synthesized zeros.
    Wall @585->1343 (TS 0052 -> CA 0052 pair).
 
+
+## sw-178 demo-rope tier: TicTacToe + GamePack triage
+
+Rope provenance (TicTacToe): `TicTacToe/MAIN.agc` (upstream 357ffb6)
+assembled by the stock C yaYUL, plain flow
+`yaYUL --unpound-page MAIN.agc >MAIN.agc.lst` (rc=0; no EXTRA_YAYUL_ARGS,
+the Makefile itself is stock).  Output MAIN.agc.bin, sha256
+75ac8b91d75fe6536327c905942fceaba2bdc79130c7f9113df0938c3bb5ec2e
+(73,728 B, 36 x 1024 BE words, lsb parity, file order 2,3,0,1,4.. —
+yul emits the agc_load_binfile order natively, so
+ragc-ropes/res/TICTACTOE.ROM is the yul output byte-verbatim).  Gate:
+
+    gcc -O1 -I<yaAGC-dir> -o ttt_dump ttt_dump.c \
+        <yaAGC-dir>/agc_engine.c <yaAGC-dir>/NullAPI.c -lm
+    ./ttt_dump TICTACTOE.ROM 12225 > sw178_tictactoe_s12225.txt
+
+ragc is 0-diff across the window on first run (ragc-core
+`tests/ttt_oracle_dump.rs`, golden `sw178_tictactoe_s12225.txt`).
+Window = maximal byte-exact prefix: at retire index 12225 (dec) a
+periodic RUPT is granted — stock at the fetch boundary after pc=04162
+(ZRUPT shows 04164), ragc one retire later (after 04164, shows 04165);
+both then walk the identical 04000 power-up reboot (the game vector table
+at 04000 boots off any restart entry).  Same already-documented class as
+the sw109 header's "remaining ExtraDelay / instruction-phase grant drift"
+lead — first rope where the idle loop exposes it; new bug candidate for
+the timer-semantics work item, NOT silently windowed away (this note is
+the pin).
+
+Documented skips (Contributed/GamePack, verdict: dialect-incompatible,
+no stock-toolchain golden):
+* `agcgames_f.asm`, `memgame_e.asm`, `tic_e.asm` are John Pultorak
+  simulator `.asm` format, stock-for-name only.  Stock yaYUL at 357ffb6
+  fatals on all three (872 / 45 / 39 errors respectively):
+  (1) comment markers are `;` in column 1 and bare prose header blocks
+  ("Version:", "Author:", ...) with no comment marker at all — yaYUL
+  comments are `#` and wants no undelimited prose; (2) `DS` storage
+  pseudo-op is not in yaYUL's Block-II reserved set (35x / 27x).
+  `agcgames_f` additionally assumes the Luminary EXEC system context
+  (PROGRAM 77 / EXEC job+task chains, "P77") — it is an EXEC fragment,
+  not a standalone bootable rope, so even a dialect-translated listing
+  needs a host Luminary image to run.  Skips here are final per the
+  sw-178 brief (add clean-assembling only); translation = new port
+  work, out of scope.

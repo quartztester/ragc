@@ -38,6 +38,12 @@ fn fetch_config<'a>() -> clap::ArgMatches<'a> {
             .default_value("8080")
             .help("TCP port for the web DSKY panel (0 = ephemeral, printed on stdout); implies --dsky-web")
             .global(true))
+        .arg(clap::Arg::with_name("dsky-web-host")
+            .long("dsky-web-host")
+            .value_name("HOST")
+            .default_value("127.0.0.1")
+            .help("Bind address for the web DSKY panel (use 0.0.0.0 inside containers)")
+            .global(true))
         .subcommand(
             clap::SubCommand::with_name("retread50")
                 .help("Run AGC with RETREAD50 ROM and Configuration")
@@ -181,7 +187,7 @@ fn main() {
                 return;
             }
         };
-        match webdsky::serve(webdsky::DSKY_SOCK_ADDR, wport) {
+        match webdsky::serve(webdsky::DSKY_SOCK_ADDR, wport, matches.value_of("dsky-web-host").unwrap()) {
             Ok(w) => {
                 // println!, not log::info!: it must be visible without
                 // RUST_LOG tuning (tests and scripts parse it for the

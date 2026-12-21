@@ -41,11 +41,38 @@ loop) with no `Unknown IO Channel` spam. Subcommands: `validation`,
 paces at the real 85,470 MCT/s; `RUST_LOG=debug` adds per-instruction
 traces.
 
+### Browser DSKY (optional)
+
+```bash
+./target/release/ragc validation --dsky-web
+# then open http://127.0.0.1:8080
+```
+
+`--dsky-web` serves an embedded single-file DSKY panel (no X11/VNC, no
+runtime files — it lives inside the binary) and bridges it to the engine
+through the same yaAGC DSKY wire protocol as the desktop yaDSKY client:
+14-segment displays, lamps, VERB/NOUN, full keyboard map. Headless stays
+the default; `--dsky-web-host 0.0.0.0` for containers; `GET /status`
+returns JSON counters plus an ASCII display dump. The DSKY socket is
+single-client — run the panel *or* desktop yaDSKY, not both.
+
+### Docker
+
+```bash
+docker run --rm ghcr.io/quartztester/ragc validation            # headless
+docker run --rm -p 8080:8080 ghcr.io/quartztester/ragc \
+  validation --dsky-web --dsky-web-host 0.0.0.0                 # + panel
+```
+
+Multi-arch images (amd64/arm64) publish on tag and master pushes
+([.github/workflows/docker.yml](.github/workflows/docker.yml)); the image
+is `scratch` + one static binary.
+
 ## Does it work? The executable proof
 
-`cargo test -j2 --release --workspace --no-fail-fast` runs 1416 tests
-in 339 test binaries, all green, 1 ignored (queue-12 gate log at
-master `e59f9b1`, tip-verified: `logs/q12-gate-workspace-e59f9b1.log`;
+`cargo test -j2 --release --workspace --no-fail-fast` runs 1441 tests
+in 344 test binaries, all green, 1 ignored (tip-verified on `bf7471b`,
+2026-12-21;
 ragc-periph takes ~90 s — the fleet
 convention is `RUST_TEST_THREADS=1` plus a scratch `CARGO_TARGET_DIR`).
 The centerpiece runs the entire Validation ROM in-process:
@@ -111,6 +138,25 @@ virtualagc:
 Per-instruction diffing, probe-ROM workflow, and gotchas (yaAGC's `step`
 counts are octal; symtab naming) live in
 [docs/VALIDATION.md](docs/VALIDATION.md).
+
+### Every runnable program in the Virtual AGC repo
+
+Not just the Validation Suite — each deterministic program the upstream
+tree ships is co-run against the stock C engines with committed byte
+goldens:
+
+| Program | Engine | Proof |
+|---|---|---|
+| Validation Suite (Block II) | ragc-core | in-process ROM test + stock co-run |
+| Validation-Block1 (44 instruction-check modules) | yaagcb1-rs | 6.8 MB byte-exact co-run stream + deep endpoint gate |
+| TRIVIUM-repaired (Block I demo) | yaagcb1-rs | 2 byte goldens |
+| TicTacToe (Block II demo) | ragc-core | byte-exact window golden |
+| PTC-ADAPT Self-Test (modified-LVDC ground rig) | yalvdc-rs | golden to natural HALT |
+| Luminary 099/116/131, Comanche 055, Retread 50 | ragc-core / rom-diff ports | full-rope differential traces |
+
+Documented skips: GamePack games (Pultorak `.asm` dialect, stock yaYUL
+fatals; one is an EXEC fragment, not standalone-bootable) — memo in
+`ragc-core/tests/harness/README.md`.
 
 ## How it works
 
@@ -287,6 +333,10 @@ census (774 labels ported+ROM-diffed) is in
 
 ## Resources
 
+- [Upstream pin](UPSTREAM.md) — this port tracks
+  [virtualagc/virtualagc](https://github.com/virtualagc/virtualagc)
+  `master`, currently pinned at `357ffb6` (2026-12-18); the drift audit
+  and re-sync recipe live there.
 - [VirtualAGC / ibiblio.org/apollo](https://www.ibiblio.org/apollo) — yaAGC,
   yaYUL, yaDSKY2, digitized AGC source and manuals.
 - [The Ultimate Apollo Guidance Computer Talk (34C3)](https://media.ccc.de/v/34c3-9064-the_ultimate_apollo_guidance_computer_talk)

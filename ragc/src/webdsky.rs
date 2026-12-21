@@ -225,10 +225,10 @@ pub struct WebDsky {
 
 type UnboundedSenderTask = Sender<String>;
 
-/// Start the web DSKY server bound to `127.0.0.1:port` (0 = ephemeral),
+/// Start the web DSKY server bound to `host:port` (0 = ephemeral),
 /// bridged to the engine's DSKY socket at `engine_addr`.
-pub fn serve(engine_addr: &str, port: u16) -> std::io::Result<WebDsky> {
-    let listener = TcpListener::bind(("127.0.0.1", port))?;
+pub fn serve(engine_addr: &str, port: u16, host: &str) -> std::io::Result<WebDsky> {
+    let listener = TcpListener::bind((host, port))?;
     let addr = listener.local_addr()?;
     let w = WebDsky {
         addr,

@@ -54,6 +54,20 @@ fn post(port: u16, path: &str) -> String {
     .expect("post")
 }
 
+/// POST with a tiny JSON body (the panel's program switch).
+fn post_body(port: u16, path: &str, body: &str) -> String {
+    try_req(
+        port,
+        format!(
+            "POST {} HTTP/1.1\r\nHost: x\r\nContent-Type: application/json\r\nContent-Length: {}\r\n\r\n{}",
+            path,
+            body.len(),
+            body
+        ),
+    )
+    .expect("post_body")
+}
+
 fn try_req(port: u16, req: String) -> std::io::Result<String> {
     let mut s = TcpStream::connect(("127.0.0.1", port))?;
     s.set_read_timeout(Some(Duration::from_secs(30))).unwrap();
@@ -360,9 +374,17 @@ fn launch_sim_end_to_end() {
     //     the flight path so yaw is the LC-39 launch azimuth and pitch is
     //     the descending pitch program, stage is a flying stage, ST and
     //     MET advance, nothing was shut down.
+    // ST counts continuously from sim arm (#63), so the old fixed
+    // floors raced the new fast start: the first flying frame can be
+    // emitted while MET is still 0.0x and ST has not crossed 2 s yet.
+    // Both are monotonic wall clocks now — wait for the thresholds
+    // instead of assuming the (cycle-speed) sim had already crossed
+    // them.
     let f = ws.wait_for(
-        |f| f.contains("\"launched\":true") && f.contains("\"stage\":\"S"),
-        "launched + flying-stage frame",
+        |f| f.contains("\"launched\":true") && f.contains("\"stage\":\"S")
+            && scalar(f, "st") >= 2.0
+            && scalar(f, "met") > 0.0,
+        "launched frame: flying stage, ST >= 2s, MET > 0",
     );
     // Exact stage equality, not an "S-" prefix: a mangled stage name must
     // fail here even if the flight races S-IC -> S-II under turbo+scale.
@@ -439,4 +461,64 @@ fn launch_sim_http_panel_paths() {
     poll_get(web, "/launchsim/state", "\"launched\":true", 30);
     // MET running shows up on /status for the panel clock.
     poll_get(web, "/status", "\"launched\":true", 30);
+}
+
+/// Issue #63: ST is wall-clock. Under `RAGC_TURBO` the engine burns
+/// machine cycles ~100x faster than real time, so a cycle-derived sim
+/// clock would blow the wall-clock bound here instantly. ST must also
+/// run with `imu_on=false` (counts from sim arm, moonjs-style); MET
+/// still waits for the launch event.
+#[test]
+fn st_advances_on_wall_clock_without_imu() {
+    let (_k, web, _sim) = spawn(
+        &["validation", "--dsky-web", "--dsky-web-port", "0", "--launch-sim", "--launch-sim-port", "0"],
+        &[("RAGC_TURBO", "1"), ("RAGC_SIM_TIME_SCALE", "1")],
+    );
+    let b0 = get(web, "/launchsim/state");
+    assert!(b0.contains("\"imu_on\":false"), "IMU must stay off here: {}", b0);
+    let t0 = Instant::now();
+    let s0 = scalar(&b0, "sim_t");
+    std::thread::sleep(Duration::from_secs(4));
+    let b1 = get(web, "/launchsim/state");
+    let wall = t0.elapsed().as_secs_f64();
+    let d = scalar(&b1, "sim_t") - s0;
+    // 5 % of the interval, plus slack for the two HTTP round-trips that
+    // bracket the measurement.
+    let tol = 0.05 * wall + 0.1;
+    assert!(
+        (d - wall).abs() <= tol,
+        "ST must track wall clock at scale 1: sim advanced {:.2}s in {:.2}s wall",
+        d,
+        wall
+    );
+    assert!(b1.contains("\"imu_on\":false"), "{}", b1);
+    assert_eq!(scalar(&b1, "met"), 0.0, "MET stays 0 until launch: {}", b1);
+}
+
+/// Issue #63: a hot program switch (POST /switch) resets the launch
+/// environment alongside the ROM reload — MET back to 0, stage OFF,
+/// IMU and launch flags cleared — through the existing sim reset
+/// command path.
+#[test]
+fn program_switch_resets_launch_sim() {
+    let (_k, web, _sim) = spawn(
+        &["luminary131", "--dsky-web", "--dsky-web-port", "0", "--launch-sim=sv5", "--launch-sim-port", "0"],
+        &[("RAGC_TURBO", "1"), ("RAGC_SIM_TIME_SCALE", "10")],
+    );
+    post(web, "/launchsim/enable-imu");
+    post(web, "/launchsim/launch");
+    poll_get(web, "/launchsim/state", "\"launched\":true", 30);
+    // Must be visibly FLYING first: stage non-OFF and MET running, so a
+    // later "OFF/0.0" can only come from the reset, not from a sim that
+    // never started.
+    let flying = poll_get(web, "/launchsim/state", "\"stage\":\"S-", 30);
+    assert!(scalar(&flying, "met") > 0.0, "MET should be running before switch: {}", flying);
+
+    let resp = post_body(web, "/switch", "{\"program\":\"luminary131\"}");
+    assert!(resp.contains("\"ok\":true"), "{}", &resp[..resp.len().min(80)]);
+    let st = poll_get(web, "/status", "\"stage\":\"OFF\"", 30);
+    assert!(st.contains("\"met\":0.0"), "MET not reset: {}", st);
+    let body = get(web, "/launchsim/state");
+    assert!(body.contains("\"imu_on\":false"), "IMU flag not reset: {}", body);
+    assert!(body.contains("\"launched\":false"), "launch flag not reset: {}", body);
 }

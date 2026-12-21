@@ -6,8 +6,15 @@ const js = html.match(/<script>([\s\S]*)<\/script>/)[1];
 
 function El(id) {
   const e = { id, innerHTML: "", textContent: "", className: "", dataset: {}, style: {},
+           get options() { return this.children; }, // <select> stub
            children: [], appendChild(c){ this.children.push(c); },
-           addEventListener(ev, f){ this["on_"+ev] = f; } };
+           removeChild(c){ const i = this.children.indexOf(c); if (i >= 0) this.children.splice(i,1); },
+           addEventListener(ev, f){ this["on_"+ev] = f; },
+           // Canvas stub for the #62 gyro widget: every method/property
+           // access is a no-op (the dom test never renders a launch_sim
+           // frame, so drawGyro only ever touches this object's surface).
+           getContext(){ return new Proxy({}, { get: (t,k) => (k in t ? t[k] : () => {}),
+                                                set: () => true }); } }
   e.classList = {
     toggle(name, on) { const c = e.className.split(" ").filter(x=>x&&x!==name);
                        if (on) c.push(name); e.className = c.join(" "); },
@@ -23,6 +30,18 @@ const created = [];
 global.document = {
   getElementById: (id) => els[id] || (els[id] = El(id)),
   createElement: (t) => { const e = El("dyn"); e.tag = t; created.push(e); return e; },
+  querySelector: (s) => els[s] || (els[s] = El(s)),
+};
+// Stub fetch so the checklist/programs wiring is exercised synchronously
+// through microtasks (issue #63 item B) instead of hitting real HTTP.
+global.fetch = (url) => {
+  const j = (data) => Promise.resolve({ json: () => Promise.resolve(data) });
+  if (String(url).endsWith("/checklists.json"))
+    return j([{ program: "luminary131", title: "Launch", steps: [{ text: "s" }] }]);
+  if (String(url).endsWith("/programs"))
+    return j([{ name: "luminary131", label: "Luminary 131 (LM)" },
+              { name: "validation", label: "MIT Validation ROM" }]);
+  return { then() { return this; }, catch() { return this; } }; // /switch etc.
 };
 global.addEventListener = (ev, f) => { global["win_" + ev] = f; };
 let sent = [];
@@ -33,6 +52,9 @@ global.WebSocket = function (url) {
 };
 global.location = { protocol: "http:", host: "x" };
 global.setTimeout = (f, ms) => null;
+// Controllable clock for the COMP ACTY persistence latch in index.html.
+let NOW = 1e12;
+Date.now = () => NOW;
 
 eval(js);
 
@@ -58,6 +80,30 @@ global._ws.onmessage({ data: JSON.stringify({
 console.log("VERB annunciator flashes:", els["ann-verb"].className.includes("on"));
 console.log("COMP ACTY annunciator on:", els["ann-comp"].className.includes("on"));
 
+// Issue #63: COMP ACTY incandescent persistence. A comp:false frame must
+// keep the lamp lit inside the 250 ms latch window, and it must decay
+// past it (kills the engine-rate strobe without faking lit data).
+const frame = (comp) => global._ws.onmessage({ data: JSON.stringify({
+  r: ["      ","      ","      "], verb: "  ", noun: "  ", opcode: "  ",
+  flash: false, comp, lamps: [] }) });
+frame(false);
+if (!els["ann-comp"].className.includes("on"))
+  throw new Error("COMP ACTY must stay lit within 250ms of a lit frame");
+NOW += 300;
+frame(false);
+if (els["ann-comp"].className.includes("on"))
+  throw new Error("COMP ACTY must decay once no lit frame in the last 250ms");
+console.log("COMP ACTY persistence latch: ok");
+
+// Issue #63: moonjs keypad positions (names unchanged, coordinates moved).
+const kpos = (k) => { const b = els.keys.children.find(c => c.dataset.k === k);
+                      return b.style.gridRow + "," + b.style.gridColumn; };
+for (const [k, at] of [["rset","2,7"],["keyrel","3,6"],["entr","1,7"],["clr","1,6"],["pro","2,6"]])
+  if (kpos(k) !== at) throw new Error(`key ${k} at ${kpos(k)}, expected ${at}`);
+if (els.keys.children.some(c => c.style.gridRow === 3 && c.style.gridColumn === 7))
+  throw new Error("moonjs layout leaves row 3 col 7 empty");
+console.log("moonjs keypad positions: ok");
+
 // Keyboard mapping + PRO release.
 sent = [];
 global.win_keydown({ key: "v", repeat: false, preventDefault(){} });
@@ -72,3 +118,29 @@ sent = [];
 const verbBtn = els.keys.children.find(c => c.dataset.k === "verb");
 verbBtn.on_mousedown({ preventDefault(){} });
 console.log("click sends:", JSON.stringify(sent));
+
+// ---- Issue #63 item B: checklist required program + one-click switch.
+// The stubbed fetch feeds renderChecks through microtasks; setImmediate
+// runs after they flush.
+setImmediate(() => {
+  const need = els.ckwrap.children.find(c => (c.className||"").includes("ckneed"));
+  if (!need) throw new Error("CHECKLISTS tab lost the required-program row");
+  if (!need.textContent.includes("Luminary 131 (LM)"))
+    throw new Error("required program must use the switcher label: " + need.textContent);
+  // Engine on a different ROM -> mismatch + Switch button.
+  global._ws.onmessage({ data: JSON.stringify({ program: "validation",
+    r: ["      ","      ","      "], verb: "  ", noun: "  ", opcode: "  ",
+    flash: false, comp: false, lamps: [] }) });
+  const btn = need.children.find(c => c.tag === "button");
+  if (!btn || !btn.textContent.startsWith("Switch to Luminary 131 (LM)"))
+    throw new Error("missing Switch button on program mismatch");
+  if (!(need.className||"").includes("mismatch"))
+    throw new Error("mismatch class not set");
+  // Engine reaches the required ROM -> button gone.
+  global._ws.onmessage({ data: JSON.stringify({ program: "luminary131",
+    r: ["      ","      ","      "], verb: "  ", noun: "  ", opcode: "  ",
+    flash: false, comp: false, lamps: [] }) });
+  if (need.children.some(c => c.tag === "button"))
+    throw new Error("Switch button must disappear when the program matches");
+  console.log("checklist required-program switch: ok");
+});

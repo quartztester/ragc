@@ -1,6 +1,7 @@
 [
   {
     "rom": ["comanche055", "luminary131"],
+    "program": "luminary131",
     "title": "Simulated Saturn V launch (svtsim checklist) — run ragc with --launch-sim; panel shows Enable IMU / Launch / MET",
     "steps": [
       {
@@ -63,6 +64,7 @@
   },
   {
     "rom": [],
+    "program": null,
     "title": "PTC-ADAPT Self-Test entry (LVDC/PTC ground equipment — emulator procedure, not a DSKY program; no DSKY keypresses are cited by the source)",
     "steps": [
       {

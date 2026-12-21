@@ -191,9 +191,13 @@ fn main() {
             let rope: &'static RomBanks = Box::leak(Box::new(load_agcbin_file(&filename).unwrap()));
             (format!("file:{}", filename), rope)
         }
+        // No subcommand: default to Luminary 131, the Lunar Module
+        // operational ROM — the program the launch panel runs (issue
+        // #63 follow-up). Explicit subcommands are unchanged; unknown
+        // ones are rejected by clap before we ever get here.
         _ => {
-            error!("Invalid subcommand. Exiting");
-            return
+            info!("No subcommand given: defaulting to Luminary 131 (LM)");
+            ("luminary131".to_string(), ragc_ropes::LUMINARY131_ROPE)
         }
     };
 
@@ -310,7 +314,6 @@ fn main() {
 
     _cpu.reset();
     let mut last_timestamp = std::time::Instant::now();
-    let mut sim_last_mct: i64 = 0;
     let mut total_cycles: i64 = 0;
     let mut last_logged: i64 = 0;
     // RAGC_TURBO=1 runs the CPU as fast as the host allows (useful for
@@ -356,6 +359,13 @@ fn main() {
                     // every connected panel right away.
                     w.restart_display();
                 }
+                // A hot program switch always resets the launch
+                // environment too (issue #63): the panel restarts from a
+                // clean slate — MET/ST 0, stage OFF, IMU off, telemetry
+                // zeroed — via the existing sim reset command path.
+                if let Some(h) = &sim_handle {
+                    let _ = h.cmd_tx.send(launchsim::SimMsg::Restart);
+                }
             }
         }
 
@@ -374,11 +384,12 @@ fn main() {
             cycle_counter += _cpu.step() as i64;
         }
         total_cycles += cycle_counter;
-        // Launch environment pump (issue #59): consumes sim commands,
-        // advances the ascent model with consumed MCTs and writes the
-        // era/PIPA cells on the 2 s cadence. Zero cost when disabled.
+        // Launch environment pump (issue #59, clock now wall-based #63):
+        // consumes sim commands, advances the model clock with wall time
+        // and writes the era/PIPA cells on the 2 s cadence. Zero cost
+        // when disabled.
         if let Some(s) = &mut sim {
-            s.pump(&mut _cpu, total_cycles, &mut sim_last_mct);
+            s.pump(&mut _cpu);
         }
         // Log the program counter periodically so runs can be observed
         // (and regression-checked) without per-instruction tracing.

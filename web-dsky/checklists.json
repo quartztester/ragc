@@ -1,34 +1,62 @@
 [
   {
-    "rom": ["luminary131"],
-    "title": "Prelaunch / Initialization — major mode 01 via V37E01 (Luminary-1A; ragc ships Luminary 131)",
+    "rom": ["comanche055", "luminary131"],
+    "title": "Simulated Saturn V launch (svtsim checklist) — run ragc with --launch-sim; panel shows Enable IMU / Launch / MET",
     "steps": [
       {
-        "text": "Enter V37 E 01 E to initiate major mode 01 (Prelaunch or Service Initialization).",
+        "text": "Press the Enable IMU button. (Panel button, or POST /launchsim/enable-imu, or the AGCNET-style TCP message {\"msg\":\"enable-imu\"} on the --launch-sim port.)",
+        "expect": "The sim starts feeding era/IMU cells at the UltraCop 2 s cadence; /launchsim/state reports imu_on true and sim_t advancing.",
+        "source": "https://svtsim.com/moonjs/checklist.html step 1 (CC-BY, siravan/moonjs)"
+      },
+      {
+        "text": "Wait 85-90 seconds until the NO ATT light turns off. (Gyro spin-up. NOT YET OBSERVABLE IN RAGC: the NO ATT lamp is driven by the ROM's ISS-mode machinery, which needs platform-mode discretes ragc does not model yet — see the issue #59 report. The spin-up window itself is real time in the sim.)",
+        "source": "https://svtsim.com/moonjs/checklist.html step 2 (CC-BY, siravan/moonjs)"
+      },
+      {
+        "text": "Enter V37E01E (V37 E 01 E) to initiate major mode 01 (Prelaunch or Service Initialization).",
         "keys": ["verb", "3", "7", "entr", "0", "1", "entr"],
-        "expect": "PROG should read 01; if not, try again in a few seconds.",
+        "expect": "PROG should read 01; if not, try again in a few seconds. (Keystroke reaches the ROM's keypath; ragc's ROM-side DSKY display handling for the shipped ROMs is still unverified — see issue #59 report.)",
         "source": "https://svtsim.com/moonjs/checklist.html step 3 (CC-BY, siravan/moonjs)"
       },
       {
-        "text": "Major mode 02 (Prelaunch or Service Gyrocompassing) starts automatically a few seconds later and PROG shows 02. REQUIRES THE LAUNCH ENVIRONMENT (issue #59) — not runnable on a standalone ROM, listed here for context only.",
-        "expect": "PROG shows 02 (launch environment only).",
+        "text": "Wait until the IMU is calibrated (pitch 90°). With --launch-sim the environment's platform attitude is visible as the injected CDU counters in /launchsim/state (era_cdu[1], CDU counts = deg × 65536/360).",
+        "source": "https://svtsim.com/moonjs/checklist.html step 4 (CC-BY, siravan/moonjs)"
+      },
+      {
+        "text": "Major mode 02 (Prelaunch or Service Gyrocompassing) starts automatically a few seconds later and PROG shows 02. (ROM-internal; same display caveat as step 3.)",
+        "expect": "PROG shows 02.",
         "source": "https://svtsim.com/moonjs/checklist.html step 5 (CC-BY, siravan/moonjs)"
       },
       {
-        "text": "Enter V82 E to monitor orbit parameters at any time after launch. The keystroke sequence is runnable on any Luminary; meaningful values require the launch environment (issue #59).",
+        "text": "Press the Launch button. (Panel button, POST /launchsim/launch, or TCP {\"msg\":\"launch\"}. The built-in sv5 ascent model then runs MET + the scripted Saturn V trajectory.)",
+        "expect": "MET (Mission Elapsed Time) clock starts running — the panel T+ readout and the met field advance from zero (checklist step 7).",
+        "source": "https://svtsim.com/moonjs/checklist.html steps 6-7 (CC-BY, siravan/moonjs)"
+      },
+      {
+        "text": "Major mode 11 (Earth Orbit Insertion Monitor) starts after the launch event is detected; DSKY then refreshes every two seconds: R1 = velocity (XXXXX ft/s), R2 = altitude rate (XXXXX ft/s), R3 = altitude above the pad (XXXX.X nmi). The ragc environment pushes state on exactly this 2 s cadence; the ROM-side P11 display path is not yet verified in ragc.",
+        "source": "https://svtsim.com/moonjs/checklist.html steps 8-9 (CC-BY, siravan/moonjs)"
+      },
+      {
+        "text": "Powered flight lasts 11 minutes 44 seconds with roll and pitch programs executed. The ragc sv5 model uses the same 704 s powered-flight duration (S-IC ~168 s, S-II ~545 s, MECO 704 s; coarse staging).",
+        "source": "https://svtsim.com/moonjs/checklist.html step 10 (CC-BY, siravan/moonjs)"
+      },
+      {
+        "text": "Enter V82 E at any time after launch to monitor orbit parameters: R1 = apocenter altitude (XXXX.X nmi), R2 = pericenter altitude (XXXX.X nmi), R3 = time to free fall (XX XX min:sec). The keystroke is runnable on any Luminary; the ROM-side display path is not yet verified in ragc.",
         "keys": ["verb", "8", "2", "entr"],
-        "expect": "R1 = apocenter altitude (XXXX.X nmi), R2 = pericenter altitude (XXXX.X nmi), R3 = time to free fall (XX XX min:sec).",
         "source": "https://svtsim.com/moonjs/checklist.html step 11 (CC-BY, siravan/moonjs)"
       },
       {
-        "text": "Press PRO to return to the major mode 11 display. Meaningful only after the launch event (issue #59).",
+        "text": "After a successful launch both apocenter and pericenter altitudes should be greater than 90 nmi. The ragc sv5 model targets a ~100 nmi orbit; with the display path above unverified, the model's orbital state is observable via /launchsim/state rather than V82.",
+        "source": "https://svtsim.com/moonjs/checklist.html step 12 (CC-BY, siravan/moonjs)"
+      },
+      {
+        "text": "Press PRO to return to the major mode 11 display. (Meaningful only after the launch event.)",
         "keys": ["pro", "prorel"],
         "source": "https://svtsim.com/moonjs/checklist.html step 13 (CC-BY, siravan/moonjs)"
       },
       {
-        "text": "Enter V06 N32 E to display time from perigee. The keystroke sequence is runnable on any Luminary; meaningful values require orbit (issue #59).",
+        "text": "Enter V06 N32 E to display time from perigee: R1 = 00XXX. hours, R2 = 000XX. minutes, R3 = 0XX.XX seconds. (Keystroke runnable on any Luminary; ROM-side display path as above.)",
         "keys": ["verb", "0", "6", "entr", "3", "2", "entr"],
-        "expect": "R1 = 00XXX. hours, R2 = 000XX. minutes, R3 = 0XX.XX seconds.",
         "source": "https://svtsim.com/moonjs/checklist.html step 14 (CC-BY, siravan/moonjs)"
       }
     ]

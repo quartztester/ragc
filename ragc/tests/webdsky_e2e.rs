@@ -74,6 +74,34 @@ fn ws_send(s: &mut TcpStream, text: &str) {
     s.write_all(&out).unwrap();
 }
 
+/// Open a raw RFC 6455 client handshake on /ws, return the upgraded socket
+/// plus the response headers (for accept-key assertions).
+fn ws_client(port: u16, nonce: &str) -> (TcpStream, String) {
+    let mut ws = TcpStream::connect(("127.0.0.1", port)).unwrap();
+    ws.set_read_timeout(Some(Duration::from_secs(30))).unwrap();
+    ws.write_all(
+        format!(
+            "GET /ws HTTP/1.1\r\nHost: x\r\nUpgrade: websocket\r\nConnection: Upgrade\r\n\
+             Sec-WebSocket-Key: {}\r\nSec-WebSocket-Version: 13\r\n\r\n",
+            nonce
+        )
+        .as_bytes(),
+    )
+    .unwrap();
+    // Read headers one byte at a time so no frame bytes are swallowed.
+    let mut hs = String::new();
+    {
+        let mut b = [0u8; 1];
+        while !hs.ends_with("\r\n\r\n") {
+            ws.read_exact(&mut b).unwrap();
+            hs.push(b[0] as char);
+            assert!(hs.len() < 4096, "handshake header overflow");
+        }
+    }
+    assert!(hs.starts_with("HTTP/1.1 101"), "{}", hs);
+    (ws, hs)
+}
+
 fn status_u64(port: u16, field: &str) -> u64 {
     let body = get(port, "/status");
     let key = format!("\"{}\":", field);
@@ -219,4 +247,20 @@ fn web_dsky_end_to_end() {
     // 6) WS is still streaming post-keypress.
     let f = String::from_utf8(ws_read(&mut ws)).unwrap();
     assert!(f.contains("\"lamps\""));
+
+    // 7) MULTI-CLIENT (issue #56): a second concurrent WS client gets
+    //    snapshots too — both sockets must stream independent copies, and
+    //    the server must count both.
+    let (mut ws2, hs2) = ws_client(port, "s3BsZSBub25jYWxkZSB0d28=");
+    assert!(hs2.starts_with("HTTP/1.1 101"), "second handshake: {}", hs2);
+    for _ in 0..3 {
+        let t1 = String::from_utf8(ws_read(&mut ws)).unwrap();
+        let t2 = String::from_utf8(ws_read(&mut ws2)).unwrap();
+        assert!(t1.starts_with("{\"r\":["), "client1 frame: {}", t1);
+        assert!(t2.starts_with("{\"r\":["), "client2 frame: {}", t2);
+    }
+    assert!(
+        status_u64(port, "clients") >= 2,
+        "server must report both WS clients"
+    );
 }

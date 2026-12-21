@@ -14,6 +14,13 @@
 //!
 //! HTTP/1.1 + RFC 6455 are hand-rolled (see NOTES.md "Why no dependencies"):
 //! GET / (panel), GET /status (JSON counters + dump), GET /ws (upgrade).
+//!
+//! Multi-client (issue #56): any number of browser panels may hold /ws
+//! open at once; every snapshot is fanned out to all of them. Keystrokes
+//! from ANY client are injected into the engine in arrival order — last
+//! writer wins, there is no per-client arbitration (fine for a DSKY: two
+//! humans arguing over one panel is a crew discipline problem, not a
+//! protocol problem).
 
 use crossbeam_channel::{unbounded, Sender};
 use log::{info, warn};
@@ -220,7 +227,8 @@ pub struct WebDsky {
     pub uplink_frames: Arc<AtomicUsize>,
     clients: Arc<AtomicUsize>,
     dsky: Arc<Mutex<Dsky>>,
-    peers: Arc<Mutex<Vec<UnboundedSenderTask>>>,
+    /// Every live WS panel: (unique id, snapshot sink). Fan-out target.
+    peers: Arc<Mutex<Vec<(u64, UnboundedSenderTask)>>>,
 }
 
 type UnboundedSenderTask = Sender<String>;
@@ -365,15 +373,16 @@ fn engine_thread(
     }
 }
 
-/// Fan snapshots out to all connected WS panels. Slow/disconnected peers are
-/// dropped from the registry.
+/// Fan snapshots out to all connected WS panels. Peers whose receiver is
+/// gone (panel disconnected and unregistered, or socket died) are dropped
+/// from the registry; their writer thread exits when `rx` disconnects.
 fn bcast_thread(
     rx: crossbeam_channel::Receiver<String>,
-    peers: Arc<Mutex<Vec<Sender<String>>>>,
+    peers: Arc<Mutex<Vec<(u64, Sender<String>)>>>,
 ) {
     while let Ok(json) = rx.recv() {
         let mut guard = peers.lock().unwrap();
-        guard.retain(|tx| tx.send(json.clone()).is_ok());
+        guard.retain(|(_, tx)| tx.send(json.clone()).is_ok());
     }
 }
 
@@ -441,10 +450,10 @@ fn handle_conn(mut stream: TcpStream, st: WebDsky, up_tx: Sender<Vec<u8>>) {
             if stream.write_all(resp.as_bytes()).is_err() {
                 return;
             }
-            st.clients.fetch_add(1, Ordering::Relaxed);
             // Per-connection writer: registry channel -> socket.
+            let id = st.clients.fetch_add(1, Ordering::Relaxed) as u64 + 1;
             let (tx, rx) = unbounded::<String>();
-            st.peers.lock().unwrap().push(tx);
+            st.peers.lock().unwrap().push((id, tx));
             let mut writer = stream.try_clone().expect("clone socket");
             let snapshot = snapshot_json(&st.dsky.lock().unwrap());
             let _ = write_ws_frame(&mut stream, 0x1, snapshot.as_bytes());
@@ -455,7 +464,9 @@ fn handle_conn(mut stream: TcpStream, st: WebDsky, up_tx: Sender<Vec<u8>>) {
                     }
                 }
             });
-            // Reader: keystroke frames -> engine uplink.
+            // Reader: keystroke frames -> engine uplink. Keystrokes from
+            // any client are injected in arrival order (last-writer-wins;
+            // see module docs).
             loop {
                 match read_ws_frame(&mut stream) {
                     Some((0x8, _)) | None => break, // close or EOF
@@ -475,6 +486,9 @@ fn handle_conn(mut stream: TcpStream, st: WebDsky, up_tx: Sender<Vec<u8>>) {
                     Some(_) => {}
                 }
             }
+            // Unregister first: dropping the last sender disconnects rx,
+            // which ends this connection's writer thread above.
+            st.peers.lock().unwrap().retain(|(pid, _)| *pid != id);
             st.clients.fetch_sub(1, Ordering::Relaxed);
         }
         _ => http_response(&mut stream, "text/plain", "not found"),

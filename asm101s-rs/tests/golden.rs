@@ -152,7 +152,7 @@ fn a2e_goldens() {
         .flatten()
         .map(|e| e.file_name().to_string_lossy().into_owned())
         .collect();
-    let scratch = std::env::temp_dir().join("asm101s-rs-a2e-test");
+    let scratch = std::env::temp_dir().join(format!("asm101s-rs-a2e-test-{}", std::process::id()));
     let manifest = rc_manifest(&dir);
     let a2e_ids = cases(&dir);
     assert_eq!(

@@ -4,6 +4,7 @@
 //! last-bit difference fails the byte compare.
 
 use std::collections::BTreeMap;
+use yashuttle_vehdyn::phys::PhysEnv;
 use yashuttle_vehdyn::{Env, VehDyn};
 
 fn d(x: f64) -> String {
@@ -216,4 +217,179 @@ fn co_run_entry() {
         }
     }
     check("entry", &out);
+}
+
+/// The probe's fake ground provider: the surface 20 ft below the default plane.
+fn land_prov(_: f64) -> f64 {
+    8.3 - 20.0
+}
+
+#[test]
+fn co_run_land() {
+    // mirrors probe.c sc_land / test_vehdyn.c's runway block, then the probe
+    // registers the fake ground provider (stock's vehdyn_set_ground_provider).
+    let mut v = veh(&[("YAGPC_VEHDYN", "1")]);
+    let mut out = String::new();
+    v.advance_us(0.0);
+    v.hardwired(0x8000); // ARM
+    v.hardwired(0x4000); // DN
+    v.advance_us(12e6);
+    let pi = 3.14159265358979323846;
+    let (lat, lon, aft): (f64, f64, f64) = (28.6 * pi / 180.0, -80.7 * pi / 180.0, 20925741.4698);
+    let f = 1.0 / 298.3;
+    let dd = (1.0 - f) * (1.0 - f);
+    let (c, sn) = (lat.cos(), lat.sin());
+    let nn = aft / (c * c + sn * sn * dd).sqrt();
+    let hft = 8.3 + 18.4 + 1.5;
+    let ref0 = [
+        (nn + hft) * c * lon.cos() * 0.3048,
+        (nn + hft) * c * lon.sin() * 0.3048,
+        (dd * nn + hft) * sn * 0.3048,
+    ];
+    let pe = PhysEnv::new();
+    let me = pe.inertial_to_earth(12.0);
+    let pole = pe.earth_pole();
+    let we = pe.earth_rate();
+    let mut r = [0.0; 3];
+    let mut iv = [0.0; 3];
+    for i in 0..3 {
+        r[i] = me[0][i] * ref0[0] + me[1][i] * ref0[1] + me[2][i] * ref0[2];
+    }
+    iv[0] = we * (pole[1] * r[2] - pole[2] * r[1]);
+    iv[1] = we * (pole[2] * r[0] - pole[0] * r[2]);
+    iv[2] = we * (pole[0] * r[1] - pole[1] * r[0]);
+    v.set_rv(&r, &iv);
+    let nf = [-sn * lon.cos(), -sn * lon.sin(), c];
+    let ef = [-lon.sin(), lon.cos(), 0.0];
+    let df = [-c * lon.cos(), -c * lon.sin(), -sn];
+    let mut rm = [[0.0; 3]; 3];
+    for i in 0..3 {
+        rm[i][0] = me[0][i] * nf[0] + me[1][i] * nf[1] + me[2][i] * nf[2];
+        rm[i][1] = me[0][i] * ef[0] + me[1][i] * ef[1] + me[2][i] * ef[2];
+        rm[i][2] = me[0][i] * df[0] + me[1][i] * df[1] + me[2][i] * df[2];
+    }
+    let qw = 0.5 * (1.0 + rm[0][0] + rm[1][1] + rm[2][2]).sqrt();
+    let q = [
+        qw,
+        (rm[2][1] - rm[1][2]) / (4.0 * qw),
+        (rm[0][2] - rm[2][0]) / (4.0 * qw),
+        (rm[1][0] - rm[0][1]) / (4.0 * qw),
+    ];
+    v.set_attitude(&q, &[0.0, 0.0, 0.0]);
+    v.advance_us(12e6 + 4e6);
+    out.push_str(&pstate(&v, "L"));
+    let (pos, wow) = v.gear();
+    let (wf, gs) = v.ground_state();
+    out.push_str(&line(
+        "M",
+        &[pos, wow[0] as f64, wow[1] as f64, wow[2] as f64, wf, gs],
+    ));
+    v.set_ground_provider(Some(land_prov));
+    v.advance_us(12e6 + 12e6);
+    out.push_str(&pstate(&v, "L"));
+    let (wf, gs) = v.ground_state();
+    out.push_str(&line("N", &[wf, gs]));
+    check("land", &out);
+}
+
+#[test]
+fn co_run_geoid() {
+    // probe.c sc_geoid: the atmosphere reads DELH ft lower than the ellipsoid.
+    let mut v = veh(&[("YAGPC_VEHDYN", "1"), ("YAGPC_GEOID_DELH_FT", "1840.0")]);
+    let mut out = String::new();
+    v.advance_us(0.0);
+    v.set_rv(&[6438137.0, 0.0, 0.0], &[-400.0, 1500.0, 0.0]);
+    for k in 1..=40 {
+        let t = k as f64;
+        v.advance_us(t * 1e6);
+        if k % 4 == 0 {
+            out.push_str(&pstate(&v, "G"));
+            let vals = match v.air_data() {
+                Some((p, m, a, _, q)) => vec![p, m, a, q],
+                None => vec![-1.0, -1.0, -1.0, -1.0],
+            };
+            out.push_str(&line("H", &vals));
+        }
+    }
+    check("geoid", &out);
+}
+
+#[test]
+fn co_run_taxi() {
+    // probe.c sc_taxi: 60 m/s east over the EDW table ground (provider at
+    // 2250 ft), gear down — the entry-aero ground-effect strip at real q.
+    let mut v = veh(&[("YAGPC_VEHDYN", "1")]);
+    let mut out = String::new();
+    v.advance_us(0.0);
+    v.hardwired(0x8000);
+    v.hardwired(0x4000);
+    v.advance_us(12e6);
+    let (lat, lon, aft): (f64, f64, f64) = (0.609225, -2.049762, 20925741.4698);
+    let f = 1.0 / 298.3;
+    let dd = (1.0 - f) * (1.0 - f);
+    let (c, sn) = (lat.cos(), lat.sin());
+    let nn = aft / (c * c + sn * sn * dd).sqrt();
+    let hft = 2250.0 + 18.4 + 1.5;
+    let ref0 = [
+        (nn + hft) * c * lon.cos() * 0.3048,
+        (nn + hft) * c * lon.sin() * 0.3048,
+        (dd * nn + hft) * sn * 0.3048,
+    ];
+    let pe = PhysEnv::new();
+    let me = pe.inertial_to_earth(12.0);
+    let pole = pe.earth_pole();
+    let we = pe.earth_rate();
+    let mut r = [0.0; 3];
+    let mut iv = [0.0; 3];
+    for i in 0..3 {
+        r[i] = me[0][i] * ref0[0] + me[1][i] * ref0[1] + me[2][i] * ref0[2];
+    }
+    let ef = [-lon.sin(), lon.cos(), 0.0];
+    let wxr = [
+        pole[1] * r[2] - pole[2] * r[1],
+        pole[2] * r[0] - pole[0] * r[2],
+        pole[0] * r[1] - pole[1] * r[0],
+    ];
+    let mut east_i = [0.0; 3];
+    for i in 0..3 {
+        east_i[i] = me[0][i] * ef[0] + me[1][i] * ef[1] + me[2][i] * ef[2];
+    }
+    for i in 0..3 {
+        iv[i] = we * wxr[i] + 60.0 * east_i[i];
+    }
+    v.set_rv(&r, &iv);
+    let nf = [-sn * lon.cos(), -sn * lon.sin(), c];
+    let df = [-c * lon.cos(), -c * lon.sin(), -sn];
+    let mut rm = [[0.0; 3]; 3];
+    for i in 0..3 {
+        rm[i][0] = me[0][i] * ef[0] + me[1][i] * ef[1] + me[2][i] * ef[2];
+        rm[i][1] = -(me[0][i] * nf[0] + me[1][i] * nf[1] + me[2][i] * nf[2]);
+        rm[i][2] = -(me[0][i] * df[0] + me[1][i] * df[1] + me[2][i] * df[2]);
+    }
+    let qw = 0.5 * (1.0 + rm[0][0] + rm[1][1] + rm[2][2]).sqrt();
+    let q = [
+        qw,
+        (rm[2][1] - rm[1][2]) / (4.0 * qw),
+        (rm[0][2] - rm[2][0]) / (4.0 * qw),
+        (rm[1][0] - rm[0][1]) / (4.0 * qw),
+    ];
+    v.set_attitude(&q, &[0.0, 0.0, 0.0]);
+    v.set_ground_provider(Some(taxi_ground));
+    for k in 1..=120 {
+        v.advance_us((12.0 + 0.1 * k as f64) * 1e6);
+        if k % 20 == 0 {
+            out.push_str(&pstate(&v, "T"));
+            let (pos, wow) = v.gear();
+            let (wf, gs) = v.ground_state();
+            out.push_str(&line(
+                "U",
+                &[pos, wow[0] as f64, wow[1] as f64, wow[2] as f64, wf, gs],
+            ));
+        }
+    }
+    check("taxi", &out);
+}
+
+fn taxi_ground(_: f64) -> f64 {
+    2250.0
 }

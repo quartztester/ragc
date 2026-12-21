@@ -60,6 +60,47 @@ MUTANTS = [
     ("tvc_rate_limit", "src/vstate.rs",
      "TVC_RATE_DEG_S: f64 = 10.0",
      "TVC_RATE_DEG_S: f64 = 20.0"),
+    # ---- 83f2031..357ffb6 resync sites (sw-177): PASS ellipsoid, MSL
+    # atmosphere height, geodetic height, ground provider / ground here ----
+    ("geodetic_a_pass", "src/vstate.rs",
+     "20925741.4698 * 0.3048;\n        let f",
+     "20925646.3255 * 0.3048;\n        let f"),
+    # NOTE: geodetic_up_speed's ellipsoid constant is NOT mutated: the fn has
+    # zero callers in the port; stock's only callers are wow_log (vehdyn.c:1461)
+    # and entry_log (vehdyn.c:1836), both fprintf-only.  See NOTES sw-177.
+    ("height_m_ft_scale", "src/vstate.rs",
+     "self.geodetic_h_ft(r) * 0.3048",
+     "self.geodetic_h_ft(r) * 0.3049"),
+    ("delh_ft_to_m", "src/vstate.rs",
+     "atof(&e) * 0.3048;",
+     "atof(&e) * 0.3049;"),
+    ("delh_memo", "src/vstate.rs",
+     "if !self.delh_init {",
+     "if self.delh_init {"),
+    ("ground_forces_a_pass", "src/vloads.rs",
+     "20925741.4698 * 0.3048;\n        let b",
+     "20925646.3255 * 0.3048;\n        let b"),
+    ("pad_init_a_pass", "src/vloads.rs",
+     "20925741.4698 * 0.3048;\n        let f",
+     "20925646.3255 * 0.3048;\n        let f"),
+    ("ground_dflt_ft", "src/vloads.rs",
+     "if self.ground_ft < -1e8 { 8.3 }",
+     "if self.ground_ft < -1e8 { 9.3 }"),
+    ("ground_provider_ignored", "src/vloads.rs",
+     "Some(f) => f(d),",
+     "Some(_) => d,"),
+    ("ground_forces_gate", "src/vloads.rs",
+     "self.ground_here() + 200.0",
+     "self.ground_here() + 20.0"),
+    ("ground_pen_scale", "src/vloads.rs",
+     "(self.ground_here() - self.geodetic_h_ft(&rp)) * 0.3048",
+     "(self.ground_here() - self.geodetic_h_ft(&rp)) * 0.3049"),
+    ("wheel_ft_ground", "src/vloads.rs",
+     "let h = self.geodetic_h_ft(&rp) - self.ground_here();",
+     "let h = self.geodetic_h_ft(&rp) - 8.3;"),
+    ("ground_effect_h_off", "src/vloads.rs",
+     "self.ground_here() - 16.0;",
+     "self.ground_here() - 17.0;"),
 ]
 
 

@@ -184,6 +184,139 @@ static void sc_entry(void) {
     }
 }
 
+/* A fake ground provider: stock vehdyn.c exposes the hook landaids.c uses to
+ * register the runway table's ground (a null provider = the run's plane). */
+static double prov_ft = 8.3;
+static double fake_provider(double dflt) { (void)dflt; return prov_ft; }
+
+/* ON THE RUNWAY, mirrored from test_vehdyn.c's runway block: dropped level
+ * from a foot and a half with the gear down at KSC, settles on the default
+ * 8.3 ft plane; then a provider registers 20 ft BELOW the plane and the
+ * vehicle drops onto it (the ground-here and ground-provider paths). */
+static void sc_land(void) {
+    vehdyn_advance(0.0);
+    vehdyn_hardwired(0x8000u);                       /* ARM */
+    vehdyn_hardwired(0x4000u);                       /* DN */
+    vehdyn_advance(12e6);                            /* down and locked */
+    double lat = 28.6 * 3.14159265358979323846 / 180, lon = -80.7 * 3.14159265358979323846 / 180, aft = 20925741.4698;
+    double f = 1.0 / 298.3, dd = (1 - f) * (1 - f), c = cos(lat), sn = sin(lat);
+    double nN = aft / sqrt(c * c + sn * sn * dd), hft = 8.3 + 18.4 + 1.5;
+    double rEf0[3] = { (nN + hft) * c * cos(lon) * 0.3048, (nN + hft) * c * sin(lon) * 0.3048,
+                       (dd * nN + hft) * sn * 0.3048 };
+    double Me[3][3], r[3], pole[3], we = phys_earth_rate(), v[3];
+    phys_inertial_to_earth(12.0, Me);
+    phys_earth_pole(pole);
+    for (int i = 0; i < 3; i++) r[i] = Me[0][i] * rEf0[0] + Me[1][i] * rEf0[1] + Me[2][i] * rEf0[2];
+    v[0] = we * (pole[1] * r[2] - pole[2] * r[1]);
+    v[1] = we * (pole[2] * r[0] - pole[0] * r[2]);
+    v[2] = we * (pole[0] * r[1] - pole[1] * r[0]);
+    vehdyn_set_rv(r, v);
+    double Nf[3] = { -sn * cos(lon), -sn * sin(lon), c }, Ef[3] = { -sin(lon), cos(lon), 0 },
+           Df[3] = { -c * cos(lon), -c * sin(lon), -sn }, Rm[3][3];
+    for (int i = 0; i < 3; i++) {
+        Rm[i][0] = Me[0][i] * Nf[0] + Me[1][i] * Nf[1] + Me[2][i] * Nf[2];
+        Rm[i][1] = Me[0][i] * Ef[0] + Me[1][i] * Ef[1] + Me[2][i] * Ef[2];
+        Rm[i][2] = Me[0][i] * Df[0] + Me[1][i] * Df[1] + Me[2][i] * Df[2];
+    }
+    double qw = 0.5 * sqrt(1.0 + Rm[0][0] + Rm[1][1] + Rm[2][2]);
+    double q[4] = { qw, (Rm[2][1] - Rm[1][2]) / (4 * qw), (Rm[0][2] - Rm[2][0]) / (4 * qw),
+                    (Rm[1][0] - Rm[0][1]) / (4 * qw) };
+    double w0[3] = { 0, 0, 0 };
+    vehdyn_set_attitude(q, w0);
+    vehdyn_advance(12e6 + 4e6);                      /* settle on the plane */
+    pstate("L");
+    double pos; int wow[3];
+    vehdyn_gear(&pos, wow);
+    double wf = 0, gs = 0;
+    vehdyn_ground_state(&wf, &gs);
+    double g[6] = { pos, (double)wow[0], (double)wow[1], (double)wow[2], wf, gs };
+    pd("M", g, 6);
+    prov_ft = 8.3 - 20.0;                            /* the surface drops 20 ft */
+    vehdyn_set_ground_provider(fake_provider);
+    vehdyn_advance(12e6 + 12e6);
+    pstate("L");
+    vehdyn_ground_state(&wf, &gs);
+    double g2[2] = { wf, gs };
+    pd("N", g2, 2);
+}
+
+/* THE ATMOSPHERE'S HEIGHT on MSL: a 60 km skip with YAGPC_GEOID_DELH_FT set
+ * (the air data reads the atmosphere DELH feet lower than the ellipsoid). */
+static void sc_geoid(void) {
+    setenv("YAGPC_GEOID_DELH_FT", "1840.0", 1);
+    vehdyn_advance(0.0);
+    double r0[3] = { 6438137.0, 0.0, 0.0 };
+    double v0[3] = { -400.0, 1500.0, 0.0 };
+    vehdyn_set_rv(r0, v0);
+    for (int k = 1; k <= 40; k++) {
+        double t = k * 1.0;
+        vehdyn_advance(t * 1e6);
+        if (k % 4 == 0) {
+            pstate("G");
+            double p, m, a, b, qq;
+            int ok = vehdyn_air_data(&p, &m, &a, &b, &qq);
+            double w[4] = { ok ? p : -1.0, ok ? m : -1.0, ok ? a : -1.0, ok ? qq : -1.0 };
+            pd("H", w, 4);
+        }
+    }
+}
+
+/* TAXI: 60 m/s due east over the EDW runway threshold (fixture alt 2250 ft),
+ * gear down — the entry-aero ground-effect strip (hw = ground_here - 16) sees
+ * real q here, which a settled vehicle never gives it. */
+static void sc_taxi(void) {
+    vehdyn_advance(0.0);
+    vehdyn_hardwired(0x8000u);
+    vehdyn_hardwired(0x4000u);
+    vehdyn_advance(12e6);
+    double lat = 0.609225, lon = -2.049762, aft = 20925741.4698;
+    double f = 1.0 / 298.3, dd = (1 - f) * (1 - f), c = cos(lat), sn = sin(lat);
+    double nN = aft / sqrt(c * c + sn * sn * dd), hft = 2250.0 + 18.4 + 1.5;
+    double rEf0[3] = { (nN + hft) * c * cos(lon) * 0.3048, (nN + hft) * c * sin(lon) * 0.3048,
+                       (dd * nN + hft) * sn * 0.3048 };
+    double Me[3][3], r[3], pole[3], we = phys_earth_rate(), v[3];
+    phys_inertial_to_earth(12.0, Me);
+    phys_earth_pole(pole);
+    for (int i = 0; i < 3; i++) r[i] = Me[0][i] * rEf0[0] + Me[1][i] * rEf0[1] + Me[2][i] * rEf0[2];
+    double Ef[3] = { -sin(lon), cos(lon), 0 };
+    double wxr[3] = { pole[1] * r[2] - pole[2] * r[1],
+                      pole[2] * r[0] - pole[0] * r[2],
+                      pole[0] * r[1] - pole[1] * r[0] };
+    double eastI[3];
+    for (int i = 0; i < 3; i++) eastI[i] = Me[0][i] * Ef[0] + Me[1][i] * Ef[1] + Me[2][i] * Ef[2];
+    for (int i = 0; i < 3; i++) v[i] = we * wxr[i] + 60.0 * eastI[i];
+    vehdyn_set_rv(r, v);
+    /* body X east (into the velocity: alpha ~ 0), Y south, Z down */
+    double Nf[3] = { -sn * cos(lon), -sn * sin(lon), c },
+           Df[3] = { -c * cos(lon), -c * sin(lon), -sn }, Rm[3][3];
+    for (int i = 0; i < 3; i++) {
+        Rm[i][0] = Me[0][i] * Ef[0] + Me[1][i] * Ef[1] + Me[2][i] * Ef[2];
+        Rm[i][1] = -(Me[0][i] * Nf[0] + Me[1][i] * Nf[1] + Me[2][i] * Nf[2]);
+        Rm[i][2] = -(Me[0][i] * Df[0] + Me[1][i] * Df[1] + Me[2][i] * Df[2]);
+    }
+    double qw = 0.5 * sqrt(1.0 + Rm[0][0] + Rm[1][1] + Rm[2][2]);
+    double q[4] = { qw, (Rm[2][1] - Rm[1][2]) / (4 * qw), (Rm[0][2] - Rm[2][0]) / (4 * qw),
+                    (Rm[1][0] - Rm[0][1]) / (4 * qw) };
+    double w0[3] = { 0, 0, 0 };
+    vehdyn_set_attitude(q, w0);
+    /* the EDW table ground: a provider at the fixture's 2250 ft, registered
+     * only once the rig sits on it (the 8.3 ft plane default would drop it) */
+    prov_ft = 2250.0;
+    vehdyn_set_ground_provider(fake_provider);
+    for (int k = 1; k <= 120; k++) {         /* 0.1 s steps: the gear spring needs them */
+        vehdyn_advance((12.0 + 0.1 * k) * 1e6);
+        if (k % 20 == 0) {
+            pstate("T");
+            double pos; int wow[3];
+            vehdyn_gear(&pos, wow);
+            double wf = 0, gs = 0;
+            vehdyn_ground_state(&wf, &gs);
+            double g[6] = { pos, (double)wow[0], (double)wow[1], (double)wow[2], wf, gs };
+            pd("U", g, 6);
+        }
+    }
+}
+
 int main(int argc, char **argv) {
     setenv("YAGPC_VEHDYN", "1", 1);
     const char *sc = argc > 1 ? argv[1] : "coast";
@@ -192,6 +325,9 @@ int main(int argc, char **argv) {
     else if (!strcmp(sc, "oms")) sc_oms();
     else if (!strcmp(sc, "ascent")) sc_ascent();
     else if (!strcmp(sc, "entry")) sc_entry();
+    else if (!strcmp(sc, "land")) sc_land();
+    else if (!strcmp(sc, "geoid")) sc_geoid();
+    else if (!strcmp(sc, "taxi")) sc_taxi();
     else {
         fprintf(stderr, "probe: unknown scenario %s\n", sc);
         return 2;

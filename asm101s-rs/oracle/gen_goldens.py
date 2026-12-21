@@ -42,7 +42,7 @@ for _d, _why in ((STOCK, "STOCK_ASM"), (SHUTTLE, "yaShuttle literals tree")):
 G = os.path.join(CRATE, "tests", "golden")
 
 A2E_INPUTS = [
-    "header.xpl", "plain.xpl", "crlf.xpl", "nul.xpl",
+    "header.xpl", "plain.xpl", "crlf.xpl", "null.xpl",
     "single-high.xpl", "double-high.xpl", "utf8not.xpl",
     "badutf8.xpl", "caret.bal", "starbal.bal", "ebc.ebcdic",
     "SPACELIB.xpl", "brackets.xpl", "high128.xpl",
@@ -57,7 +57,7 @@ A2E_CASES = [
     ["--file=utf8not.xpl", "--source=UTF-8", "--target=ASCII"],
     ["--file=utf8not.xpl", "--source=UTF-8", "--target=UTF-8"],
     ["--file=caret.bal", "--target=EBCDIC"],
-    ["--file=nul.xpl", "--target=ASCII"],
+    ["--file=null.xpl", "--target=ASCII"],
     ["--file=double-high.xpl", "--target=ASCII"],
     ["--file=single-high.xpl", "--target=EBCDIC"],   # IndexError crash
     ["--file=badutf8.xpl", "--source=UTF-8"],        # TypeError crash

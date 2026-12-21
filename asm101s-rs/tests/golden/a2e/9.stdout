@@ -1,5 +1,5 @@
 A B  C
-Converting nul.xpl
+Converting null.xpl
 NUL byte at 0x1 replaced by a space
 NUL byte at 0x3 replaced by a space
 NUL byte at 0x4 replaced by a space

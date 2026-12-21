@@ -152,6 +152,8 @@ fn a2e_goldens() {
         .flatten()
         .map(|e| e.file_name().to_string_lossy().into_owned())
         .collect();
+    // Per-PID scratch dir: a fixed name let two concurrent `cargo test`
+    // invocations delete each other's tree (issue #60).
     let scratch = std::env::temp_dir().join(format!("asm101s-rs-a2e-test-{}", std::process::id()));
     let manifest = rc_manifest(&dir);
     let a2e_ids = cases(&dir);

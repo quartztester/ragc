@@ -16,7 +16,7 @@ fn cases() -> Vec<PathBuf> {
     v
 }
 
-fn run_case(dir: &Path) {
+fn run_case(dir: &Path, rcs: &std::collections::HashMap<String, i32>) {
     let args_raw = std::fs::read_to_string(dir.join("1.args")).unwrap();
     let argv: Vec<String> = args_raw
         .trim_end_matches('\n')
@@ -26,7 +26,11 @@ fn run_case(dir: &Path) {
         .collect();
     let stdin_name = std::fs::read_to_string(dir.join("1.stdin")).unwrap();
     let stdin_name = stdin_name.trim();
-    let want_rc: i32 = std::fs::read_to_string(dir.join("1.rc")).unwrap().trim().parse().unwrap();
+    // Expected rc from the suite-wide golden/rc.manifest (`<case>\t<rc>`
+    // lines; replaces the per-case <case>/1.rc one-line files).
+    let want_rc = *rcs.get(dir.file_name().unwrap().to_str().unwrap()).unwrap_or_else(|| {
+        panic!("{} missing from golden/rc.manifest", dir.display())
+    });
     let want_stdout = std::fs::read(dir.join("1.stdout")).unwrap();
     let want_stderr = std::fs::read(dir.join("1.stderr")).unwrap();
 
@@ -137,7 +141,26 @@ fn run_case(dir: &Path) {
 fn goldens() {
     let cs = cases();
     assert!(cs.len() >= 8, "expected >=8 golden cases, found {}", cs.len());
+    let manifest_raw = std::fs::read_to_string(
+        Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/golden/rc.manifest"),
+    )
+    .expect("tests/golden/rc.manifest missing");
+    let rcs: std::collections::HashMap<String, i32> = manifest_raw
+        .lines()
+        .filter(|l| !l.trim().is_empty())
+        .map(|l| {
+            let (k, v) = l.split_once('\t').expect("rc.manifest: <case>\\t<rc> line");
+            (k.to_string(), v.trim().parse().expect("rc.manifest: integer rc"))
+        })
+        .collect();
+    assert_eq!(
+        rcs.len(),
+        cs.len(),
+        "rc.manifest covers {} cases but {} golden dirs exist",
+        rcs.len(),
+        cs.len()
+    );
     for d in &cs {
-        run_case(d);
+        run_case(d, &rcs);
     }
 }

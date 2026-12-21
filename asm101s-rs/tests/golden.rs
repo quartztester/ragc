@@ -48,19 +48,47 @@ fn argv_of(golden_dir: &Path, id: usize) -> Vec<String> {
     }
 }
 
+/// Exit codes for a suite, from its single `<id>\t<rc>` rc.manifest file
+/// (replaces the old per-case `<id>.rc` one-line files, same codes).
+fn rc_manifest(dir: &Path) -> std::collections::HashMap<usize, i32> {
+    let path = dir.join("rc.manifest");
+    let bytes = read(&path);
+    let raw = String::from_utf8_lossy(&bytes);
+    raw.lines()
+        .filter(|l| !l.trim().is_empty())
+        .map(|l| {
+            let (k, v) = l
+                .split_once('\t')
+                .unwrap_or_else(|| panic!("{}: bad manifest line {:?}", path.display(), l));
+            let id: usize = k.trim().parse().unwrap_or_else(|_| panic!("{}: bad id {:?}", path.display(), k));
+            let rc: i32 = v.trim().parse().unwrap_or_else(|_| panic!("{}: bad rc {:?}", path.display(), v));
+            (id, rc)
+        })
+        .collect()
+}
+
 fn check_dir(bin: &str, sub: &str) -> usize {
     let dir = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
         .join("tests/golden")
         .join(sub);
+    let manifest = rc_manifest(&dir);
+    let ids = cases(&dir);
+    assert_eq!(
+        manifest.len(),
+        ids.len(),
+        "{}: rc.manifest covers {} cases but {} .args exist",
+        sub,
+        manifest.len(),
+        ids.len()
+    );
     let mut n = 0;
-    for id in cases(&dir) {
+    for id in ids {
         let args = argv_of(&dir, id);
         let (got, rc) = run(bin, &args, None);
         let want = read(&dir.join(format!("{}.stdout", id)));
-        let want_rc: i32 = String::from_utf8_lossy(&read(&dir.join(format!("{}.rc", id))))
-            .trim()
-            .parse()
-            .unwrap();
+        let want_rc = *manifest
+            .get(&id)
+            .unwrap_or_else(|| panic!("{} case {} missing from rc.manifest", sub, id));
         assert_eq!(rc, want_rc, "{} case {} rc (args {:?})", sub, id, args);
         if got != want {
             let g = String::from_utf8_lossy(&got);
@@ -125,8 +153,17 @@ fn a2e_goldens() {
         .map(|e| e.file_name().to_string_lossy().into_owned())
         .collect();
     let scratch = std::env::temp_dir().join("asm101s-rs-a2e-test");
+    let manifest = rc_manifest(&dir);
+    let a2e_ids = cases(&dir);
+    assert_eq!(
+        manifest.len(),
+        a2e_ids.len(),
+        "a2e: rc.manifest covers {} cases but {} .args exist",
+        manifest.len(),
+        a2e_ids.len()
+    );
     let mut n = 0;
-    for id in cases(&dir) {
+    for id in a2e_ids {
         let args = argv_of(&dir, id);
         let run_root = scratch.join(id.to_string());
         let _ = fs::remove_dir_all(&run_root);
@@ -137,23 +174,46 @@ fn a2e_goldens() {
         }
         let (got, rc) = run("a2e", &args, Some(&run_dir));
         let want = read(&dir.join(format!("{}.stdout", id)));
-        let want_rc: i32 = String::from_utf8_lossy(&read(&dir.join(format!("{}.rc", id))))
-            .trim()
-            .parse()
-            .unwrap();
+        let want_rc = *manifest
+            .get(&id)
+            .unwrap_or_else(|| panic!("a2e case {} missing from rc.manifest", id));
         assert_eq!(rc, want_rc, "a2e case {} rc (args {:?})", id, args);
         assert_eq!(got, want, "a2e case {} stdout (args {:?})", id, args);
         // Golden tree holds flat names ('/' -> '__'); rebuild nested for
-        // the comparison snapshot.
+        // the comparison snapshot.  `in__<fixture>` entries are pristine
+        // copies of the staged inputs: tests/fixtures/a2e_in/ IS their
+        // golden (the per-tree in__ copies that used to sit here were
+        // byte-identical duplicates), so every case expects the full
+        // fixture set under in__/ without a committed copy per case.
+        // Generated outputs that happen to live under in__/ (the
+        // `--file=` crash paths' `in__<name>.ebcdic`) are NOT fixture
+        // names and stay committed in the tree.  Trees that held nothing
+        // but input echoes no longer need a directory at all.
         let gtree = dir.join(format!("{}.tree", id));
-        let mut want_files: Vec<(String, Vec<u8>)> = fs::read_dir(&gtree)
-            .unwrap()
-            .flatten()
-            .map(|e| {
-                let name = e.file_name().to_string_lossy().into_owned();
-                (name, fs::read(e.path()).unwrap())
+        let input_names: std::collections::HashSet<&str> =
+            inputs.iter().map(|s| s.as_str()).collect();
+        let mut want_files: Vec<(String, Vec<u8>)> = inputs
+            .iter()
+            .map(|name| {
+                (
+                    format!("in__{}", name),
+                    fs::read(inputs_dir.join(name))
+                        .unwrap_or_else(|er| panic!("read fixture {}: {}", name, er)),
+                )
             })
             .collect();
+        if gtree.is_dir() {
+            for e in fs::read_dir(&gtree).unwrap().flatten() {
+                let name = e.file_name().to_string_lossy().into_owned();
+                assert!(
+                    !matches!(name.strip_prefix("in__"), Some(src) if input_names.contains(src)),
+                    "a2e case {}: stale in__ duplicate {} re-added to golden tree",
+                    id,
+                    name
+                );
+                want_files.push((name, fs::read(e.path()).unwrap()));
+            }
+        }
         want_files.sort();
         let got_files = snapshot_tree(&run_root);
         assert_eq!(

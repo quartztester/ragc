@@ -28,6 +28,27 @@ fn read_opt(p: &Path) -> Option<Vec<u8>> {
     fs::read(p).ok()
 }
 
+/// Expected exit codes, from the single golden/exits.manifest
+/// (`<case>\t<exit>` lines; replaces the per-case golden/<case>/exit files).
+fn expected_exit(case: &str) -> i32 {
+    let path = Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("tests/golden")
+        .join("exits.manifest");
+    let raw = fs::read_to_string(&path).unwrap();
+    for line in raw.lines().filter(|l| !l.trim().is_empty()) {
+        let (k, v) = line
+            .split_once('\t')
+            .unwrap_or_else(|| panic!("{}: bad manifest line {:?}", path.display(), line));
+        if k == case {
+            return v
+                .trim()
+                .parse()
+                .unwrap_or_else(|_| panic!("{}: bad exit for {}: {:?}", path.display(), case, v));
+        }
+    }
+    panic!("{}: case {:?} missing from manifest", path.display(), case);
+}
+
 fn check(label: &str, got: &[u8], want: &[u8]) {
     if got != want {
         // first differing byte, with context
@@ -82,10 +103,7 @@ fn asm_case(name: &str, args: &[&str]) {
         .unwrap();
     check(&format!("{name}:stdout"), &out.stdout, &fs::read(g.join("stdout")).unwrap());
     check(&format!("{name}:stderr"), &out.stderr, &fs::read(g.join("stderr")).unwrap());
-    let want_exit: i32 = String::from_utf8_lossy(&fs::read(g.join("exit")).unwrap())
-        .trim()
-        .parse()
-        .unwrap();
+    let want_exit = expected_exit(name);
     assert_eq!(
         out.status.code(),
         Some(want_exit),
@@ -152,10 +170,7 @@ fn bin_case(name: &str, stdin_fixture: Option<&str>, args: &[&str]) {
     let out = child.wait_with_output().unwrap();
     check(&format!("bin_{name}:stdout"), &out.stdout, &fs::read(g.join("stdout")).unwrap());
     check(&format!("bin_{name}:stderr"), &out.stderr, &fs::read(g.join("stderr")).unwrap());
-    let want_exit: i32 = String::from_utf8_lossy(&fs::read(g.join("exit")).unwrap())
-        .trim()
-        .parse()
-        .unwrap();
+    let want_exit = expected_exit(&format!("bin_{name}"));
     assert_eq!(out.status.code(), Some(want_exit), "bin_{name}: exit code");
     cmp_optional(&dir, &g, "bin", "binLEMAP.bin", &format!("bin_{name}"));
 }

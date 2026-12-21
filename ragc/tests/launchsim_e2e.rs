@@ -18,6 +18,7 @@
 //! change contract: no launch fields in any snapshot, 400 on the
 //! launchsim routes.
 
+use std::convert::TryInto;
 use std::io::{BufRead, BufReader, Read, Write};
 use std::net::TcpStream;
 use std::process::{Child, Command, Stdio};
@@ -142,6 +143,13 @@ fn nums(body: &str, key: &str) -> Vec<f64> {
         .collect()
 }
 
+/// Quoted string field of a JSON body (`"stage":"S-IC"` -> `S-IC`).
+fn qfield(body: &str, key: &str) -> String {
+    let k = format!("\"{}\":\"", key);
+    let i = body.find(&k).expect(key) + k.len();
+    body[i..][..body[i..].find('"').expect("quote")].to_string()
+}
+
 fn tcp_send(port: u16, msg: &str) {
     let mut s = TcpStream::connect(("127.0.0.1", port)).unwrap();
     s.set_read_timeout(Some(Duration::from_secs(5))).unwrap();
@@ -149,13 +157,132 @@ fn tcp_send(port: u16, msg: &str) {
     s.flush().unwrap();
 }
 
+/// Index of the first CRLFCRLF in a byte buffer.
+fn find_crlf2(b: &[u8]) -> Option<usize> {
+    b.windows(4).position(|w| w == b"\r\n\r\n")
+}
+
+/// Buffered WS frame reader for the panel connection. Frames are parsed
+/// from a persistent byte buffer with a short socket read timeout, so a
+/// load-starved bridge that pauses mid-stream can never wedge the reader
+/// (`read_exact` + read_timeout panics on WouldBlock). Predicate waits
+/// poll until their own generous deadline instead.
+struct WsFeed {
+    sock: TcpStream,
+    buf: Vec<u8>,
+}
+
+impl WsFeed {
+    fn open(web: u16) -> Self {
+        let mut sock = TcpStream::connect(("127.0.0.1", web)).unwrap();
+        sock.write_all(
+            b"GET /ws HTTP/1.1\r\nHost: x\r\nUpgrade: websocket\r\nConnection: Upgrade\r\n\
+              Sec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==\r\nSec-WebSocket-Version: 13\r\n\r\n",
+        )
+        .unwrap();
+        sock.set_read_timeout(Some(Duration::from_millis(250))).unwrap();
+        let mut feed = Self { sock, buf: Vec::new() };
+        // Read the 101 handshake into RAW bytes (a frame may ride in the
+        // same read: a UTF-8 lossy round-trip would corrupt frame header
+        // bytes like 0x81 into U+FFFD). Terminate on the header wall's
+        // position, never on "buffer ends with CRLFCRLF".
+        let deadline = Instant::now() + Duration::from_secs(60);
+        let mut hs: Vec<u8> = Vec::new();
+        let hdr_end = loop {
+            let mut b = [0u8; 512];
+            match feed.sock.read(&mut b) {
+                Ok(0) => panic!("ws handshake closed"),
+                Ok(n) => hs.extend_from_slice(&b[..n]),
+                Err(ref e) if e.kind() == std::io::ErrorKind::WouldBlock
+                    || e.kind() == std::io::ErrorKind::TimedOut => {}
+                Err(e) => panic!("ws handshake: {}", e),
+            }
+            if let Some(i) = find_crlf2(&hs) {
+                break i + 4;
+            }
+            assert!(Instant::now() < deadline, "ws handshake timeout");
+        };
+        let head = String::from_utf8_lossy(&hs[..hdr_end.min(hs.len())]).into_owned();
+        assert!(head.starts_with("HTTP/1.1 101"), "{}", head);
+        // Anything past the header wall is already frame bytes.
+        feed.buf.extend_from_slice(&hs[hdr_end..]);
+        feed
+    }
+
+    /// One complete text frame, if one is buffered.
+    fn take_frame(&mut self) -> Option<String> {
+        if self.buf.len() < 2 {
+            return None;
+        }
+        let masked = self.buf[1] & 0x80 != 0; // server frames are not masked
+        let mut len = (self.buf[1] & 0x7f) as usize;
+        let mut hdr = 2usize;
+        if len == 126 {
+            if self.buf.len() < 4 {
+                return None;
+            }
+            len = u16::from_be_bytes([self.buf[2], self.buf[3]]) as usize;
+            hdr = 4;
+        } else if len == 127 {
+            if self.buf.len() < 10 {
+                return None;
+            }
+            len = u64::from_be_bytes(self.buf[2..10].try_into().unwrap()) as usize;
+            hdr = 10;
+        }
+        assert!(
+            !masked && hdr + len <= 65536 + 10,
+            "unexpected frame header: buf[0..16]={:02x?} buflen={} buf={:?}",
+            &self.buf[..self.buf.len().min(16)],
+            self.buf.len(),
+            String::from_utf8_lossy(&self.buf[..self.buf.len().min(80)])
+        );
+        if self.buf.len() < hdr + len {
+            return None;
+        }
+        let f = String::from_utf8_lossy(&self.buf[hdr..hdr + len]).into_owned();
+        self.buf.drain(..hdr + len);
+        Some(f)
+    }
+
+    /// Drain frames until one satisfies `pred`; return it. Starvation
+    /// costs latency, never correctness: the 60 s cap is >60x the 1 s
+    /// panel cadence the bridge broadcasts on.
+    fn wait_for<F: Fn(&str) -> bool>(&mut self, pred: F, what: &str) -> String {
+        let deadline = Instant::now() + Duration::from_secs(60);
+        loop {
+            while let Some(f) = self.take_frame() {
+                if pred(&f) {
+                    return f;
+                }
+            }
+            assert!(Instant::now() < deadline, "no {} in WS frames within 60s", what);
+            let mut b = [0u8; 8192];
+            match self.sock.read(&mut b) {
+                Ok(0) => panic!("ws closed"),
+                Ok(n) => self.buf.extend_from_slice(&b[..n]),
+                Err(ref e) if e.kind() == std::io::ErrorKind::WouldBlock
+                    || e.kind() == std::io::ErrorKind::TimedOut => {}
+                Err(e) => panic!("ws read: {}", e),
+            }
+        }
+    }
+}
+
 #[test]
 fn launch_sim_off_changes_nothing() {
     let (_k, web, _sim) = spawn(&["validation", "--dsky-web", "--dsky-web-port", "0"], &[]);
     let st = get(web, "/status");
     assert!(!st.contains("launch_sim"), "snapshot gained fields with sim off: {}", st);
+    // issue #62: none of the new telemetry keys leak into an off snapshot.
+    for k in ["\"st\"", "\"oga\"", "\"iga\"", "\"mga\"", "\"pitch\"", "\"roll\"",
+              "\"yaw\"", "\"stage\"", "\"shut_down\""] {
+        assert!(!st.contains(k), "off snapshot leaked {}: {}", k, st);
+    }
     assert!(post(web, "/launchsim/enable-imu").starts_with("HTTP/1.1 400"));
     assert!(post(web, "/launchsim/launch").starts_with("HTTP/1.1 400"));
+    assert!(post(web, "/launchsim/shutdown").starts_with("HTTP/1.1 400"));
+    assert!(post(web, "/launchsim/restart").starts_with("HTTP/1.1 400"));
     assert!(get(web, "/launchsim/state").starts_with("HTTP/1.1 400"));
 }
 
@@ -168,39 +295,17 @@ fn launch_sim_end_to_end() {
     );
     assert_ne!(sim, 0, "no launch-sim listener marker");
 
-    // 1. Additive snapshot fields ride every WS frame while the sim is on.
-    let mut ws = TcpStream::connect(("127.0.0.1", web)).unwrap();
-    ws.set_read_timeout(Some(Duration::from_secs(30))).unwrap();
-    ws.write_all(
-        b"GET /ws HTTP/1.1\r\nHost: x\r\nUpgrade: websocket\r\nConnection: Upgrade\r\n\
-          Sec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==\r\nSec-WebSocket-Version: 13\r\n\r\n",
-    )
-    .unwrap();
-    let mut hs = String::new();
-    let mut b = [0u8; 1];
-    while !hs.ends_with("\r\n\r\n") {
-        ws.read_exact(&mut b).unwrap();
-        hs.push(b[0] as char);
-        assert!(hs.len() < 4096);
-    }
-    assert!(hs.starts_with("HTTP/1.1 101"), "{}", hs);
-    let ws_deadline = Instant::now() + Duration::from_secs(30);
-    loop {
-        let mut h = [0u8; 2];
-        ws.read_exact(&mut h).unwrap();
-        let mut len = (h[1] & 0x7f) as usize;
-        if len == 126 {
-            let mut t = [0u8; 2];
-            ws.read_exact(&mut t).unwrap();
-            len = u16::from_be_bytes(t) as usize;
-        }
-        let mut p = vec![0u8; len];
-        ws.read_exact(&mut p).unwrap();
-        let f = String::from_utf8_lossy(&p).into_owned();
-        if f.contains("\"launch_sim\":true") && f.contains("\"imu_on\":false") {
-            break; // snapshot with launch fields observed
-        }
-        assert!(Instant::now() < ws_deadline, "no launch_sim in frames");
+    // 1. Additive snapshot fields ride every WS frame while the sim is on
+    //    (issue #62 fields included from the first frame: stage OFF, not
+    //    shut down, telemetry zeros present and numeric).
+    let mut ws = WsFeed::open(web);
+    let f0 = ws.wait_for(
+        |f| f.contains("\"launch_sim\":true,\"met\":0.0,\"launched\":false,\"imu_on\":false"),
+        "initial launch-sim frame",
+    );
+    for k in ["\"st\":", "\"oga\":", "\"iga\":", "\"mga\":", "\"pitch\":", "\"roll\":",
+              "\"yaw\":", "\"stage\":\"OFF\"", "\"shut_down\":false"] {
+        assert!(f0.contains(k), "first frame missing {}: {}", k, f0);
     }
 
     // 2. Enable IMU over the AGCNET-style TCP protocol, not HTTP.
@@ -221,6 +326,10 @@ fn launch_sim_end_to_end() {
         assert!(Instant::now() < deadline, "CDU-X never tracked attitude; last {}", b);
         std::thread::sleep(Duration::from_millis(200));
     }
+    // 3b. Issue #62 (part 1 of 2, on /launchsim/state because the WS
+    //     stream only rebroadcasts on display/MET change and nothing is
+    //     ticking yet): the pushed 30 deg pitch sits on CDU-X = MGA.
+    poll_get(web, "/launchsim/state", "\"att\":[30.00,", 30);
 
     // 4. Launch over the TCP protocol: ascent model + MET must start.
     //    The TCP message is the only trigger here (mutation-sensitive);
@@ -244,6 +353,74 @@ fn launch_sim_end_to_end() {
     //    it refreshes on the sim's 1 Hz MET tick.
     let st = poll_get(web, "/status", "\"launched\":true", 30);
     assert!(st.contains("\"launch_sim\":true"), "{}", st);
+    // 5b. Issue #62 (part 2 of 2, now on live WS frames: with MET ticking
+    //     the bridge rebroadcasts). Values are numerically plausible and
+    //     real: CDU-X = MGA still carries the pushed 30 deg pitch (the
+    //     platform state survives launch), the vehicle now points along
+    //     the flight path so yaw is the LC-39 launch azimuth and pitch is
+    //     the descending pitch program, stage is a flying stage, ST and
+    //     MET advance, nothing was shut down.
+    let f = ws.wait_for(
+        |f| f.contains("\"launched\":true") && f.contains("\"stage\":\"S"),
+        "launched + flying-stage frame",
+    );
+    // Exact stage equality, not an "S-" prefix: a mangled stage name must
+    // fail here even if the flight races S-IC -> S-II under turbo+scale.
+    assert!(
+        ["S-IC", "S-II", "S-IVB"].contains(&qfield(&f, "stage").as_str()),
+        "unknown flying stage: {}",
+        f
+    );
+    assert!((scalar(&f, "mga") - 30.0).abs() < 0.6, "MGA must keep pushed CDU-X: {}", f);
+    assert_eq!(scalar(&f, "oga"), 0.0, "only CDU-X was pushed: {}", f);
+    assert_eq!(scalar(&f, "roll"), 0.0, "{}", f);
+    assert!((scalar(&f, "yaw") - 74.05).abs() < 0.01, "launch azimuth: {}", f);
+    let pitch = scalar(&f, "pitch");
+    assert!(pitch > 0.0 && pitch <= 89.6, "pitch program out of range: {}", f);
+    assert!(scalar(&f, "st") >= 2.0, "ST must count since sim start: {}", f);
+    assert!(scalar(&f, "met") > 0.0, "MET must run after launch: {}", f);
+    assert!(f.contains("\"shut_down\":false"), "{}", f);
+}
+
+/// Issue #62 panel controls: /launchsim/shutdown freezes the sim clock
+/// (observable via `shut_down` in the snapshot + MET stops advancing),
+/// and /launchsim/restart resets the server-side sim (MET back to 0,
+/// stage OFF, IMU off) without restarting the AGC engine/ROM.
+#[test]
+fn launch_sim_shutdown_and_restart() {
+    let (_k, web, _sim) = spawn(
+        &["luminary131", "--dsky-web", "--dsky-web-port", "0", "--launch-sim=sv5", "--launch-sim-port", "0"],
+        &[("RAGC_TURBO", "1"), ("RAGC_SIM_TIME_SCALE", "10")],
+    );
+    post(web, "/launchsim/enable-imu");
+    post(web, "/launchsim/launch");
+    let body = poll_get(web, "/launchsim/state", "\"launched\":true", 30);
+    assert!(scalar(&body, "met") > 0.0, "MET should be running before shutdown: {}", body);
+
+    // Shut down: flag visible in the snapshot and the clock freezes.
+    let resp = post(web, "/launchsim/shutdown");
+    assert!(resp.contains("\"ok\":true"), "{}", &resp[..resp.len().min(80)]);
+    let st = poll_get(web, "/status", "\"shut_down\":true", 30);
+    assert!(st.contains("\"launched\":true"), "shutdown must not rewind state: {}", st);
+    let m1 = scalar(&get(web, "/launchsim/state"), "met");
+    std::thread::sleep(Duration::from_millis(600));
+    let m2 = scalar(&get(web, "/launchsim/state"), "met");
+    assert_eq!(m1, m2, "MET must be frozen after shutdown: {} vs {}", m1, m2);
+
+    // Restart: server-side sim reset. MET/ST back to 0, stage OFF, IMU
+    // and launch flags cleared (web engine itself keeps running).
+    let resp = post(web, "/launchsim/restart");
+    assert!(resp.contains("\"ok\":true"), "{}", &resp[..resp.len().min(80)]);
+    let st = poll_get(web, "/status", "\"stage\":\"OFF\"", 30);
+    assert!(st.contains("\"met\":0.0"), "MET not reset: {}", st);
+    assert!(st.contains("\"shut_down\":false"), "shut flag not cleared: {}", st);
+    let body = get(web, "/launchsim/state");
+    assert!(body.contains("\"imu_on\":false"), "IMU flag not reset: {}", body);
+    assert_eq!(scalar(&body, "met"), 0.0, "{}", body);
+    // And the fresh sim runs again: re-enable IMU, clock starts moving.
+    post(web, "/launchsim/enable-imu");
+    poll_get(web, "/launchsim/state", "\"imu_on\":true", 30);
+    poll_get(web, "/status", "\"imu_on\":true", 30);
 }
 
 /// The panel's route: HTTP POST buttons are the only trigger here, so a

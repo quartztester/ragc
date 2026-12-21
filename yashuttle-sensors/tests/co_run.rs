@@ -111,7 +111,7 @@ fn run(script: &str, navpath: &str) -> String {
                 pd(&[d], &mut out);
                 out.push('\n');
             }
-            "GPROV" => out.push_str(&format!("P {}\n", (la.counts().0 > 0) as i32)),
+            "GPROV" => out.push_str(&format!("P {}\n", la.ground_provider_registered as i32)),
             "STHW" => st.hardware(n(1) as usize, n(2) != 0.0, n(3) != 0.0, n(4), &veh),
             "STCMD" => st.command(n(1) as usize, n(2) as u16, n(3), &veh),
             "STREAD" => {

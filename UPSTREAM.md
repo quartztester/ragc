@@ -10,7 +10,7 @@ All port work, oracle builds, and differential goldens were produced against:
 Pinned artifact hashes (ragc-ropes provenance.tsv, geminicatchup provenance.tsv,
 ropedump provenance.tsv) bind the *data* inputs; the commit above binds the *source* oracle.
 
-## Re-synced 83f2031..357ffb6 (2026-12-21, branch `sw-177-resync`, @SWA177SHA@)
+## Re-synced 83f2031..357ffb6 (2026-12-21, branch `sw-177-resync`, @3523ce6 + 7acf335)
 
 The yaGPC2 engine delta of that range (adtaair.c + adtatables30.h, landaids.c/h,
 mdmdev.c, vehdyn.c/h: release-selected ADTA tables + gear-deployment gating, exact

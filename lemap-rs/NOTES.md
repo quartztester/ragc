@@ -86,7 +86,7 @@ i3==i1). Port-vs-skip lands on PORT, deferred because:
    poison.
 
 Recon groundwork landed HERE: the fake-wx shim
-(`ragc-periph/oracle/include/wx/`) is extended so pinned `yaPanel.cpp`
+(`oracle-include/` + `ragc-periph/oracle/include/wx/`) is extended so pinned `yaPanel.cpp`
 now compiles VERBATIM (`g++ -fsyntax-only` 0 errors) with the real
 `enet/include` headers — wxDC/DC-subclasses, mouse/timer/size/paint
 events, no-op event-table macros, `wxLongLong`, PNG bitmap type, image

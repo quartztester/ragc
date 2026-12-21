@@ -36,7 +36,7 @@ fn fetch_config<'a>() -> clap::ArgMatches<'a> {
             .long("dsky-web-port")
             .value_name("PORT")
             .default_value("8080")
-            .help("TCP port for the web DSKY panel (0 = ephemeral, printed to stderr); implies --dsky-web")
+            .help("TCP port for the web DSKY panel (0 = ephemeral, printed on stdout); implies --dsky-web")
             .global(true))
         .subcommand(
             clap::SubCommand::with_name("retread50")

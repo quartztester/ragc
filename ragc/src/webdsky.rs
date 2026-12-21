@@ -188,12 +188,13 @@ fn vn(d: &Dsky, pair: &[u8; 2]) -> String {
 fn snapshot_json(d: &Dsky) -> String {
     let lamps: Vec<&str> = d.lit_lamps();
     format!(
-        "{{\"r\":[\"{}{}\",\"{}{}\",\"{}{}\"],\"verb\":\"{}\",\"noun\":\"{}\",\"opcode\":\"{}\",\"comp\":{},\"lamps\":[{}]}}",
+        "{{\"r\":[\"{}{}\",\"{}{}\",\"{}{}\"],\"verb\":\"{}\",\"noun\":\"{}\",\"opcode\":\"{}\",\"flash\":{},\"comp\":{},\"lamps\":[{}]}}",
         d.sign_char(0), glyph_row(d, 0),
         d.sign_char(1), glyph_row(d, 1),
         d.sign_char(2), glyph_row(d, 2),
         vn(d, &d.vd), vn(d, &d.nd),
         d.md.iter().map(|c| dsky_rs::display::glyph(*c).unwrap_or(' ')).collect::<String>(),
+        d.vn_flash,
         d.comp_acty,
         lamps.iter().map(|l| format!("\"{}\"", l)).collect::<Vec<_>>().join(","),
     )
@@ -577,6 +578,11 @@ mod tests {
         assert!(j.contains("\"opcode\":\"00\""), "{}", j);
         assert!(j.contains("\"verb\":\"11\""), "{}", j);
         assert!(j.contains("\"comp\":false"));
+        assert!(j.contains("\"flash\":false"));
+        d.feed(&dsky_rs::wire::form_io_packet(0o163, 0o40).unwrap()); // VN flash
+        let j = snapshot_json(&d);
+        assert!(j.contains("\"flash\":true"), "{}", j);
+        assert!(j.contains("\"verb\":\"  \""), "flash must blank V/N: {}", j);
         assert!(j.contains("\"lamps\":[]"));
     }
 }

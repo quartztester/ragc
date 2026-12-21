@@ -62,7 +62,7 @@ const SEGS = {
  "6":"afgedc","7":"abc","8":"abcdefg","9":"abcfgd","-":"g"," ":"",
  "+":"g"," ":""};
 const LAMPS = ["TRACKER","NO ATT","GIMBAL LOCK","PROG","TEMP","UPLINK ACTY","KEY REL",
-               "VERB","NOUN","OPER ERR","PRIO","NO DAP","ALT","VEL","RESTART","COMP ACTY"];
+               "VERB","NOUN","OPER ERR","PRIO","NO DAP","ALT","VEL","RESTART","STBY","COMP ACTY"];
 const RED = new Set(["OPER ERR","RESTART"]);
 function segGlyph(ch){
   const on = new Set(SEGS[ch]||"");
@@ -118,7 +118,8 @@ function render(s){
     put(document.getElementById("r"+i),s.r[i].slice(1));
   }
   const on=new Set(s.lamps);
-  for(const L of LAMPS) lampEls[L].classList.toggle("on",on.has(L)||(L==="COMP ACTY"&&s.comp));
+  for(const L of LAMPS) lampEls[L].classList.toggle("on",
+      on.has(L)||(L==="COMP ACTY"&&s.comp)||(s.flash&&(L==="VERB"||L==="NOUN")));
 }
 addEventListener("keydown",e=>{
   const k=KMAP[e.key];

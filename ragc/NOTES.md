@@ -9,11 +9,12 @@ an HTTP server serving a single embedded DSKY panel; open
 ```
 ragc validation --dsky-web                  # panel on :8080
 ragc luminary131 --dsky-web --dsky-web-port 9000
-ragc validation --dsky-web --dsky-web-port 0   # ephemeral port, printed to stderr
+ragc validation --dsky-web --dsky-web-port 0   # ephemeral port, printed on stdout
 ```
 
 * `--dsky-web-port PORT` sets the port (default 8080; `0` = ephemeral, the
-  bound address is logged as `Web DSKY listening on http://127.0.0.1:PORT`).
+  bound address is printed on stdout as `Web DSKY listening on
+  http://127.0.0.1:PORT`).
 * Headless remains the default: without the flag nothing binds and no HTTP
   code runs. The existing sockets (DSKY 127.0.0.1:19697, DOWNRUPT
   127.0.0.1:19637 / `--downlink-port`) are untouched and keep running

@@ -13,7 +13,9 @@ body{background:var(--bg);color:#d7d9dd;font:13px/1.3 Menlo,Consolas,monospace;
 display:flex;justify-content:center;padding:24px}
 .stencil{font-family:"Arial Narrow","Helvetica Neue Condensed",Oswald,system-ui,sans-serif;
 text-transform:uppercase;letter-spacing:.09em;font-weight:700}
-#wrap{width:640px}
+#wrap{width:max-content;max-width:100%}
+#wrap>*:not(#cols){width:640px}
+#dsky{width:640px}
 #tabs{display:flex;gap:4px;margin:8px 0 12px}
 #tabs button{flex:0 0 auto;background:#1d1e21;border:1px solid #000;color:#9aa0aa;
 font:700 11px Menlo,Consolas,monospace;letter-spacing:2px;padding:6px 16px;cursor:pointer;border-radius:4px}
@@ -68,15 +70,34 @@ h1{font-size:11px;letter-spacing:3px;color:var(--lbl);text-align:center;margin-b
 font:11px Menlo,Consolas,monospace;padding:4px 6px}
 #status{text-align:center;margin-top:10px;font-size:10px;color:var(--lbl)}
 #status.bad{color:#ff5040}
-/* launch-sim bar (#59): only visible when the engine reports launch_sim */
-#launchbar{display:none;align-items:center;gap:8px;justify-content:center;margin-bottom:12px}
-#launchbar.on{display:flex}
-#launchbar button{background:#26282d;border:1px solid #000;border-radius:4px;
-color:#d7d9dd;font:700 10px "Arial Narrow",system-ui,sans-serif;letter-spacing:1px;
-padding:5px 10px;cursor:pointer}
-#launchbar button:disabled{opacity:.4;cursor:default}
-#launchbar button.done{background:#3a5a1e;color:#eaf6d2}
-#met{font:700 13px Menlo,Consolas,monospace;color:#ffd23f;letter-spacing:1px}
+/* launch-sim (#59/#62): right-hand telemetry column + controls, visible
+   only when the engine reports launch_sim. Layout parity with
+   svtsim.com/moonjs/agc.html: ST/MET, OGA/IGA/MGA, ROLL/PITCH/YAW rows,
+   Enable IMU / Launch / Shut down buttons, S-IC/S-II/S-IVB indicators,
+   artificial-horizon widget at the bottom. */
+#cols{display:flex;gap:14px;align-items:flex-start;justify-content:center}
+#tele{display:none;width:270px;background:linear-gradient(#232320,#101010);
+border:2px solid #000;border-radius:8px;padding:12px;box-shadow:0 0 40px #000 inset,0 6px 20px #000}
+#tele.on{display:block}
+.trow{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:5px}
+.trow .tl{font-size:9px;letter-spacing:1.5px;color:var(--lbl)}
+.trow .tv{font:700 15px Menlo,Consolas,monospace;color:#dfe3e8}
+.trow .tv.big{font-size:17px;color:#5ab0ff}
+.trow .tv.gim{color:#57d7e8}
+#teleBtns{display:flex;gap:6px;margin:10px 0}
+#teleBtns button{flex:1;background:#26282d;border:1px solid #000;border-radius:4px;
+color:#d7d9dd;font:700 9.5px "Arial Narrow",system-ui,sans-serif;letter-spacing:1px;
+padding:7px 2px;cursor:pointer}
+#teleBtns button:disabled{opacity:.4;cursor:default}
+#teleBtns button.done{background:#3a5a1e;color:#eaf6d2}
+#teleBtns button.stop{background:#4a1616;color:#ffb0a4}
+#stages{display:flex;gap:6px;margin-bottom:10px}
+#stages span{flex:1;text-align:center;padding:6px 0;border:1px solid #3a3d42;border-radius:4px;
+font:700 10px "Arial Narrow",system-ui,sans-serif;letter-spacing:1px;color:#6d7076}
+#stages span.on{background:#3a5a1e;border-color:#7fae54;color:#eaf6d2;
+box-shadow:0 0 8px 1px rgba(140,200,90,.5)}
+#gyro{display:block;margin:0 auto;background:#000;border:2px solid #3a3d42;border-radius:4px}
+#teleCap{text-align:center;font-size:8.5px;letter-spacing:1.5px;color:#6d7076;margin-top:5px}
 #attrib{text-align:center;margin-top:10px;font-size:9.5px;color:#6d7076;line-height:1.6}
 /* checklist tab (#58) */
 #ckwrap{display:none;background:#17181b;border:2px solid #000;border-radius:8px;padding:16px}
@@ -102,7 +123,7 @@ font:700 11px Menlo,Consolas,monospace;padding:3px 8px;margin:0 4px 4px 0;cursor
   <h1>APOLLO DSKY &middot; RAGC WEB</h1>
   <div id="tabs"><button id="tab-DSKY" class="on">DSKY</button><button id="tab-CK">CHECKLISTS</button></div>
   <div id="progbar"><label for="prog">PROGRAM</label><select id="prog"></select></div>
-  <div id="launchbar"><button id="imuBtn">ENABLE IMU</button><button id="launchBtn">LAUNCH</button><span id="met">T+000:00</span></div>
+  <div id="cols">
   <div id="dsky">
    <div id="face">
     <div id="top">
@@ -120,6 +141,21 @@ font:700 11px Menlo,Consolas,monospace;padding:3px 8px;margin:0 4px 4px 0;cursor
     </div>
     <div id="keys"></div>
    </div>
+  </div>
+  <div id="tele">
+   <div class="trow"><span class="tl stencil">ST</span><span class="tv big" id="st">00:00:00</span></div>
+   <div class="trow"><span class="tl stencil">MET</span><span class="tv big" id="met">00:00:00</span></div>
+   <div class="trow"><span class="tl stencil">OGA</span><span class="tv gim" id="oga">000.00</span></div>
+   <div class="trow"><span class="tl stencil">IGA</span><span class="tv gim" id="iga">000.00</span></div>
+   <div class="trow"><span class="tl stencil">MGA</span><span class="tv gim" id="mga">000.00</span></div>
+   <div class="trow"><span class="tl stencil">ROLL</span><span class="tv" id="roll">0.00</span></div>
+   <div class="trow"><span class="tl stencil">PITCH</span><span class="tv" id="pitch">0.00</span></div>
+   <div class="trow"><span class="tl stencil">YAW</span><span class="tv" id="yaw">0.00</span></div>
+   <div id="teleBtns"><button id="imuBtn">ENABLE IMU</button><button id="launchBtn">LAUNCH</button><button id="shutBtn" class="stop">SHUT DOWN</button><button id="restartBtn">RESTART</button></div>
+   <div id="stages"><span id="stgIC">S-IC</span><span id="stgII">S-II</span><span id="stgIVB">S-IVB</span></div>
+   <canvas id="gyro" width="200" height="200"></canvas>
+   <div id="teleCap">ATTITUDE INDICATOR</div>
+  </div>
   </div>
   <div id="ckwrap"></div>
   <div id="status">connecting&hellip;</div>
@@ -249,22 +285,95 @@ function render(s){
   ann.noun.classList.toggle("on",!!s.flash);
   launchUi(s);
 }
-// ---- launch-sim bar (#59): visible only when the engine reports it.
-const launchbar=document.getElementById("launchbar"),
+// ---- launch-sim right column (#59/#62): visible only when the engine
+// reports launch_sim. ST/MET h:mm:ss, gimbal + attitude readouts,
+// Enable IMU / Launch / Shut down, stage indicators, artificial horizon.
+const tele=document.getElementById("tele"),
       imuBtn=document.getElementById("imuBtn"),
       launchBtn=document.getElementById("launchBtn"),
-      metEl=document.getElementById("met");
+      shutBtn=document.getElementById("shutBtn"),
+      stageEls={ "S-IC":document.getElementById("stgIC"),
+                 "S-II":document.getElementById("stgII"),
+                 "S-IVB":document.getElementById("stgIVB")},
+      gyroCtx=document.getElementById("gyro").getContext("2d");
+function hms(t){t=Math.max(0,Math.floor(t));
+  const h=Math.floor(t/3600),m=Math.floor(t%3600/60);
+  return String(h).padStart(2,"0")+":"+String(m).padStart(2,"0")+":"+String(t%60).padStart(2,"0");}
 function launchUi(s){
-  launchbar.classList.toggle("on",!!s.launch_sim);
+  tele.classList.toggle("on",!!s.launch_sim);
   if(!s.launch_sim)return;
-  const t=Math.max(0,Math.floor(s.met||0));
-  metEl.textContent="T+"+String(Math.floor(t/60)).padStart(3,"0")+":"+String(t%60).padStart(2,"0");
-  imuBtn.disabled=!!s.imu_on; imuBtn.classList.toggle("done",!!s.imu_on);
-  launchBtn.disabled=!s.imu_on||!!s.launched; launchBtn.classList.toggle("done",!!s.launched);
+  document.getElementById("st").textContent=hms(s.st||0);
+  document.getElementById("met").textContent=hms(s.met||0);
+  for(const k of ["oga","iga","mga","roll","pitch","yaw"])
+    document.getElementById(k).textContent=(+s[k]||0).toFixed(2);
+  imuBtn.disabled=!!s.imu_on||!!s.shut_down; imuBtn.classList.toggle("done",!!s.imu_on);
+  launchBtn.disabled=!s.imu_on||!!s.launched||!!s.shut_down; launchBtn.classList.toggle("done",!!s.launched);
+  shutBtn.disabled=!!s.shut_down;
+  for(const k in stageEls) stageEls[k].classList.toggle("on",s.stage===k);
+  drawGyro(+s.roll||0,+s.pitch||0,+s.yaw||0);
+}
+// Artificial horizon (attitude indicator): original drawing of standard
+// aviation hardware. Sky/ground disc rotates by roll and shifts with
+// pitch (clamped); the outer heading ring rotates with yaw; fixed
+// miniature-aircraft symbol at center. Generic instrument, no deps.
+function drawGyro(roll,pitch,yaw){
+  const c=gyroCtx,S=200,cx=S/2,cy=S/2,R=88,rad=Math.PI/180;
+  c.clearRect(0,0,S,S);
+  c.fillStyle="#000";c.fillRect(0,0,S,S);
+  // heading ring (ticks + cardinal letters rotate opposite yaw, so the
+  // current heading sits under the top index)
+  c.save();c.translate(cx,cy);c.rotate(-yaw*rad);
+  c.strokeStyle="#8a939c";c.fillStyle="#8a939c";c.lineWidth=1;
+  for(let d=0;d<360;d+=15){
+    const long=d%45===0,l=long?9:5;
+    c.save();c.rotate(d*rad);c.beginPath();
+    c.moveTo(0,-R-1);c.lineTo(0,-R-1+l);c.stroke();c.restore();
+  }
+  c.font="bold 11px sans-serif";c.textAlign="center";c.textBaseline="middle";
+  for(const [i,t] of ["N","E","S","W"].entries()){
+    c.save();c.rotate(i*90*rad);c.translate(0,-R+14);c.rotate(yaw*rad);
+    c.fillText(t,0,0);c.restore();
+  }
+  c.restore();
+  // horizon disc, clipped to the instrument circle
+  c.save();c.translate(cx,cy);
+  c.beginPath();c.arc(0,0,R-22,0,7);c.clip();
+  c.rotate(-roll*rad);
+  const py=Math.max(-45,Math.min(45,pitch))*((R-26)/45);
+  c.fillStyle="#2a6bd4";c.fillRect(-S,-S+py,S*2,S);   // sky
+  c.fillStyle="#7a4a1e";c.fillRect(-S,py,S*2,S);       // ground
+  c.strokeStyle="#e8e8e8";c.lineWidth=2;
+  c.beginPath();c.moveTo(-S,py);c.lineTo(S,py);c.stroke();
+  c.lineWidth=1;                                        // pitch ladder
+  c.font="8px sans-serif";c.fillStyle="#dfe3e8";c.textAlign="center";
+  for(const p of [-30,-20,-10,10,20,30]){
+    const y=py-p*((R-26)/45),w=p%20===0?16:10;
+    if(Math.abs(y)<R-24){c.beginPath();c.moveTo(-w,y);c.lineTo(w,y);c.stroke();
+      if(p%20===0)c.fillText(String(Math.abs(p)),w+8,y);}
+  }
+  c.restore();
+  // fixed bank-scale ticks above the disc + center index
+  c.save();c.translate(cx,cy);
+  c.strokeStyle="#dfe3e8";c.lineWidth=1.5;
+  for(const b of [-60,-45,-30,-20,-10,0,10,20,30,45,60]){
+    c.save();c.rotate(b*rad);c.beginPath();
+    c.moveTo(0,-R+20);c.lineTo(0,-R+20-(b%30===0?10:5));c.stroke();c.restore();
+  }
+  c.beginPath();c.moveTo(0,-R+22);c.lineTo(-4,-R+30);c.lineTo(4,-R+30);
+  c.closePath();c.fillStyle="#ffcf3f";c.fill();
+  // miniature aircraft: wings + red center dot
+  c.strokeStyle="#ffcf3f";c.lineWidth=3;
+  c.beginPath();c.moveTo(-26,0);c.lineTo(-8,0);c.moveTo(8,0);c.lineTo(26,0);c.stroke();
+  c.fillStyle="#e03a2f";c.beginPath();c.arc(0,0,4,0,7);c.fill();
+  c.restore();
 }
 function simCmd(p){fetch(p,{method:"POST"}).catch(()=>{});}
 imuBtn.addEventListener("click",()=>simCmd("/launchsim/enable-imu"));
 launchBtn.addEventListener("click",()=>simCmd("/launchsim/launch"));
+shutBtn.addEventListener("click",()=>simCmd("/launchsim/shutdown"));
+// Restart is a server-side launch-sim reset only (engine/ROM untouched),
+// so it stays enabled even after Shut down.
+document.getElementById("restartBtn").addEventListener("click",()=>simCmd("/launchsim/restart"));
 addEventListener("keydown",e=>{
   const k=KMAP[e.key];
   if(k&&!e.repeat){e.preventDefault();send(k);}
@@ -274,9 +383,11 @@ addEventListener("keyup",e=>{
 });
 // ---- Checklists tab (#58): GET /checklists.json (curated, cited steps).
 const tabs={DSKY:document.getElementById("tab-DSKY"),CK:document.getElementById("tab-CK")};
-const face=document.getElementById("dsky"), ckwrap=document.getElementById("ckwrap");
+const face=document.getElementById("dsky"), cols=document.getElementById("cols"),
+      ckwrap=document.getElementById("ckwrap");
 function showTab(t){
   const ck=(t==="CK");
+  cols.style.display=ck?"none":"";
   face.style.display=ck?"none":"";
   ckwrap.classList.toggle("on",ck);
   tabs.DSKY.classList.toggle("on",!ck);

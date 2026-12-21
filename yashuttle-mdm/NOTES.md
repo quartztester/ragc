@@ -211,3 +211,15 @@ stock C via `oracle/build.sh`, `co_run` byte-identical, 19/19):
   byte-identical. Matrix: 22/25 killed, 3 provable survivors (proofs in
   NOTES above); uplink/NSP payload tier now golden-covered.
 - tag close: tag `backup/fix-poison-logs-w1c-pre-recreate` (2f6b34a) holds `logs/sw149_mdm_poison.log` (old harness, ends bare `DONE`) whose unclassified `[sat16_noclamp] rc=0` survivor is superseded by this tree's `logs/sw155_poison_mdm.log` (harness-C, 6e442d9, in master): same rc=0 classified proven — `proven survivors ['gps_gate', 'gps_mode_bits', 'sat16_noclamp']; UNPROVEN SURVIVORS/ERRORS: none`, written proof above — tag run closed, tag safe to delete.
+
+## 2026-12-21 sw-177 resync: the +`landaids_init()` line (proven-equivalent)
+
+Upstream mdmdev.c 83f2031..357ffb6 adds exactly one line, `landaids_init()`
+inside `mdmdev_reply`'s `if (vehdyn_enabled())` branch (load the runway table
+before the vehicle's first step).  In this tier that branch is the vehdyn
+tier's job (`src/mdm.rs:777`: landaids_init/vehdyn_advance/publish are driven
+externally); `probe.c` stubs vehdyn off, so no mdm golden can reach the line,
+and the port cannot regress it.  Its observable effect — the runway ground
+registered before step one — is golden-covered in yashuttle-sensors (`GPROV`
+P-line) and yashuttle-vehdyn (land/taxi).  No mutant: unreachable by
+construction in this tier, cited rather than faked.

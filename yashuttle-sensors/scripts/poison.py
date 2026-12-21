@@ -67,7 +67,10 @@ def main():
         print(out[-2000:] if "test result: ok. 3 passed" not in out else "test result: ok. 3 passed")
         return 0 if rc == 0 else 1
     rows = []
+    filt = sys.argv[1] if len(sys.argv) > 1 else ""
     for name, fname, old, new in MUTANTS:
+        if filt and filt not in name:
+            continue
         scratch = tempfile.mkdtemp(prefix="sensors-poison-")
         dst = os.path.join(scratch, "crate")
         shutil.copytree(CRATE, dst, ignore=shutil.ignore_patterns("target", "oracle/probe", "oracle/probe_err.tmp"))

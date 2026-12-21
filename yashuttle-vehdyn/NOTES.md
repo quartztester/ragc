@@ -149,3 +149,43 @@ python3 oracle/poison.py # mutation matrix
   (logs/sw155_poison_vehdyn.2921696.log); tracked-file dirty probe: zero
   checkout changes during+after; two simultaneous 1-mutant runs
   (mu_earth ‖ rk4) each kept its own log, both rc=0.
+
+## 2026-12-21 sw-177 resync coverage (upstream 83f2031..357ffb6)
+
+The engine delta (exact geodetic height on PASS's ellipsoid 20925741.4698 ft,
+MSL atmosphere height via YAGPC_GEOID_DELH_FT, the ground-provider hook, the
+runway-table ground through `ground_here`) was already ported at sw-149/150;
+the goldens did not exist for the ground/MSL paths.  New oracle scenarios
+(stock-C probe, byte goldens, mirrored in `tests/co_run.rs`):
+
+- `land`: test_vehdyn.c's runway block (KSC, gear DN, settle on the 8.3 ft
+  plane) then a probe-registered ground provider 20 ft below the plane — the
+  first differential exercise of `vehdyn_set_ground_provider`'s use path.
+- `geoid`: 60 km skip with YAGPC_GEOID_DELH_FT=1840: air data reads the
+  atmosphere DELH ft lower.
+- `taxi`: 60 m/s east over the provider's EDW table ground (2250 ft): the
+  entry-aero ground-effect strip (`ground_here() - 16`) at real q, 0.1 s
+  steps (the gear spring needs them; 1 s steps diverge — a stock quirk too,
+  faithful both sides).
+
+Proven-equivalent delta sites (no mutant, cited):
+
+- `geodetic_up_speed`'s ellipsoid constant: the fn has zero callers in the
+  port; stock's only callers are `wow_log` (vehdyn.c:1461) and `entry_log`
+  (vehdyn.c:1836), both fprintf-only — no word/state output to observe.
+- the belly-warn branch (`ground_here() + 30.0`, vehdyn.c:1539): the port
+  sets `belly_warned`, which gates only the suppressed fprintf; no golden
+  or state can see it (stock: fprintf only).
+
+Mutant-placement notes (sw-177 matrix):
+
+- `ground_dflt_ft` mutates the `_ => 8.3` default in `ground_init`
+  (vloads.rs:811, stock vehdyn.c:1496), NOT the `if self.ground_ft < -1e8 { 8.3 }`
+  fallback inside `ground_here` (vloads.rs:800): `ground_here` calls
+  `ground_init` first on every path, so after that call `ground_ft` can never
+  still be < -1e8 — the fallback literal is provably dead (it mirrors stock's
+  second copy of the guard, vehdyn.c:1429, which the C compiler keeps for the
+  same reason).
+- `ground_forces_gate` flips the near-ground gate to `+ 2.0` (not `+ 20`): the
+  land seed's c.g. sits ~28 ft up, so a 20 ft gate would stay open and the
+  mutant would survive without meaning anything.

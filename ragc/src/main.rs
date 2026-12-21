@@ -355,6 +355,13 @@ fn main() {
                     // every connected panel right away.
                     w.restart_display();
                 }
+                // A hot program switch always resets the launch
+                // environment too (issue #63): the panel restarts from a
+                // clean slate — MET/ST 0, stage OFF, IMU off, telemetry
+                // zeroed — via the existing sim reset command path.
+                if let Some(h) = &sim_handle {
+                    let _ = h.cmd_tx.send(launchsim::SimMsg::Restart);
+                }
             }
         }
 

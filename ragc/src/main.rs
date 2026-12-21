@@ -9,6 +9,8 @@ use ragc_core::{cpu, mem};
 use ragc_ropes;
 use ragc_periph;
 
+mod webdsky;
+
 pub const ROM_BANKS_NUM: usize = 36;
 pub const ROM_BANK_NUM_WORDS: usize = 1024;
 
@@ -25,6 +27,16 @@ fn fetch_config<'a>() -> clap::ArgMatches<'a> {
             .long("downlink-port")
             .value_name("PORT")
             .help("TCP port for the DOWNRUPT digital-downlink telemetry stream (yaDSKY-style clients); also RAGC_DOWNRUPT_PORT, default 19637")
+            .global(true))
+        .arg(clap::Arg::with_name("dsky-web")
+            .long("dsky-web")
+            .help("Serve the embedded web DSKY panel (browser) in addition to the headless sockets")
+            .global(true))
+        .arg(clap::Arg::with_name("dsky-web-port")
+            .long("dsky-web-port")
+            .value_name("PORT")
+            .default_value("8080")
+            .help("TCP port for the web DSKY panel (0 = ephemeral, printed on stdout); implies --dsky-web")
             .global(true))
         .subcommand(
             clap::SubCommand::with_name("retread50")
@@ -157,6 +169,29 @@ fn main() {
     }
 
     let mm = mem::AgcMemoryMap::new(&rope, &mut downrupt, &mut dsky, rupt_tx);
+
+    // Web DSKY (issue sw-179): opt-in browser panel served by an embedded
+    // HTTP+WebSocket bridge to the DSKY socket. Headless sockets keep
+    // working unchanged; both may run together.
+    if matches.is_present("dsky-web") || matches.value_of("dsky-web-port") != Some("8080") {
+        let wport: u16 = match matches.value_of("dsky-web-port").unwrap().parse() {
+            Ok(p) => p,
+            Err(_) => {
+                error!("Invalid web port: {:?}", matches.value_of("dsky-web-port"));
+                return;
+            }
+        };
+        match webdsky::serve(webdsky::DSKY_SOCK_ADDR, wport) {
+            Ok(w) => {
+                // println!, not log::info!: it must be visible without
+                // RUST_LOG tuning (tests and scripts parse it for the
+                // ephemeral port).
+                println!("Web DSKY listening on http://{}", w.addr);
+            }
+            Err(e) => error!("Web DSKY: unable to bind port {} ({})", wport, e),
+        }
+    }
+
     let mut _cpu = cpu::AgcCpu::new(mm);
 
     _cpu.reset();

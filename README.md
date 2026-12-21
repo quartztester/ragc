@@ -67,6 +67,22 @@ single-client — run the panel *or* desktop yaDSKY, not both.
 > svtsim.com/moonjs/checklist.html (CC-BY, siravan/moonjs) and the in-repo
 > PTC-ADAPT goldens NOTES.
 
+### Saturn V launch environment (optional)
+
+```bash
+./target/release/ragc luminary131 --dsky-web --launch-sim
+# panel shows Enable IMU / Launch buttons + MET clock
+```
+
+`--launch-sim` (off by default; zero behavior change when off) starts a
+built-in launch environment: an AGCNET-style TCP state injector
+(attitude/position/velocity/MET at UltraCop's 2 s cadence, written into
+the real Luminary era cells) plus a scripted Saturn V ascent model. The
+svtsim launch checklist becomes runnable end-to-end. Honesty note: PROG
+02→11 and the NO ATT lamp still need ISS ch10 discretes fidelity
+([#61](https://github.com/quartztester/ragc/issues/61)) — the sim does
+not fake those lamps.
+
 ### Docker
 
 ```bash

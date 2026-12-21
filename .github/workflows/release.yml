@@ -1,0 +1,163 @@
+name: release
+
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: write
+
+jobs:
+  linux-x86_64:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: Swatinem/rust-cache@v2
+      - uses: dtolnay/rust-toolchain@stable
+      - run: cargo build --release -p ragc
+      - name: Package
+        run: |
+          set -euo pipefail
+          VERSION="${GITHUB_REF_NAME#v}"
+          NAME="ragc-${VERSION}-x86_64-unknown-linux-gnu"
+          mkdir -p dist stage
+          cp target/release/ragc stage/
+          [ -f LICENSE ] && cp LICENSE stage/ || true
+          tar -czf "dist/${NAME}.tar.gz" -C stage .
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dist-linux-x86_64
+          path: dist/*.tar.gz
+      - name: Attach to release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: gh release upload "${GITHUB_REF_NAME}" dist/* --clobber
+
+  linux-aarch64:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: Swatinem/rust-cache@v2
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-unknown-linux-gnu
+      - name: Install cross linker
+        run: sudo apt-get update && sudo apt-get install -y gcc-aarch64-linux-gnu
+      - name: Build
+        env:
+          CARGO_TARGET_AARCH64_UNKNOWN_LINUX_GNU_LINKER: aarch64-linux-gnu-gcc
+        run: cargo build --release -p ragc --target aarch64-unknown-linux-gnu
+      - name: Package
+        run: |
+          set -euo pipefail
+          VERSION="${GITHUB_REF_NAME#v}"
+          NAME="ragc-${VERSION}-aarch64-unknown-linux-gnu"
+          mkdir -p dist stage
+          cp target/aarch64-unknown-linux-gnu/release/ragc stage/
+          [ -f LICENSE ] && cp LICENSE stage/ || true
+          tar -czf "dist/${NAME}.tar.gz" -C stage .
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dist-linux-aarch64
+          path: dist/*.tar.gz
+      - name: Attach to release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: gh release upload "${GITHUB_REF_NAME}" dist/* --clobber
+
+  macos:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: Swatinem/rust-cache@v2
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: x86_64-apple-darwin
+      - name: Build (native aarch64)
+        run: cargo build --release -p ragc
+      - name: Build (x86_64)
+        run: cargo build --release -p ragc --target x86_64-apple-darwin
+      - name: Package
+        run: |
+          set -euo pipefail
+          VERSION="${GITHUB_REF_NAME#v}"
+          mkdir -p dist stage
+          for triple in aarch64-apple-darwin x86_64-apple-darwin; do
+            rm -rf stage && mkdir stage
+            if [ "$triple" = "aarch64-apple-darwin" ]; then
+              cp target/release/ragc stage/
+            else
+              cp "target/${triple}/release/ragc" stage/
+            fi
+            [ -f LICENSE ] && cp LICENSE stage/ || true
+            tar -czf "dist/ragc-${VERSION}-${triple}.tar.gz" -C stage .
+          done
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dist-macos
+          path: dist/*.tar.gz
+      - name: Attach to release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: gh release upload "${GITHUB_REF_NAME}" dist/* --clobber
+
+  windows-x86_64:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: Swatinem/rust-cache@v2
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Build
+        run: cargo build --release -p ragc
+      - name: Package
+        shell: pwsh
+        run: |
+          $version = $env:GITHUB_REF_NAME.TrimStart('v')
+          $name = "ragc-$version-x86_64-pc-windows-msvc"
+          New-Item -ItemType Directory -Force stage, dist | Out-Null
+          Copy-Item target\release\ragc.exe stage\
+          if (Test-Path LICENSE) { Copy-Item LICENSE stage\ }
+          Compress-Archive -Path stage\* -DestinationPath "dist\$name.zip"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dist-windows-x86_64
+          path: dist/*.zip
+      - name: Attach to release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: gh release upload "${GITHUB_REF_NAME}" dist/* --clobber
+
+  checksums:
+    needs: [linux-x86_64, linux-aarch64, macos, windows-x86_64]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: dist-linux-x86_64
+          path: artifacts
+          merge-multiple: true
+      - uses: actions/download-artifact@v4
+        with:
+          name: dist-linux-aarch64
+          path: artifacts
+          merge-multiple: true
+      - uses: actions/download-artifact@v4
+        with:
+          name: dist-macos
+          path: artifacts
+          merge-multiple: true
+      - uses: actions/download-artifact@v4
+        with:
+          name: dist-windows-x86_64
+          path: artifacts
+          merge-multiple: true
+      - name: Compute sha256sums
+        run: |
+          cd artifacts
+          sha256sum ./* | sort -k2 > ../sha256sums.txt
+          cat ../sha256sums.txt
+      - name: Attach to release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: gh release upload "${GITHUB_REF_NAME}" sha256sums.txt --clobber

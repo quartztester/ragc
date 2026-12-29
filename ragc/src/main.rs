@@ -264,8 +264,11 @@ fn main() {
             }
         }
         let model = matches.value_of("launch-sim").unwrap_or("");
+        let mut s = s;
+        // The CM (Colossus) ch30 discretes differ from the LM engine-bit
+        // synthetic, so the pad-word feed is CM-only (LM runs untouched).
+        s.cm = program == "comanche055";
         if model == "sv5" {
-            let mut s = s;
             s.model = Some(launchsim::sv5::AscentModel::new());
             sim = Some(s);
             info!("Launch sim: built-in sv5 Saturn V ascent model armed");

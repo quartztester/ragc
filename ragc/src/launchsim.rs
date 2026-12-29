@@ -110,6 +110,21 @@ pub const ERA_CELLS: [usize; 3] = [CELL_CDUX, CELL_CDUY, CELL_CDUZ];
 pub const PIPA_CELLS: [usize; 3] = [CELL_PIPAX, CELL_PIPAY, CELL_PIPAZ];
 pub const CDU_CMD_CELLS: [usize; 3] = [CELL_CDUXCMD, CELL_CDUYCMD, CELL_CDUZCMD];
 
+/// CM (Comanche055) ch30 pad words: inverted, 15-bit, 0 = signal present.
+/// Bit map per c055/T4RUPT_PROGRAM.agc:258-268 (IMUMON: bit 15 stable-member
+/// temp in limits, bit 14 ISS TURN-ON REQUEST, bit 9 IMU OPERATE) and
+/// c055/IMU_CALIBRATION_AND_ALIGNMENT.agc:1071 (CHKCOMED: bit 5 LIFTOFF).
+/// Without these the CM's IMUZERO gate (c055/IMU_MODE_SWITCHING_ROUTINES.agc
+/// :69-114, ALARM 210) sees "IMU OPERATE absent" in ragc's LM ch30 synthetic
+/// and cascades into IMUBAD.
+///
+/// - pad standby: nothing present.
+pub const CH30_PAD: u16 = 0o37777;
+/// Enable-IMU: ISS TURN-ON + IMU OPERATE present, temp in limits (bit 15).
+pub const CH30_IMU_ON: u16 = 0o17377;
+/// Enable-IMU + LIFTOFF (bit 5) present.
+pub const CH30_LIFTOFF: u16 = 0o17357;
+
 /// One inbound simulation message. Wire names follow the issue #59 /
 /// UltraCop message set: `{"msg":"attitude","pitch":..,"roll":..,"yaw":..}`
 /// etc., one message per line.
@@ -359,6 +374,9 @@ pub struct LaunchSim {
     pub time_scale: f64,
     /// Built-in ascent model (`--launch-sim=sv5`); None = server-only.
     pub model: Option<sv5::AscentModel>,
+    /// Feeding the CM (Comanche055): pump injects the ch30 pad-word
+    /// discretes instead of leaving ch30 to the LM engine-bit synthetic.
+    pub cm: bool,
 }
 
 impl LaunchSim {
@@ -384,6 +402,7 @@ impl LaunchSim {
             wall_last: std::time::Instant::now(),
             time_scale,
             model: None,
+            cm: false,
         }
     }
 
@@ -469,6 +488,11 @@ impl LaunchSim {
         }
         for c in ERA_CELLS.iter().chain(PIPA_CELLS.iter()).chain(CDU_CMD_CELLS.iter()) {
             cpu.write(*c, 0);
+        }
+        if self.cm {
+            // Back to pad standby at once (the pump's early return below
+            // would otherwise leave the pre-reset word on the bus).
+            cpu.inject_input_channel(0o30, CH30_PAD);
         }
         *self.handle.cells.lock().unwrap() = [0; 6];
         self.handle.met_ms.store(0, Ordering::Relaxed);
@@ -572,6 +596,20 @@ impl LaunchSim {
         // sees fresh MET even between the 2 s state pushes.
         self.handle.met_ms.store((self.met * 1000.0) as u64, Ordering::Relaxed);
         self.handle.sim_t_ms.store((self.sim_t * 1000.0) as u64, Ordering::Relaxed);
+        // CM pad-word feed: Comanche055's IMUMON/IMUZERO read the ch30
+        // discretes off the bus, and ragc's LM synthetic always says
+        // "IMU OPERATE absent" (ALARM 210 -> IMUBAD cascade). Every tick
+        // is cheap, idempotent, and survives AGC RESET.
+        if self.cm {
+            let w = if self.launched {
+                CH30_LIFTOFF
+            } else if self.imu_on {
+                CH30_IMU_ON
+            } else {
+                CH30_PAD
+            };
+            cpu.inject_input_channel(0o30, w);
+        }
         if !self.imu_on {
             return;
         }

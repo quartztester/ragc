@@ -10,6 +10,8 @@ pub struct AgcIoSpace<'a> {
     downrupt: Option<&'a mut dyn AgcIoPeriph>,
     dsky: Option<&'a mut dyn AgcIoPeriph>,
     lm_engines: LmEngines,
+    /// Bus-injected ch30 word; see `handle_channel30_read`.
+    ch30_override: Option<u16>,
 }
 
 impl<'a> AgcIoSpace<'a> {
@@ -21,6 +23,7 @@ impl<'a> AgcIoSpace<'a> {
             downrupt: Option::Some(downrupt),
             dsky: Option::Some(dsky),
             lm_engines: LmEngines::new(),
+            ch30_override: Option::None,
         };
 
         // Mark the engine as off to start off with
@@ -38,6 +41,7 @@ impl<'a> AgcIoSpace<'a> {
             downrupt: Option::None,
             dsky: Option::None,
             lm_engines: LmEngines::new(),
+            ch30_override: Option::None,
         };
 
         // Mark the engine as off to start off with
@@ -67,7 +71,24 @@ impl<'a> AgcIoSpace<'a> {
         engine_enabled & 0x3000 | self.io_mem[0o11] & 0x037F
     }
 
+    /// Inject a peripheral's ch30 word (or `None` to release the bus and
+    /// fall back to the LM engine-discrete synthetic below).
+    pub fn set_ch30_override(&mut self, v: Option<u16>) {
+        self.ch30_override = v;
+    }
+
+    /// Channel 30 read. Stock: a peripheral driving ch30 replaces the LM
+    /// engine-discrete synthetic (which is the un-driven fallback,
+    /// LM-consistent): a bus-injected input-channel read returns the
+    /// injected word (yaAGC ReadIO, agc_engine.c:557-565), so an override
+    /// set via `AgcMemoryMap::inject_input_channel(0o30, ..)` wins. With no
+    /// injection, the synthetic below matches yaAGC's LM emulation and the
+    /// Luminary goldens stay byte-identical.
     fn handle_channel30_read(&mut self) -> u16 {
+        if let Option::Some(v) = &self.ch30_override {
+            return *v;
+        }
+
         let ae = self.lm_engines.get_active_engine();
 
         // For Bit2 - Get which engine is active currently via the command

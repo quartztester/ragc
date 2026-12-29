@@ -289,6 +289,13 @@ impl<'a> AgcMemoryMap<'a> {
     /// `write_io`.
     pub fn inject_input_channel(&mut self, idx: usize, value: u16) {
         self.io.io_mem[idx & 0o377] = value & 0o77777;
+        // A peripheral driving ch30 replaces the LM engine-discrete
+        // synthetic (which is the un-driven fallback, LM-consistent):
+        // stock ReadIO would return the injected InputChannel word, so
+        // route 0o30 injections into the override (see io.rs).
+        if idx & 0o377 == consts::io::CHANNEL_CHAN30 {
+            self.io.set_ch30_override(crate::utils::Option::Some(value & 0o77777));
+        }
         // WriteIO's RESTART-light hard line runs for EVERY WriteIO,
         // including bus-side injection (agc_engine.c:587-591): an RSET
         // (022) word on ch15/16 clears the flip-flop.

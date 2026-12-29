@@ -95,7 +95,11 @@ fn ws_send(s: &mut TcpStream, text: &str) {
 /// plus the response headers (for accept-key assertions).
 fn ws_client(port: u16, nonce: &str) -> (TcpStream, String) {
     let mut ws = TcpStream::connect(("127.0.0.1", port)).unwrap();
-    ws.set_read_timeout(Some(Duration::from_secs(30))).unwrap();
+    // Broadcast frames are edge-triggered (only on panel change), so the
+    // first frame after the connect snapshot can wait on ROM boot. The
+    // display-packet step below already allows 60 s for that; a loaded CI
+    // runner once exceeded 30 s, so the socket must outlive that window.
+    ws.set_read_timeout(Some(Duration::from_secs(120))).unwrap();
     ws.write_all(
         format!(
             "GET /ws HTTP/1.1\r\nHost: x\r\nUpgrade: websocket\r\nConnection: Upgrade\r\n\

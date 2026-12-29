@@ -16,3 +16,4 @@ ragc-core = { path = "../ragc-core" }
 ragc-ropes = { path = "../ragc-ropes" }
 ragc-periph = { path = "../ragc-periph", features = ["vagc-periph", "std"] }
 dsky-rs = { path = "../dsky-rs" }
+yaagc-protocol = { path = "../yaagc-protocol" }

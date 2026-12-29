@@ -205,6 +205,10 @@ fn main() {
     let (rupt_tx, _rupt_rx) = q1.split();
 
     let mut dsky = ragc_periph::dsky::DskyDisplay::new();
+    // Handle on the DSKY packet channel so the CPU loop can forward
+    // hardware-composed output events without borrowing `dsky` (the CPU
+    // owns it mutably) — issue #61, ch163 lamp register.
+    let dsky_out = dsky.output_sender();
     // Telemetry listener port: --downlink-port / RAGC_DOWNRUPT_PORT,
     // default 19637 (issue #8).
     let port_arg = matches
@@ -392,6 +396,24 @@ fn main() {
             cycle_counter += _cpu.step() as i64;
         }
         total_cycles += cycle_counter;
+        // Drain the core's ChannelOutput digest every loop (sw-120
+        // contract; it otherwise grows without bound). Stock broadcasts
+        // every ChannelOutput to all socket clients, but ragc already has
+        // direct emitters for ch10/ch11 (DskyDisplay) and the telemetry
+        // channels (DownruptPeriph) — forwarding those here would
+        // duplicate packets. The channels below have no other emitter:
+        // ch163 is the hardware lamp register (STBY/RESTART/WARNING plus
+        // the 1.28 s / 75 % flash phases, stock UpdateDSKY,
+        // agc_engine.c:1689-1748) and ch33/ch77 are the alarm-box output
+        // writes (issue #61: every lamp must reach the panel through the
+        // ROM/hardware path, nothing faked green).
+        for (ch, v) in _cpu.take_output_events() {
+            if matches!(ch, 0o163 | 0o33 | 0o77) {
+                let _ = dsky_out.send(yaagc_protocol::agc::generate_yaagc_packet(
+                    ch as usize, v,
+                ));
+            }
+        }
         // Launch environment pump (issue #59, clock now wall-based #63):
         // consumes sim commands, advances the model clock with wall time
         // and writes the era/PIPA cells on the 2 s cadence. Zero cost

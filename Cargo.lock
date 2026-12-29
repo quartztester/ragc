@@ -330,6 +330,7 @@ dependencies = [
  "ragc-core",
  "ragc-periph",
  "ragc-ropes",
+ "yaagc-protocol",
 ]
 
 [[package]]

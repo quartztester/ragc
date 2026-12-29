@@ -21,7 +21,6 @@ pub struct DskyDisplay {
     keypress_tx: Sender<u16>,
     keypress_val: u16,
     dsky_tx: Sender<[u8; 4]>,
-    flash_tx: Sender<u16>,
     last_dsalmout: u16,
     last_dskyval: u16,
 }
@@ -73,41 +72,6 @@ fn handle_steam_output(stream: &mut TcpStream, dsky_rx: &Receiver<[u8; 4]>) {
     info!("Stream Output: Disconnecting from stream session");
 }
 
-fn flashing_thread(flash_rx: Receiver<u16>, dsky_tx: Sender<[u8; 4]>) {
-    let mut channel_value = 0o00000;
-    let start_time = std::time::SystemTime::now();
-
-    loop {
-        while !flash_rx.is_empty() {
-            // Graceful exit instead of unwrap: when the owning DskyDisplay is
-            // dropped, recv() errors and this thread must simply stop.
-            match flash_rx.recv() {
-                Ok(v) => channel_value = v,
-                Err(_) => return,
-            }
-        }
-
-        let elapsed = start_time.elapsed().unwrap().as_millis();
-        if elapsed % 1000 < 750 {
-            let mut value = channel_value;
-            if channel_value & 0o00040 == 0o00040 {
-                value &= !0o00040;
-            }
-            let _ = dsky_tx.send(generate_yaagc_packet(0o0163, value));
-        } else {
-            if channel_value != 0o00000 {
-                let mut value = channel_value & !0o00160;
-                if channel_value & 0o00040 == 0o00040 {
-                    value |= 0o00040;
-                }
-                let _ = dsky_tx.send(generate_yaagc_packet(0o0163, value));
-            }
-        }
-
-        std::thread::sleep(std::time::Duration::new(0, 10000000));
-    }
-}
-
 fn dsky_network_thread(keypress_tx: Sender<u16>, dsky_rx: Receiver<[u8; 4]>) {
     // accept connections and process them serially
     // If the port is unavailable (e.g. yaAGC is running on this host with its
@@ -151,11 +115,8 @@ impl DskyDisplay {
     pub fn new() -> Self {
         let (keypress_tx, keypress_rx) = unbounded();
         let (dsky_tx, dsky_rx) = unbounded();
-        let (flash_tx, flash_rx) = unbounded();
 
-        let flash_dsky_tx = dsky_tx.clone();
         let injected_keypress_tx = keypress_tx.clone();
-        std::thread::spawn(move || flashing_thread(flash_rx, flash_dsky_tx));
         std::thread::spawn(move || dsky_network_thread(keypress_tx, dsky_rx));
 
         Self {
@@ -167,8 +128,7 @@ impl DskyDisplay {
             keypress_tx: injected_keypress_tx,
             keypress_val: 0,
             proceed: 0o20000,
-            dsky_tx: dsky_tx,
-            flash_tx: flash_tx,
+            dsky_tx,
             output_flags: 0x0,
             last_dsalmout: 0x0,
             last_dskyval: 0x0,
@@ -208,6 +168,15 @@ impl DskyDisplay {
         self.keypress_val & 0x1F
     }
 
+    /// Clone of the packet sender toward connected DSKY clients. The CPU
+    /// loop owns the `DskyDisplay` mutably, so hardware-composed output
+    /// (the channel-163 lamp register drained from the core's
+    /// ChannelOutput events) is pushed through this handle instead
+    /// (issue #61: stock emits ch163 on every UpdateDSKY change).
+    pub fn output_sender(&self) -> Sender<[u8; 4]> {
+        self.dsky_tx.clone()
+    }
+
     pub fn set_channel_value(&mut self, channel_idx: usize, value: u16) {
         match channel_idx {
             0o13 => {
@@ -216,11 +185,9 @@ impl DskyDisplay {
                 } else {
                     self.output_flags &= 0o77377;
                 }
-                let _ = self.flash_tx.send(self.output_flags);
             }
             0o163 => {
                 self.output_flags = value;
-                let _ = self.flash_tx.send(self.output_flags);
             }
             _ => {}
         }
@@ -260,8 +227,10 @@ impl DskyDisplay {
             // Bit 7 of CH11 is SPARE and must NOT reach ch163 bit 0200:
             // there RESTART is driven only by the hardware RestartLight
             // flip-flop (yaAGC UpdateChannel163, agc_engine.c:1703-1705).
+            // The socket packet for the recomposed lamp register comes from
+            // the core's ChannelOutput events (update_dsky -> out_ev ->
+            // CLI drain), matching stock: ch163 packets only on change.
             self.output_flags = (self.output_flags & 0o77607) | (flags & 0o00160);
-            let _ = self.flash_tx.send(self.output_flags);
         }
     }
 

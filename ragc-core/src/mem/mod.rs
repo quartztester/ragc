@@ -38,6 +38,14 @@ pub struct AgcMemoryMap<'a> {
     regs: regs::AgcRegs,
     rom_debug: bool,
     superbank: bool,
+    // yaAGC engine-interface tier for ch7: the stock default binary runs
+    // the SocketAPI, whose ChannelOutput latches the superbank from every
+    // program write (SocketAPI.c:114-118); libyaAGC embedders link the
+    // NullAPI, whose ChannelOutput is a no-op and whose writes are then
+    // clobbered by the per-instruction mirror (agc_engine.c:3482).
+    // ragc defaults to NullAPI so scripted goldens stay stock; live CLI
+    // sessions are socket-coupled and switch to the SocketAPI tier.
+    socket_channel_output: bool,
 }
 
 impl<'a> AgcMemoryMap<'a> {
@@ -51,6 +59,7 @@ impl<'a> AgcMemoryMap<'a> {
             timers: timer::AgcTimers::new(),
             regs: regs::AgcRegs::new(),
             superbank: false,
+            socket_channel_output: false,
             rom_debug: false,
         }
     }
@@ -68,6 +77,7 @@ impl<'a> AgcMemoryMap<'a> {
             timers: timer::AgcTimers::new(),
             regs: regs::AgcRegs::new(),
             superbank: false,
+            socket_channel_output: false,
             rom_debug: false,
         }
     }
@@ -168,18 +178,31 @@ impl<'a> AgcMemoryMap<'a> {
                 self.regs.write(0, consts::cpu::REG_Q, value);
             }
             consts::io::CHANNEL_SUPERBNK => {
-                // Stock yaAGC never lets a program-set value reach the
-                // superbank bit: OutputChannel7 is only assigned in
-                // agc_engine_init.c (:277 reset-to-0, :393 state-file load)
-                // and every retired instruction re-applies
-                // `InputChannel[7] = OutputChannel7 &= 0160` at
-                // agc_engine.c:3482. Writes land in InputChannel[7] via
-                // WriteIO but are clobbered by the mirror at the end of the
-                // same call, so the bank-030..037 +010 superbank adjustment
-                // (:723, :803) can never fire from software. The ragc field
-                // is therefore left false; the read-side branches below
-                // model the state-file path only.
-                self.io.write(idx, value);
+                if self.socket_channel_output {
+                    // SocketAPI tier (SocketAPI.c:114-118): the stock
+                    // default binary's ChannelOutput latches
+                    // `InputChannel[7] = OutputChannel7 = Value & 0160`,
+                    // so a program write DOES steer the bank-030..037
+                    // +010 superbank adjustment (:723, :803) in every
+                    // real socket session.
+                    self.superbank = (value & 0o100) != 0;
+                    self.io.write(idx, value & 0o160);
+                } else {
+                    // NullAPI tier (default): stock yaAGC never lets a
+                    // program-set value reach the superbank bit —
+                    // OutputChannel7 is only assigned in
+                    // agc_engine_init.c (:277 reset-to-0, :393 state-file
+                    // load) and every retired instruction re-applies
+                    // `InputChannel[7] = OutputChannel7 &= 0160` at
+                    // agc_engine.c:3482. Writes land in InputChannel[7]
+                    // via WriteIO but are clobbered by the mirror at the
+                    // end of the same call, so the bank-030..037 +010
+                    // superbank adjustment (:723, :803) can never fire
+                    // from software. The ragc field is therefore left
+                    // false; the read-side branches above model the
+                    // state-file path only.
+                    self.io.write(idx, value);
+                }
             }
             consts::io::CHANNEL_CHAN13 => {
                 // HANDRUPT trap arming from the RAW written value before
@@ -246,6 +269,14 @@ impl<'a> AgcMemoryMap<'a> {
     /// (`SocketAPI.c:116`).
     pub fn set_superbank_strap(&mut self, on: bool) {
         self.superbank = on;
+    }
+
+    /// Select the yaAGC engine-interface tier for ch7 (see the field
+    /// doc): `true` = SocketAPI (stock default binary, SocketAPI.c:116
+    /// latches `OutputChannel7 = Value & 0160` on every program write),
+    /// `false` = NullAPI no-op default (scripted goldens stay stock).
+    pub fn set_socket_channel_output(&mut self, on: bool) {
+        self.socket_channel_output = on;
     }
 
     /// External-hardware input injection: the raw `InputChannel` store that

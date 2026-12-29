@@ -250,12 +250,13 @@ impl <'a>AgcCpu<'a> {
             // yaAGC zeroes the whole `agc_t` state (`InterruptRequests[]`
             // is only ever set by event paths: agc_engine.c:1346-1357
             // timer-increment, :1894-1898 DOWNRUPT timer, :2156-2234
-            // scaler ticks); there is no boot-pending DOWNRUPT. A
-            // previously seeded `1 << RUPT_DOWNRUPT` here injected a
-            // phantom RUPT8 delivery into every trace the first time
-            // software ran RELINT (issue #42 oracle co-run, Retread50
-            // step 181: the CS 0o7645 fetch was replaced a second time
-            // by a RUPT 8 vector at 0o4040 that yaAGC never takes).
+            // scaler ticks); there is no boot-pending DOWNRUPT here. The
+            // stock binary's power-up one-shot arm (agc_engine_init.c:
+            // 285-286) is modeled by `AgcCpu::power_on_boot_downrupt`,
+            // which the CLI enables; arming it through the core default
+            // or a raw register seed broke the issue #42 goldens (a raw
+            // seed also bypassed the GOJAM cancel path and injected a
+            // phantom RUPT8 at Retread50 step 181).
             rupt: 0,
 
             nightwatch_armed: false,
@@ -562,6 +563,22 @@ impl <'a>AgcCpu<'a> {
     /// `AgcMemoryMap::set_superbank_strap`. Program writes to ch7 are inert.
     pub fn superbank_strap(&mut self, on: bool) {
         self.mem.set_superbank_strap(on);
+    }
+
+    /// Socket-coupled power-up hook (see `AgcTimers::power_on_boot_downrupt`):
+    /// arm the stock init one-shot so the first engine cycle requests
+    /// DOWNRUPT and the ROM's FRESHSTART park goes live. CLI binaries
+    /// call this; scripted/golden harnesses do not.
+    pub fn power_on_boot_downrupt(&mut self) {
+        self.mem.fetch_timers().power_on_boot_downrupt();
+    }
+
+    /// SocketAPI ch7 tier for socket-coupled sessions (see
+    /// `AgcMemoryMap::set_socket_channel_output`): program writes to ch7
+    /// latch the superbank exactly as the stock default binary does
+    /// (SocketAPI.c:116). Default is the NullAPI no-op.
+    pub fn socket_channel_output(&mut self, on: bool) {
+        self.mem.set_socket_channel_output(on);
     }
 
     /// Harness-only: allow tests to pin synthetic instruction cells into

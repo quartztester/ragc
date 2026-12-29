@@ -45,12 +45,40 @@ fn downrupt_unarmed_never_requests() {
     // yaAGC: an engine that never saw a CH34+CH35 pair can NEVER request
     // DOWNRUPT (InterruptRequests[8] only written at agc_engine.c:1896
     // behind DownruptTimeValid, which only :670-675 sets). Pins the death
-    // of the 1706-MCT periodic approximator.
+    // of the 1706-MCT periodic approximator AND the issue #42 finding
+    // that the golden-corpus boot setups never arm the stock init
+    // one-shot (agc_engine_init.c:285-286) — that is the CLI power-on
+    // hook below, not a core default.
     let mut t = AgcTimers::new();
     let mut unprog = dq();
     for _ in 0..20_000 {
         let r = t.pump_mcts(1, &mut unprog);
         assert_eq!(r & RUPT_DOWNRUPT, 0, "phantom un-armed DOWNRUPT request");
+    }
+}
+
+#[test]
+fn downrupt_power_on_hook_requests_exactly_once() {
+    // The CLI power-up hook reproduces stock init (agc_engine_init.c:
+    // 285-286: `DownruptTimeValid = 1; DownruptTime = 0`): the first
+    // engine cycle requests DOWNRUPT (agc_engine.c:1894-1898), the valid
+    // bit is then consumed — one-shot, GOJAM-cancelable (:2282).
+    let mut t = AgcTimers::new();
+    let mut unprog = dq();
+    t.power_on_boot_downrupt();
+    assert_ne!(
+        t.pump_mcts(1, &mut unprog) & RUPT_DOWNRUPT,
+        0,
+        "hook must request DOWNRUPT on the first cycle"
+    );
+    for _ in 0..4000 {
+        assert_eq!(t.pump_mcts(1, &mut unprog) & RUPT_DOWNRUPT, 0);
+    }
+    // And a GOJAM after a re-arm cancels the pending one-shot (:2282).
+    t.set_downrupt_flags(0x3);
+    t.clear_downrupt_one_shot();
+    for _ in 0..4000 {
+        assert_eq!(t.pump_mcts(1, &mut unprog) & RUPT_DOWNRUPT, 0);
     }
 }
 

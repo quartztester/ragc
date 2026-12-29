@@ -311,6 +311,12 @@ fn main() {
     };
 
     let mut _cpu = cpu::AgcCpu::new(mm);
+    // Socket-coupled session = stock default-binary behavior: the
+    // power-up DOWNRUPT one-shot arm (agc_engine_init.c:285-286) and the
+    // SocketAPI ch7 latch (SocketAPI.c:116). Scripted/golden harnesses
+    // keep the NullAPI defaults.
+    _cpu.power_on_boot_downrupt();
+    _cpu.socket_channel_output(true);
 
     _cpu.reset();
     let mut last_timestamp = std::time::Instant::now();
@@ -352,6 +358,8 @@ fn main() {
                 std::mem::forget(rupt_rx);
                 let mm = mem::AgcMemoryMap::new(new_rope, &mut downrupt, &mut dsky, rupt_tx);
                 _cpu = cpu::AgcCpu::new(mm); // AgcCpu::new resets (PC = 0x800)
+                _cpu.power_on_boot_downrupt();
+                _cpu.socket_channel_output(true);
                 info!("Switched to program {}", name);
                 if let Some(w) = &web {
                     w.set_program(&name);

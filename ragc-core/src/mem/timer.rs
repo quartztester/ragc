@@ -164,6 +164,14 @@ impl AgcTimers {
             // with the timers
             mct_total: 0,
             downlink: 0,
+            // Stock `agc_engine_init.c:285-286` arms the one-shot at
+            // init (`DownruptTimeValid = 1; DownruptTime = 0`), but every
+            // stock co-run setup behind this repo's golden corpus (the
+            // libyaAGC replicas and oracle traces pinned by issue #42)
+            // boots with it clear. ragc therefore keeps the core default
+            // unarmed and models the socket-coupled power-up hook
+            // explicitly: `AgcTimers::power_on_boot_downrupt`, invoked by
+            // the CLI binary at power-on (see main.rs).
             downrupt_valid: false,
             downrupt_time: 0,
             exec_window: false,
@@ -689,6 +697,20 @@ impl AgcTimers {
         self.pending_arm = false;
     }
 
+    /// Socket-coupled power-up hook (stock yaAGC binary only): arm the
+    /// DOWNRUPT one-shot at deadline zero, exactly as
+    /// `agc_engine_init.c:285-286` (`DownruptTimeValid = 1;
+    /// DownruptTime = 0`) does — the engine's per-cycle check
+    /// (agc_engine.c:1894-1898) then raises one DOWNRUPT request on the
+    /// first cycle, which pulls the ROM out of FRESHSTART's masked-int
+    /// park so the DSKY/downlink path goes live. The core default is
+    /// unarmed (issue #42 goldens boot through libyaAGC replicas that
+    /// clear the one-shot); the CLI enables this at power-on.
+    pub fn power_on_boot_downrupt(&mut self) {
+        self.downrupt_valid = true;
+        self.downrupt_time = 0;
+    }
+
     /// One real machine-cycle of the timer hardware: DOWNRUPT deadline
     /// check + ScalerCounter accumulation (both run on every engine call,
     /// stall or not — agc_engine.c:1894-1898, :1933).
@@ -793,10 +815,29 @@ impl AgcTimers {
         sim.pump_cycles(mcts, &mut unprog) != 0
     }
 
+    /// Stock `CounterPINC` (agc_engine.c:1188-1215, Savage & Drake
+    /// E-2052 1.4.8 one's-complement increment): the overflow latch trips
+    /// at +037777 BEFORE the increment (register goes to +0, event
+    /// raised); a register already past +037777 (a negative operand from
+    /// `TS TIME4`-style seeding) counts up through 077777 and skips the
+    /// -0/+0 seam (`-0 to +1 transition`, :1208-1209). On the positive
+    /// counting path this is identical to the old `== 0o40000` equality
+    /// check (both fire on the increment leaving 037777 and store 0).
+    fn counter_pinc(v: u16) -> (u16, bool) {
+        if v == 0o37777 {
+            return (0, true);
+        }
+        let mut i = (v + 1) & 0o77777;
+        if i == 0 {
+            i = 1;
+        }
+        (i, false)
+    }
+
     pub fn handle_timer4(&mut self) -> u16 {
-        self.timer4 = (self.timer4 + 1) & 0o77777;
-        if self.timer4 == 0o40000 {
-            self.timer4 = 0;
+        let (v, ovf) = Self::counter_pinc(self.timer4);
+        self.timer4 = v;
+        if ovf {
             return 1 << consts::cpu::RUPT_TIME4;
         }
 
@@ -804,9 +845,9 @@ impl AgcTimers {
     }
 
     pub fn handle_timer5(&mut self) -> u16 {
-        self.timer5 = (self.timer5 + 1) & 0o77777;
-        if self.timer5 == 0o40000 {
-            self.timer5 = 0;
+        let (v, ovf) = Self::counter_pinc(self.timer5);
+        self.timer5 = v;
+        if ovf {
             return 1 << consts::cpu::RUPT_TIME5;
         }
 
@@ -938,10 +979,10 @@ impl AgcTimers {
         // ledger; no unprogrammed PINC is queued for it.
         let _ = &unprog;
 
-        self.timer3 = (self.timer3 + 1) & 0o77777;
+        let (t3, ovf) = Self::counter_pinc(self.timer3);
+        self.timer3 = t3;
         debug!("New TIMER3: {:o}", self.timer3);
-        if self.timer3 == 0o40000 {
-            self.timer3 = 0;
+        if ovf {
             debug!("New TIMER3 interrupt!");
             return 1 << consts::cpu::RUPT_TIME3;
         }
@@ -1361,6 +1402,32 @@ mod timer_modules_tests {
     ///
     fn test_time5_overflow() {
         test_time_overflow(consts::timer::MM_TIME5, consts::cpu::RUPT_TIME5);
+    }
+
+    #[test]
+    /// Stock CounterPINC (agc_engine.c:1188-1215) lap behavior for a TIME4
+    /// register seeded past +037777 (a negative operand, as `TS TIME4` can
+    /// store): the counter climbs through 077777, skips the -0/+0 seam
+    /// (`-0 to +1 transition`, :1208-1209), and only THEN overflows at
+    /// +037777 — one tick earlier than the old `== 0o40000` equality check
+    /// and without ever reading +0 mid-lap.
+    fn time4_negative_seed_pinc_lap() {
+        let mut t = timer::AgcTimers::new();
+        t.set_time_value(timer::TimerType::TIME4, 0o77776);
+        // 077776 -> 077777, no event.
+        assert_eq!(t.handle_timer4(), 0);
+        assert_eq!(t.timer4, 0o77777);
+        // 077777 -> 1 (skip the -0/+0 seam), no event.
+        assert_eq!(t.handle_timer4(), 0);
+        assert_eq!(t.timer4, 1);
+        // Climb to +037777 without events, then the increment leaving
+        // 037777 stores 0 and raises RUPT4.
+        for v in 2..=0o37777u16 {
+            assert_eq!(t.handle_timer4(), 0, "silent lap at {:o}", v);
+            assert_eq!(t.timer4, v);
+        }
+        assert_eq!(t.handle_timer4(), 1 << consts::cpu::RUPT_TIME4);
+        assert_eq!(t.timer4, 0);
     }
 
     /// Pump instruction cycles (stall-aware) until `n` more scaler ticks

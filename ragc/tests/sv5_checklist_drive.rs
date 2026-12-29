@@ -213,10 +213,21 @@ fn find_crlf2(b: &[u8]) -> Option<usize> {
 // deliberately with `cargo test --test sv5_checklist_drive -- --ignored
 // --nocapture` for the PROBE transcript.
 #[ignore = "exploratory: tracks Luminary PROG-select OPER ERR under launch-sim; run with --ignored --nocapture"]
+// Exploratory checklist drive (svtsim Saturn V pad sequence). Kept out
+// of the default gate: it is a ~5 min evidence run, invoke with
+//   cargo test --release -p ragc --test sv5_checklist_drive -- --ignored --nocapture
+#[ignore = "exploratory svtsim checklist drive (~5 min evidence run)"]
 #[test]
 fn sv5_checklist_drive() {
+    // The Saturn V pad checklist (P01 -> P02 gyrocompass -> P11) is the
+    // CMC workflow: COMANCHE055 (Colossus 2A), NOT Luminary 131. L131's
+    // PREMM1 keyboard table (ragc-ropes/testdata/lm131r1/
+    // FRESH_START_AND_RESTART.agc:1120-1145) has no MM 01/02 entry, so
+    // V37E01E OPER ERRs there by design. Colossus source is not in-repo
+    // (only the binary ragc-ropes/res/COMANCHE055.ROM), so whether its
+    // PREMM table offers MM 01/02/11 is decided empirically here.
     let (_k, web, sim) = spawn(
-        &["luminary131", "--dsky-web", "--dsky-web-port", "0",
+        &["comanche055", "--dsky-web", "--dsky-web-port", "0",
           "--launch-sim=sv5", "--launch-sim-port", "0"],
         &[("RAGC_TURBO", "1"), ("RAGC_SIM_TIME_SCALE", "10")],
     );
@@ -226,9 +237,18 @@ fn sv5_checklist_drive() {
     // Baseline display (SERVICER idle).
     std::thread::sleep(Duration::from_secs(3));
     let b = body_of(&get(web, "/status"));
-    eprintln!("PROBE baseline: OPCODE={} VERB={} NOUN={} display_packets={} uplink_frames={}",
+    eprintln!("PROBE baseline: OPCODE={} VERB={} NOUN={} display_packets={} uplink_frames={} lamps=[{}]",
         dump_field(&b, "OPCODE"), dump_field(&b, "VERB"), dump_field(&b, "NOUN"),
-        scalar(&b, "display_packets"), scalar(&b, "uplink_frames"));
+        scalar(&b, "display_packets"), scalar(&b, "uplink_frames"), lamps(&b));
+
+    // Boot-residual RESTART/KEY REL lamps: press RSET (bridge key name
+    // "rset", dsky-rs/src/dsky2.rs:298 Key::Reset) and log what remains.
+    ws.send_key("rset");
+    std::thread::sleep(Duration::from_millis(500));
+    let b = body_of(&get(web, "/status"));
+    eprintln!("PROBE after-rset: OPCODE={} VERB={} NOUN={} uplink_frames={} lamps=[{}]",
+        dump_field(&b, "OPCODE"), dump_field(&b, "VERB"), dump_field(&b, "NOUN"),
+        scalar(&b, "uplink_frames"), lamps(&b));
 
     // Step 1: Enable IMU. No spin-up wait: the NO ATT lamp is not modeled.
     post(web, "/launchsim/enable-imu");
@@ -250,9 +270,9 @@ fn sv5_checklist_drive() {
     // the bridge's forwarded-frame counter; VERB/NOUN flash is the DSKY
     // side of the same event.
     let b = body_of(&get(web, "/status"));
-    eprintln!("PROBE after-keys: uplink_frames={} VERB={} NOUN={} OPCODE={}",
+    eprintln!("PROBE after-keys: uplink_frames={} VERB={} NOUN={} OPCODE={} lamps=[{}]",
         scalar(&b, "uplink_frames"), dump_field(&b, "VERB"),
-        dump_field(&b, "NOUN"), dump_field(&b, "OPCODE"));
+        dump_field(&b, "NOUN"), dump_field(&b, "OPCODE"), lamps(&b));
 
     // First number inside `"key":[n,...` (used for `att`).
     let json_arr = |body: &str, key: &str| -> String {

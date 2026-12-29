@@ -217,12 +217,11 @@ impl Sim {
 
     /// `FILE` dispatch: chain, not nest. `name` is the raw %s bytes.
     fn do_file(&mut self, name: &[u8]) {
-        use std::os::unix::ffi::OsStrExt;
         if self.src != Src::Stdin {
             self.w("Closing the already-open input file.\n");
             self.src = Src::Stdin;
         }
-        match std::fs::read(std::ffi::OsStr::from_bytes(name)) {
+        match std::fs::read(&*String::from_utf8_lossy(name)) {
             Ok(data) => {
                 self.src = Src::File { data, pos: 0 };
                 self.w("Input now being taken from file ");

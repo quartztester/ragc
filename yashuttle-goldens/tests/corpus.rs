@@ -28,11 +28,14 @@ const TOTAL_GOLDENS: usize = 59;
 const EXPECTED_BLOCKED: usize = 6;
 
 fn stock_fixtures() -> Option<PathBuf> {
-    let stock = std::env::var("YAGPC2_SRC")
-        .unwrap_or_else(|_| {
-            let home = std::env::var("HOME").expect("HOME");
-            format!("{home}/workspace/virtualagc/yaShuttle/yaGPC2")
-        });
+    let stock = std::env::var("YAGPC2_SRC").unwrap_or_else(|_| {
+        // HOME is a unix-ism; Windows only sets USERPROFILE. Without any
+        // home the stock checkout simply isn't found (Option::None path).
+        let home = std::env::var("HOME")
+            .or_else(|_| std::env::var("USERPROFILE"))
+            .expect("HOME or USERPROFILE");
+        format!("{home}/workspace/virtualagc/yaShuttle/yaGPC2")
+    });
     let dir = PathBuf::from(stock).join("test/fixtures");
     dir.is_dir().then_some(dir)
 }

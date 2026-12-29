@@ -20,8 +20,6 @@
 
 use std::fs::File;
 use std::io::{BufRead, BufReader, Seek};
-#[cfg(unix)]
-use std::os::unix::ffi::OsStrExt;
 
 pub const MAX_NUM_FILES: usize = 128;
 pub const MAX_LIST_LENGTH: i32 = 10;
@@ -396,7 +394,7 @@ impl Symtab {
             self.cur_line_number = -1;
         }
         let path = normalize_source_name(&self.source_path, file_name);
-        let Ok(f) = File::open(std::path::Path::new(std::ffi::OsStr::from_bytes(&path))) else {
+        let Ok(f) = File::open(&*String::from_utf8_lossy(&path)) else {
             let _ = writeln!(out, "Cannot open source: {}", String::from_utf8_lossy(&path));
             self.cur_path.clear();
             return 1;

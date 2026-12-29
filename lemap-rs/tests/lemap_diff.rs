@@ -135,9 +135,13 @@ fn asm_case(name: &str, args: &[&str]) {
             // part) already matched byte-for-byte above.
             cwd_field.extend_from_slice(b"");
             let real = fs::canonicalize(&dir).unwrap();
+            let real = real.to_string_lossy();
+            // Windows canonicalize() prepends the \\?\ namespace prefix the
+            // engine never stores; strip it so the comparison is the plain path.
+            let real = real.trim_start_matches(r"\\?\");
             assert_eq!(
                 String::from_utf8_lossy(&cwd_field),
-                real.to_string_lossy(),
+                real,
                 "{name}: symtab SourcePath field (golden recorded {})",
                 String::from_utf8_lossy(&want_cwd)
             );

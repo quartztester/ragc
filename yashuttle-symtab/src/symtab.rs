@@ -59,8 +59,8 @@ fn read_whole_file(path: &Path) -> Option<Vec<u8>> {
 }
 
 fn ends_with_sym_json(path: &Path) -> bool {
-    use std::os::unix::ffi::{OsStrExt, OsStringExt};
-    path.as_os_str().as_bytes().ends_with(b".sym.json")
+    // lossy check; sym files are ASCII everywhere (OsStrExt is unix-only)
+    path.to_string_lossy().ends_with(".sym.json")
 }
 
 impl Default for SymType {
@@ -100,12 +100,12 @@ impl SymbolTable {
     }
 
     fn load_symtypes(&mut self, sym_path: &Path, verbose: bool, diag: Sink) {
-        use std::os::unix::ffi::OsStrExt;
         let types_path: std::path::PathBuf = if ends_with_sym_json(sym_path) {
-            let b = sym_path.as_os_str().as_bytes();
-            let mut v = b[..b.len() - b".sym.json".len()].to_vec();
-            v.extend_from_slice(b".symtypes.json");
-            std::path::PathBuf::from(<std::ffi::OsString as std::os::unix::ffi::OsStringExt>::from_vec(v))
+            let s = sym_path.to_string_lossy();
+            std::path::PathBuf::from(format!(
+                "{}.symtypes.json",
+                &s[..s.len() - ".sym.json".len()]
+            ))
         } else {
             sym_path.to_path_buf()
         };

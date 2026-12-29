@@ -3,12 +3,12 @@
 #![forbid(unsafe_code)]
 
 use std::io::Write;
-use std::os::unix::ffi::OsStringExt;
 
 fn main() {
+    // lossy byte argv (OsStringExt is unix-only); assembler inputs are ASCII
     let args: Vec<Vec<u8>> = std::env::args_os()
         .skip(1)
-        .map(|a| a.into_vec())
+        .map(|a| a.to_string_lossy().into_owned().into_bytes())
         .collect();
     let out = yaasm_rs::run(&args);
     let mut so = std::io::stdout();

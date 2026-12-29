@@ -14,7 +14,13 @@ pub mod cscanf;
 
 use cscanf::*;
 use std::io::Write;
-use std::os::unix::ffi::OsStrExt;
+
+/// Read a file named by raw C-argv bytes. Portable replacement for the
+/// unix-only `OsStr::from_bytes`; real inputs are ASCII map/source names,
+/// so the lossy conversion never loses information.
+fn read_named(b: &[u8]) -> std::io::Result<Vec<u8>> {
+    std::fs::read(&*String::from_utf8_lossy(b))
+}
 
 const MEMSIZE: usize = 0o10000;
 const REVISION: &str = "1.0";
@@ -1319,7 +1325,7 @@ pub fn run_lemap(argv: &[Vec<u8>]) -> i32 {
     }
     let fs_bytes = file_selected.clone().unwrap_or_else(|| b"(null)".to_vec());
     asm.file_selected = fs_bytes.clone();
-    let data = match file_selected.as_deref().and_then(|f| std::fs::read(std::ffi::OsStr::from_bytes(f)).ok()) {
+    let data = match file_selected.as_deref().and_then(|f| read_named(f).ok()) {
         Some(d) => d,
         None => {
             eprintln!("The source file \"{}\" does not exist.", lossy(&fs_bytes));
@@ -1453,7 +1459,7 @@ pub fn run_lemap(argv: &[Vec<u8>]) -> i32 {
     if let Some(cmp_name) = compare {
         asm.lst("\n");
         asm.lst(&format!("File comparison with \"{}\":\n", lossy(&cmp_name)));
-        match std::fs::read(std::ffi::OsStr::from_bytes(&cmp_name)) {
+        match read_named(&cmp_name) {
             Err(_) => asm.lst("\tCould not open file.\n"),
             Ok(b) => {
                 ret_val = 0;

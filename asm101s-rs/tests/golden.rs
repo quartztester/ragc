@@ -135,7 +135,13 @@ fn snapshot_tree(dir: &Path) -> Vec<(String, Vec<u8>)> {
     let mut out: Vec<(String, Vec<u8>)> = files
         .iter()
         .map(|p| {
-            let rel = p.strip_prefix(dir).unwrap().to_string_lossy().replace('/', "__");
+            // Windows separators would otherwise leave `in\\x` where the
+            // goldens store `in__x` (posix rel paths flattened with `__`).
+            let rel = p
+                .strip_prefix(dir)
+                .unwrap()
+                .to_string_lossy()
+                .replace(['/', '\\'], "__");
             (rel, fs::read(p).unwrap())
         })
         .collect();

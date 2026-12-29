@@ -16,7 +16,9 @@ fn chdir_crate() {
 
 fn fx(p: &str) -> PathBuf {
     chdir_crate();
-    PathBuf::from("tests/fixtures").join(p)
+    // goldens embed the path as given, slash-separated; PathBuf::join
+    // would swap in '\' on Windows and break byte-compare of messages.
+    PathBuf::from(format!("tests/fixtures/{p}"))
 }
 
 fn golden(name: &str) -> Vec<u8> {

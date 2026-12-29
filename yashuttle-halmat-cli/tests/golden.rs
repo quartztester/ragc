@@ -9,7 +9,8 @@
 //!    byte-compared to tests/golden/cli_*.txt.
 
 use std::fs;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
+#[cfg(unix)]
 use std::os::unix::process::CommandExt;
 use std::process::Command;
 
@@ -239,6 +240,31 @@ fn render_step(k: usize, argv: &[String], out: &[u8], err: &[u8], rc: i32) -> St
     )
 }
 
+/// Spawn the copied binary with the argv[0] the stock captures used.
+#[cfg(unix)]
+fn run_step(root: &Path, argv: &[String]) -> std::process::Output {
+    Command::new(root.join("yaHALMAT2"))
+        .arg0("./yaHALMAT2")
+        .args(argv)
+        .current_dir(root)
+        .env("TZ", "UTC")
+        .output()
+        .unwrap()
+}
+
+/// Windows: std cannot set argv[0], and relative program paths resolve
+/// against the parent cwd — run the absolute copy and erase the
+/// path+`.exe` argv[0] delta at the call site.
+#[cfg(not(unix))]
+fn run_step(root: &Path, argv: &[String]) -> std::process::Output {
+    Command::new(root.join("yaHALMAT2.exe"))
+        .args(argv)
+        .current_dir(root)
+        .env("TZ", "UTC")
+        .output()
+        .unwrap()
+}
+
 #[test]
 fn cli_corun_goldens() {
     let scenarios = parse_scenarios(
@@ -252,7 +278,8 @@ fn cli_corun_goldens() {
         let root = root_base.join(&sc.id);
         fs::remove_dir_all(&root).ok();
         fs::create_dir_all(&root).unwrap();
-        fs::copy(&bin, root.join("yaHALMAT2")).unwrap();
+        let exe = if cfg!(unix) { "yaHALMAT2" } else { "yaHALMAT2.exe" };
+        fs::copy(&bin, root.join(exe)).unwrap();
         for op in &sc.setup {
             match op[0].as_str() {
                 "mkdir" => fs::create_dir_all(root.join(&op[1])).unwrap(),
@@ -267,14 +294,21 @@ fn cli_corun_goldens() {
         }
         let mut golden = String::new();
         for (k, argv) in sc.steps.iter().enumerate() {
-            let p = Command::new(root.join("yaHALMAT2"))
-                .arg0("./yaHALMAT2")
-                .args(argv)
-                .current_dir(&root)
-                .env("TZ", "UTC")
-                .output()
-                .unwrap();
-            golden += &render_step(k, argv, &p.stdout, &p.stderr, p.status.code().unwrap());
+            let p = run_step(&root, argv);
+            let mut step = render_step(k, argv, &p.stdout, &p.stderr, p.status.code().unwrap());
+            if !cfg!(unix) {
+                // Windows has no CommandExt::arg0: diagnostics carry the
+                // absolute temp-copy path where stock printed `./yaHALMAT2`.
+                step = step.replace(
+                    &format!(
+                        "{}{}yaHALMAT2.exe",
+                        root.display(),
+                        std::path::MAIN_SEPARATOR_STR
+                    ),
+                    "./yaHALMAT2",
+                );
+            }
+            golden += &step;
         }
         let gp = crate_dir()
             .join("tests/golden")

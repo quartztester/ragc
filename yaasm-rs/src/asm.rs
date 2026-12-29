@@ -113,8 +113,7 @@ pub mod clib {
 }
 
 use clib::{lround, oct, pad, scanf_dec, scanf_oct};
-use std::ffi::OsStr;
-use std::os::unix::ffi::OsStrExt;
+
 
 const NL: &[u8] = b"\r\n"; // stock: non-WIN32 NL
 const LINESIZE: usize = 135;
@@ -648,7 +647,7 @@ impl Asm {
                 }
                 let name = self.input_bytes();
                 self.line_in_file = 0;
-                match std::fs::read(OsStr::from_bytes(&name)) {
+                match std::fs::read(&*String::from_utf8_lossy(&name)) {
                     Ok(data) => self.fin = Some((data, 0)),
                     Err(_) => {
                         let msg = format!(
@@ -1557,7 +1556,7 @@ pub fn run(args: &[Vec<u8>]) -> Outcome {
             return finish(a, retval, bin);
         }
     };
-    let data = match std::fs::read(OsStr::from_bytes(&name)) {
+    let data = match std::fs::read(&*String::from_utf8_lossy(&name)) {
         Ok(d) => d,
         Err(_) => {
             let mut m = b"Could not open input file ".to_vec();

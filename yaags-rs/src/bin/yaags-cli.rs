@@ -148,10 +148,21 @@ fn load_init(
     // falls through to fopen("/") — opening the root *directory*
     // succeeds, and the later ftell()/read of a dir yields -1 ->
     // RetVal 3 ("size a multiple of 4"), which stock reports instead
-    // of "not found". Replicated, quirk and all.
-    let mut f = std::fs::File::open(path)
-        .or_else(|_| std::fs::File::open(std::path::Path::new("/").join(path)))
-        .map_err(|_| 1)?; // both opens fail -> rfopen NULL -> 1
+    // of "not found". Replicated, quirk and all; on Windows the
+    // unqualified "/" is not openable, so use the current drive root.
+    let root = std::env::current_dir()
+        .map(|d| d.ancestors().last().unwrap_or(std::path::Path::new("/")).to_path_buf())
+        .unwrap_or_else(|_| std::path::PathBuf::from("/"));
+    // Windows File::open cannot open a directory at all (CreateFile needs
+    // FILE_FLAG_BACKUP_SEMANTICS) while stock fopen succeeded and the
+    // later size/read failed; an existing directory therefore maps to
+    // RetVal 3, not 1, on either candidate path.
+    let cand = root.join(path);
+    let mut f = match std::fs::File::open(path).or_else(|_| std::fs::File::open(&cand)) {
+        Ok(f) => f,
+        Err(_) if path.is_dir() || cand.is_dir() => return Err(3),
+        Err(_) => return Err(1), // both opens fail -> rfopen NULL -> 1
+    };
     let mut buf = Vec::new();
     // Stock ftell on a directory returns -1: n & 3 != 0 -> RetVal 3.
     f.read_to_end(&mut buf).map_err(|_| 3)?;

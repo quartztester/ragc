@@ -299,11 +299,11 @@ pub fn load_state(m: &mut Machine, path: &str, verbose: bool) -> bool {
         // BESIDE THE STATE FILE FIRST (snapshots are relocatable), then the
         // recorded path — ageharness.c:786-837.
         let pp_owned = pp.to_string();
-        let base = match pp.rfind('/') {
+        let base = match pp.rfind(['/', '\\']) {
             Some(i) => &pp[i + 1..],
             None => pp,
         };
-        let beside = match path.rfind('/') {
+        let beside = match path.rfind(['/', '\\']) {
             Some(i) => format!("{}/{}", &path[..i], base),
             None => base.to_string(),
         };

@@ -55,7 +55,10 @@ pub fn dump_state(m: &Machine, path: &str) -> bool {
         }
         // The NAME, not the path — snapshots are relocatable (see the long
         // comment in ageharness.c around line 1196).
-        let pp_name = match pp.rfind('/') {
+        // Stock runs posix; on Windows the recorded path carries '\\' too —
+        // basename must strip both separators or the full path leaks into
+        // the JSON (backslashes break it) instead of the relocatable name.
+        let pp_name = match pp.rfind(['/', '\\']) {
             Some(i) => &pp[i + 1..],
             None => pp.as_str(),
         };

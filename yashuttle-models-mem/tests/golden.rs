@@ -29,7 +29,10 @@ fn run_fixture(name: &str) {
     let fixture = crate_dir.join("tests/fixtures").join(format!("{}.stream", name));
     let golden = crate_dir.join("tests/golden").join(format!("{}.out", name));
     let model = if name.contains("mmu") { "mmu" } else { "mtu" };
-    let ws = std::env::temp_dir().join(format!("yamm-{}-{}", std::process::id(), name));
+    // CARGO_TARGET_TMPDIR, not temp_dir(): this fixture wipes the
+    // environment first, and Windows temp_dir() then falls back to
+    // C:\Windows (mkdir: access denied).
+    let ws = std::path::Path::new(env!("CARGO_TARGET_TMPDIR")).join(format!("yamm-{}-{}", std::process::id(), name));
     let _ = std::fs::remove_dir_all(&ws);
     std::fs::create_dir_all(&ws).unwrap();
     let prev_cwd = std::env::current_dir().unwrap();

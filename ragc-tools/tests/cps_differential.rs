@@ -27,6 +27,16 @@ fn seed_dir(tag: &str) -> PathBuf {
     let p = std::env::temp_dir().join(format!("ragc-cps-{}-{}", tag, std::process::id()));
     let _ = fs::remove_dir_all(&p);
     fs::create_dir_all(&p).unwrap();
+    // file_quirks depends on a case-sensitive filesystem (`FILE BZF.TXT`
+    // must fail to open when only `BZF.txt` exists). NTFS defaults to
+    // case-insensitive; the per-directory Win32 flag matches Linux here.
+    #[cfg(windows)]
+    {
+        let _ = std::process::Command::new("fsutil.exe")
+            .args(["file", "setCaseSensitiveInfo", &p.to_string_lossy(), "enable"])
+            .stdout(std::process::Stdio::null())
+            .status();
+    }
     for t in ["BZF", "CA", "CS", "DCA", "DCS", "DXCH"] {
         fs::copy(fx().join("tables").join(format!("{t}.txt")), p.join(format!("{t}.txt")))
             .unwrap();

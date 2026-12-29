@@ -551,6 +551,13 @@ impl <'a>AgcCpu<'a> {
         self.mem.inject_input_channel(idx, value);
     }
 
+    /// Harness-only: write a word at a flat erasable address, bypassing
+    /// the EBANK window (`AgcMemoryMap::write_erasable_flat`). CM
+    /// launch-sim era-load only; the LM path never calls it.
+    pub fn write_erasable_flat(&mut self, idx: usize, val: u16) {
+        self.mem.write_erasable_flat(idx, val);
+    }
+
     pub fn read_io(&mut self, idx: usize) -> u16 {
         self.mem.read_io(idx)
     }

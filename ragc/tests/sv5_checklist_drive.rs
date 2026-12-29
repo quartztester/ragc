@@ -250,8 +250,31 @@ fn sv5_checklist_drive() {
         dump_field(&b, "OPCODE"), dump_field(&b, "VERB"), dump_field(&b, "NOUN"),
         scalar(&b, "uplink_frames"), lamps(&b));
 
-    // Step 1: Enable IMU. No spin-up wait: the NO ATT lamp is not modeled.
+    // Step 1: Enable IMU, then follow the moonjs checklist order with
+    // lamp gates: NO ATT must go out (platform erected/aligned) BEFORE
+    // the V37E01E PROG-select keys are pressed. Cap 120 s; non-fatal.
+    let b = body_of(&get(web, "/status"));
+    eprintln!("PROBE pre-imu lamps=[{}]", lamps(&b));
     post(web, "/launchsim/enable-imu");
+    let mut no_att_seen = lamps(&b).contains("NO ATT");
+    let mut no_att_off = !no_att_seen;
+    let deadline = Instant::now() + Duration::from_secs(120);
+    let mut last_lamps = String::new();
+    while Instant::now() < deadline && !no_att_off {
+        let b = body_of(&get(web, "/status"));
+        let l = lamps(&b);
+        if l != last_lamps {
+            eprintln!("PROBE imu lamps=[{}]", l);
+            last_lamps = l.clone();
+        }
+        no_att_seen |= l.contains("NO ATT");
+        if no_att_seen && !l.contains("NO ATT") {
+            no_att_off = true;
+            eprintln!("PROBE NO ATT extinguished after Enable IMU");
+        }
+        std::thread::sleep(Duration::from_millis(500));
+    }
+    eprintln!("PROBE gate A: no_att_seen={no_att_seen} no_att_off={no_att_off}");
 
     // Step 2: V37E01E (key PROG 01). Gyrocompassing on the real AGC (and
     // in moonjs) is ROM-driven: PROG 01 hands over to PROG 02, which
@@ -287,14 +310,14 @@ fn sv5_checklist_drive() {
     };
 
     // Steps 3+4: log every VERB/NOUN/OPCODE change (PROG 01 -> 02) and
-    // watch att[0] climb toward 90, up to 120 s. Non-fatal: a stall is
+    // watch att[0] climb toward 90, up to 180 s. Non-fatal: a stall is
     // reported, never a panic — the point is how far the ROM path gets.
     let mut seen = std::collections::BTreeSet::new();
     let mut last_vno = String::new();
     let mut op01 = false;
     let mut op02 = false;
     let mut gyro = false;
-    let deadline = Instant::now() + Duration::from_secs(120);
+    let deadline = Instant::now() + Duration::from_secs(180);
     while Instant::now() < deadline && !gyro {
         ws.drain();
         let sb = body_of(&get(web, "/launchsim/state"));
@@ -317,8 +340,9 @@ fn sv5_checklist_drive() {
         op02 |= op == "02";
         std::thread::sleep(Duration::from_millis(250));
     }
-    // Diagnostic B: OPCODE 01 seen at all, and did it become 02?
-    eprintln!("PROBE after V37E01E: op01={op01} op02={op02} seen={seen:?}");
+    // Diagnostic A/B/C: NO ATT gate, PROG 01 -> 02 advance, pitch->90.
+    eprintln!("PROBE gate A: no_att_off={no_att_off}");
+    eprintln!("PROBE gate B: op01={op01} op02={op02} seen={seen:?}");
     let sb = body_of(&get(web, "/launchsim/state"));
     if gyro {
         eprintln!("PROBE gyrocompassed: att0={}", vec0(&sb, "att"));

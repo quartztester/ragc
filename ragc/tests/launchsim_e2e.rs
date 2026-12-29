@@ -333,11 +333,12 @@ fn launch_sim_end_to_end() {
     tcp_send(sim, "{\"msg\":\"enable-imu\"}");
     poll_get(web, "/launchsim/state", "\"imu_on\":true", 30);
 
-    // 3. Attitude injection: CDU-X must land at pitch x 65536/360 counts
-    //    after the next push (this is the exact agc_net.c era path).
+    // 3. Attitude injection: CDU-X must land at pitch x 32768/360 counts
+    //    (half-revolution full-scale LSB, COARSTOL-proven; see launchsim
+    //    module docs) after the next push (this is the exact agc_net.c era path).
     tcp_send(sim, "{\"msg\":\"attitude\",\"pitch\":30,\"roll\":0,\"yaw\":0}");
     let deadline = Instant::now() + Duration::from_secs(30);
-    let target = (30.0f64 * 65536.0 / 360.0).round();
+    let target = (30.0f64 * 32768.0 / 360.0).round();
     loop {
         let b = get(web, "/launchsim/state");
         let era = nums(&b, "era_cdu");

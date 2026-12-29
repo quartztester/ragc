@@ -31,7 +31,7 @@
 //!
 //! | cell | name     | meaning                                  |
 //! |------|----------|------------------------------------------|
-//! | 0o32 | CDUX     | CDU X angle counter (14 bit/rev counts)  |
+//! | 0o32 | CDUX     | CDU X angle counter (half-rev fixed-point)  |
 //! | 0o33 | CDUY     | CDU Y angle counter                      |
 //! | 0o34 | CDUZ     | CDU Z angle counter                      |
 //! | 0o37 | PIPAX    | PIPA X delta-v accumulator (pulse counts)|
@@ -59,9 +59,14 @@
 //!   the free-fall term). On the pad the platform is aligned to world
 //!   identity, so PIPA-Z feels exactly +1 g there (checklist step 4:
 //!   gyrocompassing ends at "pitch 90°", platform +Z vertical).
-//! * CDU: 2^14 counts per revolution (Block II CDU fine count; the AGC
-//!   reads the counter as a 15-bit two's-complement cell) — 65536/360 =
-//!   182.0444 counts/deg.
+//! * CDU: the counter cells are scaled in HALF-revolutions (15-bit
+//!   fixed-point: LSB = 2^-14 half-rev, so 32768 counts per revolution,
+//!   91.02 counts/deg). Proven by the ROM's own arithmetic: COARS compares
+//!   `CDUX - THETAD` against COARSTOL `DEC -.01111  # 2 DEGREES SCALED AT
+//!   HALF-REVOLUTIONS` (c055/IMU_MODE_SWITCHING_ROUTINES.agc:220-246, and
+//!   the same-scale subtraction at :165-171; also -70DEGS `DEC -.38888`
+//!   = -70/180 at T4RUPT_PROGRAM.agc:658). 14-bit/rev (65536) would make
+//!   every COARSE-ALIGN tolerance 2x too tight.
 //! * PIPA: 1 pulse = 0.122 ft/s of accumulated delta-v (PULPIT, the
 //!   documented Block II PIPA sensitivity ≈ 8.197 pulses per ft/s).
 //!   Both are exposed as `pub const` calibration knobs.
@@ -87,8 +92,10 @@ use std::sync::{Arc, Mutex};
 /// documented hardware constant; no longer drives the sim clock (#63).
 #[allow(dead_code)]
 pub const MCT_PER_SEC: f64 = 85470.0;
-/// Counts per degree in the CDU angle counters (2^14 counts/rev).
-pub const CDU_COUNTS_PER_DEG: f64 = 65536.0 / 360.0;
+/// Counts per degree in the CDU angle counters. Cell LSB = 2^-14
+/// half-revolutions (half a revolution is full-scale), i.e. 2*2^14 =
+/// 32768 counts/revolution. Cited in the module docs (COARSTOL).
+pub const CDU_COUNTS_PER_DEG: f64 = 32768.0 / 360.0;
 /// ft/s of delta-v per PIPA pulse (PULPIT = 0.122 ft/s/pulse).
 pub const PIPA_FT_PER_PULSE: f64 = 0.122;
 /// Standard simulation push cadence (UltraCop sends state every 2 s).
@@ -124,6 +131,24 @@ pub const CH30_PAD: u16 = 0o37777;
 pub const CH30_IMU_ON: u16 = 0o17377;
 /// Enable-IMU + LIFTOFF (bit 5) present.
 pub const CH30_LIFTOFF: u16 = 0o17357;
+
+/// CM compass era-load cells (the "COMPASS ERASABLE LOAD REQUIRED" of
+/// c055/IMU_CALIBRATION_AND_ALIGNMENT.agc:456-460: LAUNCHAZ "DP AZIMUTH IN
+/// REV FROM NORTH ... (NOM=.2)", LATITUDE, AZIMUTH; consumed by GUESS's
+/// `SIN/COS LATITUDE` INTTERP at :72-81 and NBPOSPL's `SIN/COS AZIMUTH` at
+/// :94-106 — INTTERP trig takes REVOLUTIONS, so both are DP rev.
+/// Absolute addresses from COMANCHE055.ROM: the INTTERP operands 0o2401
+/// (`DLOAD SIN/CS AZIMUTH`) and 0o2403 (`DLOAD LATITUDE`) — flat erasable
+/// addresses, bank 5 = 0o2400..0o2577 (ragc memory map), with the
+/// AZIMUTH-before-LATITUDE adjacency matching ERASABLE_ASSIGNMENTS.agc:
+/// 2639-2640 `AZIMUTH ERASE +1` / `LATITUDE ERASE +1` DP pairs.
+pub const CELL_AZIMUTH_DP: usize = 0o2401;
+pub const CELL_LATITUDE_DP: usize = 0o2403;
+/// Launch site: LC-39A pad (matches the sv5 model azimuth, and the moonjs
+/// checklist pad data; longitude unused by the compass — P11 reads PADLONG
+/// in the keyboard buffer instead, so it is deliberately not touched).
+pub const PAD_LATITUDE_DEG: f64 = 28.608;
+pub const PAD_AZIMUTH_DEG: f64 = 74.05;
 
 /// One inbound simulation message. Wire names follow the issue #59 /
 /// UltraCop message set: `{"msg":"attitude","pitch":..,"roll":..,"yaw":..}`
@@ -377,6 +402,18 @@ pub struct LaunchSim {
     /// Feeding the CM (Comanche055): pump injects the ch30 pad-word
     /// discretes instead of leaving ch30 to the LM engine-bit synthetic.
     pub cm: bool,
+    /// CDU counter datum, degrees: the counters report `platform - datum`.
+    /// ZEROICDU zeroes the HARDWARE counters WITHOUT moving the platform
+    /// (IMUZERO -> ZEROICDU, c055/IMU_MODE_SWITCHING_ROUTINES.agc:69-126,
+    /// then COARS pulses the CDU and reads back, :157-246); every such
+    /// recalibration re-arms the datum instead of being clobbered.
+    cdu_datum_deg: [f64; 3],
+    /// The counter value the pump wrote last push; a cell reading back
+    /// different is a ROM/hardware write (a zero/recal), not our own echo.
+    last_cdu_cell: [u16; 3],
+    /// Compass era-load done (once per arm/reset; a later V78 crew azimuth
+    /// change must not be overwritten every tick).
+    preloaded: bool,
 }
 
 impl LaunchSim {
@@ -403,6 +440,9 @@ impl LaunchSim {
             time_scale,
             model: None,
             cm: false,
+            cdu_datum_deg: [0.0; 3],
+            last_cdu_cell: [0; 3],
+            preloaded: false,
         }
     }
 
@@ -478,6 +518,9 @@ impl LaunchSim {
         self.sim_t = 0.0;
         self.met = 0.0;
         self.platform_deg = [0.0; 3];
+        self.cdu_datum_deg = [0.0; 3];
+        self.last_cdu_cell = [0; 3];
+        self.preloaded = false;
         self.ext_pos = [0.0; 3];
         self.ext_vel = [0.0; 3];
         self.pipa_frac = [0.0; 3];
@@ -644,16 +687,39 @@ impl LaunchSim {
                 self.platform_deg[i] += cmd as f64 / CDU_COUNTS_PER_DEG;
             }
         }
-        // Write the platform counters back (normalized to +-180 deg).
+        // Write the platform counters back. Hardware contract: the
+        // counters read (platform - datum); datum re-arms whenever a
+        // write lands on a counter cell that isn't our own echo — that is
+        // IMUZERO/ZEROICDU zeroing the hardware WITHOUT moving the
+        // platform (c055/IMU_MODE_SWITCHING_ROUTINES.agc:69-126), after
+        // which COARS pulses the CDU back via the CMD cells.
         for i in 0..3 {
-            let mut deg = self.platform_deg[i] % 360.0;
-            if deg > 180.0 {
-                deg -= 360.0;
+            let cur = cpu.read(ERA_CELLS[i]);
+            if cur != self.last_cdu_cell[i] {
+                self.cdu_datum_deg[i] = self.platform_deg[i];
             }
-            if deg < -180.0 {
-                deg += 360.0;
-            }
-            cpu.write(ERA_CELLS[i], c15(deg * CDU_COUNTS_PER_DEG));
+            let want = c15((self.platform_deg[i] - self.cdu_datum_deg[i]) * CDU_COUNTS_PER_DEG);
+            cpu.write(ERA_CELLS[i], want);
+            self.last_cdu_cell[i] = want;
+        }
+        // One-time compass era-load (CM): the ground era-load the real
+        // checkout performs before PROG 02's gyrocompassing reads these
+        // (GUESS: SIN/COS LATITUDE; NBPOSPL: SIN/COS AZIMUTH). DP words,
+        // scaled in REVOLUTIONS (INTTERP trig convention).
+        if self.cm && !self.preloaded {
+            let put = |cpu: &mut AgcCpu, cell: usize, rev: f64| {
+                let hi = rev.trunc();
+                cpu.write_erasable_flat(cell, c15(hi));
+                cpu.write_erasable_flat(cell + 1, c15((rev - hi) * 32768.0));
+            };
+            put(cpu, CELL_LATITUDE_DP, PAD_LATITUDE_DEG / 360.0);
+            put(cpu, CELL_AZIMUTH_DP, PAD_AZIMUTH_DEG / 360.0);
+            // LAUNCHAZ (AINLA+119D, ERASABLE_ASSIGNMENTS.agc:2731) is
+            // skipped: its PPD-block base is in no repo map, the ROM
+            // operand census cannot single it out, and in Comanche055
+            // LAUNCHAZ is read only by the LM-only COMPASS routine — the
+            // CM PROG 02 path never touches it.
+            self.preloaded = true;
         }
         // --- PIPA accumulators: add pending pulses to the cells --------
         for i in 0..3 {

@@ -315,6 +315,14 @@ impl<'a> AgcMemoryMap<'a> {
         }
     }
 
+    /// Harness-only: write a word at a flat erasable address (0..0o3777),
+    /// bypassing the EBANK window, using the same bank/index translation
+    /// as `write`. Preload for the CM's ground era-load (launch-sim); the
+    /// LM path never calls it, so goldens are untouched.
+    pub fn write_erasable_flat(&mut self, idx: usize, val: u16) {
+        self.ram.write(idx >> 8, (idx & 0xff) as usize, val);
+    }
+
     pub fn read_io(&mut self, idx: usize) -> u16 {
         match idx {
             consts::io::CHANNEL_L => self.regs.read(0, consts::cpu::REG_L),

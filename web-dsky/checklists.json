@@ -15,7 +15,7 @@
       },
       {
         "text": "Enter V37E01E (V37 E 01 E) to initiate major mode 01 (Prelaunch or Service Initialization).",
-        "keys": ["verb", "3", "7", "entr", "0", "1", "entr"],
+        "keys": ["verb", "three", "seven", "entr", "zero", "one", "entr"],
         "expect": "PROG should read 01; if not, try again in a few seconds. (Keystroke reaches the ROM's keypath; ragc's ROM-side DSKY display handling for the shipped ROMs is still unverified — see issue #59 report.)",
         "source": "https://svtsim.com/moonjs/checklist.html step 3 (CC-BY, siravan/moonjs)"
       },
@@ -43,7 +43,7 @@
       },
       {
         "text": "Enter V82 E at any time after launch to monitor orbit parameters: R1 = apocenter altitude (XXXX.X nmi), R2 = pericenter altitude (XXXX.X nmi), R3 = time to free fall (XX XX min:sec). The keystroke is runnable on any Luminary; the ROM-side display path is not yet verified in ragc.",
-        "keys": ["verb", "8", "2", "entr"],
+        "keys": ["verb", "eight", "two", "entr"],
         "source": "https://svtsim.com/moonjs/checklist.html step 11 (CC-BY, siravan/moonjs)"
       },
       {
@@ -57,7 +57,7 @@
       },
       {
         "text": "Enter V06 N32 E to display time from perigee: R1 = 00XXX. hours, R2 = 000XX. minutes, R3 = 0XX.XX seconds. (Keystroke runnable on any Luminary; ROM-side display path as above.)",
-        "keys": ["verb", "0", "6", "entr", "3", "2", "entr"],
+        "keys": ["verb", "zero", "six", "entr", "three", "two", "entr"],
         "source": "https://svtsim.com/moonjs/checklist.html step 14 (CC-BY, siravan/moonjs)"
       }
     ]

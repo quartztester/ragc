@@ -290,7 +290,7 @@ fn main() {
             }
         };
         match webdsky::serve(
-            webdsky::DSKY_SOCK_ADDR,
+            &webdsky::dsky_sock_addr(),
             wport,
             matches.value_of("dsky-web-host").unwrap(),
             builtin_programs(),

@@ -73,8 +73,9 @@ font:11px Menlo,Consolas,monospace;padding:4px 6px}
 /* launch-sim (#59/#62): right-hand telemetry column + controls, visible
    only when the engine reports launch_sim. Layout parity with
    svtsim.com/moonjs/agc.html: ST/MET, OGA/IGA/MGA, ROLL/PITCH/YAW rows,
-   Enable IMU / Launch / Shut down buttons, S-IC/S-II/S-IVB indicators,
-   artificial-horizon widget at the bottom. */
+   live VEL X/Y/Z + ALT RATE + ALT + DOWNRANGE instruments (checklist
+   steps 9-12 quantities), Enable IMU / Launch / Shut down buttons,
+   S-IC/S-II/S-IVB indicators, artificial-horizon widget at the bottom. */
 #cols{display:flex;gap:14px;align-items:flex-start;justify-content:center}
 #tele{display:none;width:270px;background:linear-gradient(#232320,#101010);
 border:2px solid #000;border-radius:8px;padding:12px;box-shadow:0 0 40px #000 inset,0 6px 20px #000}
@@ -84,6 +85,7 @@ border:2px solid #000;border-radius:8px;padding:12px;box-shadow:0 0 40px #000 in
 .trow .tv{font:700 15px Menlo,Consolas,monospace;color:#dfe3e8}
 .trow .tv.big{font-size:17px;color:#5ab0ff}
 .trow .tv.gim{color:#57d7e8}
+.trow .tv.vel{color:#ffb060}
 #teleBtns{display:flex;gap:6px;margin:10px 0}
 #teleBtns button{flex:1;background:#26282d;border:1px solid #000;border-radius:4px;
 color:#d7d9dd;font:700 9.5px "Arial Narrow",system-ui,sans-serif;letter-spacing:1px;
@@ -155,6 +157,12 @@ font:700 11px Menlo,Consolas,monospace;padding:3px 8px;margin:0 4px 4px 0;cursor
    <div class="trow"><span class="tl stencil">ROLL</span><span class="tv" id="roll">0.00</span></div>
    <div class="trow"><span class="tl stencil">PITCH</span><span class="tv" id="pitch">0.00</span></div>
    <div class="trow"><span class="tl stencil">YAW</span><span class="tv" id="yaw">0.00</span></div>
+   <div class="trow"><span class="tl stencil">VEL X</span><span class="tv vel" id="vx">0.0</span></div>
+   <div class="trow"><span class="tl stencil">VEL Y</span><span class="tv vel" id="vy">0.0</span></div>
+   <div class="trow"><span class="tl stencil">VEL Z</span><span class="tv vel" id="vz">0.0</span></div>
+   <div class="trow"><span class="tl stencil">ALT RATE</span><span class="tv vel" id="altrate">0.0</span></div>
+   <div class="trow"><span class="tl stencil">ALT</span><span class="tv vel" id="alt">0.00</span></div>
+   <div class="trow"><span class="tl stencil">DOWNRANGE</span><span class="tv vel" id="drange">0.00</span></div>
    <div id="teleBtns"><button id="imuBtn">ENABLE IMU</button><button id="launchBtn">LAUNCH</button><button id="shutBtn" class="stop">SHUT DOWN</button><button id="restartBtn">RESTART</button></div>
    <div id="stages"><span id="stgIC">S-IC</span><span id="stgII">S-II</span><span id="stgIVB">S-IVB</span></div>
    <canvas id="gyro" width="200" height="200"></canvas>
@@ -318,6 +326,13 @@ function launchUi(s){
   document.getElementById("met").textContent=hms(s.met||0);
   for(const k of ["oga","iga","mga","roll","pitch","yaw"])
     document.getElementById(k).textContent=(+s[k]||0).toFixed(2);
+  // Live flight instruments (moonjs parity): velocity vector ft/s,
+  // altitude rate ft/s, altitude + downrange in nautical miles
+  // (checklist step 9/11 units).
+  for(const k of ["vx","vy","vz","alt_rate"])
+    document.getElementById(k==="alt_rate"?"altrate":k).textContent=(+s[k]||0).toFixed(1);
+  document.getElementById("alt").textContent=((+s.alt_ft||0)/6076.12).toFixed(2);
+  document.getElementById("drange").textContent=((+s.downrange_ft||0)/6076.12).toFixed(2);
   imuBtn.disabled=!!s.imu_on||!!s.shut_down; imuBtn.classList.toggle("done",!!s.imu_on);
   launchBtn.disabled=!s.imu_on||!!s.launched||!!s.shut_down; launchBtn.classList.toggle("done",!!s.launched);
   shutBtn.disabled=!!s.shut_down;

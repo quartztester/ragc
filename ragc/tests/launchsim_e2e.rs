@@ -82,6 +82,7 @@ fn spawn(args: &[&str], envs: &[(&str, &str)]) -> (Kill, u16, u16) {
     let mut cmd = Command::new(env!("CARGO_BIN_EXE_ragc"));
     cmd.args(args)
         .env("RAGC_DOWNRUPT_PORT", "0")
+        .env("RAGC_DSKY_PORT", "24701")
         .env("RUST_LOG", "warn")
         .stdin(Stdio::null())
         .stdout(Stdio::piped())
@@ -318,7 +319,9 @@ fn launch_sim_end_to_end() {
         "initial launch-sim frame",
     );
     for k in ["\"st\":", "\"oga\":", "\"iga\":", "\"mga\":", "\"pitch\":", "\"roll\":",
-              "\"yaw\":", "\"stage\":\"OFF\"", "\"shut_down\":false"] {
+              "\"yaw\":", "\"stage\":\"OFF\"", "\"shut_down\":false",
+              "\"vx\":0.0", "\"vy\":0.0", "\"vz\":0.0",
+              "\"alt_rate\":0.0", "\"alt_ft\":0", "\"downrange_ft\":0"] {
         assert!(f0.contains(k), "first frame missing {}: {}", k, f0);
     }
 
@@ -402,6 +405,30 @@ fn launch_sim_end_to_end() {
     assert!(scalar(&f, "st") >= 2.0, "ST must count since sim start: {}", f);
     assert!(scalar(&f, "met") > 0.0, "MET must run after launch: {}", f);
     assert!(f.contains("\"shut_down\":false"), "{}", f);
+    // 6. Instrument-dashboard flight telemetry (moonjs parity): the live
+    //    velocity vector, altitude rate, altitude and downrange must
+    //    appear on the WS frames and grow as the ascent model flies.
+    let fw = ws.wait_for(
+        |f| f.contains("\"launched\":true")
+            && scalar(f, "vx") > 500.0
+            && scalar(f, "alt_ft") > 0.0,
+        "flying frame with live velocity + altitude",
+    );
+    let vx = scalar(&fw, "vx");
+    let vz = scalar(&fw, "vz");
+    let ar = scalar(&fw, "alt_rate");
+    assert!((ar - vz).abs() < 0.2, "alt rate must track vz: {} vs {}", ar, fw);
+    let dr = scalar(&fw, "downrange_ft");
+    assert!(vz > 0.0 && dr > 0.0, "ascent moving up/downrange: {}", fw);
+    let v2 = (vx * vx + vz * vz).sqrt();
+    assert!(v2 > 500.0 && v2 < 30_000.0, "implausible flight speed: {}", fw);
+    // The same numbers on the read-only state endpoint, in order
+    // [vx, vy, vz, alt_rate, alt_ft, downrange_ft].
+    let sb = get(web, "/launchsim/state");
+    let fl = nums(&sb, "flight");
+    assert_eq!(fl.len(), 6, "flight vector: {}", sb);
+    assert!((fl[0] - vx).abs() <= 1.0 && (fl[4] - scalar(&fw, "alt_ft")).abs() <= 1.0,
+        "state-endpoint flight vector disagrees with WS frame: {} vs {}", sb, fw);
 }
 
 /// Issue #62 panel controls: /launchsim/shutdown freezes the sim clock

@@ -43,8 +43,14 @@ const HTML: &str = include_str!("../../web-dsky/index.html");
 /// GET /checklists.json. Static route: one embedded file, no runtime IO.
 const CHECKLISTS: &str = include_str!("../../web-dsky/checklists.json");
 const WS_GUID: &str = "258EAFA5-E914-47DA-95CA-C5AB0DC85B11";
-/// The DSKY socket `DskyDisplay` binds (hardcoded there, issue #16 fallback).
-pub const DSKY_SOCK_ADDR: &str = "127.0.0.1:19697";
+/// The DSKY socket `DskyDisplay` binds (port from RAGC_DSKY_PORT, default
+/// 19697 — kept in lockstep with the periph side; issue #16 fallback).
+pub fn dsky_sock_addr() -> String {
+    format!(
+        "127.0.0.1:{}",
+        std::env::var("RAGC_DSKY_PORT").unwrap_or_else(|_| "19697".into())
+    )
+}
 
 // ---------------------------------------------------------------- SHA-1 ---
 // RFC 3174 reference implementation; only needed for the WS handshake.
@@ -655,11 +661,12 @@ fn handle_conn(mut stream: TcpStream, st: WebDsky, up_tx: Sender<Vec<u8>>) {
             Some(h) => {
                 let cells = h.cells.lock().unwrap().clone();
                 let att = h.att.lock().unwrap().clone();
+                let fl = h.flight.lock().unwrap().clone();
                 http_response(
                     &mut stream,
                     "application/json",
                     &format!(
-                        "{{\"imu_on\":{},\"launched\":{},\"shut_down\":{},\"stage\":\"{}\",\"met\":{:.3},\"sim_t\":{:.3},\"att\":[{:.2},{:.2},{:.2},{:.2},{:.2},{:.2}],\"era_cdu\":[{},{},{}],\"pipa\":[{},{},{}]}}",
+                        "{{\"imu_on\":{},\"launched\":{},\"shut_down\":{},\"stage\":\"{}\",\"met\":{:.3},\"sim_t\":{:.3},\"att\":[{:.2},{:.2},{:.2},{:.2},{:.2},{:.2}],\"flight\":[{:.1},{:.1},{:.1},{:.1},{:.0},{:.0}],\"era_cdu\":[{},{},{}],\"pipa\":[{},{},{}]}}",
                         h.imu_on.load(Ordering::Relaxed),
                         h.launched.load(Ordering::Relaxed),
                         h.shut_down.load(Ordering::Relaxed),
@@ -667,6 +674,7 @@ fn handle_conn(mut stream: TcpStream, st: WebDsky, up_tx: Sender<Vec<u8>>) {
                         h.met_ms.load(Ordering::Relaxed) as f64 / 1000.0,
                         h.sim_t_ms.load(Ordering::Relaxed) as f64 / 1000.0,
                         att[0], att[1], att[2], att[3], att[4], att[5],
+                        fl[0], fl[1], fl[2], fl[3], fl[4], fl[5],
                         cells[0], cells[1], cells[2],
                         cells[3], cells[4], cells[5],
                     ),

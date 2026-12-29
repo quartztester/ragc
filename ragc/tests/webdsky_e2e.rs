@@ -294,6 +294,7 @@ fn web_dsky_end_to_end() {
         .args(["validation", "--dsky-web", "--dsky-web-port", "0"])
         .env("RAGC_TURBO", "1")
         .env("RAGC_DOWNRUPT_PORT", "0")
+        .env("RAGC_DSKY_PORT", "24702")
         // Only the DSKY socket logger: `Keypress: 21` is emitted exactly
         // when a ch-0o15 packet lands on the engine socket. Full debug
         // would flood 100k+ lines/s and starve the HTTP threads.
@@ -514,6 +515,7 @@ fn no_subcommand_defaults_to_luminary131() {
         .args(["--dsky-web", "--dsky-web-port", "0"])
         .env("RAGC_TURBO", "1")
         .env("RAGC_DOWNRUPT_PORT", "0")
+        .env("RAGC_DSKY_PORT", "24702")
         .env("RUST_LOG", "warn")
         .stdout(Stdio::piped())
         .stderr(Stdio::null())

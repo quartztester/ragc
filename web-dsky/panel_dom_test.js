@@ -119,6 +119,23 @@ const verbBtn = els.keys.children.find(c => c.dataset.k === "verb");
 verbBtn.on_mousedown({ preventDefault(){} });
 console.log("click sends:", JSON.stringify(sent));
 
+// Launch-sim instrument dashboard: a launch_sim frame must fill the
+// velocity/altitude rows (ft/s) and convert ft -> nmi for ALT/DOWNRANGE
+// (moonjs parity; checklist step 9/11 units).
+global._ws.onmessage({ data: JSON.stringify({
+  r: ["      ","      ","      "], verb: "  ", noun: "  ", opcode: "  ",
+  flash: false, comp: false, lamps: [],
+  launch_sim: true, met: 120, st: 300, imu_on: true, launched: true,
+  oga: 10, iga: 20, mga: 30, pitch: 40, roll: 0, yaw: 74.05,
+  stage: "S-IC", shut_down: false,
+  vx: 1234.5, vy: 67.8, vz: 910.2, alt_rate: 910.2,
+  alt_ft: 60761.2, downrange_ft: 121522.4 }) });
+for (const [id, want] of [["vx","1234.5"],["vy","67.8"],["vz","910.2"],
+                          ["altrate","910.2"],["alt","10.00"],["drange","20.00"]])
+  if (els[id].textContent !== want)
+    throw new Error(`instrument ${id}: got ${els[id].textContent}, want ${want}`);
+console.log("launch-sim instrument dashboard: ok");
+
 // ---- Issue #63 item B: checklist required program + one-click switch.
 // The stubbed fetch feeds renderChecks through microtasks; setImmediate
 // runs after they flush.

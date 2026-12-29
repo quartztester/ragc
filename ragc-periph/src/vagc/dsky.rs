@@ -4,6 +4,7 @@ use crate::utils::{get_7seg, get_7seg_value};
 use crossbeam_channel::{unbounded, Receiver, Sender};
 use log::{debug, info, warn};
 
+use std::format;
 use std::io::{Read, Write};
 use std::net::{TcpListener, TcpStream};
 
@@ -77,10 +78,16 @@ fn dsky_network_thread(keypress_tx: Sender<u16>, dsky_rx: Receiver<[u8; 4]>) {
     // If the port is unavailable (e.g. yaAGC is running on this host with its
     // own DSKY server), continue without the network DSKY instead of killing
     // the whole emulator through the send().unwrap() chain downstream.
-    let listener = match TcpListener::bind("127.0.0.1:19697") {
+    // RAGC_DSKY_PORT overrides 19697 (parallel instances & integration
+    // tests; same env-var pattern as RAGC_DOWNRUPT_PORT).
+    let addr = format!(
+        "127.0.0.1:{}",
+        std::env::var("RAGC_DSKY_PORT").unwrap_or_else(|_| "19697".into())
+    );
+    let listener = match TcpListener::bind(&addr) {
         Ok(l) => l,
         Err(e) => {
-            log::warn!("DSKY: Unable to bind 127.0.0.1:19697 ({}). Running without network DSKY.", e);
+            log::warn!("DSKY: Unable to bind {} ({}). Running without network DSKY.", addr, e);
             // Keep this thread (and with it keypress_tx and dsky_rx) alive so
             // the send()/recv() paths downstream never observe a disconnected
             // channel and panic on unwrap. Draining dsky_rx means senders keep

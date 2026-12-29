@@ -167,6 +167,12 @@ pub struct LaunchSimHandle {
     pub stage: Arc<AtomicU8>,
     /// Panel "Shut down" observed (issue #62): clock + ascent frozen.
     pub shut_down: Arc<AtomicBool>,
+    /// Published flight telemetry for the instrument dashboard:
+    /// `[vx, vy, vz, alt_rate, alt_ft, downrange_ft]` — world frame
+    /// ft/s (+z up, +x downrange) plus altitude above the pad and
+    /// downrange distance, both ft. sv5 model state while flying, last
+    /// ingested `State` message otherwise (server-only mode).
+    pub flight: Arc<Mutex<[f64; 6]>>,
 }
 
 /// `stage` snapshot strings, indexed by the handle stage code.
@@ -186,9 +192,10 @@ pub fn snapshot_suffix(h: &LaunchSimHandle) -> String {
     let met_s = h.met_ms.load(Ordering::Relaxed) as f64 / 1000.0;
     let st_s = h.sim_t_ms.load(Ordering::Relaxed) as f64 / 1000.0;
     let att = h.att.lock().unwrap();
+    let fl = h.flight.lock().unwrap();
     let stage = STAGE_NAMES[h.stage.load(Ordering::Relaxed).min(3) as usize];
     format!(
-        ",\"launch_sim\":true,\"met\":{:.1},\"launched\":{},\"imu_on\":{},\"st\":{:.1},\"oga\":{:.2},\"iga\":{:.2},\"mga\":{:.2},\"pitch\":{:.2},\"roll\":{:.2},\"yaw\":{:.2},\"stage\":\"{}\",\"shut_down\":{}",
+        ",\"launch_sim\":true,\"met\":{:.1},\"launched\":{},\"imu_on\":{},\"st\":{:.1},\"oga\":{:.2},\"iga\":{:.2},\"mga\":{:.2},\"pitch\":{:.2},\"roll\":{:.2},\"yaw\":{:.2},\"stage\":\"{}\",\"shut_down\":{},\"vx\":{:.1},\"vy\":{:.1},\"vz\":{:.1},\"alt_rate\":{:.1},\"alt_ft\":{:.0},\"downrange_ft\":{:.0}",
         met_s,
         h.launched.load(Ordering::Relaxed),
         h.imu_on.load(Ordering::Relaxed),
@@ -197,6 +204,7 @@ pub fn snapshot_suffix(h: &LaunchSimHandle) -> String {
         att[0], att[1], att[2],
         stage,
         h.shut_down.load(Ordering::Relaxed),
+        fl[0], fl[1], fl[2], fl[3], fl[4], fl[5],
     )
 }
 
@@ -411,6 +419,9 @@ impl LaunchSim {
                 if vel != [0.0; 3] {
                     self.ext_vel = vel;
                 }
+                // Dashboard telemetry follows every ingested state, not
+                // just the 2 s pushes (external sims push their own rate).
+                self.publish_attitude();
             }
             SimMsg::Acceleration { a } => {
                 // External accel stream (world frame): feed to the PIPAs
@@ -466,6 +477,7 @@ impl LaunchSim {
         self.handle.launched.store(false, Ordering::Relaxed);
         self.handle.shut_down.store(false, Ordering::Relaxed);
         *self.handle.att.lock().unwrap() = [0.0; 6];
+        *self.handle.flight.lock().unwrap() = [0.0; 6];
         self.handle.stage.store(0, Ordering::Relaxed);
     }
 
@@ -493,6 +505,23 @@ impl LaunchSim {
         };
         *self.handle.att.lock().unwrap() = [pitch, roll, yaw, z, y, x];
         self.handle.stage.store(stage, Ordering::Relaxed);
+        // Flight telemetry for the instrument dashboard (moonjs parity:
+        // live velocity vector + altitude + altitude rate + downrange).
+        // No synthesis: sv5 model state while flying, else the last
+        // ingested external State message.
+        let fl = match &self.model {
+            Some(md) if self.launched && md.t >= 0.0 => md.flight_world(),
+            Some(_) => [0.0; 6], // pad hold: not flying yet
+            None => [
+                self.ext_vel[0],
+                self.ext_vel[1],
+                self.ext_vel[2],
+                self.ext_vel[2],
+                self.ext_pos[2],
+                self.ext_pos[0],
+            ],
+        };
+        *self.handle.flight.lock().unwrap() = fl;
     }
 
     /// Add delta-v [ft/s, platform coords] to the PIPA accumulators,
@@ -798,6 +827,23 @@ pub mod sv5 {
         pub fn pad_accel_world(&self) -> [f64; 3] {
             [0.0, 0.0, G0]
         }
+        /// World-frame instrument telemetry:
+        /// `[vx, vy, vz, alt_rate, alt_ft, downrange_ft]` (ft/s, ft).
+        /// Same point-mass kinematics `advance` integrates: speed `v`
+        /// along the flight path, flight-path angle gamma, launch azimuth.
+        pub fn flight_world(&self) -> [f64; 6] {
+            let gamma = table_pitch(self.t).to_radians();
+            let az = self.azimuth_deg.to_radians();
+            let h = self.v * gamma.cos();
+            [
+                h * az.cos(),
+                h * az.sin(),
+                self.v * gamma.sin(),
+                self.v * gamma.sin(),
+                self.alt_ft,
+                self.downrange_ft,
+            ]
+        }
         /// In-flight specific acceleration in the world frame: pure
         /// thrust along the flight path (PIPAs never feel gravity).
         pub fn specific_accel_world(&self) -> [f64; 3] {
@@ -925,6 +971,7 @@ pub fn make_handle() -> (LaunchSim, LaunchSimHandle) {
         att: Arc::new(Mutex::new([0.0; 6])),
         stage: Arc::new(AtomicU8::new(0)),
         shut_down: Arc::new(AtomicBool::new(false)),
+        flight: Arc::new(Mutex::new([0.0; 6])),
     };
     let scale = std::env::var("RAGC_SIM_TIME_SCALE")
         .ok()

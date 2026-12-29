@@ -275,7 +275,7 @@ impl WsFeed {
                     return f;
                 }
             }
-            assert!(Instant::now() < deadline, "no {} in WS frames within 60s", what);
+            assert!(Instant::now() < deadline, "no {} in WS frames within 180s", what);
             let mut b = [0u8; 8192];
             match self.sock.read(&mut b) {
                 Ok(0) => panic!("ws closed"),

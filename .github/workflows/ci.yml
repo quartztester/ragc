@@ -19,4 +19,18 @@ jobs:
         run: cargo build --release --workspace
 
       - name: Test
+        # Serialize tests within each test binary. The engine-spawning
+        # integration tests (launchsim_e2e, webdsky_e2e, dsky_keys_e2e)
+        # each spawn a full AGC emulator; with RAGC_TURBO those are
+        # unbounded CPU spinners (main.rs turbo loop, no pacing sleep),
+        # so N parallel instances on the 2-vCPU runner starve the single
+        # engine-loop thread that runs the launch-sim pump — the only
+        # thing that advances met/launch and drives the ~1 Hz panel
+        # heartbeat. That livelock (not slow CI) is why
+        # launch_sim_end_to_end's launched-frame wait timed out even at
+        # 180 s while lighter tests passed: pump never got scheduled.
+        # RUST_TEST_THREADS=1 runs one engine at a time; the suite passes
+        # (launchsim_e2e 6/6 in ~9 s) and unit tests stay fast.
+        env:
+          RUST_TEST_THREADS: "1"
         run: cargo test --workspace --release

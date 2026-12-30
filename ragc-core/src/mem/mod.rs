@@ -405,6 +405,35 @@ impl<'a> AgcMemoryMap<'a> {
         }
     }
 
+    /// Environment feed of unprogrammed counter increments — faithful
+    /// port of stock `UnprogrammedIncrement` (agc_engine.c:1572-1625),
+    /// restricted to the pulse types the CM IMU environment produces:
+    /// PINC/MINC (PIPA ΔV cells 037/040/041 and any other counter),
+    /// PCDU/MCDU slow/fast (CDU axis cells 032-034 enter the mechanical
+    /// FIFO; any other cell edits immediately, stock :1591-1592/1603-1604).
+    /// shortcut: unprogrammed DINC/SHINC/SHANC (types 4-6) are not
+    /// ported — no environment feed in CM or LM uses them, and stock's
+    /// overflow-interrupt arm (:1618-1623) is an empty stub.
+    pub fn unprogrammed_increment(&mut self, counter: usize, inc_type: u8) {
+        let counter = counter & 0x7f;
+        if matches!(inc_type, 1 | 3 | 0o21 | 0o23)
+            && (timer::CDU_FIRST_CELL..timer::CDU_FIRST_CELL + timer::CDU_FIFOS)
+                .contains(&counter)
+        {
+            self.timers.cdu_push(counter - timer::CDU_FIRST_CELL, inc_type);
+            return;
+        }
+        let cur = self.special.read(0, counter);
+        let next = match inc_type {
+            0 => timer::AgcTimers::counter_pinc(cur).0,
+            2 => timer::AgcTimers::counter_minc(cur).0,
+            1 | 0o21 => cur.wrapping_add(1) & 0o77777,
+            3 | 0o23 => cur.wrapping_sub(1) & 0o77777,
+            _ => return,
+        };
+        self.special.write(0, counter, next);
+    }
+
     pub fn read(&self, idx: usize) -> u16 {
         let val = match idx {
             0o00..=0o17 => self.regs.read(0, (idx & 0xff) as usize),

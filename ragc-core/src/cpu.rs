@@ -1015,6 +1015,16 @@ impl <'a>AgcCpu<'a> {
         }
     }
 
+    /// Feed one unprogrammed counter increment from the environment
+    /// (PIPA ΔV pulses, CDU angle pulses...) into the counter hardware.
+    /// See `AgcMem::unprogrammed_increment` for the stock law
+    /// (agc_engine.c `UnprogrammedIncrement` :1572-1625); CDU axis cells
+    /// 0o32-0o34 are pulse-scheduled through the mechanical FIFO, so the
+    /// cell only moves at the hardware cadence during subsequent pumps.
+    pub fn unprogrammed_increment(&mut self, counter: usize, inc_type: u8) {
+        self.mem.unprogrammed_increment(counter, inc_type);
+    }
+
     fn update_cycles(&mut self, cycles: u16) {
         // Pump the timer hardware first: a scaler tick inside this
         // instruction's window bills yaAGC ExtraDelay stall cycles
@@ -1032,8 +1042,23 @@ impl <'a>AgcCpu<'a> {
         // the request register; bit 0 is never an interrupt.
         let trupt = (timers.pump_mcts(cycles, &mut self.unprog) & !0x0001) as u16;
         let stall = timers.take_stall();
+        // CDU pulses serviced inside this window: each drains one FIFO
+        // pulse that consumed a real MCT (stock :1997-2002 early-return),
+        // and the pending pulses edit their counter cell with plain
+        // two's-complement wrap (stock CounterPCDU/MCDU are ordinary
+        // Assign writes, agc_engine.c:1249-1276 — visible to the program
+        // only at retire boundaries anyway).
+        let cdu_cycles = timers.take_cdu_cycles();
+        let cdu_pending = timers.take_cdu_pending();
+        for (i, d) in cdu_pending.iter().enumerate() {
+            if *d != 0 {
+                let cell = 0o32 + i;
+                let cur = self.mem.read(cell) as i32;
+                self.mem.write(cell, ((cur + *d as i32) as u16) & 0o77777);
+            }
+        }
 
-        let real = cycles + stall;
+        let real = cycles + stall + cdu_cycles;
         self.rupt |= trupt;
         self.mct_counter += real as f64 * 12.0;
         self.total_cycles += real as usize;

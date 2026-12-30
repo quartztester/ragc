@@ -89,6 +89,16 @@ pub struct AgcTimers {
     downrupt_time: u32,
     exec_window: bool,
     pending_arm: bool,
+    // CDU pulse FIFOs (see CduFifo above). `cdu_pending` accumulates the
+    // two's-complement ±1 counter edits drained since the last retire
+    // boundary (stock CounterPCDU/MCDU are plain cell writes :1249-1276;
+    // the overflow-interrupt arm at :1618-1623 is an empty stock stub, so
+    // no interrupt arises); the CPU applies them through
+    // `take_cdu_pending` and bills `take_cdu_cycles` like stalls.
+    cdu: [CduFifo; CDU_FIFOS],
+    cdu_checker: usize,
+    cdu_pending: [i16; CDU_FIFOS],
+    last_cdu_cycles: u16,
     ch13_mirror: u16,
     radar_gate: u16,
     al_radar_done: bool,
@@ -149,6 +159,45 @@ pub enum TimerType {
     TIME6,
 }
 
+// =============================================================================
+// CDU pulse FIFO (stock agc_engine.c CduFifo_t :1387-1565)
+// =============================================================================
+// Mechanical CDU pulse scheduling for the CM IMU environment. The engine
+// side never originates pulses: the environment calls
+// `AgcMem::unprogrammed_increment` (stock `UnprogrammedIncrement`), PCDU/
+// MCDU requests for cells 0o32-0o34 enter one FIFO per axis, and
+// `cdu_service` drains them at the hardware cadence — slow mode ~400 pps
+// (intervals 213,213,214 MCT per three pulses), fast mode ~6400 pps
+// (13,13,14), one axis checked per real cycle round-robin (stock
+// ServiceCduFifo comment :1484-1488). A serviced pulse consumes that real
+// cycle (stock returns before instruction dispatch, :1997-2002), which the
+// CPU charges through `take_cdu_cycles` exactly like ExtraDelay stalls.
+const CDU_FIFO_CAP: usize = 128; // stock MAX_CDU_FIFO_ENTRIES :1387
+pub(crate) const CDU_FIFOS: usize = 3; // stock NUM_CDU_FIFOS :1388 (cells 032-034)
+pub(crate) const CDU_FIRST_CELL: usize = 0o32; // stock FIRST_CDU :1389
+
+/// One packed FIFO entry: bits 31:30 carry direction/rate (00=PCDU slow,
+/// 01=MCDU slow, 10=PCDU fast, 11=MCDU fast), bits 29:0 the absolute
+/// pending count (stock PushCduFifo packing :1401-1412).
+#[derive(Clone, Copy)]
+struct CduFifo {
+    counts: [u32; CDU_FIFO_CAP],
+    ptr: usize,
+    size: usize,
+    next_update: u32,
+    interval_type: u8,
+}
+
+impl CduFifo {
+    const NEW: Self = Self {
+        counts: [0; CDU_FIFO_CAP],
+        ptr: 0,
+        size: 0,
+        next_update: 0,
+        interval_type: 0,
+    };
+}
+
 
 ///
 /// 0ms              2.5ms             5ms              7.5ms             10ms
@@ -176,6 +225,10 @@ impl AgcTimers {
             downrupt_time: 0,
             exec_window: false,
             pending_arm: false,
+            cdu: [CduFifo::NEW; CDU_FIFOS],
+            cdu_checker: 0,
+            cdu_pending: [0; CDU_FIFOS],
+            last_cdu_cycles: 0,
             ch13_mirror: 0,
             radar_gate: 0,
             al_radar_done: false,
@@ -460,6 +513,14 @@ impl AgcTimers {
                 // This real cycle was consumed by the stall early-out.
                 self.stall -= 1;
                 self.last_stall += 1;
+                continue;
+            }
+            if self.cdu_service() {
+                // Stock :1997-2002: servicing a queued CDU pulse consumes
+                // this real cycle before any instruction work (and before
+                // the SBY check and scaler-tick block that follow it in
+                // the engine call).
+                self.last_cdu_cycles += 1;
                 continue;
             }
             // SBY/PRO release check, once per real cycle, BEFORE the tick
@@ -823,7 +884,7 @@ impl AgcTimers {
     /// -0/+0 seam (`-0 to +1 transition`, :1208-1209). On the positive
     /// counting path this is identical to the old `== 0o40000` equality
     /// check (both fire on the increment leaving 037777 and store 0).
-    fn counter_pinc(v: u16) -> (u16, bool) {
+    pub(crate) fn counter_pinc(v: u16) -> (u16, bool) {
         if v == 0o37777 {
             return (0, true);
         }
@@ -832,6 +893,127 @@ impl AgcTimers {
             i = 1;
         }
         (i, false)
+    }
+
+    /// Stock `CounterMINC` (agc_engine.c:1220-1246): one's-complement
+    /// decrement; overflow latch trips at 040000 (register goes to -0),
+    /// and the +0 to -1 transition skips the +0/-0 seam (-1 = 077776).
+    pub(crate) fn counter_minc(v: u16) -> (u16, bool) {
+        if v == 0o40000 {
+            return (0o77777, true);
+        }
+        let mut i = (v.wrapping_sub(1)) & 0o77777;
+        if i == 0o77777 {
+            i = 0o77776;
+        }
+        (i, false)
+    }
+
+    // ---------------------------------------------------------------------
+    // CDU pulse FIFO (stock agc_engine.c :1413-1565)
+    // ---------------------------------------------------------------------
+
+    /// Stock `PushCduFifo` (:1413-1482): merge the pulse into the last
+    /// FIFO entry when direction/rate match, else append; drop silently
+    /// when full (:1465-1469). Only an empty-to-one push arms
+    /// `next_update` (from then on the cadence is driven by
+    /// `cdu_service`, whose 213/213/214 or 13/13/14 pattern keeps exactly
+    /// 400/6400 pps on the 1024000/12 MCT clock).
+    pub(crate) fn cdu_push(&mut self, axis: usize, inc_type: u8) {
+        let (interval, base): (u32, u32) = match inc_type {
+            1 => (213, 0),             // PCDU slow
+            3 => (213, 1 << 30),       // MCDU slow
+            0o21 => (13, 1 << 31),     // PCDU fast
+            0o23 => (13, 3 << 30),     // MCDU fast
+            _ => return,
+        };
+        let f = &mut self.cdu[axis];
+        if f.size == 0 {
+            f.ptr = 0;
+            f.size = 1;
+            f.counts[0] = base + 1;
+            f.next_update = self.mct_total.wrapping_add(interval);
+            f.interval_type = 1;
+            return;
+        }
+        let mut next = f.ptr + f.size - 1;
+        if next >= CDU_FIFO_CAP {
+            next -= CDU_FIFO_CAP;
+        }
+        if f.counts[next] & 0xC000_0000 != base {
+            if f.size >= CDU_FIFO_CAP {
+                return;
+            }
+            f.size += 1;
+            next += 1;
+            if next >= CDU_FIFO_CAP {
+                next -= CDU_FIFO_CAP;
+            }
+            f.counts[next] = base + 1;
+            return;
+        }
+        f.counts[next] += 1;
+    }
+
+    /// Stock `ServiceCduFifo` (:1489-1565): check one axis per real cycle
+    /// (round-robin `cdu_checker`, advanced unconditionally) and emit one
+    /// pulse when its FIFO entry is due. Returns true when a pulse was
+    /// emitted (the caller treats it as a consumed real cycle).
+    fn cdu_service(&mut self) -> bool {
+        let ax = self.cdu_checker;
+        let mut ret = false;
+        {
+            let f = &mut self.cdu[ax];
+            if f.size > 0 && self.mct_total.wrapping_sub(f.next_update) < 0x8000_0000 {
+                // mct_total >= next_update, wrap-safe.
+                let count = f.counts[f.ptr];
+                let high_rate = count & (1 << 31) != 0;
+                let down = count & (1 << 30) != 0;
+                // The counter cell edit itself: two's-complement ±1
+                // (stock CounterPCDU :1249-1261 / CounterMCDU :1263-1276),
+                // applied to the cell at the retire boundary.
+                self.cdu_pending[ax] = self.cdu_pending[ax].wrapping_add(if down { -1 } else { 1 });
+                let low = (count & 0x3FFF_FFFF) - 1;
+                if low != 0 {
+                    f.counts[f.ptr] = (count & 0xC000_0000) | low;
+                } else {
+                    f.size -= 1;
+                    f.ptr += 1;
+                    if f.ptr >= CDU_FIFO_CAP {
+                        f.ptr = 0;
+                    }
+                }
+                if f.next_update == 0 {
+                    f.next_update = self.mct_total;
+                }
+                if f.interval_type < 2 {
+                    f.next_update += if high_rate { 13 } else { 213 };
+                    f.interval_type += 1;
+                } else {
+                    f.next_update += if high_rate { 14 } else { 214 };
+                    f.interval_type = 0;
+                }
+                ret = true;
+            }
+        }
+        self.cdu_checker += 1;
+        if self.cdu_checker >= CDU_FIFOS {
+            self.cdu_checker = 0;
+        }
+        ret
+    }
+
+    /// Consume the per-axis pulse counts drained since the last call, to
+    /// be applied to erasable cells 0o32-0o34 by the CPU.
+    pub(crate) fn take_cdu_pending(&mut self) -> [i16; CDU_FIFOS] {
+        core::mem::take(&mut self.cdu_pending)
+    }
+
+    /// Consume the count of real cycles consumed by CDU service during
+    /// the most recent `pump_mcts` call (stock charges one engine call —
+    /// i.e. one real MCT — per serviced pulse, agc_engine.c:1997-2002).
+    pub(crate) fn take_cdu_cycles(&mut self) -> u16 {
+        core::mem::take(&mut self.last_cdu_cycles)
     }
 
     pub fn handle_timer4(&mut self) -> u16 {
@@ -1580,5 +1762,52 @@ mod timer_modules_tests {
             "TIME6 value is not what is expected."
         );
         assert_eq!(false, timers.get_time6_enable(), "TIME6 is not disabled");
+    }
+
+    /// CDU FIFO self-check: three queued slow-mode pulses (up, up, down)
+    /// must drain one per ~213-214 MCT with the round-robin checker delay,
+    /// direction packed per stock PushCduFifo, and CounterMINC's -0 seam.
+    #[test]
+    fn cdu_fifo_slow_cadence() {
+        let mut timers = timer::AgcTimers::new();
+        let mut unprog = heapless::Deque::new();
+        assert_eq!(
+            timer::AgcTimers::counter_minc(0),
+            (0o77776, false),
+            "0 -> -1 skip"
+        );
+        assert_eq!(
+            timer::AgcTimers::counter_minc(0o40000),
+            (0o77777, true),
+            "MINC overflow at 040000"
+        );
+
+        timers.cdu_push(0, 1); // PCDU slow up x2 (merged into one entry)
+        timers.cdu_push(0, 1);
+        timers.cdu_push(0, 3); // MCDU slow down (new entry)
+
+        let mut n = 0usize;
+        let mut sign = [0i16; 4];
+        let mut when = [0u32; 4];
+        for _ in 0..1000 {
+            timers.pump_real_cycle(&mut unprog);
+            if timers.cdu_service() {
+                let p = core::mem::take(&mut timers.cdu_pending);
+                for (i, d) in p.iter().enumerate() {
+                    if *d != 0 {
+                        sign[n] = *d;
+                        when[n] = timers.mct_total;
+                        n += 1;
+                    }
+                }
+            }
+        }
+        assert_eq!(n, 3, "pulse count");
+        assert_eq!(sign[..3], [1, 1, -1][..]);
+        assert!((213..=215).contains(&when[0]), "first pulse at {}", when[0]);
+        for i in 1..3 {
+            let gap = when[i] - when[i - 1];
+            assert!((213..=218).contains(&gap), "pulse gap {gap}");
+        }
     }
 }

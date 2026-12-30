@@ -10,21 +10,21 @@
         "source": "https://svtsim.com/moonjs/checklist.html step 1 (CC-BY, siravan/moonjs)"
       },
       {
-        "text": "Wait 85-90 seconds until the NO ATT light turns off. (Gyro spin-up: on this engine the sim's Enable IMU drives the ISS TURN-ON + OPERATE hardware bits in channel 30, and the ROM holds the 90 s turn-on cage itself — verified against IMU_CALIBRATION_AND_ALIGNMENT.agc/T4RUPT_PROGRAM.agc, not faked. The NO ATT annunciator is ROM-driven and visible on the panel lamp grid once PROG 01 runs.)",
+        "text": "Wait 85-90 seconds until the NO ATT light turns off. (Gyro spin-up: the sim's Enable IMU drives the ISS TURN-ON + OPERATE hardware bits in channel 30, and the ROM holds the 90 s turn-on cage itself — from the vendored IMUMON bit map, not a scripted timer. Verified on this engine: NO ATT lights on Enable IMU and extinguishes when the ROM's cage completes; watch the panel lamp grid or GET /status LAMPS.)",
         "source": "https://svtsim.com/moonjs/checklist.html step 2 (CC-BY, siravan/moonjs)"
       },
       {
         "text": "Enter V37E01E (V37 E 01 E) to initiate major mode 01 (Prelaunch or Service Initialization).",
-        "keys": ["verb", "three", "seven", "entr", "zero", "one", "entr"],
-        "expect": "PROG should read 01; if not, try again in a few seconds. Verified on this engine: the panel keystrokes reach the ROM (7/7 keys uplinked) and Comanche055 takes the program select — PROG lamp lights, no OPER ERR. (On Luminary 131 the same keys light OPER ERR + RESTART, which is stock-correct: MM 01 is not in its V37 PREMM1 table — gated by dsky_keys_e2e.)",
+        "keys": ["verb", "three", "seven", "entr", "zero", "one", "entr", "pro"],
+        "expect": "PROG should read 01; if not, try again in a few seconds. Verified on this engine: the panel keystrokes reach the ROM (7/7 keys uplinked) and Comanche055 accepts the program select — MM 01 is the last PREMM1 keyboard-table entry, no OPER ERR (OPER ERR is the Luminary-131 answer only: MM 01 is not in its table — dsky_keys_e2e pins that). On the real CMC the mode change executes on the PRO that follows, and ragc follows stock: the added PRO press takes a by-design RESTART and starts PROG 01 (PROG + NO ATT lamps; gated by c055_pro_start). The OPCODE 01 display render needs the sector-I/O feed noted at step 4.",
         "source": "https://svtsim.com/moonjs/checklist.html step 3 (CC-BY, siravan/moonjs)"
       },
       {
-        "text": "Wait until the IMU is calibrated (pitch 90°). With --launch-sim the environment's platform attitude is visible as the injected CDU counters in /launchsim/state (era_cdu[1], CDU counts = deg × 65536/360).",
+        "text": "Wait until the IMU is calibrated (pitch 90°). With --launch-sim the environment's platform attitude is visible as the injected CDU counters in /launchsim/state (era_cdu, CDU counts = deg × 32768/360 — the ROM's own half-revolution fixed point, per COARSTOL in IMU_MODE_SWITCHING_ROUTINES.agc). Current gap ([#61](https://github.com/quartztester/ragc/issues/61)): PROG 01 hands IMU reads to the MODECADR sector-I/O callback, which needs the sim to complete ch5/6/12/34/35 sector transfers; until fed, the machine parks in the callback stub — verified byte-identical to stock yaAGC on the same idle channels over a 3.45M-retire co-run, so this is environment fidelity, not an engine deviation.",
         "source": "https://svtsim.com/moonjs/checklist.html step 4 (CC-BY, siravan/moonjs)"
       },
       {
-        "text": "Major mode 02 (Prelaunch or Service Gyrocompassing) starts automatically a few seconds later and PROG shows 02. (ROM-internal; same display caveat as step 3.)",
+        "text": "Major mode 02 (Prelaunch or Service Gyrocompassing) starts automatically a few seconds later and PROG shows 02. (ROM-internal; same sector-I/O display gap as step 4, #61.)",
         "expect": "PROG shows 02.",
         "source": "https://svtsim.com/moonjs/checklist.html step 5 (CC-BY, siravan/moonjs)"
       },

@@ -42,11 +42,20 @@ RUST_LOG=info RAGC_TURBO=1 ./target/release/ragc validation
 Log lines show `MCT: <cycles> Z: <octal PC>`. A successful Validation run
 parks `Z` oscillating in `07474`–`07501` (the suite's "done, awaiting PRO"
 loop) with no `Unknown IO Channel` spam. Subcommands: `validation`,
-`luminary131`, `retread50`, `file <agcbin>`; with no subcommand ragc boots
-Luminary 131 (LM), the program the web panel's launch checklist runs on.
+`luminary131`, `comanche055`, `retread50`, `file <agcbin>`; with no
+subcommand ragc boots Luminary 131 (the LM ROM). The Saturn V launch
+checklist runs on the CM ROM, `comanche055`.
 Without `RAGC_TURBO` the CPU
 paces at the real 85,470 MCT/s; `RUST_LOG=debug` adds per-instruction
 traces.
+
+On Windows, the [releases page](https://github.com/quartztester/ragc/releases/latest)
+ships a prebuilt `x86_64-pc-windows-msvc` zip — no toolchain needed:
+
+```powershell
+Expand-Archive ragc-0.4.2-x86_64-pc-windows-msvc.zip
+$env:RUST_LOG = 'info'; $env:RAGC_TURBO = '1'; .\ragc.exe validation
+```
 
 ### Browser DSKY (optional)
 
@@ -72,18 +81,24 @@ single-client — run the panel *or* desktop yaDSKY, not both.
 ### Saturn V launch environment (optional)
 
 ```bash
-./target/release/ragc luminary131 --dsky-web --launch-sim
-# panel shows Enable IMU / Launch buttons + MET clock
+./target/release/ragc comanche055 --dsky-web --launch-sim=sv5
+# panel shows Enable IMU / Launch / Shut down, gyro angles, MET, live velocity
 ```
 
-`--launch-sim` (off by default; zero behavior change when off) starts a
+`--launch-sim=sv5` (off by default; zero behavior change when off) starts a
 built-in launch environment: an AGCNET-style TCP state injector
 (attitude/position/velocity/MET at UltraCop's 2 s cadence, written into
-the real Luminary era cells) plus a scripted Saturn V ascent model. The
-svtsim launch checklist becomes runnable end-to-end. Honesty note: PROG
-02→11 and the NO ATT lamp still need ISS ch10 discretes fidelity
-([#61](https://github.com/quartztester/ragc/issues/61)) — the sim does
-not fake those lamps.
+the real era cells — on the CM ROM also the channel-30 hardware word:
+ISS TURN-ON / IMU OPERATE / LIFTOFF discretes, driven from sim state, per
+the ROM's own IMUMON bit map) plus a scripted Saturn V ascent model.
+A bare `--launch-sim` skips the ascent model and only serves the external
+simulator socket. The panel's launch checklist requires `comanche055` —
+the pad chain V37E01E → P01 is the CM program; Luminary 131 stock-rejects
+it. Honesty note: on this engine Enable IMU and the V37E01E program
+select are verified (PROG lamp, no OPER ERR), while the gyrocompass
+erection through P11 still stalls short and is tracked in
+[#61](https://github.com/quartztester/ragc/issues/61) — the sim does
+not fake those displays.
 
 ### Docker
 

@@ -389,16 +389,19 @@ fn web_dsky_end_to_end() {
         "every checklist step must carry a source"
     );
     // Issue #63 follow-up B: every checklist entry names the program it
-    // must run on (launch -> luminary131; the PTC-ADAPT ground procedure
-    // states null explicitly — no AGC program applies to a yaLVDC test).
+    // must run on. The Saturn V pad chain (V37E01E -> P01 -> P02 -> P11)
+    // is the CMC's: Comanche055 takes the program select while Luminary
+    // 131 stock-rejects it (no MM 01 in PREMM1 — dsky_keys_e2e); the
+    // PTC-ADAPT ground procedure states null explicitly — no AGC program
+    // applies to a yaLVDC test.
     assert_eq!(
         ck_body.matches("\"program\"").count(),
         ck_body.matches("\"title\"").count(),
         "every checklist entry must carry a program field"
     );
     assert!(
-        ck_body.contains("\"program\": \"luminary131\""),
-        "the launch checklist must require Luminary 131: {}",
+        ck_body.contains("\"program\": \"comanche055\""),
+        "the launch checklist must require Comanche 055 (CM): {}",
         &ck_body[..ck_body.len().min(200)]
     );
 

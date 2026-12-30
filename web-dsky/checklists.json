@@ -1,8 +1,8 @@
 [
   {
     "rom": ["comanche055", "luminary131"],
-    "program": "luminary131",
-    "title": "Simulated Saturn V launch (svtsim checklist) — run ragc with --launch-sim; panel shows Enable IMU / Launch / MET",
+    "program": "comanche055",
+    "title": "Simulated Saturn V launch (svtsim checklist) — requires Comanche055 (the CM runs the pad program; Luminary 131 stock-rejects V37E01E). Run ragc with --launch-sim; panel shows Enable IMU / Launch / Shut down, gyros, live velocity.",
     "steps": [
       {
         "text": "Press the Enable IMU button. (Panel button, or POST /launchsim/enable-imu, or the AGCNET-style TCP message {\"msg\":\"enable-imu\"} on the --launch-sim port.)",
@@ -10,13 +10,13 @@
         "source": "https://svtsim.com/moonjs/checklist.html step 1 (CC-BY, siravan/moonjs)"
       },
       {
-        "text": "Wait 85-90 seconds until the NO ATT light turns off. (Gyro spin-up. NOT YET OBSERVABLE IN RAGC: the NO ATT lamp is driven by the ROM's ISS-mode machinery, which needs platform-mode discretes ragc does not model yet — see the issue #59 report. The spin-up window itself is real time in the sim.)",
+        "text": "Wait 85-90 seconds until the NO ATT light turns off. (Gyro spin-up: on this engine the sim's Enable IMU drives the ISS TURN-ON + OPERATE hardware bits in channel 30, and the ROM holds the 90 s turn-on cage itself — verified against IMU_CALIBRATION_AND_ALIGNMENT.agc/T4RUPT_PROGRAM.agc, not faked. The NO ATT annunciator is ROM-driven and visible on the panel lamp grid once PROG 01 runs.)",
         "source": "https://svtsim.com/moonjs/checklist.html step 2 (CC-BY, siravan/moonjs)"
       },
       {
         "text": "Enter V37E01E (V37 E 01 E) to initiate major mode 01 (Prelaunch or Service Initialization).",
         "keys": ["verb", "three", "seven", "entr", "zero", "one", "entr"],
-        "expect": "PROG should read 01; if not, try again in a few seconds. (Keystroke reaches the ROM's keypath; ragc's ROM-side DSKY display handling for the shipped ROMs is still unverified — see issue #59 report.)",
+        "expect": "PROG should read 01; if not, try again in a few seconds. Verified on this engine: the panel keystrokes reach the ROM (7/7 keys uplinked) and Comanche055 takes the program select — PROG lamp lights, no OPER ERR. (On Luminary 131 the same keys light OPER ERR + RESTART, which is stock-correct: MM 01 is not in its V37 PREMM1 table — gated by dsky_keys_e2e.)",
         "source": "https://svtsim.com/moonjs/checklist.html step 3 (CC-BY, siravan/moonjs)"
       },
       {

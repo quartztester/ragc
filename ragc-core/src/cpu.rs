@@ -565,6 +565,12 @@ impl <'a>AgcCpu<'a> {
         self.mem.write_erasable_flat(idx, val);
     }
 
+    /// Harness/diagnostic-only: read a word at a flat erasable address,
+    /// bypassing the EBANK window (mirror of `write_erasable_flat`).
+    pub fn read_erasable_flat(&mut self, idx: usize) -> u16 {
+        self.mem.read_erasable_flat(idx)
+    }
+
     pub fn read_io(&mut self, idx: usize) -> u16 {
         self.mem.read_io(idx)
     }

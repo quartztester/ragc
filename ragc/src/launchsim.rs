@@ -116,6 +116,25 @@ pub const CELL_CDUZCMD: usize = 0o52;
 pub const ERA_CELLS: [usize; 3] = [CELL_CDUX, CELL_CDUY, CELL_CDUZ];
 pub const PIPA_CELLS: [usize; 3] = [CELL_PIPAX, CELL_PIPAY, CELL_PIPAZ];
 pub const CDU_CMD_CELLS: [usize; 3] = [CELL_CDUXCMD, CELL_CDUYCMD, CELL_CDUZCMD];
+/// GYROCTR gyro-torque pulse budget (NASSP agc_engine.h RegGYROCTR = 047).
+pub const CELL_GYROCTR: usize = 0o47;
+
+// CM ch14 IMU command bits (developer.html "Output Channel 14"; the stock
+// engine-side gyro/CDU-drive emulation is quoted in NASSP agc_engine.c).
+pub const CH14_GYRO_ACT: u16 = 0o1000; // bit 10 Gyro Activity
+const CH14_GYRO_SIGN: u16 = 0o400; // bit 9 Sign Minus
+const CH14_GYRO_SEL_A: u16 = 0o200; // bit 8 Gyro Selection a
+const CH14_GYRO_SEL_B: u16 = 0o100; // bit 7 Gyro Selection b
+const CH14_DRV_Z: u16 = 0o10000; // bit 13 Drive IMU CDU Z
+const CH14_DRV_Y: u16 = 0o20000; // bit 14 Drive IMU CDU Y
+const CH14_DRV_X: u16 = 0o40000; // bit 15 Drive IMU CDU X
+/// Stock gyro torquing: 3200 pulses/s, 1 pulse = 1/64 CDU count of platform
+/// rotation (0.55 deg/s forced-reposition rate, NASSP gyroPulses/rad math).
+const GYRO_PPS: f64 = 3200.0;
+const GYRO_DEG_PER_PULSE: f64 = 360.0 / (32768.0 * 64.0);
+/// CDU coarse drive: 192-pulse bursts at 3200 pps every 600 ms = 320 pps
+/// average, counted down out of the CDUxCMD cells (developer.html).
+const CDU_DRIVE_PPS: f64 = 320.0;
 
 /// CM (Comanche055) ch30 pad words: inverted, 15-bit, 0 = signal present.
 /// Bit map per c055/T4RUPT_PROGRAM.agc:258-268 (IMUMON: bit 15 stable-member
@@ -656,6 +675,82 @@ impl LaunchSim {
         if !self.imu_on {
             return;
         }
+        // --- CM IMU hardware service, every tick (issue #61) ------------
+        // ragc-core keeps counter cells 0o32..0o57 as plain RAM for co-run
+        // parity (mem/special.rs); the stock side-effects that live there —
+        // the gyro-pulse generator consuming GYROCTR and the CDU-drive
+        // bursts consuming CDUxCMD (NASSP agc_engine.c; documented in
+        // developer.html) — are peripheral duties, and here the peripheral
+        // is LaunchSim (the yaIMU role). The LM path never runs this.
+        // shortcut: pulses are budgeted against sim-time dt, not engine
+        // cycles; upgrade if a run needs exact engine-time hardware pacing.
+        if self.cm {
+            let mut ch14 = cpu.read_io(0o14);
+            let ctr = cpu.read(CELL_GYROCTR);
+            if ch14 & CH14_GYRO_ACT != 0 && ctr != 0 {
+                let n = ((dt * GYRO_PPS) as u16).min(ctr);
+                cpu.write(CELL_GYROCTR, ctr - n);
+                let mut deg = n as f64 * GYRO_DEG_PER_PULSE;
+                if ch14 & CH14_GYRO_SIGN != 0 {
+                    deg = -deg;
+                }
+                // a+b = Z gyro, a only = Y, b only = X (developer.html).
+                let axis = match (ch14 & CH14_GYRO_SEL_A != 0, ch14 & CH14_GYRO_SEL_B != 0)
+                {
+                    (true, true) => Some(2),
+                    (true, false) => Some(1),
+                    (false, true) => Some(0),
+                    _ => None,
+                };
+                if let Some(a) = axis {
+                    self.platform_deg[a] += deg;
+                }
+                if ctr - n == 0 {
+                    // Stock clears Gyro Activity when the budget empties.
+                    ch14 &= !CH14_GYRO_ACT;
+                    cpu.inject_input_channel(0o14, ch14);
+                }
+            }
+            // CDU coarse drive: count the signed CDUxCMD cells down at
+            // 320 pps, moving the platform, and auto-clear the drive bit
+            // when a burst completes (stock BurstOutput behavior).
+            for i in 0..3 {
+                let bit = match i {
+                    0 => CH14_DRV_X,
+                    1 => CH14_DRV_Y,
+                    _ => CH14_DRV_Z,
+                };
+                if ch14 & bit == 0 {
+                    continue;
+                }
+                let cmd = s16(cpu.read(CDU_CMD_CELLS[i]));
+                if cmd == 0 {
+                    continue;
+                }
+                let step = (cmd.signum() as i32)
+                    * ((dt * CDU_DRIVE_PPS) as i32).min(cmd.abs() as i32);
+                let rest = cmd as i32 - step;
+                cpu.write(CDU_CMD_CELLS[i], c15(rest as f64));
+                self.platform_deg[i] += step as f64 / CDU_COUNTS_PER_DEG;
+                if rest == 0 {
+                    ch14 &= !bit;
+                    cpu.inject_input_channel(0o14, ch14);
+                }
+            }
+            // Counters follow the platform every tick — COARS-style
+            // tolerance checks must see the settling between WAITLIST hops,
+            // not only at the 2 s push. Same datum contract as below.
+            for i in 0..3 {
+                let cur = cpu.read(ERA_CELLS[i]);
+                if cur != self.last_cdu_cell[i] {
+                    self.cdu_datum_deg[i] = self.platform_deg[i];
+                }
+                let want =
+                    c15((self.platform_deg[i] - self.cdu_datum_deg[i]) * CDU_COUNTS_PER_DEG);
+                cpu.write(ERA_CELLS[i], want);
+                self.last_cdu_cell[i] = want;
+            }
+        }
         self.push_acc += dt;
         if self.push_acc < PUSH_PERIOD_S {
             return;
@@ -679,28 +774,32 @@ impl LaunchSim {
         // Software writes an angle increment into CDUX/Y/ZCMD and fires
         // the burst; the counters move by that amount and the command
         // cell is consumed. ragc models the cells as plain RAM, so the
-        // simulator side performs the hardware step here.
-        for i in 0..3 {
-            let cmd = s16(cpu.read(CDU_CMD_CELLS[i]));
-            if cmd != 0 {
-                cpu.write(CDU_CMD_CELLS[i], 0);
-                self.platform_deg[i] += cmd as f64 / CDU_COUNTS_PER_DEG;
+        // simulator side performs the hardware step here. (CM does this
+        // per-tick in the hardware-service block above.)
+        if !self.cm {
+            for i in 0..3 {
+                let cmd = s16(cpu.read(CDU_CMD_CELLS[i]));
+                if cmd != 0 {
+                    cpu.write(CDU_CMD_CELLS[i], 0);
+                    self.platform_deg[i] += cmd as f64 / CDU_COUNTS_PER_DEG;
+                }
             }
-        }
-        // Write the platform counters back. Hardware contract: the
-        // counters read (platform - datum); datum re-arms whenever a
-        // write lands on a counter cell that isn't our own echo — that is
-        // IMUZERO/ZEROICDU zeroing the hardware WITHOUT moving the
-        // platform (c055/IMU_MODE_SWITCHING_ROUTINES.agc:69-126), after
-        // which COARS pulses the CDU back via the CMD cells.
-        for i in 0..3 {
-            let cur = cpu.read(ERA_CELLS[i]);
-            if cur != self.last_cdu_cell[i] {
-                self.cdu_datum_deg[i] = self.platform_deg[i];
+            // Write the platform counters back. Hardware contract: the
+            // counters read (platform - datum); datum re-arms whenever a
+            // write lands on a counter cell that isn't our own echo — that is
+            // IMUZERO/ZEROICDU zeroing the hardware WITHOUT moving the
+            // platform (c055/IMU_MODE_SWITCHING_ROUTINES.agc:69-126), after
+            // which COARS pulses the CDU back via the CMD cells.
+            for i in 0..3 {
+                let cur = cpu.read(ERA_CELLS[i]);
+                if cur != self.last_cdu_cell[i] {
+                    self.cdu_datum_deg[i] = self.platform_deg[i];
+                }
+                let want =
+                    c15((self.platform_deg[i] - self.cdu_datum_deg[i]) * CDU_COUNTS_PER_DEG);
+                cpu.write(ERA_CELLS[i], want);
+                self.last_cdu_cell[i] = want;
             }
-            let want = c15((self.platform_deg[i] - self.cdu_datum_deg[i]) * CDU_COUNTS_PER_DEG);
-            cpu.write(ERA_CELLS[i], want);
-            self.last_cdu_cell[i] = want;
         }
         // One-time compass era-load (CM): the ground era-load the real
         // checkout performs before PROG 02's gyrocompassing reads these

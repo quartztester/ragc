@@ -323,6 +323,12 @@ impl<'a> AgcMemoryMap<'a> {
         self.ram.write(idx >> 8, (idx & 0xff) as usize, val);
     }
 
+    /// Harness/diagnostic-only: read a word at a flat erasable address
+    /// (mirror of `write_erasable_flat`).
+    pub fn read_erasable_flat(&mut self, idx: usize) -> u16 {
+        self.ram.read(idx >> 8, (idx & 0xff) as usize)
+    }
+
     pub fn read_io(&mut self, idx: usize) -> u16 {
         match idx {
             consts::io::CHANNEL_L => self.regs.read(0, consts::cpu::REG_L),

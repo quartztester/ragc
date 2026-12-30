@@ -342,11 +342,14 @@ fn main() {
     _cpu.reset();
     let mut last_timestamp = std::time::Instant::now();
     let mut total_cycles: i64 = 0;
+    let mut pc_last: u16 = 0xFFFF;
     let mut last_logged: i64 = 0;
     // RAGC_TURBO=1 runs the CPU as fast as the host allows (useful for
     // ROM validation / CI); by default the CPU is paced at the real AGC
     // rate of 85,470 MCT/s.
     let turbo = std::env::var("RAGC_TURBO").is_ok();
+    // Throwaway issue-#61 diagnosis switch (read once, zero cost off).
+    let cmdbg = std::env::var_os("RAGC_CMDBG").is_some();
     loop {
         // Check to see if we received a ctrlc signal. If we have, we need to
         // exit out of the loop and exit the application.
@@ -412,6 +415,13 @@ fn main() {
         };
         while cycle_counter < expected_cycles {
             cycle_counter += _cpu.step() as i64;
+            if cmdbg {
+                let pc = _cpu.read(ragc_core::consts::cpu::REG_PC);
+                if pc == 0 && pc_last != 0 {
+                    info!("CMDBG entered Z0 from {:05o}", pc_last);
+                }
+                pc_last = pc;
+            }
         }
         total_cycles += cycle_counter;
         // Drain the core's ChannelOutput digest every loop (sw-120
@@ -453,6 +463,36 @@ fn main() {
                 total_cycles,
                 _cpu.read(ragc_core::consts::cpu::REG_PC)
             );
+            // Throwaway issue-#61 diagnosis: CM state window.
+            if cmdbg {
+                let pc = _cpu.read(ragc_core::consts::cpu::REG_PC);
+                let eb = _cpu.read(ragc_core::consts::cpu::REG_EB);
+                let ch14 = _cpu.read_io(0o14);
+                let ch30 = _cpu.read_io(0o30);
+                let gyro = _cpu.read_erasable_flat(0o47);
+                let c0 = _cpu.read_erasable_flat(0o50);
+                let c1 = _cpu.read_erasable_flat(0o51);
+                let c2 = _cpu.read_erasable_flat(0o52);
+                let u0 = _cpu.read_erasable_flat(0o32);
+                let u1 = _cpu.read_erasable_flat(0o33);
+                let u2 = _cpu.read_erasable_flat(0o34);
+                let m0 = _cpu.read_erasable_flat(0o1600);
+                let m1 = _cpu.read_erasable_flat(0o1601);
+                let m2 = _cpu.read_erasable_flat(0o1602);
+                let m3 = _cpu.read_erasable_flat(0o1603);
+                let m4 = _cpu.read_erasable_flat(0o1604);
+                let m5 = _cpu.read_erasable_flat(0o1605);
+                let m6 = _cpu.read_erasable_flat(0o1606);
+                let m7 = _cpu.read_erasable_flat(0o1607);
+                info!(
+                    "CMDBG Z {:05o} EB {:05o} CH14 {:05o} CH30 {:05o} GYRO {:05o} CMD {:05o} {:05o} {:05o} CDU {:05o} {:05o} {:05o} MCD {:05o} {:05o} {:05o} {:05o} {:05o} {:05o} {:05o} {:05o} A {:05o} L {:05o} Q {:05o}",
+                    pc, eb, ch14, ch30, gyro, c0, c1, c2, u0, u1, u2,
+                    m0, m1, m2, m3, m4, m5, m6, m7,
+                    _cpu.read(ragc_core::consts::cpu::REG_A),
+                    _cpu.read(ragc_core::consts::cpu::REG_L),
+                    _cpu.read(ragc_core::consts::cpu::REG_Q)
+                );
+            }
         }
         last_timestamp = std::time::Instant::now();
     }

@@ -207,6 +207,7 @@ fn stall_hunt() {
         .env("RAGC_SIM_TIME_SCALE", "20")
         .env("RAGC_DSKY_PORT", "24705")
         .env("RAGC_DOWNRUPT_PORT", "0")
+        .env("RAGC_CMDBG", "1")
         .env("RUST_LOG", "info")
         .stdin(Stdio::null())
         .stdout(Stdio::piped())
@@ -242,7 +243,8 @@ fn stall_hunt() {
     // stderr reader thread: keep last-5 lines + full Z stream.
     let se = child.stderr.take().unwrap();
     let _k = Kill(child);
-    let log: Arc<Mutex<(Vec<String>, Vec<String>)>> = Arc::new(Mutex::new((Vec::new(), Vec::new())));
+    let log: Arc<Mutex<(Vec<String>, Vec<String>, Vec<String>)>> =
+        Arc::new(Mutex::new((Vec::new(), Vec::new(), Vec::new())));
     {
         let log = log.clone();
         std::thread::spawn(move || {
@@ -254,6 +256,9 @@ fn stall_hunt() {
                     if z.chars().all(|c| c.is_ascii_digit()) {
                         g.1.push(z);
                     }
+                }
+                if line.contains("CMDBG") {
+                    g.2.push(line.clone());
                 }
                 g.0.push(line);
                 if g.0.len() > 5 {
@@ -275,8 +280,11 @@ fn stall_hunt() {
         ws.send_key(k);
         std::thread::sleep(Duration::from_millis(150));
     }
+    ws.send_key("pro");
+    std::thread::sleep(Duration::from_millis(500));
     let b = body_of(&get(web, "/status"));
     eprintln!("STALLHUNT after-keys lamps=[{}] op={} v={} n={} uplink={}", lamps(&b), dump_field(&b, "OPCODE"), dump_field(&b, "VERB"), dump_field(&b, "NOUN"), scalar(&b, "uplink_frames"));
+    std::fs::write(r"C:\Users\erikc\AppData\Local\Temp\opencode\status_raw.txt", &b).unwrap();
 
     let att0 = vec0(&body_of(&get(web, "/launchsim/state")), "att");
     let mut last_hist_len = 0usize;
@@ -344,12 +352,19 @@ fn stall_hunt() {
         );
     }
     let att1 = vec0(&body_of(&get(web, "/launchsim/state")), "att");
+    let bend = body_of(&get(web, "/status"));
+    std::fs::write(r"C:\Users\erikc\AppData\Local\Temp\opencode\status_raw_end.txt", &bend).unwrap();
 
     // Final histogram over the whole Z stream.
     let g = log.lock().unwrap();
     std::fs::write(
         r"C:\Users\erikc\AppData\Local\Temp\opencode\stall_zstream.txt",
         g.1.join("\n"),
+    )
+    .unwrap();
+    std::fs::write(
+        r"C:\Users\erikc\AppData\Local\Temp\opencode\cmdbg.txt",
+        g.2.join("\n"),
     )
     .unwrap();
     let mut hist: std::collections::BTreeMap<String, usize> = std::collections::BTreeMap::new();
@@ -403,7 +418,7 @@ fn decode_hot_windows() {
     };
     let map = |z: usize| -> (usize, usize) {
         if (0o2000..0o4000).contains(&z) {
-            (3, z & 0o1777)
+            (3, z - 0o2000)
         } else {
             (z >> 10, z & 0o1777)
         }
@@ -411,7 +426,7 @@ fn decode_hot_windows() {
     // Fingerprint check: GOJAM must live at physical 0o4000 and read
     // `RELINT EXTEND ...`.
     println!("GOJAM words @4000: {:06o} {:06o} {:06o} {:06o}", w(2, 0), w(2, 1), w(2, 2), w(2, 3));
-    for (lo, hi) in [(0o4000usize, 0o4060usize), (0o5600, 0o5630), (0o5220, 0o5240)] {
+    for (lo, hi) in [(0o5320usize, 0o5360usize), (0o1600, 0o1610), (0o170, 0o200)] {
         println!("== window {:05o}-{:05o} ==", lo, hi);
         for z in lo..hi {
             let (rb, off) = map(z);
@@ -448,14 +463,20 @@ fn zstream_transitions() {
     let zs: Vec<u32> = txt.lines().filter_map(|l| u32::from_str_radix(l.trim(), 8).ok()).collect();
     let grp = |z: u32| -> &'static str {
         let z = z as usize;
-        if (0o3220..0o3260).contains(&z) {
-            "A:32xx"
+        if z == 0 {
+            "Z0"
+        } else if (0o4000..0o4100).contains(&z) {
+            "GOJ:40xx"
+        } else if (0o2000..0o2100).contains(&z) {
+            "L:20xx"
+        } else if (0o3100..0o3140).contains(&z) {
+            "M:31xx"
         } else if (0o3300..0o3360).contains(&z) {
             "B:33xx"
-        } else if (0o4670..0o4720).contains(&z) {
-            "C:47xx"
-        } else if (0o5220..0o5250).contains(&z) {
-            "D:52xx"
+        } else if (0o3420..0o3460).contains(&z) {
+            "N:34xx"
+        } else if (0o5600..0o5630).contains(&z) {
+            "D:56xx"
         } else {
             "other"
         }
@@ -472,6 +493,19 @@ fn zstream_transitions() {
     println!("top group transitions ({} samples):", zs.len());
     for ((a, b), n) in v.iter().take(20) {
         println!("  {} -> {} : {}", a, b, n);
+    }
+    // Exact predecessor raw PCs of entries into Z==0 (runs of 0 collapse).
+    let mut pred: std::collections::BTreeMap<u32, usize> = std::collections::BTreeMap::new();
+    for i in 1..zs.len() {
+        if zs[i] == 0 && zs[i - 1] != 0 {
+            *pred.entry(zs[i - 1]).or_default() += 1;
+        }
+    }
+    let mut pv: Vec<_> = pred.into_iter().collect();
+    pv.sort_by_key(|e| std::cmp::Reverse(e.1));
+    println!("predecessor PCs before Z0 runs:");
+    for (z, n) in pv.iter().take(15) {
+        println!("  {:05o} : {}", z, n);
     }
     // Duty cycle per group.
     let mut cnt: std::collections::BTreeMap<&str, usize> = std::collections::BTreeMap::new();

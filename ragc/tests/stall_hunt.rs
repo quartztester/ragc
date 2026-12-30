@@ -10,6 +10,11 @@ use std::io::{BufRead, BufReader, Read, Write};
 use std::net::TcpStream;
 use std::process::{Child, Command, Stdio};
 use std::sync::{Arc, Mutex};
+
+/// Scratch-file path in the host temp dir (portable; these are diagnostics).
+fn tpath(n: &str) -> std::path::PathBuf {
+    std::env::temp_dir().join(n)
+}
 use std::time::{Duration, Instant};
 
 struct Kill(Child);
@@ -284,7 +289,7 @@ fn stall_hunt() {
     std::thread::sleep(Duration::from_millis(500));
     let b = body_of(&get(web, "/status"));
     eprintln!("STALLHUNT after-keys lamps=[{}] op={} v={} n={} uplink={}", lamps(&b), dump_field(&b, "OPCODE"), dump_field(&b, "VERB"), dump_field(&b, "NOUN"), scalar(&b, "uplink_frames"));
-    std::fs::write(r"C:\Users\erikc\AppData\Local\Temp\opencode\status_raw.txt", &b).unwrap();
+    std::fs::write(tpath("status_raw.txt"), &b).unwrap();
 
     let att0 = vec0(&body_of(&get(web, "/launchsim/state")), "att");
     let mut last_hist_len = 0usize;
@@ -353,17 +358,17 @@ fn stall_hunt() {
     }
     let att1 = vec0(&body_of(&get(web, "/launchsim/state")), "att");
     let bend = body_of(&get(web, "/status"));
-    std::fs::write(r"C:\Users\erikc\AppData\Local\Temp\opencode\status_raw_end.txt", &bend).unwrap();
+    std::fs::write(tpath("status_raw_end.txt"), &bend).unwrap();
 
     // Final histogram over the whole Z stream.
     let g = log.lock().unwrap();
     std::fs::write(
-        r"C:\Users\erikc\AppData\Local\Temp\opencode\stall_zstream.txt",
+        tpath("stall_zstream.txt"),
         g.1.join("\n"),
     )
     .unwrap();
     std::fs::write(
-        r"C:\Users\erikc\AppData\Local\Temp\opencode\cmdbg.txt",
+        tpath("cmdbg.txt"),
         g.2.join("\n"),
     )
     .unwrap();
@@ -456,7 +461,7 @@ fn decode_hot_windows() {
 #[test]
 #[ignore = "throwaway: analyze captured stall_zstream.txt"]
 fn zstream_transitions() {
-    let Ok(txt) = std::fs::read_to_string(r"C:\Users\erikc\AppData\Local\Temp\opencode\stall_zstream.txt") else {
+    let Ok(txt) = std::fs::read_to_string(tpath("stall_zstream.txt")) else {
         println!("no zstream file yet (run stall_hunt first)");
         return;
     };

@@ -29,7 +29,8 @@ static HOT: Mutex<[BTreeMap<u16, usize>; 3]> =
     Mutex::new([BTreeMap::new(), BTreeMap::new(), BTreeMap::new()]);
 
 /// yaYUL listing symbols (FF,ADDR -> label) for labeled traces (issue #61).
-static SYM: &str = include_str!(r"C:\Users\erikc\AppData\Local\Temp\opencode\symmap.txt");
+/// Vendored copy (see header for provenance) so CI builds on any host.
+static SYM: &str = include_str!("data/symmap_c055.txt");
 struct SymTab {
     fixed: Vec<BTreeMap<u16, String>>,
     era: BTreeMap<u16, String>,

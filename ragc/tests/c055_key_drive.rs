@@ -9,6 +9,11 @@ use ragc_core::consts::cpu::REG_PC;
 use ragc_core::cpu::AgcCpu;
 use ragc_core::mem::periph::AgcIoPeriph;
 use ragc_core::mem::AgcMemoryMap;
+
+/// Scratch-file path in the host temp dir (portable; this is a diagnostic).
+fn tpath(n: &str) -> std::path::PathBuf {
+    std::env::temp_dir().join(n)
+}
 use std::convert::TryInto;
 use std::io::{Read, Write};
 use std::net::TcpStream;
@@ -314,7 +319,7 @@ fn c055_key_drive() {
     }
     println!("KEYPROBE ch32 latch after keys = {:06o}", cpu.read_io(0o32));
     std::fs::write(
-        "C:/Users/erikc/AppData/Local/Temp/opencode/periph_stream.txt",
+        tpath("periph_stream.txt"),
         KEYSTREAM.lock().unwrap().clone(),
     )
     .unwrap();

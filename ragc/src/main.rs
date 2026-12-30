@@ -336,7 +336,11 @@ fn main() {
     // the +010 FB-030..037 view shift maps to unpopulated banks and PROG
     // 01 never starts (stock-yaAGC co-run with a ch7-latch-only API tier:
     // zero post-PRO restarts). See ragc/tests/c055_pro_start.rs.
-    _cpu.power_on_boot_downrupt();
+    // No power-on DOWNRUPT arm: the stock oracle boots through plain
+    // `agc_engine_init` (agc_engine.c), which leaves the one-shot unarmed;
+    // the socket-coupled `agc_engine_init.c` arm force-raises a DOWNRUPT
+    // the CM never sees, diverging the retire stream at the first
+    // interrupt-enable window (issue #61 diff, prod_out.txt oracle).
     _cpu.socket_channel_output(program != "comanche055");
 
     _cpu.reset();
@@ -383,7 +387,7 @@ fn main() {
                 let mm = mem::AgcMemoryMap::new(new_rope, &mut downrupt, &mut dsky, rupt_tx);
                 _cpu = cpu::AgcCpu::new(mm); // AgcCpu::new resets (PC = 0x800)
                 // ch7 tier follows the ROM family — see the boot site.
-                _cpu.power_on_boot_downrupt();
+                // No power-on DOWNRUPT arm (see boot site).
                 _cpu.socket_channel_output(name != "comanche055");
                 info!("Switched to program {}", name);
                 if let Some(w) = &web {

@@ -434,6 +434,13 @@ impl<'a> AgcMemoryMap<'a> {
         self.special.write(0, counter, next);
     }
 
+    /// Signed pulses still queued in the CDU FIFOs for cells
+    /// 0o32-0o34 (see `AgcTimers::cdu_inflight`). Peripheral-side
+    /// ledger for pulse-granular CDU drive.
+    pub fn cdu_inflight(&self) -> [i16; 3] {
+        self.timers.cdu_inflight()
+    }
+
     pub fn read(&self, idx: usize) -> u16 {
         let val = match idx {
             0o00..=0o17 => self.regs.read(0, (idx & 0xff) as usize),
@@ -641,7 +648,7 @@ mod agc_memory_map_tests {
         // there should not be movement in TIME6 or any DINCs
         let mut unprog = Deque::new();
         for _i in 0..55 {
-            mm.timers.pump_mcts(1, &mut unprog);
+            mm.timers.pump_mcts(1, &mut unprog, (true, true));
         }
         assert_eq!(
             0o00000,
@@ -670,7 +677,7 @@ mod agc_memory_map_tests {
 
         // Trigger a DINC and see the results
         for _i in 0..55 {
-            mm.timers.pump_mcts(1, &mut unprog);
+            mm.timers.pump_mcts(1, &mut unprog, (true, true));
         }
         assert_eq!(
             0o00006,
@@ -706,7 +713,7 @@ mod agc_memory_map_tests {
         let mut unprog = Deque::new();
         let mut interrupt_flags = 0;
         for _i in 0..200 {
-            interrupt_flags |= mm.timers.pump_mcts(1, &mut unprog);
+            interrupt_flags |= mm.timers.pump_mcts(1, &mut unprog, (true, true));
         }
 
         assert_eq!(1, unprog.len(), "Missing unprog seq");
@@ -768,7 +775,7 @@ mod agc_memory_map_tests {
         // way it does. It is "almost" there. It has something to do with the
         // `scalar_mct`s calculated.
         for _i in 0..27 {
-            mm.timers.pump_mcts(1, &mut unprog);
+            mm.timers.pump_mcts(1, &mut unprog, (true, true));
         }
 
         assert_eq!(0, mm.read_io(super::io::CHANNEL_HISCALAR), "Mismatch");
@@ -779,7 +786,7 @@ mod agc_memory_map_tests {
         // `scalar_mct`s calculated.
         for _i in 0..436883 {
             //436910
-            mm.timers.pump_mcts(1, &mut unprog);
+            mm.timers.pump_mcts(1, &mut unprog, (true, true));
         }
 
         assert_eq!(1, mm.read_io(super::io::CHANNEL_HISCALAR), "Mismatch");

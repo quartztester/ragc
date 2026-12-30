@@ -179,7 +179,7 @@ fn c055_key_drive() {
     let mm = AgcMemoryMap::new(ragc_ropes::COMANCHE055_ROPE, &mut downrupt, &mut dsky, tx);
     let mut cpu = AgcCpu::new(mm);
     cpu.reset();
-    cpu.power_on_boot_downrupt();
+    // No power-on DOWNRUPT arm (stock oracle = plain agc_engine_init).
     // ch7 superbank latch stays OFF (NullAPI tier), matching main.rs and
     // the stock NullAPI co-runs behind the golden corpus.
 

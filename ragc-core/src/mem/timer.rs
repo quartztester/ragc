@@ -5,7 +5,7 @@ use crate::consts;
 
 use heapless::Deque;
 
-use log::debug;
+use log::{debug, error};
 
 /// DOWNRUPT one-shot delay in MCT: AGC_PER_SECOND/50 where
 /// AGC_PER_SECOND = (1024000+6)/12 = 85333 (agc_engine.h:207) and the
@@ -48,6 +48,18 @@ pub struct AgcTimers {
     // CPU through `take_stall()` so it can charge them to total_cycles.
     stall: u16,
     last_stall: u16,
+
+    // yaAGC GOJAM trigger (agc_engine.c:2240-2261): the scaler block
+    // evaluates the alarm latches INSIDE the tick call and on a trip
+    // charges two extra single-MCT sequences (`ExtraDelay += 2`, :2261)
+    // before the tick call's :2321 self-drain. The mirrors carry the
+    // CPU-side latch state (RuptLock||NoRupt, TCTrap||NoTC,
+    // NightWatchman) into that evaluation; `gojam` is the sticky trip
+    // consumed by the CPU through `take_gojam()`.
+    al_rl_mirror: bool,
+    al_tc_mirror: bool,
+    al_nw_mirror: bool,
+    gojam: bool,
 
     // yaAGC alarm-monitor scaler-phase hits (agc_engine.c:2006-2144).
     // The TC-trap / Rupt-lock / Night-watchman monitors arm and check on
@@ -260,6 +272,10 @@ impl AgcTimers {
             scaler_ticks: 0,
             stall: 0,
             last_stall: 0,
+            al_rl_mirror: false,
+            al_tc_mirror: false,
+            al_nw_mirror: false,
+            gojam: false,
             al_tc_arm: false,
             al_tc_chk: false,
             al_rl_arm: false,
@@ -340,11 +356,13 @@ impl AgcTimers {
         if !self.standby {
             if sc & 0o37 == 0o20 {
                 self.al_tc_arm = true;
+                self.al_tc_mirror = true; // State->TCTrap/NoTC set (:2145-2146)
             } else if sc & 0o37 == 0o00 {
                 self.al_tc_chk = true;
             }
             if sc & 0o777 == 0o400 {
                 self.al_rl_arm = true;
+                self.al_rl_mirror = true; // State->RuptLock/NoRupt set (:2111-2112)
             } else if sc & 0o777 == 0o300 {
                 self.al_rl_chk = true;
             }
@@ -354,6 +372,9 @@ impl AgcTimers {
         // Night-Watchman arm/check trips are the !Standby gates at
         // :2025/:2065 (checked by the CPU against its nightwatch latch).
         if sc & 0o7777 == 0o4000 {
+            if sc <= 0o20000 || self.standby {
+                error!("SBY-TICK sc1 {:05o} ch13 {:05o} sbyp {} sby_still {} stby {}", sc, self.ch13_mirror, self.sby_pressed, self.sby_still, self.standby);
+            }
             if !self.standby {
                 self.al_nw_arm = true;
             }
@@ -488,11 +509,41 @@ impl AgcTimers {
             }
         };
 
+        // yaAGC TriggeredAlarm -> GOJAM (:2240-2261): evaluated inside the
+        // tick call against the alarm latches, AFTER the monitor phase
+        // checks and timer increments, and it bills `ExtraDelay += 2`
+        // (the GOJAM + TC 4000 sequences) before the tick call's :2321
+        // self-drain. Z=04000 and the request clear run inside the CPU's
+        // handle_alarm_monitors (which consumes `gojam`); the pump stops
+        // serving the interrupted window on this flag because stock
+        // overwrites Z and clears PendFlag/ExtraCode (:2267, :2300-2303).
+        if self.al_sby_entry
+            || (!self.standby
+                && ((self.al_tc_chk && self.al_tc_mirror)
+                    || (self.al_rl_chk && self.al_rl_mirror)
+                    || (self.al_nw_chk && self.al_nw_mirror)))
+        {
+            self.stall += 2;
+            self.gojam = true;
+        }
+
         // Return the current interrupt mask value
         interrupt_mask
     }
 
-    pub fn pump_mcts(&mut self, mcts: u16, unprog: &mut Deque<AgcUnprogSeq, 8>) -> u16 {
+    /// `adv.0`/`adv.1`: does the FIRST / LAST served cycle of this window
+    /// reach yaAGC's `ServiceCduFifo` gate at :1997? Stock advances the
+    /// CDU checker on every call that passes the ED (:1978) and PD
+    /// (:1988) early-outs, but a multi-cycle instruction's MIDDLE calls
+    /// are PendDelay drains that return BEFORE :1997 — no CDU check, no
+    /// checker advance. Only the exec call and the AllDone call of a
+    /// window check.
+    pub fn pump_mcts(
+        &mut self,
+        mcts: u16,
+        unprog: &mut Deque<AgcUnprogSeq, 8>,
+        adv: (bool, bool),
+    ) -> u16 {
         self.last_stall = 0;
         let mut rupt = 0;
         debug!("SCALARcounter: {:?}", self.scaler_mcts);
@@ -510,47 +561,63 @@ impl AgcTimers {
         while served < mcts {
             rupt |= self.pump_real_cycle(unprog);
             if self.stall > 0 {
-                // This real cycle was consumed by the stall early-out.
+                // This real cycle was consumed by the ED/PD early-outs
+                // (stock :1978/:1988).
                 self.stall -= 1;
                 self.last_stall += 1;
                 continue;
             }
-            if self.cdu_service() {
-                // Stock :1997-2002: servicing a queued CDU pulse consumes
-                // this real cycle before any instruction work (and before
-                // the SBY check and scaler-tick block that follow it in
-                // the engine call).
-                self.last_cdu_cycles += 1;
-                continue;
+            // Stock per-call order: ED (:1978) -> PD (:1988) -> SBY
+            // (:1990) -> CDU (:1997) -> scaler/tick block (:2006). A
+            // window's MIDDLE served cycles are PendDelay drain calls:
+            // they return at :1988 and do NOT run the SBY check, the CDU
+            // check, or the tick block. Ticks whose accumulation
+            // completed during a drain defer to the next exec/AllDone
+            // call (the catch-up `while` there stays faithful).
+            let sidx = served + 1;
+            let edge = (sidx == 1 && adv.0) || (sidx == mcts && adv.1);
+            if edge {
+                // SBY/PRO release check (stock :1990-1993 sits after the
+                // ED/PD early-outs and before the CDU gate and scaler
+                // while-loop).
+                self.sby_release_check();
+                if self.cdu_service() {
+                    // Stock :1997-2002: servicing a queued CDU pulse consumes
+                    // this real cycle before any instruction work (and before
+                    // the scaler-tick block that follows it in the engine call).
+                    self.last_cdu_cycles += 1;
+                    continue;
+                }
+                // Tick processing with catch-up (`while`, not `if`), exactly
+                // like agc_engine.c:2006: ticks whose accumulation completed
+                // during stall/drain cycles burst-process here.
+                let mut ticked = false;
+                while self.scaler_mcts >= 80 {
+                    self.scaler_mcts -= 80;
+                    rupt |= self.increment_scaler(unprog);
+                    ticked = true;
+                }
+                if ticked && self.stall > 0 {
+                    // The tick cycle itself retires no instruction: yaAGC's
+                    // tick handler bills ExtraDelay++ (:2158-2191) and the
+                    // very same engine call ends at the
+                    // `if (ExtraDelay) { ExtraDelay--; return (0); }` block at
+                    // :2307-2313. So one billed unit is consumed on the tick
+                    // cycle; any remainder drains on following cycles via the
+                    // early-out above (issue #43: retiring on the tick cycle
+                    // advanced ragc's instruction phase 1-2 cycles past yaAGC
+                    // around every timer tick). A GOJAM trip needs no special
+                    // case here: the l131/sw119 goldens show yaAGC still
+                    // delivers the in-flight instruction's serving calls
+                    // after the tick call, so the window keeps serving with
+                    // the handler's two extra units (:2261) pending in
+                    // `stall` for the GOJ step to drain.
+                    self.stall -= 1;
+                    self.last_stall += 1;
+                    continue;
+                }
             }
-            // SBY/PRO release check, once per real cycle, BEFORE the tick
-            // block (stock :1990-1993 sits after the :1964 ExtraDelay
-            // early-return and before the :2006 scaler while-loop).
-            self.sby_release_check();
-            // Tick processing with catch-up (`while`, not `if`), exactly
-            // like agc_engine.c:2006: ticks whose accumulation completed
-            // during stall/pipeline cycles burst-process here.
-            let mut ticked = false;
-            while self.scaler_mcts >= 80 {
-                self.scaler_mcts -= 80;
-                rupt |= self.increment_scaler(unprog);
-                ticked = true;
-            }
-            if ticked && self.stall > 0 {
-                // The tick cycle itself retires no instruction: yaAGC's
-                // tick handler bills ExtraDelay++ (:2158-2191) and the
-                // very same engine call ends at the
-                // `if (ExtraDelay) { ExtraDelay--; return (0); }` block at
-                // :2307-2313. So one billed unit is consumed on the tick
-                // cycle; any remainder drains on following cycles via the
-                // early-out above (issue #43: retiring on the tick cycle
-                // advanced ragc's instruction phase 1-2 cycles past yaAGC
-                // around every timer tick).
-                self.stall -= 1;
-                self.last_stall += 1;
-            } else {
-                served += 1;
-            }
+            served += 1;
         }
 
         // Return the interrupt mask to the CPU so it knows what to do next.
@@ -570,6 +637,39 @@ impl AgcTimers {
 
     pub fn take_stall(&mut self) -> u16 {
         core::mem::take(&mut self.last_stall)
+    }
+
+    /// Consume the sticky GOJAM trip raised by the scaler block
+    /// (agc_engine.c:2240). The CPU replays the handler state changes
+    /// (handle_goj) and queues the restart step on seeing this.
+    pub fn take_gojam(&mut self) -> bool {
+        core::mem::take(&mut self.gojam)
+    }
+
+    /// Mirror the CPU-side alarm latches into the scaler-block
+    /// evaluation (State->RuptLock||NoRupt, State->TCTrap||NoTC,
+    /// State->NightWatchman). Called before every pump; the latches
+    /// only change at retires and monitor arms, and the arms are
+    /// mirrored directly inside increment_scaler.
+    pub fn set_alarm_latches(&mut self, rl: bool, tc: bool, nw: bool) {
+        self.al_rl_mirror = rl;
+        self.al_tc_mirror = tc;
+        self.al_nw_mirror = nw;
+    }
+
+    /// Drain every pending ExtraDelay unit as its own real call (the
+    /// :1964-1967 early-out: DOWNRUPT deadline + scaler accumulation
+    /// only — no CDU gate, no tick block). Used by the GOJ step for the
+    /// two GOJAM units (:2261). Returns (calls consumed, request bits).
+    pub fn drain_pending(&mut self, unprog: &mut Deque<AgcUnprogSeq, 8>) -> (u16, u16) {
+        let mut n = 0u16;
+        let mut rupt = 0u16;
+        while self.stall > 0 {
+            rupt |= self.pump_real_cycle(unprog);
+            self.stall -= 1;
+            n += 1;
+        }
+        (n, rupt)
     }
 
     /// Consume the alarm-monitor scaler-phase hits recorded since the last
@@ -839,7 +939,17 @@ impl AgcTimers {
                 self.last_stall += 1;
                 continue;
             }
+            // Stock :1997-2002: every call that gets past the ED/PD
+            // early-outs services the CDU FIFO round-robin — the prescan's
+            // lead cycle included. Stock order: SBY (:1990) precedes the
+            // CDU gate (:1997). Skipping this here let the checker drift
+            // against the hardware cadence and shifted serve cycles into
+            // the wrong instruction windows.
             self.sby_release_check();
+            if self.cdu_service() {
+                self.last_cdu_cycles += 1;
+                continue;
+            }
             let mut ticked = false;
             while self.scaler_mcts >= 80 {
                 self.scaler_mcts -= 80;
@@ -961,6 +1071,9 @@ impl AgcTimers {
     /// emitted (the caller treats it as a consumed real cycle).
     fn cdu_service(&mut self) -> bool {
         let ax = self.cdu_checker;
+        if self.mct_total % 50 == 0 || (890..=912).contains(&self.mct_total) {
+            log::error!("CKADV mct {} ck {}", self.mct_total, ax);
+        }
         let mut ret = false;
         {
             let f = &mut self.cdu[ax];
@@ -994,6 +1107,15 @@ impl AgcTimers {
                     f.interval_type = 0;
                 }
                 ret = true;
+                if (895..=915).contains(&self.mct_total) {
+                    log::error!(
+                        "CDUSERVE mct {} fifo {:o} NU {} ck {}",
+                        self.mct_total,
+                        0o32 + self.cdu_checker,
+                        f.next_update,
+                        self.cdu_checker
+                    );
+                }
             }
         }
         self.cdu_checker += 1;
@@ -1007,6 +1129,28 @@ impl AgcTimers {
     /// be applied to erasable cells 0o32-0o34 by the CPU.
     pub(crate) fn take_cdu_pending(&mut self) -> [i16; CDU_FIFOS] {
         core::mem::take(&mut self.cdu_pending)
+    }
+
+    /// Signed count of pulses still queued in each axis FIFO (stock
+    /// entry layout: bit31 fast, bit30 down, bits 29..0 count —
+    /// agc_engine.c:1489-1565). Lets a peripheral ledger distinguish
+    /// its own queued pulses from external writes to cells 0o32-0o34.
+    pub(crate) fn cdu_inflight(&self) -> [i16; CDU_FIFOS] {
+        let mut out = [0i16; CDU_FIFOS];
+        for (a, f) in self.cdu.iter().enumerate() {
+            let mut s: i32 = 0;
+            for k in 0..f.size {
+                let mut j = f.ptr + k;
+                if j >= CDU_FIFO_CAP {
+                    j -= CDU_FIFO_CAP;
+                }
+                let c = f.counts[j];
+                let n = (c & 0x3FFF_FFFF) as i32;
+                s += if c & (1 << 30) != 0 { -n } else { n };
+            }
+            out[a] = s as i16;
+        }
+        out
     }
 
     /// Consume the count of real cycles consumed by CDU service during
@@ -1362,8 +1506,19 @@ mod timer_modules_tests {
             // 2158-2191), so count real time as cycles + stalls.
             let mut real = 0;
             while real < 855 {
-                timers.pump_mcts(1, &mut unprog);
+                // Emulate a program executing TCs every cycle: a real
+                // TC/transient retire clears the TC-trap latch
+                // (agc_engine.c:3511), so the NoTC monitor never GOJAMs.
+                // Without this the bare-timer pump trips the NoTC check
+                // every 5 ms window.
+                timers.set_alarm_latches(false, false, false);
+                timers.pump_mcts(1, &mut unprog, (true, true));
                 real += 1 + timers.take_stall() as u32;
+                // The CPU consumes monitor phase hits after every pump;
+                // without this the raw flags would accumulate and re-fire
+                // the TriggeredAlarm evaluation on later ticks.
+                timers.take_alarm_phases();
+                timers.take_gojam();
             }
 
             assert_eq!(
@@ -1431,7 +1586,7 @@ mod timer_modules_tests {
         // tick SEQUENCE stays locked to the hardware divider.
         let mut real = 0u32;
         while real < 1706 {
-            timers.pump_mcts(1, &mut unprog);
+            timers.pump_mcts(1, &mut unprog, (true, true));
             real += 1 + timers.take_stall() as u32;
             let ticks = timers.scaler_ticks;
             let t1_expect = if ticks >= 16 { ((ticks - 16) / 32 + 1) as u16 } else { 0 };
@@ -1504,7 +1659,7 @@ mod timer_modules_tests {
         // 855 real machine cycles (see timer_pump_test note).
         let mut real = 0;
         while real < 855 {
-            timers.pump_mcts(1, &mut unprog);
+            timers.pump_mcts(1, &mut unprog, (true, true));
             real += 1 + timers.take_stall() as u32;
         }
 
@@ -1546,7 +1701,7 @@ mod timer_modules_tests {
         // 855 real machine cycles (see timer_pump_test note).
         let mut real = 0;
         while real < 855 {
-            interrupt_flags |= timers.pump_mcts(1, &mut unprog);
+            interrupt_flags |= timers.pump_mcts(1, &mut unprog, (true, true));
             real += 1 + timers.take_stall() as u32;
         }
 
@@ -1639,7 +1794,7 @@ mod timer_modules_tests {
         let target = timers.scaler_ticks + n;
         let mut rupt = 0;
         while timers.scaler_ticks < target {
-            rupt |= timers.pump_mcts(1, unprog);
+            rupt |= timers.pump_mcts(1, unprog, (true, true));
         }
         rupt
     }

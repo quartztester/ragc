@@ -99,9 +99,8 @@ fn c055_keys_costream() {
     let mm = AgcMemoryMap::new(ragc_ropes::COMANCHE055_ROPE, &mut downrupt, &mut dsky, tx);
     let mut cpu = AgcCpu::new(mm);
     cpu.reset();
-    // Product boot config (mirrors main.rs): power-up DOWNRUPT one-shot,
-    // ch7 superbank latch OFF (NullAPI tier).
-    cpu.power_on_boot_downrupt();
+    // Product boot config (mirrors main.rs): no power-on DOWNRUPT arm
+    // (stock oracle = plain agc_engine_init), ch7 superbank latch OFF.
 
     run(&mut cpu, 200_000); // golden warm-up window
     cpu.inject_input_channel(0o30, 0o17377);

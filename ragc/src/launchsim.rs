@@ -430,6 +430,9 @@ pub struct LaunchSim {
     /// The counter value the pump wrote last push; a cell reading back
     /// different is a ROM/hardware write (a zero/recal), not our own echo.
     last_cdu_cell: [u16; 3],
+    /// Signed CDU FIFO pulses queued at the moment `last_cdu_cell` was
+    /// observed (CM pulse-drive ledger, pump()).
+    last_cdu_inflight: [i16; 3],
     /// Compass era-load done (once per arm/reset; a later V78 crew azimuth
     /// change must not be overwritten every tick).
     preloaded: bool,
@@ -461,6 +464,7 @@ impl LaunchSim {
             cm: false,
             cdu_datum_deg: [0.0; 3],
             last_cdu_cell: [0; 3],
+            last_cdu_inflight: [0; 3],
             preloaded: false,
         }
     }
@@ -539,6 +543,7 @@ impl LaunchSim {
         self.platform_deg = [0.0; 3];
         self.cdu_datum_deg = [0.0; 3];
         self.last_cdu_cell = [0; 3];
+        self.last_cdu_inflight = [0; 3];
         self.preloaded = false;
         self.ext_pos = [0.0; 3];
         self.ext_vel = [0.0; 3];
@@ -555,6 +560,16 @@ impl LaunchSim {
             // Back to pad standby at once (the pump's early return below
             // would otherwise leave the pre-reset word on the bus).
             cpu.inject_input_channel(0o30, CH30_PAD);
+            // ch33 alarm flip-flops are hardware latches: zeroed at power
+            // on, set only by engine alarms (WARNING/OSC FAIL, stock
+            // UpdateDSKY agc_engine.c:1717-1724; UPLINK TOO FAST :2291),
+            // cleared by program WAND and T4RUPT. The engine's LM default
+            // 0o77777 (all inverted-discretes-"present", incl. OSC FAIL)
+            // is a yaAGC init artifact that force-fresh-starts GOPROG via
+            // DOFSTART — the CM must boot with the latches cold (issue #61:
+            // with 0o77777 the V5 WAND chain at 02537 diverges and the
+            // restart storm never matches stock).
+            cpu.inject_input_channel(0o33, 0);
         }
         *self.handle.cells.lock().unwrap() = [0; 6];
         self.handle.met_ms.store(0, Ordering::Relaxed);
@@ -737,18 +752,41 @@ impl LaunchSim {
                     cpu.inject_input_channel(0o14, ch14);
                 }
             }
-            // Counters follow the platform every tick — COARS-style
-            // tolerance checks must see the settling between WAITLIST hops,
-            // not only at the 2 s push. Same datum contract as below.
+            // CDU counters chase the platform through the mechanical CDU
+            // FIFO now modeled in ragc-core (stock ServiceCduFifo port,
+            // agc_engine.c:1489-1565): push +-1 pulses instead of
+            // teleporting values; the engine drains them at the real
+            // 213-MCT cadence (~400 pps ~= 4 deg/s CDU servo rate, stock
+            // CounterPCDU/MCDU :1249-1276). Ledger law: each cell must
+            // equal its last observed value plus the signed inflight
+            // delta of its own FIFO; a cell that disagrees was written
+            // externally (IMUZERO/ZEROICDU zeroing the hardware without
+            // moving the platform, IMU_MODE_SWITCHING_ROUTINES.agc:69-126)
+            // and re-arms the datum exactly as the absolute-write model
+            // did. COARS-style tolerance checks see settling between
+            // WAITLIST hops. The pump runs between engine steps, so the
+            // cell/inflight pair below is one atomic snapshot.
+            let inflight = cpu.cdu_inflight();
             for i in 0..3 {
                 let cur = cpu.read(ERA_CELLS[i]);
-                if cur != self.last_cdu_cell[i] {
+                let expected = (self.last_cdu_cell[i] as i32
+                    + (self.last_cdu_inflight[i] - inflight[i]) as i32)
+                    & 0o77777;
+                if cur as i32 != expected {
                     self.cdu_datum_deg[i] = self.platform_deg[i];
                 }
-                let want =
-                    c15((self.platform_deg[i] - self.cdu_datum_deg[i]) * CDU_COUNTS_PER_DEG);
-                cpu.write(ERA_CELLS[i], want);
-                self.last_cdu_cell[i] = want;
+                self.last_cdu_cell[i] = cur;
+                let want = ((self.platform_deg[i] - self.cdu_datum_deg[i])
+                    * CDU_COUNTS_PER_DEG)
+                    .round() as i32;
+                let diff = want - s16(cur) as i32;
+                if diff != 0 {
+                    let it: u8 = if diff > 0 { 1 } else { 3 };
+                    for _ in 0..diff.abs().min(128) {
+                        cpu.unprogrammed_increment(ERA_CELLS[i], it);
+                    }
+                }
+                self.last_cdu_inflight[i] = cpu.cdu_inflight()[i];
             }
         }
         self.push_acc += dt;

@@ -375,25 +375,21 @@ impl <'a>AgcCpu<'a> {
     ///  Returns a u16 that is sign extended to 16 bits
     ///
     ///
-    /// yaAGC pair-instruction pseudo-cell: DAS/DXCH/DCA/DCS with k=0
-    /// evaluate their `Address-1` operand as `Erasable[0][-1]`
-    /// (agc_engine.c DAS :2721/:2746, DXCH :2925/:2930, DCA/DCS
-    /// `Address12 - 1` arms). In stock the array index -1 lands on the two
-    /// top bytes of the uint64 CycleCounter that sits immediately before
-    /// Erasable in agc_t (agc_engine.h:375-380, little-endian bits 48-63).
-    /// Reads therefore observe `CycleCounter >> 48`, and a write CORRUPTS
-    /// the counter's top 16 bits (Comanche055 INTREST's `DAS 0` does this
-    /// at @retire 2186 and @687: stock's own cycle printouts turn into
-    /// 0xFFB2<<48 garbage after it — proof the alias is live). ragc
-    /// models the same alias so the values and the corruption match.
+    /// Pair-instruction pseudo-cell: DAS/DXCH/DA/AD/DAS/DCA/DCS with k=0
+    /// evaluate their `Address-1` operand below cell 0 (agc_engine.c DAS
+    /// :2721/:2746, DA :2948, DXCH :2925/:2930, DCA/DCS :3364/:3396). That
+    /// plane does not exist on the hardware: the write lands nowhere and
+    /// the read observes 0. (Upstream yaAGC instead indexes
+    /// `Erasable[0][-1]`, which aliases the top bytes of its own
+    /// CycleCounter counter and corrupts every cycle-based cadence — a
+    /// host memory-layout artifact, not era behavior; see the
+    /// clean-engine oracle diff for Comanche055.) ragc models the
+    /// hardware: reads return 0, writes are discarded.
     pub fn neg1_read(&self) -> u16 {
-        ((self.total_cycles >> 48) & 0o177777) as u16
+        0
     }
 
-    pub fn neg1_write(&mut self, v: u16) {
-        let keep = self.total_cycles & !(0xFFFFusize << 48);
-        self.total_cycles = keep | (((v & 0xFFFF) as usize) << 48);
-    }
+    pub fn neg1_write(&mut self, _v: u16) {}
 
     pub fn read_s16(&mut self, idx: usize) -> u16 {
         match idx {
@@ -572,10 +568,23 @@ impl <'a>AgcCpu<'a> {
     }
 
     pub fn read_io(&mut self, idx: usize) -> u16 {
+        // TEMP PROBE (issue #61): locate the ch0401 read source.
+        if idx > 0o377 {
+            error!(
+                "BAD-READ-IO ch{:o} PC {:05o} shadow {:05o}",
+                idx,
+                self.read(REG_PC),
+                self.read(REG_PC_SHADOW)
+            );
+        }
         self.mem.read_io(idx)
     }
 
     pub fn write_io(&mut self, idx: usize, val: u16) {
+        // TEMP PROBE (issue #61 diff): trace downlink-pair arming writes.
+        if idx == 0o34 || idx == 0o35 {
+            error!("DLARM-WRITE ch{} val {:05o}", idx, val);
+        }
         self.mem.write_io(idx, val);
     }
 
@@ -682,6 +691,11 @@ impl <'a>AgcCpu<'a> {
     /// 10=HANDRUPT). Used by ragc/tests/c055_key_drive.rs.
     pub fn rupt_counters(&self) -> [u64; 11] {
         self.rupt_taken
+    }
+
+    /// Debug probe: cumulative scaler-1 ticks (issue #61 diff tooling).
+    pub fn probe_scaler_ticks(&mut self) -> u32 {
+        self.mem.fetch_timers().scaler_ticks
     }
 
     /// Debug probe: GOJAM counts per alarm source, see `alarm_ct` field.
@@ -912,6 +926,16 @@ impl <'a>AgcCpu<'a> {
         let (tc_arm, tc_chk, rl_arm, rl_chk, nw_arm, nw_chk, warn_chg, warn_dec) =
             timers.take_alarm_phases();
         let (sby_sample, sby_entry) = timers.take_standby();
+        {
+            let tc = self.total_cycles & 0x0000_FFFF_FFFF_FFFF;
+            if (1125290..=1125335).contains(&tc) {
+                error!(
+                    "ALARMPH cyc {} tcA {} tcC {} rlA {} rlC {} nwA {} nwC {} sbyS {} sbyE {} standby {}",
+                    tc, tc_arm, tc_chk, rl_arm, rl_chk, nw_arm, nw_chk,
+                    sby_sample, sby_entry, timers.is_standby()
+                );
+            }
+        }
         let standby_now = timers.is_standby();
         // AGC-warning filter charge/decay for this tick window
         // (agc_engine.c:2084-2103); the >threshold effect on ch33 is
@@ -931,14 +955,18 @@ impl <'a>AgcCpu<'a> {
             self.nightwatch_armed = true;
         }
 
-        let mut triggered = false;
+        // TriggeredAlarm -> GOJAM (:2240): the timer pump evaluated the
+        // monitor latches INSIDE the tick (stock :2113-2144 gates, mirrors
+        // fed by `set_alarm_latches`) and billed the handler's
+        // `ExtraDelay += 2` (:2261). Consumed here for the trip bookkeeping
+        // (alarm counters, ch77 bits) and to queue the restart step.
+        let triggered = self.mem.fetch_timers().take_gojam();
 
         // STANDBY entry = TriggeredAlarm GOJAM without a ch77 bit
         // (agc_engine.c:2030-2046; wake at :2047-2055 raises no alarm).
         if sby_entry {
             debug!("STANDBY: GOJAM");
             self.alarm_ct[5] += 1;
-            triggered = true;
         }
         // Rupt lock check (:2113-2125): still "inside ISR the whole 160 ms"
         // (RuptLock) or "no ISR at all the whole 160 ms" (NoRupt).
@@ -948,7 +976,6 @@ impl <'a>AgcCpu<'a> {
             debug!("RUPTLOCK/NO-RUPT alarm: GOJAM");
             self.alarm_ct[0] += 1;
             self.mem.latch_io_bits(io::CHANNEL_CH77, io::CH77_RUPT_LOCK);
-            triggered = true;
         }
         // TC trap check (:2133-2144): only TCs (TCTrap survived) or no
         // instruction at all (NoTC survived) since the 5ms arm tick.
@@ -956,7 +983,6 @@ impl <'a>AgcCpu<'a> {
             debug!("TC TRAP alarm: GOJAM");
             self.alarm_ct[2] += 1;
             self.mem.latch_io_bits(io::CHANNEL_CH77, io::CH77_TC_TRAP);
-            triggered = true;
         }
         // HANDRUPT edge check (agc_engine.c:2202-2216): runs on every
         // scaler tick inside the !Standby block. Stock raises
@@ -985,7 +1011,6 @@ impl <'a>AgcCpu<'a> {
             self.alarm_ct[4] += 1;
             self.mem.latch_io_bits(io::CHANNEL_CH77, io::CH77_NIGHT_WATCHMAN);
             self.mem.fetch_timers().set_nw_tripped(true);
-            triggered = true;
         } else if sby_sample {
             self.mem.fetch_timers().set_nw_tripped(false);
         }
@@ -1010,6 +1035,22 @@ impl <'a>AgcCpu<'a> {
         // restarts with Q=Z=0, a late alarm would instead deliver
         // RUPT2 at 04010).
         if triggered {
+            let tc = self.total_cycles & 0x0000_FFFF_FFFF_FFFF;
+            if (1125290..=1125335).contains(&tc) {
+                error!(
+                    "GOJFIRE cyc {} sbyE {} rl {} nr {} tcl {} ntc {} nw {} rlchk {} tcchk {} nwchk {}",
+                    tc,
+                    sby_entry,
+                    self.rl_latch,
+                    self.nr_latch,
+                    self.tc_trap_latch,
+                    self.no_tc_latch,
+                    self.nightwatch_armed,
+                    rl_chk,
+                    tc_chk,
+                    nw_chk
+                );
+            }
             self.set_unprog_seq(AgcUnprogSeq::GOJ);
             self.rupt = 0;
         }
@@ -1025,7 +1066,31 @@ impl <'a>AgcCpu<'a> {
         self.mem.unprogrammed_increment(counter, inc_type);
     }
 
-    fn update_cycles(&mut self, cycles: u16) {
+    /// Signed pulses still queued in the mechanical CDU FIFOs serving
+    /// cells 0o32-0o34 (`AgcMemoryMap::cdu_inflight`).
+    pub fn cdu_inflight(&self) -> [i16; 3] {
+        self.mem.cdu_inflight()
+    }
+
+    /// Consume CDU service cycles/pulses accumulated by the timer pumps
+    /// since the last take (stock :1997-2002 charges one real MCT per
+    /// serviced pulse and edits the counter cell with a plain wrap —
+    /// CounterPCDU/MCDU are ordinary Assign writes, agc_engine.c:1249-1276).
+    /// Returns the extra real cycles to bill for them.
+    fn take_cdu_charge(&mut self) -> u16 {
+        let cdu_cycles = self.mem.fetch_timers().take_cdu_cycles();
+        let cdu_pending = self.mem.fetch_timers().take_cdu_pending();
+        for (i, d) in cdu_pending.iter().enumerate() {
+            if *d != 0 {
+                let cell = 0o32 + i;
+                let cur = self.mem.read(cell) as i32;
+                self.mem.write(cell, ((cur + *d as i32) as u16) & 0o77777);
+            }
+        }
+        cdu_cycles
+    }
+
+    fn update_cycles(&mut self, cycles: u16, adv: (bool, bool)) {
         // Pump the timer hardware first: a scaler tick inside this
         // instruction's window bills yaAGC ExtraDelay stall cycles
         // (agc_engine.c:1964-1967, :2158-2191) which are REAL machine
@@ -1040,28 +1105,25 @@ impl <'a>AgcCpu<'a> {
         timers.set_dsky_inputs(ch11_snap, ch30_snap);
         // Timer request bits (T6=1, T5=2, T3=3, T4=4, DOWNRUPT=8) land in
         // the request register; bit 0 is never an interrupt.
-        let trupt = (timers.pump_mcts(cycles, &mut self.unprog) & !0x0001) as u16;
+        let trupt = (timers.pump_mcts(cycles, &mut self.unprog, adv) & !0x0001) as u16;
         let stall = timers.take_stall();
         // CDU pulses serviced inside this window: each drains one FIFO
         // pulse that consumed a real MCT (stock :1997-2002 early-return),
-        // and the pending pulses edit their counter cell with plain
-        // two's-complement wrap (stock CounterPCDU/MCDU are ordinary
-        // Assign writes, agc_engine.c:1249-1276 — visible to the program
-        // only at retire boundaries anyway).
-        let cdu_cycles = timers.take_cdu_cycles();
-        let cdu_pending = timers.take_cdu_pending();
-        for (i, d) in cdu_pending.iter().enumerate() {
-            if *d != 0 {
-                let cell = 0o32 + i;
-                let cur = self.mem.read(cell) as i32;
-                self.mem.write(cell, ((cur + *d as i32) as u16) & 0o77777);
-            }
-        }
+        // and the pending pulses edit their counter cell (see
+        // take_cdu_charge).
+        let cdu_cycles = self.take_cdu_charge();
 
         let real = cycles + stall + cdu_cycles;
         self.rupt |= trupt;
         self.mct_counter += real as f64 * 12.0;
         self.total_cycles += real as usize;
+        {
+            let tc = self.total_cycles & 0x0000_FFFF_FFFF_FFFF;
+            if (5965..=5985).contains(&tc) || (1125300..=1125345).contains(&tc) {
+                let acc = self.mem.fetch_timers().scaler_mcts;
+                error!("UPDCYC cyc {} z {:05o} unq {} cyc+stall+cdu {}+{}+{} acc {} SC1 {:05o}", tc, self.read(REG_PC), self.unprog.len(), cycles, stall, cdu_cycles, acc, self.read_io(0o35));
+            }
+        }
         debug!("TotalCyles: {:?}", self.total_cycles * 12);
 
         // Alarm monitors read the scaler-phase hits accumulated by the
@@ -1078,8 +1140,27 @@ impl <'a>AgcCpu<'a> {
 
     fn step_unprogrammed(&mut self) -> u16 {
         let instr = self.unprog.pop_front().unwrap();
+        // GOJ is not an MCT window: the GOJAM handler ran inside the tick
+        // call, and its two ExtraDelay units (:2261) drain on the two
+        // following real calls at the :1978 early-out (accumulation only,
+        // no CDU gate, no tick block). The next fetch lands on the 04000
+        // restart vector, like stock's N+3 call (@5974 restart: tick at
+        // 5974, drains 5975/5976, setup 5977).
+        if matches!(instr, AgcUnprogSeq::GOJ) {
+            {
+                let tc = self.total_cycles & 0x0000_FFFF_FFFF_FFFF;
+                if (5960..=5990).contains(&tc) || (1125295..=1125345).contains(&tc) {
+                    error!("GOJ-STEP cyc {} SC1 {:05o}", tc, self.read_io(0o35));
+                }
+            }
+            let (drained, drupt) = self.mem.fetch_timers().drain_pending(&mut self.unprog);
+            self.rupt |= drupt & !0x0001;
+            self.total_cycles += drained as usize;
+            self.mct_counter += drained as f64 * 12.0;
+            self.handle_goj();
+            return drained;
+        }
         let cycles = match instr {
-            AgcUnprogSeq::GOJ => 2,
             AgcUnprogSeq::TCSAJ => 2,
             AgcUnprogSeq::STORE => 2,
             AgcUnprogSeq::FETCH => 2,
@@ -1099,16 +1180,14 @@ impl <'a>AgcCpu<'a> {
             _ => 1,
         };
 
-        // Update Timers based on instruction MCTs
-        self.update_cycles(cycles);
-
-        match instr {
-            AgcUnprogSeq::GOJ => {
-                self.handle_goj();
-                return cycles;
-            }
-            _ => {}
+        // Update Timers based on instruction MCTs. Checker-advance
+        // pattern: RUPT = hijack call (reaches :1997, advances the CDU
+        // checker) + one ED drain call (:1978 early-out, no check).
+        let adv = match instr {
+            AgcUnprogSeq::RUPT => (true, false),
+            _ => (false, false),
         };
+        self.update_cycles(cycles, adv);
 
         if !self.rupt_disabled() {
             self.rupt |= self.mem.check_interrupts();
@@ -1151,6 +1230,14 @@ impl <'a>AgcCpu<'a> {
 
         let addr: usize = (self.read(REG_PC) & 0xFFFF) as usize;
         let i = disasm(addr as u16, inst_data).unwrap();
+        // TEMP probe: INDEX fold visibility near the 06222/06223 wall.
+        let tc = self.total_cycles & 0x0000_FFFF_FFFF_FFFF;
+        if self.idx_val != 0 && addr == 0o6223 {
+            error!(
+                "FOLD cyc {} PC {:05o} IR {:05o} IDX {:05o} DATA {:05o}",
+                tc, addr, self.ir, self.idx_val, inst_data
+            );
+        }
 
                 // yaAGC's interrupt gate refuses to replace raw instruction words
         // 3, 4, and 6 (BZF/BZMF/EXTEND microcode entries): the delivery
@@ -1224,6 +1311,15 @@ impl <'a>AgcCpu<'a> {
             // (1-MCT 05014 replaced, TIME4 tick on its only cycle).
             let lead = 1u16;
             if self.mem.fetch_timers().event_due_within(lead) {
+                let _tc = self.total_cycles & 0x0000_FFFF_FFFF_FFFF;
+                if (5965..=5985).contains(&_tc) || (1125300..=1125345).contains(&_tc) {
+                    error!(
+                        "PRESCAN cyc {} z {:05o} acc {}",
+                        _tc,
+                        self.read(REG_PC),
+                        self.mem.fetch_timers().scaler_mcts
+                    );
+                }
                 // The timer hardware consumes the leading cycles of the
                 // replaced instruction's slot (yaAGC burns them before the
                 // replacement check fires: accumulation :1933 and the tick
@@ -1263,6 +1359,18 @@ impl <'a>AgcCpu<'a> {
                 // (Comanche055 @3414: TIME5 wrap + TC-trap check on the
                 // same tick — stock GOJAMs, never delivers RUPT2).
                 self.handle_alarm_monitors();
+                if self.goj_queued() {
+                    // Stock's GOJAM runs INSIDE the tick call
+                    // (agc_engine.c:2254-2298: Z=04000, request clear,
+                    // ED+=2) and that call ends at the :2321-2327 drain
+                    // without ever fetching; the prescan's lead cycle plus
+                    // the stall-drain loop above already billed every one
+                    // of those real calls. Retiring the pending
+                    // instruction here would burn an MCT stock never
+                    // spent (its Z was overwritten): return without a
+                    // retire; the queued GOJ step runs handle_goj().
+                    return 0;
+                }
             }
 
             if self.rupt_pending() == true && !self.goj_queued() {
@@ -1306,11 +1414,23 @@ impl <'a>AgcCpu<'a> {
         //self.ir = self.read(next_pc as usize);
         self.mem.fetch_timers().begin_exec_window();
         let cycles = self.execute(&i);
-        self.update_cycles(cycles);
+        self.update_cycles(cycles, (true, true));
         cycles
     }
 
     pub fn step(&mut self) -> u16 {
+        // Mirror the alarm latches into the timer's TriggeredAlarm
+        // evaluation (agc_engine.c:2113-2144) BEFORE anything can retire:
+        // stock evaluates the monitors inside every scaler tick, and the
+        // calls of this step's window sit strictly before its dispatch,
+        // so they see exactly this latch state. (Arms are mirrored
+        // directly inside increment_scaler.)
+        let timers = self.mem.fetch_timers();
+        timers.set_alarm_latches(
+            self.rl_latch || self.nr_latch,
+            self.tc_trap_latch || self.no_tc_latch,
+            self.nightwatch_armed,
+        );
         // STANDBY freeze: stock returns at agc_engine.c:2318-2320 after
         // the scaler block — the tick/standby/warn hardware keeps
         // running, no instruction executes, no interrupt is delivered.
@@ -1318,7 +1438,7 @@ impl <'a>AgcCpu<'a> {
         // first: stock sets Z=4000 inside the entry call, before
         // execution can freeze.
         if self.unprog.is_empty() && self.mem.fetch_timers().is_standby() {
-            self.update_cycles(1);
+            self.update_cycles(1, (true, true));
             return 0;
         }
         // Check to see if we have an unprogrammed sequence instruction

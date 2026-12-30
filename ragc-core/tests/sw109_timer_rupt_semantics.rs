@@ -52,7 +52,7 @@ fn downrupt_unarmed_never_requests() {
     let mut t = AgcTimers::new();
     let mut unprog = dq();
     for _ in 0..20_000 {
-        let r = t.pump_mcts(1, &mut unprog);
+        let r = t.pump_mcts(1, &mut unprog, (true, true));
         assert_eq!(r & RUPT_DOWNRUPT, 0, "phantom un-armed DOWNRUPT request");
     }
 }
@@ -67,18 +67,18 @@ fn downrupt_power_on_hook_requests_exactly_once() {
     let mut unprog = dq();
     t.power_on_boot_downrupt();
     assert_ne!(
-        t.pump_mcts(1, &mut unprog) & RUPT_DOWNRUPT,
+        t.pump_mcts(1, &mut unprog, (true, true)) & RUPT_DOWNRUPT,
         0,
         "hook must request DOWNRUPT on the first cycle"
     );
     for _ in 0..4000 {
-        assert_eq!(t.pump_mcts(1, &mut unprog) & RUPT_DOWNRUPT, 0);
+        assert_eq!(t.pump_mcts(1, &mut unprog, (true, true)) & RUPT_DOWNRUPT, 0);
     }
     // And a GOJAM after a re-arm cancels the pending one-shot (:2282).
     t.set_downrupt_flags(0x3);
     t.clear_downrupt_one_shot();
     for _ in 0..4000 {
-        assert_eq!(t.pump_mcts(1, &mut unprog) & RUPT_DOWNRUPT, 0);
+        assert_eq!(t.pump_mcts(1, &mut unprog, (true, true)) & RUPT_DOWNRUPT, 0);
     }
 }
 
@@ -98,7 +98,7 @@ fn downrupt_pair_arm_fires_exactly_once_per_pair() {
     let mut real = 0u32;
     while real < 1712 {
         real += 1 + t.take_stall() as u32; // this call + stalls it drained
-        if t.pump_mcts(1, &mut unprog) & RUPT_DOWNRUPT != 0 {
+        if t.pump_mcts(1, &mut unprog, (true, true)) & RUPT_DOWNRUPT != 0 {
             fires += 1;
             fire_at = real;
         }
@@ -110,7 +110,7 @@ fn downrupt_pair_arm_fires_exactly_once_per_pair() {
     );
     // Two more periods without re-arming: zero further requests.
     for _ in 0..3412 {
-        assert_eq!(t.pump_mcts(1, &mut unprog) & RUPT_DOWNRUPT, 0);
+        assert_eq!(t.pump_mcts(1, &mut unprog, (true, true)) & RUPT_DOWNRUPT, 0);
     }
 }
 
@@ -124,7 +124,7 @@ fn downrupt_half_pair_never_arms() {
         t.set_downrupt_flags(0x1);
     }
     for _ in 0..5000 {
-        assert_eq!(t.pump_mcts(1, &mut unprog) & RUPT_DOWNRUPT, 0);
+        assert_eq!(t.pump_mcts(1, &mut unprog, (true, true)) & RUPT_DOWNRUPT, 0);
     }
 }
 
@@ -136,17 +136,17 @@ fn downrupt_rearm_pushes_deadline() {
     let mut unprog = dq();
     t.set_downrupt_flags(0x3);
     for _ in 0..1000 {
-        assert_eq!(t.pump_mcts(1, &mut unprog) & RUPT_DOWNRUPT, 0);
+        assert_eq!(t.pump_mcts(1, &mut unprog, (true, true)) & RUPT_DOWNRUPT, 0);
     }
     t.set_downrupt_flags(0x3); // re-arm at cycle 1000
     for _ in 0..700 {
         // Original deadline (1706) already passed; must still be silent
         // because re-arm reset DownruptTime to 1000+1706.
-        assert_eq!(t.pump_mcts(1, &mut unprog) & RUPT_DOWNRUPT, 0);
+        assert_eq!(t.pump_mcts(1, &mut unprog, (true, true)) & RUPT_DOWNRUPT, 0);
     }
     let mut fires = 0;
     for _ in 0..1100 {
-        fires += u32::from(t.pump_mcts(1, &mut unprog) & RUPT_DOWNRUPT != 0);
+        fires += u32::from(t.pump_mcts(1, &mut unprog, (true, true)) & RUPT_DOWNRUPT != 0);
     }
     assert_eq!(fires, 1, "re-armed one-shot fires exactly once at new deadline");
 }
@@ -161,9 +161,21 @@ fn scaler_tick_stalls_match_yaagc() {
     // No timer wraps (registers start far from 0o40000), so no requests.
     let mut t = AgcTimers::new();
     let mut unprog = dq();
-    let rupt = t.pump_mcts(960, &mut unprog);
+    let mut stall = 0u32;
+    let mut rupt = 0u16;
+    for _ in 0..960 {
+        // A program executing TCs/interrupts clears the alarm latches
+        // every cycle (agc_engine.c:3511, :2100-2103), so the raw
+        // monitors never reach their check ticks armed (which would
+        // GOJAM and bill the handler's ExtraDelay += 2 on top).
+        t.set_alarm_latches(false, false, false);
+        rupt |= t.pump_mcts(1, &mut unprog, (true, true));
+        stall += t.take_stall() as u32;
+        t.take_alarm_phases();
+        t.take_gojam();
+    }
     assert_eq!(rupt, 0, "no timer wraps within 36 ticks of reset");
-    assert_eq!(t.take_stall(), 4, "stall billing per 32-tick revolution");
+    assert_eq!(stall, 4, "stall billing per 32-tick revolution");
 }
 
 #[test]
@@ -180,7 +192,7 @@ fn time3_wrap_raises_rupt3_on_ch16_tick_phase() {
     let mut real = 0u32;
     while real < 2000 {
         real += 1 + t.take_stall() as u32;
-        if t.pump_mcts(1, &mut unprog) & RUPT_TIME3 != 0 {
+        if t.pump_mcts(1, &mut unprog, (true, true)) & RUPT_TIME3 != 0 {
             fired_at = real;
             break;
         }

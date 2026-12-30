@@ -121,9 +121,8 @@ fn c055_pro_start() {
     let mut cpu = AgcCpu::new(mm);
     cpu.reset();
     // Product boot config for c055 (mirrors main.rs): power-up DOWNRUPT
-    // one-shot, ch7-inert tier (the product keeps COMANCHE055 off the
-    // SocketAPI ch7 latch — see the header).
-    cpu.power_on_boot_downrupt();
+    // No power-on DOWNRUPT arm: the stock product oracle (c055_prod_harness.c,
+    // plain agc_engine_init) boots the one-shot unarmed.
     cpu.socket_channel_output(false);
     let mut face = dsky_rs::display::Dsky::new();
 

@@ -56,6 +56,11 @@ pub struct AgcCpu<'a> {
 
     unprog: heapless::Deque<AgcUnprogSeq, 8>,
     pub rupt: u16,
+    /// Debug: per-line count of interrupts taken (see `rupt_counters`).
+    rupt_taken: [u64; 11],
+    /// Debug: per-alarm GOJAM counts [ruptlock, norupt, tctrap, notc,
+    /// nightwatch, standby, generic] (see `alarm_counters`).
+    alarm_ct: [u64; 7],
 
     // yaAGC alarm-monitor latches, the TriggeredAlarm sources of the
     // scaler block (agc_engine.c:2006-2298). Stock arms/checks these on
@@ -243,6 +248,8 @@ impl <'a>AgcCpu<'a> {
             total_cycles: 0,
             mct_counter: 0.0,
             timer_counter: 0,
+            rupt_taken: [0; 11],
+            alarm_ct: [0; 7],
 
             gint: false,
             is_irupt: false,
@@ -657,10 +664,23 @@ impl <'a>AgcCpu<'a> {
             let mask = 1u16 << i;
             if self.rupt & mask != 0 {
                 self.rupt ^= mask;
+                self.rupt_taken[i as usize] += 1;
                 return Some(0x800 + (i * 4));
             }
         }
         None
+    }
+
+    /// Debug probe: per-line count of interrupts actually taken by
+    /// `take_rupt_request` (index = yaAGC InterruptRequests line, 1=TIME6 …
+    /// 10=HANDRUPT). Used by ragc/tests/c055_key_drive.rs.
+    pub fn rupt_counters(&self) -> [u64; 11] {
+        self.rupt_taken
+    }
+
+    /// Debug probe: GOJAM counts per alarm source, see `alarm_ct` field.
+    pub fn alarm_counters(&self) -> [u64; 7] {
+        self.alarm_ct
     }
 
     ///
@@ -911,6 +931,7 @@ impl <'a>AgcCpu<'a> {
         // (agc_engine.c:2030-2046; wake at :2047-2055 raises no alarm).
         if sby_entry {
             debug!("STANDBY: GOJAM");
+            self.alarm_ct[5] += 1;
             triggered = true;
         }
         // Rupt lock check (:2113-2125): still "inside ISR the whole 160 ms"
@@ -919,6 +940,7 @@ impl <'a>AgcCpu<'a> {
         // during standby (agc_engine.c:2107).
         if rl_chk && !standby_now && (self.rl_latch || self.nr_latch) {
             debug!("RUPTLOCK/NO-RUPT alarm: GOJAM");
+            self.alarm_ct[0] += 1;
             self.mem.latch_io_bits(io::CHANNEL_CH77, io::CH77_RUPT_LOCK);
             triggered = true;
         }
@@ -926,6 +948,7 @@ impl <'a>AgcCpu<'a> {
         // instruction at all (NoTC survived) since the 5ms arm tick.
         if tc_chk && !standby_now && (self.tc_trap_latch || self.no_tc_latch) {
             debug!("TC TRAP alarm: GOJAM");
+            self.alarm_ct[2] += 1;
             self.mem.latch_io_bits(io::CHANNEL_CH77, io::CH77_TC_TRAP);
             triggered = true;
         }
@@ -953,6 +976,7 @@ impl <'a>AgcCpu<'a> {
         // tick does not trip (the 1.28 s ch77 forced-assert window).
         if nw_chk && !standby_now && self.nightwatch_armed {
             debug!("NIGHT WATCHMAN alarm: GOJAM");
+            self.alarm_ct[4] += 1;
             self.mem.latch_io_bits(io::CHANNEL_CH77, io::CH77_NIGHT_WATCHMAN);
             self.mem.fetch_timers().set_nw_tripped(true);
             triggered = true;

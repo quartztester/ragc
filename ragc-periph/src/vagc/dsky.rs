@@ -24,9 +24,38 @@ pub struct DskyDisplay {
     dsky_tx: Sender<[u8; 4]>,
     last_dsalmout: u16,
     last_dskyval: u16,
+    /// Uplink `(channel, word)` pairs waiting for the engine loop to land
+    /// them in the AGC's `InputChannel` latch (`inject_input_channel`).
+    /// Stock SocketAPI routes EVERY uplink IO write through `WriteIO` and
+    /// raises an interrupt request ONLY for ch015 (SocketAPI.c:242-245).
+    /// ch32 (PRO): PROCEED reaches the CPU solely as the ch32 bit-14
+    /// (020000) discrete that T4RUPT samples every 120 ms
+    /// (T4RUPT_PROGRAM.agc:160) — the old proceed-tag turned PRO into a
+    /// bogus KEYRUPT with a stale ch15 code and the latch was never
+    /// written, so PROG start-on-PRO was dead. ch15: the WriteIO the
+    /// keystroke performs also carries the RESTART-light hard line
+    /// (agc_engine.c:588-592): an RSET (022) word clears the flip-flop
+    /// without software, which is the ONLY thing that ever clears the
+    /// panel RESTART lamp; keystrokes that skipped it left the lamp
+    /// stuck lit through RSET.
+    inject_rx: Option<Receiver<(u16, u16)>>,
 }
 
-fn handle_stream_input(stream: &mut TcpStream, keypress_tx: &Sender<u16>) {
+/// Stock SocketAPI hands an uplink word straight to `WriteIO` (interrupt
+/// only for ch015, SocketAPI.c:242-245, and that interrupt is already
+/// modelled by the keypress queue); the mask-op packet (0o432) carries
+/// the 0o400 op bit in its channel, so it never reaches this path,
+/// exactly like stock's op-bit-indexed ChannelMasks table, which stays
+/// inert.
+fn queue_inject(inject_tx: &Sender<(u16, u16)>, channel: u16, value: u16) {
+    let _ = inject_tx.send((channel, value & 0o77777));
+}
+
+fn handle_stream_input(
+    stream: &mut TcpStream,
+    keypress_tx: &Sender<u16>,
+    inject_tx: &Sender<(u16, u16)>,
+) {
     loop {
         let mut buf = [0; 4];
         match stream.read_exact(&mut buf) {
@@ -34,11 +63,17 @@ fn handle_stream_input(stream: &mut TcpStream, keypress_tx: &Sender<u16>) {
                 Some(res) => match res.0 {
                     0o15 => {
                         debug!("Keypress: {:o}", res.1);
+                        // Stock WriteIO latch first (RESTART-light hard
+                        // line on RSET), then the RUPT_KEY1 the interrupt
+                        // request raises.
+                        queue_inject(inject_tx, 0o15, res.1);
                         let _res = keypress_tx.send(res.1);
                     }
                     0o32 => {
-                        debug!("Keypress (Proceed): {:o}", res.1);
-                        let _res = keypress_tx.send(res.1 | 0o40000);
+                        // PROCEED (and any other uplink ch32 write): stock
+                        // WriteIO latch, no interrupt. See struct field doc.
+                        debug!("Input channel 032 write: {:o}", res.1);
+                        queue_inject(inject_tx, 0o32, res.1);
                     }
                     _ => {
                         warn!("Unimplemented keypress: {:?}", res);
@@ -73,7 +108,11 @@ fn handle_steam_output(stream: &mut TcpStream, dsky_rx: &Receiver<[u8; 4]>) {
     info!("Stream Output: Disconnecting from stream session");
 }
 
-fn dsky_network_thread(keypress_tx: Sender<u16>, dsky_rx: Receiver<[u8; 4]>) {
+fn dsky_network_thread(
+    keypress_tx: Sender<u16>,
+    dsky_rx: Receiver<[u8; 4]>,
+    inject_tx: Sender<(u16, u16)>,
+) {
     // accept connections and process them serially
     // If the port is unavailable (e.g. yaAGC is running on this host with its
     // own DSKY server), continue without the network DSKY instead of killing
@@ -104,7 +143,10 @@ fn dsky_network_thread(keypress_tx: Sender<u16>, dsky_rx: Receiver<[u8; 4]>) {
                 match xa.try_clone() {
                     Ok(mut x) => {
                         let keypresstx = keypress_tx.clone();
-                        std::thread::spawn(move || handle_stream_input(&mut x, &keypresstx));
+                        let injecttx = inject_tx.clone();
+                        std::thread::spawn(move || {
+                            handle_stream_input(&mut x, &keypresstx, &injecttx)
+                        });
                     }
                     _ => {
                         continue;
@@ -122,9 +164,10 @@ impl DskyDisplay {
     pub fn new() -> Self {
         let (keypress_tx, keypress_rx) = unbounded();
         let (dsky_tx, dsky_rx) = unbounded();
+        let (inject_tx, inject_rx) = unbounded();
 
         let injected_keypress_tx = keypress_tx.clone();
-        std::thread::spawn(move || dsky_network_thread(keypress_tx, dsky_rx));
+        std::thread::spawn(move || dsky_network_thread(keypress_tx, dsky_rx, inject_tx));
 
         Self {
             digit: [0; 15],
@@ -139,7 +182,16 @@ impl DskyDisplay {
             output_flags: 0x0,
             last_dsalmout: 0x0,
             last_dskyval: 0x0,
+            inject_rx: Some(inject_rx),
         }
+    }
+
+    /// Take the uplink-latch receiver (engine loop hands each queued
+    /// `(channel, word)` pair to `AgcCpu::inject_input_channel`, the stock
+    /// external WriteIO latch). Engine threads call this once before
+    /// wiring the CPU.
+    pub fn take_inject_rx(&mut self) -> Option<Receiver<(u16, u16)>> {
+        self.inject_rx.take()
     }
 
     ///

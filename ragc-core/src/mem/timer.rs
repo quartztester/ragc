@@ -972,6 +972,21 @@ impl AgcTimers {
         return 1 << consts::cpu::RUPT_DOWNRUPT;
     }
 
+    /// Read-only hardware-register snapshot (timer3/4/5 words, DOWNRUPT
+    /// one-shot valid/deadline, real-cycle counter) for long-run invariant
+    /// tests and stall diagnosis; mirrors what a stock `printf PCB` probe
+    /// reports (agc_engine.c:1910-1916).
+    pub fn debug_snapshot(&self) -> (u16, u16, u16, bool, u32, u32) {
+        (
+            self.timer3,
+            self.timer4,
+            self.timer5,
+            self.downrupt_valid,
+            self.downrupt_time,
+            self.mct_total,
+        )
+    }
+
     pub fn handle_timer1_timer3(&mut self, unprog: &mut Deque<AgcUnprogSeq, 8>) -> u16 {
         self.timer1 += 1;
         // TIME1 wrap-time TIME2 carry: yaAGC bills it as one ExtraDelay

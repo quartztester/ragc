@@ -289,13 +289,20 @@ fn sv5_checklist_drive() {
         ws.send_key(k);
         std::thread::sleep(Duration::from_millis(150));
     }
+    // Settled stock flow (c055_pro_start.rs): V37E01E selects (no OPER
+    // ERR: MM 01 is in c055's PREMM1 table), and PROG 01 starts on the
+    // ch32 PRO discrete — press PRO (key "pro") after a short settle.
+    std::thread::sleep(Duration::from_millis(1500));
+    ws.send_key("pro");
+    std::thread::sleep(Duration::from_millis(2000));
+    ws.send_key("prorel");
     // Diagnostic A: did the keystrokes reach the AGC? uplink_frames is
     // the bridge's forwarded-frame counter; VERB/NOUN flash is the DSKY
     // side of the same event.
     let b = body_of(&get(web, "/status"));
-    eprintln!("PROBE after-keys: uplink_frames={} VERB={} NOUN={} OPCODE={} lamps=[{}]",
-        scalar(&b, "uplink_frames"), dump_field(&b, "VERB"),
-        dump_field(&b, "NOUN"), dump_field(&b, "OPCODE"), lamps(&b));
+    eprintln!("PROBE after-keys: uplink_frames={} display_packets={} VERB={} NOUN={} OPCODE={} lamps=[{}]",
+        scalar(&b, "uplink_frames"), scalar(&b, "display_packets"),
+        dump_field(&b, "VERB"), dump_field(&b, "NOUN"), dump_field(&b, "OPCODE"), lamps(&b));
 
     // First number inside `"key":[n,...` (used for `att`).
     let json_arr = |body: &str, key: &str| -> String {

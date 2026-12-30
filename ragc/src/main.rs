@@ -209,6 +209,11 @@ fn main() {
     // hardware-composed output events without borrowing `dsky` (the CPU
     // owns it mutably) — issue #61, ch163 lamp register.
     let dsky_out = dsky.output_sender();
+    // Uplink ch32 words (PRO key): stock lands them in the InputChannel[32]
+    // latch via WriteIO with no interrupt (SocketAPI.c:242-245); the CPU
+    // loop below drains this queue into `inject_input_channel` since the
+    // socket thread has no bus access (same borrow reason as `dsky_out`).
+    let ch32_rx = dsky.take_inject_rx().expect("inject_rx taken once");
     // Telemetry listener port: --downlink-port / RAGC_DOWNRUPT_PORT,
     // default 19637 (issue #8).
     let port_arg = matches
@@ -318,12 +323,21 @@ fn main() {
     };
 
     let mut _cpu = cpu::AgcCpu::new(mm);
-    // Socket-coupled session = stock default-binary behavior: the
-    // power-up DOWNRUPT one-shot arm (agc_engine_init.c:285-286) and the
-    // SocketAPI ch7 latch (SocketAPI.c:116). Scripted/golden harnesses
-    // keep the NullAPI defaults.
+    // Socket-coupled session = stock power-up DOWNRUPT one-shot arm
+    // (agc_engine_init.c:285-286). The ch7 engine tier is ROM-dependent:
+    // Luminary-family ROMs run the stock SocketAPI tier, where
+    // ChannelOutput(7) latches `OutputChannel7 = Value & 0160` on program
+    // writes (SocketAPI.c:114-118) — SERVICER's `TS 7` superbank view
+    // (agc_engine.c:725/:805) must be live or keystroke servicing wedges
+    // (VERB/NOUN never display). COMANCHE055 runs the ch7-inert tier the
+    // scripted goldens use: TPSL1's `TS 7` with A = -0 (PINBALL_GAME__
+    // BUTTONS_AND_LIGHTS.agc:3445) would latch bit 6, and this ROM image is
+    // a 32-bank core dump (ragc-ropes/res/COMANCHE055.ROM, 73728 B), so
+    // the +010 FB-030..037 view shift maps to unpopulated banks and PROG
+    // 01 never starts (stock-yaAGC co-run with a ch7-latch-only API tier:
+    // zero post-PRO restarts). See ragc/tests/c055_pro_start.rs.
     _cpu.power_on_boot_downrupt();
-    _cpu.socket_channel_output(true);
+    _cpu.socket_channel_output(program != "comanche055");
 
     _cpu.reset();
     let mut last_timestamp = std::time::Instant::now();
@@ -365,8 +379,9 @@ fn main() {
                 std::mem::forget(rupt_rx);
                 let mm = mem::AgcMemoryMap::new(new_rope, &mut downrupt, &mut dsky, rupt_tx);
                 _cpu = cpu::AgcCpu::new(mm); // AgcCpu::new resets (PC = 0x800)
+                // ch7 tier follows the ROM family — see the boot site.
                 _cpu.power_on_boot_downrupt();
-                _cpu.socket_channel_output(true);
+                _cpu.socket_channel_output(name != "comanche055");
                 info!("Switched to program {}", name);
                 if let Some(w) = &web {
                     w.set_program(&name);
@@ -416,6 +431,11 @@ fn main() {
                     ch as usize, v,
                 ));
             }
+        }
+        // Uplink latch writes (ch15 keystroke WriteIO incl. the RSET
+        // RESTART-light hard line, ch32 PRO), stock SocketAPI WriteIO.
+        while let Ok((ch, v)) = ch32_rx.try_recv() {
+            _cpu.inject_input_channel(ch as usize, v);
         }
         // Launch environment pump (issue #59, clock now wall-based #63):
         // consumes sim commands, advances the model clock with wall time

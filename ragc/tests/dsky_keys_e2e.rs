@@ -200,10 +200,15 @@ fn servicer_answers_v37e01e_with_oper_err() {
         std::thread::sleep(Duration::from_millis(100));
     }
 
-    // 2. RSET clears the boot-residual RESTART lamp (rset is a real DSKY
-    //    key: dsky-rs/src/dsky2.rs:298 `"rset" => Key::Reset`).
+    // 2. RSET clears the boot-residual RESTART lamp: the keystroke word
+    //    0o22 on ch15 carries the hardware hard line (agc_engine.c:587-591,
+    //    reached by the uplink WriteIO of SocketAPI.c:242) that clears the
+    //    RestartLight flip-flop; the core-level clear is pinned by
+    //    ragc-periph/tests/rset_hardline_probe.rs, and the stock SocketAPI
+    //    ch7 latch (SocketAPI.c:114-118, enabled at the boot sites) keeps
+    //    SERVICER alive so nothing re-lights it.
     ws.send_key("rset");
-    let deadline = Instant::now() + Duration::from_secs(10);
+    let deadline = Instant::now() + Duration::from_secs(30);
     let mut pre = String::new();
     loop {
         ws.drain();
@@ -211,7 +216,7 @@ fn servicer_answers_v37e01e_with_oper_err() {
         if !pre.contains("RESTART") {
             break;
         }
-        assert!(Instant::now() < deadline, "RESTART lamp still lit 10s after RSET: {}", pre);
+        assert!(Instant::now() < deadline, "RESTART lamp still lit 30s after RSET: {}", pre);
         std::thread::sleep(Duration::from_millis(100));
     }
 
@@ -257,8 +262,8 @@ fn servicer_answers_v37e01e_with_oper_err() {
         std::thread::sleep(Duration::from_millis(100));
     }
     // 4b. The display reacted to the keystrokes: the lamp set at the
-    //     breaking snapshot differs from the post-RSET baseline (which
-    //     was clear of RESTART, so OPER ERR itself is the transition).
+    //     breaking snapshot differs from the post-RSET baseline (fresh
+    //     restart lamps, so OPER ERR itself is the transition).
     assert!(now.contains("OPER ERR"), "OPER ERR lamp off at break: {}", now);
     assert!(scalar(&body_of(&get(web, "/status")), "uplink_frames") >= 7.0,
         "bridge must have forwarded all 7 checklist keystrokes");

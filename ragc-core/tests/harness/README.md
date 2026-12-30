@@ -20,6 +20,22 @@ the sw-114 Luminary099 fourth rope:
         <yaAGC-dir>/agc_engine.c <yaAGC-dir>/NullAPI.c -lm
     ./l099_dump Luminary099.bin 200000 > l099_yaagc.txt
 
+c055_key_harness.c is the c055 launch-checklist key-campaign co-run
+(200k warm-up, ch30 seed, V37E01E keys one per 30k, ch32 PRO press/
+release, 3M tail; NIGHT WATCHMAN neutralized per its own comment):
+
+    gcc -O1 -I<yaAGC-dir> -o c055kh c055_key_harness.c \
+        <yaAGC-dir>/agc_engine.c <yaAGC-dir>/NullAPI.c -lm
+    ./c055kh COMANCHE055.bin > run1.out
+
+ragc twin: ../c055_oracle_dump.rs `keys_campaign` (--ignored; emits the
+same contract to /tmp/keys_ragc.txt, CH10 trace omitted). Observed
+(verdict pinned in the twin's doc header): byte-identical modulo the
++-1-retire grant-phase class; the post-PROG MODECADR stall storm
+(TC 0 <-> TC 1602 ping-pong, blank digit display) is stock Comanche055
+behavior on idle channels — IMU sector I/O never completes, MODECDR
+sleeps at STALL (IMU_MODE_SWITCHING_ROUTINES.agc:815-836).
+
 l116_dump.c is the same dump gate for the sw-115 Luminary116 fifth rope:
 
     gcc -O1 -I<yaAGC-dir> -o l116_dump l116_dump.c \

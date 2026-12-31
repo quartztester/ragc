@@ -68,6 +68,11 @@ fn o(v: usize) -> String {
 
 fn win1(cpu: &mut AgcCpu<'static>) {
     cpu.write(0o4, 1 << 10);
+    // EB=1, as LVWTLIST pins for the lists: at EB=0 the LST1/LST2 window
+    // cells 0o1400+ alias the Erasable[0] register plane (fix5 stock
+    // aliasing), so seeds/runs would land in A/L/Q/... instead of list
+    // slots.  Bank 1 slots are plain cells, matching the port's model.
+    cpu.write(0o3, 1 << 8);
 }
 
 fn pin_rom(cpu: &mut AgcCpu<'static>, entry: u16, words: &[u16]) {

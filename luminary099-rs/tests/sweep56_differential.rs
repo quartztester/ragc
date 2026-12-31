@@ -74,6 +74,14 @@ fn seed_win8(c: &mut AgcCpu<'static>, cell: usize, v: u16) {
     for e in 0..8u16 {
         c.write(3, e);
         c.write(3, e << 8);
+        // Fix5 stock alias: at EB=0 a window cell with (cell&0o377) < 0o40
+        // lands on the Erasable[0] register/edit/timer plane (would clobber
+        // ZERO/BB/edit counters).  Skip; roots read these cells only under
+        // the EB they set themselves (or see the untouched plane, which the
+        // flat pre-snapshot captures identically).
+        if e == 0 && (cell & 0o377) < 0o40 {
+            continue;
+        }
         c.write(cell, v);
     }
     c.write(3, 0);
@@ -98,6 +106,11 @@ fn get2232_diff() {
         seed_win8(&mut c, 0o1420, m32);
         c.write(0o063, 0o1);
         c.write(0o064, 0o2);
+        // The rope CAs both operands under EB=6 (its own `CAF EBANK6 /
+        // TS EBANK`); read them in that context. seed_win8 skips plane
+        // cells at EB=0 (fix5 Erasable[0] alias), so the EB=0 window view
+        // is not the seeded bank-6 word.
+        c.write(3, 6 << 8);
         let m = get2232(c.read(0o5015), c.read(0o5016), c.read(0o1417), c.read(0o1420));
         for _ in 0..m.steps {
             c.step();

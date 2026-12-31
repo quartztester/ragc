@@ -2814,7 +2814,12 @@ pub struct VardelayOut {
 /// Stops at the `TCF DLY2` landing z = 0o5212; the DLY2 leg is [`dly2`]
 /// composition.
 pub fn vardelay(a_in: u16, q_in: u16, c6: u16, io7: u16, delayex: u16) -> VardelayOut {
-    let q = wr15(a_in); // XCH Q: cell 2 := oc(A)
+    let q = a_in; // XCH Q: stock case 056 stores RAW 16-bit for a register
+                  // target (`c(Address10) = Accumulator`, Address10 < REG16,
+                  // with `Accumulator = c(RegA) & 0177777` == full word,
+                  // captured at ExecuteInstruction entry :2465) -- the
+                  // OverflowCorrected store applies only to the
+                  // AssignFromPointer RAM-cell path (:3007).
     let a1 = sign_extend(q_in); // A := old Q (the DT)
     let waitadr = wr15(a1); // TS WAITADR
     // CA BBANK -> EXTEND ROR SUPERBNK: ragc `ror` is an OR, not an
@@ -2890,7 +2895,7 @@ pub fn waitlist(
     waitbb: u16,
     c6: u16,
 ) -> WaitlistOut {
-    let q = wr15(a_in); // XCH Q
+    let q = a_in; // XCH Q: raw register store (see `vardelay`)
     let a1 = sign_extend(q_in); // A := old Q (2CADR address of task)
     let waitexit = wr15(a1); // TS WAITEXIT
     let _ = waitexit_seed; // INDEX reads the *stored* word: a1
@@ -12381,7 +12386,9 @@ pub fn updatvb(a_in: u16, q_seed: u16, vd1_word: u16, verbreg_cell: u16) -> Upda
     let feed = if skip { a2 } else { a3 };
     let (_a4, dspcount_st, _skip2) = ts_cell(feed); // images: clamp dead
     let a5 = ca_cell(verbreg_cell);
-    UpdatvbOut { a: a5, q: overflow_correction(a_in), z: 0o2347, steps: if skip { 4 } else { 5 }, updatret_st, dspcount_st }
+    // XCH Q to the Q register stores the raw word (stock case 056, see
+    // `vardelay`); no OverflowCorrected on the register-plane path.
+    UpdatvbOut { a: a5, q: a_in, z: 0o2347, steps: if skip { 4 } else { 5 }, updatret_st, dspcount_st }
 }
 
 /// Output of [`zeroebank`].
@@ -18070,7 +18077,8 @@ pub fn snaploop(a_seed: u16, low8: u16, tindex: u16,
     // MASK LOW8: eaten whole if the TS clamp armed (skip slot inside own step).
     let a3 = if eat { a2 } else { mask15e(a_seed, low8) };
     // ragc DCA: L := C(k), A := C(k-1) — caller passes (C(k), C(k-1)).
-    let (l_mid, a4) = (dca_lo, dca_hi);
+    // A is SIGN-EXTENDED 15->16 bits (bit14 -> bit15).
+    let (l_mid, a4) = (dca_lo, if dca_hi & 0o40000 != 0 { dca_hi | 0x8000 } else { dca_hi });
     // DXCH (plain, latch consumed by DCA): A <-> C(k-1), L <-> C(k)
     let a5 = dx_lo;
     let l5 = dx_hi;
@@ -21775,17 +21783,40 @@ pub fn gselect(a0: u16, l0: u16, q0: u16, r70: u16, r71: u16,
     assert!(!sk11, "GSELECT TS ITEMP4(2) fed by mask15e se-image: unarmable");
     // w13 INDEX ITEMP1 folds the latched DCA pair low cell k = kaddr-1.
     let dca_k = (s15f(0o31401, it1) & 0o7777) - 1;
-    // w14 DCA pair (dlo at dca_k, dhi at dca_k+1): A se, L RAW.
-    let a12 = rd15(dlo);
-    let l12 = dhi;
+    // w14 DCA pair (dca_k, dca_k+1): A se, L RAW. The pair's PHYSICAL
+    // home depends on the EBANK w6 stored: ebank = (stored & 0o3400) >> 8
+    // (ragc regs.rs cell-3 re-encode). With EB=0 the window IS Erasable[0]
+    // (fix5 stock aliasing), so low pair cells land on the live register
+    // plane; ram-plane cells (>= 0o40) and EB != 0 keep the seeded view.
+    let ebnk = (eb & 0o3400) >> 8;
+    let (a12, l12) = if ebnk != 0 || (dca_k & 0o377) >= 0o40 {
+        (rd15(dlo), dhi)
+    } else {
+        match dca_k & 0o377 {
+            0 => (rd15(a11), l0), // pair (A, L): live A after w11 TS
+            // pair (L, Q): ragc DCA writes L := C(k) FIRST, then reads
+            // C(k-1) -- at EB=0 cell k is the Q cell and k-1 is the L
+            // register, so A := se(updated L) = se(C(Q)) (engine g-cl2).
+            1 => (rd15(q0), q0),
+            // pair (Q, EBANK cell): cell-3 READ re-encodes (ebank&7)<<8
+            // = stored & 0o3400 (ragc regs.rs :29).
+            2 => (rd15(q0), eb & 0o3400),
+            5 => (rd15(0o3443), 0o16000),
+            // pair (Z, BB): Z mid-DCA = PC+1 = 0o3443; BB = fetch bank
+            // image FB(0o7)<<10 = 0o16000 (engine-proved, g-l trace).
+            c => panic!("GSELECT DCA plane pair 0o{c:o}/0o{:o}: no \
+                         vectors exist (rule 5b)", c + 1),
+        }
+    };
     // w15 DXCH RUPTREG1 pair (0o70,0o71): A<->C(70), L<->C(71); the
     // stores get the DCA results (engine trace g-pos step 16).
     let a13 = rd15(r70);
     let r70n = wr15(a12);
     let l13 = wr15(rd15(r71));
     let r71n = wr15(l12);
-    // w16 CCS RUPTREG1 arms -> arm table (see arm comment in doc).
-    let (a14, s1) = ccs_cell(r71n);
+    // w16 CCS RUPTREG1 (word 0o010070 = CCS cell 0o070, engine-proved:
+    // A := 15-bit ~C(70), arms from C(70)) arm table (see arm comment).
+    let (a14, s1) = ccs_cell(r70n);
     // Each armed TS clamp ate one MASK dispatch inside its own step.
     let eaten = (sk2 as u32) + (sk6 as u32);
     let (z, steps, a, l, r70f, r71f) = match s1 {
@@ -24129,7 +24160,7 @@ pub struct Raterror97Out {
 /// `LXCH CDUZ / CA CDUY / DXCH (RHSHQ,RHSHR) / CA ZERO / TS CDUX /
 /// TS CDUY / TS CDUZ / INHINT / EXT / QXCH 0o1265 / TC 0o6022 (raw land)`.
 pub fn raterror97(plast0: u16, shq0: u16, shr0: u16, c1265_0: u16,
-                  linratp: u16) -> Raterror97Out {
+                  stik0: u16, linratp: u16) -> Raterror97Out {
     let s15 = |v: u16| v & 0o77777;
     let mut o = Raterror97Out { a: 0, l: 0, q: 0, z: 0o6022, steps: 0,
         cduxd: 0, t36: 0, plast: plast0, shq: shq0, shr: shr0, c1265: c1265_0 };
@@ -24157,8 +24188,11 @@ pub fn raterror97(plast0: u16, shq0: u16, shr0: u16, c1265_0: u16,
     o.t36 = s15(a); o.steps += 1;           // TS DAPTEMP1
     o.q = 0o3255; o.steps += 1;             // TC ZEROENBL
     // ZEROENBL island
-    o.steps += 1; // LXCH CDUZ (special: L := 0, store invisible)
-    l = 0;
+    o.steps += 1; // LXCH STIKSENS (window cell 0o1444): the cell := L_old
+                  // (= 0 here, the real code's ZEROENBL clear), and L := the
+                  // live C(STIKSENS) seed -- fix4 made that cell writable, so
+                  // a seeded value now rides into L and out through the DXCH.
+    l = stik0;
     a = 0; o.steps += 1; // CA CDUY (special 0)
     // DXCH 0o3463: A <-> C(1462), L <-> C(1463)
     let (ac, lc) = (shq0, shr0);
@@ -25783,7 +25817,8 @@ pub fn startdap_104(
     let rcsgts = a & 0o77777;
     // CA FOUR / TS SKIPU, SKIPV
     let skipuv = ts15(ca_cell(four_pool));
-    // CA POSMAX / TS TIME6 (cell 0o31 opaque) / TS T6NEXT, T6FURTHA
+    // CA POSMAX / TS TIME6 (hardware timer, plane-alias-visible; the
+    // harness checks it as `port.t6`) / TS T6NEXT, T6FURTHA
     let t6 = ts15(ca_cell(posmax_pool));
     // CA ZERO / 6 TS zero (0o1467..0o1474) — counted in `zeros`
     // CS DAPZPOOL / TS DAPZRUPT (0o1756)
@@ -25792,7 +25827,8 @@ pub fn startdap_104(
     let ntraps = ts15(ca_cell(two_pool));
     // EXT / DCA PAXADIDL window pair / DXCH (0o1263,0o1264)
     let (a, l, p0, p1) = dxch_pair(ca_cell(pax_win.0), pax_win.1, pair1263.0, pair1263.1);
-    // CA MS100 / TS TIME5 (cell 0o30 opaque) / TCF RESUME
+    // CA MS100 / TS TIME5 (hardware timer; observable via the Erasable[0]
+    // plane alias at EB=0, checked in the harness as `port.a`) / TCF RESUME
     let a = ca_cell(ms100);
     Startdap104Out {
         a,

@@ -47,6 +47,9 @@ fn sw103_rcsmon_diff() {
     ] {
         let mut c = cpu();
         c.write(0o4, 6 << 10); // fbank window 6
+        c.write(0o3, 1 << 8); // EB=1: keep window seeds off the Erasable[0]
+                              // register/timer/edit planes (fix5 stock
+                              // aliasing at EB=0), as the executive pins it.
         c.write(0o1273, pv); // PVALVEST
         c.write(0o1257, 0o77777); // CH5MASK
         c.write(0o1260, 0o77777); // CH6MASK
@@ -99,6 +102,8 @@ fn sw103_jacuv_diff() {
     ] {
         let mut c = cpu();
         c.write(0o4, 0o20 << 10);
+        c.write(0o3, 1 << 8); // EB=1 (see prate test): TIME-window seeds must
+                              // land in plain cells, not the timer plane.
         c.write(0o1626, 0o01234); // COEFFQ
         c.write(0o1627, 0o02345); // COEFFR
         c.write(0o1531, 0o00345); // 1JACCQ
@@ -155,6 +160,7 @@ fn sw103_prate_diff() {
     ] {
         let mut c = cpu();
         c.write(0o4, 0o16 << 10);
+        c.write(0o3, 1 << 8); // EB=1 (see prate test).
         c.write(0o1744, 0o00123); // JETRATE
         c.write(0o1421, 0o00777); // OMEGAP
         c.write(0o1431, trapq); // TRAPEDQ

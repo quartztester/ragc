@@ -73,6 +73,14 @@ fn snaploop_diff() {
         let dxk = (0o341 + tindex) & 0o1777;
         c.write(dxk as usize - 1, 0o033100);
         c.write(dxk as usize, 0o044200);
+        // Fix5 alias: when the DCA pair straddles Erasable[0] plane cells
+        // (m=0o1403 leg: low = Q image, high = the EBANK cell) the pair
+        // seeds clobber Q and re-encode ebank. The engine's first
+        // instruction (TS EBANK) clears ebank before the DCA reads, so
+        // restore EB=0 and reseed Q after the aliased writes — matching
+        // exactly the cell images the engine's DCA step will read.
+        c.write(REG_Q, 0o066666);
+        c.write(0o3, 0);
         let out = snaploop(a_seed, low8, c.read(0o336),
             c.read(m as usize), c.read(m as usize - 1),
             c.read(dxk as usize - 1), c.read(dxk as usize));

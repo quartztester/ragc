@@ -43,6 +43,8 @@ fn cpu() -> AgcCpu<'static> {
 fn win(bank: u16, entry: u16, words: &[u16]) -> AgcCpu<'static> {
     let mut c = cpu();
     c.write(0o4, bank << 10);
+    c.write(0o3, 1 << 8); // EB=1: window seeds off the Erasable[0] planes
+                          // (fix5 stock aliasing at EB=0).
     for (j, w) in words.iter().enumerate() {
         let cell = entry as usize + j;
         assert_eq!(c.read(cell), *w, "SELFCHECK {} want {}", o(cell), o(*w as usize));

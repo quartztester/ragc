@@ -121,8 +121,13 @@ fn sw104_startdap_diff() {
             if !run {
                 break;
             }
+            let prev1430 = c.read(0o1430) as u16;
             c.step();
             steps += 1;
+            if tag == "a" && (c.read(0o1430) as u16) != prev1430 {
+                eprintln!("T{steps:03} exec={z:06o} word={:06o} 1430: {:06o} -> {:06o}",
+                    c.read(z as usize), prev1430, c.read(0o1430));
+            }
             assert!(steps < 300, "{tag}: runaway z={:06o}", c.read(REG_Z));
         }
         let p = startdap_104(
@@ -151,7 +156,17 @@ fn sw104_startdap_diff() {
         ck!(tag, "72", eng c.read(0o72) as u16, port p.pair72.0);
         ck!(tag, "73", eng c.read(0o73) as u16, port p.pair72.1);
         for cell in SD_ZERO_CELLS {
-            ck!(tag, "zero", eng c.read(cell) as u16, port 0);
+            // 0o1430/0o1431 = TIME5/TIME6 hardware registers: the body's
+            // `CA MS100 / TS TIME5` and `CA POSMAX / TS TIME6` land
+            // non-zero values in the timers, visible through the
+            // Erasable[0] plane alias at EB=0 (fix5). Every other listed
+            // cell really is zeroed.
+            let want = match cell {
+                0o1430 => p.a,
+                0o1431 => p.t6,
+                _ => 0,
+            };
+            ck!(tag, &format!("zero {cell:o}"), eng c.read(cell) as u16, port want);
         }
         ck!(tag, "zerocount", eng SD_ZERO_CELLS.len() as u32, port p.zero_stores);
     }
@@ -170,6 +185,7 @@ fn sw104_abrtjask_diff() {
     ] {
         let mut c = cpu();
         c.write(0o4, 5 << 10); // fbank window 5
+        c.write(0o3, 1 << 8); // EB=1 (see above).
         c.write(REG_A, 0o44444);
         c.write(REG_L, 0o05670);
         c.write(REG_Q, q0);

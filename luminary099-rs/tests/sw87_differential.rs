@@ -124,7 +124,14 @@ fn seed_win8(c: &mut AgcCpu<'static>, cell: usize, v: u16) {
     for e in 0..8u16 {
         c.write(3, e);
         c.write(3, e << 8);
-        c.write(cell, v);
+        // At EB=0 the window is the Erasable[0] array itself (fix5 stock
+        // aliasing), so cells 0o00-0o37 there are the register/edit/timer
+        // plane -- seeding those would clobber FB/BB/Z.  The rope never
+        // reads them through the window (DCA/INDEX/RUPTREG are direct
+        // cells >= 0o40), so skip that leg.
+        if e != 0 || (cell & 0o377) >= 0o40 {
+            c.write(cell, v);
+        }
     }
     c.write(3, 0);
 }

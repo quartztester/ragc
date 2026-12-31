@@ -125,6 +125,10 @@ fn sw97_damping_five_arms() {
     for (entry, shq, shr) in cases {
         let mut c = cpu();
         c.write(0o4, 0o17 << 10);
+        c.write(0o3, 1 << 8); // EB=1: the 0o14xx seeds (OMEGA@0o1422/23 =
+                              // edit-plane cells 0o22/23 at EB=0) must land
+                              // in plain Erasable[1] cells, as they do when
+                              // DAP runs with the bank the executive pins.
         c.write(0o1462, shq); c.write(0o1463, shr);
         c.write(0o1444, 0o2000); // STIKSENS
         c.write(0o1422, 0o100); c.write(0o1423, 0o200); // OMEGAQ/R
@@ -159,7 +163,7 @@ fn sw97_raterror_islands() {
         c.write(0o1265, c1265);
         c.update_pc(0o3232);
         let steps = run(&mut c, &[0o6022], 50);
-        let p = sw::raterror97(0o1700, shq, shr, c1265,
+        let p = sw::raterror97(0o1700, shq, shr, c1265, 0o2000,
             c.read(0o3133) as u16);
         assert_eq!(p.steps, steps, "sh={shq:o}/{shr:o}");
         assert_eq!(p.z, c.read(REG_Z) as u16, "sh={shq:o}/{shr:o}");

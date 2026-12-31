@@ -13,7 +13,6 @@ use log::{debug, error};
 /// 1706 MCT = 20 ms.
 const DOWNRUPT_DELAY_MCT: u32 = 85333 / 50;
 
-
 #[derive(Clone)]
 pub struct AgcTimers {
     time6_enable: bool,
@@ -111,6 +110,31 @@ pub struct AgcTimers {
     cdu_checker: usize,
     cdu_pending: [i16; CDU_FIFOS],
     last_cdu_cycles: u16,
+    /// True when the LAST accumulated call served by a pump ran the
+    /// full engine-call preamble (ED/PD early-outs passed, SBY + CDU +
+    /// tick block, agc_engine.c:1990-2020). rag's window tiling charges
+    /// each stock instruction's SETUP call as the PREVIOUS window's last
+    /// served call (dbg8 CALL-label alignment, issue #61): when that
+    /// call was an edge, a scaler tick at the next setup call's acc
+    /// level is already processed there and delivery flows through the
+    /// CPU's pending-request check -- the phasing prescan must NOT fire
+    /// again (its `event_due_within(1)` simulates one accumulator
+    /// LATER, the stock AllDone call, where a tick cannot replace:
+    /// PendFlag blocks the delivery gate at :2503-2505). Windows whose
+    /// last call was a drain or a PendDelay-middle (adv=(false,false)
+    /// unprog, RUPT fill, GOJ drains) leave this false and keep the
+    /// prescan.
+    last_call_edge: bool,
+    /// Stock defers a dispatch/retire when a CDU serve (:2001) or a billed
+    /// tick's ExtraDelay return (:2321) ends the call before :2565; the
+    /// NEXT real call re-runs the whole preamble (SBY, CDU, tick block)
+    /// before the deferred work. That retry is not bounded by ragc's pump
+    /// windows: a deferring setup call at the end of one pump must retry
+    /// as the first call of the next. Sticky across `pump_mcts` calls.
+    pending_edge: bool,
+    /// Calls the most recent `pump_mcts` window was cut short by (GOJAM
+    /// break). The CPU subtracts them from the billed MCTs: stock never
+    /// makes those calls (the restart overwrote the pending dispatch).
     ch13_mirror: u16,
     radar_gate: u16,
     al_radar_done: bool,
@@ -241,6 +265,8 @@ impl AgcTimers {
             cdu_checker: 0,
             cdu_pending: [0; CDU_FIFOS],
             last_cdu_cycles: 0,
+            last_call_edge: true,
+            pending_edge: false,
             ch13_mirror: 0,
             radar_gate: 0,
             al_radar_done: false,
@@ -558,6 +584,17 @@ impl AgcTimers {
         // while-block at :2006, so stall cycles accumulate hardware time
         // without processing ticks or instructions).
         let mut served = 0;
+        // `retry_edge`: an EDGE call deferred by the CDU serve return
+        // (:2001) or the tick's ExtraDelay return (:2321, which sits
+        // INSIDE the tick while-body, closed at :2328) is re-executed by
+        // stock on the next non-drain call: that call again reaches SBY
+        // (:2004) -> CDU (:1997) -> tick block (:2020) before the
+        // deferred setup/AllDone dispatch (:2565). Without the sticky
+        // flag rag treated the retry as a PendDelay drain, skipping a
+        // due tick or CDU serve that stock processes BEFORE the deferred
+        // retire -- the issue #61 wall's non-accumulating +/-1 call
+        // jitter.
+        let mut retry_edge = self.pending_edge;
         while served < mcts {
             rupt |= self.pump_real_cycle(unprog);
             if self.stall > 0 {
@@ -565,6 +602,7 @@ impl AgcTimers {
                 // (stock :1978/:1988).
                 self.stall -= 1;
                 self.last_stall += 1;
+                self.last_call_edge = false;
                 continue;
             }
             // Stock per-call order: ED (:1978) -> PD (:1988) -> SBY
@@ -575,7 +613,7 @@ impl AgcTimers {
             // completed during a drain defer to the next exec/AllDone
             // call (the catch-up `while` there stays faithful).
             let sidx = served + 1;
-            let edge = (sidx == 1 && adv.0) || (sidx == mcts && adv.1);
+            let edge = retry_edge || (sidx == 1 && adv.0) || (sidx == mcts && adv.1);
             if edge {
                 // SBY/PRO release check (stock :1990-1993 sits after the
                 // ED/PD early-outs and before the CDU gate and scaler
@@ -585,38 +623,56 @@ impl AgcTimers {
                     // Stock :1997-2002: servicing a queued CDU pulse consumes
                     // this real cycle before any instruction work (and before
                     // the scaler-tick block that follows it in the engine call).
+                    // The dispatch/pend was deferred: the next pass-through
+                    // call re-executes as this same edge.
                     self.last_cdu_cycles += 1;
+                    retry_edge = true;
+                    self.pending_edge = true;
+                    self.last_call_edge = true;
                     continue;
                 }
-                // Tick processing with catch-up (`while`, not `if`), exactly
-                // like agc_engine.c:2006: ticks whose accumulation completed
-                // during stall/drain cycles burst-process here.
-                let mut ticked = false;
+                // Stock's tick loop (:2020-2328) is self-limiting per
+                // call: the `if (ExtraDelay) { ExtraDelay--; return (0); }`
+                // check at :2321-2327 sits INSIDE the while body, so one
+                // call processes at most ONE billed tick and then returns
+                // (stock's own comment at :2019: "This can only iterate
+                // once"). A tick that bills nothing (scaler phase with no
+                // TIME work) continues the loop to the next due tick or
+                // falls through to this call's dispatch/retire.
+                let mut deferred = false;
                 while self.scaler_mcts >= 80 {
                     self.scaler_mcts -= 80;
                     rupt |= self.increment_scaler(unprog);
-                    ticked = true;
+                    if self.stall > 0 {
+                        // The tick cycle itself retires no instruction:
+                        // the handler billed ExtraDelay (:2158-2191) and
+                        // this same call consumes one unit at :2325 and
+                        // returns. Remaining units drain on following
+                        // cycles via the ED early-out above; the deferred
+                        // dispatch retries as this same edge (issue #43:
+                        // retiring on the tick cycle advanced ragc's
+                        // instruction phase 1-2 cycles past yaAGC around
+                        // every timer tick; the GOJAM units (:2261) stay
+                        // pending in `stall` for the GOJ step to drain,
+                        // per the l131/sw119 goldens).
+                        self.stall -= 1;
+                        self.last_stall += 1;
+                        deferred = true;
+                        break;
+                    }
                 }
-                if ticked && self.stall > 0 {
-                    // The tick cycle itself retires no instruction: yaAGC's
-                    // tick handler bills ExtraDelay++ (:2158-2191) and the
-                    // very same engine call ends at the
-                    // `if (ExtraDelay) { ExtraDelay--; return (0); }` block at
-                    // :2307-2313. So one billed unit is consumed on the tick
-                    // cycle; any remainder drains on following cycles via the
-                    // early-out above (issue #43: retiring on the tick cycle
-                    // advanced ragc's instruction phase 1-2 cycles past yaAGC
-                    // around every timer tick). A GOJAM trip needs no special
-                    // case here: the l131/sw119 goldens show yaAGC still
-                    // delivers the in-flight instruction's serving calls
-                    // after the tick call, so the window keeps serving with
-                    // the handler's two extra units (:2261) pending in
-                    // `stall` for the GOJ step to drain.
-                    self.stall -= 1;
-                    self.last_stall += 1;
+                if deferred {
+                    retry_edge = true;
+                    self.pending_edge = true;
+                    // The deferring call WAS an edge call (it reached
+                    // the tick block at :2020 before returning at :2321).
+                    self.last_call_edge = true;
                     continue;
                 }
             }
+            retry_edge = false;
+            self.pending_edge = false;
+            self.last_call_edge = edge;
             served += 1;
         }
 
@@ -633,6 +689,12 @@ impl AgcTimers {
     /// Outstanding ExtraDelay units still to drain on real cycles.
     pub fn stall_pending(&self) -> bool {
         self.stall > 0
+    }
+
+    /// See the `last_call_edge` field doc: did the last accumulated    /// call served by any pump run the engine-call preamble through the
+    /// tick block (edge)? Governs the phasing prescan.
+    pub fn last_call_edge(&self) -> bool {
+        self.last_call_edge
     }
 
     pub fn take_stall(&mut self) -> u16 {
@@ -669,6 +731,9 @@ impl AgcTimers {
             self.stall -= 1;
             n += 1;
         }
+        // Every drained call returned at the :1978 early-out: no tick
+        // block ran on the last one.
+        self.last_call_edge = false;
         (n, rupt)
     }
 
@@ -937,6 +1002,7 @@ impl AgcTimers {
             if self.stall > 0 {
                 self.stall -= 1;
                 self.last_stall += 1;
+                self.last_call_edge = false;
                 continue;
             }
             // Stock :1997-2002: every call that gets past the ED/PD
@@ -950,16 +1016,26 @@ impl AgcTimers {
                 self.last_cdu_cycles += 1;
                 continue;
             }
-            let mut ticked = false;
+            // Single billed tick per call, exactly as in pump_mcts: the
+            // stock :2321-2327 ExtraDelay return sits INSIDE the tick
+            // while-body (:2020-:2328), so a call that processes a tick
+            // which bills leaves any further due tick to the next call.
+            // Every iteration here is already a full engine call, so the
+            // deferral needs no retry flag -- the next iteration re-runs
+            // SBY/CDU/tick before "dispatch", like stock's retry call.
             while self.scaler_mcts >= 80 {
                 self.scaler_mcts -= 80;
                 rupt |= self.increment_scaler(unprog);
-                ticked = true;
+                if self.stall > 0 {
+                    self.stall -= 1;
+                    self.last_stall += 1;
+                    break;
+                }
             }
-            if ticked && self.stall > 0 {
-                self.stall -= 1;
-                self.last_stall += 1;
-            }
+            // This iteration was a full engine call (passed ED/PD,
+            // reached SBY/CDU/tick): a tick at this accumulator level
+            // has now been processed.
+            self.last_call_edge = true;
         }
         rupt
     }

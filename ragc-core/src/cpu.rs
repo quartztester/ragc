@@ -89,6 +89,13 @@ pub struct AgcCpu<'a> {
     // deferral both diverge).
     hr_deliver_pending: bool,
 
+    // Set when a timer request was delivered on the instruction's own
+    // SETUP call (the pump_pre_setup call below already billed that
+    // delivery call): the RUPT sequence then only owes the fill cycle
+    // (ExtraDelay++ at agc_engine.c:2539-2541), one real call, not the
+    // usual two (delivery + fill).
+    rupt_fill_only: bool,
+
 }
 
 impl <'a>AgcUnprogInstr for AgcCpu<'a> {
@@ -276,6 +283,7 @@ impl <'a>AgcCpu<'a> {
             just_took_bzf: false,
             just_took_bzmf: false,
             hr_deliver_pending: false,
+            rupt_fill_only: false,
         };
 
         cpu.reset();
@@ -1117,13 +1125,6 @@ impl <'a>AgcCpu<'a> {
         self.rupt |= trupt;
         self.mct_counter += real as f64 * 12.0;
         self.total_cycles += real as usize;
-        {
-            let tc = self.total_cycles & 0x0000_FFFF_FFFF_FFFF;
-            if (5965..=5985).contains(&tc) || (1125300..=1125345).contains(&tc) {
-                let acc = self.mem.fetch_timers().scaler_mcts;
-                error!("UPDCYC cyc {} z {:05o} unq {} cyc+stall+cdu {}+{}+{} acc {} SC1 {:05o}", tc, self.read(REG_PC), self.unprog.len(), cycles, stall, cdu_cycles, acc, self.read_io(0o35));
-            }
-        }
         debug!("TotalCyles: {:?}", self.total_cycles * 12);
 
         // Alarm monitors read the scaler-phase hits accumulated by the
@@ -1149,7 +1150,7 @@ impl <'a>AgcCpu<'a> {
         if matches!(instr, AgcUnprogSeq::GOJ) {
             {
                 let tc = self.total_cycles & 0x0000_FFFF_FFFF_FFFF;
-                if (5960..=5990).contains(&tc) || (1125295..=1125345).contains(&tc) {
+                if (5960..=5990).contains(&tc) || (1125720..=1125800).contains(&tc) || (330..=360).contains(&tc) {
                     error!("GOJ-STEP cyc {} SC1 {:05o}", tc, self.read_io(0o35));
                 }
             }
@@ -1160,6 +1161,8 @@ impl <'a>AgcCpu<'a> {
             self.handle_goj();
             return drained;
         }
+        let rupt_fill =
+            matches!(instr, AgcUnprogSeq::RUPT) && core::mem::take(&mut self.rupt_fill_only);
         let cycles = match instr {
             AgcUnprogSeq::TCSAJ => 2,
             AgcUnprogSeq::STORE => 2,
@@ -1176,7 +1179,17 @@ impl <'a>AgcCpu<'a> {
             // ExtraDelay tick). ragc's dispatch(0) + RUPT(2) matches that
             // 2-tick cost; raising this to 3 would desync instruction
             // traces from the oracle by 1 MCT per interrupt.
-            AgcUnprogSeq::RUPT => 2,
+            AgcUnprogSeq::RUPT => {
+                if rupt_fill {
+                    // Delivery already billed on the replaced
+                    // instruction's setup call: only the fill cycle
+                    // (:2539 ExtraDelay++, :1978 early-out call — no
+                    // tick block, no delivery check) is owed.
+                    1
+                } else {
+                    2
+                }
+            }
             _ => 1,
         };
 
@@ -1184,7 +1197,13 @@ impl <'a>AgcCpu<'a> {
         // pattern: RUPT = hijack call (reaches :1997, advances the CDU
         // checker) + one ED drain call (:1978 early-out, no check).
         let adv = match instr {
-            AgcUnprogSeq::RUPT => (true, false),
+            AgcUnprogSeq::RUPT => {
+                if rupt_fill {
+                    (false, false)
+                } else {
+                    (true, false)
+                }
+            }
             _ => (false, false),
         };
         self.update_cycles(cycles, adv);
@@ -1206,8 +1225,16 @@ impl <'a>AgcCpu<'a> {
             }
         }
 
-        cycles
+        if rupt_fill {
+            // Raw-MCT ledger (what step() returns and the goldens sum):
+            // the RUPT entry's full 2-MCT cost, fetch + fill. The real
+            // fetch/delivery call was already billed to total_cycles by
+            // the replaced instruction's setup pump; this step only
+            // pumped the fill call (cycles = 1).
+            return 2;
+        }
 
+        cycles
         //// Check for any interrupts to service at the beginning of
         //// the step process, if we are allowed
         //self.print_state();
@@ -1281,6 +1308,49 @@ impl <'a>AgcCpu<'a> {
         if !self.rupt_disabled() {
             self.rupt |= self.mem.check_interrupts();
         }
+
+        // Stock setup-call-before-dispatch (issue #61): every instruction
+        // slot opens with a real engine call that runs accumulation
+        // (:1947), the ED (:1978) and PD (:1988) early-outs, SBY (:1990),
+        // the CDU gate (:1997), the scaler tick block (:2020-2328) and the
+        // delivery check (:2503) BEFORE the PendFlag setup at :2565 — and
+        // the instruction itself only executes on a LATER call. Serve that
+        // first real call here, before executing: a timer request raised on
+        // this call reaches :2503 with PendFlag still 0 and replaces this
+        // instruction (l131 @1920: TIME4 tick on 06101's setup call
+        // replaces 06101, RET-INT @1921). A tick on a later call of the
+        // window (PendFlag=1) defers delivery past this step's retire: the
+        // head check of the NEXT step performs it, replacing the next
+        // instruction (c055 wall @1125760: tick on 06223's AllDone call,
+        // 06223 retires, RET-INT @1125762 replaces 06224). This supersedes
+        // the lead-1 phasing prescan, which could only simulate this call.
+        {
+            let (ch11_snap, ch30_snap) = (self.mem.read_io(0o11), self.mem.read_io(0o30));
+            let timers = self.mem.fetch_timers();
+            timers.set_dsky_inputs(ch11_snap, ch30_snap);
+            let pre_rupt =
+                (timers.pump_mcts(1, &mut self.unprog, (true, true)) & !0x0001) as u16;
+            let pre_stall = timers.take_stall();
+            let pre_cdu = self.take_cdu_charge();
+            let pre_real = 1 + pre_stall + pre_cdu;
+            self.rupt |= pre_rupt;
+            self.total_cycles += pre_real as usize;
+            self.mct_counter += pre_real as f64 * 12.0;
+            // Stock runs the alarm monitors (and the GOJAM they trigger)
+            // inside the tick block (:2129-2144 / :2240), before the
+            // delivery check of the SAME call.
+            self.handle_alarm_monitors();
+            if self.goj_queued() {
+                // GOJAM ran inside the setup call; its ExtraDelay units
+                // drain on the GOJ step. No retire, no delivery (the
+                // handler cleared the requests, :2254-2298). The step's
+                // ledger return stays 0: like the delivery step, its
+                // real call is billed to total_cycles by the pre-pump,
+                // outside the raw-MCT batch ledger the goldens pin.
+                return 0;
+            }
+        }
+
         // Check for any interrupts to service at the beginning of
         // the step process, if we are allowed
         if !self.rupt_disabled() && ruetable {
@@ -1310,9 +1380,12 @@ impl <'a>AgcCpu<'a> {
             // replaced by TIME3 tick on its first cycle) and ev@3466
             // (1-MCT 05014 replaced, TIME4 tick on its only cycle).
             let lead = 1u16;
-            if self.mem.fetch_timers().event_due_within(lead) {
+            // EXPERIMENT (issue #61 cycle 2): disable the phasing prescan.
+            let prescan_needed = false;
+            let _ = lead;
+            if prescan_needed && self.mem.fetch_timers().event_due_within(lead) {
                 let _tc = self.total_cycles & 0x0000_FFFF_FFFF_FFFF;
-                if (5965..=5985).contains(&_tc) || (1125300..=1125345).contains(&_tc) {
+                if (5965..=5985).contains(&_tc) || (1125720..=1125800).contains(&_tc) {
                     error!(
                         "PRESCAN cyc {} z {:05o} acc {}",
                         _tc,
@@ -1376,6 +1449,11 @@ impl <'a>AgcCpu<'a> {
             if self.rupt_pending() == true && !self.goj_queued() {
                 debug!("Handling Interrupt: {:?} {:x}", self.gint, self.rupt);
                 let replaced_pc = (self.read(REG_PC) & 0xFFFF) as u16;
+                // The setup call just pumped above IS stock's delivery
+                // call (:2503 after the tick block): its real cycle is
+                // already billed, so the RUPT sequence owes only the
+                // fill cycle (:2539 ExtraDelay++).
+                self.rupt_fill_only = true;
                 self.handle_rupt(replaced_pc);
                 self.is_irupt = true;
 
@@ -1414,7 +1492,10 @@ impl <'a>AgcCpu<'a> {
         //self.ir = self.read(next_pc as usize);
         self.mem.fetch_timers().begin_exec_window();
         let cycles = self.execute(&i);
-        self.update_cycles(cycles, (true, true));
+        // The window's first real call (the setup call) was already served
+        // and billed by the pre-pump above; pump the remaining calls.
+        let rest = cycles.saturating_sub(1);
+        self.update_cycles(rest, (false, true));
         cycles
     }
 
@@ -1808,8 +1889,11 @@ mod rupt_request_tests {
         assert_eq!(cpu.is_irupt, false);
 
         // step 1: the pending RUPT replaces the fetch of the word at 4000.
-        // The dispatch charges 0 MCT (yaAGC's detection tick burns nothing
-        // for the replaced instruction).
+        // The dispatch step returns 0 MCT for the replaced instruction, but
+        // it first serves the setup call of that instruction's slot (the
+        // real call on which yaAGC performs the delivery check at
+        // agc_engine.c:2503), so one real cycle is billed to total_cycles
+        // even though the step returns 0.
         let c1 = cpu.step();
         assert_eq!(c1, 0, "dispatch tick charges 0 MCT to the replaced instruction");
 
@@ -1823,9 +1907,11 @@ mod rupt_request_tests {
         // (agc_engine.c:2489): AllowInterrupt is untouched.
         assert_eq!(cpu.gint, true, "RUPT delivery must not touch INTMASK");
 
-        // step 2: the unprogrammed RUPT sequence (ZRUPT/BRUPT fill)
+        // step 2: the unprogrammed RUPT sequence. Hardware billed 2 real
+        // calls total (delivery call on the setup pump + fill call); the
+        // raw-MCT ledger return is still the full 2-MCT entry cost.
         let c2 = cpu.step();
-        assert_eq!(c2, 2, "RUPT unprogrammed sequence costs 2 MCT");
+        assert_eq!(c2, 2, "RUPT entry returns the full 2-MCT ledger cost");
 
         // (3) clear: the delivered request was consumed, none pending
         assert_eq!(cpu.rupt, 0);
@@ -1930,7 +2016,8 @@ mod rupt_request_tests {
         assert_eq!(cpu.rupt, 1 << 3, "RELINT defers delivery, not services it");
 
         // With everything permissive again, the next boundary delivers
-        // RUPT 3 into vector 0o4000 + 4*3 = 0o4014.
+        // RUPT 3 into vector 0o4000 + 4*3 = 0o4014. The delivery step
+        // charges 0 MCT to the replaced instruction.
         let c = cpu.step();
         assert_eq!(c, 0);
         assert_eq!(cpu.rupt, 0);
@@ -1942,12 +2029,14 @@ mod rupt_request_tests {
     ///
     /// RUPT sequence MCT cost, pinned against the manual (Block Two
     /// training manual p.44: RUPT = 3 MCT) and the yaAGC accounting
-    /// (agc_engine.c:2499-2500 + ExtraDelay at 2540): fetch-replacement
-    /// cycle + ZRUPT fill + BRUPT fill. ragc splits it as dispatch step
-    /// charges 0 for the replaced instruction and the unprogrammed RUPT
-    /// bubble charges 2, so the MCT consumed between the last ordinary
-    /// instruction and the first vector instruction is 0 + 2 = 2, and the
-    /// total including the replaced fetch is 3.
+    /// (agc_engine.c:2499-2500 "two extra MCTs ... one each for filling
+    /// ZRUPT and BRUPT" + ExtraDelay++ at 2540): fetch-replacement cycle +
+    /// ZRUPT fill + BRUPT fill. ragc splits it as the delivery
+    /// step billing the real call on which stock's delivery check runs
+    /// (the replaced instruction's setup call) and the unprogrammed RUPT
+    /// bubble billing the fill cycle, so the MCT consumed between the last
+    /// ordinary instruction and the first vector instruction is 1 + 1 = 2,
+    /// and the total including the replaced fetch is 3.
     ///
     fn rupt_sequence_mct_cost() {
         make_parked_cpu!(cpu);
@@ -1966,8 +2055,10 @@ mod rupt_request_tests {
         // MCT total), of which the engine burns 2 after discarding the
         // replaced instruction. ragc's split: dispatch charges 0 for the
         // vanished fetch, the RUPT bubble charges 2.
-        assert_eq!(c1, 0, "replaced instruction's fetch cycle is not charged");
-        assert_eq!(c2, 2, "RUPT sequence (ZRUPT + BRUPT fill) is 2 MCT");
+        // MCT consumed between the last ordinary instruction and the first
+        // vector instruction is 2 either way.
+        assert_eq!(c1, 0, "dispatch tick charges 0 MCT to the replaced instruction");
+        assert_eq!(c2, 2, "RUPT sequence returns the full 2-MCT entry ledger cost");
         assert_eq!(spent, 2, "total engine cost per interrupt = 2 MCT");
         // And the whole entry, counted like the training manual p.44 does
         // (replaced fetch + ZRUPT fill + BRUPT fill), is 3 MCT: the 1 MCT

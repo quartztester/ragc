@@ -117,8 +117,21 @@ fn apply(cpu: &mut AgcCpu<'static>, e: &Ev) {
     }
 }
 
+struct MiniProbeLogger;
+impl log::Log for MiniProbeLogger {
+    fn enabled(&self, _: &log::Metadata) -> bool {
+        true
+    }
+    fn log(&self, r: &log::Record) {
+        eprintln!("{}", r.args());
+    }
+    fn flush(&self) {}
+}
+static MINI_LOGGER: MiniProbeLogger = MiniProbeLogger;
+
 #[test]
 fn l131_scripted_corun_matches_golden() {
+    let _ = log::set_logger(&MINI_LOGGER).map(|()| log::set_max_level(log::LevelFilter::Error));
     const N: usize = 200_000;
     let campaign = load_campaign();
     let downrupt: &'static mut NoPeriph = Box::leak(Box::new(NoPeriph));

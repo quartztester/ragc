@@ -234,6 +234,20 @@ fn main() {
         Some(a) => info!("DOWNRUPT telemetry listening on {}", a),
         None => {}
     }
+    // Pad SDU powered up (comanche055 launch stack only): free-run the
+    // hardware downlink request (~15 ms, DownruptPeriph::arm_sdu) so the
+    // MODE/DOWNTLM chain gets its first requests. The engine's own
+    // DOWNRUPT one-shot is software-paced (arms only on a ch34+ch35 pair)
+    // and the c055 ROM emits pairs only after the first request: without a
+    // hardware seed the TCAD/MODE chain starves and empty dispatch slots
+    // restart-loop forever (issue #61; A/B in
+    // ragc/tests/c055_product_mirror.rs — post-PRO restart storm 22k/100k
+    // retires without the SDU cadence, zero with it). Luminary-family
+    // ropes are left unarmed so the sw-179 LM goldens (downrupt_tcp.rs:
+    // l131 arms=0 fires=0) stay bit-exact.
+    if program == "comanche055" {
+        downrupt.arm_sdu();
+    }
 
     let mm = mem::AgcMemoryMap::new(rope, &mut downrupt, &mut dsky, rupt_tx);
 
@@ -384,6 +398,11 @@ fn main() {
                     Box::leak(Box::new(heapless::spsc::Queue::new()));
                 let (rupt_tx, rupt_rx) = q.split();
                 std::mem::forget(rupt_rx);
+                // Pad SDU request seed follows the ROM (see boot site);
+                // arm before the memory map re-borrows the peripheral.
+                if name == "comanche055" {
+                    downrupt.arm_sdu();
+                }
                 let mm = mem::AgcMemoryMap::new(new_rope, &mut downrupt, &mut dsky, rupt_tx);
                 _cpu = cpu::AgcCpu::new(mm); // AgcCpu::new resets (PC = 0x800)
                 // ch7 tier follows the ROM family — see the boot site.

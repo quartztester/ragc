@@ -319,11 +319,18 @@ impl Ws {
         out.extend_from_slice(&mask);
         out.extend(k.as_bytes().iter().enumerate().map(|(i, b)| b ^ mask[i % 4]));
         self.sock.write_all(&out).unwrap();
-        // Drain any downlink frames so the socket buffer never fills.
+        // Drain a bounded burst of downlink frames so the socket buffer does
+        // not fill. Bounded (not read-until-timeout) on purpose: a healthy
+        // engine (SDU downlink live + PROG servicing) broadcasts a snapshot
+        // continuously, so an unbounded "read until 250 ms quiet" drain
+        // would never terminate. The panel's own writer thread runs off
+        // unbounded channels, so the engine never blocks on us skipping.
         let mut b = [0u8; 8192];
-        while let Ok(n) = self.sock.read(&mut b) {
-            if n == 0 {
-                break;
+        for _ in 0..64 {
+            match self.sock.read(&mut b) {
+                Ok(0) => break,
+                Ok(_) => {}
+                Err(_) => break, // 250 ms timeout: quiet enough for now
             }
         }
     }
@@ -370,8 +377,14 @@ fn moonjs_flow_evidence() {
     );
     tap.report("t-imu");
 
-    // (3) V37E01E + PRO -> PROG 01. moonjs key order; PRO is momentary:
-    // "pro" latches the ch32 discrete, "prorel" clears it (webdsky.rs:232).
+    // (3) V37E01E + PRO -> PROG 01. Verbatim stock-harness key campaign
+    // (c055_key_harness.c / keys_stock.txt KEY markers: 021 003 007 034
+    // 020 001 034; keycodes VERB=17 ENTR=28 digit0=16, dsky-rs
+    // lib.rs:74-89). The post-ENTR TC-0/TC-1602 MODECADR churn is stock
+    // Comanche055 behavior on the erasable's empty MODECADR cell
+    // (c055_oracle_dump.rs:151-157 + mirror TWIN arm), not a ragc
+    // divergence. PRO is momentary: "pro"/"prorel" drive the ch32 bit-14
+    // discrete (webdsky.rs:232).
     let mut ws = Ws::open(web);
     for k in ["verb", "three", "seven", "entr", "zero", "one", "entr"] {
         ws.send_key(k);

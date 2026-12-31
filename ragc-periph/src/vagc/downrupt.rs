@@ -17,7 +17,20 @@ pub struct DownruptPeriph {
     tx: Sender<[u8; 4]>,
     local_addr: Option<SocketAddr>,
     word_order: bool,
+    // Some(n) while the SDU free-runs: request pulses counted in
+    // is_interrupt polls (see arm_sdu). None = SDU not powered.
+    sdu_polls: Option<u64>,
 }
+
+/// Block II SDU downlink-request period: the SDU hardware asks the AGC for
+/// the next 2-word frame every 15 ms (yaAGC models the same thread cadence
+/// in downrupt.c). `is_interrupt` is polled once per instruction
+/// (cpu.rs:1212/1301); at ~1.3 MCT per instruction average 15 ms ~= 1282
+/// polls, matching the engine's own 20 ms downrupt one-shot delay
+/// (timer.rs DOWNRUPT_DELAY_MCT).
+/// shortcut: counts instruction boundaries, not MCT (AgcIoPeriph has no
+/// engine-time view); upgrade if the trait gains one.
+const SDU_POLL_PERIOD: u64 = 1282;
 
 fn downrupt_thread(rx: Receiver<[u8; 4]>, listener: TcpListener) {
     // One client at a time (serially), like the DSKY socket. While nobody is
@@ -92,6 +105,7 @@ impl DownruptPeriph {
                     tx,
                     local_addr,
                     word_order: false,
+                    sdu_polls: None,
                 }
             }
             Err(e) => {
@@ -106,6 +120,7 @@ impl DownruptPeriph {
                     tx,
                     local_addr: None,
                     word_order: false,
+                    sdu_polls: None,
                 }
             }
         }
@@ -115,6 +130,17 @@ impl DownruptPeriph {
     /// bind failed and the emulator is running without a downlink).
     pub fn local_addr(&self) -> Option<SocketAddr> {
         self.local_addr
+    }
+
+    /// Power the SDU: free-run the hardware downlink request every
+    /// ~15 ms of engine time (see `SDU_POLL_PERIOD`). The engine's own
+    /// DOWNRUPT one-shot (timer.rs) is software-paced — it only arms once
+    /// the ROM starts emitting ch34/ch35 pairs; on a real pad the SDU
+    /// supplies the first requests, and the MODE/DOWNTLM chain starves
+    /// into the TCAD-restart storm without them (see issue #61 notes and
+    /// ragc/tests/c055_product_mirror.rs A/B).
+    pub fn arm_sdu(&mut self) {
+        self.sdu_polls = Some(0);
     }
 }
 
@@ -175,6 +201,20 @@ impl AgcIoPeriph for DownruptPeriph {
     }
 
     fn is_interrupt(&mut self) -> u16 {
-        0
+        // SDU downlink request pulse (bit 8 = RUPT_DOWNRUPT), once per
+        // SDU_POLL_PERIOD polls while armed. The request stays latched in
+        // the CPU's rupt register until delivered (cpu.rs:1212), so a
+        // single-poll pulse is enough.
+        match &mut self.sdu_polls {
+            None => 0o00000,
+            Some(n) => {
+                *n += 1;
+                if *n % SDU_POLL_PERIOD == 0 {
+                    1 << ragc_core::consts::cpu::RUPT_DOWNRUPT
+                } else {
+                    0o00000
+                }
+            }
+        }
     }
 }

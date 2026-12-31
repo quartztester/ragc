@@ -576,23 +576,10 @@ impl <'a>AgcCpu<'a> {
     }
 
     pub fn read_io(&mut self, idx: usize) -> u16 {
-        // TEMP PROBE (issue #61): locate the ch0401 read source.
-        if idx > 0o377 {
-            error!(
-                "BAD-READ-IO ch{:o} PC {:05o} shadow {:05o}",
-                idx,
-                self.read(REG_PC),
-                self.read(REG_PC_SHADOW)
-            );
-        }
         self.mem.read_io(idx)
     }
 
     pub fn write_io(&mut self, idx: usize, val: u16) {
-        // TEMP PROBE (issue #61 diff): trace downlink-pair arming writes.
-        if idx == 0o34 || idx == 0o35 {
-            error!("DLARM-WRITE ch{} val {:05o}", idx, val);
-        }
         self.mem.write_io(idx, val);
     }
 

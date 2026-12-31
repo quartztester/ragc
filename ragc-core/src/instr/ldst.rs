@@ -206,16 +206,20 @@ impl <'a>AgcLoadStore for AgcCpu<'a> {
     fn xch(&mut self, inst: &AgcInst) -> u16 {
         let k = inst.get_kaddr_ram();
         let v = self.read_s16(k);
-        let v_q = self.read_s16(REG_A);
-
-        debug!(
-            "XCH: {:x} {:x} {:x}",
-            k,
-            utils::sign_extend(v),
-            utils::overflow_correction(v_q)
-        );
-        self.write_s16(k, utils::overflow_correction(v_q));
-        self.write_s16(REG_A, v);
+        let a = self.read_s16(REG_A);
+        // Stock agc_engine.h REG16=3: A(0), L(1), Q(2) swap raw 16-bit
+        // values (case 056 `c(k) = Accumulator`, int16 truncation keeps
+        // overflowed bit15). rag's cell/register consumers decode via
+        // sign_extend, so only Q may be stored raw here: an
+        // overflow_correction on the Q store corrupts an overflowed
+        // accumulator (c055 retire 481872, `XCH 2` stored 177565 where
+        // stock keeps 137565).
+        if k == REG_Q {
+            self.write(k, a);
+        } else {
+            self.write_s16(k, a);
+        }
+        self.write(REG_A, v);
         2
     }
 }

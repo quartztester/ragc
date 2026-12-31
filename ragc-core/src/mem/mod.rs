@@ -4,7 +4,6 @@ pub mod periph;
 mod ram;
 mod regs;
 mod rom;
-mod special;
 pub mod timer;
 
 
@@ -33,7 +32,6 @@ pub struct AgcMemoryMap<'a> {
     rom: rom::AgcRom<'a>,
     io: io::AgcIoSpace<'a>,
     edit: edit::AgcEditRegs,
-    special: special::AgcSpecialRegs,
     timers: timer::AgcTimers,
     regs: regs::AgcRegs,
     rom_debug: bool,
@@ -50,12 +48,12 @@ pub struct AgcMemoryMap<'a> {
 
 impl<'a> AgcMemoryMap<'a> {
     pub fn new_blank(rupt_tx: Producer<u8, 8>) -> AgcMemoryMap {
+        let _ = rupt_tx;
         AgcMemoryMap {
             ram: ram::AgcRam::new(),
             rom: rom::AgcRom::blank(),
             io: io::AgcIoSpace::blank(),
             edit: edit::AgcEditRegs::new(),
-            special: special::AgcSpecialRegs::new(rupt_tx),
             timers: timer::AgcTimers::new(),
             regs: regs::AgcRegs::new(),
             superbank: false,
@@ -68,12 +66,12 @@ impl<'a> AgcMemoryMap<'a> {
                downrupt: &'a mut dyn AgcIoPeriph,
                dsky: &'a mut dyn AgcIoPeriph,
                rupt_tx: Producer<u8, 8>) -> AgcMemoryMap<'a> {
+        let _ = rupt_tx;
         AgcMemoryMap {
             ram: ram::AgcRam::new(),
             rom: rom::AgcRom::new(program),
             edit: edit::AgcEditRegs::new(),
             io: io::AgcIoSpace::new(downrupt, dsky),
-            special: special::AgcSpecialRegs::new(rupt_tx),
             timers: timer::AgcTimers::new(),
             regs: regs::AgcRegs::new(),
             superbank: false,
@@ -377,11 +375,25 @@ impl<'a> AgcMemoryMap<'a> {
                 self.timers.write(0, idx, val);
             }
             0o32..=0o60 => {
-                self.special.write(0, idx, val);
+                // Stock FindMemoryWord (:2444-2447): addresses <0o400 are
+                // plain Erasable[0] cells — the same physical cells the
+                // EB-banked view exposes at 0o1400-0o1777 when EB=0.
+                // ragc keeps counters/registers for <0o32 in side planes,
+                // but 0o32..=0o60 (CDU/OPT/PIPA/RHC/INLINK/OUTLINK/ALTM)
+                // must alias bank 0 or an EB=0 read of 0o1400+off sees a
+                // different cell than a direct 0o032+off access (c055
+                // retire-918240 first-diff: AD 00057 wrote Erasable[0][057]
+                // at 455335, CS 01457 @EB=0 read it at 918240).
+                self.ram.write(0, idx, val);
             }
             memmap::AGC_MM_ERASABLE_START..=memmap::AGC_MM_ERASABLE_END => {
                 if (idx >> 8) == 3 {
-                    self.ram.write(self.regs.ebank, (idx & 0xff) as usize, val)
+                    if self.regs.ebank == 0 {
+                        // Stock Erasable[0] alias — see `read`.
+                        self.write_bank0(idx & 0o377, val)
+                    } else {
+                        self.ram.write(self.regs.ebank, (idx & 0xff) as usize, val)
+                    }
                 } else {
                     self.ram.write(idx >> 8, (idx & 0xff) as usize, val)
                 }
@@ -423,7 +435,7 @@ impl<'a> AgcMemoryMap<'a> {
             self.timers.cdu_push(counter - timer::CDU_FIRST_CELL, inc_type);
             return;
         }
-        let cur = self.special.read(0, counter);
+        let cur = self.ram.read(0, counter);
         let next = match inc_type {
             0 => timer::AgcTimers::counter_pinc(cur).0,
             2 => timer::AgcTimers::counter_minc(cur).0,
@@ -431,7 +443,7 @@ impl<'a> AgcMemoryMap<'a> {
             3 | 0o23 => cur.wrapping_sub(1) & 0o77777,
             _ => return,
         };
-        self.special.write(0, counter, next);
+        self.ram.write(0, counter, next);
     }
 
     /// Signed pulses still queued in the CDU FIFOs for cells
@@ -441,15 +453,48 @@ impl<'a> AgcMemoryMap<'a> {
         self.timers.cdu_inflight()
     }
 
+    /// Stock alias: the EB=0 switched view (0o1400-0o1777) and the
+    /// unswitched view (0o000-0o377) address the one Erasable[0] array
+    /// (agc_engine.c FindMemoryWord :2444-2461), including the cells that
+    /// ragc keeps in side planes (registers, edit, timers, CDU counters).
+    fn read_bank0(&self, off: usize) -> u16 {
+        match off {
+            0o00..=0o17 => self.regs.read(0, off),
+            0o20..=0o23 => self.edit.read(0, off),
+            0o24..=0o31 => self.timers.read(0, off),
+            _ => self.ram.read(0, off),
+        }
+    }
+
+    fn write_bank0(&mut self, off: usize, val: u16) {
+        match off {
+            0o00..=0o17 => self.regs.write(0, off, val),
+            0o20..=0o23 => self.edit.write(0, off, val),
+            0o24..=0o31 => self.timers.write(0, off, val),
+            _ => self.ram.write(0, off, val),
+        }
+    }
+
     pub fn read(&self, idx: usize) -> u16 {
         let val = match idx {
             0o00..=0o17 => self.regs.read(0, (idx & 0xff) as usize),
             0o20..=0o23 => self.edit.read(0, idx),
             0o24..=0o31 => self.timers.read(0, idx),
-            0o32..=0o60 => self.special.read(0, idx),
+            0o32..=0o60 => self.ram.read(0, idx),
             memmap::AGC_MM_ERASABLE_START..=memmap::AGC_MM_ERASABLE_END => {
                 if (idx >> 8) == 3 {
-                    self.ram.read(self.regs.ebank, (idx & 0xff) as usize)
+                    if self.regs.ebank == 0 {
+                        // Stock FindMemoryWord (:2456-2461): the switched
+                        // view at 0o1400-0o1777 with EB=0 addresses the
+                        // SAME Erasable[0] array as 0o000-0o377 — every
+                        // bank-0 cell, registers/edit/timers/CDU
+                        // counters included (c055 retire-967406 first-diff:
+                        // DCA 01425 @EB=0 loaded L from the Erasable[0][025]
+                        // TIME cell).
+                        self.read_bank0(idx & 0o377)
+                    } else {
+                        self.ram.read(self.regs.ebank, (idx & 0xff) as usize)
+                    }
                 } else {
                     self.ram.read(idx >> 8, (idx & 0xff) as usize)
                 }

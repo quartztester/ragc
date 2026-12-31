@@ -132,6 +132,9 @@ pub struct AgcTimers {
     /// windows: a deferring setup call at the end of one pump must retry
     /// as the first call of the next. Sticky across `pump_mcts` calls.
     pending_edge: bool,
+    /// Cumulative real engine calls served (stock CycleCounter analogue,
+    /// agc_engine.c:1920). Issue #61 verification probe ledger.
+    pub total_calls: u64,
     /// Calls the most recent `pump_mcts` window was cut short by (GOJAM
     /// break). The CPU subtracts them from the billed MCTs: stock never
     /// makes those calls (the restart overwrote the pending dispatch).
@@ -267,6 +270,7 @@ impl AgcTimers {
             last_cdu_cycles: 0,
             last_call_edge: true,
             pending_edge: false,
+            total_calls: 0,
             ch13_mirror: 0,
             radar_gate: 0,
             al_radar_done: false,
@@ -595,8 +599,13 @@ impl AgcTimers {
         // retire -- the issue #61 wall's non-accumulating +/-1 call
         // jitter.
         let mut retry_edge = self.pending_edge;
+        // The pre-pump setup-call window: one nominal MCT whose first
+        // real call IS the instruction's setup call (adv (true,true)).
+        // Only this window shape gets the GOJAM retry reallocation.
+        let setup_win = mcts == 1 && adv.0 && adv.1;
         while served < mcts {
             rupt |= self.pump_real_cycle(unprog);
+            self.total_calls += 1;
             if self.stall > 0 {
                 // This real cycle was consumed by the ED/PD early-outs
                 // (stock :1978/:1988).
@@ -667,6 +676,31 @@ impl AgcTimers {
                     // The deferring call WAS an edge call (it reached
                     // the tick block at :2020 before returning at :2321).
                     self.last_call_edge = true;
+                    // GOJAM fires INSIDE the setup call's tick block:
+                    // stock overwrites the Z register itself with the
+                    // restart vector (agc_engine.c:2267 `c(RegZ) = 04000`)
+                    // on that same call. The killed instruction's deferred
+                    // retry NEVER happens -- after the two GOJAM
+                    // ExtraDelay units (:2261) drain at the :1978
+                    // early-out, the next real call fetches Z = 04000 and
+                    // is the restart vector's first (setup) call (stock
+                    // c055 @3414 tick/GOJAM, @3415/@3416 RET-ED drains,
+                    // @3417 TIM PC=04000 retiring i=0). Serving the retry
+                    // here instead retires the dead dispatch and makes the
+                    // vector's step open one real call late -- the
+                    // permanent +1 call-phase slip behind issue #61's
+                    // 06223/06224 wall. Only the setup-call window (rag's
+                    // pre-pump: mcts 1, adv (true,true)) has that shape;
+                    // a GOJAM during an exec/unprogrammed window keeps
+                    // the golden-verified in-window behaviour.
+                    if setup_win && self.gojam {
+                        // This one pump call IS stock's GOJAM tick call;
+                        // its :2325 drain unit is inside the call, not an
+                        // extra one. The two remaining stall units are
+                        // billed by the GOJ step's drain_pending.
+                        self.last_stall = 0;
+                        break;
+                    }
                     continue;
                 }
             }
@@ -728,6 +762,7 @@ impl AgcTimers {
         let mut rupt = 0u16;
         while self.stall > 0 {
             rupt |= self.pump_real_cycle(unprog);
+            self.total_calls += 1;
             self.stall -= 1;
             n += 1;
         }
@@ -999,6 +1034,7 @@ impl AgcTimers {
         let mut rupt = 0;
         for _ in 0..cycles {
             rupt |= self.pump_real_cycle(unprog);
+            self.total_calls += 1;
             if self.stall > 0 {
                 self.stall -= 1;
                 self.last_stall += 1;
@@ -1147,9 +1183,6 @@ impl AgcTimers {
     /// emitted (the caller treats it as a consumed real cycle).
     fn cdu_service(&mut self) -> bool {
         let ax = self.cdu_checker;
-        if self.mct_total % 50 == 0 || (890..=912).contains(&self.mct_total) {
-            log::error!("CKADV mct {} ck {}", self.mct_total, ax);
-        }
         let mut ret = false;
         {
             let f = &mut self.cdu[ax];
@@ -1183,15 +1216,6 @@ impl AgcTimers {
                     f.interval_type = 0;
                 }
                 ret = true;
-                if (895..=915).contains(&self.mct_total) {
-                    log::error!(
-                        "CDUSERVE mct {} fifo {:o} NU {} ck {}",
-                        self.mct_total,
-                        0o32 + self.cdu_checker,
-                        f.next_update,
-                        self.cdu_checker
-                    );
-                }
             }
         }
         self.cdu_checker += 1;

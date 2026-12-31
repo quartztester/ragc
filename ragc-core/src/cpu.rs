@@ -1257,14 +1257,6 @@ impl <'a>AgcCpu<'a> {
 
         let addr: usize = (self.read(REG_PC) & 0xFFFF) as usize;
         let i = disasm(addr as u16, inst_data).unwrap();
-        // TEMP probe: INDEX fold visibility near the 06222/06223 wall.
-        let tc = self.total_cycles & 0x0000_FFFF_FFFF_FFFF;
-        if self.idx_val != 0 && addr == 0o6223 {
-            error!(
-                "FOLD cyc {} PC {:05o} IR {:05o} IDX {:05o} DATA {:05o}",
-                tc, addr, self.ir, self.idx_val, inst_data
-            );
-        }
 
                 // yaAGC's interrupt gate refuses to replace raw instruction words
         // 3, 4, and 6 (BZF/BZMF/EXTEND microcode entries): the delivery
@@ -1480,6 +1472,36 @@ impl <'a>AgcCpu<'a> {
         //debug!("PC: {:04x} {:04x} {:04x}", addr, self.ir, self.idx_val);
         self.idx_val = 0;
 
+        // Stock pend model (agc_engine.c:2565-2577): the timing tables
+        // (:495-517) reserve `i` real calls AFTER the setup call; the
+        // instruction dispatches on the LAST of them (:2580 clears
+        // PendFlag, :3503 gates the execute section). That final call
+        // passes the PD early-out (:1988), runs the SBY check (:1990),
+        // the CDU serve (:1997) and the scaler tick block (:2020)
+        // BEFORE the dispatch — so a CDU pulse due on the exec call
+        // lands in its counter cell before the instruction reads it.
+        // c055 retire 800202 `CCS 00034`: stock dabs()ed 014276 (the
+        // exec call served the queued PCDU first); rag served it after
+        // the effect and read 014275. Pre-serve the exec call for the
+        // two-call (timing value 1) instructions; the ledger charge
+        // still lands outside the batch `cycles` return, and multi-call
+        // instructions (MUL/DIV: timing 2/5) keep the old post-effect
+        // pump (their middle calls are PD drains that never reach the
+        // CDU gate, and their cost is not visible before execute).
+        let pend1 = {
+            // InstructionTiming / ExtracodeTiming, agc_engine.c:495-517.
+            const IT: [u16; 32] = [
+                0, 0, 0, 0, 1, 0, 0, 0, 2, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 2, 1, 1, 1, 1,
+                1, 1, 1, 1, 1, 1,
+            ];
+            const ET: [u16; 32] = [
+                1, 1, 1, 1, 5, 0, 0, 0, 1, 1, 1, 1, 2, 2, 2, 2, 2, 2, 2, 2, 1, 1, 1, 1, 1, 0,
+                0, 0, 2, 2, 2, 2,
+            ];
+            let q = ((inst_data & 0o77777) >> 10) as usize;
+            (if self.ec_flag { ET } else { IT })[q] == 1
+        };
+
         if self.ec_flag {
             match i.mnem {
                 AgcMnem::INDEX => {}
@@ -1491,11 +1513,45 @@ impl <'a>AgcCpu<'a> {
 
         //self.ir = self.read(next_pc as usize);
         self.mem.fetch_timers().begin_exec_window();
+        if pend1 {
+            // Serve the exec call (stock's post-PD call: SBY, CDU gate,
+            // scaler block) with the window's edge phasing.
+            let (ch11_snap, ch30_snap) = (self.mem.read_io(0o11), self.mem.read_io(0o30));
+            let timers = self.mem.fetch_timers();
+            timers.set_dsky_inputs(ch11_snap, ch30_snap);
+            let trupt =
+                (timers.pump_mcts(1, &mut self.unprog, (false, true)) & !0x0001) as u16;
+            let stall = timers.take_stall();
+            let cdu_cycles = self.take_cdu_charge();
+            let real = 1 + stall + cdu_cycles;
+            self.rupt |= trupt;
+            self.total_cycles += real as usize;
+            self.mct_counter += real as f64 * 12.0;
+            self.handle_alarm_monitors();
+            if self.goj_queued() {
+                // GOJAM ran inside the exec call's tick block (:2267
+                // overwrites Z, :2321 returns before the dispatch): the
+                // instruction neither executes nor retires; every real
+                // call of the window is already billed. Ledger return 0,
+                // the queued GOJ step runs handle_goj().
+                return 0;
+            }
+        }
         let cycles = self.execute(&i);
-        // The window's first real call (the setup call) was already served
-        // and billed by the pre-pump above; pump the remaining calls.
-        let rest = cycles.saturating_sub(1);
-        self.update_cycles(rest, (false, true));
+        if pend1 {
+            if cycles != 2 {
+                error!(
+                    "PEND-MISMATCH pc {:05o} data {:06o} table=2 handler={}",
+                    addr, inst_data, cycles
+                );
+            }
+            self.mem.fetch_timers().end_exec_window();
+        } else {
+            // The window's first real call (the setup call) was already
+            // served and billed by the pre-pump above; pump the rest.
+            let rest = cycles.saturating_sub(1);
+            self.update_cycles(rest, (false, true));
+        }
         cycles
     }
 

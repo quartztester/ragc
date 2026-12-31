@@ -358,13 +358,29 @@ fn launch_sim_end_to_end() {
     //    the HTTP POST panel path is covered by its own test below.
     tcp_send(sim, "{\"msg\":\"launch\"}");
     poll_get(web, "/launchsim/state", "\"launched\":true", 30);
-    // MET advances on the accelerated clock; PIPA-Z accumulates 1g pulses.
+    // MET advances on the accelerated clock. The pad is quiescent (no
+    // PIPA pulses before liftoff); thrust pulses appear only after the
+    // launch event and the first 2 s ascent push.
     let m1: f64;
     {
         let body = poll_get(web, "/launchsim/state", "\"met\":", 30);
         m1 = scalar(&body, "met");
-        let pipa = nums(&body, "pipa");
-        assert!(pipa.iter().any(|v| *v != 0.0), "PIPA cells silent: {}", body);
+    }
+    {
+        let deadline = Instant::now() + Duration::from_secs(30);
+        loop {
+            let body = get(web, "/launchsim/state");
+            let pipa = nums(&body, "pipa");
+            if pipa.iter().any(|v| *v != 0.0) {
+                break;
+            }
+            assert!(
+                Instant::now() < deadline,
+                "PIPA cells silent after launch: {}",
+                body
+            );
+            std::thread::sleep(Duration::from_millis(200));
+        }
     }
     std::thread::sleep(Duration::from_millis(400));
     let m2 = scalar(&get(web, "/launchsim/state"), "met");

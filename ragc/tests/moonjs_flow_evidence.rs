@@ -38,6 +38,8 @@ struct MctTap {
     ch14_last: u16,
     ch14_changes: Vec<(u64, u16)>, // (mct_total, ch14)
     mct_last: u64,
+    /// (MCT/1M bucket, source PC) -> restart-lead-in re-entries.
+    z0_hist: BTreeMap<(u64, String), u64>,
 }
 impl MctTap {
     fn new(mut err: std::process::ChildStderr) -> MctTap {
@@ -67,6 +69,7 @@ impl MctTap {
             ch14_last: u16::MAX,
             ch14_changes: Vec::new(),
             mct_last: 0,
+            z0_hist: BTreeMap::new(),
         }
     }
     fn drain(&mut self) {
@@ -79,16 +82,24 @@ impl MctTap {
             // info!() prefixes every line ("[..] INFO  ragc] MCT: .."),
             // so locate the marker rather than stripping from the front.
             if let Some(pos) = l.find("MCT: ") {
+                // "MCT: 4096 Z: 02051" -> whitespace-split tokens after
+                // the marker are ["4096", "Z:", "02051"].
                 let z = &l[pos + 5..];
                 let mut it = z.split_whitespace();
-                if let (Some(m), Some(zo)) = (it.next(), it.next()) {
-                    if let Some(octo) = zo.strip_prefix("Z: ") {
-                        if let Ok(pc) = u16::from_str_radix(octo, 8) {
-                            *self.hist.entry(pc >> 9).or_default() += 1;
-                            self.mct_last = m.parse().unwrap_or(self.mct_last);
-                        }
+                if let (Some(m), Some("Z:"), Some(octo)) =
+                    (it.next(), it.next(), it.next())
+                {
+                    if let Ok(pc) = u16::from_str_radix(octo, 8) {
+                        *self.hist.entry(pc >> 9).or_default() += 1;
+                        self.mct_last = m.parse().unwrap_or(self.mct_last);
                     }
                 }
+            } else if let Some(pos) = l.find("entered Z0 from ") {
+                // Restart-lead-in re-entries, bucketed by ~12 s of engine
+                // MCT (1M cycles) for an early-vs-late churn comparison.
+                let src = &l[pos + 16..pos + 21];
+                *self.z0_hist.entry((self.mct_last / 1_000_000, src.to_string()))
+                    .or_default() += 1;
             } else if let Some(i) = l.find(" CH14 ") {
                 let v = &l[i + 6..i + 11];
                 if let Ok(ch14) = u16::from_str_radix(v, 8) {
@@ -115,6 +126,27 @@ impl MctTap {
             .map(|(m, v)| format!("@{m} {:05o}", v))
             .collect();
         eprintln!("PROBEFLOW {tag} CH14 changes {ch:?}");
+        // Z0 re-entry churn: totals by source, plus first vs last 1M-MCT
+        // bucket (early- vs late-run comparison, task step 5).
+        let mut tot: BTreeMap<&str, u64> = BTreeMap::new();
+        for ((_, src), c) in &self.z0_hist {
+            *tot.entry(src.as_str()).or_default() += c;
+        }
+        let t: Vec<String> = tot.iter().map(|(s, c)| format!("{s}:{c}")).collect();
+        let first = self.z0_hist.iter().next().map(|((b, _), _)| *b);
+        let last = self.z0_hist.iter().next_back().map(|((b, _), _)| *b);
+        let bucket = |b: u64| -> String {
+            self.z0_hist
+                .iter()
+                .filter(|((mb, _), _)| *mb == b)
+                .map(|((_, s), c)| format!("{s}:{c}"))
+                .collect::<Vec<_>>()
+                .join(" ")
+        };
+        let (fb, lb) = (first.map(bucket).unwrap_or_default(), last.map(bucket).unwrap_or_default());
+        eprintln!(
+            "PROBEFLOW {tag} Z0 total {t:?} firstbucket {fb:?} lastbucket {lb:?} (buckets 1M MCT: {first:?}..{last:?})"
+        );
     }
 }
 

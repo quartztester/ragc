@@ -56,9 +56,11 @@
 //!   (launch-azimuth direction), +y completing the right-hand set.
 //! * A PIPA senses *specific* acceleration — pure thrust per unit mass;
 //!   gravity never appears (it cancels between the pendulous null and
-//!   the free-fall term). On the pad the platform is aligned to world
-//!   identity, so PIPA-Z feels exactly +1 g there (checklist step 4:
-//!   gyrocompassing ends at "pitch 90°", platform +Z vertical).
+//!   the free-fall term). The pad is QUIESCENT (issue #61 feed audit): a
+//!   stationary platform feeds NO pulses to the PIPA accumulators — the
+//!   old +1 g pad integration was synthetic drive the ROM never commanded
+//!   (~264 pulses/s into PIPA-Z) and it kept the PROG 01 IMU checks
+//!   churning. Pulses exist only with real thrust after liftoff.
 //! * CDU: the counter cells are scaled in HALF-revolutions (15-bit
 //!   fixed-point: LSB = 2^-14 half-rev, so 32768 counts per revolution,
 //!   91.02 counts/deg). Proven by the ROM's own arithmetic: COARS compares
@@ -436,6 +438,9 @@ pub struct LaunchSim {
     /// Compass era-load done (once per arm/reset; a later V78 crew azimuth
     /// change must not be overwritten every tick).
     preloaded: bool,
+    /// ch33 alarm latches powered cold for the CM (once per arm/reset;
+    /// reset() injects directly and re-arms this).
+    latched_cold: bool,
 }
 
 impl LaunchSim {
@@ -466,6 +471,7 @@ impl LaunchSim {
             last_cdu_cell: [0; 3],
             last_cdu_inflight: [0; 3],
             preloaded: false,
+            latched_cold: false,
         }
     }
 
@@ -570,6 +576,7 @@ impl LaunchSim {
             // with 0o77777 the V5 WAND chain at 02537 diverges and the
             // restart storm never matches stock).
             cpu.inject_input_channel(0o33, 0);
+            self.latched_cold = true;
         }
         *self.handle.cells.lock().unwrap() = [0; 6];
         self.handle.met_ms.store(0, Ordering::Relaxed);
@@ -678,6 +685,15 @@ impl LaunchSim {
         // "IMU OPERATE absent" (ALARM 210 -> IMUBAD cascade). Every tick
         // is cheap, idempotent, and survives AGC RESET.
         if self.cm {
+            if !self.latched_cold {
+                // Power-on: the ch33 alarm flip-flops are hardware latches,
+                // cold (0) at boot — the same law reset() applies for the
+                // panel Restart button (see its comment for the citation).
+                // Injected ONCE: later bits are set by engine alarms and
+                // cleared by program WAND, never by us.
+                cpu.inject_input_channel(0o33, 0);
+                self.latched_cold = true;
+            }
             let w = if self.launched {
                 CH30_LIFTOFF
             } else if self.imu_on {
@@ -797,15 +813,14 @@ impl LaunchSim {
         self.push_acc = 0.0;
 
         // --- ascent model: this interval's specific acceleration -------
+        // Pad quiescence: pulses only once the vehicle actually flies.
         if let Some(md) = &mut self.model {
-            let a_world = if self.launched {
+            if self.launched {
                 md.advance(dt_push);
-                md.specific_accel_world()
-            } else {
-                md.pad_accel_world()
-            };
-            let dv = world_to_platform(a_world, self.platform_deg, dt_push);
-            self.pipa_push(&dv);
+                let dv =
+                    world_to_platform(md.specific_accel_world(), self.platform_deg, dt_push);
+                self.pipa_push(&dv);
+            }
         }
 
         // --- consume CDU commands (DAP/gyrocompassing pulse bursts) ---
@@ -1062,11 +1077,6 @@ pub mod sv5 {
             }
             self.alt_ft += self.v * gamma.sin() * dt;
             self.downrange_ft += self.v * gamma.cos() * dt;
-        }
-        /// Pad specific acceleration: +1 g up (PIPA-Z feels gravity on the
-        /// pad; see module frame docs).
-        pub fn pad_accel_world(&self) -> [f64; 3] {
-            [0.0, 0.0, G0]
         }
         /// World-frame instrument telemetry:
         /// `[vx, vy, vz, alt_rate, alt_ft, downrange_ft]` (ft/s, ft).

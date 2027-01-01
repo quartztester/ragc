@@ -168,6 +168,10 @@ fn run(
     // retire (clear the ch77 NW latch bit + the NightWatchmanTripped
     // mirror). RAGC_MIRROR_NONW=1 only.
     let nonw = std::env::var_os("RAGC_MIRROR_NONW").is_some();
+    // Raw ch10 display-write trace (RAGC_MIRROR_CH10=1): every ch10
+    // output-event value, for line-for-line comparison against the stock
+    // harness's "CH10 <val>" change events in keys_stock.txt.
+    let ch10dump = std::env::var_os("RAGC_MIRROR_CH10").is_some();
     let mut prev = cpu.read(REG_PC);
     let mut got = 0;
     let mut guard = 0;
@@ -220,6 +224,9 @@ fn run(
                 cpu.fetch_timers().set_nw_tripped(false);
             }
             for (ch, v) in cpu.take_output_events() {
+                if ch10dump && ch == 0o10 {
+                    println!("PM CH10 {:05o}", v);
+                }
                 if ch == 0o10 || ch == 0o11 || ch == 0o163 {
                     face.act_on_io(ch as u16, v);
                 }
